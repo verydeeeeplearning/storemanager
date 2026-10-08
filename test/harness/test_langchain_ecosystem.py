@@ -126,7 +126,17 @@ _REQUIRED_SYMBOLS = {
     ),
     "langchain.agents": ("create_agent",),
     "langchain.agents.middleware": ("AgentMiddleware", "HumanInTheLoopMiddleware"),
-    "deepagents": ("create_deep_agent", "SubAgent"),
+    # general-purpose 하위 에이전트를 끄는 하네스 프로필 API. 설치본 docstring 이 beta 라고
+    # 표시하므로 버전이 움직이면 조립 직후 검사보다 먼저 여기서 빨개져야 한다.
+    # `deep_agent_assembly.py` 가 이 셋과 아래 `deepagents._models` 의 두 함수에 기댄다.
+    "deepagents": (
+        "create_deep_agent",
+        "SubAgent",
+        "HarnessProfile",
+        "GeneralPurposeSubagentProfile",
+        "register_harness_profile",
+    ),
+    "deepagents._models": ("get_model_provider", "get_model_identifier"),
     "langgraph.checkpoint.base": ("BaseCheckpointSaver",),
     "langchain_core.messages": ("AIMessage", "BaseMessage"),
     "langchain_core.outputs": ("ChatGeneration", "ChatResult"),

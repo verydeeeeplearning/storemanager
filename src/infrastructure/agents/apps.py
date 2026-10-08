@@ -19,7 +19,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from deepagents import SubAgent, create_deep_agent
+from deepagents import SubAgent
 from langchain.agents.middleware import AgentMiddleware, HumanInTheLoopMiddleware
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.tools import BaseTool
@@ -29,6 +29,7 @@ from langgraph.graph.state import CompiledStateGraph
 from src.domain.agents.interfaces.executor import ExecutorPort
 from src.infrastructure.agents.config.container import Container
 from src.infrastructure.agents.context import StoreOsContext
+from src.infrastructure.agents.deep_agent_assembly import assemble_deep_agent
 from src.infrastructure.agents.middleware.guardrails import (
     IdentityOutputGuard,
     ModelCallBudget,
@@ -101,7 +102,7 @@ def build_patrol_agent(
     **아예 구동되지 않고**, 설령 우회해도 재claim된 run이 처음부터 다시 돌며 모델콜과
     외부효과를 중복한다(INV-1 붕괴). 직접 호출·테스트는 여전히 생략할 수 있다.
     """
-    return create_deep_agent(
+    return assemble_deep_agent(
         model=model,
         tools=patrol_tools(container),
         subagents=list(subagents or []),
@@ -132,7 +133,7 @@ def build_concierge_agent(
         *online_middleware(container, max_model_calls=max_model_calls),
         concierge_hitl(),
     ]
-    return create_deep_agent(
+    return assemble_deep_agent(
         model=model,
         tools=concierge_tools(container, executor),
         subagents=list(subagents or []),
