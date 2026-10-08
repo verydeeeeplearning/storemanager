@@ -79,8 +79,9 @@ _UNWIRED_USE_CASES: dict[str, str] = {
     #                               이 use case 는 D-7/D-3 **발송**과 EXPIRED 전이를 한다.
     #
     #       ✅ 남은 넷도 후보 라우터를 열어 확인했다(제자리):
-    #          `flag_revised_standards` - 이름이 겹치는 `api/standards.py` 는 `GET
-    #                               /v1/standards` **읽기 하나뿐**이다. 개정→재승인 경로가 없다.
+    #          `flag_revised_standards` - 이 제자리 판정은 2026-10-08 PLAN_70 Phase 3 에서 철회했다.
+    #                               persistence/document_revisions.py 가 부르므로 미배선이 아니다
+    #                               (test_distribution_engine_gaps.py 가 호출처를 단언한다).
     #          (`distribute_manual` 과 Learn 루프 셋, `detect_repeat_miss`·`improve_matching`·
     #           `improve_scheduling` 은 PLAN_70 Phase 2 에서 지웠다.
     #           `src/infrastructure/runtime/` 에 `automation_scheduler`·`tick` 은 있지만
