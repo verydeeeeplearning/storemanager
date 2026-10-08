@@ -315,6 +315,8 @@ route를 지워서 생긴 고아가 아니라 HEAD에서 이미 호출처가 0�
 
 **공유라서 지우지 않는 것**: `domain/services/governance.py`(`fold_consent_events` 등, `governance/consent.py:15`, `return_artifact.py:26`, `store.py:27`이 사용), `PostgresConsentStore`(`governance/consent.py`, `api/control_plane.py:27`), `store.py:586-957`(반출), `build_governance_service`(`composition/parts.py:439`).
 
+> **2026-10-08 PLAN_70 개정.** 위 문장 중 `domain/services/governance.py`의 `fold_consent_events`, `ConsentEvent`, `ConsentProjection`, `validate_consent_transition`은 공유가 아니었습니다. `src/infrastructure/governance`의 3개 파일이 이 이름들을 import하지 않아 Phase 2 C1c(`24eedb10`)에서 지웠습니다. 나머지(`PostgresConsentStore`, `store.py`의 반출 부분, `build_governance_service`)는 그대로 남아 있습니다. 근거는 `docs/release/plan70/phase2-runs/p2-run-pb.md`의 남은 문제 항목과 `p2-followups.md`입니다.
+
 **함께 지울 시험(함수 단위)**
 
 | 시험 파일 | 지울 함수 | 남길 함수 |
