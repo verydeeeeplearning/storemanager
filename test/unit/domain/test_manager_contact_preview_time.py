@@ -16,7 +16,9 @@ from src.domain.services.manager_contact_preview import (
 from test.unit.domain.test_manager_contact_preview import NOW, contact, prepare, preview
 
 GOLDEN = json.loads(
-    (Path(__file__).parents[2] / "fixtures/manager-contact-preview-v1.json").read_text()
+    (Path(__file__).parents[2] / "fixtures/manager-contact-preview-v1.json").read_text(
+        encoding="utf-8"
+    )
 )
 
 

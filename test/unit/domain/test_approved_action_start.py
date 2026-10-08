@@ -9,7 +9,9 @@ from src.domain.errors import InvalidValue
 from src.domain.value_objects import approval_saga as saga
 
 GOLDEN = json.loads(
-    (Path(__file__).parents[2] / "fixtures/approved-action-start-v1.json").read_text()
+    (Path(__file__).parents[2] / "fixtures/approved-action-start-v1.json").read_text(
+        encoding="utf-8"
+    )
 )
 
 deadline = datetime(2026, 10, 7, 12, tzinfo=UTC)

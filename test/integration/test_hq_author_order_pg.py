@@ -124,7 +124,9 @@ def _historical_review(client, pg_admin, *, invalid_order=False):
     from test.integration.test_hq_work_plan_authoring_pg import OWNER
 
     legacy = json.loads(
-        (Path(__file__).parents[1] / "fixtures/hq_legacy_review_order.json").read_text()
+        (Path(__file__).parents[1] / "fixtures/hq_legacy_review_order.json").read_text(
+            encoding="utf-8"
+        )
     )
     response = _create(client, draft_id=legacy["draft"]["draftId"], body=legacy["body"])
     assert response.status_code == 201, response.text

@@ -37,7 +37,7 @@ def capture(name, response):
         target = Path(location)
         target.mkdir(parents=True, exist_ok=True)
         (target / f"{name}.json").write_text(
-            json.dumps(response.json(), ensure_ascii=False, indent=2)
+            json.dumps(response.json(), ensure_ascii=False, indent=2), encoding="utf-8"
         )
 
 

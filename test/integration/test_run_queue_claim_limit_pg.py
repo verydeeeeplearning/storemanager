@@ -124,6 +124,6 @@ def test_two_due_runs_keep_limit_after_large_table_statistics(
         return conn
 
     claims = PostgresRunQueue(factory).claim_due("two-due", scope_a, limit=1)
-    (tmp_path / "plan.json").write_text(json.dumps(plans, indent=2))
+    (tmp_path / "plan.json").write_text(json.dumps(plans, indent=2), encoding="utf-8")
     assert len(claims) == 1, json.dumps(plans)
     assert claims[0].run_id == ids[0]

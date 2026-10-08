@@ -195,7 +195,7 @@ def test_forward_migration_replay_preserves_the_actual_published_private_review(
         "src/infrastructure/persistence/migrations/0169_manager_recurring_review.sql"
     )
     for _ in range(2):
-        env["admin"].execute(migration.read_text())
+        env["admin"].execute(migration.read_text(encoding="utf-8"))
         assert rows() == before
     assert gateway.stages == ["interpret", "plan"]
     effects_are_empty(env)

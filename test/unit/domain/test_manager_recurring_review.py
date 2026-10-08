@@ -37,7 +37,9 @@ def schedule(**changes):
 
 def legacy():
     raw = json.loads(
-        (Path(__file__).parent / "fixtures/manager-intent-v2-compatibility.json").read_text()
+        (Path(__file__).parent / "fixtures/manager-intent-v2-compatibility.json").read_text(
+            encoding="utf-8"
+        )
     )
     from src.infrastructure.persistence.manager_intent_acceptance_repository import (
         decode_accepted_snapshot,
