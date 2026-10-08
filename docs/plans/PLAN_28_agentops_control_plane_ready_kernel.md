@@ -51,7 +51,7 @@ Phase 1 may implement these as checked-in YAML/JSON, seed DB rows, or constant-b
 | Registry | Phase 1 contract | Phase 2 control-plane surface |
 |---|---|---|
 | `PolicyRegistry` | `PolicyProviderPort.snapshot_for(identity)` returns immutable `PolicySnapshot` and `PolicySnapshotRef` | tenant policy editor / policy version publish |
-| `VersionRegistry` | known-good `graph_version`, `prompt_version`, `agent_version`, `tool_registry_version`, `model_policy_version`, `okf_commit_sha`, `ruleset_version` | rollout, rollback, canary, version audit |
+| `VersionRegistry` | known-good `graph_version`, `prompt_version`, `agent_version`, `tool_registry_version`, `model_policy_version`, `okf_commit_sha`, `ruleset_version` | rollout, rollback, canary, version audit (2026-10-08 PLAN_70 개정: 코드에 없는 계획용 이름입니다. 롤백과 canary 판정은 `VersionBundle`을 입력으로 씁니다) |
 | `ToolRegistry` | tool id, risk tier, sanitizer policy, output schema, rate limit, approval threshold | tool enablement and risk review UI |
 | `ModelPolicyRegistry` | model/provider allowlist, data-class routing, redaction/retention refs, eval sampling policy | model routing and privacy policy management |
 | `BudgetPolicyRegistry` | max steps, tokens, cost, wall-clock, per-tool timeout, child budget slices | quota dashboard and budget override approval |
@@ -93,6 +93,8 @@ Acceptance:
 - Contract tests assert async/job/eval/model/tool surfaces use `policy_snapshot_ref: PolicySnapshotRef`, not only `policy_version`, unless explicitly deferred with a source-bearing RED stub.
 
 > **2026-10-07 PLAN_70 개정.** 위 acceptance 와 아래 검증 명령 블록의 `rg -n "RunTransition|VersionSnapshot|PolicySnapshotRef..."` 명령은 더 이상 `RunTransition` 을 `ports` 에서 찾지 못한다. `RunTransition` 은 `src/` 호출처가 없어 PLAN_70 Phase 2에서 삭제했다(상태 전이는 `run_state_store.py` 의 `compare_and_set` 이 한다). 이 문장은 삭제 전 계약의 기록이다.
+
+> **2026-10-08 PLAN_70 개정.** 위 acceptance와 아래 검증 명령 블록이 찾는 `VersionSnapshot`은 `src`와 `test` 어디에도 정의된 적이 없습니다. PLAN_31을 흡수할 때 이름만 들어왔습니다. 같은 개념의 실제 타입은 `VersionBundle`(`src/domain/entities/phase2_foundations.py`)이며, 포트가 아니라 엔티티입니다. 롤백과 canary 판정(`src/application/use_cases/phase2_foundations.py`)이 이 타입을 씁니다. 따라서 이 acceptance는 'RunTransition, VersionSnapshot, PolicySnapshotRef가 모두 ports에 있다'가 아니라 'PolicySnapshotRef는 `ports/policy.py`에, VersionBundle은 `domain/entities`에 있다'로 읽습니다. 검증 명령의 줄 자체는 지우지 않았습니다.
 
 > **✅ PLAN_31 반영 — PolicySnapshotRef 적용 완료 [PLAN_31 T0-2]:**
 > §3(PLAN_27 §4.5)에서 정의한 `PolicySnapshotRef`(11필드 frozen dataclass)가 **2026-06-19** `ports.py`에 신규 추가되었고, `SideEffectJob`·`ReviewJob`에 `policy_snapshot_ref: PolicySnapshotRef` 필드가 반영 완료되었다(`policy_version: str`은 denormalized index로 병행 유지). `test/unit/domain/test_runtime_contracts.py`에서 exact-field 검증이 GREEN 상태다.
