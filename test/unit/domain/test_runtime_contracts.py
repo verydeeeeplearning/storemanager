@@ -34,7 +34,7 @@ def test_runtime_contract_names_exist():
         "OKFSearchResult",
         "ToolCallEnvelope",
         "ToolDecision",
-        "SideEffectJob",
+        "ApprovedOutboxRef",
         "RunStateStore",
         # PLAN_61 Phase 1: 선언 저장소. 층위(브랜드/매장) 판단은 use case 의 일이고
         # 이 포트는 "그 층위에 선언이 있는가" 만 답한다.
@@ -415,7 +415,6 @@ def test_runtime_value_objects_are_real_types():
     assert is_dataclass(ports.OKFSearchResult)
     assert is_dataclass(ports.ModelRequest)
     assert is_dataclass(ports.ToolCallEnvelope)
-    assert is_dataclass(ports.SideEffectJob)
 
     assert {tier.value for tier in ports.ActionRiskTier} == {"R0", "R1", "R2", "R3", "R4"}
     _assert_exact_fields(
@@ -730,26 +729,7 @@ def test_policy_snapshot_matches_phase_1_static_registry_contract():
     )
 
 
-def test_async_jobs_and_privacy_decision_are_typed_contracts():
-    _assert_exact_fields(
-        ports.SideEffectJob,
-        {
-            "job_id",
-            "identity",
-            "proposer_actor_id",
-            "approver_actor_id",
-            "tool_call_id",
-            "approval_request_id",
-            "action_risk_tier",
-            "policy_version",
-            "policy_snapshot_ref",
-            "idempotency_key",
-            "payload_ref",
-            "target",
-            # PLAN_31 §8.2 / PLAN_01 P6 [T1-F2]: SAGA 역순 보상 경로 참조
-            "compensation_ref",
-        },
-    )
+def test_privacy_decision_is_a_typed_contract():
     _assert_exact_fields(
         ports.PrivacyDecision,
         {
@@ -810,12 +790,18 @@ def test_policy_snapshot_ref_rejects_invented_delegation_authority():
         ports.PolicySnapshotRef(**{**valid, "revocation_epoch": -1})
 
 
-def test_async_carriers_freeze_policy_snapshot_ref():
-    """PLAN_31 T0-2: SideEffectJob가 PolicySnapshotRef를 운반(replay freeze).
+def test_the_approved_outbox_port_is_read_only():
+    """PLAN_70 4.14 (D-55): 에이전트 경로의 outbox 포트는 조회만 한다.
 
-    PLAN_70 Phase 2: 같은 보증을 재던 `ReviewJob`은 소비자가 없어 지웠다.
+    `SideEffectJob` 과 `Outbox.enqueue` 는 지웠다. outbox 행은 점주 승인 트랜잭션이 만들고,
+    에이전트에는 쓰기 수단을 주지 않는다. 쓰기 메서드가 이 포트에 다시 생기면 에이전트가 자기
+    행동을 승인하는 구멍이 열린다.
     """
-    assert get_type_hints(ports.SideEffectJob)["policy_snapshot_ref"] is ports.PolicySnapshotRef
+    methods = {name for name in vars(ports.ApprovedOutboxRef) if not name.startswith("_")}
+    assert methods == set(), f"포트에 공개 메서드가 있다: {sorted(methods)}"
+    assert callable(vars(ports.ApprovedOutboxRef)["__call__"])
+    assert not hasattr(ports, "Outbox")
+    assert not hasattr(ports, "SideEffectJob")
 
 
 def test_port_aliases_are_real_types():

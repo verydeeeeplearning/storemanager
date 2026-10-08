@@ -45,7 +45,11 @@ if TYPE_CHECKING:
 
     from langgraph.graph.state import CompiledStateGraph
 
-    from src.domain.interfaces.ports import ModelGatewayPort, ToolPolicyGateway
+    from src.domain.interfaces.ports import (
+        ApprovedOutboxRef,
+        ModelGatewayPort,
+        ToolPolicyGateway,
+    )
     from src.infrastructure.agents.work_engine import ComputeTool, SensorPort
     from src.infrastructure.kernel.run_queue import ClaimedRun
     from src.infrastructure.runtime.tick import DriveOutcome
@@ -78,7 +82,7 @@ def build_product_work_engine(
     sensors: Mapping[str, SensorPort],
     compute_tools: Mapping[str, ComputeTool],
     judges: Mapping[str, Judge],
-    outbox: Any,
+    approved_outbox: ApprovedOutboxRef,
     checkpointer: Any,
     action: ActionBinding,
 ) -> CompiledStateGraph[Any, Any, Any]:
@@ -90,7 +94,7 @@ def build_product_work_engine(
         sensors=sensors,
         compute_tools=compute_tools,
         judges=judges,
-        outbox=outbox,
+        approved_outbox=approved_outbox,
         checkpointer=checkpointer,
         action=action,
     )

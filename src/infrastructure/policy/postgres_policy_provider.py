@@ -12,7 +12,7 @@ import hashlib
 import json
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from psycopg import Connection
 from psycopg.rows import dict_row
@@ -408,3 +408,15 @@ class PostgresPolicyProvider:
             review_provider=review_provider,
             review_model=review_model,
         )
+
+
+if TYPE_CHECKING:
+    from src.domain.interfaces.ports import PolicyProviderPort
+
+    def _provider_satisfies_the_port(provider: PostgresPolicyProvider) -> PolicyProviderPort:
+        """타입 검사 전용. 운영 구현이 포트를 그대로 만족하는지 mypy 가 확인한다.
+
+        PLAN_70 Phase 4.14: 포트는 `snapshot_for(identity)` 였고 운영 구현은 필수 키워드
+        `capability` 를 받아 서로 맞지 않았다. 소비자가 `Any` 로 받아 아무도 몰랐다.
+        """
+        return provider

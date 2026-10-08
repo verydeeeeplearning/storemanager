@@ -179,7 +179,7 @@ class RunStateStore(Protocol):
 class PolicyProviderPort(Protocol):
     """Phase 1 static registry, Phase 2 control plane backing store."""
 
-    def snapshot_for(self, identity: RuntimeIdentity) -> PolicySnapshot: ...
+    def snapshot_for(self, identity: RuntimeIdentity, *, capability: str) -> PolicySnapshot: ...
 
 
 @runtime_checkable

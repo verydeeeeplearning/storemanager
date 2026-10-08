@@ -18,9 +18,9 @@ from test.e2e.test_work_engine_three_patterns import (
     _ACTION,
     _CAPABILITY,
     _NOW,
+    _ApprovedOutbox,
     _item,
     _judge,
-    _Outbox,
     _plan,
     _Policy,
     _Sensor,
@@ -41,7 +41,7 @@ def gated_plan(maturity: int = 2, *, on_violation: str = "block") -> Any:
 
 
 def engine_and_context(plan: Any, *, violated: Any = None, evidence: Any = None) -> Any:
-    sensor, policy, outbox = _Sensor(), _Policy(), _Outbox()
+    sensor, policy, outbox = _Sensor(), _Policy(), _ApprovedOutbox()
     calls: list[str] = []
 
     def compute(observation: Any) -> Any:
@@ -58,7 +58,7 @@ def engine_and_context(plan: Any, *, violated: Any = None, evidence: Any = None)
         sensors={_CAPABILITY: sensor},
         compute_tools={"sum": compute},
         judges={_CAPABILITY: judge},
-        outbox=outbox,
+        approved_outbox=outbox,
         checkpointer=InMemorySaver(),
         action=_ACTION,
     )
@@ -110,7 +110,7 @@ def test_graph_unknown_has_no_observation_verdict_or_effect(maturity: int, legac
     assert state["blocked"] is False  # unavailable is not an evaluated M2 business violation
     assert state["occurrences"] == state["verdicts"] == state["effects"] == []
     assert state["gate_warnings"] == state["demoted_gates"] == []
-    assert sensor.calls == 0 and calls == [] and not policy.authorized and not outbox.jobs
+    assert sensor.calls == 0 and calls == [] and not policy.authorized and not outbox.lookups
 
 
 @pytest.mark.parametrize("resume_before", ["observe", "judge", "act", "complete"])
@@ -140,7 +140,7 @@ def test_product_drive_stops_old_checkpoint_before_any_resumed_node(
     sensor.calls = 0
     calls.clear()
     policy.authorized.clear()
-    outbox.jobs.clear()
+    outbox.lookups.clear()
     old_snapshot = engine.get_state(config)
     # Context is supplied on each invoke; an old checkpoint is never evaluation evidence.
     context.update(violated=legacy, gate_evaluation_sha256=None)
@@ -154,7 +154,7 @@ def test_product_drive_stops_old_checkpoint_before_any_resumed_node(
     assert outcome.done and outcome.termination_reason == "failed"
     assert outcome.event_name == "work.gate_evaluation_unavailable"
     assert engine.get_state(config).config == old_snapshot.config
-    assert sensor.calls == 0 and calls == [] and not policy.authorized and not outbox.jobs
+    assert sensor.calls == 0 and calls == [] and not policy.authorized and not outbox.lookups
 
 
 def test_evaluation_of_another_declaration_does_not_cover_this_pin() -> None:

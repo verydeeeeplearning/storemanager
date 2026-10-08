@@ -1,67 +1,12 @@
 import pytest
 from src.domain.services.async_handoff import (
     VersionUnavailable,
-    build_side_effect_job,
     freeze_replay_versions,
 )
 
 from test.builders import make_identity, make_policy_snapshot_ref
 
 pytestmark = [pytest.mark.integration]
-
-
-def test_outbox_job_carries_runtime_identity_and_policy_versions():
-    """Workers must not dispatch with global/service-role-only identity."""
-    identity = make_identity(
-        tenant_id="tenant-a",
-        actor_id="owner-1",
-        run_id="run-1",
-        graph_version="graph-v1",
-        prompt_version="prompt-v1",
-        agent_version="agent-v1",
-        policy_version="policy-v1",
-        tool_registry_version="tools-v1",
-    )
-    policy_ref = make_policy_snapshot_ref(
-        tenant_id="tenant-a",
-        snapshot_hash="policy-h1",
-        policy_version="policy-v1",
-        tool_registry_version="tools-v1",
-    )
-
-    job = build_side_effect_job(
-        job_id="job-1",
-        identity=identity,
-        policy_snapshot_ref=policy_ref,
-        proposer_actor_id=identity.actor_id,
-        approver_actor_id="owner-2",
-        tool_call_id="tool-1",
-        approval_request_id="approval-1",
-        action_risk_tier="R3",
-        idempotency_key="tenant-a:approval-1",
-        payload_ref="payload:1",
-        target="notify:in-app",
-    )
-
-    assert job.identity == identity
-    assert job.policy_snapshot_ref == policy_ref
-    assert job.policy_version == policy_ref.policy_version
-    assert job.identity.tenant_id == policy_ref.tenant_id
-
-    with pytest.raises(VersionUnavailable, match="tenant_id"):
-        build_side_effect_job(
-            job_id="job-bad",
-            identity=identity,
-            policy_snapshot_ref=make_policy_snapshot_ref(tenant_id="tenant-b"),
-            proposer_actor_id=identity.actor_id,
-            approver_actor_id=None,
-            tool_call_id="tool-bad",
-            approval_request_id=None,
-            action_risk_tier="R3",
-            idempotency_key="bad",
-            payload_ref="payload:bad",
-            target="notify:in-app",
-        )
 
 
 def test_resume_replays_with_original_versions():
@@ -121,3 +66,11 @@ def test_resume_replays_with_original_versions():
             identity,
             make_policy_snapshot_ref(policy_version="different-policy"),
         )
+
+
+def test_freeze_rejects_a_policy_snapshot_pinned_to_another_tenant():
+    """Workers must not dispatch with a policy pinned to a different tenant than the identity."""
+    identity = make_identity(tenant_id="tenant-a")
+
+    with pytest.raises(VersionUnavailable, match="tenant_id"):
+        freeze_replay_versions(identity, make_policy_snapshot_ref(tenant_id="tenant-b"))

@@ -196,16 +196,15 @@ from src.domain.interfaces.ports.state_runtime import (
     TenantScope,
 )
 from src.domain.interfaces.ports.tool_execution import (
+    ApprovedOutboxRef,
     ExternalEffect,
     ImageSanitizerPort,
-    Outbox,
     PreparedToolCall,
     SandboxLimits,
     SandboxPort,
     SandboxRequest,
     SandboxResult,
     SanitizedImage,
-    SideEffectJob,
     ToolCallEnvelope,
     ToolDecision,
     ToolPolicyGateway,
@@ -244,6 +243,7 @@ from src.domain.value_objects.knowledge import (
 from src.domain.value_objects.model import ModelPurpose
 
 __all__ = [
+    "ApprovedOutboxRef",
     "AttentionRecoveryPolicy",
     "MAX_ATTENTION_RECOVERY_ATTEMPTS",
     "MAX_ATTENTION_RECOVERY_BACKOFF_SECONDS",
@@ -348,7 +348,6 @@ __all__ = [
     "OKFSearchResult",
     "ObservabilityEnvelope",
     "Observation",
-    "Outbox",
     "Payload",
     "PaymentGatewayPort",
     "PaymentChargeResult",
@@ -397,7 +396,6 @@ __all__ = [
     "SandboxResult",
     "SanitizedImage",
     "SensorPort",
-    "SideEffectJob",
     "StateRepository",
     "StoragePort",
     "SubagentRuntimeManifest",

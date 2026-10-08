@@ -105,7 +105,10 @@ class StaticPolicyProvider:
         self._delegation_feature_id = delegation_feature_id
         self._revocation_epoch = revocation_epoch
 
-    def snapshot_for(self, identity: RuntimeIdentity) -> PolicySnapshot:
+    def snapshot_for(
+        self, identity: RuntimeIdentity, *, capability: str | None = None
+    ) -> PolicySnapshot:
+        del capability  # 정적 대역은 capability 로 도구를 투영하지 않는다.
         model = identity.model_name or _DEFAULT_MODEL
         delegation = compile_delegation_policy(
             tenant_id=identity.tenant_id,

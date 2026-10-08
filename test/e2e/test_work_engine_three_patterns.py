@@ -127,12 +127,19 @@ class _Policy:
         self.recorded.append((call, decision, result))
 
 
-class _Outbox:
-    def __init__(self) -> None:
-        self.jobs: list[Any] = []
+class _ApprovedOutbox:
+    """승인 트랜잭션이 만든 outbox 행을 **조회만** 하는 대역 (PLAN_70 4.14).
 
-    def enqueue(self, job: Any, idempotency_key: str) -> None:
-        self.jobs.append((job, idempotency_key))
+    엔진에는 쓰기 수단이 없다. 이 대역도 `enqueue` 를 갖지 않고, 누가 무엇을 물었는지만 기록한다.
+    """
+
+    def __init__(self, ref: str | None = "outbox-row-1") -> None:
+        self.ref = ref
+        self.lookups: list[tuple[str, Any]] = []
+
+    def __call__(self, approval_request_id: str, scope: Any) -> str | None:
+        self.lookups.append((approval_request_id, scope))
+        return self.ref
 
 
 def _judge(job: Any) -> Any:
@@ -156,7 +163,7 @@ def _run(plan: WorkPlan, *, target_date: date | None = None, **ctx: Any) -> dict
         sensors={_CAPABILITY: sensor},
         compute_tools={"sum": _sum_tool},
         judges={_CAPABILITY: _judge},
-        outbox=_Outbox(),
+        approved_outbox=_ApprovedOutbox(),
         checkpointer=InMemorySaver(),
         action=_ACTION,
     )

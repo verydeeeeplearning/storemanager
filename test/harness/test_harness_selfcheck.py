@@ -28,7 +28,7 @@ def test_contracts_import():
         "StateRepository",
         "OKFPort",
         "NotifyPort",
-        "Outbox",
+        "ApprovedOutboxRef",
         "TenantScope",
         "ModelGatewayPort",
         "ToolPolicyGateway",

@@ -140,12 +140,19 @@ class _Policy:
         return None
 
 
-class _Outbox:
-    def __init__(self) -> None:
-        self.jobs: list[Any] = []
+class _ApprovedOutbox:
+    """승인 트랜잭션이 만든 outbox 행을 **조회만** 하는 대역 (PLAN_70 4.14).
 
-    def enqueue(self, job: Any, idempotency_key: str) -> None:
-        self.jobs.append((job, idempotency_key))
+    엔진에는 쓰기 수단이 없다. 이 대역도 `enqueue` 를 갖지 않고, 누가 무엇을 물었는지만 기록한다.
+    """
+
+    def __init__(self, ref: str | None = "outbox-row-1") -> None:
+        self.ref = ref
+        self.lookups: list[tuple[str, Any]] = []
+
+    def __call__(self, approval_request_id: str, scope: Any) -> str | None:
+        self.lookups.append((approval_request_id, scope))
+        return self.ref
 
 
 def _model_judge(job: Any) -> Verdict:
@@ -171,14 +178,14 @@ def _model_judge(job: Any) -> Verdict:
 
 def _run(*, approval_ref: str | None = "approval-1", gateway: _SpyGateway | None = None) -> Any:
     gw = gateway or _SpyGateway()
-    outbox = _Outbox()
+    outbox = _ApprovedOutbox()
     engine = build_work_engine(
         model_gateway=gw,
         policy=_Policy(),
         sensors={_CAPABILITY: _Sensor()},
         compute_tools={"sum": _sum_tool},
         judges={_CAPABILITY: _model_judge},
-        outbox=outbox,
+        approved_outbox=outbox,
         checkpointer=InMemorySaver(),
         action=_ACTION,
     )
@@ -232,16 +239,21 @@ def test_act_node_does_not_even_hold_the_gateway() -> None:
         assert "model_gateway" not in names, f"{fn.name} 이 모델 게이트웨이를 손에 쥐고 있다"
 
 
-def test_no_outbox_row_without_an_approval() -> None:
-    """승인 행이 없으면 적재 0. 🔒 사람의 권한을 코드가 대신 쓰지 않는다."""
-    _, _, outbox = _run(approval_ref=None)
-    assert outbox.jobs == []
+def test_no_outbox_row_is_referenced_without_an_approval() -> None:
+    """승인 행이 없으면 outbox 를 묻지도 않는다. 🔒 사람의 권한을 코드가 대신 쓰지 않는다."""
+    state, _, outbox = _run(approval_ref=None)
+    assert outbox.lookups == []
+    assert state["effects"] == []
 
 
-def test_outbox_row_appears_once_a_human_approved() -> None:
-    """🥇 **양성 대조** — 위 0이 *"이 경로가 아예 죽었다"* 로 통과하는 것을 막는다."""
-    _, _, outbox = _run(approval_ref="approval-1")
-    assert len(outbox.jobs) == 1, outbox.jobs
+def test_the_approved_outbox_row_is_referenced_once_a_human_approved() -> None:
+    """🥇 **양성 대조** — 위 0이 *"이 경로가 아예 죽었다"* 로 통과하는 것을 막는다.
+
+    엔진은 outbox 행을 만들지 않는다. 승인 트랜잭션이 만든 행의 id 를 효과로 기록할 뿐이다.
+    """
+    state, _, outbox = _run(approval_ref="approval-1")
+    assert [ref for ref, _scope in outbox.lookups] == ["approval-1"]
+    assert state["effects"] == ["outbox:outbox-row-1"]
 
 
 # ── 3.3 계산은 tool 이 낸다 ──────────────────────────────────────────────────

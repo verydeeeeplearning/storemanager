@@ -2398,7 +2398,7 @@ def build_work_engine_supplier(
 ) -> Callable[[Any, Any, Any], tuple[Any, Any]]:
     """`WorkflowBinding` 이 있는 run 에 **업무 엔진과 그 컨텍스트**를 공급한다 (PLAN_61 P9.4).
 
-    공급자 다섯이 여기서 만난다: 센서(관측) · 계산 도구(산술) · 판정자(모델) · outbox(집행)
+    공급자 다섯이 여기서 만난다: 센서(관측) · 계산 도구(산술) · 판정자(모델) · 승인된 outbox 조회
     · 집행 결속(등록된 도구). 🔒 `build_product_work_engine` 이 그 결속을 **등록부와
     대조한 뒤에만** 조립한다 — 등록 안 된 도구는 실패하지 않고 *"아무것도 안 한다"*.
 
@@ -2419,12 +2419,12 @@ def build_work_engine_supplier(
     from src.infrastructure.agents.work_engine import ActionBinding
     from src.infrastructure.agents.work_engine_cutover import build_product_work_engine
     from src.infrastructure.agents.work_engine_judges import standard_check_judge
+    from src.infrastructure.kernel.approval_reader import PostgresApprovalOutboxRef
     from src.infrastructure.kernel.capability_sensors import CapabilitySensorRegistry
     from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway
     from src.infrastructure.kernel.tool_audit_sink import RepositoryToolAuditSink
     from src.infrastructure.kernel.tool_quota import PostgresToolQuotaEnforcer
     from src.infrastructure.observability.tracing_gateway import TracingModelGateway
-    from src.infrastructure.outbox.worker import OutboxService
     from src.infrastructure.persistence.grounding_repository import PostgresGroundingRepository
     from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
     from src.infrastructure.persistence.work_plan_repository import PostgresWorkPlanRepository
@@ -2443,7 +2443,8 @@ def build_work_engine_supplier(
         tool_registry=registry,
         policy_provider=build_runtime_policy_provider(app_factory, registry=registry),
     )
-    outbox = OutboxService(app_factory)
+    # 🔒 엔진은 outbox 에 쓰지 않는다. 승인 트랜잭션이 만든 행의 id 를 읽기만 한다(4.14).
+    approved_outbox = PostgresApprovalOutboxRef(app_factory)
     approvals = parts.PostgresRunApprovalRef(app_factory)
 
     def supply(ctx: Any, scope: Any, checkpointer: Any) -> tuple[Any, Any]:
@@ -2499,7 +2500,7 @@ def build_work_engine_supplier(
                     ),
                 )
             },
-            outbox=outbox,
+            approved_outbox=approved_outbox,
             checkpointer=checkpointer,
             action=ActionBinding(
                 tool_name=WORK_ENGINE_ACTION_TOOL,

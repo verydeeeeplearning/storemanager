@@ -16,7 +16,7 @@
 | `compute` | ❌ | 🔒 **산술은 tool 이 낸다.** 모델이 말한 숫자는 결과에 못 들어온다 |
 | `judge` | ✅ | 판정만 agent 의 몫이다 |
 | `route`·`decide` | ❌ | 행선지·인가는 정책이 정한다 |
-| `act` | ❌ | 🔒 **집행은 판단이 아니다.** 승인 행이 없으면 outbox 적재 0 |
+| `act` | ❌ | 🔒 **집행은 판단이 아니다.** 승인 행이 없으면 outbox 조회 0, 효과 0 |
 | `record` | ❌ | |
 
 `test/security/test_work_engine_authority.py` 가 이 표를 단언으로 들고 있다 — 행동
@@ -44,16 +44,15 @@ from src.domain.entities.work_plan import WorkPlan
 from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import (
     ActionRiskTier,
+    ApprovedOutboxRef,
     ModelGatewayPort,
     Observation,
-    Outbox,
     PolicySnapshot,
     RuntimeIdentity,
     SensorPort,
     ToolCallEnvelope,
     ToolPolicyGateway,
 )
-from src.domain.services.async_handoff import build_side_effect_job, to_policy_snapshot_ref
 from src.domain.services.checkpoint_safety import (
     checkpoint_ref,
     checkpoint_safe_signals,
@@ -61,6 +60,10 @@ from src.domain.services.checkpoint_safety import (
 )
 from src.domain.services.work_plan_expansion import Occurrence, blocking_gates, expand
 from src.domain.value_objects.maturity import Maturity
+from src.infrastructure.agents.executor_seam import (
+    OUTBOX_RECEIPT_PREFIX,
+    ApprovalSettlementBroken,
+)
 
 if TYPE_CHECKING:  # pragma: no cover - 타입 전용
     from langgraph.graph.state import CompiledStateGraph
@@ -279,14 +282,15 @@ def build_work_engine(
     sensors: Mapping[str, SensorPort],
     compute_tools: Mapping[str, ComputeTool],
     judges: Mapping[str, Judge],
-    outbox: Outbox,
+    approved_outbox: ApprovedOutboxRef,
     checkpointer: Any,
     action: ActionBinding,
 ) -> CompiledStateGraph[Any, Any, Any]:
     """노드 아홉을 LangGraph 로 배선한다. 커널 계약(체크포인터·HITL)은 **밖에서** 받는다.
 
-    ⚠️ 인자에 기본값이 하나도 없다. `judges` 가 없으면 판정이 안 나고, `outbox` 가 없으면
-    적재가 안 되고, `checkpointer` 가 없으면 `AgentGraphDriver.get_state` 가 죽는다.
+    ⚠️ 인자에 기본값이 하나도 없다. `judges` 가 없으면 판정이 안 나고, `approved_outbox` 가
+    없으면 승인된 집행 행을 못 찾고, `checkpointer` 가 없으면
+    `AgentGraphDriver.get_state` 가 죽는다.
     `action` 은 특히 그렇다 — 그럴듯한 이름을 기본값으로 두면 그것은 **등록되지 않은
     도구**라 정책 게이트웨이가 언제나 DENY 하고, 엔진은 *"집행이 없었다"* 로 조용히 지나간다
     ([[hard-fail-default-needs-a-supplier]]).
@@ -444,29 +448,24 @@ def build_work_engine(
     def _act(state: WorkEngineState, runtime: Any) -> WorkEngineState:
         """🔒 **집행이지 판단이 아니다** — 이 함수는 모델 게이트웨이를 손에 쥐지 않는다.
 
-        승인 행이 없으면 적재하지 않는다. 사람의 권한을 코드가 대신 쓰는 자리가
+        승인 행이 없으면 아무것도 하지 않는다. 사람의 권한을 코드가 대신 쓰는 자리가
         정확히 여기다.
+
+        🔒 **outbox 에 쓰지 않는다** (PLAN_70 4.14, D-55). 행은 점주 승인 트랜잭션이 승인
+        CAS 와 함께 만들었고, 여기서는 그 행의 id 를 조회해 효과로 기록할 뿐이다. 승인은
+        났는데 행이 없으면 있을 수 없는 상태이므로 영수증을 지어내지 않고 실패한다.
         """
         ctx: WorkEngineContext = runtime.context
         approval_ref = ctx["approval_ref"]
         if state.get("decision") != "ENQUEUE_OUTBOX_AFTER_APPROVAL" or approval_ref is None:
             return {"node_trace": ["act"], "effects": []}
-        identity = ctx["identity"]
-        job = build_side_effect_job(
-            job_id=f"work:{identity.run_id}:{action.tool_name}",
-            identity=identity,
-            policy_snapshot_ref=to_policy_snapshot_ref(ctx["policy"]),
-            proposer_actor_id=identity.actor_id,
-            approver_actor_id=None,
-            tool_call_id=f"work:{identity.run_id}:{action.tool_name}",
-            approval_request_id=approval_ref,
-            action_risk_tier=str(action.action_risk_tier),
-            idempotency_key=identity.idempotency_key,
-            payload_ref=f"work:{ctx['plan'].template_id}:{ctx['plan'].version}",
-            target=action.target,
-        )
-        outbox.enqueue(job, identity.idempotency_key)
-        return {"node_trace": ["act"], "effects": [job.job_id]}
+        outbox_id = approved_outbox(approval_ref, ctx["scope"])
+        if outbox_id is None:
+            raise ApprovalSettlementBroken(
+                f"approval {approval_ref} has no linked outbox job - 승인 트랜잭션이 만들지 않은 "
+                "행을 엔진이 지어내지 않는다"
+            )
+        return {"node_trace": ["act"], "effects": [f"{OUTBOX_RECEIPT_PREFIX}{outbox_id}"]}
 
     def _record(state: WorkEngineState, runtime: Any) -> WorkEngineState:
         """차단이든 완주든 **기록은 남는다.** 아무 흔적 없는 종료가 가장 진단하기 어렵다."""

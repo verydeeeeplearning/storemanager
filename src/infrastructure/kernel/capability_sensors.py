@@ -12,6 +12,7 @@ from typing import Any, Literal
 from src.domain.interfaces.ports import (
     ContextFact,
     Observation,
+    PolicyProviderPort,
     PolicySnapshot,
     RunContext,
     RuntimeIdentity,
@@ -180,7 +181,7 @@ class _RepositorySensor:
         *,
         tool_policy: ToolPolicyGateway | None = None,
         tool_registry: ToolRegistryPort | None = None,
-        policy_provider: Any | None = None,
+        policy_provider: PolicyProviderPort | None = None,
     ) -> None:
         if (tool_policy is None) != (tool_registry is None):
             raise ValueError("sensor tool policy and registry must be configured together")
@@ -274,7 +275,7 @@ class CapabilitySensorRegistry:
         *,
         tool_policy: ToolPolicyGateway | None = None,
         tool_registry: ToolRegistryPort | None = None,
-        policy_provider: Any | None = None,
+        policy_provider: PolicyProviderPort | None = None,
     ) -> None:
         self._sensors: dict[str, SensorPort] = (
             dict(sensors)

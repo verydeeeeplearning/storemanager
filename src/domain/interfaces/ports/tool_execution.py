@@ -120,25 +120,6 @@ class ToolResult:
     provenance_refs: tuple[str, ...] = ()
 
 
-@dataclass(frozen=True)
-class SideEffectJob:
-    job_id: str
-    identity: RuntimeIdentity
-    proposer_actor_id: str
-    approver_actor_id: str | None
-    tool_call_id: str
-    approval_request_id: str | None
-    action_risk_tier: str
-    policy_version: str  # denormalized index; canonical freeze는 policy_snapshot_ref (PLAN_27 §4.5)
-    policy_snapshot_ref: PolicySnapshotRef
-    idempotency_key: str
-    payload_ref: str
-    target: str
-    # PLAN_31 §8.2 / PLAN_01 P6 [T1-F2]: SAGA 역순 보상 경로 참조.
-    # worker가 FailureEnvelope.retryable=False 수신 시 별도 멱등 키로 compensation job enqueue.
-    compensation_ref: str | None = None
-
-
 @runtime_checkable
 class ToolPolicyGateway(Protocol):
     """모든 R0~R4 tool call의 단일 정책 경계."""
@@ -176,10 +157,15 @@ class ImageSanitizerPort(Protocol):
 
 
 @runtime_checkable
-class Outbox(Protocol):
-    """side-effect는 승인 후 job에서만 + 멱등 (진단 S2)."""
+class ApprovedOutboxRef(Protocol):
+    """승인에 결속된 outbox 행의 id를 **조회만** 한다 (PLAN_70 Phase 4.14, D-55).
 
-    def enqueue(self, job: SideEffectJob, idempotency_key: str) -> None: ...
+    outbox 행은 점주 승인 트랜잭션이 승인 CAS 와 함께 만든다. 에이전트 경로에는 행을 쓰는
+    수단을 주지 않는다. 쓰기 수단이 있으면 에이전트가 자기 행동을 승인하는 구멍이 열리기
+    때문이다. 행이 아직 없으면 `None` 을 돌려준다.
+    """
+
+    def __call__(self, approval_request_id: str, scope: TenantScope) -> str | None: ...
 
 
 @dataclass(frozen=True)

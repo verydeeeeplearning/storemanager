@@ -12,7 +12,7 @@ import hmac
 import json
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from psycopg import Connection
@@ -933,3 +933,16 @@ class PostgresApprovalProcessor:
                 if cur.rowcount != 1:
                     raise ApprovalStateConflict("approval decision requires a waiting_approval run")
                 return True
+
+
+if TYPE_CHECKING:
+    from src.domain.interfaces.ports import ApprovedOutboxRef
+
+    def _outbox_ref_satisfies_the_port(reader: PostgresApprovalOutboxRef) -> ApprovedOutboxRef:
+        """타입 검사 전용. 운영 구현이 읽기 전용 포트를 그대로 만족하는지 mypy 가 확인한다.
+
+        PLAN_70 Phase 4.14(D-55): 업무 엔진이 쓰던 `Outbox.enqueue` 는 운영 `OutboxService` 와
+        시그니처가 맞지 않았다. 포트 이름이 나오는 것만으로는 어댑터가 있다고 말할 수 없으므로
+        적합 확인 함수로 증명한다(`test_declared_surface_has_a_runtime_path`).
+        """
+        return reader

@@ -67,7 +67,7 @@ def _build(**overrides: Any) -> Any:
         "sensors": {"exe01": lambda _job: {}},
         "compute_tools": {},
         "judges": _judges(),
-        "outbox": object(),
+        "approved_outbox": object(),
         "checkpointer": object(),
         "action": _binding(),
     }

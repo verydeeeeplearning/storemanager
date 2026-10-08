@@ -241,33 +241,10 @@ _PORTS_WITHOUT_AN_ADAPTER = {
         "🔒 `PLAN_36`·`PLAN_28` 레지스트리 행이 `gate=Blocking` 이고 차단 사유가 독립 노무 "
         "사인오프다. 계약 없이 어댑터를 쓰면 그 코드가 곧 계약의 추정이 된다."
     ),
-    "PolicyProviderPort": (
-        "포트 시그니처 `snapshot_for(identity)` 를 만족하는 구현은 `StaticPolicyProvider` "
-        "하나였고, 2026-10-07 PLAN_70 B5 에서 그것을 `test/support/` 로 옮기자 "
-        "`src/infrastructure/` 에서 이 이름이 사라졌다. 운영 구현 "
-        "`PostgresPolicyProvider.snapshot_for(identity, *, capability)` 는 필수 키워드 "
-        "`capability` 를 받아 포트 시그니처를 만족하지 않고, 소비자 "
-        "`kernel/capability_sensors.py` 는 `Any` 로 받은 provider 에 `snapshot_for(identity, "
-        "capability=...)` 를 부른다. `src/` 에 이 포트를 타입으로 받는 곳은 없다. 포트를 운영 "
-        "시그니처로 고칠지 지울지는 도메인 계약 결정이다."
-    ),
-    "Outbox": (
-        "포트 `Outbox.enqueue(job: SideEffectJob, idempotency_key: str)`(tool_execution.py)를 "
-        "만족하는 구현이 `src/infrastructure/` 에 없다. 운영에서 `Outbox` 로 꽂히는 "
-        "`OutboxService.enqueue`(worker.py)는 키워드 전용 `(*, idempotency_key, job_type, "
-        "payload_ref, scope, run_id)` 라 시그니처가 맞지 않는다. 업무 엔진 `act`"
-        "(work_engine.py)가 `outbox.enqueue(job, key)` 를 부르면 `TypeError` 이고, 배선 인자 "
-        "`build_product_work_engine(outbox: Any)`(work_engine_cutover.py)가 `Any` 라 mypy 도 "
-        "못 잡는다. 지금은 승인 참조를 만드는 쪽이 없어 `act` 에 닿지 않는다. 얇은 변환기를 "
-        "둘지 포트 시그니처를 바꿀지는 승인 후 집행 설계에 걸려 PLAN_70 4.14 에서 정한다. "
-        "`src/infrastructure/` 에 이 이름이 나오는 곳은 소비자 쪽 타입 표기뿐이라 "
-        "`_PORTS_NEEDING_A_TYPE_CHECKED_PROOF` 에 올려 이름만으로는 어댑터로 세지 않는다. "
-        "고쳐지는 날 `test_the_production_outbox_service_fits_the_act_path`(xfail strict)가 "
-        "빨개진다."
-    ),
 }
 """infrastructure 구현·참조가 0인 포트 (2026-09-04 실측 5개 → 2026-09-05 3개 →
-2026-10-07 1개 → 같은 날 B5 에서 2개 → 2026-10-08 D-13 에서 `Outbox` 가 더해져 3개).
+2026-10-07 1개 → 같은 날 B5 에서 2개 → 2026-10-08 D-13 에서 `Outbox` 가 더해져 3개 →
+같은 날 PLAN_70 4.14 에서 `Outbox` 와 `PolicyProviderPort` 가 빠져 1개).
 
 🔒 현재값 고정이다. 등재 없이 3번째가 생기면 실패하지만, 사전에 이름을 더하는 것은 막지
    않는다. 각 항목은 **측정된 사실**을 적는다 -
@@ -294,11 +271,16 @@ _PORTS_WITHOUT_AN_ADAPTER = {
 `web/components/SupportInquiry.tsx` 가 다른 설계로 수행하므로 포트를 지웠다(`InquiryThread`,
 `InquiryResult` 별칭 포함). 그때 남은 하나가 `LaborerOutsourcingPort` 였다.
 
-⚠️ **2026-10-07 PLAN_70 B5 에서 `PolicyProviderPort` 가 새로 들어왔다.** 정적 구현을
-`test/support/` 로 옮기면서 `src/infrastructure/` 의 마지막 이름 언급이 사라졌다. `TYPE_CHECKING`
-적합 확인을 `PostgresPolicyProvider` 옆에 두는 방법(`VisionDriver` 와 같은 방식)은 쓸 수 없었다 -
-운영 구현이 포트를 **실제로 만족하지 않기** 때문이다(위 항목의 사유). 구현이 있는 것처럼 적으면
-거짓 등재가 되므로 측정한 사실을 적어 등재했다.
+✅ **2026-10-08 PLAN_70 4.14 에서 `PolicyProviderPort` 와 `Outbox` 가 빠졌다.**
+
+`PolicyProviderPort` 는 포트를 운영 시그니처 `snapshot_for(identity, *, capability)` 로 고쳤다
+(제품 SPEC 이 이 포트를 MUST 로 정하므로 지우지 않았다). `PostgresPolicyProvider` 옆에
+`TYPE_CHECKING` 적합 확인 함수를 두어 mypy 가 증명하고, 소비자 `capability_sensors.py` 는 `Any`
+대신 포트 타입으로 받는다.
+
+`Outbox` 는 쓰기 포트를 없앴다. 업무 엔진은 outbox 에 쓰지 않고, 승인 트랜잭션이 만든 행을
+조회만 하는 읽기 전용 포트 `ApprovedOutboxRef` 로 id 를 받는다. 운영 구현은 이미 있던
+`PostgresApprovalOutboxRef` 이고 `kernel/approval_reader.py` 옆에 적합 확인 함수를 두었다.
 """
 
 
@@ -317,7 +299,7 @@ def _declared_ports() -> dict[str, str]:
     return found
 
 
-_PORTS_NEEDING_A_TYPE_CHECKED_PROOF = frozenset({"Outbox"})
+_PORTS_NEEDING_A_TYPE_CHECKED_PROOF = frozenset({"ApprovedOutboxRef", "PolicyProviderPort"})
 """이름이 `src/infrastructure/` 에 나와도 '어댑터 있음' 으로 세지 않는 포트 (D-13, 2026-10-08).
 
 🔴 이름 일치는 주석·docstring·소비자 쪽 타입 표기도 같은 한 표로 센다. 실측으로 두 포트가 이
@@ -326,8 +308,12 @@ _PORTS_NEEDING_A_TYPE_CHECKED_PROOF = frozenset({"Outbox"})
   · `Checkpointer` - 어댑터 docstring 한 줄(`run_state_store.py:1`)만이 이름을 불렀다. 실제
     메서드는 포트와 시그니처가 맞지 않았고 소비자도 `src/` 에 없었다. 같은 날 포트를 지웠다.
     이 목록에 올려 센서가 그 미탐을 잡는 것을 확인한 뒤(`새로 생겼다: ['Checkpointer']`) 지웠다.
-  · `Outbox` - 소비자(`work_engine.py`)의 타입 표기만이 이름을 부른다. 운영 구현
-    `OutboxService.enqueue` 는 포트와 시그니처가 맞지 않는다(D-55).
+  · `Outbox` - 소비자(`work_engine.py`)의 타입 표기만이 이름을 불렀다. 운영 구현
+    `OutboxService.enqueue` 는 포트와 시그니처가 맞지 않았다(D-55). 2026-10-08 PLAN_70 4.14 에서
+    쓰기 포트를 지우고 읽기 전용 `ApprovedOutboxRef` 로 바꿨다. 같은 모양의 실수를 막으려고
+    후속 포트도 이 목록에 올린다.
+  · `PolicyProviderPort` - 소비자 쪽 타입 표기가 이름을 부르게 되었으므로, 운영 구현 옆의 증명이
+    사라져도 이름만으로 어댑터가 있는 것으로 세지 않게 한다(4.14).
 
 이 포트들은 `TYPE_CHECKING` 적합 확인 방식으로만 어댑터를 인정한다(첫 선례 `VisionDriver` 는
 PLAN_70 Phase 3 D-23 에서 지웠다). `if TYPE_CHECKING:` 아래에서 어댑터를 인자로 받아 포트
@@ -610,8 +596,11 @@ def test_every_adapterless_port_reason_cites_files_that_exist() -> None:
         if "__pycache__" not in path.parts
     }
     # 양성 대조: 이 정규식이 사유에서 파일명을 실제로 뽑는다. 못 뽑으면 아래 단언은 공짜다.
-    assert _CITED_PY_FILE.findall(_PORTS_WITHOUT_AN_ADAPTER["PolicyProviderPort"])
-    assert _CITED_PY_FILE.findall(_PORTS_WITHOUT_AN_ADAPTER["Outbox"])
+    # 장부에 남은 항목은 파일명을 인용하지 않으므로, 정규식 자체는 합성 사유로 대조한다.
+    assert _CITED_PY_FILE.findall("`work_engine.py` 가 쓰고 `worker.py` 가 만족한다") == [
+        "work_engine",
+        "worker",
+    ]
 
     problems = [
         f"{port}: `{basename}.py` 가 `src/`·`test/` 에 없다"
