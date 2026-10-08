@@ -593,7 +593,7 @@ def test_every_adapterless_port_reason_cites_files_that_exist() -> None:
 
     위 `test_every_reason_cites_something_that_exists` 는 `_UNWIRED_USE_CASES` 만 본다. 이쪽 사유는
     파일명으로 *"왜 어댑터가 없는가"* 를 설명하므로, 그 파일이 사라지거나 이름이 바뀌면 사유가
-    근거를 잃는다. 길이만 재면 사유가 거짓이어도 초록이다([[register-is-not-falsifiable]]).
+    근거를 잃는다. 길이만 재면 사유가 거짓이어도 초록이다.
     """
     known_py = {
         path.name
