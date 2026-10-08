@@ -1812,6 +1812,9 @@ cd "C:/Users/aquap/Desktop/내 가게 매니저" && pnpm run e2e:demo
   - `outbox` — 기존 `PostgresOutbox`
   - `action` — 🔴 **등록부에 있는 도구여야 한다.** 새 도구면 `TOOL_SPECS` 에 함께 등재
     (⚠️ [[sync-list-cannot-count-itself]] — 등록 자리가 하나가 아닐 수 있다. 먼저 센다)
+
+> **2026-10-08 PLAN_70 개정.** 위 9.4, 9.4a 의 [x] 는 `build_vision_gateway` 와 `VisionDriver` 의 사진 전송 구현과 시험이 있다는 뜻이다. 운영 조립은 없다(`build_vision_gateway` 의 `src` 호출 0건, `VisionDriver` 생성 0건. 아래 사진 판정 절의 'VisionDriver production 조립 | 0건' 과 같은 사실이다). 9.4a 가 언급한 `test/harness/test_vision_driver_carries_no_image.py` 는 `test/unit/drivers/test_vision_driver_carries_the_image.py` 로 대체되었다. 사용자 결정 D-23(2026-10-08): 점검 사진은 점주가 직접 판정하고, AI 사진 판독 사슬(`build_vision_gateway`, `VisionDriver`, `evaluate_manual_check`, `rendered_result_store` 와 `rendered_results` 표)은 PLAN_70 Phase 3 에서 삭제할 예정이다. 삭제가 끝나면 9.4, 9.4a 의 사진 관련 항목을 '(PLAN_70 Phase 3 에서 제거)' 로 고친다.
+
 - [x] **9.5** `build_agent_tick_driver` 가 binding 을 보고 그래프를 고른다
   - 🔒 **도너 경로를 지우지 않는다.** `exe01`·`mon03` 은 binding 이 없으므로 그대로 간다
   - 🔴 `AgentGraphDriver.stage_for` 에 `NEEDS_HUMAN` 을 잇는다 — Phase 3 이 그 값을 만들어
