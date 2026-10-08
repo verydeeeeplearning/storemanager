@@ -2548,6 +2548,10 @@ def _build_default_agent_driver(
     조립 실패는 삼키지 않고 `None`으로 떨어뜨린다 — 그러면 호출 지점이
     `_unconfigured_agent_driver`로 fail-closed 하며 이유를 로그에 남긴다. 여기서 예외를
     올리면 에이전트와 무관한 `/tick` 책무(스위퍼·outbox·canary)까지 함께 죽는다.
+
+    🔒 단 모델 게이트웨이 조립 실패는 운영에서 예외로 올린다(PLAN_70 Phase 4 · 4.16).
+    `build_tick_runtime` 이 같은 규칙으로 먼저 거부하므로, 여기까지 오는 운영 호출은 게이트웨이를
+    직접 만들어 쓰는 호출자뿐이다. 그 경로가 조용히 `None` 이 되면 같은 결함이 다시 열린다.
     """
     from src.application.run_context import RunContextResolver
     from src.infrastructure.agents.instructions import executes, instruction_for
@@ -2564,7 +2568,9 @@ def _build_default_agent_driver(
     if gateway is None:
         try:
             gateway = _build_tick_model_gateway(app_factory)
-        except Exception as exc:  # noqa: BLE001 — 게이트웨이 부재가 tick 전체를 죽이지 않는다
+        except Exception as exc:  # noqa: BLE001 — 개발에서는 게이트웨이 부재가 tick 전체를 죽이지 않는다
+            if config._is_prod():
+                raise
             _log.warning("agent driver unavailable: model gateway (%s)", type(exc).__name__)
             return None
     return build_agent_tick_driver(
@@ -2930,7 +2936,13 @@ def build_tick_runtime(
         if gateway is None:
             try:
                 gateway = _build_tick_model_gateway(app_factory)
-            except Exception as exc:  # noqa: BLE001 — 아래 driver 조립이 같은 실패를 기록한다
+            except Exception as exc:  # noqa: BLE001 — 개발에서는 아래 driver 조립이 같은 실패를 기록한다
+                # 🔒 PLAN_70 Phase 4 · 4.16 (사용자 결정): 운영에서는 기동을 거부한다. 경고만
+                #    남기고 `agent_driver=None` 으로 올라가면 `/tick` 이 `unconfigured` 로 돌고,
+                #    claim 된 run 이 전부 실패한다. 환경 변수 오타 하나가 에이전트 전체를 조용히
+                #    끈다. MON-03 dossier worker(`build_dossier_worker_runtime`)와 같은 규칙이다.
+                if prod:
+                    raise
                 _log.warning("tick model gateway unavailable (%s)", type(exc).__name__)
         if manager_messages is None and gateway is not None:
             manager_messages = build_manager_message_runtime(
