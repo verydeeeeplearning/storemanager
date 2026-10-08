@@ -25,6 +25,9 @@ COPY scripts/workers/run_recurring_billing.py /app/scripts/workers/run_recurring
 COPY scripts/ops/manage_cost_evidence.py /app/scripts/ops/manage_cost_evidence.py
 COPY scripts/ops/reconcile_model_budget.py /app/scripts/ops/reconcile_model_budget.py
 COPY scripts/workers/run_sandbox_task.py /app/scripts/workers/run_sandbox_task.py
+# 소스 감시 배치(PLAN_70 D-21). 이 줄이 없으면 Job 을 만들어도 실행 파일이 없고, 한 번도 돌지 않은
+# 감시는 모든 소스를 '수집 멈춤'으로 판정한다. 법령 적재(run_law_ingest.py)는 출시 범위가 정해진 뒤에 넣는다.
+COPY scripts/workers/run_source_watch.py /app/scripts/workers/run_source_watch.py
 COPY scripts/db/setup_storeos_checkpointer.py /app/scripts/db/setup_storeos_checkpointer.py
 COPY scripts/checks/smoke_model_providers.py /app/scripts/checks/smoke_model_providers.py
 COPY scripts/checks/smoke_worker_route.py /app/scripts/checks/smoke_worker_route.py

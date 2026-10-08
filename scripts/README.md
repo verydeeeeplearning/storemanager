@@ -36,11 +36,11 @@
 | `run_recurring_billing.py` | BIL-03 정기 청구 Job 진입점 | ⚠️ 이미지에 실리지만 실행 Job 이 없다(Scheduler 배포 전, `docs/release/plan66/recurring-billing-worker.md`). Job 설계는 PLAN_66 후속으로 둔다(2026-10-08 PLAN_70 결정 Q-MA-2) |
 | `run_sandbox_task.py` | 샌드박스 러너. Cloud Run Job 안에서 신뢰할 수 없는 명령을 실행한다(PLAN_65 Phase 4) | 배포 이미지 · CI(`backend-deploy.yml`, `infra/terraform/modules/runtime/main.tf`) |
 | `run_law_ingest.py` | 법령 코퍼스 인입 | ⚠️ **이미지에 없다** |
-| `run_source_watch.py` | 소스 감시 배치 | ⚠️ **이미지에 없다** |
+| `run_source_watch.py` | 소스 감시 배치 | ⚠️ 이미지에 실리지만 실행 Job 이 없다(`deploy/api/Dockerfile`, PLAN_70 D-21). Job 과 Scheduler 는 사용자 승인 뒤에 만든다. 감시가 한 번도 돌지 않으면 모든 소스가 '수집 멈춤'으로 판정된다 |
 
-⚠️ 마지막 둘은 `deploy/` 의 어떤 Dockerfile 에도 `COPY` 되지 않는다(2026-09-03 실측).
-Cloud Run Job 을 만들어도 컨테이너 안에 실행 파일이 없다. 관련 배포 차단 항목은
-`docs/operations/HANDOFF_20260819_GCP배포.md` 를 본다.
+⚠️ `run_law_ingest.py` 는 `deploy/` 의 어떤 Dockerfile 에도 `COPY` 되지 않는다(2026-09-03 실측).
+Cloud Run Job 을 만들어도 컨테이너 안에 실행 파일이 없다. 법령 적재를 출시 범위에 넣을지는
+사용자 결정이 남아 있다(PLAN_70 D-21). 관련 배포 차단 항목은 `docs/operations/HANDOFF_20260819_GCP배포.md` 를 본다.
 
 ## db/ — 스키마 · 런타임 베이스라인
 
