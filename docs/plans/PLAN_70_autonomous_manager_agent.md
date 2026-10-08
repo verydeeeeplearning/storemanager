@@ -1,8 +1,8 @@
 # Implementation Plan: 자율형 매니저 에이전트 전환과 쓸모없는 코드 제거
 
-**Status**: In Progress (Phase 2)
+**Status**: In Progress (Phase 3)
 **Started**: 2026-10-07
-**Last Updated**: 2026-10-07
+**Last Updated**: 2026-10-08
 
 **CRITICAL INSTRUCTIONS**: 각 Phase를 마친 뒤 다음을 순서대로 합니다.
 1. 완료한 작업의 체크박스를 표시합니다.
@@ -144,7 +144,7 @@ LangGraph Agent Server, cron API, apscheduler, celery, arq는 설치되어 있�
 
 ### Phase 2: 쓸모없는 코드 제거 (등급 1~4)
 **Goal**: 목록의 등급 1~4를 영역별 묶음으로 제거합니다. 등급 5(매니저 재설계 대상)는 Phase 8에서, soft memory 객체는 결정 6에 따라 남깁니다.
-**Status**: Pending
+**Status**: Complete (2026-10-08)
 
 이 Phase에서 제외하는 항목은 다음과 같습니다.
 
@@ -195,27 +195,33 @@ Phase 2는 [phase2-manifests](../release/plan70/phase2-manifests/)의 삭제 명
 | P2-Q10 | 4개 항목을 모두 보류합니다 | dg 묶음 10, a2 B7j·B7o 보류 |
 
 #### RED
-- [ ] 2.1 제거 대상을 센서에서 먼저 바꿉니다. 등재 사전(`test_declared_surface_has_a_runtime_path.py`의 `_UNWIRED_USE_CASES`, `_PORTS_WITHOUT_AN_ADAPTER`), `test_donor_reachability.py`의 등재 항목, `test_legacy_inventory.py`의 대체 관계, 보안 기준선 상수를 묶음별 목표 값으로 바꿉니다. 코드가 아직 남아 있으므로 센서가 실패해야 합니다. 목록 §9.1이 함께 고칠 센서를 적어 두었습니다.
+- [x] 2.1 제거 대상을 센서에서 먼저 바꿉니다. 등재 사전(`test_declared_surface_has_a_runtime_path.py`의 `_UNWIRED_USE_CASES`, `_PORTS_WITHOUT_AN_ADAPTER`), `test_donor_reachability.py`의 등재 항목, `test_legacy_inventory.py`의 대체 관계, 보안 기준선 상수를 묶음별 목표 값으로 바꿉니다. 코드가 아직 남아 있으므로 센서가 실패해야 합니다. 목록 §9.1이 함께 고칠 센서를 적어 두었습니다.
+  - 센서를 바꾸는 묶음은 센서를 먼저 고치고 실패를 확인한 뒤 코드를 지웠습니다. 보안 기준선 상수는 사용자 결정 P2-Q1에 따라 마지막에 실측값으로 다시 고정했습니다(`fbb25dc7`, 228파일·956함수).
 
 #### GREEN
-- [ ] 2.2 등급 1 바로 제거(95행): 영역별로 확실한 항목을 먼저, 추정 항목을 나중에 지웁니다. 목록 §2.2.3의 시험 대역 5행은 지우지 않고 `test/` 보조 모듈로 옮깁니다.
-  - [ ] 2.2a 도메인·애플리케이션(dc-a1)
-  - [ ] 2.2b 인프라·스크립트 Python(dc-a2)
-  - [ ] 2.2c 웹(dc-c). 호출처 없는 BFF route 6개를 포함합니다
-  - [ ] 2.2d 플래그·설정(dc-d), scripts·시험 지원(dc-g)
-- [ ] 2.3 등급 2 대체된 중복(44행): '남길 원본' 열의 구현으로 호출처를 옮긴 뒤 중복을 지웁니다. DB 객체(스캐폴딩 표, sandbox v1 함수 등)는 DROP migration으로 지웁니다.
-- [ ] 2.4 등급 3 계획에 묶인 미연결 코드(63행): 코드를 지우고, 그 코드를 '곧 쓴다'고 적은 계획 문서의 해당 줄에 'PLAN_70에서 제거, 필요하면 git 이력에서 복원'을 기록합니다. 도달 불가 `src` 모듈 76개도 이 단계에서 처리합니다.
-- [ ] 2.5 등급 4 화면 없는 API(매니저 묶음을 뺀 13묶음): 묶음마다 제거 직전에 사용자에게 다시 확인합니다(U2). 승인된 묶음은 route, 핸들러, 그 route만 쓰는 use case, 시험, e2e IDOR 시험 항목, BFF 허용목록을 함께 지우고 OpenAPI 산출물(`web/lib/api/generated.ts`)을 다시 생성합니다. 목록 §9.2의 공통 작업을 따릅니다.
-- [ ] 2.6 Phase 3 분류에서 '확인 후 제거'로 정한 결함 항목(D-08, D-09, D-10, D-11, D-12, D-24, D-29)은 해당 묶음에서 확인 작업을 먼저 하고 지웁니다.
+- [x] 2.2 등급 1 바로 제거(95행): 영역별로 확실한 항목을 먼저, 추정 항목을 나중에 지웁니다. 목록 §2.2.3의 시험 대역 5행은 지우지 않고 `test/` 보조 모듈로 옮깁니다.
+  - [x] 2.2a 도메인·애플리케이션(dc-a1)
+  - [x] 2.2b 인프라·스크립트 Python(dc-a2)
+  - [x] 2.2c 웹(dc-c). 호출처 없는 BFF route 6개를 포함합니다
+  - [x] 2.2d 플래그·설정(dc-d), scripts·시험 지원(dc-g)
+- [x] 2.3 등급 2 대체된 중복(44행): '남길 원본' 열의 구현으로 호출처를 옮긴 뒤 중복을 지웁니다. DB 객체(스캐폴딩 표, sandbox v1 함수 등)는 DROP migration으로 지웁니다.
+  - DB 객체는 migration `0177_plan70_drop_unused_db_objects.sql`로 표 6개와 sandbox v1 함수 5개를 지웠습니다. 사용자 결정 P2-Q8에 따라 inner model replay는 남겼습니다.
+- [x] 2.4 등급 3 계획에 묶인 미연결 코드(63행): 코드를 지우고, 그 코드를 '곧 쓴다'고 적은 계획 문서의 해당 줄에 'PLAN_70에서 제거, 필요하면 git 이력에서 복원'을 기록합니다. 도달 불가 `src` 모듈 76개도 이 단계에서 처리합니다.
+  - 명세가 '보류'로 판정한 항목과 사용자 결정 P2-Q6·P2-Q10으로 보류한 항목은 남겼습니다. 남은 항목과 이유는 Notes §8.3에 있습니다.
+- [x] 2.5 등급 4 화면 없는 API(매니저 묶음을 뺀 13묶음): 묶음마다 제거 직전에 사용자에게 다시 확인합니다(U2). 승인된 묶음은 route, 핸들러, 그 route만 쓰는 use case, 시험, e2e IDOR 시험 항목, BFF 허용목록을 함께 지우고 OpenAPI 산출물(`web/lib/api/generated.ts`)을 다시 생성합니다. 목록 §9.2의 공통 작업을 따릅니다.
+  - 사용자 결정 P2-Q9에 따라 제거 권고 9개 route만 지웠습니다(R1~R4).
+- [x] 2.6 Phase 3 분류에서 '확인 후 제거'로 정한 결함 항목(D-08, D-09, D-10, D-11, D-12, D-24, D-29)은 해당 묶음에서 확인 작업을 먼저 하고 지웁니다.
+  - 6건은 확인한 뒤 지웠고, D-09는 확인 결과 지우지 않았습니다. 항목별 결과는 Notes §8.3에 있습니다.
 
 #### REFACTOR
-- [ ] 2.7 남은 import, `__all__`, 문서 참조(TESTING.md, TECH_SPEC, PLAN_68C 검증 명령, `scripts/README.md`)를 정리합니다.
+- [x] 2.7 남은 import, `__all__`, 문서 참조(TESTING.md, TECH_SPEC, PLAN_68C 검증 명령, `scripts/README.md`)를 정리합니다.
+  - 각 묶음이 자기 삭제와 관련된 참조를 같은 커밋에서 정리했습니다. 이미 낡아 있던 문서 불일치(`TECH_SPEC.md`의 포트 표 일부와 웹 파일 수)는 Notes §8.4로 넘겼습니다.
 
 #### Quality Gate
-- [ ] 묶음마다 `pnpm run verify:static`과 영향받는 시험이 통과합니다.
-- [ ] DB 객체를 지우는 묶음은 로컬 PG에서 대상 행 수를 확인하고, migration 적용 시험이 통과합니다. hosted DB 적용은 이 계획의 범위가 아니며 별도 승인 대상입니다.
-- [ ] Phase 끝에 `pnpm run verify` 1회가 통과합니다.
-- [ ] Clean Architecture 센서와 레거시 정리 센서가 통과합니다.
+- [x] 묶음마다 `pnpm run verify:static`과 영향받는 시험이 통과합니다. 각 묶음은 바꾼 파일의 `ruff check`·`ruff format --check`, 전체 `mypy`, 영향받는 시험을 실행했습니다(묶음별 수치는 [phase2-runs](../release/plan70/phase2-runs/)).
+- [x] DB 객체를 지우는 묶음은 로컬 PG에서 대상 행 수를 확인하고, migration 적용 시험이 통과합니다. hosted DB 적용은 이 계획의 범위가 아니며 별도 승인 대상입니다.
+- [x] Phase 끝에 `pnpm run verify` 1회가 통과합니다. Phase 1부터 실패하던 기준선 2건(`test_env_key_parity`, `test_tracked_binary_assets_stay_bounded`) 외에는 통과했습니다. 두 건은 Phase 3에서 처리합니다. 결과는 Notes §8.3의 게이트 표에 있습니다.
+- [x] Clean Architecture 센서와 레거시 정리 센서가 통과합니다.
 
 **Rollback**: 묶음 단위 커밋을 되돌립니다. DROP migration을 포함한 묶음은 되돌리는 migration을 따로 추가합니다.
 
@@ -236,6 +242,8 @@ Phase 2는 [phase2-manifests](../release/plan70/phase2-manifests/)의 삭제 명
 | 마 | 문서·표시 정정 | Phase 3 | D-15, D-16, D-17, D-18, D-26, D-31, D-32, D-34, D-35, D-36, D-41, D-47(Phase 1에서 처리), D-48, D-50 | 14 |
 | 바 | 제품 판단 뒤 코드 수정 | Phase 3 | D-02, D-03, D-14, D-20, D-22, D-23, D-28, D-37, D-42, D-44, D-49 | 11 |
 | 사 | 사람의 외부 조치 필요 | 사용자에게 보고 | D-21, D-38, D-40 | 3 |
+
+Phase 2에서 D-52, D-53, D-54를 새로 찾았습니다(8.4절). D-52와 D-54는 시험이 비어 있는 보안·경쟁 경로이므로 '가' 분류로 처리하고, D-53은 Phase 4에서 금지 센서로 처리합니다. 또한 D-09는 확인 결과 지우지 않았으므로(8.3절) 3.1에서 다시 분류합니다.
 
 '사' 분류는 레포 밖의 설정(GitHub 환경 변수, 배포 이미지, 외부 차단 항목 ext-pub-1)이 필요한 항목입니다. 레포 안에서 할 수 있는 부분(예: D-38의 배포 빌드 인자 추가)은 Phase 3에서 하고, 변수 등록과 배포는 사용자에게 보고만 합니다.
 
@@ -386,7 +394,7 @@ Phase 2는 [phase2-manifests](../release/plan70/phase2-manifests/)의 삭제 명
 ## 7. 진행 기록
 
 - Phase 1: 100%
-- Phase 2: 0%
+- Phase 2: 100%
 - Phase 3: 0%
 - Phase 4: 0%
 - Phase 5: 0%
@@ -416,3 +424,100 @@ Phase 2는 [phase2-manifests](../release/plan70/phase2-manifests/)의 삭제 명
 
 - PG 시험 DB는 `127.0.0.1:55468/storeos_k05`를 씁니다. 환경 변수는 `STOREOS_TEST_ADMIN_DSN`, `STOREOS_TEST_APP_DSN`, `STOREOS_TEST_SANDBOX_CONTROL_DSN` 3개이며, 값은 `test/conftest.py` 기본값과 같은 로컬 시험용 역할을 쓰고 DB 이름과 포트만 바꿉니다. 같은 컨테이너의 `storeos_dev`는 시험에 쓰지 않습니다.
 - 매니저 PG 시험 78개 파일은 이 PC에서 약 1시간 46분이 걸립니다. 따라서 Phase마다 바뀐 파일의 PG 시험만 실행하고, 전체는 계약을 바꾸는 Phase 끝에 실행합니다.
+- `pnpm run verify:sensors`(`pytest test` 전체)에 PG 환경 변수를 주면 PG 시험까지 모두 실행됩니다. 2026-10-08에 Phase 2 게이트를 이 방식으로 시작했는데, 1시간 13분 동안 22%만 진행되어 중단했습니다. 따라서 Phase 게이트의 `pnpm run verify`는 PG 환경 변수 없이 실행하고, PG 시험은 그 Phase가 바꾼 영역의 파일만 따로 실행합니다. PG 시험 전체 실행은 계약을 바꾸는 Phase(5, 7, 8)의 끝에 합니다.
+
+### 8.3 Phase 2 결과 (2026-10-08, HEAD `fbb25dc7`)
+
+Phase 2는 삭제 명세 6건을 영역별 실행 담당이 나누어 처리했습니다. 사용자 결정을 기록한 커밋 `a14c9a8a` 다음부터 `fbb25dc7`까지 커밋은 81개입니다. 이 범위에서 파일 556개가 바뀌었고, 21,403줄을 지우고 3,460줄을 더했으며, 파일 146개를 지웠습니다. 더한 줄은 대부분 옮긴 시험, 계약 문서의 개정 문단, 새로 쓴 보안 시험과 migration 시험입니다. 묶음별 기록은 [phase2-runs](../release/plan70/phase2-runs/)에 있습니다.
+
+| 디렉터리 | 바뀐 파일 | 지운 줄 | 더한 줄 |
+|---|---|---|---|
+| `src` | 167 | 8,591 | 321 |
+| `test` | 200 | 9,271 | 1,937 |
+| `web` | 96 | 2,843 | 989 |
+| `e2e` | 19 | 279 | 60 |
+| `scripts` | 7 | 328 | 3 |
+| `docs` | 63 | 235 | 332 |
+
+Phase 2 게이트는 HEAD `fbb25dc7`에서 다음과 같이 실행했습니다. Python 센서는 PG 환경 변수 없이 실행했고(8.2절), PG 시험은 Phase 2가 바꾼 영역의 15개 파일만 따로 실행했습니다.
+
+| 대상 | 명령과 조건 | 결과 |
+|---|---|---|
+| 정적 검사 | `pnpm run verify:static` | 통과. `ruff check`, `ruff format --check`(1,905개 파일), `mypy`(697개 소스 파일) |
+| 웹 검사 | `pnpm run verify:web` | 통과. vitest 264개 파일(3개 건너뜀)에서 3,340건 통과(6건 건너뜀), e2e mock 6건, `archive/mobile` 61건, `api:check` |
+| Python 센서 | `pytest test`, PG 환경 변수 없음, `PYTHONUTF8=1` | 11,179건 중 8,033건 통과, 3,144건 건너뜀(PG 시험), 2건 실패(기준선 `test_env_key_parity`, `test_tracked_binary_assets_stay_bounded`). 11분 52초 |
+| PG 대상 시험 | migration 0177, 표 스키마, sandbox 원장과 RLS, `RunContextResolver`, 에이전트 테넌트 격리, 지운 route가 있던 API 8개 파일 등 15개 파일, `127.0.0.1:55468/storeos_k05` | 183건 통과. 6분 18초 |
+| 문서 반영 뒤 하네스 | `pytest test/harness`, 이 절과 `phase2-runs/`를 스테이징한 뒤 | 712건 통과, 4건 실패. 2건은 기준선 실패이고, 2건은 옮긴 보고서의 메모리 슬러그 표기 1건이 인용으로 세어진 것이라 표기를 고친 뒤 `test_memory_citations_resolve.py` 등 3개 파일 24건이 통과했습니다 |
+
+주요 결과는 다음과 같습니다.
+
+- **구 `[surface]` 표면.** 키 16개를 지우고 8개(owner, hq, labor, monitoring, forecast, franchise, social, location)를 남겼습니다. 지우기 전에 '이번 달 모델 비용' 칸, 승인함 대상 라벨 표, e2e 필수 spec 집합, 재고 경계 문구를 새 셸 화면으로 옮겼습니다(GS-P1~GS-P4).
+- **승인 도구 표면과 `context.py`.** 먼저 두 보안 불변식(호출자 입력이 actor·tenant를 바꾸지 못함, 하위 에이전트가 부모 권한을 넘지 못함)을 `RunContextResolver` 경로 시험으로 옮겼습니다(C7a). 새 시험은 일부러 넣은 결함 9종(M1~M9)에서 모두 실패하는 것을 확인했습니다. 그다음 승인 도구 표면, 알림 경계, 특권 행위 게이트, `context.py`를 지웠습니다(C6, C7b).
+- **화면 없는 API.** 제거 권고 route 9개를 지웠습니다(R1~R4).
+- **DB 객체.** migration `0177_plan70_drop_unused_db_objects.sql`이 표 6개(`messages`, `sessions`, `break_glass_grants`, `tax_review_packages`, `sales_snapshots`, `payment_obligations`)와 sandbox v1 함수 5개를 지웁니다. 이 migration은 대상 표에 행이 하나라도 있으면 오류 55000으로 멈춥니다. 로컬 `storeos_dev`에서 6개 표의 행 수는 모두 0이었습니다.
+- **보안 표시 시험.** 대상 코드가 사라진 보안 표시 시험은 그 코드와 같은 커밋에서 지우고, 지운 시험 이름을 커밋 본문에 적었습니다(P2-Q1). 보안 시험 기준선은 Phase 1 시작의 233파일·978함수에서 228파일·956함수로 다시 고정했습니다(`fbb25dc7`).
+
+'확인한 뒤 제거' 결함 7건의 결과는 다음과 같습니다.
+
+| 항목 | 결과 | 묶음 |
+|---|---|---|
+| D-08 | `PolicyBoundNotifyPort`를 만드는 `src` 코드가 0건임을 확인했습니다. 실제 알림은 `InAppNotifyDriver`와 outbox가 보냅니다. 확인 후 지웠습니다 | C6 |
+| D-09 | **지우지 않았습니다.** 무인 실행(`TriggerKind.SCHEDULE`, `EVENT`)의 가드 4종(`amount_cap`, `night_send_block`, `rate_limit`, `kill_switch`)을 코드로 표현한 곳은 `run_rule_policy.py`의 `unattended_guardrails_enforced`뿐입니다. 그런데 `automation_scheduler.py`, `automation_worker.py`, `tick.py`는 이 함수를 부르지 않습니다. 또한 이 함수의 시험이 `readiness_manifest.json`의 차단 게이트로 등재되어 있습니다. 운영 경로가 무인 실행 가드를 강제하지 않는다는 점이 결함 후보이므로 Phase 3 3.1에서 다시 분류합니다 | a1 보류 |
+| D-10 | `authorize_privileged_action`의 `has_dry_run` 항목이 실제 경로에 없고, R3/R4 실행은 `kernel/policy_hook.py`와 승인 saga가 맡는다는 것을 확인했습니다. 사용자 결정 P2-Q4에 따라 dry-run 필수 규칙을 코드 게이트로 두지 않고 지웠습니다 | C6 |
+| D-11 | 운영 경로 `api/invitations.py`가 도메인 `StaffRegistration`을 거치고, 요청 모델의 `selfConsentRef`가 필수(`min_length=1`)임을 확인했습니다. 따라서 `register_staff` use case를 지웠습니다 | C3 |
+| D-12 | 보존 기한 규칙(`retention_until > created_at`)이 migration 0078의 CHECK 제약에 같은 규칙으로 있음을 확인한 뒤 `RedactedSummary` 데이터클래스를 지웠습니다 | C1a |
+| D-24 | '대상 테넌트와 global만 검색' 보증은 AGE 어댑터 시험에 이미 있었습니다. 빠져 있던 '잘못된 주입 정책 값은 격리' 보증은 AGE 쪽에 먼저 추가했습니다(P-a). 폭주 차단 시험은 지우지 않고 `build_patrol_agent`로 다시 썼습니다(B3) | B3, B6a |
+| D-29 | 호출처가 0건이고, OAuth 콜백이 이 BFF를 거치지 않고 백엔드를 직접 호출함을 확인한 뒤 지웠습니다. 보안 감사 문서의 해당 지적에 해소 사실을 덧붙였습니다 | W3 |
+
+지우지 않고 남긴 항목은 다음과 같습니다.
+
+- **사용자 결정으로 보류한 항목.** Langfuse 실험 어댑터 3모듈(P2-Q6, Phase 5에서 다시 판단), 법령·출처 감시 스크립트, 청구·비용 스크립트 3개, Supabase → Cloud SQL 이전 도구, `PEO02_INSTRUCTION`(P2-Q10), inner model replay의 표·함수·트리거(P2-Q8, Phase 4에서 다시 판단), 화면 없는 API 중 조건부 9개와 유지 권고 69개(P2-Q9).
+- **명세가 보류로 판정한 항목.** `run_rule_policy.py`(D-09와 readiness 게이트), `confirm_schedule`, `margin_explanation.py`, `business_sli.py`(PLAN_68C 검증 명령이 시험을 사용), 규칙 7의 '고칠 대상' 결함 코드, `rendered_result_store`와 `rendered_results` 표(사진·비전 결정 D-23·D-35와 연결).
+- **실행 중에 유지로 바꾼 항목.** `okf/at_rest.py`의 `decrypt_at_rest`, `read_source_document`(감사 열람 경로로 쓰일 가능성이 있어 사용자 확인 대상), `pyproject.toml`의 `mcp` 직접 의존(reviewed MCP 실행 경로 `mcp/secure_runtime.py`가 간접으로 사용), DB의 `heartbeat_sandbox_execution_v2`, `pos_connections`, `review_connections`, `telemetry`, `labor_calcs`.
+
+실행 중에 다음 일이 있었습니다.
+
+- 웹 GS 담당이 Python 담당의 스테이징 파일까지 한 번 커밋했다가 되돌리고 다시 커밋했습니다. reflog로 확인한 결과 잃은 변경은 없습니다.
+- 공용 문서(`SPEC_화면_배선.md`, `REMAINING_WORK_20260906.md`)에 다른 담당의 미커밋 수정이 있을 때, PB 담당은 임시 인덱스와 `git commit-tree`로 자기 줄만 커밋했습니다. `git fsck`와 작업 트리 상태로 확인했습니다.
+- 일부 커밋의 `Co-Authored-By` 꼬리말에 실제 작성 모델 이름(`Claude Sonnet 5.5`)이 들어 있습니다. 커밋을 다시 쓰지 않고 그대로 두었습니다.
+- W5가 `activeStaffTab`을 지우자, 우연히 깊은 화면 센서를 통과시키던 경로 문자열이 함께 사라져 센서가 실패했습니다. 계산된 링크로 들어오는 화면을 `_REACHED_OTHERWISE`에 이유와 함께 등재해 고쳤습니다(`d6030fd7`).
+
+### 8.4 Phase 2에서 다음 Phase로 넘긴 항목
+
+**Phase 3(결함 처리)에 추가하는 항목**
+
+| 번호 | 내용 | 근거 |
+|---|---|---|
+| D-52 | 운영 dossier 취소 경로(`api/grants.py::cancel_dossier`)에 '취소 후 예약 거절'과 '취소와 완료의 경쟁' 시험이 없습니다. B4가 같은 보증을 재던 옛 경로를 지웠으므로, 운영 경로에 시험을 새로 씁니다 | `phase2-runs/p2-run-pd1.md` B4 |
+| D-53 | `src`에서 게이트웨이를 거치지 않는 `init_chat_model` 직접 호출을 막던 센서가 B6c에서 대상과 함께 사라졌습니다. 현재 직접 호출은 0건입니다. `src` 전체를 대상으로 하는 금지 센서를 Phase 4에서 둡니다 | `p2-run-pd1.md` B6c |
+| D-54 | 운영 구현 `spans_for_documents`의 테넌트 조건(다른 테넌트가 같은 문서·쪽을 인용해도 재승인 대기로 올라오지 않음)을 직접 재는 시험이 없습니다. PG 보안 시험을 씁니다 | `p2-run-pd2.md` B7m |
+
+다음 항목도 Phase 3 3.1에서 함께 확인합니다.
+
+- D-09의 재분류(8.3 표).
+- C11이 지운 보안 시험 4개가 재던 규칙은 운영 경로 시험 `test/integration/test_hq_work_plan_authoring_pg.py`의 268행(staff·store_manager 403, 테넌트 경계)과 292행(중간 실패 시 전체 롤백)이 잽니다. 다만 이 시험들에는 `security` 표시가 없으므로, 표시를 붙일지 판단합니다.
+- 대응 시험이 사라진 웹 보증 3가지: 구 동의 UI 흐름 4개, `/schedule`의 자동 실행 금지 문장, `/grants`의 외부 제출 금지 e2e 단언. 새 셸 화면에 같은 경계 문구가 필요한지 확인합니다.
+- 문서 정정: `e2e/specs/mon-02-margin.md` 4행이 지운 `test/e2e/test_mon02.py`를 인용합니다. `p2-manifest-routes.md` 316행은 `fold_consent_events` 등을 '공유라서 지우지 않음'으로 적었지만 C1c가 지웠습니다. `TECH_SPEC.md`의 포트 표 일부와 'web/, 106 파일' 수치, PLAN_27이 인용하는 `test/unit/kernel/test_run_budgets.py`, PLAN_28의 `VersionSnapshot`은 Phase 2 전부터 실제와 맞지 않았습니다. `0105_declaration_distribution.sql` 8행 주석은 지운 시험 파일을 인용하지만, 적용된 migration이므로 고치지 않습니다.
+
+**Phase 4(에이전트 실행 경로)에서 판단할 항목**
+
+- `PolicyProviderPort`의 시그니처가 운영 구현 `PostgresPolicyProvider.snapshot_for(identity, *, capability)`와 다릅니다. 현재는 `_PORTS_WITHOUT_AN_ADAPTER`에 측정한 사유와 함께 등재되어 있습니다. 포트를 고칠지 지울지 정합니다.
+- inner model replay 존치(P2-Q8)와 D-53 금지 센서.
+
+**사용자 확인이 필요한 항목**
+
+- 쓰임이 계획되어 있어 남긴 웹 코드: `traceLabel`(/support의 '오류 참조' 줄), 캠페인 계열 BFF(UI 부착 계획), `margin-trend` BFF(PLAN_68B U09 재사용 계획), `manager-bff.ts`의 `'campaign-manual-result'` 종류와 검증기(소비자 없음).
+- `REMAINING_WORK_20260906.md`의 `[web-wire-7]` 체크박스 변경.
+- `okf/at_rest.py`의 `decrypt_at_rest`, `read_source_document`를 감사 열람 경로로 남길지.
+
+**선택 정리 후보(호출처 0건이지만 이번 범위에서 남김)**
+
+- `web/app/api/incidents/route.ts`의 GET 핸들러(같은 파일의 POST는 사용 중), `globals.css`의 RunInspector 계열 규칙 11개와 `.dossier-room`.
+- BFF가 사라져 화면에서 부르지 않게 된 백엔드 route 4개: `GET /v1/growth/campaigns/{id}/observations`, `POST /v1/growth/campaigns/{id}/manual-result-attestations`, `GET /v1/customer-cases/{id}`, `GET /v1/incidents/{id}`. 사용자 결정 P2-Q9에 따라 남겼습니다.
+- `DeclarationDistributionPort.record`(`src` 호출자 0건, PG 시험 5곳만 사용), `DriverRequest.exact_json_numbers`, `require_channel_allowed`와 `KAKAO_CHANNEL`(명세가 남기라고 함), `BusinessRegistrationCheck`(PLAN_48 D5 존치).
+- `okf/age_adapter.py`의 `_injection_policy`는 해시할 수 없는 값을 받으면 격리 대신 `TypeError`를 냅니다. 값이 AGE vertex의 스칼라 속성에서만 오므로 운영에서는 닿지 않습니다.
+
+**사람이 할 일**
+
+- hosted DB에 migration 0177을 적용하기 전에, superuser 또는 BYPASSRLS 역할로 6개 표의 행 수를 확인해야 합니다. 행 수 가드가 hosted migration 역할에서 동작하는지는 확인하지 못했습니다.
+- 보존 브랜치의 `0177_manager_round_head_runtime_repin.sql`과 migration 번호가 겹칩니다. 그 브랜치를 합칠 때 번호를 다시 매겨야 합니다.
