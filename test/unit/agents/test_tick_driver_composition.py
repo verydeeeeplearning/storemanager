@@ -184,7 +184,10 @@ def test_driver_loads_this_runs_own_identity_and_policy() -> None:
 
     _build(resolve_context=store, approvals=_Approvals(), gateway=gateway)(_claimed(), _Scope())
 
-    assert [run_id for run_id, _ in store.loads] == [_RUN]  # 이 run을 읽었다
+    # 이 run 만 읽었다. 실행 확인 middleware(PLAN_70 Phase 4 · 4.9)가 그래프 안에서 같은 함수를
+    # 다시 부르므로 읽기 횟수는 1이 아니다. 횟수가 아니라 **어느 run 을 읽었는지**를 고정한다.
+    assert {run_id for run_id, _ in store.loads} == {_RUN}
+    assert store.loads, "run 의 frozen identity 를 읽지 않았다"
     request = gateway.calls[0]
     assert request.identity is store.ctx.identity  # frozen identity 그대로
     assert request.provider_allowlist == store.ctx.policy.provider_allowlist

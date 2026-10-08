@@ -1698,6 +1698,8 @@ def build_agent_tick_driver(
     build_deps = container_factory or parts._default_agent_container
 
     def driver(claimed: Any, scope: Any) -> Any:
+        from src.infrastructure.agents.context import require_store_scope
+        from src.infrastructure.agents.middleware.run_authority import RunAuthorityMiddleware
         from src.infrastructure.agents.model_seam import GatewayBoundModelFactory
         from src.infrastructure.agents.tick_driver import AgentGraphDriver
         from src.infrastructure.observability.tracing_gateway import TracingModelGateway
@@ -1874,6 +1876,13 @@ def build_agent_tick_driver(
                 "없으면 수집이 3주 멈춰도 관측 결과가 '공고 없음'과 똑같아 보인다"
                 "(PLAN_46 Phase 6.2c)"
             )
+        # 🔒 매장 ID 없는 run 은 에이전트 그래프로 구동하지 않는다(PLAN_70 Phase 4 · 4.3, 4.8).
+        #    조사 착수·추적 기록·체크포인터 연결·그래프 조립은 부수 효과라서 그보다 **앞에서**
+        #    막는다. 이 검사를 변환 지점(`parts._agent_context`)에만 두면 `AgentGraphDriver` 가
+        #    뒤늦게 부르는 시점에 그 부수 효과가 이미 끝나 있다. 변환 지점은 두 번째 방어다.
+        #    위치 제약: 위 '명시 주입 필수' 검사들 **뒤**여야 한다. 앞에 두면 매장 없는 기본
+        #    identity 로 그 검사를 시험하는 `test_agent_app_selection.py` 가 다른 메시지로 실패한다.
+        require_store_scope(ctx.identity)
         # 🔑 그래프 **앞**이다. 조사 착수는 이번 tick의 모델 판정과 독립이어야 한다 —
         #    뒤에 두면 모델이 실패한 tick에서 조사까지 함께 밀린다.
         research_for(ctx, scope)
@@ -1889,6 +1898,20 @@ def build_agent_tick_driver(
             # 🔒 도구와 미들웨어는 **한 번에** 온다. 둘을 따로 주면 한쪽만 배선된
             #    조립이 가능해지고, 그 상태는 각각 다르게 나쁘다(컨테이너가 막는다).
             kernel_tools, kernel_middleware = kernel_tools_for(ctx, scope)
+
+            # 🔒 실행 확인(PLAN_70 Phase 4 · 4.4, 4.9). 중지 요청과 run 버전을 **그래프 안에서**
+            #    모델 호출 전과 도구 호출 전마다 다시 본다. 시작 시점 확인과 **같은 함수**
+            #    (`resolve_context`)를 부르므로 두 확인이 갈라지지 않는다(중지를 버전보다
+            #    먼저 본다). 던진 예외는 그대로 `graph.invoke` 밖으로 나가 `run_tick` 의 중지
+            #    소비와 결정적 실패 분기로 들어간다.
+            def assert_runnable() -> None:
+                resolve_context(
+                    claimed.run_id,
+                    scope,
+                    lease_owner=claimed.lease_owner or None,
+                    run_version=claimed.run_version,
+                )
+
             agent_container = build_deps(
                 store=store_for(scope),
                 notifier=notifier_for(ctx, scope),
@@ -1896,6 +1919,7 @@ def build_agent_tick_driver(
                 stale_sources=stale_sources_for,
                 kernel_tools=kernel_tools,
                 kernel_middleware=kernel_middleware,
+                run_guard=RunAuthorityMiddleware(assert_runnable=assert_runnable),
             )
             # 🔒 집행 권한은 **capability 매핑**이 정한다. 여기서 `executor_for` 유무로
             #    가르면 "주입했으니 집행한다" 가 되고, 그 결정이 조립 실수와 구별되지 않는다.
