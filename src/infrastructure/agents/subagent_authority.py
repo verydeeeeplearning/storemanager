@@ -3,8 +3,10 @@
 PLAN: PLAN_45 Phase 3.4 · PLAN_27 §5 Task 7
 
 도너 문서가 직접 말한다: **"여기 넣은 것이 Analyst가 할 수 있는 전부다."** 도구 목록이 곧
-권위 경계인데 그 목록을 검사하는 코드가 없었다. `build_analyst`/`build_searcher`는 아직
-production에 배선되지 않았다 — 봉인은 배선 **전에** 해야 의미가 있다.
+권위 경계인데 그 목록을 검사하는 코드가 없었다. 이 모듈은 `build_analyst`/`build_searcher`가
+production에 배선되기 **전에** 먼저 만들었다(봉인은 배선 전에 해야 의미가 있다). 두 함수는
+PLAN_46 Phase 6.1에서 배선됐고(`composition/runtime.py`의 `build_agent_subagents`), 만들 때
+`seal_subagent`를 불러 이 봉인을 적용한다.
 
 **막는 것**
 

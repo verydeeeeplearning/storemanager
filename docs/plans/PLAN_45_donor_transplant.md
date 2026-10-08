@@ -976,6 +976,8 @@ PLAN_34의 Cloud Run 단일 api + Scheduler `/tick` 토폴로지를 **바꾸지 
   | `PostgresDeepAgentJobStore` | ❌ 호출처 0 | 3.5b 대기 |
   | `RequestScopedTenantStore`·`tenant_scoped` | ❌ 호출처 0 | 5.2c 대기 |
 
+  > **2026-10-08 PLAN_70 개정.** 위 표의 `build_searcher` · `build_analyst` 행은 2026-08-15 시점의 기록입니다. PLAN_46 Phase 6.1 이후 `src/infrastructure/composition/runtime.py`의 `build_agent_subagents`가 두 함수를 조립합니다. analyst는 항상 만들고, searcher는 Tavily 키가 있을 때만 만듭니다. 두 함수는 `seal_subagent`를 불러 subagent를 만듭니다.
+
   → **좋은 소식**: 게이트 밖으로 나가는 외부 검색이 production에 **없다**(Tavily 미도달).
   "게이트를 지나는 도구가 하나뿐"이 곧 라이브 갭인 것은 아니었다.
 
