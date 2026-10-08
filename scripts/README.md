@@ -1,6 +1,6 @@
 # scripts/ 색인
 
-용도별 7개 폴더다. 아래 표의 **소비자** 열이 "누가 이 파일을 부르는가"이고, 이것이
+용도별 8개 폴더다. 아래 표의 **소비자** 열이 "누가 이 파일을 부르는가"이고, 이것이
 스크립트를 옮기거나 지울 때 무엇이 깨지는지를 결정한다.
 
 > 🔒 **경로를 바꾸면 337곳이 따라온다.** 개별 스크립트를 경로로 가리키는 참조가
@@ -21,7 +21,7 @@
 
 ---
 
-## workers/ — Cloud Run Job 진입점 (8)
+## workers/ — Cloud Run Job 진입점
 
 주기 실행되는 배치다. 이미지에 실리는 것과 아닌 것이 갈린다.
 
@@ -33,6 +33,8 @@
 | `run_grants_ingest.py` | 지원금 공고 인입 | 배포 이미지 · CI |
 | `run_okf_ingest_worker.py` | OKF 인입(`pending` 잡) | 배포 이미지 · CI |
 | `run_okf_purge_worker.py` | OKF 파기(`purge_pending` 잡) | 배포 이미지 · CI |
+| `run_recurring_billing.py` | BIL-03 정기 청구 Job 진입점 | ⚠️ 이미지에 실리지만 실행 Job 이 없다(Scheduler 배포 전, `docs/release/plan66/recurring-billing-worker.md`) |
+| `run_sandbox_task.py` | 샌드박스 러너. Cloud Run Job 안에서 신뢰할 수 없는 명령을 실행한다(PLAN_65 Phase 4) | 배포 이미지 · CI(`backend-deploy.yml`, `infra/terraform/modules/runtime/main.tf`) |
 | `run_law_ingest.py` | 법령 코퍼스 인입 | ⚠️ **이미지에 없다** |
 | `run_source_watch.py` | 소스 감시 배치 | ⚠️ **이미지에 없다** |
 
@@ -40,7 +42,7 @@
 Cloud Run Job 을 만들어도 컨테이너 안에 실행 파일이 없다. 관련 배포 차단 항목은
 `docs/operations/HANDOFF_20260819_GCP배포.md` 를 본다.
 
-## db/ — 스키마 · 런타임 베이스라인 (4)
+## db/ — 스키마 · 런타임 베이스라인
 
 | 파일 | 하는 일 | 소비자 |
 |---|---|---|
@@ -48,13 +50,15 @@ Cloud Run Job 을 만들어도 컨테이너 안에 실행 파일이 없다. 관�
 | `setup_storeos_checkpointer.py` | LangGraph 체크포인트 테이블 설치 | 배포 이미지 · CI |
 | `bootstrap_storeos_runtime.py` | 없는 초기 런타임 베이스라인만 삽입 | 배포 이미지 · CI |
 | `contract_runtime_executable_digest.py` | executable-digest DB 계약 활성화 | 배포 이미지 · CI |
+| `migrate_kp.py` | 지식 플레인(kp) 마이그레이션 러너 | Terraform data 모듈(`infra/terraform/modules/data/main.tf`) |
+| `migrate_supabase_to_cloudsql.py` | Supabase 데이터를 Cloud SQL 로 이전(PLAN_62 Phase 7) | 사람(레포 안 코드 호출처 없음) |
 
 🔴 **마이그레이션은 `storeos`(pytest) 에만 자동 적용된다.** `storeos_dev`·`storeos_live`·
 `storeos_qa` 는 아무도 해 주지 않으므로 손으로 돌린다. 체크포인터는 마이그레이션과
 별개라 따로 설치해야 한다. 안 하면 `/tick` 이 500 이고 브리핑은 "자동 처리 중 0" 만
 말한다. 절차는 AGENTS.md §D·§E 에 있다.
 
-## seed/ — 시드 (7+1)
+## seed/ — 시드
 
 | 파일 | 대상 DB | 비고 |
 |---|---|---|
@@ -66,11 +70,12 @@ Cloud Run Job 을 만들어도 컨테이너 안에 실행 파일이 없다. 관�
 | `live_e2e_seed_grant.py` | `storeos_live` | 지원사업 매칭 상태 |
 | `live_e2e_seed_campaign_opportunity.py` | `storeos_live` | 캠페인 기회 상태 |
 | `_qa_guard.py` | — | 진입점 아님. QA 시드 둘이 공유하는 대상 DB 가드 |
+| `_qa_operation_screens.py` | — | 진입점 아님. 현재 제품 API 로 QA 운영 화면을 만든다. `seed_qa_screens.py` 가 import 한다 |
 
 🔒 `seed_franchise_demo.py` 는 raw `INSERT` 가 아니라 제품 서비스 메서드를 부른다.
 `test/unit/test_demo_seed_uses_the_product_path.py` 가 AST 로 그것을 고정한다.
 
-## e2e/ — 스위트 출발 상태 · 증거 (4)
+## e2e/ — 스위트 출발 상태 · 증거
 
 | 파일 | 하는 일 |
 |---|---|
@@ -78,19 +83,24 @@ Cloud Run Job 을 만들어도 컨테이너 안에 실행 파일이 없다. 관�
 | `reset_demo_runs.py` | 시연·리허설 출발 상태 되돌리기 · 실행 아티팩트 핀 갱신 |
 | `live_e2e_probe.py` | 라이브 E2E 가 실 DB 에 남긴 것을 컬럼으로 되읽기 |
 | `build_demo_backup.mjs` | 시연 캡처를 백업 PDF 한 장으로 |
+| `hq02_distribution_probe.py`, `hq03_execution_probe.py`, `hq04_staff_b_probe.py`, `hq_authoring_probe.py`, `hq_revision_probe.py` | HQ 브라우저 검증 보조. 출발 상태 준비와 읽기 전용 증거 조회(소비자: `e2e/hq/*.spec.ts` 와 `e2e/hq/*-helper.ts`) |
+| `manager_test_profile.py` | 격리 매니저 E2E 프로파일의 접속과 가드(소비자: `e2e/manager/fixtures/*.py`, `test/unit/test_manager_demo_guard.py`) |
+| `process_document_revision_fixture.py` | 문서 개정 브라우저 시험의 로컬 공급자 대역(소비자: `e2e/hq/hq-document-revision.spec.ts`, `e2e/SSOT.md`) |
 
 🔒 판정은 화면이 아니라 컬럼으로 한다. 화면의 "등록 완료" 와 `onboarding_state` 가
 어긋나는 것이 바로 이 하네스가 잡으려는 결함이므로 둘을 각각 확인한다.
 
-## checks/ — 롤아웃 게이트 (3)
+## checks/ — 롤아웃 게이트
 
 | 파일 | 하는 일 | 소비자 |
 |---|---|---|
 | `check_readiness_manifest.py` | 매니페스트 행의 pytest 결과가 신선하지 않으면 실패 | CI |
 | `smoke_model_providers.py` | 고정된 텍스트·임베딩 provider 가 응답하지 않으면 롤아웃 실패 | 배포 이미지 · CI |
 | `smoke_okf_worker_assembly.py` | 인입 워커 이미지 **안에서** 조립이 서는지 | 배포 이미지 · CI |
+| `smoke_langfuse_delivery.py` | self-host Langfuse 합성 trace 점검(PLAN_66 OBS-03/04) | 레포 안 코드 호출처 없음(시험 `test/unit/deploy/test_langfuse_delivery_smoke_contract.py`, 문서 언급) |
+| `smoke_worker_route.py` | Cloud Run 내부 Job 에서 tick worker 의 readiness 와 route 확인 | 배포 이미지 · CI(`backend-deploy.yml`) |
 
-## dev/ — 로컬 전용 (3)
+## dev/ — 로컬 전용
 
 | 파일 | 하는 일 |
 |---|---|
@@ -102,7 +112,7 @@ Cloud Run Job 을 만들어도 컨테이너 안에 실행 파일이 없다. 관�
 죽는다. `test/unit/test_local_dev_api_guard.py` 가 그 셋을 고정한다 — 이 파일을 손볼 때
 그 테스트를 먼저 읽는다. 매니저 시연 파일 3개의 같은 가드는 `test/unit/test_manager_demo_guard.py` 가 고정한다.
 
-## tools/ — 도구 (4)
+## tools/ — 도구
 
 | 파일 | 하는 일 | 소비자 |
 |---|---|---|
@@ -110,6 +120,24 @@ Cloud Run Job 을 만들어도 컨테이너 안에 실행 파일이 없다. 관�
 | `sign_lab01_approval.py` | 노무 독립 검수 뒤 Ed25519 분리 서명 생성 | 사람(검수자) |
 | `todo_to_discord.py` | TODO 를 디스코드로 | CI |
 | `read_subagent_report.py` | subagent 트랜스크립트에서 보고서 회수 | 개발 하네스 |
+
+## ops/ — 운영 도구
+
+배포, 비밀, 비용 회계처럼 운영자가 실행하거나 워크플로가 부르는 도구다.
+
+| 파일 | 하는 일 | 소비자 |
+|---|---|---|
+| `emit_github_variables.py` | 배포 워크플로가 읽는 GitHub 변수를 Terraform 출력에서 파생 | `infra/terraform/envs/prod/outputs.tf` 와 `test/unit/deploy/` 시험 |
+| `import_manual_sales_csv.py` | 기존 인증된 수동 매출 API 로 CSV 를 재생(POS 연동이 아니다) | 사람이 직접 실행(코드 호출처 없음, 시험 2개) |
+| `manage_cost_evidence.py` | 승인된 원천 증거와 배분을 기록하고 불변 비용 보고서를 만든다 | 사람이 직접 실행하는 운영 CLI. 이미지에 실리지만 Job 이 없다 |
+| `reconcile_model_budget.py` | 모델 예산 회계를 조회하거나 재시도한다(provider 호출 없음) | 사람이 직접 실행하는 운영 CLI. 이미지에 실리지만 Job 이 없다 |
+| `propose_fix.py` | 결함 이슈 하나를 읽고 수정안을 작업 트리에 적는다. 커밋과 push 는 워크플로가 한다 | `.github/workflows/ops-remediation.yml` |
+| `remediation_gate.py` | 이슈 하나를 읽어 자동 대응을 기동할지 판정 | `.github/workflows/ops-remediation.yml` |
+| `provision_db_credentials.py` | Cloud SQL 역할 비밀번호를 발급하고 DSN 을 Secret Manager 에 저장 | Terraform data 모듈(`infra/terraform/modules/data`) |
+| `put_secrets.py` | Secret Manager 에 값을 넣는다. 값은 화면과 로그에 남기지 않는다 | 사람(코드 호출처 없음) |
+| `seed_structural_config.py` | 비밀이 아닌 구조적 설정값을 Secret Manager 에 넣는다 | 사람(코드 호출처 없음) |
+
+⚠️ `manage_cost_evidence.py`, `reconcile_model_budget.py`, `run_recurring_billing.py` 는 `deploy/api/Dockerfile` 이 `COPY` 하지만 이 파일을 실행하는 Job 이 없다. 앞의 둘은 `docs/operations/BILLING_RECONCILIATION.md` 가 사람이 실행하는 CLI 로 적으므로 Job 이 없는 것이 설계에 맞다. `run_recurring_billing.py` 는 `docs/release/plan66/recurring-billing-worker.md` 가 별도 Cloud Run Job 의 주기 실행을 요구하는데 그 Job 이 레포에 없다. `Dockerfile` 은 executable digest 의 입력이므로 주석 한 줄도 고치지 않는다.
 
 ---
 
