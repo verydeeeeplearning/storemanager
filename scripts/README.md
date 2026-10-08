@@ -33,7 +33,7 @@
 | `run_grants_ingest.py` | 지원금 공고 인입 | 배포 이미지 · CI |
 | `run_okf_ingest_worker.py` | OKF 인입(`pending` 잡) | 배포 이미지 · CI |
 | `run_okf_purge_worker.py` | OKF 파기(`purge_pending` 잡) | 배포 이미지 · CI |
-| `run_recurring_billing.py` | BIL-03 정기 청구 Job 진입점 | ⚠️ 이미지에 실리지만 실행 Job 이 없다(Scheduler 배포 전, `docs/release/plan66/recurring-billing-worker.md`) |
+| `run_recurring_billing.py` | BIL-03 정기 청구 Job 진입점 | ⚠️ 이미지에 실리지만 실행 Job 이 없다(Scheduler 배포 전, `docs/release/plan66/recurring-billing-worker.md`). Job 설계는 PLAN_66 후속으로 둔다(2026-10-08 PLAN_70 결정 Q-MA-2) |
 | `run_sandbox_task.py` | 샌드박스 러너. Cloud Run Job 안에서 신뢰할 수 없는 명령을 실행한다(PLAN_65 Phase 4) | 배포 이미지 · CI(`backend-deploy.yml`, `infra/terraform/modules/runtime/main.tf`) |
 | `run_law_ingest.py` | 법령 코퍼스 인입 | ⚠️ **이미지에 없다** |
 | `run_source_watch.py` | 소스 감시 배치 | ⚠️ **이미지에 없다** |
@@ -137,7 +137,7 @@ Cloud Run Job 을 만들어도 컨테이너 안에 실행 파일이 없다. 관�
 | `put_secrets.py` | Secret Manager 에 값을 넣는다. 값은 화면과 로그에 남기지 않는다 | 사람(코드 호출처 없음) |
 | `seed_structural_config.py` | 비밀이 아닌 구조적 설정값을 Secret Manager 에 넣는다 | 사람(코드 호출처 없음) |
 
-⚠️ `manage_cost_evidence.py`, `reconcile_model_budget.py`, `run_recurring_billing.py` 는 `deploy/api/Dockerfile` 이 `COPY` 하지만 이 파일을 실행하는 Job 이 없다. 앞의 둘은 `docs/operations/BILLING_RECONCILIATION.md` 가 사람이 실행하는 CLI 로 적으므로 Job 이 없는 것이 설계에 맞다. `run_recurring_billing.py` 는 `docs/release/plan66/recurring-billing-worker.md` 가 별도 Cloud Run Job 의 주기 실행을 요구하는데 그 Job 이 레포에 없다. `Dockerfile` 은 executable digest 의 입력이므로 주석 한 줄도 고치지 않는다.
+⚠️ `manage_cost_evidence.py`, `reconcile_model_budget.py`, `run_recurring_billing.py` 는 `deploy/api/Dockerfile` 이 `COPY` 하지만 이 파일을 실행하는 Job 이 없다. 앞의 둘은 `docs/operations/BILLING_RECONCILIATION.md` 가 사람이 실행하는 CLI 로 적으므로 Job 이 없는 것이 설계에 맞다. `run_recurring_billing.py` 는 `docs/release/plan66/recurring-billing-worker.md` 가 별도 Cloud Run Job 의 주기 실행을 요구하는데 그 Job 이 레포에 없다. 2026-10-08 PLAN_70 결정(Q-MA-2)으로 상업화 범위는 유지하고, Scheduler Job 설계는 PLAN_66 후속으로 둔다. `Dockerfile` 은 executable digest 의 입력이므로 주석 한 줄도 고치지 않는다.
 
 ---
 
