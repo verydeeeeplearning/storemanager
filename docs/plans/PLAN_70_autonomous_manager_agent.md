@@ -328,29 +328,65 @@ Phase 2에서 D-52, D-53, D-54를 새로 찾았습니다(8.4절). D-52와 D-54�
 
 ### Phase 4: 에이전트 실행 경로의 틈 막기
 **Goal**: 매니저를 올리기 전에 Deep Agents 경로의 틈 5가지(설계 §4.11)를 막습니다. 이 Phase의 변경은 patrol과 concierge에도 적용됩니다.
-**Status**: Pending
+**Status**: In Progress (4.0 완료, 2026-10-08)
+
+#### 4.0 사전 조사와 결정 (2026-10-08, HEAD `3c74f1bd`)
+
+Phase 4를 시작하기 전에 항목별 현재 상태, 수정 위치, RED 시험 안을 읽기 전용으로 조사했습니다. 보고서 6건은 [phase4-recon](../release/plan70/phase4-recon/)에 있습니다. 조사에서 확인한 주요 사실은 다음과 같습니다.
+
+- patrol과 concierge 조립에 general-purpose 하위 에이전트가 실제로 들어 있습니다. 이 하위 에이전트는 부모 도구를 모두 받지만 매장 범위, 검토, 사람 승인 middleware는 받지 않습니다. 따라서 모델이 매장 ID를 바꿔 넣거나, concierge의 `agent_execute`를 사람 승인 없이 부를 수 있는 경로가 열려 있습니다(설치본 프로브로 확인). 운영 `analyst` 하위 에이전트도 middleware가 없어 매장 범위와 모델 호출 상한을 상속하지 못합니다. 또한 하위 에이전트 루프는 부모의 `recursion_limit`을 따르지 않습니다.
+- `/tick` 에이전트 경로의 모델 게이트웨이는 메모리 예산 원장을 씁니다. 따라서 worker 인스턴스가 바뀌면 run 누적 사용량이 0부터 다시 쌓입니다. 또한 테넌트 월 예산 집행과 모델 호출 감사(`audit_log`)가 이 경로에서 빠져 있습니다.
+- 매장 ID 없는 run은 `parts._agent_context` 한 곳에서 `StoreId("None")`이 됩니다. 이 저장 공간은 같은 테넌트 안이라 다른 테넌트로 새지는 않습니다. 대신 매장 없는 run이 모두 같은 공간을 공유하고, 매장 단위 지시문이 빈 공간을 읽고 조용히 끝납니다. 지금 운영에서 이 경로에 닿는 매장 없는 run은 없으므로, 이 항목은 Phase 5가 대화 run을 이 경로에 올리기 전에 막는 예방 조치입니다.
+- 중지 요청은 그래프 실행이 끝난 뒤에만 반영됩니다. `recursion_limit` 60은 모델 호출 약 12~15회에 해당해 모델 호출 상한 400보다 먼저 걸립니다. 두 한도 모두 일반 실패로 기록되고, 실행 시간 한도는 어디서도 강제되지 않습니다. 정책의 `max_no_progress_turns`, `max_repeated_tool_calls`를 읽는 코드도 없습니다(D-15).
+- 외부 효과 종류를 적은 표가 없습니다. 바인딩된 도구 18개 중 9개는 deepagents 내장 도구라 `TOOL_SPECS`에 없습니다. `KernelToolMiddleware`는 승인이 필요한 결정에 '검토함으로 갑니다'라고 답하지만 승인 행을 만드는 코드가 없습니다.
+
+사용자가 4건을 권고안대로 정했고(2026-10-08), 나머지는 조사 보고서의 권고안을 따릅니다. 다만 `recursion_limit`은 보고서의 권고안(a)가 아니라 선택지(b)를 택했습니다. (a)처럼 `recursion_limit`을 모델 호출 상한 400에서 유도하면 한 번의 `/tick` 요청이 몇 시간 동안 돌 수 있습니다. 그러면 tick 요청 제한(900초)과 lease(600초)를 넘겨 재claim이 쌓이고, run이 예측할 수 없는 시점에 실패합니다.
+
+| 항목 | 결정 | 정한 사람 |
+|---|---|---|
+| 외부 효과 분류(A6) | 받는 사람 기준입니다. 점주와 매장 관리자에게 가는 앱 안 알림, 내부 초안 저장, 조회는 '없음'입니다. 직원이나 외부가 받는 연락과 게시는 '게시' 또는 '발송', 돈이 드는 일은 '지출'입니다. 자유 텍스트 집행 도구는 가장 넓은 값으로 등록합니다 | 사용자 |
+| 다매장 대화의 매장(Phase 5 선행) | 대화 매장이 1개면 그 매장을 씁니다. 여러 개면 웹에서 점주가 고른 매장을 쓰고, 고르지 않았으면 매장을 되묻는 답변만 하고 도구는 부르지 않습니다 | 사용자 |
+| 폭주 제동(D-15) | 정책 값(`max_repeated_tool_calls` 30, `max_no_progress_turns` 20)을 읽어 run을 멈추는 middleware를 만들고, 거짓 설명과 값의 존재만 재던 시험을 고칩니다 | 사용자 |
+| 게이트웨이 조립 실패 | 운영에서는 worker 기동을 거부합니다(MON-03 dossier worker와 같은 규칙) | 사용자 |
+| 4.6 연결 대상 | `build_runtime_model_gateway`(고정 모델 라우팅, PG 원장, 감사 sink)를 연결합니다. 새 예산 단위와 상한 값은 만들지 않고, 원장 장애는 fail-closed로 둡니다 | 권고안 |
+| 4.7 general-purpose 끄기 | 조립 함수가 모델마다 `HarnessProfile` 키를 계산해 멱등 등록하고, 조립 직후 `task` 도구에 `general-purpose`가 보이면 조립을 실패시킵니다. 내장 `execute` 도구도 `excluded_tools`로 뺍니다 | 권고안 |
+| 4.12 하위 에이전트 상속 | analyst, searcher를 Phase 4에서 고칩니다(4.12a). 하위 에이전트마다 `ModelCallBudget`을 둡니다. '부모 권한을 넘지 못한다'는 도구 이름이 아니라 위험 등급과 외부 효과 종류로 잽니다 | 권고안 |
+| 4.3, 4.8 매장 없는 run | 에이전트 그래프 경로는 매장 없는 run을 모두 거부합니다. 같은 검사를 driver의 조사 착수 전과 `_agent_context` 두 곳에서 부르고, 예외는 `TenantScopeViolationError`입니다. `resolve_store_id`가 문자열 'None', 'null', 'undefined'를 거절하는 두 번째 방어를 둡니다 | 권고안 |
+| 4.9 실행 확인 | 중지는 예외 `RunStopRequested`로 표현합니다. 확인은 기존 `resolve_context`를 다시 부르고, 모델 호출 전(`before_model`)과 모든 도구 호출 전(`wrap_tool_call`)에 합니다. 위치는 `TenantScopeMiddleware` 바로 뒤입니다. 회사 전체 정지(D-44)는 그래프 안에서 읽지 않습니다. 대상은 patrol, concierge와 이름 있는 하위 에이전트입니다 | 권고안 |
+| 4.5, 4.10 한도 | 모델 호출 상한 400은 유지합니다(2026-08-19 사용자 결정). 이 상한은 체크포인트에 누적되는 `ModelCallBudget`이 run 전체에 대해 맡습니다. `recursion_limit`은 한 tick에서 처리하는 조각의 크기로 두고, 조각 한도에 닿으면 실패가 아니라 다음 tick에서 이어 가는 대기로 기록합니다. 조각 크기는 4.9가 늘리는 단계 수를 반영하고 lease와 tick 요청 제한 안에 들도록 정합니다. `AGENT_RECURSION_LIMIT` 환경 변수는 지웁니다. 모델 호출 상한에 닿으면 `budget_exhausted`, 폭주 제동이 멈추면 `failed`로 기록하고 한도 종류를 종료 사유와 감사 detail에 남깁니다 | 주 세션(보고서 선택지 b) |
+| 4.11 등록부 위치 | 도메인 포트의 `ToolSpec`에 효과 종류 필드(없음, 게시, 발송, 지출)를 두고 `TOOL_SPECS`가 채웁니다. 프레임워크 내장 도구는 `src/infrastructure/agents/` 아래 작은 표에 둡니다. `KernelToolMiddleware`의 승인 응답 문구는 사실대로 고칩니다 | 권고안 |
+| 4.13 게이트웨이 우회 센서 | AST로 `init_chat_model`, provider 클래스 직접 생성, `create_agent`와 `create_deep_agent`의 문자열 `model=`까지 검사합니다 | 권고안 |
+| 4.14 D-55 | 업무 엔진이 outbox에 직접 쓰지 않고, 승인 트랜잭션이 만든 outbox 행을 조회만 하는 읽기 전용 참조 포트로 바꿉니다. 소비자가 0이 되는 `SideEffectJob`, `build_side_effect_job`은 지웁니다 | 권고안 |
+| 4.14 PolicyProviderPort | 포트를 운영 시그니처(`snapshot_for(identity, *, capability)`)에 맞추고 적합 확인 함수를 둡니다. 제품 SPEC이 이 포트를 MUST로 정하므로 지우지 않습니다 | 권고안 |
+
+후속으로 남기는 것: run별 비용 상한을 테넌트 월 예산보다 낮게 둘지(매니저 회차 run의 비용과 함께 Phase 7에서 정함), 실행 시간 한도, 승인 없는 알림 outbox 적재(U8 등재 유지).
 
 #### RED
 - [ ] 4.1 `/tick` 에이전트 경로가 durable 예산 원장을 쓰는지 확인하는 시험(두 tick에 걸친 누적 상한)
 - [ ] 4.2 조립된 에이전트에 general-purpose subagent가 없는지 확인하는 시험
 - [ ] 4.3 매장 ID 없는 run이 `StoreId("None")`으로 실행되지 않고 거부되는 시험
 - [ ] 4.4 그래프 실행 중 중지 요청이 다음 모델 호출 전에 반영되는 시험
-- [ ] 4.5 `recursion_limit`과 모델 호출 상한의 관계 시험
+- [ ] 4.5 한도 관계 시험: 조각 한도(`recursion_limit`)에 닿은 run은 실패하지 않고 다음 tick에서 이어 갑니다. run 전체 모델 호출 상한(400)은 재개를 건너 누적되고, 상한에 닿으면 `budget_exhausted`로 기록됩니다
 - [ ] 4.11 외부 효과 등록부(A6): 매니저 도구마다 외부 효과 종류(없음, 게시, 발송, 지출)가 등록되어 있고, '없음'이 아닌 도구는 승인 기록 없이 실행되지 않는다는 센서
 - [ ] 4.12 하위 에이전트 상속(A5): 이름 있는 하위 에이전트가 매장 범위·정책·한도 middleware를 상속하고, 외부 효과 도구를 받지 못하며, 부모 권한을 넘지 못한다는 시험(설치본 `deepagents==0.7.5`의 `SubAgent`가 `tools`, `middleware`, `skills`, `permissions`를 따로 받음)
 - [ ] 4.13 `src` 전체에서 게이트웨이를 거치지 않는 `init_chat_model` 직접 호출을 금지하는 센서(D-53)
+- [ ] 4.15 폭주 제동(D-15): 같은 도구를 같은 인자로 `max_repeated_tool_calls`회 연속 부르거나, 진전 없는 차례가 `max_no_progress_turns`회 이어지면 run이 멈추는 시험. 값의 존재만 재던 `test_runaway_brakes_survived_the_uncapping`을 동작 시험으로 바꿉니다
+- [ ] 4.16 운영에서 모델 게이트웨이 조립이 실패하면 worker가 기동하지 않는다는 시험
 
 #### GREEN
 - [ ] 4.6 `build_runtime_model_gateway`를 `/tick` 에이전트 경로에 연결합니다.
-- [ ] 4.7 `HarnessProfile`로 general-purpose subagent를 끕니다.
+- [ ] 4.7 `HarnessProfile`로 general-purpose subagent를 끕니다. 조립 직후 `task` 도구에 `general-purpose`가 보이면 조립을 실패시키고, 내장 `execute` 도구를 뺍니다.
 - [ ] 4.8 매장 범위 검사를 추가합니다.
 - [ ] 4.9 실행 확인 middleware(중지 요청, run 버전)를 만듭니다. 접수자 권한 확인은 Phase 5에서 매니저용으로 확장합니다.
-- [ ] 4.10 한도 값을 정리합니다. `max_no_progress_turns`처럼 설명만 있고 읽는 코드가 없는 제동은 실제로 만들거나 설명을 고칩니다(8.6절).
-- [ ] 4.14 외부 효과 등록부를 만들고, 승인 뒤 실행 경로에서 `Outbox` 포트와 운영 `OutboxService`의 시그니처를 맞춥니다(D-55). `PolicyProviderPort`를 운영 시그니처로 고칠지 지울지 정합니다.
+- [ ] 4.10 한도 값을 정리합니다. `recursion_limit`을 조각 크기로 두고 조각 한도를 대기로 돌리며, `AGENT_RECURSION_LIMIT`을 지우고, 한도 종류를 종료 사유에 남깁니다(4.0 결정).
+- [ ] 4.12a analyst, searcher 하위 에이전트가 매장 범위, 실행 확인, 모델 호출 상한 middleware를 받게 합니다. 하위 에이전트 spec이 봉인(`seal_subagent`)을 거치지 않고 조립에 들어가지 못하게 합니다
+- [ ] 4.14 외부 효과 등록부를 만들고, 승인 뒤 실행 경로의 `Outbox` 포트를 승인된 outbox 행을 조회만 하는 읽기 전용 참조로 바꿉니다(D-55). `PolicyProviderPort`를 운영 시그니처에 맞춥니다(4.0 결정).
+- [ ] 4.17 폭주 제동 middleware와 운영 기동 거부를 구현합니다. 설계 문서 §4.5 5번(누적 상한은 `run_limit`이 아니라 체크포인트에 누적되는 상한으로, 한도 초과는 오류로)과 §4.11 3번(같은 테넌트 안의 공간)을 정정합니다
 
 #### Quality Gate
 - [ ] 에이전트 관련 단위·PG 시험과 MON-03 lifecycle 시험이 통과합니다.
 - [ ] 기존 patrol·concierge 시험이 통과합니다.
+- [ ] 하위 에이전트, 외부 효과 등록부, 게이트웨이 우회 센서와 보안 시험(`-m security`의 관련 파일)이 통과합니다.
 
 **Rollback**: Phase 4 커밋을 되돌립니다. 매니저 경로는 아직 바뀌지 않았으므로 영향이 없습니다.
 
@@ -360,7 +396,7 @@ Phase 2에서 D-52, D-53, D-54를 새로 찾았습니다(8.4절). D-52와 D-54�
 
 #### RED
 - [ ] 5.1 도메인: 깨우는 입력 값 객체, 멱등 키 규칙
-- [ ] 5.2 깨우기 use case: 메시지 입력 → 권한 확인 → run 생성. 권한을 잃으면 run을 만들지 않습니다(P1). 같은 메시지로는 run 1개만 만듭니다(P6). 같은 대화에 진행 중인 run이 있으면 새 입력을 대기시킵니다
+- [ ] 5.2 깨우기 use case: 메시지 입력 → 권한 확인 → run 생성. 권한을 잃으면 run을 만들지 않습니다(P1). 같은 메시지로는 run 1개만 만듭니다(P6). 같은 대화에 진행 중인 run이 있으면 새 입력을 대기시킵니다. run의 매장은 대화 매장이 1개면 그 매장, 여러 개면 점주가 웹에서 고른 매장입니다. 고르지 않았으면 매장을 되묻는 답변만 하고 도구는 부르지 않습니다(4.0 결정)
 - [ ] 5.3 도구: 답변 작성(P3, P11), 업무 초안 제안(검토 hash 유지, 대상은 대화 매장만, P12)
 - [ ] 5.4 middleware: 실행 확인에 접수자 권한과 입력 보존 기한을 추가합니다(P1, P8). 모델 호출 사이에 권한이 철회되면 다음 호출을 막습니다
 - [ ] 5.5 에이전트 시험: 고정 응답 모델로 질문에는 답변만 하고, 업무 요청에는 초안 제안까지 수행합니다
