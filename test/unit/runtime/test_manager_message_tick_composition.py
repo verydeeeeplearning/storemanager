@@ -97,6 +97,17 @@ def test_without_a_manager_runtime_the_tick_is_unchanged(call_order):
     assert all(not item.startswith("pass:") for item in call_order)
 
 
+def test_tick_reuses_the_injected_actual_runtime_tracer(call_order, monkeypatch):
+    tracer = runtime_module.build_active_runtime_tracer(lambda: object())
+
+    def duplicate(*args, **kwargs):
+        raise AssertionError("tick assembled a second tracer")
+
+    monkeypatch.setattr(runtime_module, "build_active_runtime_tracer", duplicate)
+    report = build(None, runtime_tracer=tracer)
+    assert report["driver_kind"] == "injected"
+
+
 def test_production_tick_refuses_to_start_with_dev_admission(call_order, monkeypatch):
     monkeypatch.setenv("APP_ENV", "prod")
     monkeypatch.setenv("MANAGER_RUN_ADMISSION", "dev")

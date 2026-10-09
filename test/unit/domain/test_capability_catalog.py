@@ -7,7 +7,6 @@ from src.domain.services.capability_catalog import (
     AGENT_RUN_CAPABILITY_IDS,
     CAPABILITY_CATALOG,
     CapabilityDefinition,
-    missing_readiness_requirements,
     require_agent_run_capability,
     require_capability,
     risk_tier_exceeds,
@@ -107,12 +106,18 @@ def test_catalog_runtime_controls_share_the_same_risk_ceiling():
 
 
 def test_readiness_gaps_and_risk_order_fail_closed():
-    assert missing_readiness_requirements("mon03", {"runtime_artifact"}) == (
+    assert require_capability("mon03").readiness_requirements == (
+        "runtime_artifact",
         "active_sensor",
         "mon03_dossier_manifest",
     )
     assert risk_tier_exceeds(ActionRiskTier.R3, ActionRiskTier.R2)
     assert not risk_tier_exceeds(ActionRiskTier.R2, ActionRiskTier.R2)
+
+
+def test_staged_manager_uses_its_worker_probe_without_unused_catalog_requirements():
+    assert require_capability("mgr01").readiness_requirements == ("runtime_artifact",)
+    assert "mgr01" not in AGENT_RUN_CAPABILITY_IDS
 
 
 # PLAN_68 개발·검증 한정 실행 허가: 카탈로그는 바꾸지 않고 composition 이 허가 집합을 준다.

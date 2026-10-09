@@ -287,8 +287,9 @@ class PostgresProductApprovalService:
                     "preview_hash, proposer::text AS requester_actor_id FROM pending_writes "
                     "WHERE kind='product_proposal' AND status='pending' "
                     "AND (%s OR (store_id IS NOT NULL AND store_id=ANY(%s::uuid[]))) "
+                    "AND (target<>'manager_memory' OR %s) "
                     "ORDER BY created_at ASC LIMIT 100",
-                    (tenant_wide, list(allowed_stores)),
+                    (tenant_wide, list(allowed_stores), identity.role in {"owner", "hq_admin"}),
                 )
                 proposals = list(cur.fetchall())
                 cur.execute(
@@ -487,13 +488,18 @@ class PostgresProductApprovalService:
             with conn.cursor(row_factory=dict_row) as cur:
                 tenant_wide, allowed_stores = self._active_store_scope(cur, identity)
                 cur.execute(
-                    "SELECT status, proposer, preview_hash, store_id FROM pending_writes "
+                    "SELECT status, proposer, preview_hash, store_id, target FROM pending_writes "
                     "WHERE id=%s AND kind='product_proposal' FOR UPDATE",
                     (proposal_id,),
                 )
                 proposal = cur.fetchone()
                 if proposal is None:
                     raise ApprovalNotFound("proposal not found")
+                if proposal["target"] == "manager_memory" and identity.role not in {
+                    "owner",
+                    "hq_admin",
+                }:
+                    raise PermissionDenied("behavior memory requires owner or HQ approval")
                 self._require_store_access(
                     tenant_wide,
                     allowed_stores,

@@ -58,6 +58,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any
 
+from langchain_core.messages import AIMessage
 from langgraph.errors import GraphRecursionError
 from langgraph.types import Command
 
@@ -267,7 +268,9 @@ class AgentGraphDriver:
         except GraphRecursionError as exc:
             if self.piece_limit is None:
                 raise _sanitized(exc) from None
-            return self._continue_after_piece(config, exc)
+            return self._continue_after_piece(
+                config, exc, claimed=claimed, scope=scope, binding=binding
+            )
         except RunLimitReachedError as exc:
             return _limit_outcome(exc)
         except Exception as exc:
@@ -291,7 +294,13 @@ class AgentGraphDriver:
         return self._finish(claimed, scope, final, binding)
 
     def _continue_after_piece(
-        self, config: dict[str, Any], exc: GraphRecursionError
+        self,
+        config: dict[str, Any],
+        exc: GraphRecursionError,
+        *,
+        claimed: ClaimedRun,
+        scope: Any,
+        binding: Any,
     ) -> DriveOutcome:
         """조각 한도에 닿았다. 이어 갈 체크포인트가 있으면 실패가 아니라 대기로 돌려준다.
 
@@ -303,6 +312,25 @@ class AgentGraphDriver:
         위장하지 않고 일반 실패로 닫는다.
         """
         state = self._checkpoint_state(config)
+        values = getattr(state, "values", None)
+        messages = values.get("messages") if isinstance(values, Mapping) else None
+        metadata = getattr(state, "metadata", None)
+        # LangGraph can persist END on the last allowed superstep before raising
+        # the outer limit error. Only a committed loop boundary with a terminal
+        # AI message and no pending task is completion evidence.
+        if (
+            state.created_at is not None
+            and not state.next
+            and not getattr(state, "tasks", ())
+            and not _has_interrupt(state)
+            and isinstance(metadata, Mapping)
+            and metadata.get("source") == "loop"
+            and isinstance(messages, (list, tuple))
+            and messages
+            and isinstance(messages[-1], AIMessage)
+            and not messages[-1].tool_calls
+        ):
+            return self._finish(claimed, scope, state, binding)
         if state.next and not _has_interrupt(state):
             return DriveOutcome(
                 done=False, event_name=PIECE_LIMIT_EVENT, termination_reason="running"

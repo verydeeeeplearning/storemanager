@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from dataclasses import asdict
 from datetime import date, datetime
 from typing import Annotated, Any, Literal, NoReturn, Protocol
@@ -14,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from src.application.use_cases.manager_intent_families import ManagerIntentFamilies
 from src.application.use_cases.product_actions import ProductIdentity
+from src.domain.entities.autonomous_manager_intents import ManagerIntentPrivateReviewDetails
 from src.domain.entities.manager_intent import (
     ManagerIntentDraft,
     ManagerIntentKind,
@@ -160,6 +162,10 @@ class IntentDraftDTO(BaseModel):
     store_id: str | None
     feature_id: str
     work_summary: str
+    goal_id: str | None = None
+    goal_title: str | None = None
+    declared_completion_conditions: list[str] | None = None
+    producer_run_id: str | None = None
     schedule: ResponsibilityScheduleDTO | None = None
     completion_contract: dict[str, Any]
     target_refs: list[str]
@@ -192,6 +198,8 @@ class IntentOutcomeDTO(BaseModel):
     snapshot_id: str | None
     # Immutable acceptance provenance; this is NOT the current selected decision head.
     acceptance_decision_id: str | None
+    goal_id: str | None = None
+    producer_run_id: str | None = None
 
 
 class IntentCommandDTO(BaseModel):
@@ -292,7 +300,9 @@ def _family(family: ManagerIntentFamily) -> IntentFamilyDTO:
     )
 
 
-def _draft(draft: ManagerIntentDraft) -> IntentDraftDTO:
+def _draft(
+    draft: ManagerIntentDraft, details: ManagerIntentPrivateReviewDetails | None = None
+) -> IntentDraftDTO:
     payload = draft.payload
     completion = {
         key: sorted(value) if isinstance(value, frozenset) else value
@@ -308,6 +318,12 @@ def _draft(draft: ManagerIntentDraft) -> IntentDraftDTO:
         store_id=payload.scope.store_id,
         feature_id=payload.feature_id,
         work_summary=payload.work_summary,
+        goal_id=draft.goal_id,
+        goal_title=details.goal_title if details else None,
+        declared_completion_conditions=list(details.declared_completion_conditions)
+        if details and details.declared_completion_conditions is not None
+        else None,
+        producer_run_id=draft.producer_run_id,
         schedule=ResponsibilityScheduleDTO(**asdict(payload.schedule))
         if isinstance(payload, ManagerRecurringIntentPayload)
         else None,
@@ -319,9 +335,11 @@ def _draft(draft: ManagerIntentDraft) -> IntentDraftDTO:
     )
 
 
-def _review_item(item: ManagerIntentReviewItem) -> IntentReviewItemDTO:
+def _review_item(
+    item: ManagerIntentReviewItem, details: ManagerIntentPrivateReviewDetails | None = None
+) -> IntentReviewItemDTO:
     return IntentReviewItemDTO(
-        **_draft(item.draft).model_dump(),
+        **_draft(item.draft, details).model_dump(),
         review_state=item.state,
         dismissed_at=item.dismissed_at,
         business_date=item.business_date,
@@ -344,6 +362,8 @@ def _outcome(item: ManagerIntentItemOutcome, command_receipt_id: str) -> IntentO
         else [],
         snapshot_id=item.snapshot_id,
         acceptance_decision_id=item.decision_id,
+        goal_id=item.goal_id,
+        producer_run_id=item.producer_run_id,
     )
 
 
@@ -353,6 +373,13 @@ def _command(receipt: ManagerIntentCommandReceipt) -> IntentCommandDTO:
         created_at=receipt.created_at,
         outcomes=[_outcome(item, receipt.command_receipt_id) for item in receipt.outcomes],
     )
+
+
+def _private_review_details(
+    service: ManagerIntentService, identity: ProductIdentity, drafts: tuple[ManagerIntentDraft, ...]
+) -> Mapping[str, ManagerIntentPrivateReviewDetails]:
+    loader = getattr(service, "review_details", None)
+    return loader(identity, drafts) if callable(loader) else {}
 
 
 def create_manager_intents_router(
@@ -431,8 +458,11 @@ def create_manager_intents_router(
         try:
             drafts = configured().review_drafts(identity, str(message_id))
             accepted = configured().accepted_reviews(identity, drafts)
+            details = _private_review_details(
+                configured(), identity, tuple(item.draft for item in drafts)
+            )
             return IntentDraftListDTO(
-                items=[_review_item(item) for item in drafts],
+                items=[_review_item(item, details.get(item.draft.intent_id)) for item in drafts],
                 accepted_outcomes=[
                     _outcome(saved.outcome, saved.command_receipt_id) for saved in accepted
                 ],
@@ -464,7 +494,9 @@ def create_manager_intents_router(
     def get_intent(intent_id: UUID, request: Request) -> IntentDraftDTO:
         identity = identify(request)
         try:
-            return _draft(configured().get(identity, str(intent_id)))
+            draft = configured().get(identity, str(intent_id))
+            details = _private_review_details(configured(), identity, (draft,))
+            return _draft(draft, details.get(draft.intent_id))
         except Exception as exc:
             translate(exc)
 

@@ -87,15 +87,18 @@ export function conversationMessageMutation(raw: unknown): KeyedMutation<{
   client_message_id: string;
   message: string;
   expected_version: number;
+  selected_store_id?: string;
 }> | null {
   if (
-    !exact(raw, ['client_message_id', 'message', 'expected_version', 'idempotency_key'])
+    !(exact(raw, ['client_message_id', 'message', 'expected_version', 'idempotency_key'])
+      || exact(raw, ['client_message_id', 'message', 'expected_version', 'idempotency_key', 'selected_store_id']))
     || !uuid(raw.client_message_id)
     || !positive(raw.expected_version)
     || !key(raw.idempotency_key)
     || typeof raw.message !== 'string'
     || pyBlank(raw.message)
     || new TextEncoder().encode(raw.message).length > MAX_MESSAGE_BYTES
+    || (raw.selected_store_id !== undefined && raw.selected_store_id !== null && !uuid(raw.selected_store_id))
   ) {
     return null;
   }
@@ -104,6 +107,7 @@ export function conversationMessageMutation(raw: unknown): KeyedMutation<{
       client_message_id: raw.client_message_id,
       message: raw.message,
       expected_version: raw.expected_version,
+      ...(typeof raw.selected_store_id === 'string' ? { selected_store_id: raw.selected_store_id.toLowerCase() } : {}),
     },
     idempotencyKey: raw.idempotency_key,
   };

@@ -160,6 +160,7 @@ class ConversationMessage:
     role: str
     content: PreparedConversationContent
     created_at: datetime
+    selected_store_id: str | None = None
 
     def __post_init__(self) -> None:
         for name in ("tenant_id", "conversation_id", "message_id", "client_message_id"):
@@ -172,6 +173,8 @@ class ConversationMessage:
         _aware(self.created_at, "created_at")
         if self.content.prepared_at > self.created_at:
             raise InvalidValue("content must be prepared before message acceptance")
+        if self.selected_store_id is not None:
+            _uuid(self.selected_store_id, "selected_store_id")
 
 
 class MessageProcessingStatus(StrEnum):

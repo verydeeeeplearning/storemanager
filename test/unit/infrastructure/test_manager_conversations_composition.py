@@ -83,6 +83,29 @@ def test_worker_probe_needs_the_state_database(worker_env):
     assert parts.manager_message_worker_configured() is False
 
 
+def test_agent_worker_does_not_require_the_old_decision_signature_settings(worker_env):
+    worker_env.setenv("MANAGER_AGENT_ENABLED", "1")
+    worker_env.setenv("MANAGER_ACCEPTED_INTENT_RETENTION_POLICY_REF", "retention:operational-test")
+    worker_env.setenv("MANAGER_ACCEPTED_INTENT_RETENTION_SECONDS", "86400")
+    worker_env.delenv("MANAGER_DECISIONS_ENABLED")
+    worker_env.delenv("MANAGER_DECISION_VALIDATION_KEYS_JSON")
+    assert parts.manager_message_worker_configured() is True
+    worker_env.delenv("MANAGER_RETENTION_POLICY_REF")
+    assert parts.manager_message_worker_configured() is False
+
+
+@pytest.mark.parametrize(
+    "missing",
+    ["MANAGER_ACCEPTED_INTENT_RETENTION_POLICY_REF", "MANAGER_ACCEPTED_INTENT_RETENTION_SECONDS"],
+)
+def test_agent_worker_requires_the_actual_operational_acceptance_retention(worker_env, missing):
+    worker_env.setenv("MANAGER_AGENT_ENABLED", "1")
+    worker_env.setenv("MANAGER_ACCEPTED_INTENT_RETENTION_POLICY_REF", "retention:operational-test")
+    worker_env.setenv("MANAGER_ACCEPTED_INTENT_RETENTION_SECONDS", "86400")
+    worker_env.delenv(missing)
+    assert parts.manager_message_worker_configured() is False
+
+
 def test_conversation_service_reports_the_worker_probe(worker_env):
     worker_env.setenv("MANAGER_CONVERSATIONS_ENABLED", "1")
     worker_env.setenv("MANAGER_RETENTION_POLICY_REF", "retention:synthetic-test")

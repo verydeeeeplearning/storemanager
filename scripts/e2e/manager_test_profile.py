@@ -14,7 +14,7 @@ def guard(dsn: str) -> None:
     if (
         parts.scheme not in {"postgres", "postgresql"}
         or parts.hostname != "127.0.0.1"
-        or parts.path != "/storeos_dev_plan68_e2e"
+        or parts.path not in {"/storeos_dev_plan68_e2e", "/storeos_dev_plan70_e2e"}
         or parts.query
         or parts.fragment
     ):
@@ -26,7 +26,7 @@ def connect(dsn: str, *, row_factory=None):
     return psycopg.connect(
         dsn,
         hostaddr="127.0.0.1",
-        dbname="storeos_dev_plan68_e2e",
+        dbname=urlsplit(dsn).path.lstrip("/"),
         options="",
         connect_timeout=5,
         row_factory=row_factory,

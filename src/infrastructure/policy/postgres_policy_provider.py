@@ -28,6 +28,7 @@ from src.domain.interfaces.ports import (
 )
 from src.domain.services.capability_catalog import require_capability
 from src.domain.services.delegation_policy import declare_no_delegation
+from src.domain.services.manager_agent_policy import compile_manager_internal_authority
 from src.domain.services.observability import TRACE_RETENTION_CLASS_KEY
 from src.infrastructure.kernel.policy_hook import StaticToolRegistry
 from src.infrastructure.persistence.delegation_policy_repository import (
@@ -203,10 +204,11 @@ class PostgresPolicyProvider:
             raise InvalidValue("a frozen model is required before policy snapshot creation")
         manager_profile = None
         manager_interpret = False
+        manager_agent = False
         no_delegation_purpose: str | None = None
         if capability == "mgr01":
             stage = identity.authority_context.get("manager_stage")
-            if stage not in {"interpret", "plan", "recheck", "reassess", "round"}:
+            if stage not in {"interpret", "plan", "recheck", "reassess", "round", "agent"}:
                 raise InvalidValue("manager policy requires an explicit bounded stage")
             manager_profile = manager_instruction(
                 str(stage), identity.authority_context.get("manager_feature_id")
@@ -217,6 +219,7 @@ class PostgresPolicyProvider:
             ):
                 raise InvalidValue("manager policy instruction differs from compiled workload")
             manager_interpret = stage == "interpret"
+            manager_agent = stage == "agent"
             if manager_interpret:
                 no_delegation_purpose = "manager_intake"
             elif stage in MODEL_FREE_STAGES:
@@ -267,6 +270,8 @@ class PostgresPolicyProvider:
                     continue
                 if manager_profile is not None and name not in manager_profile.tool_names:
                     continue
+                if manager_agent and spec.external_effect.requires_approval:
+                    continue
                 tools[name] = spec.action_risk_tier.value
 
         monthly_cap = int(row["monthly_model_budget_krw"])
@@ -288,7 +293,13 @@ class PostgresPolicyProvider:
         review_provider = self._providers[0] if review_model else None
 
         delegation: Any
-        if capability is None or no_delegation_purpose is not None:
+        if manager_agent:
+            specs = [self._registry.resolve(name, "mgr01") for name in tools]
+            assert all(spec is not None for spec in specs)
+            delegation = compile_manager_internal_authority(
+                identity, [spec for spec in specs if spec is not None]
+            )
+        elif capability is None or no_delegation_purpose is not None:
             # Platform jobs and pre-work message interpretation have no business
             # delegation. Classification must not borrow the first F feature. A K06
             # recheck or a responsibility round calls no model or tool, so it has nothing

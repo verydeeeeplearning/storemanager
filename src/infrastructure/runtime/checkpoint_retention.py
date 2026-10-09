@@ -31,6 +31,10 @@ class PostgresCheckpointSweeper:
     Candidate discovery uses the tenant-scoped application connection.  Deletion
     uses a separately tenant-bound ``PostgresSaver`` so the existing checkpoint
     RLS policy remains the final authorization boundary.
+
+    Autonomous manager checkpoints also expire at their frozen private input's
+    deadline. The source/run/output ledgers remain intact: accepted work and
+    idempotent results have independent lifetimes (manager SPEC sections 2, 7.6).
     """
 
     def __init__(
@@ -72,7 +76,21 @@ class PostgresCheckpointSweeper:
                 WHERE runs.status = ANY(%s)
                   AND runs.lease_owner IS NULL
                   AND runs.lease_expires_at IS NULL
-                  AND runs.updated_at < %s
+                  AND (
+                    runs.updated_at < %s
+                    OR CASE
+                      WHEN runs.capability = 'mgr01'
+                        AND runs.runtime_identity->'authority_context'->>'manager_stage' = 'agent'
+                      THEN coalesce(
+                        nullif(
+                          runs.runtime_identity->'authority_context'
+                            ->>'manager_input_expires_at', ''
+                        ),
+                        'missing-manager-source-expiry'
+                      )::timestamptz <= clock_timestamp()
+                      ELSE false
+                    END
+                  )
                   AND (
                     EXISTS (
                       SELECT 1 FROM checkpoints AS cp

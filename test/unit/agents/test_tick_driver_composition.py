@@ -180,6 +180,52 @@ def _claimed() -> ClaimedRun:
     return ClaimedRun(run_id=_RUN, run_version=0, status="created")
 
 
+def test_manager_agent_run_routes_to_the_autonomous_graph_branch():
+    owner = "44444444-4444-4444-8444-444444444444"
+    ctx = _ctx(
+        capability="mgr01",
+        identity=make_identity(
+            tenant_id=_TENANT,
+            run_id=_RUN,
+            store_id=_STORE,
+            actor_role="platform_service_account",
+            auth_type="platform_service_account",
+            caller_actor_id=owner,
+            authority_context={
+                "manager_stage": "agent",
+                "manager_instruction_ref": "manager.agent.v1",
+                "acting_for_actor_id": owner,
+                "acting_for_role": "owner",
+            },
+        ),
+        policy=make_policy(
+            tenant_id=_TENANT,
+            data_classification_policy_ref="manager-dc-v1",
+            trace_policy_ref="metrics-only-v1",
+            delegation_policy_ref="manager-internal-v1",
+        ),
+    )
+    seen = []
+    expected = DriveOutcome(done=True, event_name="manager.agent.completed")
+
+    def autonomous(current, claimed, scope):
+        seen.append((current, claimed, scope))
+        return expected
+
+    driver = build_agent_tick_driver(
+        resolve_context=_Resolver(ctx),
+        approvals=_Approvals(),
+        gateway=_Gateway(),
+        instruction_for=lambda _: None,
+        checkpointer_for=lambda _: None,
+        prepared_decision_for=lambda *_: None,
+        kernel_tools_for=lambda *_: ((), None),
+        manager_agent_for=autonomous,
+    )
+    assert driver(_claimed(), _Scope()) is expected
+    assert len(seen) == 1 and seen[0][0] is ctx
+
+
 def test_driver_loads_this_runs_own_identity_and_policy() -> None:
     """run별 권위는 저장소에서 온다 — 전역·캐시가 아니라."""
     store = _Resolver(_ctx())

@@ -286,18 +286,37 @@ def test_demo_tick_passes_existing_recheck_and_reassessment_consumers(monkeypatc
         plan_for=object(),
         recheck_for=object(),
         reassess_for=object(),
+        agent_for=None,
     )
     driver_args = {}
+    manager_args = {}
+    tick_args = {}
     monkeypatch.setattr(config, "state_db_dsn", lambda: "synthetic-app")
     monkeypatch.setenv("MANAGER_MESSAGE_MAINTENANCE_DSN", "synthetic-maintenance")
     monkeypatch.setattr(config, "_conn_factory", lambda dsn: lambda: None)
     monkeypatch.setattr(parts, "build_runtime_artifact_resolver", lambda: object())
-    monkeypatch.setattr(runtime, "build_manager_message_runtime", lambda *a, **kw: manager)
+    monkeypatch.setattr(
+        runtime,
+        "build_manager_message_runtime",
+        lambda *a, **kw: manager_args.update(kw) or manager,
+    )
     monkeypatch.setattr(runtime, "build_agent_tick_driver", lambda **kw: driver_args.update(kw))
-    monkeypatch.setattr(runtime, "build_tick_runtime", lambda **kw: lambda: {})
+    monkeypatch.setattr(
+        runtime, "build_tick_runtime", lambda **kw: tick_args.update(kw) or (lambda: {})
+    )
     module.build_manager_demo_tick({"APP_ENV": "dev"})
     assert driver_args.get("manager_recheck_for") is manager.recheck_for
     assert driver_args.get("manager_reassess_for") is manager.reassess_for
+    from src.infrastructure.observability.runtime_trace import (
+        ActiveRuntimeTracer,
+        PostgresTrajectoryStore,
+    )
+
+    tracer = manager_args["tracer"]
+    assert isinstance(tracer, ActiveRuntimeTracer)
+    assert isinstance(tracer._trajectory, PostgresTrajectoryStore)
+    assert tracer is driver_args["tracer"] is tick_args["runtime_tracer"]
+    assert tick_args["trace_exporter"]._tracer is None
 
 
 @pytest.mark.parametrize("env", _PROD_ENVS)

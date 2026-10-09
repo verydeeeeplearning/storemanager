@@ -22,6 +22,7 @@ from src.domain.entities.manager_intent import (
 from src.domain.entities.manager_intent_acceptance import (
     IntentAcceptanceStatus,
     ManagerAcceptedIntentSnapshot,
+    ManagerAgentAcceptedIntentSnapshot,
     ManagerIntentAcceptedReview,
     ManagerIntentCommandReceipt,
     ManagerIntentDismissal,
@@ -107,6 +108,11 @@ def decode_accepted_snapshot(raw: dict[str, Any]) -> ManagerAcceptedIntentSnapsh
     p["reviewed_payload"] = decode_intent_payload(p["reviewed_payload"])
     for field in ("accepted_at", "expires_at"):
         p[field] = datetime.fromisoformat(p[field])
+    if "goal_id" in p or (
+        p.get("initial_decision_id") is None
+        and p["reviewed_payload"].policy.policy_ref == "manager-internal-v1"
+    ):
+        return ManagerAgentAcceptedIntentSnapshot(**p)
     return ManagerAcceptedIntentSnapshot(**p)
 
 

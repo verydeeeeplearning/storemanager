@@ -94,7 +94,7 @@ class Store:
         raise RuntimeError("synthetic transaction rollback")
 
 
-def service(*, ready=None):
+def service(*, ready=None, run_read=None):
     store, resolver = Store(), Access()
     value = ManagerConversations(
         store,
@@ -104,8 +104,46 @@ def service(*, ready=None):
         retention_seconds=86400,
         now=lambda: NOW,
         processing_ready=ready,
+        run_read=run_read,
     )
     return value, store, resolver
+
+
+def test_messages_include_actual_running_state_without_changing_completed_receipts():
+    from types import SimpleNamespace
+
+    from src.domain.entities.manager_conversation import (
+        MessageProcessingReceipt,
+        MessageProcessingStatus,
+    )
+
+    calls = []
+
+    def running(conversation_id, granted, **kwargs):
+        calls.append((conversation_id, granted, kwargs))
+        return frozenset((str(UUID(int=21)),))
+
+    value, store, _ = service(run_read=SimpleNamespace(running_message_ids=running))
+    completed = MessageProcessingReceipt(
+        TENANT,
+        CONVERSATION,
+        str(UUID(int=21)),
+        MessageProcessingStatus.COMPLETED,
+        NOW,
+        result_message_id=str(UUID(int=100)),
+    )
+    store.processing_receipt = lambda *args, **kwargs: completed
+    page = value.messages(IDENTITY, CONVERSATION, cursor=None, limit=20)
+    assert [item["agent_running"] for item in page["items"]] == [True, False, False]
+    assert all(item["processing"]["status"] == "completed" for item in page["items"])
+    assert len(calls) == 1
+    assert calls[0][2]["message_ids"] == tuple(row.message_id for row in store.rows)
+
+
+def test_legacy_message_pages_have_no_bound_agent_work():
+    value, _, _ = service()
+    page = value.messages(IDENTITY, CONVERSATION, cursor=None, limit=20)
+    assert all(item["agent_running"] is False for item in page["items"])
 
 
 def test_create_binds_current_access_and_stable_request_hash_not_generated_ids():
@@ -167,6 +205,59 @@ def test_failed_atomic_storage_never_returns_a_synthetic_acceptance():
             idempotency_key="send",
         )
     assert store.calls[0]["client_message_id"] == CLIENT
+
+
+def test_selected_store_is_preserved_and_bound_to_the_message_request():
+    value, store, resolver = service(ready=lambda: True)
+    other = str(UUID(int=902))
+    store.item = replace(store.item, store_ids=tuple(sorted((STORE, other))))
+    resolver.current = access(authorized_store_ids=frozenset((STORE, other)))
+    for selected in (STORE, other):
+        with pytest.raises(RuntimeError, match="rollback"):
+            value.append(
+                IDENTITY,
+                CONVERSATION,
+                client_message_id=CLIENT,
+                message="이 매장을 확인해 주세요",
+                expected_version=1,
+                idempotency_key="same-message",
+                selected_store_id=selected,
+            )
+    assert [call["selected_store_id"] for call in store.calls] == [STORE, other]
+    assert store.calls[0]["request_hash"] != store.calls[1]["request_hash"]
+
+
+def test_selected_store_must_belong_to_the_private_conversation():
+    value, store, resolver = service(ready=lambda: True)
+    other = str(UUID(int=902))
+    resolver.current = access(authorized_store_ids=frozenset((STORE, other)))
+    with pytest.raises(PermissionDenied):
+        value.append(
+            IDENTITY,
+            CONVERSATION,
+            client_message_id=CLIENT,
+            message="매장을 확인해 주세요",
+            expected_version=1,
+            idempotency_key="selected-store",
+            selected_store_id=other,
+        )
+    assert store.calls == []
+
+
+def test_revoked_selected_store_is_refused_before_intake():
+    value, store, resolver = service(ready=lambda: True)
+    resolver.current = access(authorized_store_ids=frozenset())
+    with pytest.raises(PermissionDenied):
+        value.append(
+            IDENTITY,
+            CONVERSATION,
+            client_message_id=CLIENT,
+            message="매장을 확인해 주세요",
+            expected_version=1,
+            idempotency_key="selected-store",
+            selected_store_id=STORE,
+        )
+    assert store.calls == []
 
 
 def test_history_uses_a_fixed_watermark_and_resolves_only_authorized_content():

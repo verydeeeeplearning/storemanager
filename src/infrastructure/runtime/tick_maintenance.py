@@ -12,6 +12,7 @@ composition root의 runner 클로저 안에서 `nonlocal` 카운터로 흩어져
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -27,11 +28,13 @@ class MaintenanceSweepTotals:
     hitl_orphan_runs_requeued: int = 0
     checkpoint_threads_pruned: int = 0
     soft_memory_expired: int = 0
+    manager_memory_expired: int = 0
     hitl_expiry_errors: list[str] = field(default_factory=list)
     hitl_expiry_backlog_tenants: list[str] = field(default_factory=list)
     checkpoint_retention_errors: list[str] = field(default_factory=list)
     checkpoint_retention_backlog_tenants: list[str] = field(default_factory=list)
     soft_memory_errors: list[str] = field(default_factory=list)
+    manager_memory_errors: list[str] = field(default_factory=list)
 
 
 def run_maintenance_sweeps(
@@ -42,6 +45,7 @@ def run_maintenance_sweeps(
     retention_sweeper: Any | None,
     totals: MaintenanceSweepTotals,
     error_sink: list[str],
+    manager_memory_retention: Callable[[str], int] | None = None,
 ) -> None:
     """한 테넌트의 유지보수 스윕 3종을 돌리고 결과를 누산한다.
 
@@ -82,6 +86,14 @@ def run_maintenance_sweeps(
             totals.soft_memory_errors.append(tenant_id)
             error_sink.append(f"soft-memory-retention:{tenant_id}")
             _record_soft_memory_failure(retention_sweeper, tenant_id, code)
+
+    if manager_memory_retention is not None:
+        try:
+            totals.manager_memory_expired += int(manager_memory_retention(tenant_id))
+        except Exception as exc:
+            _log.warning("manager-memory retention failed %s: %s", tenant_id, type(exc).__name__)
+            totals.manager_memory_errors.append(tenant_id)
+            error_sink.append(f"manager-memory-retention:{tenant_id}")
 
 
 def _record_soft_memory_failure(retention_sweeper: Any, tenant_id: str, code: str) -> None:

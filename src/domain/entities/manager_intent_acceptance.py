@@ -117,26 +117,35 @@ class ManagerIntentItemOutcome:
     case_id: str | None = None
     decision_id: str | None = None
     accepted_at: datetime | None = None
+    producer_run_id: str | None = None
+    goal_id: str | None = None
 
     def __post_init__(self) -> None:
         _uuid(self.intent_id, "intent_id")
         _integer(self.draft_version, "draft_version")
         if not isinstance(self.status, IntentAcceptanceStatus):
             raise InvalidValue("acceptance outcome requires typed status")
-        refs = (self.snapshot_id, self.case_id, self.decision_id)
+        refs = (self.snapshot_id, self.case_id)
+        provenance = (self.decision_id, self.producer_run_id, self.goal_id)
         if self.status is IntentAcceptanceStatus.ACCEPTED:
             if (
                 any(ref is None for ref in refs)
+                or (self.decision_id is None and self.producer_run_id is None)
                 or self.accepted_at is None
                 or self.reason_code is not None
             ):
-                raise InvalidValue("accepted work requires actual snapshot/case/decision/time")
+                raise InvalidValue("accepted work requires snapshot/case/time and bound provenance")
             for ref in refs:
                 assert ref is not None
                 _uuid(ref, "accepted work ref")
+            for ref in provenance:
+                if ref is not None:
+                    _uuid(ref, "accepted provenance ref")
+            if self.goal_id is not None and self.producer_run_id is None:
+                raise InvalidValue("an accepted goal requires its bound producer")
             _aware(self.accepted_at, "accepted_at")
         else:
-            if any(ref is not None for ref in refs) or self.accepted_at is not None:
+            if any(ref is not None for ref in (*refs, *provenance)) or self.accepted_at is not None:
                 raise InvalidValue("review/unsupported outcome cannot claim accepted work")
             if self.reason_code is None:
                 raise InvalidValue("nonaccepted outcome requires a reason")
@@ -178,7 +187,7 @@ class ManagerAcceptedIntentSnapshot:
     item_index: int
     source_message_tombstone_id: str
     review_hash: str
-    initial_decision_id: str
+    initial_decision_id: str | None
     producer_run_id: str
     producer_run_version: int
     case_id: str
@@ -194,7 +203,6 @@ class ManagerAcceptedIntentSnapshot:
             "command_receipt_id",
             "intent_id",
             "source_message_tombstone_id",
-            "initial_decision_id",
             "producer_run_id",
             "case_id",
         ):
@@ -215,6 +223,28 @@ class ManagerAcceptedIntentSnapshot:
             or self.reviewed_payload.scope != self.scope
         ):
             raise InvalidValue("accepted operational goal must match reviewed scope")
+        self._validate_initial_decision()
+
+    def _validate_initial_decision(self) -> None:
+        if self.initial_decision_id is None:
+            raise InvalidValue("legacy acceptance requires its initial decision")
+        _uuid(self.initial_decision_id, "initial_decision_id")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ManagerAgentAcceptedIntentSnapshot(ManagerAcceptedIntentSnapshot):
+    """Run-backed review without the superseded manager decision pipeline."""
+
+    goal_id: str | None = None
+
+    def _validate_initial_decision(self) -> None:
+        if (
+            self.initial_decision_id is not None
+            or self.reviewed_payload.policy.policy_ref != "manager-internal-v1"
+        ):
+            raise InvalidValue("autonomous acceptance requires its internal run-bound policy")
+        if self.goal_id is not None:
+            _uuid(self.goal_id, "goal_id")
 
 
 @dataclass(frozen=True, slots=True)

@@ -388,9 +388,16 @@ def build_runtime_tool_registry(
     if manager_sources is _AUTO_MANAGER_SOURCES:
         manager_sources = build_manager_work_sources()
     if manager_sources is not None:
-        from src.domain.services.manager_workload_catalog import MANAGER_TOOL_NAMES
+        from src.domain.services.manager_workload_catalog import (
+            MANAGER_AGENT_TOOL_NAMES,
+            MANAGER_TOOL_NAMES,
+        )
 
-        local_names.extend(MANAGER_TOOL_NAMES)
+        local_names.extend(
+            MANAGER_AGENT_TOOL_NAMES
+            if _flag_enabled("MANAGER_AGENT_ENABLED")
+            else MANAGER_TOOL_NAMES
+        )
     if os.environ.get("SANDBOX_ENABLED", "").lower() in {"1", "true", "on"}:
         local_names.append("sandbox_execute")
     local_registry = StaticToolRegistry().bind_executables(local_names)
@@ -682,6 +689,29 @@ def build_manager_service() -> PostgresManagerService | None:
     )
 
 
+def build_manager_memory_service(conn_factory: Callable[[], Any] | None = None) -> Any | None:
+    from src.application.use_cases.manager_memory import ManagerMemoryService
+    from src.infrastructure.persistence.manager_memory import PostgresManagerMemoryRepository
+
+    policy = os.environ.get("MANAGER_RETENTION_POLICY_REF", "").strip()
+    duration = os.environ.get("MANAGER_RETENTION_SECONDS", "").strip()
+    dsn = config.state_db_dsn()
+    if not policy or not duration or (conn_factory is None and not dsn):
+        return None
+    try:
+        seconds = int(duration)
+    except ValueError as exc:
+        raise InvalidValue("manager memory retention must be an explicit integer") from exc
+    if conn_factory is None:
+        assert dsn is not None
+        conn_factory = config._conn_factory(dsn)
+    return ManagerMemoryService(
+        PostgresManagerMemoryRepository(conn_factory),
+        retention_policy_ref=policy,
+        retention_seconds=seconds,
+    )
+
+
 def build_manager_conversations_service() -> ManagerConversations | None:
     """Opt-in durable storage. A flag never claims that a processor is running."""
     if os.environ.get("MANAGER_CONVERSATIONS_ENABLED", "").lower() not in {
@@ -713,14 +743,28 @@ def build_manager_conversations_service() -> ManagerConversations | None:
     )
 
     connect = config._conn_factory(dsn)
+    conversations = PostgresManagerConversationRepository(connect)
+    run_read = None
+    if _flag_enabled("MANAGER_AGENT_ENABLED") and env_text("MANAGER_SOURCE_FRESHNESS_SECONDS", ""):
+        from src.infrastructure.persistence.manager_message_run_read import (
+            PostgresManagerMessageRunRead,
+        )
+
+        run_read = PostgresManagerMessageRunRead(
+            conversations,
+            input_ttl_seconds=env_int(
+                "MANAGER_SOURCE_FRESHNESS_SECONDS", 0, minimum=1, maximum=31_536_000
+            ),
+        )
     return ManagerConversations(
-        PostgresManagerConversationRepository(connect),
+        conversations,
         PostgresManagerConversationAccess(connect),
         cursor_codec=ConversationCursorCodec(key),
         retention_policy_ref=policy,
         retention_seconds=duration,
         # Intake opens only while the tick is configured to process what it accepts.
         processing_ready=manager_message_worker_configured,
+        run_read=run_read,
     )
 
 
@@ -930,6 +974,10 @@ _MANAGER_WORKER_FLAGS = (
     "MANAGER_INTENTS_ENABLED",
     "MANAGER_DECISIONS_ENABLED",
 )
+_MANAGER_AGENT_WORKER_SETTINGS = (
+    "MANAGER_ACCEPTED_INTENT_RETENTION_POLICY_REF",
+    "MANAGER_ACCEPTED_INTENT_RETENTION_SECONDS",
+)
 
 
 def _flag_enabled(name: str) -> bool:
@@ -946,10 +994,23 @@ def manager_message_worker_configured() -> bool:
     """
     if "mgr01" not in manager_staged_admission():
         return False
-    if not all(_flag_enabled(flag) for flag in _MANAGER_WORKER_FLAGS):
+    agent = _flag_enabled("MANAGER_AGENT_ENABLED")
+    flags = tuple(
+        flag
+        for flag in _MANAGER_WORKER_FLAGS
+        if not (agent and flag == "MANAGER_DECISIONS_ENABLED")
+    )
+    settings = tuple(
+        name
+        for name in _MANAGER_WORKER_SETTINGS
+        if not (agent and name == "MANAGER_DECISION_VALIDATION_KEYS_JSON")
+    )
+    if agent:
+        settings += _MANAGER_AGENT_WORKER_SETTINGS
+    if not all(_flag_enabled(flag) for flag in flags):
         return False
     return bool(config.state_db_dsn()) and all(
-        os.environ.get(name, "").strip() for name in _MANAGER_WORKER_SETTINGS
+        os.environ.get(name, "").strip() for name in settings
     )
 
 

@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 
 import { AgentOwnerShell } from '@/components/AgentOwnerShell';
 import { ManagerConversationSurface } from '@/components/ManagerConversationSurface';
+import { ManagerMemoryPanel } from '@/components/ManagerMemoryPanel';
+import { getVerifiedIdentity } from '@/lib/auth';
 import { loadManagerConversations } from '@/lib/manager-server';
 import { loadStoreContext } from '@/lib/store-context-server';
 
@@ -20,9 +22,10 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '매니저 대화' };
 
 export default async function ManagerPage() {
-  const [storeContext, conversations] = await Promise.all([
+  const [storeContext, conversations, identity] = await Promise.all([
     loadStoreContext(),
     loadManagerConversations(),
+    getVerifiedIdentity(),
   ]);
   const gate = await managerShellGate(conversations);
   if (gate.kind === 'closed') return gate.page;
@@ -41,7 +44,14 @@ export default async function ManagerPage() {
         key={selected?.id ?? 'none'}
         initial={conversations}
         store={selected ? { id: selected.id, name: selected.name } : null}
+        stores={storeContext.stores.map(({ id, name }) => ({ id, name }))}
       />
+      {identity?.role === 'owner' || identity?.role === 'hq_admin' ? (
+        <ManagerMemoryPanel
+          key={`memory:${selected?.id ?? 'none'}`}
+          store={selected ? { id: selected.id, name: selected.name } : null}
+        />
+      ) : null}
     </AgentOwnerShell>
   );
 }

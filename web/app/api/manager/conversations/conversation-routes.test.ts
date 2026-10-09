@@ -113,6 +113,19 @@ describe('conversation routes', () => {
     expect(fetchMock.mock.calls[0][1]?.headers).toMatchObject({ 'idempotency-key': KEY });
   });
 
+  it('forwards only the explicit selected store without allowing browser authority fields', async () => {
+    const fetchMock = upstream(201, {});
+    const response = await sendMessage(post('http://web.test/x', {
+      client_message_id: CLIENT, message: '이 매장 확인', expected_version: 1,
+      selected_store_id: STORE, idempotency_key: KEY,
+    }), params);
+    expect(response.status).toBe(201);
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({
+      client_message_id: CLIENT, message: '이 매장 확인', expected_version: 1, selected_store_id: STORE,
+    });
+    expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get('Idempotency-Key')).toBe(KEY);
+  });
+
   it('rejects a forged authority field before calling upstream', async () => {
     const fetchMock = upstream(201, {});
     const response = await sendMessage(

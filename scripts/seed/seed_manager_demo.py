@@ -40,6 +40,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 from uuid import NAMESPACE_URL, uuid5
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -267,6 +268,12 @@ def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     dsn = args[0] if args else ADMIN_DSN
     refuse_in_production()
+    if urlsplit(dsn).path == "/storeos_dev_plan70_e2e":
+        from scripts.dev.manager_plan70_demo import seed_plan70_demo
+
+        result = seed_plan70_demo(dsn)
+        print(f"PLAN70 독립 합성 시드 완료: {result['store_ids']}")
+        return 0
     _require_local_dev_database(dsn)
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     try:

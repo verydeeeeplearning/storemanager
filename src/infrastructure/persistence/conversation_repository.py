@@ -382,6 +382,7 @@ class PostgresManagerConversationRepository(ManagerConversationStorePort):
         content_hash: str,
         retention_ref: str,
         expected_version: int,
+        selected_store_id: str | None = None,
     ) -> str:
         return _hash(
             {
@@ -391,6 +392,7 @@ class PostgresManagerConversationRepository(ManagerConversationStorePort):
                 "retention": retention_ref,
                 "expected_version": expected_version,
                 "role": "user",
+                **({"selected_store_id": selected_store_id} if selected_store_id else {}),
             }
         )
 
@@ -430,6 +432,10 @@ class PostgresManagerConversationRepository(ManagerConversationStorePort):
             raise InvalidValue("message and initial processing receipt do not match intake")
         if now < item.updated_at or message.created_at > now:
             raise InvalidValue("message acceptance time is inconsistent")
+        if message.selected_store_id is not None:
+            if message.selected_store_id not in item.store_ids:
+                raise PermissionDenied("selected store is outside the private conversation")
+            require_store_in_scope(cur, access, message.selected_store_id)
         content = self._content(cur, message.content.body_ref, access, now)
         if (
             str(content["conversation_id"]) != item.conversation_id
@@ -440,8 +446,9 @@ class PostgresManagerConversationRepository(ManagerConversationStorePort):
             raise InvalidValue("prepared content binding differs from private stored content")
         cur.execute(
             "INSERT INTO agent_conversation_messages(tenant_id,conversation_id,message_id,"
-            "client_message_id,sequence,role,content_id,content_sha256,created_at) "
-            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            "client_message_id,sequence,role,content_id,content_sha256,"
+            "created_at,selected_store_id) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
             (
                 item.tenant_id,
                 item.conversation_id,
@@ -452,6 +459,7 @@ class PostgresManagerConversationRepository(ManagerConversationStorePort):
                 content["content_id"],
                 content["content_sha256"],
                 message.created_at,
+                message.selected_store_id,
             ),
         )
         cur.execute(
@@ -508,6 +516,7 @@ class PostgresManagerConversationRepository(ManagerConversationStorePort):
             message.content.content_sha256,
             message.content.retention_policy_ref,
             expected_version,
+            message.selected_store_id,
         )
         with self._session(access) as cur:
             item = self._load(cur, message.conversation_id, access, now=now, lock=True, write=True)
@@ -535,6 +544,7 @@ class PostgresManagerConversationRepository(ManagerConversationStorePort):
         idempotency_key: str,
         request_hash: str,
         now: datetime,
+        selected_store_id: str | None = None,
     ) -> MessageAcceptedReceipt:
         _now(now)
         _request(idempotency_key, request_hash)
@@ -542,12 +552,17 @@ class PostgresManagerConversationRepository(ManagerConversationStorePort):
         digest = sha256(text.encode()).hexdigest()
         with self._session(access) as cur:
             item = self._load(cur, conversation_id, access, now=now, lock=True, write=True)
+            if selected_store_id is not None:
+                if selected_store_id not in item.store_ids:
+                    raise PermissionDenied("selected store is outside the private conversation")
+                require_store_in_scope(cur, access, selected_store_id)
             binding = self._append_binding(
                 conversation_id,
                 client_message_id,
                 digest,
                 item.retention_policy_ref,
                 expected_version,
+                selected_store_id,
             )
             replay = self._replay(cur, access, "append", idempotency_key, request_hash, binding)
             if replay is not None:
@@ -565,6 +580,7 @@ class PostgresManagerConversationRepository(ManagerConversationStorePort):
                 "user",
                 content,
                 now,
+                selected_store_id=selected_store_id,
             )
             processing = MessageProcessingReceipt(
                 item.tenant_id, conversation_id, message_id, MessageProcessingStatus.PENDING, now
@@ -657,6 +673,9 @@ class PostgresManagerConversationRepository(ManagerConversationStorePort):
                         row["prepared_at"],
                     ),
                     row["created_at"],
+                    selected_store_id=(
+                        str(row["selected_store_id"]) if row.get("selected_store_id") else None
+                    ),
                 )
                 for row in cur.fetchall()
             )

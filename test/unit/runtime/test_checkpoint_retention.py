@@ -154,3 +154,15 @@ def test_noncanonical_tenant_is_rejected_before_database_access() -> None:
     with pytest.raises(ValueError, match="canonical UUID"):
         sweeper.sweep("AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA")
     assert calls == 0
+
+
+def test_autonomous_private_source_expiry_has_an_early_terminal_checkpoint_boundary() -> None:
+    conn = _Connection([])
+    PostgresCheckpointSweeper(lambda: conn, lambda _tenant: object()).sweep(TENANT_ID)
+    query = conn.calls[1][0]
+    assert "manager_input_expires_at" in query
+    assert "manager_stage" in query and "'agent'" in query
+    assert "clock_timestamp()" in query
+    assert "agent_manager_wakeups" not in query
+    assert "agent_manager_message_publications" not in query
+    assert "runs.status = ANY(%s)" in query and "runs.lease_owner IS NULL" in query

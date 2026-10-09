@@ -193,6 +193,34 @@ def test_a_piece_limit_without_a_valid_continuation_is_not_disguised_as_waiting(
         _recursing_driver(after)(_claimed(), _Scope())
 
 
+def test_recursion_at_a_durable_end_boundary_finishes_without_another_model_call():
+    after = _after_piece(next_nodes=(), interrupts=())
+    after.metadata = {"source": "loop", "step": 18}
+    after.values = {"messages": [final_message("확인 결과를 정리했습니다.")]}
+    driver = _recursing_driver(after)
+    first = driver(_claimed(), _Scope())
+    assert first.done and first.termination_reason == "completed"
+    assert driver(_claimed(), _Scope()).termination_reason == "completed"
+    assert driver.graph.invocations == 1
+
+
+@pytest.mark.parametrize("state_kind", ["input", "tool_call", "missing_messages", "failed_task"])
+def test_a_nonterminal_or_failed_boundary_is_not_made_complete_by_recursion(state_kind):
+    after = _after_piece(next_nodes=(), interrupts=())
+    after.metadata = {"source": "loop", "step": 18}
+    after.values = {"messages": [final_message("정리했습니다.")]}
+    if state_kind == "input":
+        after.metadata["source"] = "input"
+    elif state_kind == "tool_call":
+        after.values["messages"] = [tool_call_message("pending", {}, "pending-one")]
+    elif state_kind == "missing_messages":
+        after.values = {}
+    else:
+        after.tasks = (SimpleNamespace(error="failed", interrupts=()),)
+    with pytest.raises(AgentNodeFailure):
+        _recursing_driver(after)(_claimed(), _Scope())
+
+
 class _Executor:
     def execute(self, store_id: Any, action: str, detail: str) -> str:
         return f"실행됨: {action}"

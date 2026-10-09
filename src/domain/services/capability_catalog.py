@@ -14,7 +14,7 @@ from typing import Literal
 
 from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import ActionRiskTier, RuntimeControlKnobs
-from src.domain.services.manager_workload_catalog import MANAGER_TOOL_NAMES
+from src.domain.services.manager_workload_catalog import MANAGER_AGENT_TOOL_NAMES
 from src.domain.value_objects.model import ModelDataClass, ModelPurpose
 
 DecisionMode = Literal[
@@ -151,9 +151,9 @@ _DEFINITIONS = (
         "manager_intake",
         "confidential",
         decision_modes=("typed_model", "bounded_inner_agent"),
-        tool_names=MANAGER_TOOL_NAMES,
+        tool_names=MANAGER_AGENT_TOOL_NAMES,
         max_risk_tier=ActionRiskTier.R2,
-        readiness_requirements=("runtime_artifact", "manager_sources", "manager_consumer"),
+        readiness_requirements=("runtime_artifact",),
     ),
     _definition(
         "mon03",
@@ -403,19 +403,6 @@ def require_runtime_capability(
     if capability_id in staged_admission and capability_id in STAGED_ADMISSION_CANDIDATES:
         return require_capability(capability_id)
     return require_agent_run_capability(capability_id)
-
-
-def missing_readiness_requirements(
-    capability_id: str, satisfied: set[str] | frozenset[str]
-) -> tuple[str, ...]:
-    """Return catalog-owned readiness gaps without treating a missing key as ready."""
-
-    definition = require_capability(capability_id)
-    return tuple(
-        requirement
-        for requirement in definition.readiness_requirements
-        if requirement not in satisfied
-    )
 
 
 def risk_tier_exceeds(requested: ActionRiskTier, maximum: ActionRiskTier) -> bool:

@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-import { runManagerTicks } from './harness';
+import { DEV_STORE_ID, runManagerTicks } from './harness';
 
 /** 선택 매장의 대화를 연다. 대화가 없으면 시작한다. */
 export async function openConversation(page: Page): Promise<void> {
@@ -10,6 +10,17 @@ export async function openConversation(page: Page): Promise<void> {
   await expect(start.or(title)).toBeVisible();
   if (await start.isVisible()) await start.click();
   await expect(title).toBeVisible();
+  // A previous multi-store test may be the latest conversation. These helpers
+  // exercise a single selected store; create it through the actual intake API.
+  if (await page.getByLabel('이번 메시지의 매장').isVisible()) {
+    const created = await page.request.post('/api/manager/conversations', {
+      data: { store_ids: [DEV_STORE_ID], idempotency_key: `single-store-${crypto.randomUUID()}` },
+    });
+    expect(created.ok(), `단일 매장 대화 생성 실패 (${created.status()})`).toBeTruthy();
+    await page.reload();
+    await expect(title).toBeVisible();
+    await expect(page.getByLabel('이번 메시지의 매장')).toHaveCount(0);
+  }
 }
 
 export function userRow(page: Page, text: string): Locator {

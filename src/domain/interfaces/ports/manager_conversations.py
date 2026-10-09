@@ -108,6 +108,7 @@ class ManagerConversationStorePort(ManagerConversationRepositoryPort, Protocol):
         idempotency_key: str,
         request_hash: str,
         now: datetime,
+        selected_store_id: str | None = None,
     ) -> MessageAcceptedReceipt:
         """Privacy preparation + private content + message + receipt commit atomically."""
         ...

@@ -4,6 +4,10 @@ import {
   confirmLabel,
   conversationTimeline,
   mergeMessagePages,
+  messageIsWorking,
+  intentReviewDrafts,
+  intentReviewGroups,
+  intentConfirmationItems,
   newPendingMessage,
   sendFailureState,
   DISMISSED_LABEL,
@@ -11,7 +15,55 @@ import {
   managerSurfaceError,
   type PendingMessage,
   pageReportsDelay,
+  restoredIntentOutcomes,
+  type IntentDraft,
 } from './manager-conversation-view';
+
+describe('native goal review', () => {
+  const base = {
+    intent_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', draft_version: 1,
+    preview_hash: 'a'.repeat(64), target_refs: ['store:one'],
+    goal_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', goal_title: '검토할 원래 목표',
+    declared_completion_conditions: ['점주가 원가 근거를 확인합니다'],
+    conversation_id: 'private-one', source_message_id: 'message-one', store_id: 'store-one',
+    producer_run_id: 'run-one',
+  };
+  const second = { ...base, intent_id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' };
+
+  it('groups every exact item under the original private title and keeps legacy singles', () => {
+    const legacy = { ...base, goal_id: null, goal_title: null, intent_id: 'legacy' };
+    const drafts = intentReviewDrafts({ items: [base, legacy, second] });
+    expect(drafts).not.toBeNull();
+    expect(intentReviewGroups(drafts!)).toMatchObject([
+      { goalId: base.goal_id, title: base.goal_title, items: [base, second] },
+      { goalId: null, items: [legacy] },
+    ]);
+  });
+
+  it('accepts absent or null legacy fields but rejects malformed or inconsistent grouped metadata', () => {
+    const { goal_id: _goal, goal_title: _title, declared_completion_conditions: _conditions, ...legacy } = base;
+    expect(intentReviewDrafts({ items: [legacy] })).not.toBeNull();
+    expect(intentReviewDrafts({ items: [{ ...legacy, declared_completion_conditions: null }] })).not.toBeNull();
+    for (const changed of [
+      { goal_title: null }, { goal_title: 7 }, { declared_completion_conditions: [''] },
+      { declared_completion_conditions: [8] }, { goal_id: 'forged' },
+    ]) expect(intentReviewDrafts({ items: [{ ...base, ...changed }] })).toBeNull();
+    expect(intentReviewDrafts({ items: [base, { ...second, goal_title: '다른 제목' }] })).toBeNull();
+    expect(intentReviewDrafts({ items: [base, { ...second, source_message_id: 'other' }] })).toBeNull();
+    expect(intentReviewDrafts({ items: [base, base] })).toBeNull();
+  });
+
+  it('builds stable exact review items regardless of response ordering without sending private text', () => {
+    const items = intentConfirmationItems([second, base] as never);
+    expect(items).toEqual(intentConfirmationItems([base, second] as never));
+    expect(items).toEqual([
+      { intent_id: base.intent_id, draft_version: 1, expected_version: 1, preview_hash: base.preview_hash, resolved_target_refs: base.target_refs },
+      { intent_id: second.intent_id, draft_version: 1, expected_version: 1, preview_hash: second.preview_hash, resolved_target_refs: second.target_refs },
+    ]);
+    expect(JSON.stringify(items)).not.toContain(base.goal_title);
+    expect(JSON.stringify(items)).not.toContain(base.declared_completion_conditions[0]);
+  });
+});
 
 describe('managerSurfaceError', () => {
   it.each([
@@ -91,6 +143,22 @@ describe('conversationTimeline', () => {
     );
     expect(rows[0]).toMatchObject({ status: 'pending', label: '메시지가 접수됐어요.' });
   });
+
+  it('keeps checking the actual agent after a completed answer receipt', () => {
+    const message = { ...accepted, agent_running: true };
+    expect(messageIsWorking(message)).toBe(true);
+    expect(conversationTimeline([message], [])[0]).toMatchObject({
+      status: 'completed', label: '매니저가 계속 확인하고 있어요.',
+    });
+    expect(message.processing.status).toBe('completed');
+  });
+
+  it('ends checking on false or absent agent metadata and ignores truthy malformed values', () => {
+    expect(messageIsWorking(accepted)).toBe(false);
+    expect(messageIsWorking({ ...accepted, agent_running: false })).toBe(false);
+    expect(messageIsWorking({ ...accepted, agent_running: 'true' } as never)).toBe(false);
+    expect(messageIsWorking({ ...answer, agent_running: true })).toBe(false);
+  });
 });
 
 describe('intentCardLabel', () => {
@@ -165,6 +233,33 @@ describe('send failure states', () => {
     expect(first).toMatchObject({ expectedVersion: 3, state: 'sending' });
     expect(first.idempotencyKey).toBe(`manager-message-${first.clientMessageId}`);
     expect(second.clientMessageId).not.toBe(first.clientMessageId);
+  });
+
+  it('pins the explicit selected store with the original version', () => {
+    const pending = newPendingMessage('매장 확인', 3, 'selected-store');
+    expect(pending).toMatchObject({ expectedVersion: 3, selectedStoreId: 'selected-store' });
+    expect(newPendingMessage('고르지 않음', 3).selectedStoreId).toBeUndefined();
+  });
+});
+
+describe('accepted outcome restoration without a decision ledger', () => {
+  const drafts = [{ intent_id: 'intent-1', draft_version: 1 }] as IntentDraft[];
+  const outcome = { intent_id: 'intent-1', draft_version: 1, status: 'accepted', intent_state: 'accepted',
+    command_receipt_id: 'receipt-1', snapshot_id: 'snapshot-1', acceptance_decision_id: null,
+    accepted_at: '2026-10-09T00:00:00Z', case_ids: ['case-1'], responsibility_ids: [], reason_code: null };
+
+  it('restores an accepted snapshot with no acceptance decision', () => {
+    expect(restoredIntentOutcomes({ accepted_outcomes: [outcome] }, drafts)).toEqual({ 'intent-1': outcome });
+    expect(restoredIntentOutcomes({ accepted_outcomes: [{ ...outcome, acceptance_decision_id: 'old-decision' }] }, drafts)).not.toEqual({});
+  });
+
+  it.each([
+    { ...outcome, command_receipt_id: null }, { ...outcome, snapshot_id: null },
+    { ...outcome, draft_version: 2 }, { ...outcome, case_ids: [] },
+    { ...outcome, case_ids: ['case-1', 'case-2'] }, { ...outcome, case_ids: [true] },
+    { ...outcome, acceptance_decision_id: true },
+  ])('rejects missing or changed acceptance bindings %j', (value) => {
+    expect(restoredIntentOutcomes({ accepted_outcomes: [value] }, drafts)).toEqual({});
   });
 });
 

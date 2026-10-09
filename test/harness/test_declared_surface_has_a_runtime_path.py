@@ -299,7 +299,15 @@ def _declared_ports() -> dict[str, str]:
     return found
 
 
-_PORTS_NEEDING_A_TYPE_CHECKED_PROOF = frozenset({"ApprovedOutboxRef", "PolicyProviderPort"})
+_PORTS_NEEDING_A_TYPE_CHECKED_PROOF = frozenset(
+    {
+        "ApprovedOutboxRef",
+        "PolicyProviderPort",
+        "AutonomousManagerIntentsPort",
+        "ManagerAgentMessageProcessingPort",
+        "ManagerMemoryRepositoryPort",
+    }
+)
 """이름이 `src/infrastructure/` 에 나와도 '어댑터 있음' 으로 세지 않는 포트 (D-13, 2026-10-08).
 
 🔴 이름 일치는 주석·docstring·소비자 쪽 타입 표기도 같은 한 표로 센다. 실측으로 두 포트가 이

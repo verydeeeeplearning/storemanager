@@ -164,7 +164,16 @@ def enable_manager_demo(env: dict[str, str] | None = None) -> MutableMapping[str
         target["DATABASE_URL"] = DEFAULT_APP_DSN
     # `config.state_db_dsn()`과 같은 우선순위다.
     app_dsn = (target.get("DATABASE_URL") or target.get("STOREOS_APP_DSN") or "").strip()
+    if urlsplit(app_dsn).path == "/storeos_dev_plan70_e2e":
+        from scripts.dev.manager_plan70_demo import configure_plan70_demo
+
+        configure_plan70_demo(target)
     for name, value in manager_demo_defaults(app_dsn).items():
+        if urlsplit(app_dsn).path == "/storeos_dev_plan70_e2e" and name in {
+            "MANAGER_DECISIONS_ENABLED",
+            "MANAGER_DECISION_VALIDATION_KEYS_JSON",
+        }:
+            continue
         if _blank(target.get(name)):
             target[name] = value
     enable_local_run_producer(env, include_manager=True)
@@ -210,11 +219,13 @@ def build_manager_demo_tick(
     from src.application.run_context import RunContextResolver
     from src.infrastructure.composition import config, parts
     from src.infrastructure.composition.runtime import (
+        build_active_runtime_tracer,
         build_agent_tick_driver,
         build_manager_message_runtime,
         build_tick_runtime,
     )
     from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
+    from src.infrastructure.observability.otel_exporter import OtelTraceExporter
 
     app_dsn = config.state_db_dsn()
     maintenance_dsn = os.environ.get("MANAGER_MESSAGE_MAINTENANCE_DSN", "").strip()
@@ -223,13 +234,23 @@ def build_manager_demo_tick(
     app_factory = config._conn_factory(app_dsn)
     admin_factory = config._conn_factory(maintenance_dsn)
     artifacts = parts.build_runtime_artifact_resolver()
-    demo_gateway = gateway if gateway is not None else ManagerDemoGateway(env)
+    exporter = OtelTraceExporter(tracer=None)
+    tracer = build_active_runtime_tracer(app_factory, trace_exporter=exporter)
+    if urlsplit(app_dsn).path == "/storeos_dev_plan70_e2e":
+        from scripts.dev.manager_plan70_demo import Plan70DemoGateway, guard_plan70_dsn
+
+        guard_plan70_dsn(app_dsn)
+        guard_plan70_dsn(maintenance_dsn)
+        demo_gateway = gateway if gateway is not None else Plan70DemoGateway(env)
+    else:
+        demo_gateway = gateway if gateway is not None else ManagerDemoGateway(env)
     manager = build_manager_message_runtime(
         app_factory,
         artifacts=artifacts,
         mcp_runtime=None,
         gateway=demo_gateway,
         worker_id=worker_id,
+        tracer=tracer,
     )
     if manager is None:
         raise SystemExit(
@@ -250,6 +271,8 @@ def build_manager_demo_tick(
         manager_plan_for=manager.plan_for,
         manager_recheck_for=manager.recheck_for,
         manager_reassess_for=manager.reassess_for,
+        manager_agent_for=manager.agent_for,
+        tracer=tracer,
     )
     runner = build_tick_runtime(
         app_factory=app_factory,
@@ -258,6 +281,8 @@ def build_manager_demo_tick(
         worker_id=worker_id,
         artifact_resolver=artifacts,
         manager_messages=manager,
+        trace_exporter=exporter,
+        runtime_tracer=tracer,
     )
     if runner is None:
         raise SystemExit("tick runtime 을 조립하지 못했다(상태 DB 미설정).")
@@ -277,6 +302,11 @@ def build_manager_demo_tick(
 
 def _require_local_dev_database(app_dsn: str | None) -> None:
     name = urlsplit(app_dsn or "").path.lstrip("/")
+    if name == "storeos_dev_plan70_e2e":
+        from scripts.dev.manager_plan70_demo import guard_plan70_dsn
+
+        guard_plan70_dsn(app_dsn or "")
+        return
     if name not in LOCAL_DEV_DATABASES:
         raise SystemExit(
             f"거부: 상태 DB {name!r} 는 로컬 dev DB 가 아니다(허용: {sorted(LOCAL_DEV_DATABASES)})."
@@ -316,6 +346,17 @@ def main(argv: list[str] | None = None) -> int:
     _require_local_dev_database(config.state_db_dsn())
     print(f"[고정 모델] {FIXED_MODEL_NOTICE}")
     if args.command == "api":
+        if urlsplit(config.state_db_dsn() or "").path == "/storeos_dev_plan70_e2e":
+            import uvicorn
+            from scripts.dev.manager_plan70_demo import build_plan70_demo_app
+
+            uvicorn.run(
+                build_plan70_demo_app(),
+                host="127.0.0.1",
+                port=int(os.environ.get("LOCAL_DEV_API_PORT", "8120")),
+                log_level="warning",
+            )
+            return 0
         from scripts.dev import run_local_dev_api
 
         return run_local_dev_api.main()

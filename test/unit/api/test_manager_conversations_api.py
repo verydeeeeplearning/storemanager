@@ -225,6 +225,7 @@ def test_history_forwards_page_shape_and_filters_internal_content_references():
     assert service.calls == [("messages", IDENTITY, (CONVERSATION, "signed.previous", 17))]
     assert set(response.json()) == {"items", "next_cursor", "processing_delayed"}
     assert set(response.json()["items"][0]) == {
+        "agent_running",
         "message_id",
         "sequence",
         "role",
@@ -478,3 +479,22 @@ def test_a_page_without_waiting_messages_does_not_probe_the_worker():
 
     response = client(service, delayed=forbidden).get(MESSAGE_PATH, headers=HEADERS)
     assert response.json()["processing_delayed"] is False
+
+
+def test_early_answer_keeps_delay_tracking_while_its_actual_agent_run_continues():
+    service = Service()
+    original = service.messages
+
+    def early_answer(*args, **kwargs):
+        page = original(*args, **kwargs)
+        page["items"][0]["processing"]["status"] = "completed"
+        page["items"][0]["processing"]["result_message_id"] = MESSAGE
+        page["items"][0]["agent_running"] = True
+        return page
+
+    service.messages = early_answer
+    response = client(service, delayed=lambda: True).get(MESSAGE_PATH, headers=HEADERS)
+    assert response.status_code == 200
+    assert response.json()["items"][0]["processing"]["status"] == "completed"
+    assert response.json()["items"][0]["agent_running"] is True
+    assert response.json()["processing_delayed"] is True

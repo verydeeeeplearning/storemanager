@@ -15,8 +15,12 @@ import {
   conversationTimeline,
   hasItems,
   intentCardLabel,
+  intentConfirmationItems,
+  intentReviewDrafts,
+  intentReviewGroups,
   managerSurfaceError,
   mergeMessagePages,
+  messageIsWorking,
   newPendingMessage,
   pageReportsDelay,
   restoredIntentOutcomes,
@@ -134,9 +138,11 @@ export function leaveNotice(
 export function ManagerConversationSurface({
   initial,
   store,
+  stores,
 }: {
   initial: ManagerConversationsLoad;
   store: Store | null;
+  stores?: readonly Store[];
 }) {
   const initialConversation =
     initial.ok && hasItems<Conversation>(initial.page)
@@ -150,12 +156,17 @@ export function ManagerConversationSurface({
   const [delayed, setDelayed] = useState(false);
   const [pending, setPending] = useState<PendingMessage[]>([]);
   const [draft, setDraft] = useState('');
+  // The display store may be a cookie fallback. Only this blank-first selector
+  // represents an explicit choice for a conversation spanning several stores.
+  const [selectedStoreId, setSelectedStoreId] = useState('');
   const [sendError, setSendError] = useState<ManagerSurfaceError | null>(null);
   const [starting, setStarting] = useState(false);
   const [reviews, setReviews] = useState<Record<string, Review>>({});
   const [polls, setPolls] = useState(0);
   // 대화 시작 응답이 유실돼도 다시 누르면 같은 요청으로 수렴한다.
   const startKey = useRef<string | null>(null);
+  // Canonical exact reviews keep their first key after a lost acceptance response.
+  const confirmKeys = useRef(new Map<string, string>());
   const input = useRef<HTMLTextAreaElement | null>(null);
 
   const apply = useCallback((snapshot: Snapshot) => {
@@ -186,11 +197,7 @@ export function ManagerConversationSurface({
     };
   }, [conversationId, apply]);
 
-  const working = messages.some(
-    (message) =>
-      message.role === 'user'
-      && (message.processing?.status === 'pending' || message.processing?.status === 'processing'),
-  );
+  const working = messages.some(messageIsWorking);
   // 회차(polls)가 바뀔 때마다 다음 확인을 예약한다. 조회가 실패해도 회차는 오르므로 멈추지 않는다.
   useEffect(() => {
     if (!conversationId || !working || polls >= MAX_POLLS) return undefined;
@@ -243,6 +250,7 @@ export function ManagerConversationSurface({
         message: message.text,
         expected_version: message.expectedVersion,
         idempotency_key: message.idempotencyKey,
+        ...(message.selectedStoreId ? { selected_store_id: message.selectedStoreId } : {}),
       },
     );
     if (result.ok) {
@@ -266,7 +274,7 @@ export function ManagerConversationSurface({
       return;
     }
     // 접수되지 않은 메시지는 최신 대화 버전으로 새 요청을 만든다.
-    const renewed = newPendingMessage(message.text, conversation.version);
+    const renewed = newPendingMessage(message.text, conversation.version, message.selectedStoreId);
     setPending((items) =>
       items.map((item) => (item.clientMessageId === message.clientMessageId ? renewed : item)),
     );
@@ -299,7 +307,9 @@ export function ManagerConversationSurface({
   function send() {
     const text = draft.trim();
     if (!text || !conversation || sending) return;
-    const message = newPendingMessage(text, conversation.version);
+    const message = newPendingMessage(text, conversation.version,
+      conversation.store_ids.length > 1 && conversation.store_ids.includes(selectedStoreId)
+        ? selectedStoreId : undefined);
     setPending((items) => [...items, message]);
     setDraft('');
     void deliver(message);
@@ -319,36 +329,38 @@ export function ManagerConversationSurface({
     }));
     const query = new URLSearchParams({ message_id: messageId });
     const result = await call(`/api/manager/intents?${query}`);
+    const drafts = result.ok ? intentReviewDrafts(result.payload) : null;
     setReviews((current) => ({
       ...current,
       [messageId]: {
         ...current[messageId],
-        drafts: result.ok && hasItems<IntentDraft>(result.payload) ? result.payload.items : null,
-        outcomes: result.ok && hasItems<IntentDraft>(result.payload)
-          ? restoredIntentOutcomes(result.payload, result.payload.items) : {},
-        loadError: result.ok ? null : managerSurfaceError(result.status, result.payload),
+        drafts,
+        outcomes: drafts ? restoredIntentOutcomes(result.payload, drafts) : {},
+        loadError: result.ok && drafts !== null ? null
+          : managerSurfaceError(result.ok ? 502 : result.status, result.payload),
         busy: false,
       },
     }));
   }
 
-  async function confirm(messageId: string, item: IntentDraft) {
+  async function confirm(messageId: string, drafts: IntentDraft[]) {
+    if (drafts.length === 0 || reviews[messageId]?.busy) return;
+    const items = intentConfirmationItems(drafts);
+    const goalId = drafts[0].goal_id;
+    const signature = `${messageId}:${JSON.stringify(items)}`;
+    let key = confirmKeys.current.get(signature);
+    if (!key) {
+      key = goalId ? `manager-confirm-goal-${goalId}-${crypto.randomUUID()}`
+        : `manager-confirm-${drafts[0].intent_id}-v${drafts[0].draft_version}`;
+      confirmKeys.current.set(signature, key);
+    }
     setReviews((current) => ({
       ...current,
       [messageId]: { ...current[messageId], busy: true, confirmError: null },
     }));
     const result = await postJson('/api/manager/intents/confirm', {
-      items: [
-        {
-          intent_id: item.intent_id,
-          draft_version: item.draft_version,
-          expected_version: item.draft_version,
-          preview_hash: item.preview_hash,
-          resolved_target_refs: item.target_refs,
-        },
-      ],
-      // 같은 초안 버전의 재시도는 같은 키로 수렴한다.
-      idempotency_key: `manager-confirm-${item.intent_id}-v${item.draft_version}`,
+      items,
+      idempotency_key: key,
     });
     setReviews((current) => {
       const review = current[messageId];
@@ -477,7 +489,7 @@ export function ManagerConversationSurface({
 
   return (
     <section className="mgr-panel" aria-labelledby="mgr-conversation-title">
-      <h2 id="mgr-conversation-title">{store.name} 매니저 대화</h2>
+      <h2 id="mgr-conversation-title">{conversation.store_ids.length > 1 ? '여러 매장의' : store.name} 매니저 대화</h2>
       {historyError ? <ErrorNotice error={historyError} /> : null}
       {working && delayed ? (
         <p className="mgr-notice" role="status" data-kind="processing_delayed">
@@ -519,6 +531,7 @@ export function ManagerConversationSurface({
                 <IntentReviewList
                   review={review}
                   store={store}
+                  stores={stores}
                   onConfirm={(item) => confirm(reviewMessageId, item)}
                   onDismiss={(item, edit) => dismiss(reviewMessageId, item, edit)}
                 />
@@ -543,6 +556,20 @@ export function ManagerConversationSurface({
           send();
         }}
       >
+        {conversation.store_ids.length > 1 ? (
+          <div className="field">
+            <label htmlFor="mgr-message-store">이번 메시지의 매장</label>
+            <select id="mgr-message-store" value={selectedStoreId}
+              style={{ minWidth: 0, fontSize: '16px' }}
+              onChange={(event) => setSelectedStoreId(event.target.value)}>
+              <option value="">매장을 선택해 주세요</option>
+              {(stores ?? [store]).filter((option) => conversation.store_ids.includes(option.id)).map((option) => (
+                <option key={option.id} value={option.id}>{option.name}</option>
+              ))}
+            </select>
+            <p className="reg-hint">매장을 고르지 않으면 매니저가 어느 매장인지 다시 확인합니다.</p>
+          </div>
+        ) : null}
         <label htmlFor="mgr-input">매니저에게 보낼 메시지</label>
         {/* Enter 는 줄바꿈이다. 전송은 이름 있는 버튼으로만 한다. */}
         <textarea
@@ -572,6 +599,7 @@ function IntentAction({
   outcome,
   dismissed,
   busy,
+  grouped = false,
   onConfirm,
   onDismiss,
 }: {
@@ -579,7 +607,8 @@ function IntentAction({
   outcome: IntentOutcome | undefined;
   dismissed: boolean;
   busy: boolean;
-  onConfirm: (item: IntentDraft) => void;
+  grouped?: boolean;
+  onConfirm: (items: IntentDraft[]) => void;
   onDismiss: (item: IntentDraft, edit: boolean) => void;
 }) {
   if (dismissed || item.review_state === 'dismissed') {
@@ -611,13 +640,13 @@ function IntentAction({
         <p className="mgr-status">
           확인이 필요한 부분이 있어 바로 맡길 수 없어요. 내용을 고쳐 다시 보내 주세요.
         </p>
-      ) : (
+      ) : grouped ? null : (
         <button
           className="button"
           type="button"
           disabled={busy}
           aria-busy={busy}
-          onClick={() => onConfirm(item)}
+          onClick={() => onConfirm([item])}
         >
           {confirmLabel(item.kind)}
         </button>
@@ -644,9 +673,9 @@ function IntentAction({
 }
 
 /** 초안의 매장. 매장을 정하지 못한 초안을 다른 매장으로 부르지 않는다. */
-function storeLabel(storeId: string | null, store: Store): string {
+function storeLabel(storeId: string | null, store: Store, stores?: readonly Store[]): string {
   if (storeId === null) return '매장을 정하지 않았어요';
-  return storeId === store.id ? store.name : '다른 매장';
+  return storeId === store.id ? store.name : stores?.find((item) => item.id === storeId)?.name ?? '다른 매장';
 }
 
 /** 검토한 반복 조건만 표시한다. 누락된 조건을 임의로 채우지 않는다. */
@@ -679,12 +708,14 @@ function RecurringReviewFacts({ schedule }: { schedule: IntentDraft['schedule'] 
 function IntentReviewList({
   review,
   store,
+  stores,
   onConfirm,
   onDismiss,
 }: {
   review: Review;
   store: Store;
-  onConfirm: (item: IntentDraft) => void;
+  stores?: readonly Store[];
+  onConfirm: (items: IntentDraft[]) => void;
   onDismiss: (item: IntentDraft, edit: boolean) => void;
 }) {
   if (review.loadError) return <ErrorNotice error={review.loadError} />;
@@ -698,42 +729,63 @@ function IntentReviewList({
   if (review.drafts.length === 0) {
     return <p className="mgr-status">이 답변에는 맡길 업무가 없어요.</p>;
   }
+  const renderItem = (item: IntentDraft, grouped = false) => (
+    <li key={item.intent_id} className="mgr-intent">
+      <p className="mgr-intent-kind">{INTENT_KIND_LABELS[item.kind]}</p>
+      <p className="mgr-intent-summary">{item.work_summary}</p>
+      <dl className="mgr-intent-facts">
+        <dt>매장</dt><dd>{storeLabel(item.store_id, store, stores)}</dd>
+        <dt>영업일</dt><dd>{displayDateWeekday(item.business_date) ?? '영업일을 정하지 않았어요'}</dd>
+        <dt>완료 기준</dt>
+        <dd>{completionCriterion(item.completion_contract) ?? '완료 기준을 확인하지 못했어요'}</dd>
+        {item.declared_completion_conditions ? (
+          <>
+            <dt>추가 완료 조건</dt>
+            <dd>{item.declared_completion_conditions.length ? (
+              <ul>{item.declared_completion_conditions.map((condition, index) => (
+                <li key={index}>{condition}</li>
+              ))}</ul>
+            ) : '추가로 정한 조건이 없어요'}</dd>
+          </>
+        ) : null}
+        {item.kind === 'responsibility' ? <RecurringReviewFacts schedule={item.schedule} /> : (
+          <><dt>기한</dt><dd>{displayDateTime(item.due_at) ?? '정하지 않았어요'}</dd></>
+        )}
+        <dt>확인 대상</dt><dd>{item.target_refs.length}개</dd>
+        <dt>확인 기한</dt><dd>{displayDateTime(item.expires_at) ?? '알 수 없어요'}</dd>
+      </dl>
+      <IntentAction item={item} outcome={review.outcomes[item.intent_id]}
+        dismissed={review.dismissed?.[item.intent_id] === true} busy={review.busy}
+        grouped={grouped} onConfirm={onConfirm} onDismiss={onDismiss} />
+    </li>
+  );
   return (
     <>
       {/* 확정이 실패해도 초안과 받은 결과는 그대로 두고, 같은 버튼으로 다시 시도한다. */}
       {review.confirmError ? <ErrorNotice error={review.confirmError} /> : null}
       <ul className="mgr-intents">
-        {review.drafts.map((item) => (
-          <li key={item.intent_id} className="mgr-intent">
-            <p className="mgr-intent-kind">{INTENT_KIND_LABELS[item.kind]}</p>
-            <p className="mgr-intent-summary">{item.work_summary}</p>
-            <dl className="mgr-intent-facts">
-              <dt>매장</dt>
-              <dd>{storeLabel(item.store_id, store)}</dd>
-              <dt>영업일</dt>
-              <dd>{displayDateWeekday(item.business_date) ?? '영업일을 정하지 않았어요'}</dd>
-              <dt>완료 기준</dt>
-              <dd>{completionCriterion(item.completion_contract) ?? '완료 기준을 확인하지 못했어요'}</dd>
-              {item.kind === 'responsibility' ? (
-                <RecurringReviewFacts schedule={item.schedule} />
-              ) : (
-                <><dt>기한</dt><dd>{displayDateTime(item.due_at) ?? '정하지 않았어요'}</dd></>
-              )}
-              <dt>확인 대상</dt>
-              <dd>{item.target_refs.length}개</dd>
-              <dt>확인 기한</dt>
-              <dd>{displayDateTime(item.expires_at) ?? '알 수 없어요'}</dd>
-            </dl>
-            <IntentAction
-              item={item}
-              outcome={review.outcomes[item.intent_id]}
-              dismissed={review.dismissed?.[item.intent_id] === true}
-              busy={review.busy}
-              onConfirm={onConfirm}
-              onDismiss={onDismiss}
-            />
-          </li>
-        ))}
+        {intentReviewGroups(review.drafts).map((group) => {
+          if (!group.goalId) return renderItem(group.items[0]);
+          const accepted = group.items.every((item) => review.outcomes[item.intent_id]?.status === 'accepted');
+          const blocked = group.items.some((item) => item.kind === 'question'
+            || item.ambiguity_codes.length > 0 || item.review_state === 'dismissed'
+            || review.dismissed[item.intent_id] === true || review.outcomes[item.intent_id]?.status === 'accepted');
+          return (
+            <li key={group.goalId} className="mgr-goal">
+              <h3 className="mgr-intent-summary">{group.title}</h3>
+              <p className="reg-hint">이 목표의 {group.items.length}개 내용을 함께 검토하고 맡겨요.</p>
+              <ul className="mgr-intents">{group.items.map((item) => renderItem(item, true))}</ul>
+              {!accepted && !blocked ? (
+                <button className="button" type="button" disabled={review.busy}
+                  aria-busy={review.busy} onClick={() => onConfirm(group.items)}>
+                  이 목표 함께 맡기기
+                </button>
+              ) : !accepted ? (
+                <p className="mgr-status">이 목표의 일부 내용을 접수할 수 없어 함께 맡길 수 없어요. 고쳐서 다시 말씀해 주세요.</p>
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
     </>
   );

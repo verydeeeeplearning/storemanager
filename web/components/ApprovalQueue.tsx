@@ -92,6 +92,7 @@ const PROPOSAL_TARGET: ReadonlyMap<string, string> = new Map([
  *    지어낸 문구로 바꾸면 "설명이 없다" 와 "설명이 이것이다" 가 화면에서 구별되지 않는다.
  */
 function proposalTargetTitle(kind: string): string {
+  if (kind === 'manager_memory') return '매장 기억';
   return PROPOSAL_TARGET.get(kind) ?? kind;
 }
 
@@ -706,7 +707,11 @@ export function ApprovalQueue({ initialMessage = '' }: Props) {
                           <dd>{consequenceOfWaiting(entry.kind)}</dd>
                         </div>
                       </dl>
-                      <small className="tbl-sub">{labels.note}</small>
+                      <small className="tbl-sub">
+                        {entry.targetKind === 'manager_memory'
+                          ? '승인한 행동 규칙을 매니저의 기억 문맥에 적용합니다.'
+                          : labels.note}
+                      </small>
                       {verdict.ok ? null : <small className="tbl-warn">{verdict.reason}</small>}
                     </>
                   ),
@@ -719,7 +724,7 @@ export function ApprovalQueue({ initialMessage = '' }: Props) {
                     entry.kind === 'run'
                       ? runtimeTargetTitle(entry.targetKind)
                       : proposalTargetTitle(entry.targetKind),
-                  kind: entry.kind === 'run' ? '실행 승인' : '실행 없는 제안',
+                  kind: entry.kind === 'run' ? '실행 승인' : entry.targetKind === 'manager_memory' ? '기억 규칙 승인' : '실행 없는 제안',
                   // 🔒 원시 등급(`R3`)이 아니라 무엇이 위험한지를 적는다.
                   risk: (
                     <span className="state-badge state-badge--policy">

@@ -70,7 +70,9 @@ def required_plan40_flag(method: str, path: str) -> str | None:
 
     # 🔒 PLAN_68 대화와 intent 확정은 하나의 기능이다. 대화만 열리고 확정이 닫히면
     #    사용자는 초안을 볼 수 있지만 확정하지 못한다. 따라서 두 접두사를 같은 플래그로 잠근다.
-    if normalized.startswith(("/v1/manager/conversations", "/v1/manager/intents")):
+    if normalized.startswith(
+        ("/v1/manager/conversations", "/v1/manager/intents", "/v1/manager/memories")
+    ):
         return "AGENT_MANAGER_CONVERSATION"
     if normalized.startswith("/v1/manager/briefings"):
         return "MANAGER_BRIEFING_READ"

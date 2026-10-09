@@ -53,6 +53,12 @@ describe('conversation message', () => {
     });
   });
 
+  it('accepts an explicit store choice and omits an unselected store', () => {
+    expect(conversationMessageMutation({ ...valid, selected_store_id: STORE })?.body).toMatchObject({ selected_store_id: STORE });
+    expect(conversationMessageMutation({ ...valid, selected_store_id: null })?.body).not.toHaveProperty('selected_store_id');
+    expect(conversationMessageMutation({ ...valid, selected_store_id: '../other-store' })).toBeNull();
+  });
+
   it.each([
     { ...valid, message: '   ' },
     { ...valid, message: '가'.repeat(700) },

@@ -1088,9 +1088,9 @@ class ManagerMessageRuntime:
     """The one PLAN_68 manager graph shared by the tick driver and the message pass."""
 
     staged_admission: frozenset[str]
-    intake_for: Callable[[Any, Any, Any], Any]
-    plan_for: Callable[[Any, Any, Any], Any]
-    run_pass: Callable[[str], ManagerMessagePassReport]
+    intake_for: Callable[[Any, Any, Any], Any] | None
+    plan_for: Callable[[Any, Any, Any], Any] | None
+    run_pass: Callable[[str], Any]
     # PLAN68 K06: both None unless MANAGER_WAKEUPS_ENABLED (D68-18).
     recheck_for: Callable[[Any, Any, Any], Any] | None = None
     wakeup_pass: Callable[[str], ManagerWakeupPassReport] | None = None
@@ -1104,6 +1104,7 @@ class ManagerMessageRuntime:
     source_event_pass: Callable[[str], ManagerSourceEventPassReport] | None = None
     # PLAN68 D68-17: one liveness row per tick; None only in tests that fake the runtime.
     record_heartbeat: Callable[[bool], Any] | None = None
+    agent_for: Callable[[Any, Any, Any], Any] | None = None
 
 
 def build_manager_message_runtime(
@@ -1113,6 +1114,7 @@ def build_manager_message_runtime(
     mcp_runtime: Any,
     gateway: Any,
     worker_id: str,
+    tracer: Any = None,
 ) -> ManagerMessageRuntime | None:
     """Assemble mgr01 intake/plan consumers and the message pass, or nothing.
 
@@ -1120,6 +1122,17 @@ def build_manager_message_runtime(
     in production). Every owner below is built once and shared: the settlement
     rejects a handoff/results/publication graph whose owners are not identical.
     """
+    if parts._flag_enabled("MANAGER_AGENT_ENABLED"):
+        from src.infrastructure.composition import manager_agent
+
+        return manager_agent.build_manager_agent_message_runtime(
+            app_factory,
+            artifacts=artifacts,
+            mcp_runtime=mcp_runtime,
+            gateway=gateway,
+            worker_id=worker_id,
+            tracer=tracer,
+        )
     admission = parts.manager_staged_admission()
     if not admission:
         return None
@@ -1572,6 +1585,18 @@ def build_default_manager_intents_service(
     """
     if not parts.manager_message_worker_configured():
         return None
+    if parts._flag_enabled("MANAGER_AGENT_ENABLED"):
+        from src.infrastructure.composition import manager_agent
+
+        if app_factory is None:
+            dsn = config.state_db_dsn()
+            if not dsn:
+                return None
+            app_factory = config._conn_factory(dsn)
+        services = manager_agent.build_manager_agent_services(
+            app_factory, artifacts=artifacts or parts.build_runtime_artifact_resolver()
+        )
+        return services.intents if services is not None else None
     processing = parts.build_manager_message_processing_repository()
     if processing is None:
         return None
@@ -1644,6 +1669,7 @@ def build_agent_tick_driver(
     manager_recheck_for: Callable[[Any, Any, Any], Any] | None = None,
     manager_reassess_for: Callable[[Any, Any, Any], Any] | None = None,
     manager_round_for: Callable[[Any, Any, Any], Any] | None = None,
+    manager_agent_for: Callable[[Any, Any, Any], Any] | None = None,
 ) -> Callable[[Any, Any], Any]:
     """도너 에이전트를 `/tick`의 `GraphDriver`로 조립한다 (PLAN_45 Phase 3.3).
 
@@ -1717,6 +1743,15 @@ def build_agent_tick_driver(
         )
         if ctx.capability == "mgr01":
             manager_stage = ctx.identity.authority_context.get("manager_stage")
+            if manager_stage == "agent":
+                from src.infrastructure.runtime.manager_instructions import (
+                    require_manager_agent_context,
+                )
+
+                if manager_agent_for is None:
+                    raise InvalidValue("manager agent run requires its autonomous graph driver")
+                require_manager_agent_context(ctx)
+                return manager_agent_for(ctx, claimed, scope)
             if manager_stage == "recheck":
                 from src.infrastructure.runtime.manager_instructions import (
                     require_private_recheck_context,
@@ -2666,6 +2701,7 @@ def _build_default_agent_driver(
         manager_recheck_for=manager.recheck_for if manager else None,
         manager_reassess_for=manager.reassess_for if manager else None,
         manager_round_for=manager.round_for if manager else None,
+        manager_agent_for=manager.agent_for if manager else None,
     )
 
 
@@ -2848,6 +2884,7 @@ def build_tick_runtime(
     golden_eval_global_limit: int | None = None,
     golden_eval_drain_seconds: int | None = None,
     trace_exporter: Any | None = None,
+    runtime_tracer: Any | None = None,
     artifact_resolver: RuntimeArtifactResolver | None = None,
     memory_sweeper: Any | None = None,
     checkpoint_sweeper: Any | None = None,
@@ -2857,6 +2894,7 @@ def build_tick_runtime(
     grant_deadline_worker: Any | None = None,
     model_gateway: Any | None = None,
     manager_messages: ManagerMessageRuntime | None = None,
+    manager_memory_retention: Callable[[str], int] | None = None,
 ) -> Callable[[], dict[str, object]] | None:
     """`/tick` 런타임 조립 (PLAN_34 §3.2 · IMPL_TRAJECTORY A4).
 
@@ -2894,6 +2932,17 @@ def build_tick_runtime(
     drive: Any = driver
     # PLAN_44 Phase 3: soft memory 보존 스위퍼는 에이전트 층과 함께 제거됐다.
     retention_sweeper = memory_sweeper
+    if manager_memory_retention is None and drive is None:
+        from src.infrastructure.persistence.manager_memory import PostgresManagerMemoryRepository
+
+        memory_repository = PostgresManagerMemoryRepository(app_factory)
+
+        def purge_manager_memory(tenant_id: str) -> int:
+            return memory_repository.purge_expired_for_tenant(
+                tenant_id=tenant_id, now=datetime.now(UTC)
+            )
+
+        manager_memory_retention = purge_manager_memory
     checkpoint_retention = checkpoint_sweeper
     if checkpoint_retention is None and drive is None:
         checkpoint_dsn = config.state_db_dsn()
@@ -2933,10 +2982,11 @@ def build_tick_runtime(
         )
     if prod and drive is None and hitl_expiry is None:
         raise RuntimeError("production /tick requires HITL approval expiry")
-    runtime_tracer = build_active_runtime_tracer(
-        app_factory,
-        trace_exporter=trace_exporter,
-    )
+    if runtime_tracer is None:
+        runtime_tracer = build_active_runtime_tracer(
+            app_factory,
+            trace_exporter=trace_exporter,
+        )
     aggregate_runtime = (
         aggregate_saga_worker
         if aggregate_saga_worker is not None
@@ -2994,6 +3044,7 @@ def build_tick_runtime(
                 mcp_runtime=mcp_runtime,
                 gateway=gateway,
                 worker_id=worker_id,
+                tracer=runtime_tracer,
             )
         # 트레이서는 위에서 이미 주입 exporter로 만들었다 — 하나만 존재해야 drain이 전부
         # 비운다(PLAN_51 Phase 2). 새로 만들면 버퍼가 둘이 된다.
@@ -3289,6 +3340,7 @@ def build_tick_runtime(
                 hitl_expiry=hitl_expiry,
                 checkpoint_retention=checkpoint_retention,
                 retention_sweeper=retention_sweeper,
+                manager_memory_retention=manager_memory_retention,
                 totals=sweeps,
                 error_sink=errors,
             )
@@ -3536,6 +3588,9 @@ def build_tick_runtime(
             "soft_memory_retention_configured": retention_sweeper is not None,
             "soft_memory_expired": sweeps.soft_memory_expired,
             "soft_memory_errors": sweeps.soft_memory_errors,
+            "manager_memory_retention_configured": manager_memory_retention is not None,
+            "manager_memory_expired": sweeps.manager_memory_expired,
+            "manager_memory_errors": sweeps.manager_memory_errors,
             "checkpoint_retention_configured": checkpoint_retention is not None,
             "checkpoint_threads_pruned": sweeps.checkpoint_threads_pruned,
             "checkpoint_retention_errors": sweeps.checkpoint_retention_errors,
@@ -3577,6 +3632,14 @@ def build_tick_runtime(
             "model_configured": model_configured,
         }
 
+    if manager_messages is not None and manager_messages.agent_for is not None:
+        from src.infrastructure.runtime.manager_request_window import manager_request_window
+
+        def native_request_runner() -> dict[str, object]:
+            with manager_request_window(tick_request_timeout):
+                return runner()
+
+        return native_request_runner
     return runner
 
 

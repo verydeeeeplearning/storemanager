@@ -15,6 +15,44 @@ from src.infrastructure.policy.postgres_policy_provider import PostgresPolicyPro
 from test.builders import make_identity
 
 
+def test_manager_agent_freezes_internal_authority_without_borrowing_a_feature_policy():
+    owner, service, store = (str(uuid4()) for _ in range(3))
+    identity = make_identity(
+        model_name="model-a",
+        store_id=store,
+        actor_id=service,
+        actor_role="platform_service_account",
+        auth_type="platform_service_account",
+        caller_actor_id=owner,
+        authority_context={
+            "manager_stage": "agent",
+            "manager_instruction_ref": "manager.agent.v1",
+            "acting_for_actor_id": owner,
+            "acting_for_role": "owner",
+        },
+    )
+    registry = StaticToolRegistry(
+        specs={
+            "memory_query": _spec("memory_query", "mgr01"),
+            "memory_write": _spec("memory_write", "mgr01"),
+            "grant_api_fetch": _spec("grant_api_fetch", "mon03"),
+        }
+    )
+    cursor = _Cursor(["memory_query", "memory_write", "grant_api_fetch"])
+    provider = PostgresPolicyProvider(lambda: None, registry=registry)
+    first = provider.snapshot_from_cursor(cursor, identity, capability="mgr01")
+    assert first.allowed_tools == {"memory_query": "R1", "memory_write": "R1"}
+    assert first.delegation_policy_ref == "manager-internal-v1"
+    assert "delegation_policy_versions" not in cursor._last_sql
+    changed = make_identity(
+        **{**identity.__dict__, "store_id": str(uuid4())},
+    )
+    second = provider.snapshot_from_cursor(
+        _Cursor(["memory_query", "memory_write"]), changed, capability="mgr01"
+    )
+    assert first.compiled_authorization_digest != second.compiled_authorization_digest
+
+
 def _spec(name: str, capability: str) -> ToolSpec:
     return ToolSpec(
         name=name,

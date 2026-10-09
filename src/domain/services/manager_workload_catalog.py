@@ -27,3 +27,11 @@ MANAGER_TOOL_NAMES = tuple(
     for tool in (route.context_tool, route.compute_tool)
     if tool is not None
 )
+MANAGER_AGENT_TOOL_NAMES = MANAGER_TOOL_NAMES + (
+    "manager_answer",
+    "manager_propose_intents",
+    "memory_write",
+    "memory_query",
+    "memory_edit",
+    "memory_forget",
+)

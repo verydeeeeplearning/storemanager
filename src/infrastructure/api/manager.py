@@ -289,6 +289,12 @@ def _case_attention(case: ManagerCase, now: datetime) -> AttentionDecision:
     return evaluate_attention(_attention_candidate(case, now), now=now)
 
 
+def _public_case_title(case: ManagerCase) -> str:
+    # Older native rows may contain a private reviewed summary. Only the
+    # acceptor-bound reviewed-goal reader may expose that original text.
+    return "맡긴 업무" if case.source_type == "manager_intent" else case.title
+
+
 def _case_summary(
     case: ManagerCase,
     now: datetime,
@@ -303,7 +309,7 @@ def _case_summary(
         feature_id=cast(FeatureId, case.feature_id),
         primary_capability_id=case.primary_capability_id,
         kind=case.kind.value,
-        title=case.title,
+        title=_public_case_title(case),
         lifecycle=case.lifecycle,
         severity=case.severity,
         user_attention=attention.effective_attention,
@@ -380,7 +386,7 @@ def _case_briefing_item(
         severity=case.severity.value,
         user_attention=attention.effective_attention.value,
         state=case.lifecycle.value,
-        title=case.title,
+        title=_public_case_title(case),
         # 🔴 종전 else 절은 `f"{lifecycle.value} · 근거에 따라 상태를 표시합니다."` 였다.
         #    ① 앞 토큰이 **영문 enum** 이라 화면에 `executing · ...` 로 떴고
         #    ② 뒤 문장은 무슨 일이 있었는지가 아니라 *우리가 상태를 표시하는 방식*을
@@ -1247,7 +1253,7 @@ class PostgresManagerService:
             limitations.append("No normalized external outcome receipt is linked.")
         return CaseDetailDTO(
             case=_case_summary(case, now),
-            summary=case.title,
+            summary=_public_case_title(case),
             goal=case.goal_ref,
             reviewed_goal=self._accepted_goals.read(identity, case),
             state=case.lifecycle.value,

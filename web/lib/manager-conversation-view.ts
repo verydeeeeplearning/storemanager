@@ -42,7 +42,8 @@ export function restoredIntentOutcomes(
       && current.get(value.intent_id) === value.draft_version
       && typeof value.command_receipt_id === 'string' && value.command_receipt_id.length > 0
       && typeof value.snapshot_id === 'string' && value.snapshot_id.length > 0
-      && typeof value.acceptance_decision_id === 'string' && value.acceptance_decision_id.length > 0
+      && (value.acceptance_decision_id === null
+        || (typeof value.acceptance_decision_id === 'string' && value.acceptance_decision_id.trim().length > 0))
       && Array.isArray(value.case_ids) && value.case_ids.length === 1
       && typeof value.case_ids[0] === 'string' && value.case_ids[0].length > 0) {
       restored[value.intent_id] = value;
@@ -192,16 +193,18 @@ export type PendingMessage = {
   idempotencyKey: string;
   text: string;
   expectedVersion: number;
+  selectedStoreId?: string;
   state: 'sending' | 'unknown' | 'not_received';
 };
 
-export function newPendingMessage(text: string, expectedVersion: number): PendingMessage {
+export function newPendingMessage(text: string, expectedVersion: number, selectedStoreId?: string): PendingMessage {
   const clientMessageId = crypto.randomUUID();
   return {
     clientMessageId,
     idempotencyKey: `manager-message-${clientMessageId}`,
     text,
     expectedVersion,
+    ...(selectedStoreId ? { selectedStoreId } : {}),
     state: 'sending',
   };
 }
@@ -244,7 +247,77 @@ export type TimelineRow = {
 
 function processingLabel(message: ConversationMessage): Pick<TimelineRow, 'status' | 'label'> {
   const status = message.role === 'user' ? message.processing?.status : undefined;
+  if (message.role === 'user' && message.agent_running === true) {
+    return { status: status ?? null, label: '매니저가 계속 확인하고 있어요.' };
+  }
   return status ? { status, label: MESSAGE_PROCESSING_LABELS[status] } : { status: null, label: null };
+}
+
+const REVIEW_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/** Additional native declarations stay private review data; missing legacy fields remain valid. */
+export function intentReviewDrafts(payload: unknown): IntentDraft[] | null {
+  if (!hasItems<IntentDraft>(payload) || payload.items.length > 20) return null;
+  const seen = new Set<string>();
+  const goals = new Map<string, IntentDraft>();
+  for (const item of payload.items) {
+    if (!item || typeof item !== 'object' || typeof item.intent_id !== 'string'
+      || seen.has(item.intent_id)) return null;
+    seen.add(item.intent_id);
+    const title = item.goal_title;
+    if (title !== undefined && title !== null && (typeof title !== 'string'
+      || !title.trim() || title.length > 240)) return null;
+    const conditions = item.declared_completion_conditions;
+    if (conditions !== undefined && conditions !== null && (!Array.isArray(conditions)
+      || conditions.length > 20 || conditions.some((value) => typeof value !== 'string'
+        || !value.trim() || value.length > 1000))) return null;
+    const goal = item.goal_id;
+    if (goal !== undefined && goal !== null) {
+      if (typeof goal !== 'string' || !REVIEW_UUID.test(goal) || !title) return null;
+      const first = goals.get(goal);
+      if (first && (first.goal_title !== title || first.store_id !== item.store_id
+        || first.conversation_id !== item.conversation_id
+        || first.source_message_id !== item.source_message_id
+        || first.producer_run_id !== item.producer_run_id)) return null;
+      goals.set(goal, item);
+    } else if (title !== undefined && title !== null) return null;
+  }
+  return payload.items;
+}
+
+export type IntentReviewGroup = { goalId: string | null; title: string | null; items: IntentDraft[] };
+
+export function intentReviewGroups(drafts: readonly IntentDraft[]): IntentReviewGroup[] {
+  const groups: IntentReviewGroup[] = [];
+  const goals = new Map<string, IntentReviewGroup>();
+  for (const item of drafts) {
+    const goal = item.goal_id;
+    const prior = goal ? goals.get(goal) : undefined;
+    if (prior) prior.items.push(item);
+    else {
+      const group = { goalId: goal ?? null, title: item.goal_title ?? null, items: [item] };
+      groups.push(group);
+      if (goal) goals.set(goal, group);
+    }
+  }
+  return groups;
+}
+
+/** Exact hashes and targets are enough for confirm; private labels are never sent back as authority. */
+export function intentConfirmationItems(drafts: readonly IntentDraft[]) {
+  return [...drafts].sort((a, b) => a.intent_id.localeCompare(b.intent_id)).map((item) => ({
+    intent_id: item.intent_id,
+    draft_version: item.draft_version,
+    expected_version: item.draft_version,
+    preview_hash: item.preview_hash,
+    resolved_target_refs: [...item.target_refs],
+  }));
+}
+
+/** Receipt completion records the answer; the bound agent may still be producing a draft. */
+export function messageIsWorking(message: ConversationMessage): boolean {
+  return message.role === 'user' && (message.agent_running === true
+    || message.processing?.status === 'pending' || message.processing?.status === 'processing');
 }
 
 /** 커서 페이지를 이어 붙인다. 페이지 경계에서 겹친 메시지는 ID 로 한 번만 남긴다. */

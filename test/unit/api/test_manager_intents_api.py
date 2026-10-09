@@ -1,6 +1,8 @@
 """PLAN68 U04: intent review/dismiss HTTP contract with a controlled service, never PostgreSQL."""
 
+from dataclasses import replace
 from datetime import UTC, date, datetime
+from types import SimpleNamespace
 from uuid import UUID
 
 import pytest
@@ -138,3 +140,84 @@ def test_list_items_expose_review_state_and_dismissed_at():
     assert items[1]["preview_hash"] == intent_preview_hash(second)
     # U04: the card shows the actual business date only when the bound evidence names one.
     assert [i["business_date"] for i in items] == [None, "2026-07-16"]
+
+
+def test_autonomous_draft_and_accepted_outcome_expose_actual_run_and_goal_provenance():
+    from src.domain.entities.manager_intent_acceptance import (
+        IntentAcceptanceStatus,
+        ManagerIntentItemOutcome,
+    )
+    from src.infrastructure.api.manager_intents import _outcome
+
+    run_id, goal_id, snapshot_id, case_id = (str(UUID(int=value)) for value in range(10, 14))
+    service = Service()
+    proposed = replace(draft(), goal_id=goal_id, producer_run_id=run_id, producer_run_version=2)
+    service.items = (ManagerIntentReviewItem(proposed, IntentReviewState.OPEN, None),)
+    response = client(service).get(
+        "/v1/manager/intents", params={"message_id": MESSAGE}, headers=HEADERS
+    )
+    assert response.status_code == 200
+    assert response.json()["items"][0]["goal_id"] == goal_id
+    assert response.json()["items"][0]["producer_run_id"] == run_id
+    accepted = ManagerIntentItemOutcome(
+        proposed.intent_id,
+        proposed.version,
+        IntentAcceptanceStatus.ACCEPTED,
+        None,
+        snapshot_id=snapshot_id,
+        case_id=case_id,
+        accepted_at=NOW,
+        producer_run_id=run_id,
+        goal_id=goal_id,
+    )
+    dto = _outcome(accepted, INTENT)
+    assert dto.acceptance_decision_id is None
+    assert dto.producer_run_id == run_id
+    assert dto.goal_id == goal_id
+    assert dto.case_ids == [case_id]
+
+
+def test_private_native_review_exposes_exact_goal_and_conditions_without_changing_hash():
+    run_id, goal_id = (str(UUID(int=value)) for value in (20, 21))
+    proposed = replace(draft(), goal_id=goal_id, producer_run_id=run_id, producer_run_version=1)
+    original_hash = intent_preview_hash(proposed)
+
+    class NativeService(Service):
+        def get(self, identity, intent_id):
+            return proposed
+
+        def review_details(self, identity, drafts):
+            assert identity == ProductIdentity(TENANT, ACTOR, "owner")
+            assert drafts == (proposed,)
+            return {
+                proposed.intent_id: SimpleNamespace(
+                    goal_title="private 목표 원문",
+                    declared_completion_conditions=("서류를 확인합니다", "점주 확인"),
+                )
+            }
+
+    service = NativeService()
+    service.items = (ManagerIntentReviewItem(proposed, IntentReviewState.OPEN, None),)
+    api = client(service)
+    for response, listed in (
+        (api.get(f"/v1/manager/intents/{proposed.intent_id}", headers=HEADERS), False),
+        (api.get("/v1/manager/intents", params={"message_id": MESSAGE}, headers=HEADERS), True),
+    ):
+        assert response.status_code == 200
+        body = response.json()["items"][0] if listed else response.json()
+        assert body["goal_title"] == "private 목표 원문"
+        assert body["declared_completion_conditions"] == ["서류를 확인합니다", "점주 확인"]
+        assert body["preview_hash"] == original_hash == intent_preview_hash(proposed)
+
+
+def test_legacy_review_has_nullable_new_metadata_without_new_payload_fields():
+    service = Service()
+    original = draft()
+    service.items = (ManagerIntentReviewItem(original, IntentReviewState.OPEN, None),)
+    response = client(service).get(
+        "/v1/manager/intents", params={"message_id": MESSAGE}, headers=HEADERS
+    )
+    assert response.status_code == 200
+    body = response.json()["items"][0]
+    assert body["goal_title"] is None and body["declared_completion_conditions"] is None
+    assert body["preview_hash"] == intent_preview_hash(original)

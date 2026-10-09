@@ -1182,7 +1182,7 @@ export function managerTimeoutMs(raw: string | undefined): number {
  * 🔒 **필요한 것만 연다.** `PUT`·`DELETE` 는 소비자가 생길 때 같은 자리에서 연다 —
  *    미리 열어 두면 그것을 쓰는 라우트가 없는 채로 표면만 넓어진다.
  */
-type ManagerMethod = 'GET' | 'POST' | 'PUT' | 'PATCH';
+type ManagerMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 async function proxyManager(
   input: ManagerProxyInput,
@@ -1343,4 +1343,8 @@ export async function proxyManagerPatch(
   input: ManagerJsonProxyInput,
 ): Promise<NextResponse> {
   return proxyManager(input, 'PATCH', input.body);
+}
+
+export async function proxyManagerDelete(input: ManagerProxyInput): Promise<NextResponse> {
+  return proxyManager(input, 'DELETE');
 }

@@ -39,6 +39,7 @@ from src.domain.interfaces.ports.assistant import (
     StoreQueryReaderPort,
     StoreRef,
 )
+from src.domain.interfaces.ports.autonomous_manager_intents import AutonomousManagerIntentsPort
 from src.domain.interfaces.ports.billing import (
     ChargeOutcome,
     PaymentChargeResult,
@@ -73,6 +74,12 @@ from src.domain.interfaces.ports.knowledge import (
     OKFPort,
     OKFSearchResult,
 )
+from src.domain.interfaces.ports.manager_agent_wakeups import (
+    ManagerAgentMessageProcessingPort,
+    ManagerAgentMessagesPort,
+    ManagerAgentWakeupResult,
+    ManagerAgentWakeupsPort,
+)
 from src.domain.interfaces.ports.manager_conversations import (
     ManagerConversationAccessPort,
     ManagerConversationRepositoryPort,
@@ -98,6 +105,7 @@ from src.domain.interfaces.ports.manager_intents import ManagerIntentRepositoryP
 from src.domain.interfaces.ports.manager_interpretations import (
     ManagerInterpretationRepositoryPort,
 )
+from src.domain.interfaces.ports.manager_memory import ManagerMemoryRepositoryPort
 from src.domain.interfaces.ports.manager_message_input import (
     ManagerMessageInputSourcePort,
 )
@@ -107,6 +115,7 @@ from src.domain.interfaces.ports.manager_message_item_results import (
 from src.domain.interfaces.ports.manager_message_run_handoff import (
     ManagerMessageRunHandoffPort,
 )
+from src.domain.interfaces.ports.manager_message_run_read import ManagerMessageRunReadPort
 from src.domain.interfaces.ports.manager_message_settlement import (
     ManagerMessageSettlementPort,
 )
@@ -243,6 +252,12 @@ from src.domain.value_objects.knowledge import (
 from src.domain.value_objects.model import ModelPurpose
 
 __all__ = [
+    "ManagerAgentMessageProcessingPort",
+    "ManagerAgentMessagesPort",
+    "ManagerAgentWakeupResult",
+    "ManagerAgentWakeupsPort",
+    "ManagerMemoryRepositoryPort",
+    "ManagerMessageRunReadPort",
     "ApprovedOutboxRef",
     "AttentionRecoveryPolicy",
     "MAX_ATTENTION_RECOVERY_ATTEMPTS",
@@ -259,6 +274,7 @@ __all__ = [
     "ManagerConversationAccessPort",
     "ManagerConversationStorePort",
     "ManagerIntentRepositoryPort",
+    "AutonomousManagerIntentsPort",
     "ManagerIntentAcceptancePort",
     "ManagerIntentFamilyRepositoryPort",
     "ManagerInstructionConflictPort",

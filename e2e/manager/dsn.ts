@@ -3,7 +3,7 @@ export function managerTestDsn(value: string): string {
   const parsed = new URL(value);
   if (!['postgres:', 'postgresql:'].includes(parsed.protocol)
     || parsed.hostname !== '127.0.0.1'
-    || parsed.pathname !== '/storeos_dev_plan68_e2e'
+    || !['/storeos_dev_plan68_e2e', '/storeos_dev_plan70_e2e'].includes(parsed.pathname)
     || parsed.search || parsed.hash) {
     throw new Error('Manager E2E requires the synthetic loopback database without DSN overrides');
   }
@@ -14,6 +14,13 @@ export function managerTestDsn(value: string): string {
 export function managerTestConnectionEnv(appDsn: string, adminDsn: string): Record<string, string> {
   const app = managerTestDsn(appDsn);
   const admin = managerTestDsn(adminDsn);
+  const appTarget = new URL(app);
+  const adminTarget = new URL(admin);
+  if (appTarget.hostname !== adminTarget.hostname
+    || (appTarget.port || '5432') !== (adminTarget.port || '5432')
+    || appTarget.pathname !== adminTarget.pathname) {
+    throw new Error('Manager app and maintenance must target the same synthetic database');
+  }
   return {
     DATABASE_URL: app,
     STOREOS_APP_DSN: app,

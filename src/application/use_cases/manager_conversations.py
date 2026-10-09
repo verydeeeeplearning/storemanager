@@ -20,6 +20,7 @@ from src.domain.errors import AgentRuntimeUnavailable, InvalidValue, PermissionD
 from src.domain.interfaces.ports import (
     ManagerConversationAccessPort,
     ManagerConversationStorePort,
+    ManagerMessageRunReadPort,
 )
 from src.domain.services.conversation_cursor import (
     ConversationCursorCodec,
@@ -55,6 +56,7 @@ class ManagerConversations:
         retention_seconds: int,
         now: Callable[[], datetime] | None = None,
         processing_ready: Callable[[], bool] | None = None,
+        run_read: ManagerMessageRunReadPort | None = None,
     ) -> None:
         if not retention_policy_ref.strip() or len(retention_policy_ref) > 512:
             raise InvalidValue("an explicit retention policy reference is required")
@@ -67,6 +69,7 @@ class ManagerConversations:
         self._duration = retention_seconds
         self._now = now or (lambda: datetime.now(UTC))
         self._processing = processing_ready
+        self._run_read = run_read
 
     def processing_ready(self) -> bool:
         return self._processing is not None and self._processing() is True
@@ -148,6 +151,7 @@ class ManagerConversations:
         message: str,
         expected_version: int,
         idempotency_key: str,
+        selected_store_id: str | None = None,
     ) -> MessageAcceptedReceipt:
         if not self.processing_ready():
             raise AgentRuntimeUnavailable("manager message processor is not configured")
@@ -160,6 +164,15 @@ class ManagerConversations:
             raise InvalidValue("expected_version must be a positive integer")
         body = normalize_summary_body(message)
         access, now = self._access.resolve(identity), self._now()
+        if selected_store_id is not None:
+            try:
+                selected_store_id = str(UUID(selected_store_id))
+            except (ValueError, TypeError, AttributeError) as exc:
+                raise InvalidValue("selected_store_id must be a UUID") from exc
+            item = self._store.load(conversation_id, access, now=now)
+            require_conversation_access(item, access, now=now, for_write=True)
+            if selected_store_id not in item.store_ids:
+                raise PermissionDenied("selected store is outside the private conversation")
         digest = _request_hash(
             {
                 "operation": "append",
@@ -167,6 +180,7 @@ class ManagerConversations:
                 "client_message_id": client_message_id,
                 "body_sha256": hashlib.sha256(body.encode()).hexdigest(),
                 "expected_version": expected_version,
+                **({"selected_store_id": selected_store_id} if selected_store_id else {}),
             }
         )
         return self._store.append_text(
@@ -178,6 +192,7 @@ class ManagerConversations:
             idempotency_key=idempotency_key,
             request_hash=digest,
             now=now,
+            selected_store_id=selected_store_id,
         )
 
     def messages(
@@ -200,6 +215,16 @@ class ManagerConversations:
             limit=limit,
             now=now,
         )
+        running = (
+            self._run_read.running_message_ids(
+                conversation_id,
+                access,
+                message_ids=tuple(row.message_id for row in rows if row.role == "user"),
+                now=now,
+            )
+            if self._run_read is not None
+            else frozenset()
+        )
         items: list[dict[str, Any]] = []
         for row in rows:
             receipt = self._store.processing_receipt(row.message_id, access, now=now)
@@ -210,6 +235,7 @@ class ManagerConversations:
                     "role": row.role,
                     "text": self._store.read_content(row.content.body_ref, access, now=now),
                     "created_at": row.created_at,
+                    "agent_running": row.message_id in running,
                     "processing": None
                     if receipt is None
                     else {

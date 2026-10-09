@@ -130,6 +130,9 @@ class ManagerIntentDraft:
     payload: ManagerIntentPayload
     created_at: datetime
     expires_at: datetime
+    goal_id: str | None = None
+    producer_run_id: str | None = None
+    producer_run_version: int | None = None
 
     def __post_init__(self) -> None:
         for field in ("intent_id", "conversation_id", "source_message_id", "owner_actor_id"):
@@ -147,6 +150,16 @@ class ManagerIntentDraft:
             raise InvalidValue("draft expiry must follow creation")
         if any(b.observed_at > self.created_at for b in self.payload.basis):
             raise InvalidValue("draft cannot cite future observations")
+        if (self.producer_run_id is None) != (self.producer_run_version is None):
+            raise InvalidValue("autonomous draft needs its bound run and version")
+        if self.producer_run_id is not None:
+            _uuid(self.producer_run_id, "producer run")
+            assert self.producer_run_version is not None
+            _integer(self.producer_run_version, "producer run version", 0)
+        if self.goal_id is not None:
+            _uuid(self.goal_id, "goal_id")
+            if self.producer_run_id is None:
+                raise InvalidValue("an autonomous goal needs its producer run")
 
 
 def intent_json_metadata(value: Any) -> Any:
@@ -162,7 +175,13 @@ def intent_json_metadata(value: Any) -> Any:
 
 def intent_payload(draft: ManagerIntentDraft) -> dict:
     """Stored metadata serializer, never a model-output parser."""
-    return json.loads(json.dumps(asdict(draft), default=intent_json_metadata))
+    values = asdict(draft)
+    # Old reviews bind exact serialized bytes. Absent agent provenance must not
+    # change the v2/v3 review hash used by existing human acceptance receipts.
+    for field in ("goal_id", "producer_run_id", "producer_run_version"):
+        if values[field] is None:
+            del values[field]
+    return json.loads(json.dumps(values, default=intent_json_metadata))
 
 
 def intent_preview_hash(draft: ManagerIntentDraft) -> str:

@@ -71,10 +71,32 @@ def _run(**kwargs: Any) -> tuple[MaintenanceSweepTotals, list[str]]:
         hitl_expiry=kwargs.get("hitl_expiry"),
         checkpoint_retention=kwargs.get("checkpoint_retention"),
         retention_sweeper=kwargs.get("retention_sweeper"),
+        manager_memory_retention=kwargs.get("manager_memory_retention"),
         totals=totals,
         error_sink=errors,
     )
     return totals, errors
+
+
+def test_manager_memory_retention_runs_without_an_owner_and_counts_erased_bodies():
+    calls = []
+    totals, errors = _run(manager_memory_retention=lambda tenant: calls.append(tenant) or 3)
+    assert calls == [TENANT]
+    assert totals.manager_memory_expired == 3
+    assert totals.manager_memory_errors == errors == []
+
+
+def test_manager_memory_retention_failure_is_visible_and_keeps_other_sweeps_running():
+    def failed(tenant):
+        raise RuntimeError("private source text must not reach an error report")
+
+    totals, errors = _run(
+        manager_memory_retention=failed,
+        checkpoint_retention=_Sweeper(_CheckpointReport(deleted_threads=2)),
+    )
+    assert totals.manager_memory_errors == [TENANT]
+    assert errors == [f"manager-memory-retention:{TENANT}"]
+    assert totals.checkpoint_threads_pruned == 2
 
 
 class TestUnconfiguredSweepsAreSkipped:

@@ -1,6 +1,7 @@
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from fastapi.testclient import TestClient
 from src.domain.entities.manager_case import CaseFreshness, ManagerCaseKind, NextUserAction
 from src.domain.interfaces.ports import ActionRiskTier
@@ -24,6 +25,23 @@ from src.infrastructure.api.manager import (
     _opaque_ref_ids,
 )
 from test.manager_case_support import make_case_change
+
+
+@pytest.mark.parametrize("source_type", ["manager_intent", "observation"])
+def test_public_case_projections_do_not_expose_stored_private_intent_titles(source_type):
+    now = datetime.now(UTC)
+    case = replace(
+        make_case_change(
+            "11111111-1111-1111-1111-111111111111",
+            "aaaaaaaa-1111-1111-1111-111111111111",
+            opened_at=now,
+        ).case,
+        source_type=source_type,
+        title="원래 접수자만 검토한 조건과 목표",
+    )
+    expected = "맡긴 업무" if source_type == "manager_intent" else case.title
+    assert _case_summary(case, now).title == expected
+    assert _case_briefing_item(case, now, store_names={case.store_id: "첫 매장"}).title == expected
 
 
 def test_manager_openapi_exposes_briefing_and_bounded_case_controls() -> None:

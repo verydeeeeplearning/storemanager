@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { managerTestChildEnv, managerTestDsn } from '../../e2e/manager/dsn';
+import { managerTestChildEnv, managerTestConnectionEnv, managerTestDsn } from '../../e2e/manager/dsn';
 
 describe('manager synthetic database boundary', () => {
   const local = 'postgresql://app:app@127.0.0.1:55468/storeos_dev_plan68_e2e';
   it('accepts the dedicated loopback database', () => {
     expect(managerTestDsn(local)).toBe(local);
+    const native = local.replace('plan68', 'plan70');
+    expect(managerTestDsn(native)).toBe(native);
+  });
+  it('requires app and maintenance connections to target the same synthetic database', () => {
+    const native = local.replace('plan68', 'plan70');
+    expect(() => managerTestConnectionEnv(native, local)).toThrow('same synthetic database');
+    expect(() => managerTestConnectionEnv(native, native.replace('55468', '55469')))
+      .toThrow('same synthetic database');
+    expect(managerTestConnectionEnv(native, native.replace('app:app', 'postgres:postgres')))
+      .toMatchObject({ DATABASE_URL: native, PGHOSTADDR: '127.0.0.1' });
   });
   it('removes inherited service and maintenance profiles only from test children', () => {
     const admin = local.replace('app:app', 'postgres:postgres');

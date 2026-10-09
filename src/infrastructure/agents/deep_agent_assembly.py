@@ -73,6 +73,7 @@ from langgraph.graph.state import CompiledStateGraph
 from src.domain.errors import SubagentPolicyError
 from src.infrastructure.agents.middleware.guardrails import ModelCallBudget
 from src.infrastructure.agents.middleware.kernel_tools import KernelToolMiddleware
+from src.infrastructure.agents.middleware.manager_tool_policy import ManagerServiceToolMiddleware
 from src.infrastructure.agents.middleware.review_gate import ReviewGate
 from src.infrastructure.agents.middleware.tenant_scope import STORE_ID_ARG, TenantScopeMiddleware
 from src.infrastructure.agents.persistence.backend import LEDGER_GLOB
@@ -102,6 +103,7 @@ PARENT_ONLY_MIDDLEWARE: tuple[type[AgentMiddleware[Any, Any]], ...] = (
     ReviewGate,
     HumanInTheLoopMiddleware,
     KernelToolMiddleware,
+    ManagerServiceToolMiddleware,
 )
 """하위 에이전트가 받지 않는 부모 전용 middleware. **목록에 없는 부모 middleware 는 모두 상속한다.**
 
@@ -110,6 +112,8 @@ PARENT_ONLY_MIDDLEWARE: tuple[type[AgentMiddleware[Any, Any]], ...] = (
   하위 에이전트는 외부 효과 도구를 받지 못한다.
 - `KernelToolMiddleware`: 커널 도구 호출을 정책 게이트웨이로 보낸다. 하위 에이전트에는 커널
   도구를 주지 않는다. 주더라도 스텁 도구는 이 middleware 없이 실행되면 실패한다(fail-closed).
+- `ManagerServiceToolMiddleware`: 부모의 답변·초안·기억 도구를 검사합니다. 조사 하위 에이전트는
+  이 도구를 받지 않고 읽기 adapter의 정책 경계를 사용합니다.
 
 새 middleware 를 부모에 추가하면 하위 에이전트도 받아야 조립이 통과한다. 하위 에이전트에 필요
 없다고 판단하면 이 목록에 근거와 함께 올린다. 기본이 상속인 것은 새 가드가 하위 에이전트에서
@@ -286,6 +290,8 @@ def assemble_deep_agent(  # noqa: PLR0913
     context_schema: type[Any],
     store: Any,
     checkpointer: BaseCheckpointSaver[Any] | None,
+    system_prompt: str | None = None,
+    skills: Sequence[str] | None = None,
 ) -> CompiledStateGraph[Any, Any, Any]:
     """Store OS 가 `create_deep_agent` 를 부르는 유일한 자리.
 
@@ -305,6 +311,8 @@ def assemble_deep_agent(  # noqa: PLR0913
         context_schema=context_schema,
         store=store,
         checkpointer=checkpointer,
+        system_prompt=system_prompt,
+        skills=list(skills) if skills is not None else None,
     )
     assert_no_general_purpose(graph)
     return graph

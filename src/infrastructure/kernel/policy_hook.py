@@ -218,10 +218,31 @@ TOOL_SCHEMAS: Mapping[str, ToolArgumentSchema] = MappingProxyType(
         "schema:okf_search": _OKF_SEARCH_SCHEMA,
         "schema:okf_view": _EMPTY_SCHEMA,
         "schema:state_query": _EMPTY_SCHEMA,
-        "schema:manager_schedule_context": _EMPTY_SCHEMA,
-        "schema:manager_margin_evidence": _EMPTY_SCHEMA,
-        "schema:manager_margin_compute": _EMPTY_SCHEMA,
+        "schema:manager_schedule_context": _schema({"business_date": "string"}),
+        "schema:manager_margin_evidence": _schema({"business_date": "string"}),
+        "schema:manager_margin_compute": _schema({"business_date": "string"}),
         "schema:manager_grant_context": _EMPTY_SCHEMA,
+        "schema:manager_answer": _schema({"text": "string"}, required=("text",)),
+        "schema:manager_propose_intents": _schema(
+            {"items": "array", "goal_title": "string"}, required=("items",)
+        ),
+        "schema:memory_query": _EMPTY_SCHEMA,
+        "schema:memory_write": _schema(
+            {"category": "string", "text": "string"}, required=("category", "text")
+        ),
+        "schema:memory_edit": _schema(
+            {
+                "memory_id": "string",
+                "category": "string",
+                "text": "string",
+                "expected_version": "integer",
+            },
+            required=("memory_id", "category", "text", "expected_version"),
+        ),
+        "schema:memory_forget": _schema(
+            {"memory_id": "string", "expected_version": "integer"},
+            required=("memory_id", "expected_version"),
+        ),
         "schema:session_search": _EMPTY_SCHEMA,
         "schema:grant_api_fetch": _EMPTY_SCHEMA,
         "schema:web_search": _WEB_SEARCH_SCHEMA,
@@ -310,6 +331,48 @@ TOOL_SPECS: Mapping[str, ToolSpec] = MappingProxyType(
             _tool_spec("okf_search", "context", ActionRiskTier.R1, effect=ExternalEffect.NONE),
             _tool_spec("okf_view", "context", ActionRiskTier.R1, effect=ExternalEffect.NONE),
             _tool_spec("state_query", "read", ActionRiskTier.R0, effect=ExternalEffect.NONE),
+            _tool_spec(
+                "manager_answer",
+                "domain",
+                ActionRiskTier.R1,
+                capabilities=("mgr01",),
+                effect=ExternalEffect.NONE,
+            ),
+            _tool_spec(
+                "manager_propose_intents",
+                "domain",
+                ActionRiskTier.R1,
+                capabilities=("mgr01",),
+                effect=ExternalEffect.NONE,
+            ),
+            _tool_spec(
+                "memory_query",
+                "read",
+                ActionRiskTier.R0,
+                capabilities=("mgr01",),
+                effect=ExternalEffect.NONE,
+            ),
+            _tool_spec(
+                "memory_write",
+                "domain",
+                ActionRiskTier.R1,
+                capabilities=("mgr01",),
+                effect=ExternalEffect.NONE,
+            ),
+            _tool_spec(
+                "memory_edit",
+                "domain",
+                ActionRiskTier.R1,
+                capabilities=("mgr01",),
+                effect=ExternalEffect.NONE,
+            ),
+            _tool_spec(
+                "memory_forget",
+                "domain",
+                ActionRiskTier.R1,
+                capabilities=("mgr01",),
+                effect=ExternalEffect.NONE,
+            ),
             _tool_spec(
                 "manager_schedule_context",
                 "read",

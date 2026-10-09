@@ -190,6 +190,9 @@ SUPABASE_SURFACES: dict[str, str] = {
     # 조립과 게이트는 위 결정을 따라간다. 스스로 정하지 않는다.
     "src/infrastructure/composition/parts.py": "rewire",
     "src/infrastructure/composition/runtime.py": "rewire",
+    # PLAN_70의 실제 조립은 PostgresStateRepository를 도구 감사 저장소로 사용한다.
+    # 이 runtime 경계는 유지하고, supabase_repo 이전 때 어댑터 import를 함께 옮긴다.
+    "src/infrastructure/composition/manager_agent.py": "rewire",
     # 아래는 주석·docstring 의 언급뿐이다. 런타임 의존이 아니다.
     "src/domain/interfaces/ports/onboarding.py": "mention",
     "src/infrastructure/drivers/naver_local_search.py": "mention",

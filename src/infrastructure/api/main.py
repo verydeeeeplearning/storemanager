@@ -25,6 +25,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from src.application.use_cases.manager_intent_families import ManagerIntentFamilies
 from src.application.use_cases.manager_intents import ManagerIntents
+from src.application.use_cases.manager_memory import ManagerMemoryService
 from src.application.use_cases.product_actions import ProductAction, ProductIdentity
 from src.domain.errors import (
     BudgetExhausted,
@@ -107,6 +108,7 @@ from src.infrastructure.api.manager_intents import (
     ManagerIntentService,
     create_manager_intents_router,
 )
+from src.infrastructure.api.manager_memory import create_manager_memory_router
 from src.infrastructure.api.notification_preferences import (
     PostgresNotificationPreferenceService,
     create_notification_preference_router,
@@ -199,6 +201,7 @@ from src.infrastructure.composition import (
     manager_worker_delayed,
     trace_sink_ready,
 )
+from src.infrastructure.composition.parts import build_manager_memory_service
 from src.infrastructure.deploy.contracts import (
     DependencyStatus,
 )
@@ -263,6 +266,7 @@ def create_app(
     notification_preference_service: PostgresNotificationPreferenceService | None = None,
     assistant_service: AssistantService | None = None,
     manager_conversations_service: ManagerConversationService | None = None,
+    manager_memory_service: ManagerMemoryService | None = None,
     manager_intents_service: ManagerIntentService | None = None,
     manager_intent_families_service: ManagerIntentFamilies | None = None,
     manager_message_processing_ready: Callable[[], bool] | None = None,
@@ -359,6 +363,8 @@ def create_app(
         assistant_service = build_assistant_service()
     if manager_conversations_service is None:
         manager_conversations_service = build_manager_conversations_service()
+    if manager_memory_service is None:
+        manager_memory_service = build_manager_memory_service()
     if manager_intents_service is None:
         manager_intents_service = build_default_manager_intents_service()
     if manager_intent_families_service is None and isinstance(
@@ -788,6 +794,12 @@ def create_app(
             identity_resolver=product_identity_resolver,
             service=manager_intents_service,
             families=manager_intent_families_service,
+        )
+    )
+    app.include_router(
+        create_manager_memory_router(
+            identity_resolver=product_identity_resolver,
+            service=manager_memory_service,
         )
     )
     app.include_router(

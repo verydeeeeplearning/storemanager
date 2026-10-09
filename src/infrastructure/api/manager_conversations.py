@@ -54,6 +54,7 @@ class ManagerConversationService(Protocol):
         message: str,
         expected_version: int,
         idempotency_key: str,
+        selected_store_id: str | None = None,
     ) -> MessageAcceptedReceipt: ...
 
     def messages(
@@ -81,6 +82,7 @@ class ManagerConversationCreateBody(BaseModel):
 
 class ManagerConversationMessageBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    selected_store_id: UUID | None = None
 
     client_message_id: UUID
     message: str = Field(min_length=1, max_length=MAX_SUMMARY_BYTES)
@@ -137,6 +139,7 @@ class ManagerConversationMessageDTO(BaseModel):
     text: str
     created_at: datetime
     processing: ManagerMessageProcessingDTO | None = None
+    agent_running: bool = False
 
 
 class ManagerConversationMessagePageDTO(BaseModel):
@@ -327,6 +330,11 @@ def create_manager_conversations_router(
                     message=body.message,
                     expected_version=body.expected_version,
                     idempotency_key=key,
+                    **(
+                        {"selected_store_id": str(body.selected_store_id)}
+                        if body.selected_store_id is not None
+                        else {}
+                    ),
                 )
             )
         except Exception as exc:
@@ -347,7 +355,11 @@ def create_manager_conversations_router(
             page = configured().messages(caller, str(conversation_id), cursor=cursor, limit=limit)
             dto = ManagerConversationMessagePageDTO.model_validate(page)
             waiting = any(
-                item.processing is not None and item.processing.status in {"pending", "processing"}
+                item.agent_running
+                or (
+                    item.processing is not None
+                    and item.processing.status in {"pending", "processing"}
+                )
                 for item in dto.items
             )
             return dto.model_copy(update={"processing_delayed": waiting and worker_delayed()})
