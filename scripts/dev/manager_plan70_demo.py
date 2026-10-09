@@ -140,14 +140,22 @@ class Plan70DemoGateway:
                 ),
             )
             if "묶음 목표" in user:
-                first = calls[0].arguments["items"][0]
-                calls[0].arguments["goal_title"] = f"{DEMO_SUMMARY_PREFIX} 상품별 마진 준비 목표"
-                calls[0].arguments["items"].append(
-                    {
-                        **first,
-                        "work_summary": f"{DEMO_SUMMARY_PREFIX} 확인한 원가 근거를 정리합니다.",
-                        "completion_conditions": ["점주가 정리한 원가 근거를 확인합니다"],
-                    }
+                original = calls[0]
+                first = original.arguments["items"][0]
+                second = {
+                    **first,
+                    "work_summary": f"{DEMO_SUMMARY_PREFIX} 확인한 원가 근거를 정리합니다.",
+                    "completion_conditions": ["점주가 정리한 원가 근거를 확인합니다"],
+                }
+                calls = (
+                    ModelToolCall(
+                        name=original.name,
+                        call_id=original.call_id,
+                        arguments={
+                            "goal_title": f"{DEMO_SUMMARY_PREFIX} 상품별 마진 준비 목표",
+                            "items": [dict(first), second],
+                        },
+                    ),
                 )
         else:
             stage = "answer"
