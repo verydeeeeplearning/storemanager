@@ -115,6 +115,8 @@ seed 포함 9 passed(2.6분, 종료 코드 0)입니다. 목표 제목·완료 �
 수리 후보의 전체 backend 센서는 8719 passed·3313 skipped·1 xfailed(688.25초)로 통과했습니다. 이어진 웹 게이트는 3 failed·3394 passed·6 skipped였습니다. 실제 누락인 기억 새로고침 버튼의 `aria-busy`와 목표 묶음의 CSS를 추가했습니다. 기존 직원 근무표 시험의 1건 실패는 같은 파일의 집중 실행과 다음 전체 웹 실행에서 재현되지 않았으며 해당 시험은 수정하지 않았습니다. 집중 웹 4개 파일은 30 passed입니다. 이후 `verify:web`은 타입·lint·웹 3397 passed·6 skipped, mock 센서 6 passed, 동결 직원 앱 61 passed, OpenAPI 계약 확인까지 통과했습니다(종료 코드 0). 이 결과는 아직 빌드와 최종 보안 검사까지 끝난 `verify:full`의 통과를 뜻하지 않습니다.
 
 - Phase 5의 `verify:full`과 넓은 실제 PG 회귀를 확인합니다.
+
+`0794ba08` 후보의 `verify:full`은 종료 코드 0으로 완료했습니다. 정적 검사(737 source files), backend 8719 passed·3313 skipped·1 xfailed(690.59초), 웹 3397 passed·6 skipped, mock 6 passed, 동결 직원 앱 61 passed, OpenAPI 계약, production 빌드(63개 정적 페이지), 최종 보안 검사 933 passed·905 skipped·10195 deselected(66.60초)가 통과했습니다. 실제 PG 회귀와 섞어 통과 건수를 합산하지 않습니다. 관련 integration/security 90개 파일을 같은 후보·로컬 전용 `storeos_k05`에서 순서대로 확인합니다. 그 실행이 끝날 때까지 Phase 5 완료 체크는 보류합니다.
 - PLAN_70 체크리스트의 완료 표시는 실제 조립·PG·브라우저·전체 게이트 증거를 확인한 뒤 갱신합니다.
 
 직원 연락의 야간 발송은 사용자 결정 7로 확정했습니다. 한국 시간 22:00~08:00에는 승인된 연락도 보류하며, Phase 7의 발송 경계와 시험에 반영합니다. Phase 6 독립 도메인·포트 준비는 실제 실행 완료로 표시하지 않습니다.
