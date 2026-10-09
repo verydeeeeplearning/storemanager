@@ -15,6 +15,10 @@ from enum import StrEnum
 from src.domain.entities.manager_reassessment import ActionSignature
 from src.domain.entities.wakeup_commitment import _uuid
 from src.domain.errors import InvalidValue
+from src.domain.services.manager_action_repetition import (
+    MAX_SAME_ACTION_REPEATS,
+    is_repeated_action,
+)
 from src.domain.services.manager_source_read_state import SourceReadState
 from src.domain.value_objects.manager import CaseLifecycle
 
@@ -32,8 +36,6 @@ __all__ = [
 ]
 
 REASSESSMENT_PREFIX = "reassess:"
-#: 새 사실에도 같은 행동을 연속으로 고른 횟수가 이 값에 이르면 다음 같은 행동은 사람에게 넘긴다.
-MAX_SAME_ACTION_REPEATS = 2
 DEFAULT_MAX_REASSESSMENTS = 6
 #: 재판단 예약의 due. 원장은 due_at>created_at 를 요구한다.
 REASSESSMENT_DELAY = timedelta(seconds=1)
@@ -94,7 +96,6 @@ def judge_reassessment(
         raise InvalidValue("max_reassessments must be a positive integer")
     if len(previous) >= max_reassessments:
         return ReassessmentVerdict.ESCALATE_LIMIT
-    recent = previous[-MAX_SAME_ACTION_REPEATS:]
-    if len(recent) == MAX_SAME_ACTION_REPEATS and all(item == current for item in recent):
+    if is_repeated_action(previous, current):
         return ReassessmentVerdict.ESCALATE_REPEATED
     return ReassessmentVerdict.ACCEPT
