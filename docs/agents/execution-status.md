@@ -11,7 +11,7 @@
 ## 구현 실행: 상태 & 다음 작업 (Execution — Status & Next Action)
 > **백엔드 구현 착수 전 필독.** AGENT는 이 섹션 → `docs/plans/PLAN_00_index.md`(레지스터) → `docs/plans/PLAN_25_phase1_wbs.md`(WBS) 순으로 읽어 "지금 무엇을 할지"를 결정한다.
 
-**2026-10-08 PLAN_70 진행 중:** 지금 진행 중인 구현은 [PLAN_70 자율형 매니저 에이전트 전환](../plans/PLAN_70_autonomous_manager_agent.md)이다. Phase 1~4 를 마쳤고 Phase 5 는 사용자 지시를 기다린다. 이어받는 에이전트는 [PLAN_70 인계](../release/plan70/HANDOFF_next_agent_20261008.md)를 먼저 읽는다. 아래 PLAN68 문단이 설명하는 mgr01 단계 파이프라인은 PLAN_70 이 대체한다.
+**2026-10-09 PLAN_70 진행 중:** 지금 진행 중인 구현은 [PLAN_70 자율형 매니저 에이전트 전환](../plans/PLAN_70_autonomous_manager_agent.md)입니다. Phase 1~4를 마쳤고, 사용자의 재개 요청으로 Phase 5 사전 조사를 진행합니다. 하위 호출의 예산 원장 합산은 PG로 확인했고 기억 저장소는 agent_store로 확정했습니다. 대화 처리 시점은 사용자 답변을 기다립니다. Phase 5 본 구현과 전체 품질 게이트는 미완료입니다. 이어받는 에이전트는 [PLAN_70 인계](../release/plan70/HANDOFF_next_agent_20261008.md)와 [Phase 5 사전 조사](../release/plan70/phase5-recon/README.md)를 먼저 읽습니다. 아래 PLAN68 문단의 mgr01 단계 파이프라인은 PLAN_70이 대체합니다.
 
 **2026-10-03 PLAN68 구현 착수:** 사용자 요청으로 자율형 운영 매니저 전체 48개 기반 작업과 SMB/PLUS 확장 목표를 진행한다.
 [실행 대장](../release/plan68/implementation-status.json)이 작업 상태를,

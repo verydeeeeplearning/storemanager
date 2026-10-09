@@ -25,8 +25,14 @@ from typing import Any
 
 import psycopg
 import pytest
-from src.domain.interfaces.ports import TokenBudget
+from src.domain.agents.value_objects.ids import StoreId
+from src.domain.interfaces.ports import ModelToolCall, TokenBudget
+from src.infrastructure.agents.apps import build_patrol_agent
+from src.infrastructure.agents.config.container import build_container
+from src.infrastructure.agents.context import StoreOsContext
+from src.infrastructure.agents.middleware.run_authority import RunAuthorityMiddleware
 from src.infrastructure.agents.model_seam import GatewayBoundModelFactory, ModelCallBlocked
+from src.infrastructure.agents.store_seam import PostgresTenantStore
 from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
 
 from test.builders import make_identity, make_model_usage, make_policy, make_run_context
@@ -253,3 +259,108 @@ def test_ledger_outage_blocks_the_provider_call(
     with pytest.raises(Exception, match="ledger database unreachable"):
         _call(ctx, gateway)
     assert _providers == [], "원장 장애 중에 공급자 호출이 나갔다"
+
+
+@pytest.mark.parametrize(
+    ("output_cap", "expected_calls"),
+    [(150, 1), (200, 2), (300, 3)],
+    ids=["parent-spend-blocks-child", "child-spend-blocks-parent", "shared-ledger"],
+)
+def test_subagent_calls_share_the_parent_runs_durable_budget(
+    _seed: None,
+    _providers: list[str],
+    pg_admin: Any,
+    app_conn_factory: Any,
+    scope_a: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    output_cap: int,
+    expected_calls: int,
+) -> None:
+    """실 task → 운영 analyst → 부모 복귀의 모든 호출이 같은 run 원장에 정산된다."""
+    from src.infrastructure.composition.runtime import build_agent_subagents
+
+    calls: list[str] = []
+
+    def make_provider(*, model: str, **_kwargs: Any) -> Any:
+        def provider(payload: Any) -> Any:
+            index = len(calls)
+            names = {schema["function"]["name"] for schema in payload.get("tools", [])}
+            calls.append("parent" if "task" in names else "analyst")
+            usage = make_model_usage(
+                model_name=model, input_tokens=5, output_tokens=_ACTUAL_OUTPUT_TOKENS
+            )
+            if index == 0:
+                return (
+                    "",
+                    usage,
+                    (
+                        ModelToolCall(
+                            name="task",
+                            arguments={"description": "매장 정보 조사", "subagent_type": "analyst"},
+                            call_id="budget-task-1",
+                        ),
+                    ),
+                )
+            return "candidate" if index == 1 else "done", usage
+
+        return provider
+
+    monkeypatch.setattr(
+        "src.infrastructure.model.deepseek_provider.make_deepseek_provider", make_provider
+    )
+    monkeypatch.setenv("TAVILY_API_KEY", "")
+    ctx = _start_run(
+        app_conn_factory,
+        scope_a,
+        caps={**_WIDE_RUN_CAPS, "max_output_tokens": output_cap},
+    )
+    # Deep Agents adds system/tool prompts; this test limits output, not that input context.
+    ctx = replace(
+        ctx,
+        control=replace(ctx.control, token_budget=replace(_PER_CALL, max_input_tokens=100_000)),
+    )
+    gateway = _assemble_tick_gateway(monkeypatch, app_conn_factory)
+    model = GatewayBoundModelFactory(ctx, gateway)(_MODEL)
+    container = build_container(
+        store=PostgresTenantStore(app_conn_factory, scope=scope_a),
+        run_guard=RunAuthorityMiddleware(assert_runnable=lambda: None),
+    )
+    subagents = build_agent_subagents(
+        ctx=ctx, scope=scope_a, container=container, model=model, tracer=None
+    )
+    assert [spec["name"] for spec in subagents] == ["analyst"]
+    graph = build_patrol_agent(container, model=model, subagents=subagents)
+
+    def invoke() -> Any:
+        return graph.invoke(
+            {"messages": [{"role": "user", "content": "매장 정보 조사"}]},
+            {"recursion_limit": 200},
+            context=StoreOsContext(store_id=StoreId("store-001")),
+        )
+
+    if expected_calls < 3:
+        with pytest.raises(ModelCallBlocked, match="remaining model budget exhausted"):
+            invoke()
+    else:
+        assert invoke()["messages"][-1].content == "done"
+
+    assert calls == ["parent", "analyst", "parent"][:expected_calls]
+    rows = pg_admin.execute(
+        "SELECT run_id, status, actual_output_tokens, actual_cost_krw "
+        "FROM model_budget_reservations "
+        "WHERE tenant_id=%s ORDER BY created_at, request_id",
+        (DB_TENANT_A,),
+    ).fetchall()
+    assert len(rows) == expected_calls
+    assert {str(row["run_id"]) for row in rows} == {ctx.identity.run_id}
+    assert {row["status"] for row in rows} == {"settled"}
+    assert sum(row["actual_output_tokens"] for row in rows) == expected_calls * 55
+    assert sum(row["actual_cost_krw"] for row in rows) == expected_calls
+
+    if expected_calls == 3:
+        # A replacement worker must also see the child spend after the graph finishes.
+        replacement = _assemble_tick_gateway(monkeypatch, app_conn_factory)
+        assert _call(ctx, replacement).content == "done"
+        with pytest.raises(ModelCallBlocked, match="remaining model budget exhausted"):
+            _call(ctx, replacement)
+        assert len(calls) == 4, "새 worker가 하위 에이전트의 사용량을 잊었다"
