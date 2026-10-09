@@ -1,5 +1,7 @@
 # 내 가게 매니저 (Store OS)
 
+> **Agent가 작업을 이어받는다면 먼저 [공통 인수인계](HANDOFF.md)를 읽습니다.** 모든 종류의 Agent가 같은 최신 인계 문서와 공통 작업 규칙을 사용합니다.
+
 LangGraph 커널 위에서 동작하는 **자영업 운영 OS**. 사장님의 반복 운영(매뉴얼 사진 인증·지원금 헌터·AI 스케줄러·순마진 계산)을 에이전트가 거든다. (MON-03 async dossier Deep Agents lifecycle은 active — general-purpose Deep Agents는 planned/contract-only.)
 
 - **백엔드**: FastAPI + LangGraph · **상태**: Supabase(Postgres + RLS)
@@ -48,7 +50,7 @@ pnpm run e2e:test   # 웹 E2E
 
 | 문서 | 소유 범위 |
 |---|---|
-| [`AGENTS.md`](AGENTS.md) | 코딩 에이전트(Claude Code/Codex) 공통 지침 · 컨트롤 표면 (CLAUDE.md가 import) |
+| [`AGENTS.md`](AGENTS.md) | 모든 종류의 코딩 에이전트 공통 지침 · 컨트롤 표면 (CLAUDE.md가 import) |
 | [`docs/HARNESS_PROTOCOL.md`](docs/HARNESS_PROTOCOL.md) | **개발 프로토콜 정본** — TDD·다음 작업·품질 게이트·충돌 위계·Clean Arch/미러/contract 강제 |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | 기여 규약 — 커밋·브랜치·PR 체크리스트 |
 | [`TESTING.md`](TESTING.md) | 백엔드 Agent Kernel 테스트 경로·마커·실행 명령 (정본) |

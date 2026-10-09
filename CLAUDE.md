@@ -1,5 +1,9 @@
 # CLAUDE.md
 
+## 현재 작업 인수인계
+
+Claude도 작업을 시작하기 전에 [최신 미결 인계](docs/release/plan70/HANDOFF_next_agent_20261009_unresolved.md)를 직접 읽습니다. 공통 진입점은 [HANDOFF.md](HANDOFF.md)입니다. 사용자 요청으로 Phase 6을 미결로 남기고 중지했으며, 실제 코드는 별도 작업 트리에 보존되어 있습니다. 이 안내와 AGENTS.md는 Codex를 포함한 모든 Agent가 같은 인계 문서를 읽도록 연결합니다.
+
 > Claude Code는 이 파일을 세션마다 자동으로 읽는다. 본 레포의 공통 지침은 AGENTS.md 단일 출처를 따른다.
 > (Windows 환경이라 심링크 대신 import를 사용한다.)
 
