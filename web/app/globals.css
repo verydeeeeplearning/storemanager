@@ -2181,6 +2181,7 @@ input[type="checkbox"], input[type="radio"] {
 .mgr-status { margin: 0; font-size: var(--t-sm); }
 .mgr-intents { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
 .mgr-intent { display: grid; gap: var(--s-2); padding: var(--s-3); border-radius: var(--r-md); border: 1px solid var(--line); }
+.mgr-goal { display: grid; gap: var(--s-3); padding: var(--s-3); border-radius: var(--r-md); border: 1px solid var(--line); }
 .mgr-intent-kind { margin: 0; font-size: var(--t-caption); font-weight: var(--w-strong); }
 .mgr-intent-summary { margin: 0; }
 .mgr-intent-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }

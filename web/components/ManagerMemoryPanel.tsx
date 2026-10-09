@@ -64,7 +64,7 @@ export function ManagerMemoryPanel({ store }: { store: Store | null }) {
       {open && store ? (
         <div id="mgr-memory-list" className="mgr-panel">
           <p>{store.name}의 기억입니다. 행동 규칙은 승인 후 적용됩니다.</p>
-          <button className="button secondary" type="button" disabled={busy} onClick={() => void load()}>
+          <button className="button secondary" type="button" disabled={busy} aria-busy={busy} onClick={() => void load()}>
             {busy ? '기억 불러오는 중' : '기억 새로고침'}
           </button>
           {error ? <p className="mgr-notice" role="alert">{error}</p> : null}
