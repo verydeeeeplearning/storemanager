@@ -510,6 +510,8 @@ def test_the_parent_only_classes_are_the_ones_that_gate_tools_a_subagent_cannot_
         "ReviewGate",
         "HumanInTheLoopMiddleware",
         "KernelToolMiddleware",
+        # Native manager writes stay on the parent; named children only receive read adapters.
+        "ManagerServiceToolMiddleware",
     }
 
 
