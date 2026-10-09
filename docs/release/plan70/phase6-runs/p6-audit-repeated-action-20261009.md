@@ -25,3 +25,11 @@ Primary에서 `src/domain/services/manager_action_repetition.py`의 `is_repeated
 RED는 새 모듈이 없는 상태의 import 오류 1건입니다. GREEN은 새 규칙·기존 도메인·기존 재판단 use case 39건이 0.20초에 통과했습니다. 동등한 복원 서명과 네 서명 필드의 변화, 첫 두 선택과 세 번째 선택을 검사합니다. 마지막에 같은 세 시험과 Clean Architecture 센서를 함께 실행해 **46 passed, 2.14초**를 확인했습니다. source 2개 mypy, 변경 Python 3개 Ruff·포맷 검사도 통과했습니다. 명령은 `uv run --frozen --no-sync`를 사용했고 PG 변수는 loopback의 닫힌 포트로 지정했습니다.
 
 이 결과는 공통 규칙과 옛 소비의 회귀 증거입니다. native 선택 witness·조각 및 새 wakeup의 누적·현재 권한 아래 원자 인계·실제 PG/그래프 증거는 통합 담당자가 이어서 연결합니다. 해당 증거가 나오기 전까지 6.3은 미완료입니다.
+
+## 적용 전 경계 검토
+
+새 경로의 조립을 읽고 세 경계를 대조했습니다. 첫째, 설치본 `ToolNode`는 wrapper를 호출한 뒤 원래 handler에서 도구와 인자를 검증합니다. 선택 callback은 wrapper 진입 시점이 아니라 정본 정책 executor의 schema·quota 승인 뒤에 두어야 합니다. 둘째, 조사 도구 객체를 부모와 하위 에이전트가 공유하면 callback도 함께 공유됩니다. 운영 부모의 callback 있는 읽기 도구와 callback 없는 조사 도구를 별도로 조립한 소스를 확인했습니다. 실제 DB의 하위 에이전트 선택 0건은 별도 full composition PG로 검증할 예정입니다.
+
+셋째, private 결과 보존 기한이 운영 Case 기한보다 짧으면 이전 두 선택이 먼저 만료되어 새 wakeup의 반복 감지가 초기화될 수 있었습니다. 새 adapter는 원문 없는 선택 metadata를 원래 승인된 업무 또는 마감 원천의 `operational_expires_at`·`retention_policy_ref`에 맞춥니다. `0190` 후보도 원천의 정확한 기한과 정책 참조를 검사하며, 실제 private 결과·인계 영수증의 짧은 보존 기한은 별도로 유지합니다. `forbidden_actions` 거절도 adapter와 SQL에 명시했습니다. 변경된 소스는 직접 읽어 확인했으며, 짧은 private TTL의 반대대조와 실제 원자 저장은 PG 실행 전입니다.
+
+이 세 경계와 0190 후보의 작성·단위 결과는 Phase 6 완료 증거와 구분합니다. 적용한 SQL은 이후 수정하지 않고, 실제 PG·브라우저·전체 품질 게이트 뒤에 최종 판정합니다.
