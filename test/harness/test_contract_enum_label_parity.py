@@ -749,6 +749,13 @@ _PAIRS: tuple[Pair, ...] = (
         web_size=5,
         required=((_MANAGER_INTENT_PY, "ManagerIntentKind", 5),),
     ),
+    Pair(
+        label="매장 기억 종류 (MemoryCategory)",
+        web_file=_ROOT / "web" / "lib" / "manager-memory.ts",
+        web_map="MEMORY_CATEGORY_LABELS",
+        web_size=3,
+        required=((_ROOT / "src/domain/entities/manager_memory.py", "MemoryCategory", 3),),
+    ),
 )
 
 

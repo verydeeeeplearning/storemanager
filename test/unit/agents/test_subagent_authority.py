@@ -148,6 +148,7 @@ _DELEGABLE_TOOLS = frozenset(
         "manager_grant_context",
         "manager_margin_evidence",
         "manager_schedule_context",
+        "memory_query",
         "mcp_search",
         "okf_search",
         "okf_view",

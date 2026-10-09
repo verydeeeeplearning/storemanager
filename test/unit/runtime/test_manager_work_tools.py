@@ -56,7 +56,8 @@ def test_mgr_catalog_does_not_enable_outer_runs_before_real_producer_consumer():
         spec = tools.resolve(name, "mgr01")
         assert spec is not None and spec.category in {"read", "domain"}
         schema = TOOL_SCHEMAS[spec.args_schema_ref]
-        assert schema.properties == {} and not schema.required
+        expected = {} if name == "manager_grant_context" else {"business_date": "string"}
+        assert schema.properties == expected and not schema.required
         assert tools.resolve(name, "mon03") is None
 
 

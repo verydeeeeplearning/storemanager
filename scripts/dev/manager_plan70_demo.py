@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from collections.abc import MutableMapping
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 from uuid import NAMESPACE_URL, uuid4, uuid5
@@ -12,8 +14,13 @@ from uuid import NAMESPACE_URL, uuid4, uuid5
 import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
-from scripts.dev.manager_demo_gateway import DEMO_SUMMARY_PREFIX, refuse_in_production
-from scripts.dev.run_local_dev_api import (
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from scripts.dev.manager_demo_gateway import DEMO_SUMMARY_PREFIX, refuse_in_production  # noqa: E402
+from scripts.dev.run_local_dev_api import (  # noqa: E402
     DEV_ACTOR_ID,
     DEV_STORE_ID,
     DEV_TENANT_ID,
@@ -21,15 +28,15 @@ from scripts.dev.run_local_dev_api import (
     local_runtime_artifacts,
     refresh_runtime_routes,
 )
-from src.domain.errors import PermissionDenied
-from src.domain.interfaces.ports import ModelDecision, ModelResult, ModelToolCall
-from src.domain.services.manager_workload_catalog import MANAGER_AGENT_TOOL_NAMES
-from src.infrastructure.persistence.tenant_scope import GucTenantScope
-from src.infrastructure.runtime.automation_provisioning import service_principal_id
-from src.infrastructure.runtime.automation_worker import (
+from src.domain.errors import PermissionDenied  # noqa: E402
+from src.domain.interfaces.ports import ModelDecision, ModelResult, ModelToolCall  # noqa: E402
+from src.domain.services.manager_workload_catalog import MANAGER_AGENT_TOOL_NAMES  # noqa: E402
+from src.infrastructure.persistence.tenant_scope import GucTenantScope  # noqa: E402
+from src.infrastructure.runtime.automation_provisioning import service_principal_id  # noqa: E402
+from src.infrastructure.runtime.automation_worker import (  # noqa: E402
     resolve_platform_service_principal_from_cursor,
 )
-from src.infrastructure.runtime.executable_digest import current_executable_digest
+from src.infrastructure.runtime.executable_digest import current_executable_digest  # noqa: E402
 
 PLAN70_DATABASE = "storeos_dev_plan70_e2e"
 SECOND_STORE_ID = str(uuid5(NAMESPACE_URL, "store-os:plan70-demo:second-store"))
