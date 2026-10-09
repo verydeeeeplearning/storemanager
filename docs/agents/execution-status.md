@@ -11,7 +11,7 @@
 ## 구현 실행: 상태 & 다음 작업 (Execution — Status & Next Action)
 > **백엔드 구현 착수 전 필독.** AGENT는 이 섹션 → `docs/plans/PLAN_00_index.md`(레지스터) → `docs/plans/PLAN_25_phase1_wbs.md`(WBS) 순으로 읽어 "지금 무엇을 할지"를 결정한다.
 
-**2026-10-09 PLAN_70 진행 중:** 현재 구현은 [PLAN_70 자율형 매니저 에이전트 전환](../plans/PLAN_70_autonomous_manager_agent.md)입니다. 사용자는 Phase 8의 최종 검증까지 계속 진행하고 독립 작업은 병렬로 수행하도록 지시했습니다. Phase 1~5를 마쳤고 Phase 6을 별도 작업 트리에서 구현·검토 중입니다. 기억 저장소는 `agent_store`이며 한국 시간 22:00~08:00 직원 연락 보류도 확정했습니다. Phase 5의 실제 PG·브라우저·전체 게이트와 기존 복구 시험 수리 증거는 [Phase 5 기록](../release/plan70/phase5-runs/p5-run-composition.md)에 있습니다. 현재 조립·실제 PG 실패·남은 브라우저는 [Phase 6 실행 상태](../release/plan70/phase6-runs/p6-current-execution.md)와 [PLAN_70 인계](../release/plan70/HANDOFF_next_agent_20261008.md)를 먼저 읽습니다. 아래 PLAN68 문단의 mgr01 단계 파이프라인은 PLAN_70이 대체합니다.
+**2026-10-09 PLAN_70 사용자 요청으로 중지·미결:** [PLAN_70](../plans/PLAN_70_autonomous_manager_agent.md)은 Phase 1~5 완료, Phase 6 미결, Phase 7~8 미착수입니다. 현재 코드는 별도 작업 트리 `C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저`에 미커밋 상태로 보존했습니다. 마지막 집중 PG 수리 시험 5건은 통과했지만 현재 후보의 전체 PG·브라우저·전체 품질 게이트와 완료 감사는 끝나지 않았습니다. [최신 미결 인계](../release/plan70/HANDOFF_next_agent_20261009_unresolved.md)에 코드 위치·실제 로그·남은 검증·재개 명령을 기록했습니다. 이 중지 지시가 앞선 Phase 8까지 계속 진행 지시를 대체합니다. 기억 저장소 `agent_store`와 한국 시간 22:00~08:00 직원 연락 보류 결정은 유지합니다. 아래 PLAN68 문단의 mgr01 단계 파이프라인은 PLAN_70이 대체한 과거 기록입니다.
 
 **2026-10-03 PLAN68 구현 착수:** 사용자 요청으로 자율형 운영 매니저 전체 48개 기반 작업과 SMB/PLUS 확장 목표를 진행한다.
 [실행 대장](../release/plan68/implementation-status.json)이 작업 상태를,

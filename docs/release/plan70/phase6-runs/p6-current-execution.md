@@ -1,10 +1,10 @@
 # PLAN_70 Phase 6 실제 실행 상태
 
-2026-10-09 갱신입니다. 전체 목표는 Phase 8까지이며 Phase 6 완료 판정은 아직 하지 않았습니다.
+**2026-10-09 사용자 요청으로 중지·미결입니다.** 최신 집중 PG 수리 로그 `plan70-p6-choice-focus3-20261009.log`는 5 passed·71.62초·exit 0입니다. 현재 후보의 전체 PG·브라우저·전체 품질 게이트와 Phase 6 완료 감사는 아직 실행하지 않았습니다. [최신 미결 인계](../HANDOFF_next_agent_20261009_unresolved.md)에 코드 위치·적용된 0186~0190·실제 로그·재개 명령을 기록했습니다. 아래 내용은 중지 전 실행 이력이며 현재 미결·수리 상태는 최신 인계를 우선합니다.
 
-Phase 5는 `95c6fd34`에 완료 증거와 체크리스트를 기록했습니다. 현재 구현은 별도 작업 트리 `C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저`, 브랜치 `codex/plan70-phase6`에서 진행합니다. 이 작업 트리의 `docs/release/plan70/phase6-runs/`가 최신 구현·수리 기록을 소유합니다.
+Phase 5는 `95c6fd34`에 완료 증거와 체크리스트를 기록했습니다. 구현은 사용자 요청으로 멈췄으며 최신 코드는 별도 작업 트리 `C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저`, 브랜치 `codex/plan70-phase6`에 보존했습니다. 이 작업 트리의 `docs/release/plan70/phase6-runs/`가 최신 구현·수리 기록을 소유합니다.
 
-전용 시험 DB는 `127.0.0.1:55468/storeos_plan70_phase6_k05`입니다. 188개 migration을 적용했고 0186~0188은 이후 수정하지 않습니다. 보호된 PLAN68 브라우저 DB와 hosted DB는 건드리지 않았습니다.
+전용 시험 DB는 `127.0.0.1:55468/storeos_plan70_phase6_k05`입니다. 0186~0190을 성공 적용했습니다. 적용한 파일은 이후 수정하지 않습니다. 보호된 PLAN68 브라우저 DB와 hosted DB는 건드리지 않았습니다.
 
 | 실제 실행 | 결과 |
 |---|---|

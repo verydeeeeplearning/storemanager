@@ -13,7 +13,7 @@
 |---|---|---|
 | 코드를 고친다(TDD 사이클·품질 게이트·자가검증) | `docs/HARNESS_PROTOCOL.md` | 9.6KB |
 | 다음 구현 작업을 결정한다 | `docs/plans/PLAN_00_index.md` §1.1 → `docs/plans/PLAN_25_phase1_wbs.md` | — |
-| PLAN_70(자율형 매니저 에이전트 전환) 작업을 이어받는다. 지금 진행 중인 작업이다 |`docs/release/plan70/HANDOFF_next_agent_20261008.md` | 16KB |
+| PLAN_70 미결 작업을 이어받는다. 사용자 요청으로 중지했으며 Phase 6은 미결이다 | `docs/release/plan70/HANDOFF_next_agent_20261009_unresolved.md` | — |
 | PLAN68 옛 단계 파이프라인의 이력을 본다(mgr01 실행 구조는 PLAN_70 이 대체했다) | `docs/release/plan68/HANDOFF_next_agent_20261005.md` | — |
 | 백엔드 커널 구현에 착수한다(현재 상태·차단 항목·사람 개입) | `docs/agents/execution-status.md` | 12KB |
 | 테스트·E2E 를 돌린다, 또는 `web/` 을 고쳤다 | `docs/agents/e2e-control.md` | 35KB |
