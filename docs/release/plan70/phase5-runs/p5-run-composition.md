@@ -104,7 +104,7 @@ seed 포함 9 passed(2.6분, 종료 코드 0)입니다. 목표 제목·완료 �
 2항목 전체 접수, 같은 요청 재생, 새로고침 복원을 실제 BFF·API·DB로 확인했습니다.
 원천 기한과 불변 표 잠금 수리 후 비공개 검토 PG도 6 passed입니다.
 
-## 남은 검증과 작업
+## 전체 검증과 수리 기록
 
 전체 품질 게이트의 첫 완료 실행은 정적 검사 통과 후 backend 센서에서 5 failed·8714 passed·3313 skipped·1 xfailed(720.79초, 종료 코드 1)였습니다. 이 실행은 웹·빌드·최종 보안 검사에 도달하지 못했습니다. 생략된 PG 시험은 별도 PG 검증으로 확인합니다.
 
@@ -120,3 +120,15 @@ seed 포함 9 passed(2.6분, 종료 코드 0)입니다. 목표 제목·완료 �
 - PLAN_70 체크리스트의 완료 표시는 실제 조립·PG·브라우저·전체 게이트 증거를 확인한 뒤 갱신합니다.
 
 직원 연락의 야간 발송은 사용자 결정 7로 확정했습니다. 한국 시간 22:00~08:00에는 승인된 연락도 보류하며, Phase 7의 발송 경계와 시험에 반영합니다. Phase 6 독립 도메인·포트 준비는 실제 실행 완료로 표시하지 않습니다.
+
+## Phase 5 완료 판정
+
+광범위 PG 90개 파일은 2 failed·1037 passed·3 warnings(5510.08초, 종료 코드 1)로 끝났습니다. 실패한 2건은 기존 단계 파이프라인의 강제 종료 복구 시험에서 자식 worker가 예상 종료 코드 137 대신 3을 반환한 경우입니다. 단독 재실행은 각각 통과했지만 그 결과만으로 완료 처리하지 않았습니다.
+
+합성 시험 worker의 모델 응답 뒤 2.25초 지연을 넣어 같은 실패를 재현했습니다(1 failed, call 52.02초). 실제 traceback은 해석 저장의 `_fence` → 입력의 `load_claimed_in_transaction` → `_require_claim`에서 `message processing claim is stale`을 기록했습니다. 기존 시험의 2초 메시지 lease가 강제 종료 지점에 도달하기 전에 만료됐습니다. 이 경로는 legacy consumer를 직접 호출하므로 새 `AgentGraphDriver`의 완료 경계와 무관합니다.
+
+시험 메시지 lease를 30초로 맞추고, 2초를 넘는 실제 응답 지연을 시험에 남겼습니다. 운영 claim·권한·기한 가드와 40초 바깥 run lease, 실제 lease 만료 후 새 worker 복구, 동일 답변·초안·결정 1개 단언은 유지했습니다. 메시지 lease는 pass마다 갱신하며 tick heartbeat가 갱신하는 것은 graph run lease입니다. 이번 시험 수리는 메시지 heartbeat 구현을 뜻하지 않습니다.
+
+수리 후 `test_manager_message_recovery_pg.py`, `test_manager_message_processing_pg.py`, `test_manager_message_input_pg.py`는 62 passed·1 warning(287.95초, 종료 코드 0)입니다. 로그는 `tmp/plan70-p5-message-recovery-repaired-20261009.log`에 있습니다. 종료 뒤의 pool 소멸자 logging 오류는 시험 요약과 별도로 남겼습니다. 원래 광범위 실행의 통과 숫자와 이 수리 실행의 숫자를 합쳐 최신 전체 통과로 표시하지 않습니다.
+
+읽기 전용 체크리스트 감사는 5.1~5.18의 새 구현 누락을 찾지 못했습니다. 실제 native PG, 위의 넓은 회귀와 집중 수리, `verify:full` 종료 코드 0, 매니저 seed 포함 9건과 기존 질문 패널 seed 포함 17건의 실제 브라우저 통과를 근거로 Phase 5를 완료 처리합니다. Phase 6은 별도 작업 트리에서 구현·검증 중이며 전체 사용자 목표는 Phase 8까지 계속됩니다.

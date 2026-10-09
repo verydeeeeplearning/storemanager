@@ -44,10 +44,10 @@ from test.integration.test_manager_message_tick_e2e_pg import start_worker as st
 pytestmark = pytest.mark.integration
 
 _ROOT = Path(__file__).resolve().parents[2]
-# Only the killed process uses short leases, so recovery waits seconds, not minutes. The
-# run lease must still cover one provider window plus 30s, so the provider window shrinks too.
+# Cover a 10s provider window plus setup/storage before the next pass renews the claim.
+# A 2s test claim can expire before the kill point; the outer lease still bounds recovery to 40s.
 _SHORT_LEASES = {
-    "MANAGER_MESSAGE_LEASE_SECONDS": "2",
+    "MANAGER_MESSAGE_LEASE_SECONDS": "30",
     "OUTER_RUN_LEASE_SECONDS": "40",
     "OUTER_RUN_LEASE_HEARTBEAT_SECONDS": "10",
     "DEEPSEEK_TIMEOUT_S": "10",
@@ -56,7 +56,7 @@ _SHORT_LEASES = {
 }
 
 _WORKER = """
-import os, sys
+import os, sys, time
 import src.infrastructure.composition as composition
 from src.infrastructure.composition import config
 from src.infrastructure.persistence.manager_intent_repository import (
@@ -70,6 +70,7 @@ tenant, point = sys.argv[1], sys.argv[2]
 class DiesAfterModel(FixedModelGateway):
     def complete(self, request, policy, budget):
         result = super().complete(request, policy, budget)
+        time.sleep(2.25)  # Real model latency must not consume the old 2s test claim.
         if point == "model:" + self.stages[-1]:
             os._exit(137)  # the model answered; nothing from that answer is committed
         return result
