@@ -16,6 +16,7 @@ from src.domain.entities.manager_derived_task import (
 )
 from src.domain.entities.manager_intent_acceptance import ManagerAcceptedIntentSnapshot
 from src.domain.entities.manager_morning_check import MORNING_CASE_SOURCE_TYPE, MORNING_ROLES
+from src.domain.entities.wakeup_commitment import MIN_RECURRENCE_SECONDS
 from src.domain.errors import IllegalTransition, PermissionDenied
 
 _INSTRUCTION = "현재 연결 자료를 확인하고 필요한 다음 확인·결과 기록·점주 질문을 준비합니다."
@@ -349,6 +350,10 @@ class ManagerAgentOperationalSource:
                 "business_date": self.business_date.isoformat() if self.business_date else None,
                 "declared_completion_conditions": conditions,
                 "inventory_objective": self.inventory_objective,
+                "followup_constraints": {
+                    "minimum_delay_seconds": MIN_RECURRENCE_SECONDS,
+                    "retention_expires_at": self.operational_expires_at.isoformat(),
+                },
                 **(
                     {
                         "inventory_completion_recovery": {

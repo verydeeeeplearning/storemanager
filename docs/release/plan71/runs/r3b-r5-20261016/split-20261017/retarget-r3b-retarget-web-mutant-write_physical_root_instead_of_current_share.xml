@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="11" failures="2" errors="0" time="0.3202741">
+    <testsuite name="components/InventoryPendingReallocationForm.test.tsx" timestamp="2026-10-17T04:05:32.280Z" hostname="WIN-LD9DCRP3E9N" tests="11" failures="2" errors="0" skipped="0" time="0.3202741">
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="이미 배분한 잔량 0kg 해제 뒤 3kg은 현재 할당 ID로 다시 옮긴다" time="0.1603757">
+            <failure message="expected &apos;/api/inventory/allocations/physical-r…&apos; to be &apos;/api/inventory/allocations/assigned-s…&apos; // Object.is equality" type="AssertionError">
+AssertionError: expected &apos;/api/inventory/allocations/physical-r…&apos; to be &apos;/api/inventory/allocations/assigned-s…&apos; // Object.is equality
+
+Expected: &quot;/api/inventory/allocations/assigned-share/reallocations&quot;
+Received: &quot;/api/inventory/allocations/physical-root/reallocations&quot;
+
+ ❯ components/InventoryPendingReallocationForm.test.tsx:29:27
+            </failure>
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="이미 배분한 잔량 2kg 해제 뒤 1kg은 현재 할당 ID로 다시 옮긴다" time="0.0213175">
+            <failure message="expected &apos;/api/inventory/allocations/physical-r…&apos; to be &apos;/api/inventory/allocations/assigned-s…&apos; // Object.is equality" type="AssertionError">
+AssertionError: expected &apos;/api/inventory/allocations/physical-r…&apos; to be &apos;/api/inventory/allocations/assigned-s…&apos; // Object.is equality
+
+Expected: &quot;/api/inventory/allocations/assigned-share/reallocations&quot;
+Received: &quot;/api/inventory/allocations/physical-root/reallocations&quot;
+
+ ❯ components/InventoryPendingReallocationForm.test.tsx:29:27
+            </failure>
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="다시 늦어진 잔량이 null이면 이전 배분을 다시 옮기는 폼을 열지 않는다" time="0.0027122">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="다시 늦어진 잔량이 0이면 이전 배분을 다시 옮기는 폼을 열지 않는다" time="0.0015632">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="입고 2kg·미입고 5kg·주문 잔량 7kg·기존 해제 0kg을 구별한다" time="0.02063">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="입고 7kg·미입고 0kg·주문 잔량 2kg·기존 해제 0kg을 구별한다" time="0.0175615">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="입고 2kg·미입고 4kg·주문 잔량 6kg·기존 해제 1kg을 구별한다" time="0.0187511">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="입고 2kg·미입고 0kg·주문 잔량 1kg·기존 해제 5kg을 구별한다" time="0.0138153">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="주문 정정 해제 2kg과 현재 해제 2kg을 대조한다" time="0.0059336">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="주문 정정 해제 2kg과 현재 해제 3kg을 대조한다" time="0.0012249">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="뒤 기간을 골라 전체 잔량을 옮기며 응답 유실 뒤 같은 내용과 키로 재시도한다" time="0.0548701">
+        </testcase>
+    </testsuite>
+</testsuites>

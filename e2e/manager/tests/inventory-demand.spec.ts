@@ -267,6 +267,112 @@ test('미입고 5kg을 두 기간에 3kg·2kg으로 나누고 실제 입고를 �
   await first.screenshot({ path: `tmp/r3b-r5-20261016/inventory-split-mobile-${RUN_TAG}.png` });
 });
 
+test('배분한 미입고가 다시 늦어지면 받은 양을 남기고 두 번 재이동한다', async ({ page }) => {
+  const sku = `재이동 원두 ${RUN_TAG}`;
+  const { times, demandId, proposalId } = await prepareDemand(page, sku);
+  const now = () => new Date(Date.now() - 1000).toISOString();
+  async function list() {
+    const response = await page.request.get(`/api/inventory/demands?storeId=${DEV_STORE_ID}&sku=${encodeURIComponent(sku)}`);
+    expect(response.status()).toBe(200);
+    return (await response.json()).items as InventoryDemand[];
+  }
+  async function post(path: string, data: Record<string, unknown>) {
+    const response = await page.request.post(path, { data });
+    expect(response.status(), await response.text()).toBe(201);
+    return response.json();
+  }
+  const physical = (await list()).find(item => item.demand_id === demandId)!.allocations[0].allocation_id;
+  await post(`/api/order-proposals/${proposalId}/arrival-events`, {
+    proposalVersion: 1, arrivedAt: now(), eventType: 'partial', receivedLines: [{ sku, unit: 'kg', quantity: '2' }],
+    evidenceRef: `합성 재이동 선입고 ${RUN_TAG}`, idempotencyKey: `retarget-first-receipt:${RUN_TAG}`,
+  });
+  await post(`/api/inventory/allocations/${physical}/supplier-events`, {
+    kind: 'accepted', quantity: '3', unit: 'kg', occurredAt: now(),
+    sourceRef: `합성 재이동 수락 ${RUN_TAG}`, idempotencyKey: `retarget-ack:${RUN_TAG}`,
+  });
+  const eta = await page.evaluate(value => new Date(value).toISOString(), times.later);
+  await post(`/api/inventory/allocations/${physical}/delivery-promises`, {
+    expectedArrival: eta, occurredAt: now(), sourceRef: `합성 첫 납기 ${RUN_TAG}`,
+    idempotencyKey: `retarget-promise:first:${RUN_TAG}`,
+  });
+  const firstEnd = Date.parse(eta) + 21_600_000;
+  const first = (await post('/api/inventory/demands', {
+    storeId: DEV_STORE_ID, sku, unit: 'kg', quantity: '5', allowedSurplus: '0',
+    neededFrom: new Date(Date.parse(eta) - 3_600_000).toISOString(), neededUntil: new Date(firstEnd).toISOString(),
+    sourceRef: `합성 첫 배분 수요 ${RUN_TAG}`,
+  })).item.demand_id as string;
+  await page.goto('/store/inventory');
+  await page.getByText('필요한 물량·공급 확인', { exact: true }).click();
+  const regions = page.getByRole('region', { name: `${sku} 물량 수요`, exact: true });
+  const original = regions.filter({ has: page.getByRole('heading', { name: `${sku} · 필요 7 kg`, exact: true }) });
+  await original.getByText('공급 물량 7 kg · 받은 양 2 · 해제 0', { exact: true }).click();
+  await original.getByText('미입고 잔량을 다른 기간에 배분하기', { exact: true }).click();
+  await original.getByLabel('배분받을 수요').selectOption(first);
+  await original.getByLabel('배분 근거').fill(`합성 첫 배분 ${RUN_TAG}`);
+  const initialResponse = page.waitForResponse(r => r.url().endsWith('/reallocations') && r.request().method() === 'POST');
+  await original.getByRole('button', { name: '미입고 잔량 옮기기', exact: true }).click();
+  const initial = await initialResponse;
+  expect(initial.status()).toBe(201);
+  const child = (await initial.json()).item.allocation_id as string;
+  const newEta = firstEnd + 86_400_000;
+  await post(`/api/inventory/allocations/${physical}/delivery-promises`, {
+    expectedArrival: new Date(newEta).toISOString(), occurredAt: now(),
+    sourceRef: `합성 추가 납기 지연 ${RUN_TAG}`, idempotencyKey: `retarget-promise:second:${RUN_TAG}`,
+  });
+  const target = (await post('/api/inventory/demands', {
+    storeId: DEV_STORE_ID, sku, unit: 'kg', quantity: '6', allowedSurplus: '0',
+    neededFrom: new Date(newEta - 3_600_000).toISOString(), neededUntil: new Date(newEta + 21_600_000).toISOString(),
+    sourceRef: `합성 재이동 대상 수요 ${RUN_TAG}`,
+  })).item.demand_id as string;
+  await page.setViewportSize({ width: 320, height: 700 });
+  const source = regions.filter({ has: page.getByRole('heading', { name: `${sku} · 필요 5 kg`, exact: true }) });
+  for (const [index, quantity] of ['2', '3'].entries()) {
+    await page.reload();
+    await page.getByText('필요한 물량·공급 확인', { exact: true }).click();
+    await source.getByText(`공급 물량 5 kg · 받은 양 0 · 해제 ${index === 0 ? 0 : 2}`, { exact: true }).click();
+    await source.getByText('미입고 잔량을 다른 기간에 배분하기', { exact: true }).click();
+    await expect(source.getByText(/이미 배분한 주문의 납기가 이 수요의 마감보다 다시 늦어져/)).toBeVisible();
+    await source.getByLabel('배분받을 수요').selectOption(target);
+    await source.getByLabel('이번 배분량', { exact: true }).fill(quantity);
+    await source.getByLabel('배분 근거').fill(`합성 재이동 ${index} ${RUN_TAG}`);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    if (index === 0) await source.screenshot({ path: `tmp/r3b-r5-20261016/inventory-retarget-form-mobile-${RUN_TAG}.png` });
+    const changed = page.waitForResponse(r => r.url().endsWith(`/allocations/${child}/reallocations`) && r.request().method() === 'POST');
+    await source.getByRole('button', { name: '미입고 잔량 옮기기', exact: true }).click();
+    const response = await changed;
+    expect(response.status(), await response.text()).toBe(201);
+    expect((await response.json()).item).toMatchObject({ previous_allocation_id: child, source_allocation_id: physical, quantity });
+  }
+  const beforeArrival = await list();
+  expect(beforeArrival.find(item => item.demand_id === first)).toMatchObject({ received_quantity: '0', fulfilled: false });
+  expect(beforeArrival.find(item => item.demand_id === target)).toMatchObject({ confirmed_pending_quantity: '1', potential_pending_quantity: '4' });
+  const receipt = { proposalVersion: 1, arrivedAt: now(), eventType: 'partial',
+    receivedLines: [{ sku, unit: 'kg', quantity: '5' }], evidenceRef: `합성 재이동 후 입고 ${RUN_TAG}`,
+    idempotencyKey: `retarget-final-receipt:${RUN_TAG}` };
+  for (let replay = 0; replay < 2; replay += 1) await post(`/api/order-proposals/${proposalId}/arrival-events`, receipt);
+  await page.reload();
+  await page.getByText('필요한 물량·공급 확인', { exact: true }).click();
+  const destination = regions.filter({ has: page.getByRole('heading', { name: `${sku} · 필요 6 kg`, exact: true }) });
+  await expect(source.getByText(/^이전 기간 수요에서 옮겨 온 미입고 잔량/)).toHaveCount(1);
+  await expect(source.getByText(/^뒤 기간 수요로 옮긴 미입고 잔량/)).toHaveCount(2);
+  await expect(destination.getByText(/^이전 기간 수요에서 옮겨 온 미입고 잔량/)).toHaveCount(2);
+  await expect(destination.getByText(/^뒤 기간 수요로 옮긴 미입고 잔량/)).toHaveCount(0);
+  await expect(destination.getByText('입고 5 · 수락한 미입고 0 · 확인 전 미입고 0 kg', { exact: true })).toBeVisible();
+  await expect(destination.getByText(/실제 입고 부족 1/)).toBeVisible();
+  await expect(destination.getByText('필요한 입고량을 채웠습니다. 품절·폐기 효과는 별도로 확인합니다.', { exact: true })).toHaveCount(0);
+  const after = await list();
+  expect(after.find(item => item.demand_id === first)).toMatchObject({ received_quantity: '0', fulfilled: false });
+  expect(after.find(item => item.demand_id === demandId)?.received_quantity).toBe('2');
+  expect(after.find(item => item.demand_id === target)).toMatchObject({ received_quantity: '5', fulfilled: false });
+  const stock = page.getByRole('row').filter({ hasText: sku }).filter({ has: page.getByText('입출고 반영 재고', { exact: true }) });
+  for (const [label, quantity] of [['입출고 반영 재고', '7'], ['예약 중', '5']]) {
+    await expect(stock.locator('dl > div').filter({ has: page.getByText(label, { exact: true }) }).locator('dd')).toHaveText(`${quantity} kg`);
+  }
+  await expect(stock.getByText('남은 재고 2 kg', { exact: true })).toBeVisible();
+  await source.screenshot({ path: `tmp/r3b-r5-20261016/inventory-retarget-history-mobile-${RUN_TAG}.png` });
+  await destination.screenshot({ path: `tmp/r3b-r5-20261016/inventory-retarget-result-mobile-${RUN_TAG}.png` });
+});
+
 test('필요 물량과 발주를 연결하고 부분 수락·입고·취소 후 늦은 입고를 구별한다', async ({ page }) => {
   const sku = `수요 원두 ${RUN_TAG}`;
   const { times, proposalId, occurredNow } = await prepareDemand(page, sku);

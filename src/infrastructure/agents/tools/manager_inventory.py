@@ -71,7 +71,7 @@ class InventoryReallocationArguments(BaseModel):
     expected_pending_quantity: str = Field(
         min_length=1,
         max_length=32,
-        description="조회한 원래 주문의 reallocatable_pending_quantity 전체, 변경 감지용 기준 단위",
+        description="조회한 현재 할당의 order.reallocatable_pending_quantity 전체, 변경 감지용",
     )
     transfer_quantity: str | None = Field(
         default=None,
@@ -118,7 +118,9 @@ def build_manager_reallocation_tool(service: ManagerInventory, *, context: RunCo
         "배분합니다. expected_pending_quantity는 조회 잔량 전체이고 transfer_quantity는 이번 "
         "배분량입니다. 일부만 옮긴 뒤 다시 조회한 잔량으로 다음 수요에 이어 배분할 수 있습니다. "
         "두 수요·원래 주문·최신 납기를 먼저 조회합니다. "
-        "이미 배분한 물량의 재이동은 지원하지 않습니다. "
+        "이미 배분한 미입고도 최신 납기가 현재 수요 마감보다 다시 늦어지면 재이동합니다. "
+        "source_allocation_id에는 조회한 현재 할당 ID를 보냅니다. "
+        "물리 원천 주문 ID로 바꾸지 않습니다. "
         "실제 주문이 발주안보다 줄었다면 정정으로 해제한 양을 제외한 현재 잔량만 보냅니다. "
         "늘었다면 추가 주문을 포함하고, 취소됐다면 취소량을 제외한 현재 "
         "order.reallocatable_pending_quantity를 보냅니다. 해제된 옛 할당을 다시 열지 않습니다. "

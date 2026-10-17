@@ -1194,8 +1194,10 @@ class PostgresInternalOperationsService:
             with conn.cursor(row_factory=dict_row) as cur:
                 bound = cur.execute(
                     "SELECT store_id::text FROM inventory_order_allocations "
+                    "WHERE tenant_id=%s AND allocation_id=%s UNION ALL "
+                    "SELECT store_id::text FROM inventory_pending_reallocations "
                     "WHERE tenant_id=%s AND allocation_id=%s",
-                    (identity.tenant_id, allocation_id),
+                    (identity.tenant_id, allocation_id, identity.tenant_id, allocation_id),
                 ).fetchone()
                 if bound is None:
                     raise PermissionDenied("pending source is outside the current membership")

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="20" failures="0" errors="0" time="1.2665303">
+    <testsuite name="components/InventoryDemandSection.test.tsx" timestamp="2026-10-17T04:12:09.947Z" hostname="WIN-LD9DCRP3E9N" tests="9" failures="0" errors="0" skipped="0" time="0.9255215">
+        <testcase classname="components/InventoryDemandSection.test.tsx" name="하위 수요의 초기 배분과 두 재이동 이력의 방향을 현재 수요 기준으로 표시한다" time="0.2391488">
+        </testcase>
+        <testcase classname="components/InventoryDemandSection.test.tsx" name="첫 조회는 최근 20건으로 좁히고 같은 품목의 이전 수요도 더 불러온다" time="0.160556">
+        </testcase>
+        <testcase classname="components/InventoryDemandSection.test.tsx" name="먼저 시작한 조회가 늦게 끝나도 새 매장 조회를 덮어쓰지 않는다" time="0.0695247">
+        </testcase>
+        <testcase classname="components/InventoryDemandSection.test.tsx" name="화면 연결 전에 상세를 열어도 연결 뒤 수요 조회를 이어간다" time="0.0475792">
+        </testcase>
+        <testcase classname="components/InventoryDemandSection.test.tsx" name="수락한 물량도 수요 마감 이후 도착하면 부족량과 구별해 보여준다" time="0.0290218">
+        </testcase>
+        <testcase classname="components/InventoryDemandSection.test.tsx" name="옮긴 공급의 수락 사실은 원래 주문에 기록한다" time="0.0922342">
+        </testcase>
+        <testcase classname="components/InventoryDemandSection.test.tsx" name="처음 예상한 시각과 주문 예정일, 최근 미확인 사실을 구별한다" time="0.0503374">
+        </testcase>
+        <testcase classname="components/InventoryDemandSection.test.tsx" name="수요와 공급 수락을 입고 완료로 표시하지 않고 응답 유실 뒤 같은 확인을 재시도한다" time="0.1171853">
+        </testcase>
+        <testcase classname="components/InventoryDemandSection.test.tsx" name="부분 수락의 누적 수량을 보내고 응답 유실 뒤 같은 사실만 재시도한다" time="0.1181855">
+        </testcase>
+    </testsuite>
+    <testsuite name="components/InventoryPendingReallocationForm.test.tsx" timestamp="2026-10-17T04:12:09.953Z" hostname="WIN-LD9DCRP3E9N" tests="11" failures="0" errors="0" skipped="0" time="0.3410088">
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="이미 배분한 잔량 0kg 해제 뒤 3kg은 현재 할당 ID로 다시 옮긴다" time="0.1730569">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="이미 배분한 잔량 2kg 해제 뒤 1kg은 현재 할당 ID로 다시 옮긴다" time="0.0278253">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="다시 늦어진 잔량이 null이면 이전 배분을 다시 옮기는 폼을 열지 않는다" time="0.0020318">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="다시 늦어진 잔량이 0이면 이전 배분을 다시 옮기는 폼을 열지 않는다" time="0.001106">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="입고 2kg·미입고 5kg·주문 잔량 7kg·기존 해제 0kg을 구별한다" time="0.0210716">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="입고 7kg·미입고 0kg·주문 잔량 2kg·기존 해제 0kg을 구별한다" time="0.0199359">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="입고 2kg·미입고 4kg·주문 잔량 6kg·기존 해제 1kg을 구별한다" time="0.0233033">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="입고 2kg·미입고 0kg·주문 잔량 1kg·기존 해제 5kg을 구별한다" time="0.0156364">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="주문 정정 해제 2kg과 현재 해제 2kg을 대조한다" time="0.0072505">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="주문 정정 해제 2kg과 현재 해제 3kg을 대조한다" time="0.001272">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="뒤 기간을 골라 전체 잔량을 옮기며 응답 유실 뒤 같은 내용과 키로 재시도한다" time="0.0467385">
+        </testcase>
+    </testsuite>
+</testsuites>

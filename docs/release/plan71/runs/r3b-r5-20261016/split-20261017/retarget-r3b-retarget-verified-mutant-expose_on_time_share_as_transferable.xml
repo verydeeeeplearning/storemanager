@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="14.845" timestamp="2026-10-17T13:01:16.638628+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_inventory_pending_retarget_guards_pg" name="test_detail_exposes_only_the_assigned_shares_current_delayed_balance" time="9.233"><failure message="AssertionError: assert '5' is None">client = &lt;starlette.testclient.TestClient object at 0x0000028569C15160&gt;
+pg_admin = &lt;psycopg.Connection [IDLE] (host=127.0.0.1 port=55570 user=postgres database=storeos) at 0x28569c29cd0&gt;
+
+    def test_detail_exposes_only_the_assigned_shares_current_delayed_balance(client, pg_admin):
+        original, _, physical, first, child = assigned(client)
+&gt;       assert (
+            demand(client, first)["allocations"][0]["order"]["reallocatable_pending_quantity"] is None
+        )
+E       AssertionError: assert '5' is None
+
+test\integration\test_inventory_pending_retarget_guards_pg.py:144: AssertionError</failure></testcase></testsuite></testsuites>

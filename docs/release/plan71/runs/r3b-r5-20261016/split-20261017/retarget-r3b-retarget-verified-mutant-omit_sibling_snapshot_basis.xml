@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="15.117" timestamp="2026-10-17T13:03:51.627835+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_inventory_pending_retarget_guards_pg" name="test_a_siblings_move_invalidates_the_confirmation_snapshot" time="9.838"><failure message="AssertionError: assert 'observed' == 'source_changed'&#10;  &#10;  - source_changed&#10;  + observed">client = &lt;starlette.testclient.TestClient object at 0x000001A409B64EC0&gt;
+pg_admin = &lt;psycopg.Connection [IDLE] (host=127.0.0.1 port=55570 user=postgres database=storeos) at 0x1a409b7b6f0&gt;
+app_conn_factory = &lt;function app_conn_factory.&lt;locals&gt;._factory at 0x000001A409B899E0&gt;
+
+    def test_a_siblings_move_invalidates_the_confirmation_snapshot(client, pg_admin, app_conn_factory):
+        _, _, physical, first, child = assigned(client, "3")
+        second = second_target(client)
+        response = client.post(
+            url(physical),
+            headers=AUTH,
+            json={**transfer_body(second, "2"), "idempotencyKey": "snapshot-second-share"},
+        )
+        assert response.status_code == 201, response.text
+        first_end = datetime.fromisoformat(demand(client, first)["needed_until"])
+        second_end = datetime.fromisoformat(demand(client, second)["needed_until"])
+        with pg_admin.cursor() as cur:
+            observed = db_now(cur)
+        response = client.post(
+            f"/v1/inventory/allocations/{physical}/delivery-promises",
+            headers=AUTH,
+            json={
+                "expectedArrival": (first_end + timedelta(hours=12)).isoformat(),
+                "occurredAt": observed.isoformat(),
+                "sourceRef": "synthetic:sibling-new-delay",
+                "idempotencyKey": "sibling-new-delay",
+            },
+        )
+        assert response.status_code == 201, response.text
+        response = client.post(
+            "/v1/inventory/demands",
+            headers=AUTH,
+            json={
+                **demand_body(),
+                "quantity": "3",
+                "sourceRef": "synthetic:sibling-new-target",
+                "neededFrom": (second_end + timedelta(hours=1)).isoformat(),
+                "neededUntil": (second_end + timedelta(hours=12)).isoformat(),
+            },
+        )
+        assert response.status_code == 201, response.text
+        third = response.json()["item"]["demand_id"]
+    
+        def native(expected=None):
+            with app_conn_factory() as conn, conn.transaction():
+                GucTenantScope(DB_TENANT_A, "f07-owner-a", "owner").apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    return read_demand_ledger(
+                        cur,
+                        LedgerWriter(DB_TENANT_A, DB_STORE_A, "f07-owner-a"),
+                        demand_id=second,
+                        expected_state_ref=expected,
+                    )
+    
+        before = native()
+        assert before["items"][0]["confirmed_pending_quantity"] == "0"
+        response = move(client, child, third, "3", "3", "sibling-retarget")
+        assert response.status_code == 201, response.text
+        assert native()["items"][0]["confirmed_pending_quantity"] == "1"
+&gt;       assert native(before["state_ref"])["request_status"] == "source_changed"
+E       AssertionError: assert 'observed' == 'source_changed'
+E         
+E         - source_changed
+E         + observed
+
+test\integration\test_inventory_pending_retarget_guards_pg.py:385: AssertionError</failure></testcase></testsuite></testsuites>

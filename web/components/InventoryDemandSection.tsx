@@ -152,7 +152,7 @@ export function InventoryDemandSection({ storeId }: { storeId: string }) {
         <InventoryPendingReallocationForm demand={item} allocation={allocation} demands={items} onApplied={async () => { await load(); router.refresh(); }} />
       </div>)}
       {item.pending_reallocations?.map(entry => <p key={entry.id}>
-        {entry.source_demand_id === item.demand_id ? '뒤 기간 수요로 옮긴 미입고 잔량' : '이전 기간 수요에서 옮겨 온 미입고 잔량'} · {entry.quantity} {item.unit} · 배분 당시 예정일 {displayDateTime(entry.expected_arrival)} · {entry.source_ref}
+        {entry.demand_id === item.demand_id ? '이전 기간 수요에서 옮겨 온 미입고 잔량' : '뒤 기간 수요로 옮긴 미입고 잔량'} · {entry.quantity} {item.unit} · 배분 당시 예정일 {displayDateTime(entry.expected_arrival)} · {entry.source_ref}
       </p>)}
       {item.reallocations_truncated && <p>다른 기간 배분 기록은 최근 100건입니다.</p>}
       {item.reallocation_settlements?.map(entry => <p key={entry.id}>

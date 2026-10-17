@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="11.598" timestamp="2026-10-17T13:02:13.161755+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_manager_inventory_pending_retarget_pg" name="test_native_retarget_accepts_only_its_current_related_source_objective[assigned_source]" time="8.909"><failure message="psycopg.errors.CheckViolation: reallocated counters require their conserved source journals&#10;CONTEXT:  PL/pgSQL function require_inventory_reallocation_evidence() line 22 at RAISE">pending = namespace(env={'repo': &lt;src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository o...rget_demand_id='ea74b81e-525d-5e24-96e0-6b358a512d04', expected_pending_quantity=Decimal('5'), transfer_quantity=None))
+objective = 'assigned_source'
+
+    @pytest.mark.parametrize("objective", ["physical_root", "assigned_source"])
+    def test_native_retarget_accepts_only_its_current_related_source_objective(pending, objective):
+        item = pending
+        first, child, target = assigned_late(item)
+        if objective == "assigned_source":
+            item.request = replace(item.request, demand_id=first)
+        ctx = operational(item, allowed=(ACTION,))
+        request = InventoryReallocationRequest(
+            source_allocation_id=child,
+            target_demand_id=target,
+            expected_pending_quantity=Decimal(5),
+            transfer_quantity=Decimal(2),
+        )
+&gt;       result = item.service.reallocate(ctx, request, "native:retarget")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test\integration\test_manager_inventory_pending_retarget_pg.py:94: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\infrastructure\persistence\manager_inventory.py:51: in reallocate
+    with self._commands.command(context, case_id) as (cur, access, source):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py:148: in __exit__
+    next(self.gen)
+src\infrastructure\persistence\manager_derived_tasks.py:122: in command
+    with self._sources._connect() as conn, conn.transaction():
+                                           ^^^^^^^^^^^^^^^^^^
+..\..\..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py:148: in __exit__
+    next(self.gen)
+.venv\Lib\site-packages\psycopg\connection.py:362: in transaction
+    with tx:
+         ^^
+.venv\Lib\site-packages\psycopg\transaction.py:271: in __exit__
+    return self._conn.wait(self._exit_gen(exc_type, exc_val, exc_tb))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\psycopg\connection.py:484: in wait
+    return waiting.wait(gen, self.pgconn.socket, interval=interval)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\psycopg\waiting.py:281: in wait_select
+    s = gen.send(ready)
+        ^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\psycopg\transaction.py:115: in _exit_gen
+    yield from self._commit_gen()
+.venv\Lib\site-packages\psycopg\transaction.py:140: in _commit_gen
+    yield from self._conn._exec_command(command)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Connection [BAD] at 0x1475c44eb70&gt;, command = b'COMMIT'
+result_format = &lt;Format.TEXT: 0&gt;
+
+    def _exec_command(
+        self, command: QueryNoTemplate, result_format: pq.Format = TEXT
+    ) -&gt; PQGen[PGresult | None]:
+        """
+        Generator to send a command and receive the result to the backend.
+    
+        Only used to implement internal commands such as "commit", with eventual
+        arguments bound client-side. The cursor can do more complex stuff.
+        """
+        self._check_connection_ok()
+    
+        if isinstance(command, str):
+            command = command.encode(self.pgconn._encoding)
+        elif isinstance(command, Composable):
+            command = command.as_bytes(self)
+    
+        if self._pipeline:
+            cmd = partial(
+                self.pgconn.send_query_params,
+                command,
+                None,
+                result_format=result_format,
+            )
+            self._pipeline.command_queue.append(cmd)
+            self._pipeline.result_queue.append(None)
+            return None
+    
+        # Unless needed, use the simple query protocol, e.g. to interact with
+        # pgbouncer. In pipeline mode we always use the advanced query protocol
+        # instead, see #350
+        if result_format == TEXT:
+            self.pgconn.send_query(command)
+        else:
+            self.pgconn.send_query_params(command, None, result_format=result_format)
+    
+        result: PGresult = (yield from generators.execute(self.pgconn))[-1]
+        if result.status != COMMAND_OK and result.status != TUPLES_OK:
+            if result.status == FATAL_ERROR:
+&gt;               raise e.error_from_result(result, encoding=self.pgconn._encoding)
+E               psycopg.errors.CheckViolation: reallocated counters require their conserved source journals
+E               CONTEXT:  PL/pgSQL function require_inventory_reallocation_evidence() line 22 at RAISE
+
+.venv\Lib\site-packages\psycopg\_connection_base.py:483: CheckViolation</failure></testcase></testsuite></testsuites>

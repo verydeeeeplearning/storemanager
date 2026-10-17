@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -6,7 +6,7 @@ import pytest
 from langchain.agents import create_agent
 from langchain.tools import ToolRuntime
 from src.domain.agents.value_objects.ids import StoreId
-from src.domain.errors import PermissionDenied
+from src.domain.errors import FollowupScheduleRejected, PermissionDenied
 from src.domain.services.manager_workload_catalog import MANAGER_AGENT_CASE_TOOL_NAMES
 from src.infrastructure.agents.context import StoreOsContext
 from src.infrastructure.agents.tools.manager_case_followups import build_manager_case_tools
@@ -127,3 +127,117 @@ def test_a_stopped_followup_loop_is_a_clean_handover_answer_not_a_tool_failure()
         "reason": "repeated_followup",
         "case_version": 7,
     }
+
+
+def test_rejected_retention_returns_a_window_and_the_same_graph_can_correct_it():
+    import json
+
+    context, case_id, _, _ = setup()
+    now = datetime(2026, 10, 17, 4, 28, tzinfo=UTC)
+    calls = []
+
+    def schedule(*args):
+        calls.append(args)
+        if len(calls) == 1:
+            raise FollowupScheduleRejected(
+                "next check is outside current operational retention",
+                reason_code="outside_operational_retention",
+                earliest_due_at=now + timedelta(minutes=5),
+                retention_expires_at=now + timedelta(days=7),
+            )
+        return SimpleNamespace(commitment_id="saved-check", due_at=args[2])
+
+    tools = build_manager_case_tools(SimpleNamespace(schedule_check=schedule), context=context)
+    model = ScriptedChatModel(
+        responses=[
+            tool_call_message(
+                "schedule_check", {"due_at": "2026-10-28T21:00:00+09:00"}, "invalid-date"
+            ),
+            tool_call_message(
+                "schedule_check", {"due_at": "2026-10-17T04:38:00+00:00"}, "corrected-date"
+            ),
+            final_message("저장된 다음 확인 시각을 알립니다."),
+        ],
+        calls=[],
+    )
+    result = create_agent(model=model, tools=list(tools), context_schema=StoreOsContext).invoke(
+        {"messages": [{"role": "user", "content": "10분 뒤 다시 확인해"}]},
+        context=StoreOsContext(StoreId("store-001")),
+    )
+    messages = [json.loads(m.content) for m in result["messages"] if m.type == "tool"]
+    assert messages[0] == {
+        "status": "refused",
+        "reason": "outside_operational_retention",
+        "schedule_saved": False,
+        "earliest_due_at": "2026-10-17T04:33:00+00:00",
+        "retention_expires_at": "2026-10-24T04:28:00+00:00",
+        "can_reschedule": True,
+    }
+    assert messages[1]["commitment_id"] == "saved-check"
+    assert [c[:2] for c in calls] == [(context, case_id), (context, case_id)]
+    assert calls[1][-1] == "corrected-date"
+
+
+@pytest.mark.parametrize("date", ["nonsense", "2026-10-17T04:38:00"])
+def test_bad_dates_are_correctable_without_a_repository_write(date):
+    import json
+
+    _, _, calls, tools = setup()
+    model = ScriptedChatModel(
+        responses=[
+            tool_call_message("schedule_check", {"due_at": date}),
+            final_message("시각을 다시 확인합니다"),
+        ],
+        calls=[],
+    )
+    result = create_agent(model=model, tools=list(tools), context_schema=StoreOsContext).invoke(
+        {"messages": [{"role": "user", "content": "확인 예약"}]},
+        context=StoreOsContext(StoreId("store-001")),
+    )
+    message = next(m for m in result["messages"] if m.type == "tool")
+    assert json.loads(message.content) == {
+        "status": "refused",
+        "reason": "invalid_check_time",
+        "schedule_saved": False,
+    }
+    assert calls == []
+
+
+@pytest.mark.security
+def test_bad_date_recovery_does_not_hide_a_wrong_runtime_store():
+    _, _, calls, tools = setup()
+    runtime = ToolRuntime(
+        state={},
+        context=StoreOsContext(StoreId("store-002")),
+        config={},
+        stream_writer=lambda value: None,
+        tool_call_id="wrong-store-date",
+        store=None,
+    )
+    with pytest.raises(PermissionDenied):
+        next(t for t in tools if t.name == "schedule_check").func(
+            due_at="nonsense", runtime=runtime
+        )
+    assert calls == []
+
+
+@pytest.mark.security
+def test_schedule_recovery_does_not_convert_revoked_authority_into_a_time_hint():
+    context, _, _, _ = setup()
+
+    def revoked(*_):
+        raise PermissionDenied("current execution authority was revoked")
+
+    tools = build_manager_case_tools(SimpleNamespace(schedule_check=revoked), context=context)
+    runtime = ToolRuntime(
+        state={},
+        context=StoreOsContext(StoreId("store-001")),
+        config={},
+        stream_writer=lambda value: None,
+        tool_call_id="revoked-date",
+        store=None,
+    )
+    with pytest.raises(PermissionDenied, match="revoked"):
+        next(t for t in tools if t.name == "schedule_check").func(
+            due_at="2026-10-17T04:38:00+00:00", runtime=runtime
+        )

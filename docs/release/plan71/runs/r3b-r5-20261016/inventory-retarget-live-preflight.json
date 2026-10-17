@@ -1,0 +1,32 @@
+{
+  "selected_sink": "self_host_langfuse_localhost_3001",
+  "preexisting_trace_id": "trace:af6e2e3a-4869-5464-b31d-e2a74da499b6",
+  "http_status": 200,
+  "received_observations": 39,
+  "dev_and_e2e_checksums": [
+    {
+      "database": "storeos_dev",
+      "before_count": 282,
+      "after_count": 283,
+      "applied": [
+        "0343_p71_retarget_pending_inventory.sql"
+      ],
+      "all_checksums_match": true
+    },
+    {
+      "database": "storeos_dev_plan70_e2e",
+      "before_count": 282,
+      "after_count": 283,
+      "applied": [
+        "0343_p71_retarget_pending_inventory.sql"
+      ],
+      "all_checksums_match": true
+    }
+  ],
+  "actual_spend_before_L44_krw": 7231,
+  "actual_cost_cap_krw": 10000,
+  "per_run_turn_cap": 12,
+  "decision": "off",
+  "model": "deepseek-v4-flash",
+  "no_new_run_in_preflight": true
+}

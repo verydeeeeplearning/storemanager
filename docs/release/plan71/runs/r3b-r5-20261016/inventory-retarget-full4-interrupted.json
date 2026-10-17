@@ -1,0 +1,7 @@
+{
+  "status": "interrupted_not_a_gate_result",
+  "owned_wrapper_pid": 41848,
+  "reason": "Mutation isolated a valid-time schedule-before-result lifecycle error. Reproduce and recover this prerequisite before next actual evaluation; do not waive time, state or authority guards.",
+  "log": "tmp/r3b-retarget-verify-full4.log",
+  "source_manifest": "inventory-retarget-final-candidate4.json"
+}

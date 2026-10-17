@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="14.804" timestamp="2026-10-17T13:01:54.294384+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_inventory_pending_retarget_guards_pg" name="test_sql_requires_a_real_delayed_share_release_and_exact_snapshot[wrong_received]" time="9.182"><failure message="Failed: DID NOT RAISE CheckViolation">client = &lt;starlette.testclient.TestClient object at 0x000002600DCB1160&gt;
+pg_admin = &lt;psycopg.Connection [IDLE] (host=127.0.0.1 port=55570 user=postgres database=storeos) at 0x2600dcd3490&gt;
+app_conn_factory = &lt;function app_conn_factory.&lt;locals&gt;._factory at 0x000002600DCD9940&gt;
+fault = 'wrong_received'
+
+    @pytest.mark.parametrize("fault", ["old_cancellation", "still_on_time", "wrong_received"])
+    def test_sql_requires_a_real_delayed_share_release_and_exact_snapshot(
+        client, pg_admin, app_conn_factory, fault
+    ):
+        original, proposal, physical, first, child = assigned(
+            client, "7" if fault == "old_cancellation" else "5", increased=fault == "old_cancellation"
+        )
+        if fault == "old_cancellation":
+            fact(client, pg_admin, physical, "cancelled", "2", "retarget-old-cancel")
+            fact(client, pg_admin, physical, "accepted", "9", "retarget-old-cancel-late-ack")
+        if fault == "wrong_received":
+            arrive(client, proposal, "2", "retarget-previous-received")
+        target, eta = later(client, pg_admin, physical, first, delay=fault != "still_on_time")
+        if fault == "still_on_time":
+            eta = datetime.fromisoformat(
+                demand(client, original)["allocations"][0]["order"]["expected_arrival"]
+            )
+        ident = str(uuid4())
+        message = (
+            "conserved source journals" if fault == "old_cancellation" else "assigned pending retarget"
+        )
+&gt;       with pytest.raises(CheckViolation, match=message):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE CheckViolation
+
+test\integration\test_inventory_pending_retarget_guards_pg.py:266: Failed</failure></testcase></testsuite></testsuites>

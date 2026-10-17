@@ -1,0 +1,266 @@
+[
+  {
+    "name": "tool.call",
+    "input": null,
+    "output": null,
+    "metadata": {
+      "attributes": {
+        "langfuse.session.id": "manager-agent:006d969f-9781-45cd-b407-1586fc1b0051",
+        "storeos.span.kind": "tool.call",
+        "storeos.trace_id": "trace:1b01062d-989e-5b05-a441-f13ba1ae6767",
+        "storeos.span_id": "a769ab3c0f822afef93a167ddffc2234",
+        "storeos.run_id": "1b01062d-989e-5b05-a441-f13ba1ae6767",
+        "storeos.event_seq": "33",
+        "storeos.event_name": "tool.call",
+        "storeos.tenant_id": "11111111-1111-1111-1111-111111111111",
+        "storeos.capability": "mgr01",
+        "storeos.graph_version": "graph-v1",
+        "storeos.prompt_version": "prompt-v1",
+        "storeos.agent_version": "agent-v1",
+        "storeos.tool_registry_version": "tools-v1",
+        "storeos.model_policy_version": "model-policy-v1",
+        "storeos.data_class": "confidential",
+        "storeos.retention_class": "trace_standard",
+        "storeos.policy_snapshot_hash": "sha256:d6dd3a48272236066427962f95103ca9dc09d045342ddef93ee4a366ee8114d2",
+        "storeos.redaction_policy_ref": "redact-contact-v1",
+        "storeos.trace_policy_ref": "metrics-only-v1",
+        "storeos.parent_span_id": "49ad829241a25178d57072e2eee6482b",
+        "storeos.traceparent": "00-96259dca66f16ab9b1ecd49b7d0dbbf2-6731b64c7875fa8f-01",
+        "storeos.store_id": "22222222-2222-4222-8222-222222222222",
+        "storeos.model_name": "deepseek-v4-flash",
+        "storeos.payload_ref": "tool-result:sha256:07a0897ac5953eb7a9c778f9129e5be501dd3ad6bb6498c1d546a907f3d0d4bf",
+        "storeos.payload_ref_acl": "tenant:read"
+      },
+      "resourceAttributes": {
+        "telemetry.sdk.language": "python",
+        "telemetry.sdk.name": "opentelemetry",
+        "telemetry.sdk.version": "1.42.1",
+        "service.name": "store-os"
+      },
+      "scope": {
+        "name": "store-os",
+        "attributes": {}
+      }
+    }
+  },
+  {
+    "name": "tool.call",
+    "input": null,
+    "output": null,
+    "metadata": {
+      "attributes": {
+        "langfuse.session.id": "manager-agent:006d969f-9781-45cd-b407-1586fc1b0051",
+        "storeos.span.kind": "tool.call",
+        "storeos.trace_id": "trace:1b01062d-989e-5b05-a441-f13ba1ae6767",
+        "storeos.span_id": "017718f5c48abffe9debd6e26bdce14b",
+        "storeos.run_id": "1b01062d-989e-5b05-a441-f13ba1ae6767",
+        "storeos.event_seq": "27",
+        "storeos.event_name": "tool.call",
+        "storeos.tenant_id": "11111111-1111-1111-1111-111111111111",
+        "storeos.capability": "mgr01",
+        "storeos.graph_version": "graph-v1",
+        "storeos.prompt_version": "prompt-v1",
+        "storeos.agent_version": "agent-v1",
+        "storeos.tool_registry_version": "tools-v1",
+        "storeos.model_policy_version": "model-policy-v1",
+        "storeos.data_class": "confidential",
+        "storeos.retention_class": "trace_standard",
+        "storeos.policy_snapshot_hash": "sha256:d6dd3a48272236066427962f95103ca9dc09d045342ddef93ee4a366ee8114d2",
+        "storeos.redaction_policy_ref": "redact-contact-v1",
+        "storeos.trace_policy_ref": "metrics-only-v1",
+        "storeos.parent_span_id": "49ad829241a25178d57072e2eee6482b",
+        "storeos.traceparent": "00-96259dca66f16ab9b1ecd49b7d0dbbf2-6731b64c7875fa8f-01",
+        "storeos.store_id": "22222222-2222-4222-8222-222222222222",
+        "storeos.model_name": "deepseek-v4-flash",
+        "storeos.payload_ref": "tool-result:sha256:fdb9ac871855c3fa53aa56db0f51785076cce1af2b5a56c5799971ee8869cad5",
+        "storeos.payload_ref_acl": "tenant:read"
+      },
+      "resourceAttributes": {
+        "telemetry.sdk.language": "python",
+        "telemetry.sdk.name": "opentelemetry",
+        "telemetry.sdk.version": "1.42.1",
+        "service.name": "store-os"
+      },
+      "scope": {
+        "name": "store-os",
+        "attributes": {}
+      }
+    }
+  },
+  {
+    "name": "tool.call",
+    "input": null,
+    "output": null,
+    "metadata": {
+      "attributes": {
+        "langfuse.session.id": "manager-agent:006d969f-9781-45cd-b407-1586fc1b0051",
+        "storeos.span.kind": "tool.call",
+        "storeos.trace_id": "trace:1b01062d-989e-5b05-a441-f13ba1ae6767",
+        "storeos.span_id": "2145658e8b4474929da1fbd5df3e774b",
+        "storeos.run_id": "1b01062d-989e-5b05-a441-f13ba1ae6767",
+        "storeos.event_seq": "20",
+        "storeos.event_name": "tool.call",
+        "storeos.tenant_id": "11111111-1111-1111-1111-111111111111",
+        "storeos.capability": "mgr01",
+        "storeos.graph_version": "graph-v1",
+        "storeos.prompt_version": "prompt-v1",
+        "storeos.agent_version": "agent-v1",
+        "storeos.tool_registry_version": "tools-v1",
+        "storeos.model_policy_version": "model-policy-v1",
+        "storeos.data_class": "confidential",
+        "storeos.retention_class": "trace_standard",
+        "storeos.policy_snapshot_hash": "sha256:d6dd3a48272236066427962f95103ca9dc09d045342ddef93ee4a366ee8114d2",
+        "storeos.redaction_policy_ref": "redact-contact-v1",
+        "storeos.trace_policy_ref": "metrics-only-v1",
+        "storeos.parent_span_id": "49ad829241a25178d57072e2eee6482b",
+        "storeos.traceparent": "00-96259dca66f16ab9b1ecd49b7d0dbbf2-6731b64c7875fa8f-01",
+        "storeos.store_id": "22222222-2222-4222-8222-222222222222",
+        "storeos.model_name": "deepseek-v4-flash",
+        "storeos.payload_ref": "tool-result:sha256:2768ac244bba1c5b4a2d49cf63b47866bc49cd14e924026e18e3971096180a5a",
+        "storeos.payload_ref_acl": "tenant:read"
+      },
+      "resourceAttributes": {
+        "telemetry.sdk.language": "python",
+        "telemetry.sdk.name": "opentelemetry",
+        "telemetry.sdk.version": "1.42.1",
+        "service.name": "store-os"
+      },
+      "scope": {
+        "name": "store-os",
+        "attributes": {}
+      }
+    }
+  },
+  {
+    "name": "tool.call",
+    "input": null,
+    "output": null,
+    "metadata": {
+      "attributes": {
+        "langfuse.session.id": "manager-agent:006d969f-9781-45cd-b407-1586fc1b0051",
+        "storeos.span.kind": "tool.call",
+        "storeos.trace_id": "trace:1b01062d-989e-5b05-a441-f13ba1ae6767",
+        "storeos.span_id": "ef3968f0682183b612ee0ab143a18f22",
+        "storeos.run_id": "1b01062d-989e-5b05-a441-f13ba1ae6767",
+        "storeos.event_seq": "21",
+        "storeos.event_name": "tool.call",
+        "storeos.tenant_id": "11111111-1111-1111-1111-111111111111",
+        "storeos.capability": "mgr01",
+        "storeos.graph_version": "graph-v1",
+        "storeos.prompt_version": "prompt-v1",
+        "storeos.agent_version": "agent-v1",
+        "storeos.tool_registry_version": "tools-v1",
+        "storeos.model_policy_version": "model-policy-v1",
+        "storeos.data_class": "confidential",
+        "storeos.retention_class": "trace_standard",
+        "storeos.policy_snapshot_hash": "sha256:d6dd3a48272236066427962f95103ca9dc09d045342ddef93ee4a366ee8114d2",
+        "storeos.redaction_policy_ref": "redact-contact-v1",
+        "storeos.trace_policy_ref": "metrics-only-v1",
+        "storeos.parent_span_id": "49ad829241a25178d57072e2eee6482b",
+        "storeos.traceparent": "00-96259dca66f16ab9b1ecd49b7d0dbbf2-6731b64c7875fa8f-01",
+        "storeos.store_id": "22222222-2222-4222-8222-222222222222",
+        "storeos.model_name": "deepseek-v4-flash",
+        "storeos.payload_ref": "tool-result:sha256:07ef426bc8f12d860fef970b4029495cb4915e93afcabb0717789b915c3c21bc",
+        "storeos.payload_ref_acl": "tenant:read"
+      },
+      "resourceAttributes": {
+        "telemetry.sdk.language": "python",
+        "telemetry.sdk.name": "opentelemetry",
+        "telemetry.sdk.version": "1.42.1",
+        "service.name": "store-os"
+      },
+      "scope": {
+        "name": "store-os",
+        "attributes": {}
+      }
+    }
+  },
+  {
+    "name": "tool.call",
+    "input": null,
+    "output": null,
+    "metadata": {
+      "attributes": {
+        "langfuse.session.id": "manager-agent:006d969f-9781-45cd-b407-1586fc1b0051",
+        "storeos.span.kind": "tool.call",
+        "storeos.trace_id": "trace:1b01062d-989e-5b05-a441-f13ba1ae6767",
+        "storeos.span_id": "5f57daf7c6e40d203319855cbdeb7194",
+        "storeos.run_id": "1b01062d-989e-5b05-a441-f13ba1ae6767",
+        "storeos.event_seq": "14",
+        "storeos.event_name": "tool.call",
+        "storeos.tenant_id": "11111111-1111-1111-1111-111111111111",
+        "storeos.capability": "mgr01",
+        "storeos.graph_version": "graph-v1",
+        "storeos.prompt_version": "prompt-v1",
+        "storeos.agent_version": "agent-v1",
+        "storeos.tool_registry_version": "tools-v1",
+        "storeos.model_policy_version": "model-policy-v1",
+        "storeos.data_class": "confidential",
+        "storeos.retention_class": "trace_standard",
+        "storeos.policy_snapshot_hash": "sha256:d6dd3a48272236066427962f95103ca9dc09d045342ddef93ee4a366ee8114d2",
+        "storeos.redaction_policy_ref": "redact-contact-v1",
+        "storeos.trace_policy_ref": "metrics-only-v1",
+        "storeos.parent_span_id": "49ad829241a25178d57072e2eee6482b",
+        "storeos.traceparent": "00-96259dca66f16ab9b1ecd49b7d0dbbf2-6731b64c7875fa8f-01",
+        "storeos.store_id": "22222222-2222-4222-8222-222222222222",
+        "storeos.model_name": "deepseek-v4-flash",
+        "storeos.payload_ref": "tool-result:sha256:9650bc862ba681b8d2d0724d067cbebab29d26a4b60adbf07f88d0e9685666f6",
+        "storeos.payload_ref_acl": "tenant:read"
+      },
+      "resourceAttributes": {
+        "telemetry.sdk.language": "python",
+        "telemetry.sdk.name": "opentelemetry",
+        "telemetry.sdk.version": "1.42.1",
+        "service.name": "store-os"
+      },
+      "scope": {
+        "name": "store-os",
+        "attributes": {}
+      }
+    }
+  },
+  {
+    "name": "tool.call",
+    "input": null,
+    "output": null,
+    "metadata": {
+      "attributes": {
+        "langfuse.session.id": "manager-agent:006d969f-9781-45cd-b407-1586fc1b0051",
+        "storeos.span.kind": "tool.call",
+        "storeos.trace_id": "trace:1b01062d-989e-5b05-a441-f13ba1ae6767",
+        "storeos.span_id": "2d1fc53082f80d188a00abca5718ce74",
+        "storeos.run_id": "1b01062d-989e-5b05-a441-f13ba1ae6767",
+        "storeos.event_seq": "8",
+        "storeos.event_name": "tool.call",
+        "storeos.tenant_id": "11111111-1111-1111-1111-111111111111",
+        "storeos.capability": "mgr01",
+        "storeos.graph_version": "graph-v1",
+        "storeos.prompt_version": "prompt-v1",
+        "storeos.agent_version": "agent-v1",
+        "storeos.tool_registry_version": "tools-v1",
+        "storeos.model_policy_version": "model-policy-v1",
+        "storeos.data_class": "confidential",
+        "storeos.retention_class": "trace_standard",
+        "storeos.policy_snapshot_hash": "sha256:d6dd3a48272236066427962f95103ca9dc09d045342ddef93ee4a366ee8114d2",
+        "storeos.redaction_policy_ref": "redact-contact-v1",
+        "storeos.trace_policy_ref": "metrics-only-v1",
+        "storeos.parent_span_id": "49ad829241a25178d57072e2eee6482b",
+        "storeos.traceparent": "00-96259dca66f16ab9b1ecd49b7d0dbbf2-6731b64c7875fa8f-01",
+        "storeos.store_id": "22222222-2222-4222-8222-222222222222",
+        "storeos.model_name": "deepseek-v4-flash",
+        "storeos.payload_ref": "tool-result:sha256:73a9502ff7d85afffe98e5697c0cee2187423d644d2f56f3d79f2dd42e7b1895",
+        "storeos.payload_ref_acl": "tenant:read"
+      },
+      "resourceAttributes": {
+        "telemetry.sdk.language": "python",
+        "telemetry.sdk.name": "opentelemetry",
+        "telemetry.sdk.version": "1.42.1",
+        "service.name": "store-os"
+      },
+      "scope": {
+        "name": "store-os",
+        "attributes": {}
+      }
+    }
+  }
+]

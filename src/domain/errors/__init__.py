@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 
 class DomainError(Exception):
     """모든 도메인 예외의 베이스."""
@@ -13,6 +15,23 @@ class DomainError(Exception):
 
 class InvalidValue(DomainError):
     """VO/엔티티 불변식 위반(잘못된 식별자·열거 값 등)."""
+
+
+class FollowupScheduleRejected(InvalidValue):
+    """A rejected followup can be corrected inside the current retained authority."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        reason_code: str,
+        earliest_due_at: datetime,
+        retention_expires_at: datetime,
+    ) -> None:
+        super().__init__(message)
+        self.reason_code = reason_code
+        self.earliest_due_at = earliest_due_at
+        self.retention_expires_at = retention_expires_at
 
 
 class IllegalTransition(DomainError):
@@ -126,6 +145,7 @@ class FollowupLoopStopped(DomainError):
 __all__ = [
     "DomainError",
     "InvalidValue",
+    "FollowupScheduleRejected",
     "IllegalTransition",
     "ManagerContractConflict",
     "PermissionDenied",

@@ -1,0 +1,126 @@
+{
+  "mutations": [
+    {
+      "mutation": "escape_correctable_time_error",
+      "detected": true,
+      "failure_kinds": [
+        "typed_time_error"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-retarget-recovery-mutant-escape_correctable_time_error.xml",
+      "log": "tmp\\r3b-retarget-recovery-mutant-escape_correctable_time_error.log",
+      "all_candidate_sources_restored": true
+    },
+    {
+      "mutation": "claim_refused_time_saved",
+      "detected": true,
+      "failure_kinds": [
+        "assertion"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-retarget-recovery-mutant-claim_refused_time_saved.xml",
+      "log": "tmp\\r3b-retarget-recovery-mutant-claim_refused_time_saved.log",
+      "all_candidate_sources_restored": true
+    },
+    {
+      "mutation": "accept_timezone_free_date",
+      "detected": true,
+      "failure_kinds": [
+        "assertion"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-retarget-recovery-mutant-accept_timezone_free_date.xml",
+      "log": "tmp\\r3b-retarget-recovery-mutant-accept_timezone_free_date.log",
+      "all_candidate_sources_restored": true
+    },
+    {
+      "mutation": "skip_runtime_store_binding",
+      "detected": true,
+      "failure_kinds": [
+        "assertion"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-retarget-recovery-mutant-skip_runtime_store_binding.xml",
+      "log": "tmp\\r3b-retarget-recovery-mutant-skip_runtime_store_binding.log",
+      "all_candidate_sources_restored": true
+    },
+    {
+      "mutation": "ignore_retained_expiry",
+      "detected": false,
+      "failure_kinds": [
+        "unexpected_failure"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-retarget-recovery-verified-mutant-ignore_retained_expiry.xml",
+      "log": "tmp\\r3b-retarget-recovery-verified-mutant-ignore_retained_expiry.log",
+      "all_candidate_sources_restored": true
+    }
+  ],
+  "all_sources_restored": true,
+  "source_sha256": {
+    "AGENTS.md": "92756de947067f0b399249963a73b419ef56c9884366bbcc751a4b5718a6cd4a",
+    "e2e/manager/tests/inventory-demand.spec.ts": "f7756eb60d4219912decea3ed487113347cc0f333cf04771092ab5390ab55ef8",
+    "scripts/dev/r3b_assigned_retarget_trace_eval.py": "48722de1c222258cd81460b69bc02c93b23dd4345dc221b68117b97a4846ac49",
+    "scripts/dev/r3b_split_reallocation_trace_eval.py": "d4916d3ea60a590611a8dc6e631d0641ba49bf4cf2c11d50de0119fc3f00a092",
+    "src/application/use_cases/manager_inventory.py": "1fa123435f2a36331a7fddb4873b061cf1e2b2cf7a252dddd48cbc618c337dae",
+    "src/domain/entities/manager_agent_operational_input.py": "730e530c6f01925f5ba1aad167000ce5d76bc35a18ec099226a20f9a99af8e6c",
+    "src/domain/entities/manager_inventory.py": "04647dfa36f3e824291255653a3d02b9f317d3fac5d96d1b7f4cda8a305399a5",
+    "src/domain/errors/__init__.py": "755bd96b62c64e40d9b233e201b8cae6c80b07c12904d1e7aeb2c6a779798d53",
+    "src/domain/interfaces/ports/__init__.py": "d95e6d904b85be6ce1bd5bab7da33ed59a22b62f6c0503c0f6d52512ea05beda",
+    "src/domain/interfaces/ports/manager_inventory.py": "b2183ee9fdb195a0cd00589d48dec60084887bcda1f0f75cd09da5913bef306d",
+    "src/infrastructure/agents/manager_agent.py": "677b5bdc59ae77c19db8c7692c80e8a8ea1dd4a5a27cd15c9c82bdfc60bdb814",
+    "src/infrastructure/agents/middleware/manager_tool_policy.py": "6c2ac183e99db0bbee8c0dce3b50815fd53404d376c3b9bff9b4a4d6b79513ce",
+    "src/infrastructure/agents/skills/manager/inventory-fulfillment/SKILL.md": "d206e3a4c5b22d2636c7ae3ae127a73900f375e1cab5ad26074db0dc5c24b9f9",
+    "src/infrastructure/agents/subagent_authority.py": "6de17f24ad2d448aa09325c0c252919104e830d8ee35ebcc37ba243b399f693b",
+    "src/infrastructure/agents/tools/manager_case_followups.py": "cdacc504cf744d2ec7e15a31c8afd2bfad26746e5ab93b3c312436bb269247c3",
+    "src/infrastructure/agents/tools/manager_inventory.py": "c3b0f7fd68a4d0651269dab8d21e61bca4185f4e87a12d91fe91fb2143194230",
+    "src/infrastructure/agents/tools/manager_plan.py": "5b1d426f71b5f12e5978a7d6f7f0c6491b3e51a137446f1176e511f1bceb10a3",
+    "src/infrastructure/api/feature_flags.py": "319690c532c312e7fde0fd8fa6ef88d61e70fa17999837f692e31c5d85c473a7",
+    "src/infrastructure/api/internal_operations.py": "440a7067e668f8d8edc17c2caaa5e92d50452d3640419925c052610766b5a5d8",
+    "src/infrastructure/kernel/policy_hook.py": "74a01f96a264ad84152576a6ccccc1070ac0da9481af8010006eb963d46e6fa5",
+    "src/infrastructure/persistence/inventory_demand_projection.py": "bd16ef1baf49c584b87dcb14bbf451dc91d376dfdf582a1ff180d135bc4c0681",
+    "src/infrastructure/persistence/inventory_demands.py": "2daebf6e94a56ef8dddd640ae2e6feb32c427ea80655ac81ca0dae2ac8d03532",
+    "src/infrastructure/persistence/inventory_pending_reallocations.py": "e5ef977c137028b38152103f0a2f160ff2a6f47ea6b99de788fa7fe44ba97806",
+    "src/infrastructure/persistence/manager_agent_followups.py": "d8e9dbfa8d39f93a6bf95270783fcb1f62344907aa22847b3f6c14e11f8ba012",
+    "src/infrastructure/persistence/manager_inventory.py": "210dd57b3dc683333d155cce2efaf93abecf900fa684fc9ccc101167a9f9a676",
+    "src/infrastructure/persistence/migrations/0342_p71_split_pending_inventory.sql": "1081fab0ca8ef3dbaf376a667efcd206f953c58dfefbbc6b285bd74a8ddf526f",
+    "src/infrastructure/persistence/migrations/0343_p71_retarget_pending_inventory.sql": "2602096cddb6616615d1b2d92189a879d6ca5e33295d344d7df4b70c555eab49",
+    "test/harness/test_contract_enum_label_parity.py": "39a404c0364d89ccb40155c8cce5ea9f2fd3647ec973fb005395649816f336c8",
+    "test/harness/test_tracked_binary_assets_stay_bounded.py": "107a8429a5b80197ef386fa5bb54573c2cc5756688b4efa3b982e0a09908207d",
+    "test/integration/test_inventory_pending_retarget_guards_pg.py": "728ae93cfe13e2528485aa9e10c37f40eaef73376880af319de3bba184e56003",
+    "test/integration/test_inventory_pending_retarget_pg.py": "bbf626279ba06dc706ba52a7b6cebfdc4042021592cf6fff7e529d8065ce0005",
+    "test/integration/test_inventory_split_reallocation_pg.py": "37906918d62c76640c423553c2eda49b7229778524aae7d41a9fcad1606b8b8b",
+    "test/integration/test_manager_inventory_pending_retarget_pg.py": "c77fa2d8529e2185e96e124229ef73b14a22a98ff2f09996c820af0a20b93875",
+    "test/integration/test_manager_inventory_reallocation_graph_pg.py": "2cc8e5e76be4d02f2328b49685a33bac5abd94d34a27399ff030247f0e10e629",
+    "test/integration/test_manager_inventory_reallocation_pg.py": "a6ab4613ac53d1d028f529b77ec59dd314d58aaca46897468389bd1f67d9a25d",
+    "test/integration/test_manager_inventory_sources_pg.py": "ce45b1a344530fb9398b95abbf4b78be24d41022deb8a92edea9033eb0630bab",
+    "test/unit/agents/test_manager_case_followup_tools.py": "bb06c5f895e6895fb7b71a8471a85389c52cdc4dd1ccc878d3ef8076403449b8",
+    "test/unit/agents/test_manager_inventory_reallocation_tool.py": "5d7f004cebcbadb1cb6df27a91bd6506375578c7e3face3f652ed96c37493445",
+    "test/unit/agents/test_manager_tool_policy.py": "748b9ee4e2847f18d1e9ef3c79467cb52979c1550f8f761384f3ac9137937cad",
+    "test/unit/agents/test_subagent_authority.py": "ae69e8f98d85dd1cacbc52b3a2f9f52dbaae71ac23b422e3838f02237c2c242f",
+    "test/unit/api/test_feature_gate_families.py": "ff7b9093003097b1dacb8362335415d58d5edcacff4835166661f7a9438d6be4",
+    "test/unit/domain/test_runtime_contracts.py": "c064b11831490840cfb9d98398448ca04e63dca841f6afd9868faa4cb24710dc",
+    "test/unit/evaluation/test_feature_scope_links.py": "7f43e42a29f83bfe61b6467323d7d167486c746050e28ab7a783459e281728a0",
+    "test/unit/infrastructure/test_manager_confirmation_source.py": "3d1b4e2e0c22c5f2249f21e30f52d2204ea9e93b30ac3ba16ca74bf64b33ad44",
+    "test/unit/infrastructure/test_manager_shared_symbol_owners.py": "a5c6fe50a4b1bee093a2e67cad3c63fd3a8a4ed6b769985cf1e855b6e87793e6",
+    "test/unit/test_standing_acceptance_sql_mapping.py": "da530dd2c3eba1caf5a817e97fbbac69d2d7d86b8b5c5675b1aed328d0fcfa73",
+    "web/app/fonts/subset/Pretendard-kr-core.woff2": "d9094d772f1fc85d25cf4349962cdc8546fb794ae3d3a0d649734f65a8060043",
+    "web/app/fonts/subset/Pretendard-kr-rest.woff2": "1bacc8ad487c3b3665a136f6cc3b3b0ec5fa4724897f70dd8856b31bd8aeb959",
+    "web/app/fonts/subset/ranges.json": "6e33e266154558fc95c8519aedbd6026b3fb442566361e17bafd28c5bff66a23",
+    "web/components/InventoryDemandSection.test.tsx": "f0ff729698d11b545aa01ce2f7991a0dba9b57a393a992428723dc4d5ee89ea9",
+    "web/components/InventoryDemandSection.tsx": "63ac420e7f76fa887d7cf2b2456c4dd0ba4a64c255e075f326934309c786d503",
+    "web/components/InventoryPendingReallocationForm.test.tsx": "cf5dfaca484544488f354db5ee6feebbb99965d830c59e45b1bdbfa881c295fa",
+    "web/components/InventoryPendingReallocationForm.tsx": "72dce556e540d3bbb8477f3e65f08e4d93092c7bda6f3c1e530a0c0ef4822da4",
+    "web/components/StockReservationSection.tsx": "b9f8c8a6bac593c48583fbb2450cf183edc02a7ca7497818ec5be267b565e6a2",
+    "web/lib/api/generated.ts": "34c1e05dceaee024f15e697ff32224a09c5c24c2b07d974c6ca4f2b6487081c8",
+    "web/lib/inventory-demand-request.test.ts": "85481bcb0cc9cf3ea951b356184e35a271438b55fe3f4a630ea9e11e768e3d90",
+    "web/lib/inventory-demand.ts": "cd880b2d1a6756bb926100dcf40524732f5f0deb679a4b314683f0aef1ffb2a5",
+    "web/lib/manager-bff.ts": "c0248cca140f220b4fc0e6ad0b2848a90f6d3301d54a0b563cf273a858532922",
+    "web/lib/manager-conversation-view.ts": "1245034c8e0f5d84569a0d3d9e1d4fb57e84f12485fca5b6118b2ae907f87e33",
+    "web/vitest.config.ts": "ff2bc453ed3810191b9413951f8e2061a42c99c1400c4e9ca1330b88ac68362c"
+  },
+  "applied_SQL_0343_sha256_unchanged": "2602096cddb6616615d1b2d92189a879d6ca5e33295d344d7df4b70c555eab49",
+  "no_SQL_mutation": true,
+  "prior_first_four": "inventory-retarget-followup-mutations.json",
+  "isolation_repair": "The paired result/schedule regression hit a different lifecycle guard when the time guard was removed. Use the existing sequential recorded-result expiry test to isolate the expiry fault. The original unexpected failure is preserved and not counted."
+}

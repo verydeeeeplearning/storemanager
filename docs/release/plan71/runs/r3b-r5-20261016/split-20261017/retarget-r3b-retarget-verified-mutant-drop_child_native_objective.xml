@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="12.707" timestamp="2026-10-17T13:03:15.450342+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_manager_inventory_pending_retarget_pg" name="test_native_retarget_accepts_only_its_current_related_source_objective[assigned_source]" time="9.664"><failure message="psycopg.errors.InsufficientPrivilege: inventory assignment requires its exact current service lease&#10;CONTEXT:  PL/pgSQL function require_inventory_reallocation_authority() line 54 at RAISE">pending = namespace(env={'repo': &lt;src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository o...rget_demand_id='ea74b81e-525d-5e24-96e0-6b358a512d04', expected_pending_quantity=Decimal('5'), transfer_quantity=None))
+objective = 'assigned_source'
+
+    @pytest.mark.parametrize("objective", ["physical_root", "assigned_source"])
+    def test_native_retarget_accepts_only_its_current_related_source_objective(pending, objective):
+        item = pending
+        first, child, target = assigned_late(item)
+        if objective == "assigned_source":
+            item.request = replace(item.request, demand_id=first)
+        ctx = operational(item, allowed=(ACTION,))
+        request = InventoryReallocationRequest(
+            source_allocation_id=child,
+            target_demand_id=target,
+            expected_pending_quantity=Decimal(5),
+            transfer_quantity=Decimal(2),
+        )
+&gt;       result = item.service.reallocate(ctx, request, "native:retarget")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test\integration\test_manager_inventory_pending_retarget_pg.py:94: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\infrastructure\persistence\manager_inventory.py:104: in reallocate
+    result = transfer_pending_balance(
+src\infrastructure\persistence\inventory_pending_reallocations.py:228: in transfer_pending_balance
+    row = cur.execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Cursor [closed] [BAD] at 0x2cd0761dd90&gt;
+query = 'INSERT INTO inventory_pending_reallocations(id,tenant_id,store_id,source_allocation_id,source_demand_id,demand_id,all..._released_before) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *'
+params = ('0c4d05a2-17d2-52cf-af0c-f4053cc8aabb', '11111111-1111-1111-1111-111111111111', 'aaaaaaaa-1111-1111-1111-111111111111...1ad9-84f0-5c57-a778-14c33e3114ee', '560a774d-340b-55c1-8e5a-339911405204', 'd35f9da1-8664-5ffb-9512-2e3069979658', ...)
+prepare = None, binary = None
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -&gt; Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.InsufficientPrivilege: inventory assignment requires its exact current service lease
+E           CONTEXT:  PL/pgSQL function require_inventory_reallocation_authority() line 54 at RAISE
+
+.venv\Lib\site-packages\psycopg\cursor.py:117: InsufficientPrivilege</failure></testcase></testsuite></testsuites>

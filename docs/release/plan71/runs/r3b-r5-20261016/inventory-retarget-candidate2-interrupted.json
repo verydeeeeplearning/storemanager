@@ -1,0 +1,18 @@
+{
+  "status": "interrupted_not_a_gate_result",
+  "reason": "Found outgoing child-history rendered as incoming because it compared physical source ID. Stop only owned gate process trees, preserve partial logs, reproduce RED and repair before accepting the new candidate.",
+  "owned_wrapper_pids": [
+    34304,
+    12512
+  ],
+  "logs": [
+    "tmp/r3b-retarget-restored2.log",
+    "tmp/r3b-retarget-verify-full2.log"
+  ],
+  "source_changes_after_stop": [
+    "e2e/manager/tests/inventory-demand.spec.ts",
+    "web/components/InventoryDemandSection.test.tsx",
+    "web/components/InventoryDemandSection.tsx"
+  ],
+  "new_manifest": "inventory-retarget-final-candidate3.json"
+}

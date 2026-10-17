@@ -5,6 +5,47 @@ import { InventoryPendingReallocationForm } from './InventoryPendingReallocation
 
 afterEach(() => vi.unstubAllGlobals());
 
+it.each([['0', '3'], ['2', '1']])('이미 배분한 잔량 %skg 해제 뒤 %skg은 현재 할당 ID로 다시 옮긴다', async (released, remaining) => {
+  const original: InventoryDemand = { demand_id: 'assigned-demand', sku: 'beans', unit: 'kg', quantity: '7',
+    allowed_surplus: '0', needed_from: '2026-10-20T00:00:00Z', needed_until: '2026-10-21T00:00:00Z',
+    received_quantity: '2', potential_pending_quantity: remaining, confirmed_pending_quantity: '0',
+    unallocated_quantity: '2', unallocated_supply_quantity: '0', effective_room_quantity: '2', fulfilled: false,
+    allocations: [{ allocation_id: 'assigned-share', quantity: '5', received: '2', released, state: 'potential',
+      source_ref: 'inventory-pending:first', pending_quantity: remaining, order: { source_allocation_id: 'physical-root',
+        proposal_id: 'proposal', proposal_version: 1, sku: 'beans', quantity: '7', unit: 'kg', supplier_id: 'supplier',
+        proposal_quantity: '7', quantity_basis: 'manual_order', reallocatable_pending_quantity: remaining } }] };
+  const target = { ...original, demand_id: 'later', needed_from: '2026-10-24T00:00:00Z', needed_until: '2026-10-25T00:00:00Z' };
+  const requests: { url: string; body: Record<string, unknown> }[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    requests.push({ url, body: JSON.parse(String(init?.body)) });
+    return new Response(JSON.stringify({ item: { id: 'retargeted' } }), { status: 201 });
+  }));
+  render(<InventoryPendingReallocationForm demand={original} allocation={original.allocations[0]}
+    demands={[target]} onApplied={async () => {}} />);
+  fireEvent.change(screen.getByLabelText('배분받을 수요'), { target: { value: 'later' } });
+  fireEvent.change(screen.getByLabelText('배분 근거'), { target: { value: '이미 배분한 주문의 추가 납기 지연' } });
+  fireEvent.click(screen.getByRole('button', { name: '미입고 잔량 옮기기' }));
+  await waitFor(() => expect(requests).toHaveLength(1));
+  expect(requests[0].url).toBe('/api/inventory/allocations/assigned-share/reallocations');
+  expect(requests[0].body.expectedPendingQuantity).toBe(remaining);
+  expect(requests[0].body).not.toHaveProperty('receivedQuantity');
+});
+
+it.each([null, '0'])('다시 늦어진 잔량이 %s이면 이전 배분을 다시 옮기는 폼을 열지 않는다', (remaining) => {
+  const original: InventoryDemand = { demand_id: 'assigned-demand', sku: 'beans', unit: 'kg', quantity: '7',
+    allowed_surplus: '0', needed_from: '2026-10-20T00:00:00Z', needed_until: '2026-10-21T00:00:00Z',
+    received_quantity: '0', potential_pending_quantity: '5', confirmed_pending_quantity: '0',
+    unallocated_quantity: '2', unallocated_supply_quantity: '0', effective_room_quantity: '2', fulfilled: false,
+    allocations: [{ allocation_id: 'assigned-share', quantity: '5', received: '0', released: '0',
+      source_ref: 'inventory-pending:first', state: 'potential', pending_quantity: '5',
+      order: { source_allocation_id: 'physical-root', proposal_id: 'proposal', proposal_version: 1,
+        sku: 'beans', quantity: '7', unit: 'kg', supplier_id: 'supplier', proposal_quantity: '7',
+        quantity_basis: 'manual_order', reallocatable_pending_quantity: remaining } }] };
+  render(<InventoryPendingReallocationForm demand={original} allocation={original.allocations[0]}
+    demands={[]} onApplied={async () => {}} />);
+  expect(screen.queryByText('미입고 잔량을 다른 기간에 배분하기')).toBeNull();
+});
+
 it.each([['2', '5', '7', '0'], ['7', '0', '2', '0'], ['2', '4', '6', '1'], ['2', '0', '1', '5']])('입고 %skg·미입고 %skg·주문 잔량 %skg·기존 해제 %skg을 구별한다', async (received, occupiedPending, orderPending, released) => {
   const original = { demand_id: 'original', sku: 'beans', unit: 'kg', quantity: '7',
     allowed_surplus: '0', needed_from: '2026-10-17T00:00:00Z', needed_until: '2026-10-18T00:00:00Z',

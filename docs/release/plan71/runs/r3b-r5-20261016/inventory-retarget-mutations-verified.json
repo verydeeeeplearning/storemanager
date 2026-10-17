@@ -1,0 +1,126 @@
+{
+  "mutations": [
+    {
+      "mutation": "expose_on_time_share_as_transferable",
+      "detected": true,
+      "failure_kinds": [
+        "assertion"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-retarget-verified-mutant-expose_on_time_share_as_transferable.xml",
+      "log": "tmp\\r3b-retarget-verified-mutant-expose_on_time_share_as_transferable.log",
+      "restored_sha256": "2602096cddb6616615d1b2d92189a879d6ca5e33295d344d7df4b70c555eab49"
+    },
+    {
+      "mutation": "drop_latest_delay_check",
+      "detected": true,
+      "failure_kinds": [
+        "assertion"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-retarget-verified-mutant-drop_latest_delay_check.xml",
+      "log": "tmp\\r3b-retarget-verified-mutant-drop_latest_delay_check.log",
+      "restored_sha256": "2602096cddb6616615d1b2d92189a879d6ca5e33295d344d7df4b70c555eab49"
+    },
+    {
+      "mutation": "ignore_previous_received_snapshot",
+      "detected": true,
+      "failure_kinds": [
+        "assertion"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-retarget-verified-mutant-ignore_previous_received_snapshot.xml",
+      "log": "tmp\\r3b-retarget-verified-mutant-ignore_previous_received_snapshot.log",
+      "restored_sha256": "2602096cddb6616615d1b2d92189a879d6ca5e33295d344d7df4b70c555eab49"
+    },
+    {
+      "mutation": "omit_outgoing_release_journal",
+      "detected": true,
+      "failure_kinds": [
+        "journal_guard"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-retarget-verified-mutant-omit_outgoing_release_journal.xml",
+      "log": "tmp\\r3b-retarget-verified-mutant-omit_outgoing_release_journal.log",
+      "restored_sha256": "2602096cddb6616615d1b2d92189a879d6ca5e33295d344d7df4b70c555eab49"
+    },
+    {
+      "mutation": "skip_previous_share_release",
+      "detected": true,
+      "failure_kinds": [
+        "assertion",
+        "assertion"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-retarget-verified-mutant-skip_previous_share_release.xml",
+      "log": "tmp\\r3b-retarget-verified-mutant-skip_previous_share_release.log",
+      "restored_sha256": "e5ef977c137028b38152103f0a2f160ff2a6f47ea6b99de788fa7fe44ba97806"
+    },
+    {
+      "mutation": "reject_child_at_membership_boundary",
+      "detected": true,
+      "failure_kinds": [
+        "assertion",
+        "assertion"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-retarget-verified-mutant-reject_child_at_membership_boundary.xml",
+      "log": "tmp\\r3b-retarget-verified-mutant-reject_child_at_membership_boundary.log",
+      "restored_sha256": "440a7067e668f8d8edc17c2caaa5e92d50452d3640419925c052610766b5a5d8"
+    },
+    {
+      "mutation": "drop_child_native_objective",
+      "detected": true,
+      "failure_kinds": [
+        "native_guard"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-retarget-verified-mutant-drop_child_native_objective.xml",
+      "log": "tmp\\r3b-retarget-verified-mutant-drop_child_native_objective.log",
+      "restored_sha256": "2602096cddb6616615d1b2d92189a879d6ca5e33295d344d7df4b70c555eab49"
+    },
+    {
+      "mutation": "read_physical_cap_for_child",
+      "detected": true,
+      "failure_kinds": [
+        "assertion"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-retarget-verified-mutant-read_physical_cap_for_child.xml",
+      "log": "tmp\\r3b-retarget-verified-mutant-read_physical_cap_for_child.log",
+      "restored_sha256": "2daebf6e94a56ef8dddd640ae2e6feb32c427ea80655ac81ca0dae2ac8d03532"
+    },
+    {
+      "mutation": "omit_sibling_snapshot_basis",
+      "detected": true,
+      "failure_kinds": [
+        "assertion"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-retarget-verified-mutant-omit_sibling_snapshot_basis.xml",
+      "log": "tmp\\r3b-retarget-verified-mutant-omit_sibling_snapshot_basis.log",
+      "restored_sha256": "bd16ef1baf49c584b87dcb14bbf451dc91d376dfdf582a1ff180d135bc4c0681"
+    },
+    {
+      "mutation": "hide_delayed_child_form",
+      "detected": false,
+      "failure_kinds": [
+        "unexpected_failure",
+        "unexpected_failure"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-retarget-verified-mutant-hide_delayed_child_form.xml",
+      "log": "tmp\\r3b-retarget-verified-mutant-hide_delayed_child_form.log",
+      "restored_sha256": "72dce556e540d3bbb8477f3e65f08e4d93092c7bda6f3c1e530a0c0ef4822da4"
+    }
+  ],
+  "all_sources_restored": true,
+  "source_sha256": {
+    "src/infrastructure/persistence/migrations/0343_p71_retarget_pending_inventory.sql": "2602096cddb6616615d1b2d92189a879d6ca5e33295d344d7df4b70c555eab49",
+    "src/infrastructure/persistence/inventory_pending_reallocations.py": "e5ef977c137028b38152103f0a2f160ff2a6f47ea6b99de788fa7fe44ba97806",
+    "src/infrastructure/api/internal_operations.py": "440a7067e668f8d8edc17c2caaa5e92d50452d3640419925c052610766b5a5d8",
+    "src/infrastructure/persistence/inventory_demands.py": "2daebf6e94a56ef8dddd640ae2e6feb32c427ea80655ac81ca0dae2ac8d03532",
+    "src/infrastructure/persistence/inventory_demand_projection.py": "bd16ef1baf49c584b87dcb14bbf451dc91d376dfdf582a1ff180d135bc4c0681",
+    "web/components/InventoryPendingReallocationForm.tsx": "72dce556e540d3bbb8477f3e65f08e4d93092c7bda6f3c1e530a0c0ef4822da4"
+  }
+}

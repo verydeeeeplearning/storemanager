@@ -64,15 +64,28 @@ def read_demand_ledger(  # noqa: PLR0913
         raise InvalidValue("inventory demand catalog exceeds this read; select a SKU or demand")
     ids = [row["demand_id"] for row in matched]
     related = cur.execute(
-        "SELECT source_demand_id::text,demand_id::text FROM inventory_pending_reallocations "
-        "WHERE tenant_id=%s AND store_id=%s AND "
-        "(demand_id=ANY(%s::uuid[]) OR source_demand_id=ANY(%s::uuid[]))",
-        (writer.tenant_id, writer.store_id, ids, ids),
+        "WITH roots AS (SELECT allocation_id FROM inventory_order_allocations "
+        "WHERE tenant_id=%s AND store_id=%s AND demand_id=ANY(%s::uuid[]) UNION "
+        "SELECT source_allocation_id FROM inventory_pending_reallocations "
+        "WHERE tenant_id=%s AND store_id=%s AND demand_id=ANY(%s::uuid[])) "
+        "SELECT x.source_demand_id::text,x.demand_id::text FROM inventory_pending_reallocations x "
+        "JOIN roots r ON r.allocation_id=x.source_allocation_id "
+        "WHERE x.tenant_id=%s AND x.store_id=%s",
+        (
+            writer.tenant_id,
+            writer.store_id,
+            ids,
+            writer.tenant_id,
+            writer.store_id,
+            ids,
+            writer.tenant_id,
+            writer.store_id,
+        ),
     ).fetchall()
     basis_ids = sorted(
         set(ids) | {str(r[key]) for r in related for key in ("source_demand_id", "demand_id")}
     )
-    manifest: dict[str, Any] = {"projection_version": "inventory-demand.v6", "demands": matched}
+    manifest: dict[str, Any] = {"projection_version": "inventory-demand.v7", "demands": matched}
     for table, columns in (
         ("manager_demand_allocations", "allocation_id,quantity,received,released,state"),
         ("inventory_order_allocations", "allocation_id,proposal_id,proposal_version"),

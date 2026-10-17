@@ -1,0 +1,22 @@
+{
+  "mutations": [
+    {
+      "mutation": "accept_old_cancellation_as_new_release",
+      "detected": false,
+      "failure_kinds": [],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-retarget-mutant-accept_old_cancellation_as_new_release.xml",
+      "log": "tmp\\r3b-retarget-mutant-accept_old_cancellation_as_new_release.log",
+      "restored_sha256": "2602096cddb6616615d1b2d92189a879d6ca5e33295d344d7df4b70c555eab49"
+    }
+  ],
+  "all_sources_restored": true,
+  "source_sha256": {
+    "src/infrastructure/persistence/migrations/0343_p71_retarget_pending_inventory.sql": "2602096cddb6616615d1b2d92189a879d6ca5e33295d344d7df4b70c555eab49",
+    "src/infrastructure/persistence/inventory_pending_reallocations.py": "e5ef977c137028b38152103f0a2f160ff2a6f47ea6b99de788fa7fe44ba97806",
+    "src/infrastructure/api/internal_operations.py": "440a7067e668f8d8edc17c2caaa5e92d50452d3640419925c052610766b5a5d8",
+    "src/infrastructure/persistence/inventory_demands.py": "2daebf6e94a56ef8dddd640ae2e6feb32c427ea80655ac81ca0dae2ac8d03532",
+    "src/infrastructure/persistence/inventory_demand_projection.py": "bd16ef1baf49c584b87dcb14bbf451dc91d376dfdf582a1ff180d135bc4c0681",
+    "web/components/InventoryPendingReallocationForm.tsx": "72dce556e540d3bbb8477f3e65f08e4d93092c7bda6f3c1e530a0c0ef4822da4"
+  }
+}

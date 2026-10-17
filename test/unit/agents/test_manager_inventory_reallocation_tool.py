@@ -62,6 +62,10 @@ def test_reallocation_injects_authority_and_keeps_canonical_precision():
     assert set(tool.tool_call_schema.model_json_schema()["properties"]) == set(ARGS) | {
         "transfer_quantity"
     }
+    assert "재이동은 지원하지 않습니다" not in tool.description
+    assert "최신 납기가 현재 수요 마감보다 다시 늦어지면 재이동" in tool.description
+    assert "현재 할당 ID" in tool.description
+    assert "현재 할당" in tool.args["expected_pending_quantity"]["description"]
 
 
 def test_partial_move_keeps_the_observed_balance_separate_from_its_share():

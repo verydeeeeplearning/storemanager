@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="15.049" timestamp="2026-10-17T13:03:31.933684+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_inventory_pending_retarget_guards_pg" name="test_detail_exposes_only_the_assigned_shares_current_delayed_balance" time="9.073"><failure message="AssertionError: assert None == '5'">client = &lt;starlette.testclient.TestClient object at 0x000001F28F984EC0&gt;
+pg_admin = &lt;psycopg.Connection [IDLE] (host=127.0.0.1 port=55570 user=postgres database=storeos) at 0x1f28f99b6f0&gt;
+
+    def test_detail_exposes_only_the_assigned_shares_current_delayed_balance(client, pg_admin):
+        original, _, physical, first, child = assigned(client)
+        assert (
+            demand(client, first)["allocations"][0]["order"]["reallocatable_pending_quantity"] is None
+        )
+        target, _ = later(client, pg_admin, physical, first)
+        before = demand(client, first)["allocations"][0]
+        assert before["order"]["source_allocation_id"] == physical
+        assert before["order"]["quantity"] == "7"
+&gt;       assert before["order"]["reallocatable_pending_quantity"] == "5"
+E       AssertionError: assert None == '5'
+
+test\integration\test_inventory_pending_retarget_guards_pg.py:151: AssertionError</failure></testcase></testsuite></testsuites>

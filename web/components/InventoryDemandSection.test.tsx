@@ -13,6 +13,23 @@ const item = { demand_id: '33333333-3333-4333-8333-333333333333', sku: '원두',
   needed_from: '2026-10-17T00:00:00Z', needed_until: '2026-10-17T09:00:00Z',
   allocations: [{ allocation_id: '44444444-4444-4444-8444-444444444444', quantity: '7', received: '2', released: '0' }] };
 
+it('하위 수요의 초기 배분과 두 재이동 이력의 방향을 현재 수요 기준으로 표시한다', async () => {
+  const physical = '55555555-5555-4555-8555-555555555555';
+  const target = '66666666-6666-4666-8666-666666666666';
+  const history = (id: string, demandId: string, quantity: string) => ({ id,
+    source_demand_id: physical, demand_id: demandId, quantity,
+    expected_arrival: '2026-10-20T00:00:00Z', source_ref: `합성 배분 ${id}` });
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ items: [{ ...item,
+    pending_reallocations: [history('initial', item.demand_id, '5'),
+      history('move-one', target, '2'), history('move-two', target, '3')],
+  }] }))));
+  render(<InventoryDemandSection storeId={storeId} />);
+  fireEvent.click(screen.getByRole('button', { name: '수요 기록 새로 불러오기' }));
+  await screen.findByText(/합성 배분 initial/);
+  expect(screen.getAllByText(/^이전 기간 수요에서 옮겨 온 미입고 잔량/)).toHaveLength(1);
+  expect(screen.getAllByText(/^뒤 기간 수요로 옮긴 미입고 잔량/)).toHaveLength(2);
+});
+
 it('첫 조회는 최근 20건으로 좁히고 같은 품목의 이전 수요도 더 불러온다', async () => {
   const urls: URL[] = [];
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {

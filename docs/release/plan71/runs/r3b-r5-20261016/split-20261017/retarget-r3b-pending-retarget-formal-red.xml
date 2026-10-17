@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="52.559" timestamp="2026-10-17T12:12:23.254703+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_inventory_pending_retarget_pg" name="test_a_new_delay_can_move_an_assigned_pending_share_without_reopening_it[None]" time="27.688"><failure message="AssertionError: {&quot;detail&quot;:&quot;forbidden&quot;}&#10;assert 403 == 201&#10; +  where 403 = &lt;Response [403 Forbidden]&gt;.status_code">client = &lt;starlette.testclient.TestClient object at 0x0000025C0F7A9550&gt;
+pg_admin = &lt;psycopg.Connection [IDLE] (host=127.0.0.1 port=55570 user=postgres database=storeos) at 0x25c0fb129e0&gt;
+quantity = None
+
+    @pytest.mark.parametrize("quantity", [None, "2"])
+    def test_a_new_delay_can_move_an_assigned_pending_share_without_reopening_it(
+        client, pg_admin, quantity
+    ):
+        original, proposal, physical, first = prepare(client)
+        first_move = client.post(url(physical), headers=AUTH, json=transfer_body(first, "5"))
+        assert first_move.status_code == 201, first_move.text
+        child = first_move.json()["item"]["allocation_id"]
+        first_before = demand(client, first)
+        eta = datetime.fromisoformat(first_before["needed_until"]) + timedelta(days=1)
+        with pg_admin.cursor() as cur:
+            observed = db_now(cur)
+        delayed = client.post(
+            f"/v1/inventory/allocations/{physical}/delivery-promises",
+            headers=AUTH,
+            json={
+                "expectedArrival": eta.isoformat(),
+                "occurredAt": observed.isoformat(),
+                "sourceRef": "synthetic:retarget-further-delay",
+                "idempotencyKey": "retarget-further-delay",
+            },
+        )
+        assert delayed.status_code == 201, delayed.text
+        target = client.post(
+            "/v1/inventory/demands",
+            headers=AUTH,
+            json={
+                **demand_body(),
+                "quantity": "5",
+                "neededFrom": (eta - timedelta(hours=1)).isoformat(),
+                "neededUntil": (eta + timedelta(hours=6)).isoformat(),
+                "sourceRef": "synthetic:retarget-later-need",
+            },
+        )
+        assert target.status_code == 201, target.text
+        target_id = target.json()["item"]["demand_id"]
+        payload = {**transfer_body(target_id, "5"), "idempotencyKey": "retarget-child-share"}
+        if quantity is not None:
+            payload["transferQuantity"] = quantity
+        moved = client.post(url(child), headers=AUTH, json=payload)
+&gt;       assert moved.status_code == 201, moved.text
+E       AssertionError: {"detail":"forbidden"}
+E       assert 403 == 201
+E        +  where 403 = &lt;Response [403 Forbidden]&gt;.status_code
+
+test\integration\test_inventory_pending_retarget_pg.py:56: AssertionError</failure></testcase><testcase classname="test.integration.test_inventory_pending_retarget_pg" name="test_a_new_delay_can_move_an_assigned_pending_share_without_reopening_it[2]" time="16.838"><failure message="AssertionError: {&quot;detail&quot;:&quot;forbidden&quot;}&#10;assert 403 == 201&#10; +  where 403 = &lt;Response [403 Forbidden]&gt;.status_code">client = &lt;starlette.testclient.TestClient object at 0x0000025C11B4C410&gt;
+pg_admin = &lt;psycopg.Connection [IDLE] (host=127.0.0.1 port=55570 user=postgres database=storeos) at 0x25c1154e120&gt;
+quantity = '2'
+
+    @pytest.mark.parametrize("quantity", [None, "2"])
+    def test_a_new_delay_can_move_an_assigned_pending_share_without_reopening_it(
+        client, pg_admin, quantity
+    ):
+        original, proposal, physical, first = prepare(client)
+        first_move = client.post(url(physical), headers=AUTH, json=transfer_body(first, "5"))
+        assert first_move.status_code == 201, first_move.text
+        child = first_move.json()["item"]["allocation_id"]
+        first_before = demand(client, first)
+        eta = datetime.fromisoformat(first_before["needed_until"]) + timedelta(days=1)
+        with pg_admin.cursor() as cur:
+            observed = db_now(cur)
+        delayed = client.post(
+            f"/v1/inventory/allocations/{physical}/delivery-promises",
+            headers=AUTH,
+            json={
+                "expectedArrival": eta.isoformat(),
+                "occurredAt": observed.isoformat(),
+                "sourceRef": "synthetic:retarget-further-delay",
+                "idempotencyKey": "retarget-further-delay",
+            },
+        )
+        assert delayed.status_code == 201, delayed.text
+        target = client.post(
+            "/v1/inventory/demands",
+            headers=AUTH,
+            json={
+                **demand_body(),
+                "quantity": "5",
+                "neededFrom": (eta - timedelta(hours=1)).isoformat(),
+                "neededUntil": (eta + timedelta(hours=6)).isoformat(),
+                "sourceRef": "synthetic:retarget-later-need",
+            },
+        )
+        assert target.status_code == 201, target.text
+        target_id = target.json()["item"]["demand_id"]
+        payload = {**transfer_body(target_id, "5"), "idempotencyKey": "retarget-child-share"}
+        if quantity is not None:
+            payload["transferQuantity"] = quantity
+        moved = client.post(url(child), headers=AUTH, json=payload)
+&gt;       assert moved.status_code == 201, moved.text
+E       AssertionError: {"detail":"forbidden"}
+E       assert 403 == 201
+E        +  where 403 = &lt;Response [403 Forbidden]&gt;.status_code
+
+test\integration\test_inventory_pending_retarget_pg.py:56: AssertionError</failure></testcase></testsuite></testsuites>

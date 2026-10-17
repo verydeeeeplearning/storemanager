@@ -1,0 +1,198 @@
+{
+  "reason": "test_no_log_file_is_tracked rejects direct server logs. Preserve their original bytes in an archive; do not weaken the security sensor.",
+  "restore": "Extract this ZIP at repository root to restore the exact relative paths used by earlier proof manifests. Working originals remain present and ignored.",
+  "archive": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/runtime-proof-logs-20261017.zip",
+  "archive_sha256": "add26aec4f973734fbb4e0f2d5396f1672ad86ccae0a9b239f685fdbc23b7973",
+  "credential_pattern_counts": {
+    "private_key": 0,
+    "provider_key": 0,
+    "github_token": 0,
+    "aws_key": 0,
+    "jwt": 0
+  },
+  "untracked_from_git_only": [
+    "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/r3b-split-browser5.log",
+    "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/r3b-split-static-post-evidence.log",
+    "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/r3b-split-verify-full.log",
+    "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/r3b-split-verify-full3.log",
+    "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/r3b-split-verify-full5.log",
+    "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/r3b-split-verify-web5.log"
+  ],
+  "files": [
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/r3b-split-browser5.log",
+      "sha256": "7a3959745ed5a47a88830afa18c9de16ccdc57a82ab8542d2dd3b1b1228723cc",
+      "bytes": 243647
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/r3b-split-static-post-evidence.log",
+      "sha256": "63a6610145668e0ae2c064b52e762897ccafa8ee45d9ce73b3aa63ded3bd4daa",
+      "bytes": 334
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/r3b-split-verify-full.log",
+      "sha256": "ce9763c2e34e68396a3fccfcb2b75ae676a4f23fd1cd7522c7d750ec8fb738a5",
+      "bytes": 82028
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/r3b-split-verify-full3.log",
+      "sha256": "601783130b9a643afbf2ec0e2f8f757266ed05741542946a28375a9e5fc51245",
+      "bytes": 82598
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/r3b-split-verify-full5.log",
+      "sha256": "ca55e49f3badd6abf5d97ced03cfe3e1e9c432c98b54261844fdeb5761db6ad4",
+      "bytes": 113129
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/r3b-split-verify-web5.log",
+      "sha256": "443a1dfdfc7ac4c2ccd2a5332a16b79f05256042b610db1103cb6d86b13eef3e",
+      "bytes": 61113
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-pending-retarget-formal-red.log",
+      "sha256": "aff829035954b1115bd0c0b1561a1e00d69513806cf03e0a7063056dc8431bc5",
+      "bytes": 29605
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-diff-check.log",
+      "sha256": "763b944c2acac9192be79c7fca35e5a36692c3ae803c98a1663634081a85c912",
+      "bytes": 1277
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-e2e-types3.log",
+      "sha256": "d3c14daae413e4bcc244fce257b61fb08bc8259277618ea67d850deb768b509d",
+      "bytes": 306
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-font-generate.log",
+      "sha256": "497ec0aa7aab009360941016be1907ab7c23198fd3ab3f0925f07c7eb35a5c64",
+      "bytes": 186
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-history-green.log",
+      "sha256": "0b7df75259a0d20eae0f3f90ea57b7c6dab8fee18e849cf81799133edcb9e784",
+      "bytes": 127
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-history-mutant.log",
+      "sha256": "70b8efefcd43c59ba5a3007f7f21d82416b11723d33fbed339f1e3f6d79bb117",
+      "bytes": 127
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-history-red.log",
+      "sha256": "f1ed6b8a11d4974b789019b4a9f2ee026df0ea27cfcd5fcb7c297be659f8a062",
+      "bytes": 125
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-mutant-accept_old_cancellation_as_new_release.log",
+      "sha256": "59a4fffcd3a8f3c386bfce8a7136d4b46e07a3d4bd30a724996e7a5db8ec11e9",
+      "bytes": 576
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-path-green.log",
+      "sha256": "7c3bd4677832a723e8bda3f1b90f4e48c08e023c0737ebd5aa16cba96e55e385",
+      "bytes": 1716
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-restored1.log",
+      "sha256": "fba037695f9d42ee23be4b63a5ec614a28819573c737b9a7f5e0a3cfff7659bd",
+      "bytes": 11
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-restored2.log",
+      "sha256": "656362fab7149b791b9940333bce3c500437d55bfa584cc1f50b747288c722b0",
+      "bytes": 14
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-static1.log",
+      "sha256": "0ab41703ca38abf930b2bde1430171148173dbaf52d8d5ae682fa74a5f7ece54",
+      "bytes": 334
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-tool-contract.log",
+      "sha256": "d2a0e2e564f72d30a17d24606f23410ba621b89f3dc3e359aa6b037f25faecb0",
+      "bytes": 1564
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-tool-description-mutant.log",
+      "sha256": "7b2820881c6644f84bd17318025056230e4d7bebc006b5127c9718827c797f7d",
+      "bytes": 2733
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-verified-mutant-drop_child_native_objective.log",
+      "sha256": "634624cf79f77795a5a4f31926748f19cd2e57ffbf779801b2916a16c5658eaf",
+      "bytes": 3987
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-verified-mutant-drop_latest_delay_check.log",
+      "sha256": "d3523efad270030894059d03113ba4282d4aebdc9519266bc5b8e2dd67a76aeb",
+      "bytes": 13763
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-verified-mutant-expose_on_time_share_as_transferable.log",
+      "sha256": "b92963be3b74eaac5b8474a5cd6ae6a41fe8894fe0322418ef314a5f156c0ece",
+      "bytes": 11004
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-verified-mutant-hide_delayed_child_form.log",
+      "sha256": "14774d387e5d0124980ea7262b596afd2240c092c079b99bae9c32ac99a8740c",
+      "bytes": 152
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-verified-mutant-ignore_previous_received_snapshot.log",
+      "sha256": "dcec4dfe660adfd22711c291782d4ae948d929b1becc29557c3cdc3cb65e4f4b",
+      "bytes": 15143
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-verified-mutant-omit_outgoing_release_journal.log",
+      "sha256": "e6ed3237b445a9046f1f66abe1071f84aed383e398c768ad7ebb5b22e6aebe09",
+      "bytes": 5855
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-verified-mutant-omit_sibling_snapshot_basis.log",
+      "sha256": "dbe293acef668a0e6179c4044e467e1bd556f83ada5df8e8837eea3a06730c5d",
+      "bytes": 17840
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-verified-mutant-read_physical_cap_for_child.log",
+      "sha256": "089f9bc7d15da3c10a45eb459d14a7381566054c81c0877b0d367afc7dc5ab14",
+      "bytes": 14143
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-verified-mutant-reject_child_at_membership_boundary.log",
+      "sha256": "5a394a8c4974bf2fc6a13d5efadc756ad481dbb905dfdeb00bcdac6b9d38355b",
+      "bytes": 29598
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-verified-mutant-skip_previous_share_release.log",
+      "sha256": "9638dbf5929d42bc2bb480ea71d5c2b33f4769a11cdf7166dd258b3f1afc3a7e",
+      "bytes": 29680
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-verify-full1.log",
+      "sha256": "67f37971fd288e02f8b6ba7c0ce44aef993e5a394b907693d5f80ed1fde0675e",
+      "bytes": 1027
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-verify-full2.log",
+      "sha256": "8c7bfda8681e2503af90fa6d56666625ab45e602ced22d9820488b0bb1306edd",
+      "bytes": 1260
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-web-mutant-hide_delayed_child_form.log",
+      "sha256": "7836798d7b93eaf23c0bc4ce9db140975ee073765d7a1e432b82d385677bc8b2",
+      "bytes": 147
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-web-mutant-write_physical_root_instead_of_current_share.log",
+      "sha256": "e683e0b2e5e6463c8581f48fcef791c576c59518cb4e756d1d2a3fee653dbd17",
+      "bytes": 168
+    },
+    {
+      "member": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-r3b-retarget-web-types2.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  ]
+}

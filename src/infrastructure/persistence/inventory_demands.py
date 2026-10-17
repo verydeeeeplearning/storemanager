@@ -166,7 +166,8 @@ def load(cur: Any, writer: LedgerWriter, demand_id: str) -> tuple[Demand, Any] |
         "SELECT coalesce(x.allocation_id,b.allocation_id) AS allocation_id,"
         "b.allocation_id AS source_allocation_id,b.proposal_id,b.proposal_version,b.sku,b.unit,"
         "b.ordered_quantity,v.supplier_id,r.quantity AS actual_quantity,"
-        "nullif(app.inventory_transferable_pending(b.tenant_id,b.store_id,b.allocation_id),0) "
+        "nullif(app.inventory_transferable_pending(b.tenant_id,b.store_id,"
+        "coalesce(x.allocation_id,b.allocation_id)),0) "
         "AS source_pending_quantity,"
         "r.released_quantity AS reconciled_release,m.expected_arrival,"
         "p.id AS promise_id,p.expected_arrival AS promise_expected_arrival,"
@@ -191,9 +192,13 @@ def load(cur: Any, writer: LedgerWriter, demand_id: str) -> tuple[Demand, Any] |
         (demand_id, writer.tenant_id, writer.store_id, demand_id, demand_id),
     ).fetchall()
     reallocations = cur.execute(
-        "SELECT * FROM inventory_pending_reallocations WHERE tenant_id=%s AND store_id=%s "
-        "AND (demand_id=%s OR source_demand_id=%s) ORDER BY created_at DESC,id DESC LIMIT 101",
-        (writer.tenant_id, writer.store_id, demand_id, demand_id),
+        "SELECT x.* FROM inventory_pending_reallocations x WHERE x.tenant_id=%s AND x.store_id=%s "
+        "AND (x.demand_id=%s OR x.source_demand_id=%s OR EXISTS("
+        "SELECT 1 FROM manager_demand_allocations prior WHERE prior.tenant_id=x.tenant_id "
+        "AND prior.store_id=x.store_id AND prior.demand_id=%s "
+        "AND prior.allocation_id=x.previous_allocation_id)) "
+        "ORDER BY x.created_at DESC,x.id DESC LIMIT 101",
+        (writer.tenant_id, writer.store_id, demand_id, demand_id, demand_id),
     ).fetchall()
     reallocated_events = cur.execute(
         "SELECT k.*,coalesce(r.arrived_at,e.occurred_at) AS occurred_at,"
@@ -294,7 +299,6 @@ def load(cur: Any, writer: LedgerWriter, demand_id: str) -> tuple[Demand, Any] |
                 "reallocatable_pending_quantity": quantity_text(item["source_pending_quantity"])
                 if item["actual_quantity"] is not None
                 and item["source_pending_quantity"] is not None
-                and item["allocation_id"] == item["source_allocation_id"]
                 else None,
                 "quantity_basis": "manual_order"
                 if item["actual_quantity"] is not None

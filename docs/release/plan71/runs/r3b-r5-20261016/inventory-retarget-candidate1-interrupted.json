@@ -1,0 +1,17 @@
+{
+  "status": "interrupted_not_a_gate_result",
+  "reason": "Found stale native tool description rejecting implemented retargeting. Stopped only these owned gate process trees before changing source.",
+  "owned_wrapper_pids": [
+    37444,
+    38364
+  ],
+  "logs": [
+    "tmp/r3b-retarget-restored1.log",
+    "tmp/r3b-retarget-verify-full1.log"
+  ],
+  "source_changes_after_stop": [
+    "src/infrastructure/agents/tools/manager_inventory.py",
+    "test/unit/agents/test_manager_inventory_reallocation_tool.py"
+  ],
+  "new_manifest": "inventory-retarget-final-candidate2.json"
+}

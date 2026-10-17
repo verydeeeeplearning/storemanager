@@ -9,6 +9,9 @@ export type InventoryPendingReallocation = {
   source_received_before: string; expected_arrival: string; source_ref: string;
   source_released_before?: string;
   source_unallocated_before?: string;
+  previous_allocation_id?: string;
+  previous_received_before?: string;
+  previous_released_before?: string;
 };
 
 export type InventoryDemand = {

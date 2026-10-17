@@ -1,8 +1,0 @@
-
-> naega-store-manager-e2e@0.1.0 verify:static C:\Users\aquap\.codex\worktrees\plan70-phase6\내 가게 매니저
-> uv lock --check && uv run ruff check . && uv run ruff format --check . && uv run mypy
-
-Resolved 146 packages in 17ms
-All checks passed!
-2534 files already formatted
-Success: no issues found in 953 source files

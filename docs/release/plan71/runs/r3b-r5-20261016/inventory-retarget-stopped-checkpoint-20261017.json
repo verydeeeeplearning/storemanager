@@ -1,0 +1,1014 @@
+{
+  "status": "stopped_by_user_checkpoint_not_accepted",
+  "branch": "codex/plan71-handoff-20261017",
+  "base_pushed_commit": "2dac4fd63d7a71f5d011867d7ebcdb9eddebe4ba",
+  "source_sha256": {
+    "AGENTS.md": "92756de947067f0b399249963a73b419ef56c9884366bbcc751a4b5718a6cd4a",
+    "e2e/manager/tests/inventory-demand.spec.ts": "f7756eb60d4219912decea3ed487113347cc0f333cf04771092ab5390ab55ef8",
+    "scripts/dev/r3b_assigned_retarget_trace_eval.py": "48722de1c222258cd81460b69bc02c93b23dd4345dc221b68117b97a4846ac49",
+    "scripts/dev/r3b_split_reallocation_trace_eval.py": "d4916d3ea60a590611a8dc6e631d0641ba49bf4cf2c11d50de0119fc3f00a092",
+    "src/application/use_cases/manager_inventory.py": "1fa123435f2a36331a7fddb4873b061cf1e2b2cf7a252dddd48cbc618c337dae",
+    "src/domain/entities/manager_agent_operational_input.py": "730e530c6f01925f5ba1aad167000ce5d76bc35a18ec099226a20f9a99af8e6c",
+    "src/domain/entities/manager_inventory.py": "04647dfa36f3e824291255653a3d02b9f317d3fac5d96d1b7f4cda8a305399a5",
+    "src/domain/errors/__init__.py": "7361539a5d069a4dad472122e4976d86e0388c7f6ed7edcd67580e345d8fb871",
+    "src/domain/interfaces/ports/__init__.py": "d95e6d904b85be6ce1bd5bab7da33ed59a22b62f6c0503c0f6d52512ea05beda",
+    "src/domain/interfaces/ports/manager_inventory.py": "b2183ee9fdb195a0cd00589d48dec60084887bcda1f0f75cd09da5913bef306d",
+    "src/infrastructure/agents/manager_agent.py": "677b5bdc59ae77c19db8c7692c80e8a8ea1dd4a5a27cd15c9c82bdfc60bdb814",
+    "src/infrastructure/agents/middleware/manager_tool_policy.py": "6c2ac183e99db0bbee8c0dce3b50815fd53404d376c3b9bff9b4a4d6b79513ce",
+    "src/infrastructure/agents/skills/manager/inventory-fulfillment/SKILL.md": "d206e3a4c5b22d2636c7ae3ae127a73900f375e1cab5ad26074db0dc5c24b9f9",
+    "src/infrastructure/agents/subagent_authority.py": "6de17f24ad2d448aa09325c0c252919104e830d8ee35ebcc37ba243b399f693b",
+    "src/infrastructure/agents/tools/manager_case_followups.py": "e5b66c078546d0ff2b1c86c9130530e33ddbc78d71cce83395f0f759131c46dc",
+    "src/infrastructure/agents/tools/manager_inventory.py": "c3b0f7fd68a4d0651269dab8d21e61bca4185f4e87a12d91fe91fb2143194230",
+    "src/infrastructure/agents/tools/manager_plan.py": "5b1d426f71b5f12e5978a7d6f7f0c6491b3e51a137446f1176e511f1bceb10a3",
+    "src/infrastructure/api/feature_flags.py": "319690c532c312e7fde0fd8fa6ef88d61e70fa17999837f692e31c5d85c473a7",
+    "src/infrastructure/api/internal_operations.py": "440a7067e668f8d8edc17c2caaa5e92d50452d3640419925c052610766b5a5d8",
+    "src/infrastructure/kernel/policy_hook.py": "74a01f96a264ad84152576a6ccccc1070ac0da9481af8010006eb963d46e6fa5",
+    "src/infrastructure/persistence/inventory_demand_projection.py": "bd16ef1baf49c584b87dcb14bbf451dc91d376dfdf582a1ff180d135bc4c0681",
+    "src/infrastructure/persistence/inventory_demands.py": "2daebf6e94a56ef8dddd640ae2e6feb32c427ea80655ac81ca0dae2ac8d03532",
+    "src/infrastructure/persistence/inventory_pending_reallocations.py": "e5ef977c137028b38152103f0a2f160ff2a6f47ea6b99de788fa7fe44ba97806",
+    "src/infrastructure/persistence/manager_agent_followups.py": "868fa6d5906f1b89bbd70ad43dafd9ea5fb2a31ec640d96ac074bd09af9e1943",
+    "src/infrastructure/persistence/manager_inventory.py": "210dd57b3dc683333d155cce2efaf93abecf900fa684fc9ccc101167a9f9a676",
+    "src/infrastructure/persistence/migrations/0342_p71_split_pending_inventory.sql": "1081fab0ca8ef3dbaf376a667efcd206f953c58dfefbbc6b285bd74a8ddf526f",
+    "src/infrastructure/persistence/migrations/0343_p71_retarget_pending_inventory.sql": "2602096cddb6616615d1b2d92189a879d6ca5e33295d344d7df4b70c555eab49",
+    "test/harness/test_contract_enum_label_parity.py": "39a404c0364d89ccb40155c8cce5ea9f2fd3647ec973fb005395649816f336c8",
+    "test/harness/test_tracked_binary_assets_stay_bounded.py": "107a8429a5b80197ef386fa5bb54573c2cc5756688b4efa3b982e0a09908207d",
+    "test/integration/test_inventory_pending_retarget_guards_pg.py": "728ae93cfe13e2528485aa9e10c37f40eaef73376880af319de3bba184e56003",
+    "test/integration/test_inventory_pending_retarget_pg.py": "bbf626279ba06dc706ba52a7b6cebfdc4042021592cf6fff7e529d8065ce0005",
+    "test/integration/test_inventory_split_reallocation_pg.py": "37906918d62c76640c423553c2eda49b7229778524aae7d41a9fcad1606b8b8b",
+    "test/integration/test_manager_inventory_pending_retarget_pg.py": "13c6b3e1469ad9b6076446dc7539f185e2ec23a9620f167f2c15118af4b1b689",
+    "test/integration/test_manager_inventory_reallocation_graph_pg.py": "2cc8e5e76be4d02f2328b49685a33bac5abd94d34a27399ff030247f0e10e629",
+    "test/integration/test_manager_inventory_reallocation_pg.py": "a6ab4613ac53d1d028f529b77ec59dd314d58aaca46897468389bd1f67d9a25d",
+    "test/integration/test_manager_inventory_sources_pg.py": "ce45b1a344530fb9398b95abbf4b78be24d41022deb8a92edea9033eb0630bab",
+    "test/unit/agents/test_manager_case_followup_tools.py": "bb06c5f895e6895fb7b71a8471a85389c52cdc4dd1ccc878d3ef8076403449b8",
+    "test/unit/agents/test_manager_inventory_reallocation_tool.py": "5d7f004cebcbadb1cb6df27a91bd6506375578c7e3face3f652ed96c37493445",
+    "test/unit/agents/test_manager_tool_policy.py": "748b9ee4e2847f18d1e9ef3c79467cb52979c1550f8f761384f3ac9137937cad",
+    "test/unit/agents/test_subagent_authority.py": "ae69e8f98d85dd1cacbc52b3a2f9f52dbaae71ac23b422e3838f02237c2c242f",
+    "test/unit/api/test_feature_gate_families.py": "ff7b9093003097b1dacb8362335415d58d5edcacff4835166661f7a9438d6be4",
+    "test/unit/domain/test_runtime_contracts.py": "c064b11831490840cfb9d98398448ca04e63dca841f6afd9868faa4cb24710dc",
+    "test/unit/evaluation/test_feature_scope_links.py": "7f43e42a29f83bfe61b6467323d7d167486c746050e28ab7a783459e281728a0",
+    "test/unit/infrastructure/test_manager_confirmation_source.py": "3d1b4e2e0c22c5f2249f21e30f52d2204ea9e93b30ac3ba16ca74bf64b33ad44",
+    "test/unit/infrastructure/test_manager_shared_symbol_owners.py": "a5c6fe50a4b1bee093a2e67cad3c63fd3a8a4ed6b769985cf1e855b6e87793e6",
+    "test/unit/test_standing_acceptance_sql_mapping.py": "da530dd2c3eba1caf5a817e97fbbac69d2d7d86b8b5c5675b1aed328d0fcfa73",
+    "web/app/fonts/subset/Pretendard-kr-core.woff2": "d9094d772f1fc85d25cf4349962cdc8546fb794ae3d3a0d649734f65a8060043",
+    "web/app/fonts/subset/Pretendard-kr-rest.woff2": "1bacc8ad487c3b3665a136f6cc3b3b0ec5fa4724897f70dd8856b31bd8aeb959",
+    "web/app/fonts/subset/ranges.json": "6e33e266154558fc95c8519aedbd6026b3fb442566361e17bafd28c5bff66a23",
+    "web/components/InventoryDemandSection.test.tsx": "f0ff729698d11b545aa01ce2f7991a0dba9b57a393a992428723dc4d5ee89ea9",
+    "web/components/InventoryDemandSection.tsx": "63ac420e7f76fa887d7cf2b2456c4dd0ba4a64c255e075f326934309c786d503",
+    "web/components/InventoryPendingReallocationForm.test.tsx": "cf5dfaca484544488f354db5ee6feebbb99965d830c59e45b1bdbfa881c295fa",
+    "web/components/InventoryPendingReallocationForm.tsx": "72dce556e540d3bbb8477f3e65f08e4d93092c7bda6f3c1e530a0c0ef4822da4",
+    "web/components/StockReservationSection.tsx": "b9f8c8a6bac593c48583fbb2450cf183edc02a7ca7497818ec5be267b565e6a2",
+    "web/lib/api/generated.ts": "34c1e05dceaee024f15e697ff32224a09c5c24c2b07d974c6ca4f2b6487081c8",
+    "web/lib/inventory-demand-request.test.ts": "85481bcb0cc9cf3ea951b356184e35a271438b55fe3f4a630ea9e11e768e3d90",
+    "web/lib/inventory-demand.ts": "cd880b2d1a6756bb926100dcf40524732f5f0deb679a4b314683f0aef1ffb2a5",
+    "web/lib/manager-bff.ts": "c0248cca140f220b4fc0e6ad0b2848a90f6d3301d54a0b563cf273a858532922",
+    "web/lib/manager-conversation-view.ts": "1245034c8e0f5d84569a0d3d9e1d4fb57e84f12485fca5b6118b2ae907f87e33",
+    "web/vitest.config.ts": "ff2bc453ed3810191b9413951f8e2061a42c99c1400c4e9ca1330b88ac68362c"
+  },
+  "candidate4_changed_files": [
+    "src/domain/errors/__init__.py",
+    "src/infrastructure/agents/tools/manager_case_followups.py",
+    "src/infrastructure/persistence/manager_agent_followups.py",
+    "test/integration/test_manager_inventory_pending_retarget_pg.py"
+  ],
+  "candidate4_native_functions_AST_unchanged": [
+    "assigned_late",
+    "test_native_retarget_accepts_only_its_current_related_source_objective",
+    "test_an_unrelated_goal_cannot_claim_the_assigned_share",
+    "test_a_rejected_followup_time_can_be_corrected_after_the_retarget_and_result"
+  ],
+  "last_completed_pg": {
+    "command": ".venv/Scripts/python.exe -m pytest test/integration/test_manager_inventory_pending_retarget_pg.py --junitxml=tmp/r3b-retarget-prerequisite-green.xml",
+    "environment": "owned disposable PostgreSQL 127.0.0.1:55570/storeos; scripted LangChain graph, no paid model",
+    "suites": [
+      {
+        "name": "pytest",
+        "errors": "0",
+        "failures": "0",
+        "skipped": "0",
+        "tests": "6",
+        "time": "77.289",
+        "timestamp": "2026-10-17T14:10:12.655095+09:00",
+        "hostname": "WIN-LD9DCRP3E9N"
+      }
+    ],
+    "log": "tmp/r3b-retarget-prerequisite-green.log",
+    "xml": "tmp/r3b-retarget-prerequisite-green.xml"
+  },
+  "candidate4_restore_tests": "inventory-retarget-restored4.json",
+  "candidate4_python_mutations": "inventory-retarget-followup-mutations-final.json",
+  "mutation_boundary": "Candidate4 seven recovery mutations and prior thirteen core/UI mutations are preserved. The subsequent current_result_required guard/refactor has six PG passes; its new mutation and final restored/broad/full checks have not run.",
+  "actual_model": {
+    "last_accepted": "L43 internal split scope",
+    "last_attempt": "L44 rejected",
+    "proof": "inventory-traces/native-failure-L44.json",
+    "L45": "not_run",
+    "cumulative_krw": 7387,
+    "cap_krw": 10000,
+    "remaining_krw": 2613
+  },
+  "applied_migration": "0343; DEV and E2E each 283 checksums, immutable applied SQL",
+  "not_run_for_checkpoint": [
+    "new prerequisite mutation and restored broad tests",
+    "actual L45 with received trace/content/result review",
+    "browser ten scenarios",
+    "final clean verify:full"
+  ],
+  "resume": "Wait for explicit user resume. Do not replay L44 or SQL mutation runners. Adapt helper candidate paths/output names to a new candidate rather than overwriting old proofs.",
+  "credential_pattern_counts_for_archived_proofs": {
+    "private_key": 0,
+    "provider_key": 0,
+    "github_token": 0,
+    "aws_key": 0,
+    "jwt": 0
+  },
+  "restore_archives": "Extract proof archive at repository root for original tmp paths. Source baseline is candidate4 ZIP plus stopped source delta. Helpers with candidate4 assertions are historical snapshots and require a fresh candidate before use.",
+  "archives": [
+    {
+      "path": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-stop-checkpoint-source-delta.zip",
+      "sha256": "908d97598aea41732075fe34c8be70510ccdc9568066ec15fdcfd13c15888985",
+      "bytes": 23663,
+      "files": [
+        {
+          "member": "src/domain/errors/__init__.py",
+          "sha256": "7361539a5d069a4dad472122e4976d86e0388c7f6ed7edcd67580e345d8fb871",
+          "bytes": 6056
+        },
+        {
+          "member": "src/infrastructure/agents/tools/manager_case_followups.py",
+          "sha256": "e5b66c078546d0ff2b1c86c9130530e33ddbc78d71cce83395f0f759131c46dc",
+          "bytes": 6607
+        },
+        {
+          "member": "src/infrastructure/persistence/manager_agent_followups.py",
+          "sha256": "868fa6d5906f1b89bbd70ad43dafd9ea5fb2a31ec640d96ac074bd09af9e1943",
+          "bytes": 72622
+        },
+        {
+          "member": "test/integration/test_manager_inventory_pending_retarget_pg.py",
+          "sha256": "13c6b3e1469ad9b6076446dc7539f185e2ec23a9620f167f2c15118af4b1b689",
+          "bytes": 14717
+        }
+      ]
+    },
+    {
+      "path": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/retarget-stop-checkpoint-proofs.zip",
+      "sha256": "61d15267f8b9cf6f052d673d2d9f570af6ae894b2cadbd5f35d97b4c8b6c615b",
+      "bytes": 238771,
+      "files": [
+        {
+          "member": "tmp/r3b-pending-retarget-formal-red.log",
+          "sha256": "aff829035954b1115bd0c0b1561a1e00d69513806cf03e0a7063056dc8431bc5",
+          "bytes": 29605
+        },
+        {
+          "member": "tmp/r3b-pending-retarget-formal-red.xml",
+          "sha256": "1ad1921c85e177921fb2c26719db04083478cfd2ca763a431026a3e94a266230",
+          "bytes": 5798
+        },
+        {
+          "member": "tmp/r3b-pending-retarget-green1.log",
+          "sha256": "70e2c9c80ebb99a896189847e55821da3ff8f6ffb6eb650194e5f454482df844",
+          "bytes": 29591
+        },
+        {
+          "member": "tmp/r3b-pending-retarget-green1.xml",
+          "sha256": "a2b6f17c275521bbadfbc0306a72197cc320db2599aa3fe6f477cfc02c239f18",
+          "bytes": 5796
+        },
+        {
+          "member": "tmp/r3b-pending-retarget-green2.log",
+          "sha256": "87f9e91e84b7a2f26076bd33d0f8c7ddadfe87e688fdae29b3bc575c80634f6c",
+          "bytes": 1711
+        },
+        {
+          "member": "tmp/r3b-pending-retarget-green2.xml",
+          "sha256": "a8d2ee46613c9563c055d1c96a0ca8e4954b24c974f6045dc317f2e69507f375",
+          "bytes": 2792
+        },
+        {
+          "member": "tmp/r3b-pending-retarget-guards-green1.log",
+          "sha256": "09629483205da1b6ef958037a9e634411ba2a0fae7ca74dcf237e6df998a0c44",
+          "bytes": 18601
+        },
+        {
+          "member": "tmp/r3b-pending-retarget-guards-green1.xml",
+          "sha256": "eeed270f9477d28d277dadf77dacb412c70c4ea9652217ffc1eac98ac7c7eb75",
+          "bytes": 3538
+        },
+        {
+          "member": "tmp/r3b-pending-retarget-guards-green2.log",
+          "sha256": "2802562b8d5cd78a3697d9c55aeebdbfd8badafe02f80994e6a1c7c19ac39baa",
+          "bytes": 1627
+        },
+        {
+          "member": "tmp/r3b-pending-retarget-guards-green2.xml",
+          "sha256": "77b071f7874a7833c214d6f44dfcb331c5867e8ecb1ad47723769e4afc0e3d10",
+          "bytes": 1435
+        },
+        {
+          "member": "tmp/r3b-pending-retarget-native-green1.log",
+          "sha256": "a3a32af6024f6da8c4d0daa88bd0129ca97df70337bcd5ab49933636f2e7f8ef",
+          "bytes": 1188
+        },
+        {
+          "member": "tmp/r3b-pending-retarget-native-green1.xml",
+          "sha256": "b63525ea8253a3b27eddbdef64a23491962ac300bcf3749574ac063d6f81db20",
+          "bytes": 793
+        },
+        {
+          "member": "tmp/r3b-pending-retarget-red.log",
+          "sha256": "f9dbeb874943e56416ae3617b16b0c27f3d176666fad959f869113ae1ae1d96b",
+          "bytes": 4404
+        },
+        {
+          "member": "tmp/r3b-pending-retarget-red.xml",
+          "sha256": "9832325458b2899e8864bf0065289e7dedbaf1cc4cd4e23177fb70d001de0c58",
+          "bytes": 7554
+        },
+        {
+          "member": "tmp/r3b-pending-retarget-red2.log",
+          "sha256": "b7676a4801a3a18e55b2c59ab82387fc83f4e88203338f8d1a4143cd3c18bd43",
+          "bytes": 28691
+        },
+        {
+          "member": "tmp/r3b-pending-retarget-red2.xml",
+          "sha256": "7257b84b63cafed85e6d8a08adbd8bd5f9bcdec1984d753c2351834d39ee603e",
+          "bytes": 4922
+        },
+        {
+          "member": "tmp/r3b-r5-20261016/archive_retarget_phase1.py",
+          "sha256": "8bdcd3c8a83eb58958f70d3bbdd1497c306921dd487d742335d32010576d80f5",
+          "bytes": 2684
+        },
+        {
+          "member": "tmp/r3b-r5-20261016/archive_runtime_proof_logs.py",
+          "sha256": "caebb12692f1e8627c426206a672693b4dfb77b26a3da912fbd773c786d6acad",
+          "bytes": 2831
+        },
+        {
+          "member": "tmp/r3b-r5-20261016/cleanup_failed_retarget_L44.py",
+          "sha256": "49a9246c21574e920023cf9f38f421c5ce2d32d4bdba38c9a6e0d8450c28f9b1",
+          "bytes": 3450
+        },
+        {
+          "member": "tmp/r3b-r5-20261016/finalize_retarget_failure_L44.py",
+          "sha256": "4028f5ffe130c0c3526bceb7891ca22df75cdbecab54cf8061fda3e3e3694282",
+          "bytes": 5363
+        },
+        {
+          "member": "tmp/r3b-r5-20261016/followup_recovery_mutations.py",
+          "sha256": "04394b6784ffbdb65bfd7ef4d9642207a2cf7c6104de1f7b596352f9f2e1b51d",
+          "bytes": 5355
+        },
+        {
+          "member": "tmp/r3b-r5-20261016/followup_recovery_mutations_final.py",
+          "sha256": "4ef193a82eef59600f4bdc4b1f2e213f51455650d7780712dbdff67a1e66f170",
+          "bytes": 7015
+        },
+        {
+          "member": "tmp/r3b-r5-20261016/followup_recovery_mutations_verified.py",
+          "sha256": "640014bcbe0f74e3a3b685d4f5a2f387c3e1c74ff9f6d47777643ec5036f4e22",
+          "bytes": 6177
+        },
+        {
+          "member": "tmp/r3b-r5-20261016/inspect_native_inventory_trace.py",
+          "sha256": "605aad2136f9b547296e6f1e8bd3fc08a6c0c12a9af93de376aa3f44e6dd94c5",
+          "bytes": 11100
+        },
+        {
+          "member": "tmp/r3b-r5-20261016/observe_active_native.py",
+          "sha256": "2e9c05e61e513ff54b8f3a74ac7e3bf4ef09f41216138a3beddd1183bb3b17e0",
+          "bytes": 2314
+        },
+        {
+          "member": "tmp/r3b-r5-20261016/package_stopped_retarget_checkpoint.py",
+          "sha256": "3331addce22dd193d65c6960c00725c956bf7c22b9614b50881cbee1d85646c4",
+          "bytes": 6821
+        },
+        {
+          "member": "tmp/r3b-r5-20261016/prepare_retarget_candidate4.py",
+          "sha256": "f15f738e310f772245c8dc541a963a217f684e33ed01e7628d67429b1164aeaa",
+          "bytes": 3879
+        },
+        {
+          "member": "tmp/r3b-r5-20261016/read_owner_answer.py",
+          "sha256": "7f2d4cf691ea671c921f4d455c18ece0c182de57fa92270b253aae0fbfbe0455",
+          "bytes": 2526
+        },
+        {
+          "member": "tmp/r3b-r5-20261016/retarget_arithmetic_witness.py",
+          "sha256": "93c810c250143e82c505f1d905d08521c1214ca4a28f79151e4d6f593befae83",
+          "bytes": 4467
+        },
+        {
+          "member": "tmp/r3b-r5-20261016/stop_proved_retarget_task.py",
+          "sha256": "bc060edba7bd74826c1e960827769b32b0199a8d79bf40221e21222a8e292274",
+          "bytes": 3086
+        },
+        {
+          "member": "tmp/r3b-r5-20261016/verify_retarget_browser1.py",
+          "sha256": "28221a1dccd764bd3b0ceeb4fb8e8ddf927e158e23df07fd739d0078b18b8a7e",
+          "bytes": 3408
+        },
+        {
+          "member": "tmp/r3b-r5-20261016/verify_retarget_full4.py",
+          "sha256": "502545dfdfd90d1388b578320b4edb98294b0d083b01c7618eea40f1379e7af9",
+          "bytes": 1858
+        },
+        {
+          "member": "tmp/r3b-r5-20261016/verify_retarget_restored4.py",
+          "sha256": "b785ac0187e00a459d761b6697ea7e2907b24cadfc6157dbada359e0bc5c8200",
+          "bytes": 2516
+        },
+        {
+          "member": "tmp/r3b-retarget-candidate2.log",
+          "sha256": "de514a9ce4fd338740f01e89d377c585fba96e653af6eabd859dd643c41e1d8f",
+          "bytes": 500
+        },
+        {
+          "member": "tmp/r3b-retarget-candidate2b.log",
+          "sha256": "6cf167dcdff2cf7a8939c07c740cfc487eee961281d0fbf1e4e8eb9e5e8e22d0",
+          "bytes": 198
+        },
+        {
+          "member": "tmp/r3b-retarget-candidate3.log",
+          "sha256": "76e315515a523ee17cbb14be3c5eb97ab022e768794bbf67804a5ed32b12e85a",
+          "bytes": 219
+        },
+        {
+          "member": "tmp/r3b-retarget-diff-check.log",
+          "sha256": "763b944c2acac9192be79c7fca35e5a36692c3ae803c98a1663634081a85c912",
+          "bytes": 1277
+        },
+        {
+          "member": "tmp/r3b-retarget-e2e-types.log",
+          "sha256": "d3c14daae413e4bcc244fce257b61fb08bc8259277618ea67d850deb768b509d",
+          "bytes": 306
+        },
+        {
+          "member": "tmp/r3b-retarget-e2e-types2.log",
+          "sha256": "31e695cbad3f8c201b2a5ce697a97d9d3272115a3d98d37182c5015fc0fe3385",
+          "bytes": 171
+        },
+        {
+          "member": "tmp/r3b-retarget-e2e-types3.log",
+          "sha256": "d3c14daae413e4bcc244fce257b61fb08bc8259277618ea67d850deb768b509d",
+          "bytes": 306
+        },
+        {
+          "member": "tmp/r3b-retarget-family-read-red.log",
+          "sha256": "331cc1fdaa5f761268fa11c06c0066ac5265322e71aa6d96e7a4f935a11727a5",
+          "bytes": 17845
+        },
+        {
+          "member": "tmp/r3b-retarget-family-read-red.xml",
+          "sha256": "5005cee3d69a5902f29a457c91de3be29a2c5be7ea1c1cb36c35097047a4d734",
+          "bytes": 3734
+        },
+        {
+          "member": "tmp/r3b-retarget-followup-affected.log",
+          "sha256": "2be1c145654bf04bf726afb0249b829cbefbec35bf0e1e70e615f093c1caf5db",
+          "bytes": 1752
+        },
+        {
+          "member": "tmp/r3b-retarget-followup-affected.xml",
+          "sha256": "411e7a7394942fd36c3bb83556ec23ed2226240622aec3fe6b3ac81bcee9706a",
+          "bytes": 9947
+        },
+        {
+          "member": "tmp/r3b-retarget-followup-green.log",
+          "sha256": "7f8e19c79c51c24dfa6291bf5d0e565bc6a28d7a7e7a53777227f5bef4223943",
+          "bytes": 1417
+        },
+        {
+          "member": "tmp/r3b-retarget-followup-green.xml",
+          "sha256": "2a1553825f23a5e8ef1f93f4f10bed650bbc973bdeba02d5fd0d9f3874a8df8c",
+          "bytes": 1430
+        },
+        {
+          "member": "tmp/r3b-retarget-followup-mutations-final.log",
+          "sha256": "07c14d8b66245890c78120568890402e04b6fb373856ba247dd13abf93b2d8e9",
+          "bytes": 672
+        },
+        {
+          "member": "tmp/r3b-retarget-followup-mutations-verified.log",
+          "sha256": "bfb4dbf80f8983cc5e2ae72a08feb13feed2cdea53dadbe68293e8701b5e0ccf",
+          "bytes": 598
+        },
+        {
+          "member": "tmp/r3b-retarget-followup-mutations.log",
+          "sha256": "ba64428bfd73f28a0ed78a0e485aca053cca798a6e65fd9138b7fe461b7ea8bc",
+          "bytes": 1790
+        },
+        {
+          "member": "tmp/r3b-retarget-followup-pg-red.log",
+          "sha256": "36a161e2025ac68a9c14d2ec3bfa8d3426ca74e02d26c2feff37c4a1b46b9628",
+          "bytes": 3922
+        },
+        {
+          "member": "tmp/r3b-retarget-followup-pg-red.xml",
+          "sha256": "945b2a3f696d380248cd14bbfef71bb50bdd57400a5e9150e63a4e0d644cf899",
+          "bytes": 3457
+        },
+        {
+          "member": "tmp/r3b-retarget-followup-pg-red2.log",
+          "sha256": "1f8f0f66a8906dda6dad924a343ef2219dc8ca1b5792c2bd040c22edf7a2f766",
+          "bytes": 10607
+        },
+        {
+          "member": "tmp/r3b-retarget-followup-pg-red2.xml",
+          "sha256": "1bb36e54466f20eb8a9ce6b92906286e3304d07adc05e03d51b16579b55836d4",
+          "bytes": 10302
+        },
+        {
+          "member": "tmp/r3b-retarget-followup-red.log",
+          "sha256": "605e777699740a47dffdbe191a8c949b00365d73a302ae46b9d29363a28ef461",
+          "bytes": 15898
+        },
+        {
+          "member": "tmp/r3b-retarget-followup-red.xml",
+          "sha256": "c3fa15709641fcf62260f625c99c6951c9a906b216131a3aa5dbca95d88a8edb",
+          "bytes": 16044
+        },
+        {
+          "member": "tmp/r3b-retarget-followup-related.log",
+          "sha256": "67486416bfc724785e0c3de790301e9759c3b776cc5981794f97a4f6fa135d80",
+          "bytes": 1448
+        },
+        {
+          "member": "tmp/r3b-retarget-followup-related.xml",
+          "sha256": "39d9b18f7b999ee58a36d8573b7afe8afe15c2d6a032309c4fa49113604e3ca1",
+          "bytes": 5402
+        },
+        {
+          "member": "tmp/r3b-retarget-font-generate.log",
+          "sha256": "497ec0aa7aab009360941016be1907ab7c23198fd3ab3f0925f07c7eb35a5c64",
+          "bytes": 186
+        },
+        {
+          "member": "tmp/r3b-retarget-form-green.log",
+          "sha256": "1d23cc9307147c5f207e0c5f17d7da4d254b36a19a6f831e11d87700f97ed0c3",
+          "bytes": 272
+        },
+        {
+          "member": "tmp/r3b-retarget-form-red.log",
+          "sha256": "c34b3e479d80b4be46354da68303786940743ff24ea6b03e293d795e8a2916f7",
+          "bytes": 2364
+        },
+        {
+          "member": "tmp/r3b-retarget-full-driver1.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "member": "tmp/r3b-retarget-full-driver2.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "member": "tmp/r3b-retarget-full-driver3.log",
+          "sha256": "d7cb3004c199a6255ff6d2e52ee4b9582710fab9ee47001e6e3a8ab4a78f3377",
+          "bytes": 255
+        },
+        {
+          "member": "tmp/r3b-retarget-full-driver4.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "member": "tmp/r3b-retarget-history-green.log",
+          "sha256": "0b7df75259a0d20eae0f3f90ea57b7c6dab8fee18e849cf81799133edcb9e784",
+          "bytes": 127
+        },
+        {
+          "member": "tmp/r3b-retarget-history-green.xml",
+          "sha256": "119a3e47fa3a8ab9b74a58e60a649edfce8830ce2524e366da4f09dad94c9c72",
+          "bytes": 4763
+        },
+        {
+          "member": "tmp/r3b-retarget-history-mutant.log",
+          "sha256": "70b8efefcd43c59ba5a3007f7f21d82416b11723d33fbed339f1e3f6d79bb117",
+          "bytes": 127
+        },
+        {
+          "member": "tmp/r3b-retarget-history-mutant.xml",
+          "sha256": "33a0e29bd7a354b78ed0014b4324bedbab15c08e5498dfd3d829eec4f9f180d9",
+          "bytes": 2623
+        },
+        {
+          "member": "tmp/r3b-retarget-history-red.log",
+          "sha256": "f1ed6b8a11d4974b789019b4a9f2ee026df0ea27cfcd5fcb7c297be659f8a062",
+          "bytes": 125
+        },
+        {
+          "member": "tmp/r3b-retarget-history-red.xml",
+          "sha256": "7f009ff2b43a3494e31c025ecfbfacb0b052acb931f7e005e90366735cc71f71",
+          "bytes": 2624
+        },
+        {
+          "member": "tmp/r3b-retarget-L44-active.log",
+          "sha256": "9399b1df7caf175a8723cd465bfcde021564095fd75036bb6dcb2d41c26345a7",
+          "bytes": 764
+        },
+        {
+          "member": "tmp/r3b-retarget-L44-cleanup-failed.log",
+          "sha256": "635c7cb603957e9fecda12a6d33d74d20bf2fb83ee4c068fef988cb1defc2fda",
+          "bytes": 6639
+        },
+        {
+          "member": "tmp/r3b-retarget-L44-content-review.log",
+          "sha256": "7d1a867cfcaca7214efb632256e447488fbe16dadf6826c2cd8e2056abc8d9ef",
+          "bytes": 126389
+        },
+        {
+          "member": "tmp/r3b-retarget-L44-owner.log",
+          "sha256": "d5a04e8c070dfa304daa36806406c76271a2be9e0e304c668124a3d1f28bd504",
+          "bytes": 4548
+        },
+        {
+          "member": "tmp/r3b-retarget-L44.log",
+          "sha256": "a57bcc75aacb803cd4633590d290ac40e0a65407e4f83601cfc3f5ff4f8bf998",
+          "bytes": 8548
+        },
+        {
+          "member": "tmp/r3b-retarget-migration.log",
+          "sha256": "c20f9d3c6eb22b2e58f33201dd2c7c29e2cfeacdc61fc5a4fc73a2d463eec443",
+          "bytes": 321
+        },
+        {
+          "member": "tmp/r3b-retarget-mutant-accept_old_cancellation_as_new_release.log",
+          "sha256": "59a4fffcd3a8f3c386bfce8a7136d4b46e07a3d4bd30a724996e7a5db8ec11e9",
+          "bytes": 576
+        },
+        {
+          "member": "tmp/r3b-retarget-mutant-accept_old_cancellation_as_new_release.xml",
+          "sha256": "5a9a0f6827516c097caf0a00279f7ddecd7c55aadef362de5eb073aa567b6960",
+          "bytes": 440
+        },
+        {
+          "member": "tmp/r3b-retarget-mutations-verified.log",
+          "sha256": "4c1bd3cb0e06b0a8fbfa3fe815e72f6d5203c51dcbdd342ab0122f1e0da8674e",
+          "bytes": 3918
+        },
+        {
+          "member": "tmp/r3b-retarget-mutations.log",
+          "sha256": "c293d2454bb11d6fe183b41db13fe56935f6c9e27d787152f9e43391293ebce1",
+          "bytes": 356
+        },
+        {
+          "member": "tmp/r3b-retarget-mutations2.log",
+          "sha256": "846f564a09e638c59ba3acb9709d1bfdc1017b6d811e718aa279856cfaab3c2c",
+          "bytes": 636
+        },
+        {
+          "member": "tmp/r3b-retarget-path-green.log",
+          "sha256": "7c3bd4677832a723e8bda3f1b90f4e48c08e023c0737ebd5aa16cba96e55e385",
+          "bytes": 1716
+        },
+        {
+          "member": "tmp/r3b-retarget-path-green.xml",
+          "sha256": "0ed2cde912e65d8f09f9b41e5091894c8d60fd5a48c300693882cffc7034802a",
+          "bytes": 3223
+        },
+        {
+          "member": "tmp/r3b-retarget-prerequisite-green.log",
+          "sha256": "93ace31a23d9d3038659ee6d466c4727515af4cbc3bd9cec02f724f8638a1d64",
+          "bytes": 1810
+        },
+        {
+          "member": "tmp/r3b-retarget-prerequisite-green.xml",
+          "sha256": "77c7aed3141a101106f4ff9af76c0b3fdbecf2ad7467f1a1644ad2ed8be722aa",
+          "bytes": 1358
+        },
+        {
+          "member": "tmp/r3b-retarget-prerequisite-red.log",
+          "sha256": "0e5c5cdcfb0c91bbe86d9747c4757a1c70ff98c7719cb81baa3f0af678bf01c8",
+          "bytes": 9788
+        },
+        {
+          "member": "tmp/r3b-retarget-prerequisite-red.xml",
+          "sha256": "211a00a55cae78f9c96cadf834702bc151b591add9bef6ae56605a7561e4fe65",
+          "bytes": 9485
+        },
+        {
+          "member": "tmp/r3b-retarget-projection-red.log",
+          "sha256": "79e0c76c3943f0ec83890834fe44b39f68c14473cf4a64e9d8b4ce706785601f",
+          "bytes": 14123
+        },
+        {
+          "member": "tmp/r3b-retarget-projection-red.xml",
+          "sha256": "081d90774bc3d4435f6a9da6476bfe41a07a0aa6b16945fcc393125babed5ca9",
+          "bytes": 1411
+        },
+        {
+          "member": "tmp/r3b-retarget-read-green.log",
+          "sha256": "e8fdcb4d723059c5085ca0c57c2158924b8b9d26ae0ac6bdcb9ffe566d29e125",
+          "bytes": 1668
+        },
+        {
+          "member": "tmp/r3b-retarget-read-green.xml",
+          "sha256": "36e8d5a74ff6267570aaea22b1a5388caec71d457ae05b542eeca50e2df92c11",
+          "bytes": 2659
+        },
+        {
+          "member": "tmp/r3b-retarget-recovery-final-mutant-drop_min_delay_recoverability.log",
+          "sha256": "21b4c90d00164e83297beecd9223e1b8899099f046a497c58baa8676bae35e18",
+          "bytes": 11280
+        },
+        {
+          "member": "tmp/r3b-retarget-recovery-final-mutant-drop_min_delay_recoverability.xml",
+          "sha256": "edd734e21012c0cfdf16a4c0fbe3f08ff9b6e93bc30e14332260042e94050415",
+          "bytes": 10956
+        },
+        {
+          "member": "tmp/r3b-retarget-recovery-final-mutant-lose_authoritative_expiry_in_input.log",
+          "sha256": "c7e84cfdc35e8164db2d92ba62e49b815acb36bb6d162d94f9690d579fa17e91",
+          "bytes": 6107
+        },
+        {
+          "member": "tmp/r3b-retarget-recovery-final-mutant-lose_authoritative_expiry_in_input.xml",
+          "sha256": "04790bdf0aed33e8f7fef4197cb1ecb8881b94604b1e500f2a984dcee71a55af",
+          "bytes": 5659
+        },
+        {
+          "member": "tmp/r3b-retarget-recovery-mutant-accept_timezone_free_date.log",
+          "sha256": "6cb50ebc38f94f21f3bde8dc5e1cdd57e397ecfdeca105294d209a644b4b3f24",
+          "bytes": 2261
+        },
+        {
+          "member": "tmp/r3b-retarget-recovery-mutant-accept_timezone_free_date.xml",
+          "sha256": "c0ae3ea8ee634c52fc9592b9fcc506719bc5e5fa1f901ef7f62a73e324768c8b",
+          "bytes": 2300
+        },
+        {
+          "member": "tmp/r3b-retarget-recovery-mutant-claim_refused_time_saved.log",
+          "sha256": "cc563a1214673db90c8f69259bee95df23dbde5e5606ef02fa3d8f2a36eb35ba",
+          "bytes": 3194
+        },
+        {
+          "member": "tmp/r3b-retarget-recovery-mutant-claim_refused_time_saved.xml",
+          "sha256": "18350b58de4e31a44c8d19a7541e5c0c06324b55bd2c058df707c949cfdf6550",
+          "bytes": 3131
+        },
+        {
+          "member": "tmp/r3b-retarget-recovery-mutant-escape_correctable_time_error.log",
+          "sha256": "12562141bee3d6115a69f4050c05be1035bf675b40013524c527ee9bd9131bdf",
+          "bytes": 7280
+        },
+        {
+          "member": "tmp/r3b-retarget-recovery-mutant-escape_correctable_time_error.xml",
+          "sha256": "bcf8e4826f081a7c70bae8c3684b65b52ccf2036b1ed89b6a5c20ce9cfb93045",
+          "bytes": 7138
+        },
+        {
+          "member": "tmp/r3b-retarget-recovery-mutant-ignore_retained_expiry.log",
+          "sha256": "118fe84bb44985e94e1b29a14ef578d80dbb24d79e7b76a0ab6803641b35b65f",
+          "bytes": 11665
+        },
+        {
+          "member": "tmp/r3b-retarget-recovery-mutant-ignore_retained_expiry.xml",
+          "sha256": "c37fc7ecc7eea421a53bb996c416d24c1411eedf5d0705022668e33f44ea7706",
+          "bytes": 11324
+        },
+        {
+          "member": "tmp/r3b-retarget-recovery-mutant-skip_runtime_store_binding.log",
+          "sha256": "f38600801883e459ac3ee9f478dab19941b5d6207ff80a4e9a612f4ae45f831b",
+          "bytes": 1356
+        },
+        {
+          "member": "tmp/r3b-retarget-recovery-mutant-skip_runtime_store_binding.xml",
+          "sha256": "4551ab90b471068ecf763e229d1ff461eb28e446b1fe82740c718c7ee11469a1",
+          "bytes": 1090
+        },
+        {
+          "member": "tmp/r3b-retarget-recovery-verified-mutant-ignore_retained_expiry.log",
+          "sha256": "baa07adb8d3681476e608d33d4b6b9934e539e9f81dd784fc8f3620ed5f39903",
+          "bytes": 6279
+        },
+        {
+          "member": "tmp/r3b-retarget-recovery-verified-mutant-ignore_retained_expiry.xml",
+          "sha256": "4c9e05796ec00ada6c81d9d4700b9dc382db5707cdd5488a48a706b0645fd050",
+          "bytes": 6006
+        },
+        {
+          "member": "tmp/r3b-retarget-restored-driver1.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "member": "tmp/r3b-retarget-restored-driver2.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        {
+          "member": "tmp/r3b-retarget-restored-driver3.log",
+          "sha256": "4ab9973e2d6bc21e8e8a9fc640b4dd5e5f85b53117bddb428f37db1710a23677",
+          "bytes": 243
+        },
+        {
+          "member": "tmp/r3b-retarget-restored-driver4.log",
+          "sha256": "17941c6db3feb4a57b9f88377640d05165d5ffc3210244784b16ca4d0ccf93f5",
+          "bytes": 326
+        },
+        {
+          "member": "tmp/r3b-retarget-restored1.log",
+          "sha256": "fba037695f9d42ee23be4b63a5ec614a28819573c737b9a7f5e0a3cfff7659bd",
+          "bytes": 11
+        },
+        {
+          "member": "tmp/r3b-retarget-restored2.log",
+          "sha256": "656362fab7149b791b9940333bce3c500437d55bfa584cc1f50b747288c722b0",
+          "bytes": 14
+        },
+        {
+          "member": "tmp/r3b-retarget-restored3.log",
+          "sha256": "42bdd3f36933491aa1a8e69ed42dbf8b04c8c61ae3c85db84291f36cf1d0fd42",
+          "bytes": 2151
+        },
+        {
+          "member": "tmp/r3b-retarget-restored3.xml",
+          "sha256": "800980124dbdd24700c84800c3226ff452c7c9011aedaff12f23a26323dc110b",
+          "bytes": 59200
+        },
+        {
+          "member": "tmp/r3b-retarget-restored4.log",
+          "sha256": "eb7899479b27a460a069090fbbb35197482b1bbc32ed6360eb1f110b4b43f613",
+          "bytes": 1674
+        },
+        {
+          "member": "tmp/r3b-retarget-restored4.xml",
+          "sha256": "d85f73ed11a716d8b684af50e9ece5f7d1c7c93e1dabca98497cf89e5111fe07",
+          "bytes": 9263
+        },
+        {
+          "member": "tmp/r3b-retarget-sql-repeat-green.log",
+          "sha256": "e03592a743a117f03509aa363a707587a6d4ac00c1bc6a608976454872115136",
+          "bytes": 1522
+        },
+        {
+          "member": "tmp/r3b-retarget-sql-repeat-green.xml",
+          "sha256": "8c2cab7ea99c0ce0bc6fbb3a77c81759ccae76093f44afeb9d645a735b964d05",
+          "bytes": 984
+        },
+        {
+          "member": "tmp/r3b-retarget-static1.log",
+          "sha256": "0ab41703ca38abf930b2bde1430171148173dbaf52d8d5ae682fa74a5f7ece54",
+          "bytes": 334
+        },
+        {
+          "member": "tmp/r3b-retarget-static2.log",
+          "sha256": "da8783491db825b18d8d185ab1ed52b55778fa365f8a2de1c72ddc4a7fef9eb3",
+          "bytes": 334
+        },
+        {
+          "member": "tmp/r3b-retarget-tool-contract.log",
+          "sha256": "d2a0e2e564f72d30a17d24606f23410ba621b89f3dc3e359aa6b037f25faecb0",
+          "bytes": 1564
+        },
+        {
+          "member": "tmp/r3b-retarget-tool-contract.xml",
+          "sha256": "a3bd4361784258f54f767e4ea1cb463afc5f7acab8ec78e3486b8c315319bb67",
+          "bytes": 3792
+        },
+        {
+          "member": "tmp/r3b-retarget-tool-description-mutant.log",
+          "sha256": "7b2820881c6644f84bd17318025056230e4d7bebc006b5127c9718827c797f7d",
+          "bytes": 2733
+        },
+        {
+          "member": "tmp/r3b-retarget-tool-description-mutant.xml",
+          "sha256": "4c5596ef241c3784a69512d209059fb444d80f1470557c32d512f889a14d90dd",
+          "bytes": 3685
+        },
+        {
+          "member": "tmp/r3b-retarget-verified-mutant-drop_child_native_objective.log",
+          "sha256": "634624cf79f77795a5a4f31926748f19cd2e57ffbf779801b2916a16c5658eaf",
+          "bytes": 3987
+        },
+        {
+          "member": "tmp/r3b-retarget-verified-mutant-drop_child_native_objective.xml",
+          "sha256": "310f4d774fc1f6ff5b6de82cb4392b7524c64ae697001a6c41b7f34f0223a526",
+          "bytes": 3674
+        },
+        {
+          "member": "tmp/r3b-retarget-verified-mutant-drop_latest_delay_check.log",
+          "sha256": "d3523efad270030894059d03113ba4282d4aebdc9519266bc5b8e2dd67a76aeb",
+          "bytes": 13763
+        },
+        {
+          "member": "tmp/r3b-retarget-verified-mutant-drop_latest_delay_check.xml",
+          "sha256": "387dbcbf52970ff4f3deb7509fff1cfd9b8faf380eea3f0522b52a1a380db573",
+          "bytes": 2795
+        },
+        {
+          "member": "tmp/r3b-retarget-verified-mutant-expose_on_time_share_as_transferable.log",
+          "sha256": "b92963be3b74eaac5b8474a5cd6ae6a41fe8894fe0322418ef314a5f156c0ece",
+          "bytes": 11004
+        },
+        {
+          "member": "tmp/r3b-retarget-verified-mutant-expose_on_time_share_as_transferable.xml",
+          "sha256": "93109567b069e425939a0d9d2e29beb58c8ffdaddcf53b0c3829b1b3663142ed",
+          "bytes": 1124
+        },
+        {
+          "member": "tmp/r3b-retarget-verified-mutant-hide_delayed_child_form.log",
+          "sha256": "14774d387e5d0124980ea7262b596afd2240c092c079b99bae9c32ac99a8740c",
+          "bytes": 152
+        },
+        {
+          "member": "tmp/r3b-retarget-verified-mutant-hide_delayed_child_form.xml",
+          "sha256": "c618ede8f4c37a202123741fd641db65e9147336fef9c94755b08c2a525da155",
+          "bytes": 4672
+        },
+        {
+          "member": "tmp/r3b-retarget-verified-mutant-ignore_previous_received_snapshot.log",
+          "sha256": "dcec4dfe660adfd22711c291782d4ae948d929b1becc29557c3cdc3cb65e4f4b",
+          "bytes": 15143
+        },
+        {
+          "member": "tmp/r3b-retarget-verified-mutant-ignore_previous_received_snapshot.xml",
+          "sha256": "a827eff49b7696e50f6e576b4b05f0c7a86011192f2a0eace00dccb07d2c1009",
+          "bytes": 2277
+        },
+        {
+          "member": "tmp/r3b-retarget-verified-mutant-omit_outgoing_release_journal.log",
+          "sha256": "e6ed3237b445a9046f1f66abe1071f84aed383e398c768ad7ebb5b22e6aebe09",
+          "bytes": 5855
+        },
+        {
+          "member": "tmp/r3b-retarget-verified-mutant-omit_outgoing_release_journal.xml",
+          "sha256": "7772dbc5dfa636af0b1fe354b4f7967509b68480fdcbffe9ef4d9cbf2ce1ba5d",
+          "bytes": 5539
+        },
+        {
+          "member": "tmp/r3b-retarget-verified-mutant-omit_sibling_snapshot_basis.log",
+          "sha256": "dbe293acef668a0e6179c4044e467e1bd556f83ada5df8e8837eea3a06730c5d",
+          "bytes": 17840
+        },
+        {
+          "member": "tmp/r3b-retarget-verified-mutant-omit_sibling_snapshot_basis.xml",
+          "sha256": "660957ffef24756d37cd2558b02a3f4f6df60611947c47e9fdbaa7c800e19eee",
+          "bytes": 3733
+        },
+        {
+          "member": "tmp/r3b-retarget-verified-mutant-read_physical_cap_for_child.log",
+          "sha256": "089f9bc7d15da3c10a45eb459d14a7381566054c81c0877b0d367afc7dc5ab14",
+          "bytes": 14143
+        },
+        {
+          "member": "tmp/r3b-retarget-verified-mutant-read_physical_cap_for_child.xml",
+          "sha256": "c25ff964144e65819580ddd2db26dce5b8b14bed880e413d31f53c4ada069e8b",
+          "bytes": 1436
+        },
+        {
+          "member": "tmp/r3b-retarget-verified-mutant-reject_child_at_membership_boundary.log",
+          "sha256": "5a394a8c4974bf2fc6a13d5efadc756ad481dbb905dfdeb00bcdac6b9d38355b",
+          "bytes": 29598
+        },
+        {
+          "member": "tmp/r3b-retarget-verified-mutant-reject_child_at_membership_boundary.xml",
+          "sha256": "aa419e098ecbb27fe43cf03c9e73cc36538a8176565b4d45c96a37f151abd815",
+          "bytes": 5796
+        },
+        {
+          "member": "tmp/r3b-retarget-verified-mutant-skip_previous_share_release.log",
+          "sha256": "9638dbf5929d42bc2bb480ea71d5c2b33f4769a11cdf7166dd258b3f1afc3a7e",
+          "bytes": 29680
+        },
+        {
+          "member": "tmp/r3b-retarget-verified-mutant-skip_previous_share_release.xml",
+          "sha256": "5ba91bcd585f932246b6cb9771947a34116207b97e1c88fa0ce98ea821cf3553",
+          "bytes": 5860
+        },
+        {
+          "member": "tmp/r3b-retarget-verify-full1.log",
+          "sha256": "67f37971fd288e02f8b6ba7c0ce44aef993e5a394b907693d5f80ed1fde0675e",
+          "bytes": 1027
+        },
+        {
+          "member": "tmp/r3b-retarget-verify-full2.log",
+          "sha256": "8c7bfda8681e2503af90fa6d56666625ab45e602ced22d9820488b0bb1306edd",
+          "bytes": 1260
+        },
+        {
+          "member": "tmp/r3b-retarget-verify-full3.log",
+          "sha256": "2718683746325d823bc4873148606935d0cd2cf2f5f51f32cdce25a694e6f1f4",
+          "bytes": 43985
+        },
+        {
+          "member": "tmp/r3b-retarget-verify-full4.log",
+          "sha256": "04da2ea4e029c7c7257e4fb8072a9fc5480fd33ebbc396ea89c8acb31393d6d9",
+          "bytes": 1343
+        },
+        {
+          "member": "tmp/r3b-retarget-web-mutant-hide_delayed_child_form.log",
+          "sha256": "7836798d7b93eaf23c0bc4ce9db140975ee073765d7a1e432b82d385677bc8b2",
+          "bytes": 147
+        },
+        {
+          "member": "tmp/r3b-retarget-web-mutant-hide_delayed_child_form.xml",
+          "sha256": "1c3b3bc79a57865ef2104f635092cc4d115eb4850441b62149d6a7f6258f16cb",
+          "bytes": 4674
+        },
+        {
+          "member": "tmp/r3b-retarget-web-mutant-write_physical_root_instead_of_current_share.log",
+          "sha256": "e683e0b2e5e6463c8581f48fcef791c576c59518cb4e756d1d2a3fee653dbd17",
+          "bytes": 168
+        },
+        {
+          "member": "tmp/r3b-retarget-web-mutant-write_physical_root_instead_of_current_share.xml",
+          "sha256": "019eed24cb0b35842666a694ee7db4c783beaae4208af7f2e7c944116b295afe",
+          "bytes": 3871
+        },
+        {
+          "member": "tmp/r3b-retarget-web-mutations.log",
+          "sha256": "07e25063f8dfa5103f7e9fe2bcf0db1fb0f29473700504a978cae2f4adb574af",
+          "bytes": 791
+        },
+        {
+          "member": "tmp/r3b-retarget-web-types.log",
+          "sha256": "7b2a0e335592736ba1e396b307a878c1fc1ac875ec4a4b686327c0dd57fb8dfc",
+          "bytes": 124
+        },
+        {
+          "member": "tmp/r3b-retarget-web-types2.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        }
+      ]
+    }
+  ],
+  "git_index_source_sha256": {
+    "AGENTS.md": "814ac339e1e958b1015644e5f04b0df5c0cec5fd8486e8f596b44ee64e425f79",
+    "e2e/manager/tests/inventory-demand.spec.ts": "f7756eb60d4219912decea3ed487113347cc0f333cf04771092ab5390ab55ef8",
+    "scripts/dev/r3b_assigned_retarget_trace_eval.py": "48722de1c222258cd81460b69bc02c93b23dd4345dc221b68117b97a4846ac49",
+    "scripts/dev/r3b_split_reallocation_trace_eval.py": "d4916d3ea60a590611a8dc6e631d0641ba49bf4cf2c11d50de0119fc3f00a092",
+    "src/application/use_cases/manager_inventory.py": "1fa123435f2a36331a7fddb4873b061cf1e2b2cf7a252dddd48cbc618c337dae",
+    "src/domain/entities/manager_agent_operational_input.py": "730e530c6f01925f5ba1aad167000ce5d76bc35a18ec099226a20f9a99af8e6c",
+    "src/domain/entities/manager_inventory.py": "04647dfa36f3e824291255653a3d02b9f317d3fac5d96d1b7f4cda8a305399a5",
+    "src/domain/errors/__init__.py": "7361539a5d069a4dad472122e4976d86e0388c7f6ed7edcd67580e345d8fb871",
+    "src/domain/interfaces/ports/__init__.py": "d95e6d904b85be6ce1bd5bab7da33ed59a22b62f6c0503c0f6d52512ea05beda",
+    "src/domain/interfaces/ports/manager_inventory.py": "b2183ee9fdb195a0cd00589d48dec60084887bcda1f0f75cd09da5913bef306d",
+    "src/infrastructure/agents/manager_agent.py": "677b5bdc59ae77c19db8c7692c80e8a8ea1dd4a5a27cd15c9c82bdfc60bdb814",
+    "src/infrastructure/agents/middleware/manager_tool_policy.py": "6c2ac183e99db0bbee8c0dce3b50815fd53404d376c3b9bff9b4a4d6b79513ce",
+    "src/infrastructure/agents/skills/manager/inventory-fulfillment/SKILL.md": "d206e3a4c5b22d2636c7ae3ae127a73900f375e1cab5ad26074db0dc5c24b9f9",
+    "src/infrastructure/agents/subagent_authority.py": "6de17f24ad2d448aa09325c0c252919104e830d8ee35ebcc37ba243b399f693b",
+    "src/infrastructure/agents/tools/manager_case_followups.py": "e5b66c078546d0ff2b1c86c9130530e33ddbc78d71cce83395f0f759131c46dc",
+    "src/infrastructure/agents/tools/manager_inventory.py": "c3b0f7fd68a4d0651269dab8d21e61bca4185f4e87a12d91fe91fb2143194230",
+    "src/infrastructure/agents/tools/manager_plan.py": "750bfcd8f615926b2f8763e0e039370817bf7c93281dd19915acbca37290f128",
+    "src/infrastructure/api/feature_flags.py": "319690c532c312e7fde0fd8fa6ef88d61e70fa17999837f692e31c5d85c473a7",
+    "src/infrastructure/api/internal_operations.py": "1215ee109797aa3022e972f65dd9e02abfbf33698f81db1f77b8c3d2aeaf7f9f",
+    "src/infrastructure/kernel/policy_hook.py": "fdcb4b9a31e02f344d74b4e774c11407ad726139c9ed23b06b92b8515c9a86e7",
+    "src/infrastructure/persistence/inventory_demand_projection.py": "bd16ef1baf49c584b87dcb14bbf451dc91d376dfdf582a1ff180d135bc4c0681",
+    "src/infrastructure/persistence/inventory_demands.py": "2daebf6e94a56ef8dddd640ae2e6feb32c427ea80655ac81ca0dae2ac8d03532",
+    "src/infrastructure/persistence/inventory_pending_reallocations.py": "e5ef977c137028b38152103f0a2f160ff2a6f47ea6b99de788fa7fe44ba97806",
+    "src/infrastructure/persistence/manager_agent_followups.py": "7e499e5806c8d55bcfdba46ee3ba153bee4b7a92b01018cd01f662637daae56b",
+    "src/infrastructure/persistence/manager_inventory.py": "210dd57b3dc683333d155cce2efaf93abecf900fa684fc9ccc101167a9f9a676",
+    "src/infrastructure/persistence/migrations/0342_p71_split_pending_inventory.sql": "1081fab0ca8ef3dbaf376a667efcd206f953c58dfefbbc6b285bd74a8ddf526f",
+    "src/infrastructure/persistence/migrations/0343_p71_retarget_pending_inventory.sql": "2602096cddb6616615d1b2d92189a879d6ca5e33295d344d7df4b70c555eab49",
+    "test/harness/test_contract_enum_label_parity.py": "d0a706516aa3b61805dcc2e7937afe43c0b6cb61aa3662ae1d371d9b38bb02ae",
+    "test/harness/test_tracked_binary_assets_stay_bounded.py": "107a8429a5b80197ef386fa5bb54573c2cc5756688b4efa3b982e0a09908207d",
+    "test/integration/test_inventory_pending_retarget_guards_pg.py": "728ae93cfe13e2528485aa9e10c37f40eaef73376880af319de3bba184e56003",
+    "test/integration/test_inventory_pending_retarget_pg.py": "bbf626279ba06dc706ba52a7b6cebfdc4042021592cf6fff7e529d8065ce0005",
+    "test/integration/test_inventory_split_reallocation_pg.py": "37906918d62c76640c423553c2eda49b7229778524aae7d41a9fcad1606b8b8b",
+    "test/integration/test_manager_inventory_pending_retarget_pg.py": "13c6b3e1469ad9b6076446dc7539f185e2ec23a9620f167f2c15118af4b1b689",
+    "test/integration/test_manager_inventory_reallocation_graph_pg.py": "2cc8e5e76be4d02f2328b49685a33bac5abd94d34a27399ff030247f0e10e629",
+    "test/integration/test_manager_inventory_reallocation_pg.py": "a6ab4613ac53d1d028f529b77ec59dd314d58aaca46897468389bd1f67d9a25d",
+    "test/integration/test_manager_inventory_sources_pg.py": "ce45b1a344530fb9398b95abbf4b78be24d41022deb8a92edea9033eb0630bab",
+    "test/unit/agents/test_manager_case_followup_tools.py": "bb06c5f895e6895fb7b71a8471a85389c52cdc4dd1ccc878d3ef8076403449b8",
+    "test/unit/agents/test_manager_inventory_reallocation_tool.py": "5d7f004cebcbadb1cb6df27a91bd6506375578c7e3face3f652ed96c37493445",
+    "test/unit/agents/test_manager_tool_policy.py": "748b9ee4e2847f18d1e9ef3c79467cb52979c1550f8f761384f3ac9137937cad",
+    "test/unit/agents/test_subagent_authority.py": "ae69e8f98d85dd1cacbc52b3a2f9f52dbaae71ac23b422e3838f02237c2c242f",
+    "test/unit/api/test_feature_gate_families.py": "ff7b9093003097b1dacb8362335415d58d5edcacff4835166661f7a9438d6be4",
+    "test/unit/domain/test_runtime_contracts.py": "c064b11831490840cfb9d98398448ca04e63dca841f6afd9868faa4cb24710dc",
+    "test/unit/evaluation/test_feature_scope_links.py": "7f43e42a29f83bfe61b6467323d7d167486c746050e28ab7a783459e281728a0",
+    "test/unit/infrastructure/test_manager_confirmation_source.py": "3d1b4e2e0c22c5f2249f21e30f52d2204ea9e93b30ac3ba16ca74bf64b33ad44",
+    "test/unit/infrastructure/test_manager_shared_symbol_owners.py": "a5c6fe50a4b1bee093a2e67cad3c63fd3a8a4ed6b769985cf1e855b6e87793e6",
+    "test/unit/test_standing_acceptance_sql_mapping.py": "3368a4add04b055d3455f92a09e4a99d80d5cc7e25311e4dcc1b95833443c358",
+    "web/app/fonts/subset/Pretendard-kr-core.woff2": "d9094d772f1fc85d25cf4349962cdc8546fb794ae3d3a0d649734f65a8060043",
+    "web/app/fonts/subset/Pretendard-kr-rest.woff2": "1bacc8ad487c3b3665a136f6cc3b3b0ec5fa4724897f70dd8856b31bd8aeb959",
+    "web/app/fonts/subset/ranges.json": "6e33e266154558fc95c8519aedbd6026b3fb442566361e17bafd28c5bff66a23",
+    "web/components/InventoryDemandSection.test.tsx": "f0ff729698d11b545aa01ce2f7991a0dba9b57a393a992428723dc4d5ee89ea9",
+    "web/components/InventoryDemandSection.tsx": "63ac420e7f76fa887d7cf2b2456c4dd0ba4a64c255e075f326934309c786d503",
+    "web/components/InventoryPendingReallocationForm.test.tsx": "cf5dfaca484544488f354db5ee6feebbb99965d830c59e45b1bdbfa881c295fa",
+    "web/components/InventoryPendingReallocationForm.tsx": "72dce556e540d3bbb8477f3e65f08e4d93092c7bda6f3c1e530a0c0ef4822da4",
+    "web/components/StockReservationSection.tsx": "b9f8c8a6bac593c48583fbb2450cf183edc02a7ca7497818ec5be267b565e6a2",
+    "web/lib/api/generated.ts": "34c1e05dceaee024f15e697ff32224a09c5c24c2b07d974c6ca4f2b6487081c8",
+    "web/lib/inventory-demand-request.test.ts": "85481bcb0cc9cf3ea951b356184e35a271438b55fe3f4a630ea9e11e768e3d90",
+    "web/lib/inventory-demand.ts": "cd880b2d1a6756bb926100dcf40524732f5f0deb679a4b314683f0aef1ffb2a5",
+    "web/lib/manager-bff.ts": "c0248cca140f220b4fc0e6ad0b2848a90f6d3301d54a0b563cf273a858532922",
+    "web/lib/manager-conversation-view.ts": "1245034c8e0f5d84569a0d3d9e1d4fb57e84f12485fca5b6118b2ae907f87e33",
+    "web/vitest.config.ts": "ba54b16cc1ac3acf10b5b7b75cc710924ed032256f16164f73989b83f8f9724f"
+  },
+  "git_newline_normalized_sources": [
+    "AGENTS.md",
+    "src/infrastructure/agents/tools/manager_plan.py",
+    "src/infrastructure/api/internal_operations.py",
+    "src/infrastructure/kernel/policy_hook.py",
+    "src/infrastructure/persistence/manager_agent_followups.py",
+    "test/harness/test_contract_enum_label_parity.py",
+    "test/unit/test_standing_acceptance_sql_mapping.py",
+    "web/vitest.config.ts"
+  ],
+  "source_hash_note": "source_sha256 and archived source baseline+delta preserve exact tested working bytes. git_index_source_sha256 describes the canonical pushed blobs; checkout newline settings may differ."
+}

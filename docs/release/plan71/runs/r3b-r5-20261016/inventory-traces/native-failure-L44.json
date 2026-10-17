@@ -1,0 +1,77 @@
+{
+  "rep": 44,
+  "accepted": false,
+  "verdict": "rejected_after_committed_retarget_and_result_with_unrecoverable_schedule_error",
+  "root_trace_id": "1b01062d-989e-5b05-a441-f13ba1ae6767",
+  "operational_trace_id": "e5f2e169-e91c-591e-8449-e72e55e62594",
+  "case_id": "c10ce9b8-9be9-5922-8268-7659f3f98232",
+  "exact_received_events": 79,
+  "model_calls": 11,
+  "actual_cost_krw": 156,
+  "cumulative_cost_krw": 7387,
+  "versions": {
+    "langchain": "1.3.15",
+    "langchain-core": "1.5.4",
+    "langgraph": "1.2.11",
+    "deepagents": "0.7.5"
+  },
+  "boundary": "Actual DeepSeek v4 flash, selected localhost Langfuse, synthetic DEV, Decision off, manual worker ticks.",
+  "source_manifest": "../inventory-retarget-final-candidate3.json",
+  "source_hashes_match": true,
+  "frozen_inventory_objective": {
+    "inventory_demand_id": "01d92a34-4bfa-5de6-badb-e496858e7a48",
+    "inventory_target_quantity": "5",
+    "inventory_received_at_open": "0"
+  },
+  "retargeted_pending": "5",
+  "previous_pending_before_after": [
+    "5",
+    "0"
+  ],
+  "physical_root_received": "2",
+  "physical_stock_reserved_available": [
+    "2",
+    "0",
+    "2"
+  ],
+  "native_retarget_effect_count": 1,
+  "case_tool_receipts": [
+    {
+      "action": "record_result",
+      "run_id": "e5f2e169-e91c-591e-8449-e72e55e62594",
+      "created_at": "2026-10-17 04:28:56.438818+00:00"
+    }
+  ],
+  "operational_outputs": [],
+  "case_state_after_failure": "needs_takeover",
+  "attempted_due_at": "2026-10-28T21:00:00+09:00",
+  "canonical_operational_expires_at": "2026-10-24T04:27:57.996257+00:00",
+  "expiry_distinction": "The intake tool item displayed Oct18. The canonical accepted operational snapshot expires Oct24; the repository enforces that value. Oct28 exceeds both. No source expiry is changed.",
+  "first_divergence": "Intake proposes an extra CHECK for the same task followup despite the read skill, and omits the requested ten-minute followup from the TASK work_summary.",
+  "downstream": {
+    "context": "Worker receives task summary and typed demand goal, but not the original ten-minute request or the retained operational expiry.",
+    "model": "Worker chooses the delivery ETA plus a later check outside retained authority.",
+    "tool_contract": "Native schedule_check advertises 300 seconds to 366 days. The repository additionally checks current retained expiry. InvalidValue escapes the wrapper.",
+    "result": "record_result commits once, while the paired schedule fails; no operational final output. The saved summary prematurely describes the attempted future check as booked. The final Case is needs_takeover, not resolved.",
+    "not_budget_or_turn_exhaustion": true
+  },
+  "semantic_review": "Read full system/user/tool contents, equal-content duplicate bindings, all model tool calls and arguments, final root answer, exact received span/parent/sequence/payload bindings, frozen objective, source/target/physical ledger results and both owner Case GETs. Pure normalization accepts the 752-byte result summary. The canonical snapshot and persisted receipt query establish the retained-time rejection after a committed result.",
+  "no_external_order_contact_payment": true,
+  "no_model_replay": true,
+  "cleanup": "cleanup-failed-retarget-L44.json",
+  "evidence": [
+    "candidate-L-44.json",
+    "active-observation-L44.json",
+    "active-tool-observation-L44.json",
+    "active-business-observation-L44.json",
+    "native-content-review-L44.json",
+    "failure-validation-probe-L44.json",
+    "owner-message-read-L44.json",
+    "cleanup-failed-retarget-L44.json"
+  ],
+  "remaining": [
+    "Recover schedule window rejection, expose current expiry and preserve task followup timing",
+    "Fresh regression evaluation and browser/final gates",
+    "R3B/R4/R5 overall incomplete"
+  ]
+}

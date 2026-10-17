@@ -38,8 +38,18 @@ from src.domain.entities.manager_conversation import ConversationAccess
 from src.domain.entities.manager_intent_acceptance import ManagerAgentAcceptedIntentSnapshot
 from src.domain.entities.manager_responsibility import ManagerContractConflict, ManagerWorkScope
 from src.domain.entities.redacted_summary import normalize_summary_body
-from src.domain.entities.wakeup_commitment import CASE_AGENT_FOLLOWUP, WakeupCommitment
-from src.domain.errors import FollowupLoopStopped, InvalidValue, PermissionDenied
+from src.domain.entities.wakeup_commitment import (
+    CASE_AGENT_FOLLOWUP,
+    MAX_WAKEUP_HORIZON,
+    MIN_RECURRENCE_SECONDS,
+    WakeupCommitment,
+)
+from src.domain.errors import (
+    FollowupLoopStopped,
+    FollowupScheduleRejected,
+    InvalidValue,
+    PermissionDenied,
+)
 from src.domain.interfaces.ports import ManagerRepositoryActor, RunContext, TenantScope
 from src.domain.services.checkpoint_safety import mask_identity_in_model_text
 from src.domain.services.loop_limits import (
@@ -52,6 +62,7 @@ from src.domain.services.loop_limits import (
 from src.domain.services.manager_workload_catalog import MANAGER_RESULT_FACTS
 from src.domain.value_objects.manager import (
     CaseLifecycle,
+    EffectCapability,
 )
 from src.domain.value_objects.run_state import TERMINAL_STATES
 from src.infrastructure.api.authz import require_store_in_scope
@@ -360,8 +371,37 @@ class PostgresManagerAgentFollowups(PostgresManagerAgentCaseNotes):
                     raise ManagerContractConflict("registered commitment is missing")
                 return commitment
             now = db_now(cur)
+            if due_at.tzinfo is None or due_at.utcoffset() is None:
+                raise InvalidValue("manager next check must use timezone-aware timestamps")
+            earliest = now + timedelta(seconds=MIN_RECURRENCE_SECONDS)
             if due_at >= source.operational_expires_at:
-                raise InvalidValue("next check is outside current operational retention")
+                raise FollowupScheduleRejected(
+                    "next check is outside current operational retention",
+                    reason_code="outside_operational_retention",
+                    earliest_due_at=earliest,
+                    retention_expires_at=source.operational_expires_at,
+                )
+            if not earliest <= due_at <= now + MAX_WAKEUP_HORIZON:
+                raise FollowupScheduleRejected(
+                    "manager next check must be between 300 seconds and 366 days ahead",
+                    reason_code="outside_operational_window",
+                    earliest_due_at=earliest,
+                    retention_expires_at=source.operational_expires_at,
+                )
+            case = source.current_case
+            if (
+                case.feature_id == "F07"
+                and case.effect_capability is EffectCapability.INTERNAL_WRITE
+                and case.lifecycle is not CaseLifecycle.MONITORING
+                and self._inventory_effect_recorded(cur, context, case)
+                and not self._inventory_wait_recorded(cur, context, case)
+            ):
+                raise FollowupScheduleRejected(
+                    "record the current inventory result before scheduling its check",
+                    reason_code="current_result_required",
+                    earliest_due_at=earliest,
+                    retention_expires_at=source.operational_expires_at,
+                )
             loop_reason = self._followup_loop_reason(
                 cur, context, access, source.current_case.case_id, now
             )
@@ -571,6 +611,20 @@ class PostgresManagerAgentFollowups(PostgresManagerAgentCaseNotes):
         return commitment
 
     @staticmethod
+    def _inventory_effect_recorded(cur: Any, context: RunContext, case: ManagerCase) -> bool:
+        return bool(
+            cur.execute(
+                "SELECT 1 FROM (SELECT tenant_id,store_id,case_id,created_by_run_id,"
+                "authority_basis FROM inventory_supply_apportionments UNION ALL "
+                "SELECT tenant_id,store_id,case_id,created_by_run_id,authority_basis "
+                "FROM inventory_pending_reallocations) inventory "
+                "WHERE tenant_id=%s AND store_id=%s AND case_id=%s AND created_by_run_id=%s "
+                "AND authority_basis='standing_delegation' LIMIT 1",
+                (case.tenant_id, case.store_id, case.case_id, context.identity.run_id),
+            ).fetchone()
+        )
+
+    @staticmethod
     def _inventory_wait_recorded(cur: Any, context: RunContext, case: ManagerCase) -> bool:
         if case.feature_id != "F07" or case.lifecycle is not CaseLifecycle.EXECUTING:
             return False
@@ -610,17 +664,8 @@ class PostgresManagerAgentFollowups(PostgresManagerAgentCaseNotes):
                 accepted_assessment_only=manager_agent_accepted_assessment_only(
                     before, source.accepted_snapshot
                 ),
-                internal_inventory_write_recorded=bool(
-                    cur.execute(
-                        "SELECT 1 FROM (SELECT tenant_id,store_id,case_id,created_by_run_id,"
-                        "authority_basis FROM inventory_supply_apportionments UNION ALL "
-                        "SELECT tenant_id,store_id,case_id,created_by_run_id,authority_basis "
-                        "FROM inventory_pending_reallocations) inventory "
-                        "WHERE tenant_id=%s AND store_id=%s AND case_id=%s "
-                        "AND created_by_run_id=%s "
-                        "AND authority_basis='standing_delegation' LIMIT 1",
-                        (access.tenant_id, before.store_id, case_id, context.identity.run_id),
-                    ).fetchone()
+                internal_inventory_write_recorded=self._inventory_effect_recorded(
+                    cur, context, before
                 )
                 if before.feature_id == "F07"
                 else False,

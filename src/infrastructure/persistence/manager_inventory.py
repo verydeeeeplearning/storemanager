@@ -78,17 +78,23 @@ class PostgresManagerInventory(ManagerInventoryPort):
                 if source.current_case.effect_capability.value != "INTERNAL_WRITE":
                     return _refused("case_scope_read_only")
                 bound = cur.execute(
-                    "SELECT b.demand_id,s.unit FROM inventory_order_allocations b "
-                    "JOIN inventory_demand_specs s ON s.tenant_id=b.tenant_id "
-                    "AND s.demand_id=b.demand_id AND s.store_id=b.store_id "
-                    "WHERE b.tenant_id=%s AND b.store_id=%s AND b.allocation_id=%s",
+                    "SELECT a.demand_id,s.unit,b.demand_id AS physical_source_demand_id "
+                    "FROM manager_demand_allocations a "
+                    "LEFT JOIN inventory_pending_reallocations x ON x.tenant_id=a.tenant_id "
+                    "AND x.allocation_id=a.allocation_id AND x.store_id=a.store_id "
+                    "JOIN inventory_order_allocations b ON b.tenant_id=a.tenant_id "
+                    "AND b.store_id=a.store_id "
+                    "AND b.allocation_id=coalesce(x.source_allocation_id,a.allocation_id) "
+                    "JOIN inventory_demand_specs s ON s.tenant_id=a.tenant_id "
+                    "AND s.demand_id=a.demand_id AND s.store_id=a.store_id "
+                    "WHERE a.tenant_id=%s AND a.store_id=%s AND a.allocation_id=%s",
                     (access.tenant_id, store, request.source_allocation_id),
                 ).fetchone()
                 if bound is None:
                     return _refused("source_unavailable")
                 if source.inventory_objective is None or source.inventory_objective[
                     "demand_id"
-                ] != str(bound["demand_id"]):
+                ] not in {str(bound["demand_id"]), str(bound["physical_source_demand_id"])}:
                     return _refused("outside_inventory_objective")
                 if context.run_version is None or context.lease_owner is None:
                     raise PermissionDenied("inventory command requires its claimed lease")
@@ -124,9 +130,18 @@ class PostgresManagerInventory(ManagerInventoryPort):
                     **result["item"],
                     "source_allocation_pending_before": quantity_text(
                         Decimal(source_allocation["quantity"])
-                        - Decimal(result["item"]["source_received_before"])
-                        - Decimal(result["item"]["source_released_before"])
+                        - Decimal(
+                            result["item"].get(
+                                "previous_received_before", result["item"]["source_received_before"]
+                            )
+                        )
+                        - Decimal(
+                            result["item"].get(
+                                "previous_released_before", result["item"]["source_released_before"]
+                            )
+                        )
                     ),
+                    "requested_source_allocation_id": request.source_allocation_id,
                     "source_allocation_pending_after": source_allocation["pending_quantity"],
                     "source_received_quantity": result["source_demand"]["received_quantity"],
                     "source_fulfilled": result["source_demand"]["fulfilled"],

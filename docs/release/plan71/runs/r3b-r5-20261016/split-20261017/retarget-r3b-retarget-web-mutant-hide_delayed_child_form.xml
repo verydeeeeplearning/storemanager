@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="11" failures="2" errors="0" time="0.2947124">
+    <testsuite name="components/InventoryPendingReallocationForm.test.tsx" timestamp="2026-10-17T04:05:29.263Z" hostname="WIN-LD9DCRP3E9N" tests="11" failures="2" errors="0" skipped="0" time="0.2947124">
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="이미 배분한 잔량 0kg 해제 뒤 3kg은 현재 할당 ID로 다시 옮긴다" time="0.0340514">
+            <failure message="Unable to find a label with the text of: 배분받을 수요
+
+Ignored nodes: comments, script, style
+[36m&lt;body&gt;[39m
+  [36m&lt;div /&gt;[39m
+[36m&lt;/body&gt;[39m" type="TestingLibraryElementError">
+TestingLibraryElementError: Unable to find a label with the text of: 배분받을 수요
+
+Ignored nodes: comments, script, style
+&lt;body&gt;
+  &lt;div /&gt;
+&lt;/body&gt;
+ ❯ Object.getElementError ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ getAllByLabelText ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/queries/label-text.js:111:38
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/InventoryPendingReallocationForm.test.tsx:25:27
+            </failure>
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="이미 배분한 잔량 2kg 해제 뒤 1kg은 현재 할당 ID로 다시 옮긴다" time="0.0029763">
+            <failure message="Unable to find a label with the text of: 배분받을 수요
+
+Ignored nodes: comments, script, style
+[36m&lt;body&gt;[39m
+  [36m&lt;div /&gt;[39m
+[36m&lt;/body&gt;[39m" type="TestingLibraryElementError">
+TestingLibraryElementError: Unable to find a label with the text of: 배분받을 수요
+
+Ignored nodes: comments, script, style
+&lt;body&gt;
+  &lt;div /&gt;
+&lt;/body&gt;
+ ❯ Object.getElementError ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ getAllByLabelText ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/queries/label-text.js:111:38
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../node_modules/.pnpm/@testing-library+dom@10.4.1/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ components/InventoryPendingReallocationForm.test.tsx:25:27
+            </failure>
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="다시 늦어진 잔량이 null이면 이전 배분을 다시 옮기는 폼을 열지 않는다" time="0.0037118">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="다시 늦어진 잔량이 0이면 이전 배분을 다시 옮기는 폼을 열지 않는다" time="0.0017905">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="입고 2kg·미입고 5kg·주문 잔량 7kg·기존 해제 0kg을 구별한다" time="0.1296658">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="입고 7kg·미입고 0kg·주문 잔량 2kg·기존 해제 0kg을 구별한다" time="0.019964">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="입고 2kg·미입고 4kg·주문 잔량 6kg·기존 해제 1kg을 구별한다" time="0.0161168">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="입고 2kg·미입고 0kg·주문 잔량 1kg·기존 해제 5kg을 구별한다" time="0.0179416">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="주문 정정 해제 2kg과 현재 해제 2kg을 대조한다" time="0.0046272">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="주문 정정 해제 2kg과 현재 해제 3kg을 대조한다" time="0.0008516">
+        </testcase>
+        <testcase classname="components/InventoryPendingReallocationForm.test.tsx" name="뒤 기간을 골라 전체 잔량을 옮기며 응답 유실 뒤 같은 내용과 키로 재시도한다" time="0.0618116">
+        </testcase>
+    </testsuite>
+</testsuites>

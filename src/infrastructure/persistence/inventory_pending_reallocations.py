@@ -42,6 +42,15 @@ def reallocation_item(row: Any) -> dict[str, Any]:
         "external_effect": False,
         "stock_movement_created": False,
         "quantity_acceptance": False,
+        **(
+            {
+                "previous_allocation_id": str(row["previous_allocation_id"]),
+                "previous_received_before": quantity_text(row["previous_received_before"]),
+                "previous_released_before": quantity_text(row["previous_released_before"]),
+            }
+            if row.get("previous_allocation_id") is not None
+            else {}
+        ),
     }
 
 
@@ -95,6 +104,27 @@ def transfer_pending_balance(  # noqa: PLR0913
             raise ManagerContractConflict("pending source was reassigned with other content")
         row = previous[0]
     else:
+        prior = cur.execute(
+            "SELECT x.source_allocation_id,x.demand_id,a.received,a.released,"
+            "app.inventory_transferable_pending(x.tenant_id,x.store_id,x.allocation_id) "
+            "AS transferable FROM inventory_pending_reallocations x "
+            "JOIN manager_demand_allocations a ON a.tenant_id=x.tenant_id "
+            "AND a.allocation_id=x.allocation_id WHERE x.tenant_id=%s AND x.store_id=%s "
+            "AND x.allocation_id=%s",
+            (writer.tenant_id, writer.store_id, source_allocation_id),
+        ).fetchone()
+        prior_allocation_id = source_allocation_id if prior is not None else None
+        prior_need = None
+        if prior is not None:
+            prior_need = DemandLedgerSql.require(cur, writer, str(prior["demand_id"]))
+            if prior["transferable"] != expected_pending_quantity:
+                raise ManagerContractConflict("assigned share or its delayed schedule changed")
+            released = DemandLedgerSql.release(
+                cur, writer, prior_need.demand_id, source_allocation_id, quantity
+            )
+            if not released.applied:
+                raise ManagerContractConflict("assigned pending share cannot be released")
+            source_allocation_id = str(prior["source_allocation_id"])
         bound = cur.execute(
             "SELECT b.*,s.sku AS demand_sku,s.unit AS demand_unit,"
             "d.needed_until AS original_deadline,r.canonical_quantity AS actual_quantity,"
@@ -127,7 +157,9 @@ def transfer_pending_balance(  # noqa: PLR0913
         assert source is not None
         with localcontext() as ctx:
             ctx.prec = 48
-            additional = max(Decimal(0), quantity - source.pending)
+            additional = (
+                quantity if prior is not None else max(Decimal(0), quantity - source.pending)
+            )
             target_risk = target[1]["unallocated_supply_quantity"]
             # This move consumes its own unassigned pending source; other orders
             # and unassigned physical receipts still occupy the target's room.
@@ -138,10 +170,11 @@ def transfer_pending_balance(  # noqa: PLR0913
         if (
             original_id == target_demand_id
             or source.released != bound["prior_release"]
-            or bound["actual_pending"] != expected_pending_quantity
+            or (prior is None and bound["actual_pending"] != expected_pending_quantity)
             or bound["sku"] != bound["demand_sku"]
             or bound["demand_sku"] != target[1]["sku"]
             or target[0].needed_from <= original[0].needed_until
+            or (prior_need is not None and target[0].needed_from <= prior_need.needed_until)
             or quantity > target[0].room - target_risk
         ):
             raise ManagerContractConflict("pending source or independent target basis changed")
@@ -172,6 +205,7 @@ def transfer_pending_balance(  # noqa: PLR0913
             or expected_arrival <= original[0].needed_until
             or expected_arrival < now
             or expected_arrival > target[0].needed_until
+            or (prior_need is not None and expected_arrival <= prior_need.needed_until)
         ):
             raise ManagerContractConflict("pending reassignment needs a current later-period ETA")
         supplier_source_quantity(quantity, bound["ordered_quantity"], bound["canonical_quantity"])
@@ -186,7 +220,7 @@ def transfer_pending_balance(  # noqa: PLR0913
         )
         if not decision.allocated or decision.allocation is None:
             raise ManagerContractConflict("target demand cannot hold this pending balance")
-        if source.pending > 0:
+        if quantity > additional:
             released = DemandLedgerSql.release(
                 cur, writer, original_id, source_allocation_id, quantity - additional
             )
@@ -197,8 +231,10 @@ def transfer_pending_balance(  # noqa: PLR0913
             "source_received_before,expected_arrival,source_ref,idempotency_key,content_hash,"
             "created_by,created_by_run_id,authority_basis,case_id,producer_run_version,"
             "producer_lease_owner,tool_call_ref,delegation_policy_refs,authorization_digest,"
-            "source_released_before,source_unallocated_before) "
-            "VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) "
+            "source_released_before,source_unallocated_before,previous_allocation_id,"
+            "previous_received_before,previous_released_before) "
+            "VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,"
+            "%s,%s,%s) "
             "RETURNING *",
             (
                 ident,
@@ -225,13 +261,23 @@ def transfer_pending_balance(  # noqa: PLR0913
                 authority.authorization_digest if authority else None,
                 source.released,
                 additional,
+                prior_allocation_id,
+                prior["received"] if prior is not None else None,
+                prior["released"] if prior is not None else None,
             ),
         ).fetchone()
         if source.confirmed_pending > 0:
             DemandLedgerSql.confirm(
                 cur, writer, target_demand_id, decision.allocation.allocation_id
             )
-    original = load(cur, writer, str(row["source_demand_id"]))
+    from_demand_id = row["source_demand_id"]
+    if row.get("previous_allocation_id") is not None:
+        from_demand_id = cur.execute(
+            "SELECT demand_id FROM manager_demand_allocations "
+            "WHERE tenant_id=%s AND store_id=%s AND allocation_id=%s",
+            (writer.tenant_id, writer.store_id, row["previous_allocation_id"]),
+        ).fetchone()["demand_id"]
+    original = load(cur, writer, str(from_demand_id))
     target = load(cur, writer, str(row["demand_id"]))
     assert original is not None and target is not None
     return {

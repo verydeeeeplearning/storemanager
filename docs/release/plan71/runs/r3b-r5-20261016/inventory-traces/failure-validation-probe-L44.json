@@ -1,0 +1,9 @@
+{
+  "summary_chars": 400,
+  "summary_utf8_bytes": 752,
+  "summary_rejection": null,
+  "validation": "accepted",
+  "scheduled_due_at": "2026-10-28T21:00:00+09:00",
+  "accepted_task_expiry": null,
+  "boundary": "pure normalization only, no product write or replay"
+}

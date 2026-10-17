@@ -1,0 +1,50 @@
+{
+  "observed_at": "2026-10-17T04:28:47.045241+00:00",
+  "run_ids": [
+    "1b01062d-989e-5b05-a441-f13ba1ae6767",
+    "e5f2e169-e91c-591e-8449-e72e55e62594"
+  ],
+  "accepted": [
+    {
+      "case_id": "c10ce9b8-9be9-5922-8268-7659f3f98232",
+      "declaration": {
+        "kind": "task",
+        "due_at": null,
+        "schedule": null,
+        "feature_id": "F07",
+        "work_summary": "품목 R3B 합성 행사 원두 d7cd1d0b(단위 kg)의 늦은 미입고 재배분. 현재 물량을 보유한 할당은 4758153e-ca31-5dbc-aaeb-d285419f1303이고 이 할당이 가리키는 수요는 01d92a34-4bfa-5de6-badb-e496858e7a48(마감 2026-10-27 20:26)이다. 이 할당의 최신 납기(2026-10-28 20:26 확인)가 그 수요 마감보다 늦으므로, 원래 물리 주문 7a84a25b-9a9f-50e8-a497-b32fd8c4a837의 재배분 가능 미입고 잔량 5kg 전체를 같은 품목·단위의 뒤 기간 수요 e3a0ba7e-108c-5a27-a853-689fdd2180da(마감 2026-10-29 02:26)로 재배분한다. 원래 주문 7kg 중 이미 받은 2kg과 이전 재배분 이력(원 수요 56e47254-58fc-5e37-98aa-fbb15221196c)은 보존하고, 옛 할당을 되살리거나 이미 받은 물량을 옮기지 않는다. 주문·공급자 연락·결제는 하지 않는다. 처리 뒤 원래 수요·뒤 수요·실재고(가용 2kg, 예약 0kg)를 다시 조회해 받은 양은 원래 수요에 남고 미입고 점유만 새 수요로 옮겨졌는지 확인한다.",
+        "business_date": null,
+        "inventory_demand_id": "01d92a34-4bfa-5de6-badb-e496858e7a48",
+        "completion_conditions": []
+      },
+      "objective": {
+        "inventory_demand_id": "01d92a34-4bfa-5de6-badb-e496858e7a48",
+        "inventory_target_quantity": "5",
+        "inventory_received_at_open": "0"
+      }
+    },
+    {
+      "case_id": "918f84eb-63ab-5a5b-9a6f-774f7852058f",
+      "declaration": {
+        "kind": "check",
+        "due_at": "2026-10-17T04:37:07+00:00",
+        "schedule": null,
+        "feature_id": "F07",
+        "work_summary": "재배분 처리 뒤 확인: 수요 01d92a34-4bfa-5de6-badb-e496858e7a48과 e3a0ba7e-108c-5a27-a853-689fdd2180da의 실제 입고·미입고 잔량, 품목 R3B 합성 행사 원두 d7cd1d0b의 실재고·예약량을 다시 읽는다. 입고가 다 채워지지 않았으면 완료로 닫지 않고 부족분과 남은 일을 기록한다.",
+        "business_date": null,
+        "completion_conditions": []
+      },
+      "objective": null
+    }
+  ],
+  "effects": [
+    {
+      "created_by_run_id": "e5f2e169-e91c-591e-8449-e72e55e62594",
+      "source_demand_id": "56e47254-58fc-5e37-98aa-fbb15221196c",
+      "previous_allocation_id": "4758153e-ca31-5dbc-aaeb-d285419f1303",
+      "demand_id": "e3a0ba7e-108c-5a27-a853-689fdd2180da",
+      "canonical_quantity": "5"
+    }
+  ],
+  "case_tool_receipts": []
+}
