@@ -28,6 +28,11 @@ def _seed(pg_admin):
         "INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,'A1'),(%s,%s,'B1')",
         (DB_STORE_A, DB_TENANT_A, DB_STORE_B, DB_TENANT_B),
     )
+    # P71-F056: F08 서버 가드가 요구하는 정당한 유료 자격(구독 PAYMENT_ACTIVE).
+    pg_admin.execute(
+        "INSERT INTO billing_subscriptions(id,tenant_id,state) VALUES (%s,%s,'PAYMENT_ACTIVE')",
+        (str(uuid4()), DB_TENANT_A),
+    )
     for tenant_id, actor, store_id, role in (
         (DB_TENANT_A, _OWNER, DB_STORE_A, "owner"),
         (DB_TENANT_A, _STAFF, DB_STORE_A, "staff"),
@@ -42,7 +47,12 @@ def _seed(pg_admin):
 
 
 @pytest.fixture
-def client(_seed, app_conn_factory):
+def service(_seed, app_conn_factory):
+    return PostgresCustomerCaseService(app_conn_factory)
+
+
+@pytest.fixture
+def client(service):
     identities = {
         "owner": ProductIdentity(DB_TENANT_A, _OWNER, "owner", DB_STORE_A),
         "staff": ProductIdentity(DB_TENANT_A, _STAFF, "staff", DB_STORE_A),
@@ -54,7 +64,7 @@ def client(_seed, app_conn_factory):
             readiness_probe=lambda: [],
             tick_runner=lambda: {},
             product_identity_resolver=lambda token: identities[token],
-            customer_case_service=PostgresCustomerCaseService(app_conn_factory),
+            customer_case_service=service,
         )
     )
 
@@ -160,19 +170,34 @@ def test_manual_customer_case_full_loop_is_durable_and_has_no_external_effect(cl
         },
     )
     assert attested.status_code == 200
-    assert attested.json()["item"]["state"] == "published_manually_attested"
+    # 응답을 기록하면 고객 확인 대기로 간다. 중간 상태도 한 트랜잭션에서 지나간다(version +2).
+    assert attested.json()["item"]["state"] == "waiting_customer"
+    assert attested.json()["item"]["version"] == 5
     assert (
         attested.json()["item"]["manualPublishAttestations"][0]["evidenceBasis"]
         == "manual_attestation"
     )
 
+    # 고객 확인이 없으면 답변류 사유로 종결할 수 없고, 고객 회신 없음 사유로만 종결한다.
+    premature = client.post(
+        f"/v1/customer-cases/{case_id}/resolve",
+        headers=_auth("owner"),
+        params={"storeId": DB_STORE_A},
+        json={
+            "expectedVersion": 5,
+            "code": "answered",
+            "humanAttestationRef": "owner:resolution:42",
+            "occurredAt": "2026-07-14T12:00:00+09:00",
+        },
+    )
+    assert premature.status_code == 422
     resolved = client.post(
         f"/v1/customer-cases/{case_id}/resolve",
         headers=_auth("owner"),
         params={"storeId": DB_STORE_A},
         json={
-            "expectedVersion": 4,
-            "code": "answered",
+            "expectedVersion": 5,
+            "code": "no_response",
             "humanAttestationRef": "owner:resolution:42",
             "occurredAt": "2026-07-14T12:00:00+09:00",
         },
@@ -185,19 +210,22 @@ def test_manual_customer_case_full_loop_is_durable_and_has_no_external_effect(cl
         headers=_auth("owner"),
         params={"storeId": DB_STORE_A},
         json={
-            "expectedVersion": 5,
+            "expectedVersion": 6,
             "channel": "google",
             "redactedBodyRef": "redacted:review-42:followup",
             "rawQuarantineRef": "quarantine:review-42:followup",
             "sourceRef": "review:google:review-42:followup",
             "occurredAt": "2026-07-14T13:00:00+09:00",
-            "reopenSignalRef": "customer_reply:google-review-42:2",
             "externalMessageId": "google-review-42-followup",
         },
     )
     assert reopened.status_code == 200
     assert reopened.json()["item"]["state"] == "reopened"
     assert reopened.json()["item"]["interactionCount"] == 2
+    # 신호는 요청자가 고른 값이 아니라 서버가 확인한 고객 상호작용에서 유도한 값이다.
+    assert reopened.json()["item"]["reopenSignalRefs"] == [
+        "customer_reply:google:google-review-42-followup"
+    ]
     assert reopened.json()["externalEffectPerformed"] is False
 
     assert (
@@ -225,6 +253,14 @@ def test_manual_customer_case_full_loop_is_durable_and_has_no_external_effect(cl
         "outbox_refs": [],
         "receipt_refs": [],
     }
+    reopened_event = pg_admin.execute(
+        "SELECT evidence_refs FROM manager_case_events "
+        "WHERE tenant_id=%s AND event_type='case.reopened'",
+        (DB_TENANT_A,),
+    ).fetchall()
+    assert [row["evidence_refs"] for row in reopened_event] == [
+        ["customer_reply:google:google-review-42-followup"]
+    ]
 
     for forbidden in (
         f"/v1/customer-cases/{case_id}/publish",
@@ -399,3 +435,360 @@ def test_customer_case_api_enforces_role_store_tenant_and_safe_body_contract(cli
     )
     unsafe = {**_intake_payload(), "rawBody": "card=4111111111111111"}
     assert client.post("/v1/customer-cases", headers=_auth("owner"), json=unsafe).status_code == 422
+
+
+def _case_at_waiting_customer(client) -> str:
+    """접수, 초안, 게시 진술을 거쳐 고객 확인을 기다리는 사건 하나를 만든다."""
+    opened = client.post("/v1/customer-cases", headers=_auth("owner"), json=_intake_payload())
+    case_id = opened.json()["item"]["caseId"]
+    drafted = client.post(
+        f"/v1/customer-cases/{case_id}/drafts",
+        headers=_auth("owner"),
+        params={"storeId": DB_STORE_A},
+        json={
+            "expectedVersion": 1,
+            "channel": "google",
+            "brandVoiceVersion": "brand:v1",
+            "bodyRef": "redacted-reply:42:v1",
+            "bodySha256": "a" * 64,
+            "factualClaimRefs": [],
+            "policyWarnings": [],
+            "modelOrRuleVersion": "gro01:reply:v1",
+            "createdAt": "2026-07-14T10:00:00+09:00",
+        },
+    )
+    assert drafted.status_code == 200
+    attested = client.post(
+        f"/v1/customer-cases/{case_id}/manual-publish-attestations",
+        headers=_auth("owner"),
+        params={"storeId": DB_STORE_A},
+        json={
+            "expectedVersion": 3,
+            "channel": "google",
+            "publishedAt": "2026-07-14T11:00:00+09:00",
+            "externalReference": "google-ui:manual:42",
+            "draftVersion": 1,
+            "action": "response",
+        },
+    )
+    assert attested.status_code == 200
+    return case_id
+
+
+def _reopen_body(version: int, **overrides: object) -> dict[str, object]:
+    return {
+        "expectedVersion": version,
+        "channel": "google",
+        "redactedBodyRef": "redacted:review-42:followup",
+        "sourceRef": "review:google:review-42:followup",
+        "occurredAt": "2026-07-14T13:00:00+09:00",
+        "externalMessageId": "google-review-42-followup",
+        **overrides,
+    }
+
+
+def _case_row(pg_admin, case_id: str) -> dict[str, object]:
+    return pg_admin.execute(
+        "SELECT state, version, reopen_signal_refs FROM customer_cases WHERE case_id=%s",
+        (case_id,),
+    ).fetchone()
+
+
+def test_recorded_response_is_listed_as_waiting_customer_and_never_as_resolved(client, pg_admin):
+    case_id = _case_at_waiting_customer(client)
+
+    assert _case_row(pg_admin, case_id)["state"] == "waiting_customer"
+    listed = client.get(
+        "/v1/customer-cases",
+        headers=_auth("owner"),
+        params={"storeId": DB_STORE_A, "state": "waiting_customer"},
+    )
+    assert [item["caseId"] for item in listed.json()["items"]] == [case_id]
+    assert (
+        pg_admin.execute(
+            "SELECT count(*) FROM customer_case_resolutions WHERE case_id=%s", (case_id,)
+        ).fetchone()["count"]
+        == 0
+    )
+
+
+def test_closing_a_waiting_case_without_customer_confirmation_is_refused(client, pg_admin):
+    case_id = _case_at_waiting_customer(client)
+
+    for code in ("answered", "corrected", "replaced_manually", "refunded_manually"):
+        refused = client.post(
+            f"/v1/customer-cases/{case_id}/resolve",
+            headers=_auth("owner"),
+            params={"storeId": DB_STORE_A},
+            json={
+                "expectedVersion": 5,
+                "code": code,
+                "humanAttestationRef": "owner:resolution:42",
+                "occurredAt": "2026-07-14T12:00:00+09:00",
+                "factRefs": ["manual_response_attested"],
+            },
+        )
+        assert refused.status_code == 422, code
+    row = _case_row(pg_admin, case_id)
+    assert (row["state"], row["version"]) == ("waiting_customer", 5)
+    assert (
+        pg_admin.execute(
+            "SELECT count(*) FROM customer_case_resolutions WHERE case_id=%s", (case_id,)
+        ).fetchone()["count"]
+        == 0
+    )
+
+    closed = client.post(
+        f"/v1/customer-cases/{case_id}/resolve",
+        headers=_auth("owner"),
+        params={"storeId": DB_STORE_A},
+        json={
+            "expectedVersion": 5,
+            "code": "no_response",
+            "humanAttestationRef": "owner:resolution:42",
+            "occurredAt": "2026-07-14T12:00:00+09:00",
+        },
+    )
+    assert closed.status_code == 200
+    assert closed.json()["item"]["resolutions"][0]["code"] == "no_response"
+
+
+def test_no_response_cannot_close_a_case_that_never_waited_for_the_customer(client):
+    opened = client.post("/v1/customer-cases", headers=_auth("owner"), json=_intake_payload())
+    case_id = opened.json()["item"]["caseId"]
+
+    refused = client.post(
+        f"/v1/customer-cases/{case_id}/resolve",
+        headers=_auth("owner"),
+        params={"storeId": DB_STORE_A},
+        json={
+            "expectedVersion": 1,
+            "code": "no_response",
+            "humanAttestationRef": "owner:resolution:42",
+            "occurredAt": "2026-07-14T12:00:00+09:00",
+        },
+    )
+    assert refused.status_code == 422
+
+
+def test_reopen_signal_chosen_in_the_request_body_is_not_accepted(client, pg_admin):
+    case_id = _case_at_waiting_customer(client)
+
+    forged = client.post(
+        f"/v1/customer-cases/{case_id}/customer-response",
+        headers=_auth("owner"),
+        params={"storeId": DB_STORE_A},
+        json=_reopen_body(5, reopenSignalRef="customer_reply:anything-i-like"),
+    )
+
+    assert forged.status_code == 422
+    row = _case_row(pg_admin, case_id)
+    assert (row["state"], row["version"], row["reopen_signal_refs"]) == (
+        "waiting_customer",
+        5,
+        [],
+    )
+
+
+@pytest.mark.parametrize(
+    ("label", "overrides"),
+    [
+        ("channel the case does not know", {"channel": "naver"}),
+        ("internal channel", {"channel": "internal_fact_response:staff"}),
+        ("replayed earlier body", {"redactedBodyRef": "redacted:review-42:v1"}),
+        ("replayed earlier source", {"sourceRef": "review:google:review-42"}),
+        ("not newer than the response", {"occurredAt": "2026-07-14T11:00:00+09:00"}),
+        ("dated in the future", {"occurredAt": "2099-01-01T00:00:00+09:00"}),
+    ],
+)
+def test_reopen_requires_a_new_customer_signal_the_server_can_verify(
+    client, pg_admin, label, overrides
+):
+    case_id = _case_at_waiting_customer(client)
+
+    refused = client.post(
+        f"/v1/customer-cases/{case_id}/customer-response",
+        headers=_auth("owner"),
+        params={"storeId": DB_STORE_A},
+        json=_reopen_body(5, **overrides),
+    )
+
+    assert refused.status_code == 422, label
+    row = _case_row(pg_admin, case_id)
+    assert (row["state"], row["version"], row["reopen_signal_refs"]) == (
+        "waiting_customer",
+        5,
+        [],
+    )
+    assert (
+        pg_admin.execute(
+            "SELECT count(*) FROM customer_case_interactions WHERE case_id=%s", (case_id,)
+        ).fetchone()["count"]
+        == 1
+    )
+
+
+def test_verified_customer_reply_reopens_a_waiting_case_with_a_derived_signal(client, pg_admin):
+    case_id = _case_at_waiting_customer(client)
+
+    reopened = client.post(
+        f"/v1/customer-cases/{case_id}/customer-response",
+        headers=_auth("owner"),
+        params={"storeId": DB_STORE_A},
+        json=_reopen_body(5),
+    )
+
+    assert reopened.status_code == 200
+    assert reopened.json()["item"]["state"] == "reopened"
+    assert reopened.json()["item"]["reopenSignalRefs"] == [
+        "customer_reply:google:google-review-42-followup"
+    ]
+    assert _case_row(pg_admin, case_id)["reopen_signal_refs"] == [
+        "customer_reply:google:google-review-42-followup"
+    ]
+    replay = client.post(
+        f"/v1/customer-cases/{case_id}/customer-response",
+        headers=_auth("owner"),
+        params={"storeId": DB_STORE_A},
+        json=_reopen_body(6),
+    )
+    assert replay.status_code in {409, 422}
+
+
+# --- RM-06: 사건 원장 저장과 매니저 Case 전이는 한 트랜잭션이다 ----------------------------------
+
+
+class _CrashAfterLedger:
+    """사건 원장을 쓴 뒤 Case 전이에서 한 번 죽는 projector. 나머지는 실제 projector에 위임한다."""
+
+    def __init__(self, real):
+        self._real = real
+        self.crashed = 0
+
+    def __getattr__(self, name):
+        return getattr(self._real, name)
+
+    def _crash_once(self) -> None:
+        if not self.crashed:
+            self.crashed += 1
+            raise RuntimeError("worker died after the ledger write")
+
+    def transition(self, *args, **kwargs):
+        self._crash_once()
+        return self._real.transition(*args, **kwargs)
+
+    def transition_in_transaction(self, *args, **kwargs):
+        self._crash_once()
+        return self._real.transition_in_transaction(*args, **kwargs)
+
+
+def _manager_lifecycle(pg_admin, case_id: str) -> str:
+    return pg_admin.execute(
+        "SELECT lifecycle FROM manager_cases WHERE tenant_id=%s AND store_id=%s AND source_ref=%s",
+        (DB_TENANT_A, DB_STORE_A, f"customer-case:{case_id}"),
+    ).fetchone()["lifecycle"]
+
+
+_RESOLVE_BODY = {
+    "expectedVersion": 5,
+    "code": "no_response",
+    "humanAttestationRef": "owner:resolution:42",
+    "occurredAt": "2026-07-14T12:00:00+09:00",
+}
+
+
+@pytest.mark.parametrize(
+    ("path", "body", "expected_lifecycle"),
+    [
+        ("resolve", _RESOLVE_BODY, "resolved"),
+        ("customer-response", _reopen_body(5), "assessing"),
+    ],
+)
+def test_a_crash_between_the_case_ledger_and_its_manager_transition_leaves_neither(
+    client, service, pg_admin, path, body, expected_lifecycle
+):
+    case_id = _case_at_waiting_customer(client)
+    lifecycle_before = _manager_lifecycle(pg_admin, case_id)
+    service._case_projector = _CrashAfterLedger(service._case_projector)
+
+    with pytest.raises(RuntimeError, match="worker died"):
+        client.post(
+            f"/v1/customer-cases/{case_id}/{path}",
+            headers=_auth("owner"),
+            params={"storeId": DB_STORE_A},
+            json=body,
+        )
+
+    # 사건 원장만 앞서가면 같은 요청을 다시 보내도 버전 충돌로 막혀 매니저 Case가 영원히 어긋난다.
+    row = _case_row(pg_admin, case_id)
+    assert (row["state"], row["version"]) == ("waiting_customer", 5)
+    assert _manager_lifecycle(pg_admin, case_id) == lifecycle_before
+    assert (
+        pg_admin.execute(
+            "SELECT count(*) FROM customer_case_resolutions WHERE case_id=%s", (case_id,)
+        ).fetchone()["count"]
+        == 0
+    )
+
+    retried = client.post(
+        f"/v1/customer-cases/{case_id}/{path}",
+        headers=_auth("owner"),
+        params={"storeId": DB_STORE_A},
+        json=body,
+    )
+
+    assert retried.status_code == 200
+    assert _case_row(pg_admin, case_id)["version"] == 6
+    assert _manager_lifecycle(pg_admin, case_id) == expected_lifecycle
+
+
+def test_a_crash_after_a_fact_response_ledger_write_does_not_strand_the_manager_case(
+    client, service, pg_admin
+):
+    opened = client.post("/v1/customer-cases", headers=_auth("owner"), json=_intake_payload())
+    case_id = opened.json()["item"]["caseId"]
+    requested = client.post(
+        f"/v1/customer-cases/{case_id}/fact-requests",
+        headers=_auth("owner"),
+        params={"storeId": DB_STORE_A},
+        json={
+            "expectedVersion": 1,
+            "requestedFrom": "staff",
+            "questionBundleRef": "redacted:fact-questions:review-42:v1",
+            "purposeRef": "purpose:customer-response-grounding",
+            "occurredAt": "2026-07-14T09:05:00+09:00",
+        },
+    )
+    body = {
+        "expectedVersion": 3,
+        "factRequestRef": requested.json()["item"]["factRequests"][0]["requestRef"],
+        "redactedValueRef": "redacted:fact-value:review-42:v1",
+        "redactedEvidenceRefs": ["redacted:staff-attestation:review-42:v1"],
+        "idempotencyKey": "fact-response-review-42",
+        "occurredAt": "2026-07-14T09:10:00+09:00",
+    }
+    lifecycle_before = _manager_lifecycle(pg_admin, case_id)
+    service._case_projector = _CrashAfterLedger(service._case_projector)
+
+    with pytest.raises(RuntimeError, match="worker died"):
+        client.post(
+            f"/v1/customer-cases/{case_id}/fact-responses",
+            headers=_auth("staff"),
+            params={"storeId": DB_STORE_A},
+            json=body,
+        )
+
+    # 같은 요청의 재시도는 '이미 저장됨'으로 끝나 Case 전이를 다시 만들지 못한다.
+    row = _case_row(pg_admin, case_id)
+    assert (row["state"], row["version"]) == ("facts_requested", 3)
+    assert _manager_lifecycle(pg_admin, case_id) == lifecycle_before
+
+    retried = client.post(
+        f"/v1/customer-cases/{case_id}/fact-responses",
+        headers=_auth("staff"),
+        params={"storeId": DB_STORE_A},
+        json=body,
+    )
+
+    assert retried.status_code == 200 and retried.json()["version"] == 4
+    assert _manager_lifecycle(pg_admin, case_id) == "assessing"

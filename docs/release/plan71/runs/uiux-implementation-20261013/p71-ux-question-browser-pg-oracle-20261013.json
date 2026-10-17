@@ -1,0 +1,34 @@
+{
+  "assertions": "same Case version+1, one private reply, one exact native promise",
+  "case": {
+    "case_id": "43a688e4-cb1f-5e3a-b23f-a7f3315da470",
+    "version": 4,
+    "lifecycle": "monitoring",
+    "next_check_at": "2026-10-13 10:15:24.116062+00:00",
+    "next_user_action": null,
+    "evidence_refs": [
+      "accepted-intent:af7ae0b0-2fce-5946-83e1-733cdd460fc9",
+      "intent-command:f39d87cb-f436-5d7a-a176-cf2a2ae4289d",
+      "manager-agent-case-question:2f142d26-3460-54f9-9d91-06cd4ce62d03",
+      "manager-owner-reply:dfe63bf0-f8c3-5486-9dc4-ef3693e40231"
+    ]
+  },
+  "replies": [
+    {
+      "reply_id": "dfe63bf0-f8c3-5486-9dc4-ef3693e40231",
+      "note_id": "2f142d26-3460-54f9-9d91-06cd4ce62d03",
+      "case_id": "43a688e4-cb1f-5e3a-b23f-a7f3315da470",
+      "case_version": 4,
+      "next_check_at": "2026-10-13 10:15:24.116062+00:00"
+    }
+  ],
+  "promises": [
+    {
+      "purpose": "case_agent_followup",
+      "status": "active",
+      "due_at": "2026-10-13 10:15:24.116062+00:00",
+      "source_ref": "manager-owner-reply:dfe63bf0-f8c3-5486-9dc4-ef3693e40231"
+    }
+  ],
+  "model_or_worker_execution": "not_run"
+}

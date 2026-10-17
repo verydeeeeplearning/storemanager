@@ -1,5 +1,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { DataTable } from '@/components/ui/primitives';
 
 import { describe, expect, it } from 'vitest';
 
@@ -232,6 +235,10 @@ describe('표 바닥폭 — 계산과 CSS 의 합의', () => {
   });
 
   it('🔒 표가 바닥폭을 **실제로** 받는다 — 계산만 하고 안 쓰면 아무 일도 안 일어난다', () => {
-    expect(SOURCE).toContain('style={{ minWidth: minTableWidth(columns) }}');
+    const table = renderToStaticMarkup(createElement(DataTable, {
+      caption: '최소 폭 확인', columns: [{ key: 'what', header: '항목' }, { key: 'act', header: '보기', width: '80px' }],
+      rows: [{ id: 'one', cells: { what: '업무', act: '보기' } }],
+    }));
+    expect(table).toMatch(/<table[^>]*style="min-width:320px"/);
   });
 });

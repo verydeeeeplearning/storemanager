@@ -76,6 +76,7 @@ function briefingOf(
     source_freshness: 'fresh',
     decision_items: decision,
     in_progress_items: inProgress,
+    deadline_notices: [],
     normal_summary: normalSummary(summary),
     connection_warnings: warnings,
     next_refresh_at: '2026-08-16T10:00:00+09:00',

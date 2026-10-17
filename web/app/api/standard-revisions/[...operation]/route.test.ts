@@ -13,6 +13,13 @@ function setup() {
   mocks.proxy.mockResolvedValue(new Response('[]'));
 }
 describe('document review BFF', () => {
+  it('forwards the read-only withdrawn source list', async () => {
+    setup();
+    const response = await GET(new Request('http://localhost/api/standard-revisions/withdrawn-sources'), context(['withdrawn-sources']));
+    expect(response.status).toBe(200);
+    expect(mocks.proxy.mock.calls[0][0]).toBe('http://127.0.0.1:8300/v1/operations/standard-revisions/withdrawn-sources');
+    expect(response.headers.get('cache-control')).toBe('no-store');
+  });
   it('forwards only the verified token and an allowed route with no-store', async () => {
     setup();
     const response = await GET(new Request('http://localhost/api/standard-revisions/reviews'), context(['reviews']));

@@ -73,6 +73,10 @@ from langgraph.graph.state import CompiledStateGraph
 from src.domain.errors import SubagentPolicyError
 from src.infrastructure.agents.middleware.guardrails import ModelCallBudget
 from src.infrastructure.agents.middleware.kernel_tools import KernelToolMiddleware
+from src.infrastructure.agents.middleware.manager_operational_terminal import (
+    OperationalTerminalMiddleware,
+    PublishedAnswerEndMiddleware,
+)
 from src.infrastructure.agents.middleware.manager_tool_policy import ManagerServiceToolMiddleware
 from src.infrastructure.agents.middleware.review_gate import ReviewGate
 from src.infrastructure.agents.middleware.tenant_scope import STORE_ID_ARG, TenantScopeMiddleware
@@ -104,6 +108,8 @@ PARENT_ONLY_MIDDLEWARE: tuple[type[AgentMiddleware[Any, Any]], ...] = (
     HumanInTheLoopMiddleware,
     KernelToolMiddleware,
     ManagerServiceToolMiddleware,
+    OperationalTerminalMiddleware,
+    PublishedAnswerEndMiddleware,
 )
 """하위 에이전트가 받지 않는 부모 전용 middleware. **목록에 없는 부모 middleware 는 모두 상속한다.**
 
@@ -114,6 +120,10 @@ PARENT_ONLY_MIDDLEWARE: tuple[type[AgentMiddleware[Any, Any]], ...] = (
   도구를 주지 않는다. 주더라도 스텁 도구는 이 middleware 없이 실행되면 실패한다(fail-closed).
 - `ManagerServiceToolMiddleware`: 부모의 답변·초안·기억 도구를 검사합니다. 조사 하위 에이전트는
   이 도구를 받지 않고 읽기 adapter의 정책 경계를 사용합니다.
+- `OperationalTerminalMiddleware`: 부모가 실제로 남긴 완료·인계 영수증으로만 그래프를 종료합니다.
+  조사 하위 에이전트는 업무를 완료·인계하지 않습니다.
+- `PublishedAnswerEndMiddleware`: 부모의 실제 저장 답변과 검증된 대기 근거로 추가 생성을 멈춥니다.
+  조사 하위 에이전트는 부모의 대화나 업무 결과를 게시하지 않습니다.
 
 새 middleware 를 부모에 추가하면 하위 에이전트도 받아야 조립이 통과한다. 하위 에이전트에 필요
 없다고 판단하면 이 목록에 근거와 함께 올린다. 기본이 상속인 것은 새 가드가 하위 에이전트에서

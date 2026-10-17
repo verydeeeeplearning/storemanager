@@ -139,3 +139,21 @@ describe('구독 해지 가능 상태', () => {
     expect(billingView('SOMETHING_NEW', 1).canCancel).toBe(false);
   });
 });
+
+describe('결제수단 변경과 청구 일정', () => {
+  it('결제수단만 바꾸는 것은 결제가 활성인 점주에게만 연다', () => {
+    // 🔒 활성이 아닌 점주는 카드 교체가 아니라 가입·재개(구독 등록)를 한다.
+    for (const state of BILLING_STATES) {
+      expect(billingView(state, 3).canChangeMethod).toBe(state === 'PAYMENT_ACTIVE');
+    }
+    expect(billingView('SOMETHING_NEW', 3).canChangeMethod).toBe(false);
+  });
+
+  it('청구 일정은 활성에서만 의미가 있고 해지는 끝났다고 말한다', () => {
+    expect(billingView('PAYMENT_ACTIVE', 3).schedule).toBe('active');
+    expect(billingView('CANCELLED', 3).schedule).toBe('ended');
+    for (const state of ['PAYMENT_PENDING', 'PAYMENT_DECLINED', 'PAST_DUE', 'SOMETHING_NEW']) {
+      expect(billingView(state, 3).schedule).toBe('inactive');
+    }
+  });
+});

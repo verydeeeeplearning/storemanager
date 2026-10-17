@@ -27,10 +27,15 @@ ConsentEventType = Literal["granted", "revoked", "objected"]
 
 ALLOWED_MANIFEST_KINDS: frozenset[str] = frozenset(
     {
+        "grant_application_sources",
         "store_profile",
         "staff",
         "attendance",
         "sales",
+        # P71-F050: 점주가 올린 매출 파일의 원본 바이트와 행별 결과(원본 파일은 반환 파일에서 제외).
+        "sales_file_import_batches",
+        # P71-F024: 점주가 입력한 정산서와 은행 입금 원장.
+        "settlement_ledger_entries",
         "inventory",
         "orders",
         "forecasts",
@@ -45,11 +50,19 @@ ALLOWED_MANIFEST_KINDS: frozenset[str] = frozenset(
         "runtime_checkpoints",
         "telemetry",
         "redacted_summaries",
+        # PLAN_68 R68-16: new manager conversation, memory, work and case records.
+        "manager_conversations",
+        "manager_intents",
+        "manager_cases",
+        "manager_memory",
+        "agent_workspace",
     }
 )
 
 ALLOWED_PURGE_KINDS: frozenset[str] = frozenset(
     {
+        "grant_application_sources",
+        "standard_source_withdrawals",
         "knowledge_original",
         "knowledge_derived",
         "knowledge_index",
@@ -60,6 +73,8 @@ ALLOWED_PURGE_KINDS: frozenset[str] = frozenset(
         "staff",
         "attendance",
         "sales",
+        "sales_file_import_batches",
+        "settlement_ledger_entries",
         "inventory",
         "orders",
         "forecasts",
@@ -71,6 +86,15 @@ ALLOWED_PURGE_KINDS: frozenset[str] = frozenset(
         "runtime_run",
         "telemetry",
         "redacted_summary",
+        # PLAN_68 R68-16: new manager records. Which of them are deleted and which stay
+        # under retention review is decided by the infrastructure executor, not here.
+        "manager_conversation",
+        "manager_intent",
+        "manager_case",
+        "manager_case_note",
+        "manager_operational_output",
+        "manager_memory",
+        "agent_workspace",
     }
 )
 

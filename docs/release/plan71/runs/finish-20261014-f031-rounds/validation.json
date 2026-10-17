@@ -1,0 +1,37 @@
+{
+  "candidate": "p71-finish-20261014-f031-rounds",
+  "manifest_digest": "d5a50bdfc02917aca2e4cbf4d79fa17e197c41bb8b95308d232da93be1ce2564",
+  "status": "full_gate_terminated_after_reproduced_failures",
+  "pg": {
+    "status": "passed",
+    "database": "owned loopback storeos_plan71_eval_resume_c07",
+    "session_id": 35682,
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rounds\\pg.log",
+    "junit_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rounds\\pg.xml",
+    "passed": 136,
+    "skipped": 0,
+    "exit_code": 0,
+    "source_changed": []
+  },
+  "full_gate": {
+    "status": "terminated",
+    "command": "pnpm run verify:full",
+    "test_dsn": "closed loopback port1",
+    "session_id": 13465,
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rounds\\full-gate.log",
+    "actual_exit_code": -1,
+    "known_failed_tests": [
+      "test/harness/test_donor_reachability.py::test_composition_is_the_only_door_into_the_donor_tree",
+      "test/harness/test_grant_screen_reads_the_envelope.py::test_the_dossier_room_reads_or_registers_every_field"
+    ],
+    "failure_trace_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rounds\\full-failures-red.log"
+  },
+  "review": {
+    "code": "APPROVE scoped",
+    "architecture": "CLEAR scoped",
+    "policy_watch": "separate agency supplement deadline pending"
+  },
+  "browser_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rounds\\browser-oracle.json",
+  "full_objective_achieved": false,
+  "source_changed_during_verification": []
+}

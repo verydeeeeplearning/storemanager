@@ -58,6 +58,9 @@ const REMOVED_SURFACE_KEYS = [
   // GS-3 — LiveFeatureSurface 6개 키와 DelegationPolicySurface 키(`policies`).
   //        컴포넌트 `DelegationPolicySurface` 는 새 셸 `/settings/policy` 가 계속 쓴다 — 지운 것은 키뿐이다.
   'schedule', 'margin', 'grants', 'orders', 'reviews', 'campaigns', 'policies',
+  // p8e2(2026-10-11, 사용자 결정) - `/today` 와 `/manager` 가 같은 브리핑을 보여 주므로 `owner` 키를 걷어냈다.
+  //        `hq` 는 별도 제품 화면이 없어 유지한다.
+  'owner',
 ] as const;
 
 describe('걷어낸 구 표면 키', () => {
@@ -69,14 +72,14 @@ describe('걷어낸 구 표면 키', () => {
   it('공허한 통과 방지 — 남은 키는 실제로 읽힌다', () => {
     // 목록이 한쪽으로만 비어도 위 검사는 초록이다. 남아야 할 키로 대조한다.
     expect(Object.keys(surfaces)).toContain('labor');
-    expect(Object.keys(surfaces)).toContain('owner');
+    expect(Object.keys(surfaces)).toContain('hq');
   });
 
-  it('🔒 남은 키는 정확히 여덟이다 — 라이브 여섯과 브리핑 둘', () => {
+  it('🔒 남은 키는 정확히 일곱이다 — 라이브 여섯과 브리핑 하나', () => {
     // 목록으로 못박는 이유: 키를 하나 더하면 [surface] 가 렌더러를 정하고(`surface-render.ts`),
     // 허브 탭과 e2e 목록과 이 파일의 누수 검사가 함께 움직여야 하기 때문이다.
     expect(Object.keys(surfaces).sort()).toEqual(
-      ['forecast', 'franchise', 'hq', 'labor', 'location', 'monitoring', 'owner', 'social'],
+      ['forecast', 'franchise', 'hq', 'labor', 'location', 'monitoring', 'social'],
     );
   });
 });
@@ -96,8 +99,9 @@ describe('모든 표면 키에는 렌더러가 있다', () => {
   });
 
   it('공허한 통과 방지 — 렌더러 선택이 실제로 갈린다', () => {
-    expect(surfaceRender('owner')).toEqual({ kind: 'manager' });
     expect(surfaceRender('hq')).toEqual({ kind: 'manager' });
+    // 걷어낸 `owner` 키는 렌더러도 없다. 키가 되살아나도 빈 화면이 아니라 404 로 떨어진다.
+    expect(surfaceRender('owner' as SurfaceKey)).toBeNull();
     expect(surfaceRender('labor')).toEqual({ kind: 'live', surface: 'labor' });
     expect(surfaceRender('no-such-surface' as SurfaceKey)).toBeNull();
   });
@@ -119,8 +123,10 @@ describe('라우트 섀도잉', () => {
   const keys = Object.keys(surfaces);
 
   it('공허한 통과 방지 — 표면 목록과 app 디렉터리가 실재한다', () => {
-    // 🔒 2026-10-07: 구 표면 16개 키를 걷어내 레지스트리가 8개로 줄었다(`labor`·`monitoring`·
-    //    `forecast`·`franchise`·`social`·`location`·`owner`·`hq`). 하한은 그 아래에 둔다.
+    // 🔒 2026-10-07: 구 표면 16개 키를 걷어내 레지스트리가 8개로 줄었다. 2026-10-11(p8e2)에 `owner` 를
+    //    걷어내 7개가 됐다(`labor`·`monitoring`·`forecast`·`franchise`·`social`·`location`·`hq`).
+    //    하한(5)은 그대로 둔다. 7개도 하한을 넘고, 정확한 키 목록은 위 '남은 키는 정확히 일곱이다' 가 지킨다.
+    //    이 하한은 빈 목록을 통과로 읽지 않기 위한 값이므로 키 수와 같게 맞추지 않는다.
     expect(keys.length).toBeGreaterThan(5);
     expect(existsSync(appDir)).toBe(true);
     // positive control: 새 MyPAISO 라우트는 실제로 정적 라우트로 존재한다.

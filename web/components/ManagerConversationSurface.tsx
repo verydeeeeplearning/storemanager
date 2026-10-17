@@ -33,6 +33,7 @@ import {
   type PendingMessage,
 } from '@/lib/manager-conversation-view';
 import { useUnsavedGuard } from '@/lib/use-unsaved-guard';
+import { ManagerQuestionsPanel } from '@/components/ManagerQuestionsPanel';
 
 type Conversation = components['schemas']['ManagerConversationDetailDTO'];
 type Store = { id: string; name: string };
@@ -156,6 +157,7 @@ export function ManagerConversationSurface({
   const [delayed, setDelayed] = useState(false);
   const [pending, setPending] = useState<PendingMessage[]>([]);
   const [draft, setDraft] = useState('');
+  const [showOlder, setShowOlder] = useState(false);
   // The display store may be a cookie fallback. Only this blank-first selector
   // represents an explicit choice for a conversation spanning several stores.
   const [selectedStoreId, setSelectedStoreId] = useState('');
@@ -464,6 +466,7 @@ export function ManagerConversationSurface({
         <p className="reg-hint">
           대화를 시작하면 메시지가 서버에 저장되고, 다시 열어도 이어서 볼 수 있어요.
         </p>
+        <ManagerQuestionsPanel store={store} />
         {startError ? <ErrorNotice error={startError} /> : null}
         <p className="actions">
           <button
@@ -485,11 +488,16 @@ export function ManagerConversationSurface({
   }
 
   const rows = conversationTimeline(messages, pending);
+  const recentRows = rows.filter((row, index) => index >= rows.length - 6 || row.pending
+    || (row.reviewMessageId && reviews[row.reviewMessageId]));
+  const olderCount = rows.length - recentRows.length;
   const stoppedPolling = working && polls >= MAX_POLLS;
 
   return (
     <section className="mgr-panel" aria-labelledby="mgr-conversation-title">
       <h2 id="mgr-conversation-title">{conversation.store_ids.length > 1 ? '여러 매장의' : store.name} 매니저 대화</h2>
+      <a className="button secondary" href="#mgr-input" onClick={() => input.current?.focus()}>메시지 쓰기</a>
+      <ManagerQuestionsPanel store={store} />
       {historyError ? <ErrorNotice error={historyError} /> : null}
       {working && delayed ? (
         <p className="mgr-notice" role="status" data-kind="processing_delayed">
@@ -499,56 +507,6 @@ export function ManagerConversationSurface({
       {!historyError && rows.length === 0 ? (
         <p className="reg-hint">아직 보낸 메시지가 없어요. 맡기고 싶은 일을 적어 주세요.</p>
       ) : null}
-      <ol className="mgr-timeline" aria-live="polite">
-        {rows.map((row) => {
-          const { pending: rowPending, reviewMessageId } = row;
-          const review = reviewMessageId ? reviews[reviewMessageId] : undefined;
-          const at = displayDateTime(row.at);
-          return (
-            <li key={row.key} className="mgr-message" data-role={row.role}>
-              <p className="mgr-text">{row.text}</p>
-              {at ? <p className="mgr-time">{at}</p> : null}
-              {row.label ? (
-                <p className="mgr-status" data-status={row.status ?? undefined}>
-                  {row.label}
-                </p>
-              ) : null}
-              {rowPending && rowPending.state !== 'sending' ? (
-                <button className="button secondary" type="button" onClick={() => retry(rowPending)}>
-                  {rowPending.state === 'unknown' ? '접수 여부 다시 확인하기' : '다시 보내기'}
-                </button>
-              ) : null}
-              {reviewMessageId && !review?.drafts && !review?.busy ? (
-                <button
-                  className="button secondary"
-                  type="button"
-                  onClick={() => openReview(reviewMessageId)}
-                >
-                  {review?.loadError ? '맡길 내용 다시 불러오기' : '맡길 내용 확인하기'}
-                </button>
-              ) : null}
-              {reviewMessageId && review ? (
-                <IntentReviewList
-                  review={review}
-                  store={store}
-                  stores={stores}
-                  onConfirm={(item) => confirm(reviewMessageId, item)}
-                  onDismiss={(item, edit) => dismiss(reviewMessageId, item, edit)}
-                />
-              ) : null}
-            </li>
-          );
-        })}
-      </ol>
-      {stoppedPolling ? (
-        <div className="mgr-notice" role="status">
-          <p>자동 확인을 멈췄어요.</p>
-          <button className="button secondary" type="button" onClick={() => setPolls(0)}>
-            처리 상태 다시 확인하기
-          </button>
-        </div>
-      ) : null}
-      {sendError ? <ErrorNotice error={sendError} /> : null}
       <form
         className="mgr-composer"
         onSubmit={(event) => {
@@ -590,6 +548,61 @@ export function ManagerConversationSurface({
           {sending ? '보내는 중이에요' : '보내기'}
         </button>
       </form>
+      {olderCount > 0 && <button className="button secondary" type="button" aria-expanded={showOlder}
+        aria-controls="mgr-history" onClick={() => setShowOlder(!showOlder)}>
+        {showOlder ? '이전 대화 접기' : `이전 대화 ${olderCount}개 보기`}
+      </button>}
+      <ol id="mgr-history" className="mgr-timeline" aria-live="polite">
+        {(showOlder ? rows : recentRows).map((row) => {
+          const { pending: rowPending, reviewMessageId } = row;
+          const review = reviewMessageId ? reviews[reviewMessageId] : undefined;
+          const at = displayDateTime(row.at);
+          return (
+            <li key={row.key} className="mgr-message" data-role={row.role}>
+              <p className="mgr-text">{row.text}</p>
+              {at ? <p className="mgr-time">{at}</p> : null}
+              {row.label ? (
+                <p className="mgr-status" data-status={row.status ?? undefined}>
+                  {row.label}
+                </p>
+              ) : null}
+              {rowPending && rowPending.state !== 'sending' ? (
+                <button className="button secondary" type="button" onClick={() => retry(rowPending)}>
+                  {rowPending.state === 'unknown' ? '접수 여부 다시 확인하기' : '다시 보내기'}
+                </button>
+              ) : null}
+              {reviewMessageId && !review?.drafts && !review?.busy ? (
+                <button
+                  className="button secondary"
+                  type="button"
+                  onClick={() => openReview(reviewMessageId)}
+                >
+                  {review?.loadError ? '맡길 내용 다시 불러오기' : '맡길 내용 확인하기'}
+                </button>
+              ) : null}
+              {reviewMessageId && review ? (
+                <IntentReviewList
+                  review={review}
+                  store={store}
+                  stores={stores}
+                  onConfirm={(item) => confirm(reviewMessageId, item)}
+                  onDismiss={(item, edit) => dismiss(reviewMessageId, item, edit)}
+                />
+              ) : null}
+            </li>
+          );
+        })}
+      </ol>
+      {rows.length > 0 && <a className="button secondary" href="#mgr-input" onClick={() => input.current?.focus()}>메시지 입력으로 돌아가기</a>}
+      {stoppedPolling ? (
+        <div className="mgr-notice" role="status">
+          <p>자동 확인을 멈췄어요.</p>
+          <button className="button secondary" type="button" onClick={() => setPolls(0)}>
+            처리 상태 다시 확인하기
+          </button>
+        </div>
+      ) : null}
+      {sendError ? <ErrorNotice error={sendError} /> : null}
     </section>
   );
 }

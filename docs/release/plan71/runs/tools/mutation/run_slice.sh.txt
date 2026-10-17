@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# 사용: run_slice.sh <a|b|c> <조각 i/n> <라벨 토큰...>
+SP="C:/Users/aquap/AppData/Local/Temp/claude/C--Users-aquap-Desktop---------/fd618a15-bbec-4cb1-8ef2-a54f19acffb9/scratchpad"
+x="$1"; slice="$2"; shift 2
+source "$SP/pgenv_mut_$x.sh"
+export PYTHONIOENCODING=utf-8
+export MUT_ROOT="$(cygpath -w "$SP/snap_$x")" MUT_TAG="$x" MUT_SLICE="$slice"
+python "$SP/mutate_snap.py" "$@" > "$SP/mutation-sql-$x.log" 2>&1
+echo "exit=$?" >> "$SP/mutation-sql-$x.log"

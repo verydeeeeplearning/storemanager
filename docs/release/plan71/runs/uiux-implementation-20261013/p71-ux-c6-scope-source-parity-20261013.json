@@ -1,0 +1,25 @@
+{
+  "candidate": "p71-ux-20261013-c6",
+  "scopes": {
+    "pg": {
+      "source_candidate": "p71-ux-20261013-c3",
+      "source_delta": [
+        "e2e/tests/owner-briefing.spec.ts",
+        "test/unit/infrastructure/test_manager_confirmation_source.py"
+      ],
+      "runtime_sql_pg_tests_byte_identical": true
+    },
+    "browser": {
+      "source_candidate": "p71-ux-20261013-c5",
+      "source_delta": [
+        "test/unit/infrastructure/test_manager_confirmation_source.py"
+      ],
+      "runtime_sql_pg_tests_byte_identical": true,
+      "runtime_web_e2e_byte_identical": true
+    }
+  },
+  "postbuild_generated_delta": [
+    "web/next-env.d.ts"
+  ],
+  "runtime_sources_unchanged_after_build": true
+}

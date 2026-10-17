@@ -1,0 +1,92 @@
+{
+  "candidate": "p71-f031-interpretation-results",
+  "manifest_digest": "81d68abc70ca232c513d9e8bc6238942085b20c469f0320f5ca3cdcc6bac932a",
+  "file_count": 1466,
+  "recorded_at": "2026-10-14T18:35:03.008537+00:00",
+  "work_root": "C:\\Users\\aquap\\.codex\\worktrees\\plan71-final-packet\\내 가게 매니저",
+  "canonical_product_root": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저",
+  "status": "result_api_and_ui_scoped_verified_full_gate_unresolved_not_merged",
+  "goal_status": "active",
+  "whole_plan_complete": false,
+  "accepted_product_features": 0,
+  "last_observed_source_changes": 0,
+  "actual_pg": {
+    "tests": 48,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 48,
+    "exit": 0
+  },
+  "web_related": {
+    "passed": 27,
+    "exit": 0,
+    "log": "f031-interpretation-ui-r3.log"
+  },
+  "typed_codec_and_domain": {
+    "passed": 30,
+    "exit": 0,
+    "log": "f031-interpretation-codec-unit.log"
+  },
+  "critical_e2e": {
+    "passed": 61,
+    "exit": 0,
+    "mode": "fixture Chromium, webpack dev"
+  },
+  "static": {
+    "exit": 0,
+    "formatted_files": 2395,
+    "mypy_sources": 893,
+    "evidence": "full log before backend step"
+  },
+  "full_gate": {
+    "exit": 1,
+    "session_id": 2618,
+    "failure_marks_observed": 2,
+    "status": "terminal",
+    "passed": 11242,
+    "failed": 2,
+    "skipped": 3981,
+    "xfailed": 1
+  },
+  "web_gate": {
+    "exit": 2,
+    "failure": ".next/dev/types/app/work/page.ts TS2344; existing WorkPage optional argument"
+  },
+  "browser": {
+    "case_id": "3c0db294-1cad-42a9-938c-8e0b215bd4fb",
+    "chain": "web → BFF → actual API → owned PG capture/parser → native worker → current GET → exact quote",
+    "notice_and_provider": "synthetic; no external provider verification",
+    "model_calls": 1,
+    "synthetic_source_requests": 2,
+    "overflow": {
+      "1440": 0,
+      "390": 0,
+      "320": 0,
+      "target_text200_320": 0
+    },
+    "target_text_scale": "15px→30px; rest of shell unchanged",
+    "purge_recheck": "prior same implementation before source-link/summary refinement: purged quote hidden",
+    "capture_limits": "first desktop lacked below-fold target; first scaling compounded inheritance; invalid and excluded"
+  },
+  "review": {
+    "code": "APPROVE scoped",
+    "architecture": "WATCH; size BLOCK resolved",
+    "design": "two material fixes resolved; disposition ship applies only to those fixes",
+    "formal_design_autopilot_verdict": false,
+    "impeccable_agent_role": "unavailable; fresh default independent replacements",
+    "documenter": "No changes; incumbent design preserved; PRODUCT/sidecar gaps remain"
+  },
+  "remaining": [
+    "full gate failure diagnosis and repair; WorkPage generated-type failure",
+    "terminal same-read recovery policy; semantic occurrence reconciliation; whole-form requirements admission",
+    "final packet values/documents/API/DB proof/human review UI; legacy review proof integration",
+    "W source integration; full 64+7/76-task acceptance; external operating conditions"
+  ],
+  "historical_failures": [
+    "BFF dynamic last path not statically verifiable",
+    "new read workflow actions unregistered in coverage sensor",
+    "WorkPage default argument conflicts with Next generated PageProps",
+    "new-window accessible label missing"
+  ]
+}

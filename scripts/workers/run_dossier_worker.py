@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import json
 import logging
+import signal
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -63,11 +64,24 @@ def main(argv: Sequence[str] | None = None) -> int:
             "게이트웨이 설정을 확인하십시오. 실행하지 않았습니다."
         )
         return EXIT_NOT_CONFIGURED
-    report = worker.run_once()
-    # 🔒 job_id 는 남기고 초안 본문·매장 데이터는 남기지 않는다 — 보고서에는 참조와 계량만.
-    _log.info("dossier worker report %s", json.dumps(report, ensure_ascii=False, sort_keys=True))
-    errors = report.get("errors") or []
-    return EXIT_TENANT_ERRORS if errors else EXIT_OK
+
+    def terminate(signum: int, _frame: object) -> None:
+        raise SystemExit(128 + signum)
+
+    previous = signal.signal(signal.SIGTERM, terminate)
+    try:
+        report = worker.run_once()
+        # Report contains refs and counts only; exception bodies never enter telemetry.
+        _log.info(
+            "dossier worker report %s", json.dumps(report, ensure_ascii=False, sort_keys=True)
+        )
+        errors = report.get("errors") or []
+        return EXIT_TENANT_ERRORS if errors else EXIT_OK
+    finally:
+        try:
+            worker.shutdown()
+        finally:
+            signal.signal(signal.SIGTERM, previous)
 
 
 if __name__ == "__main__":  # pragma: no cover — 진입점

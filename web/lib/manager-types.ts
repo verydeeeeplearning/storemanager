@@ -48,8 +48,18 @@ export type ManagerBriefingItem = {
        필드가 없다"* 라고 적어 둔 것이 이 누락 때문이다.
   */
   due_at?: string | null;
+  /** P71-F014: 카드에 오른 에이전트 알림의 전달 단계. 알림이 없으면 `null`. */
+  agent_note_delivery_stage?: components['schemas']['DeliveryStage'] | null;
   updated_at: string;
 };
+
+/**
+ * 매니저 없이 보낸 마감 알림의 읽기 전용 카드 (PLAN_70 6.9).
+ *
+ * 🔒 Case 가 없다. `case_id`·`case_version`·실행 버튼이 타입에 없으므로 Case 상세나 쓰기
+ *    경로로 보낼 수 없다. 갈 수 있는 곳은 `read_target` 의 공고 상세 하나다.
+ */
+export type ManagerDeadlineNotice = components['schemas']['DeadlineNoticeItemDTO'];
 
 export type ManagerBriefing = {
   as_of: string;
@@ -58,6 +68,7 @@ export type ManagerBriefing = {
   source_freshness: 'fresh' | 'stale' | 'updating' | 'unavailable';
   decision_items: ManagerBriefingItem[];
   in_progress_items: ManagerBriefingItem[];
+  deadline_notices: ManagerDeadlineNotice[];
   // 🔒 여기는 오래 `Record<string, unknown>` 이었다 — 그래서 `contract-parity.test.ts` 의
   // 양방향 할당 호환 다리가 **자루 안을 못 봤고**, 웹이 읽는 `auto_closed_count` 를 백엔드가
   // 한 번도 만들지 않는데도 tsc 가 조용했다(PLAN_53 F1). 생성 계약을 직접 참조하면 그 다리가
@@ -94,6 +105,7 @@ export type ManagerCaseDetail = {
   summary: string;
   goal: string;
   reviewed_goal?: components['schemas']['CaseDetailDTO']['reviewed_goal'];
+  operational_result?: components['schemas']['CaseDetailDTO']['operational_result'];
   state: string;
   state_reason: string;
   plan_steps: Record<string, unknown>[];
@@ -167,6 +179,24 @@ function item(value: unknown): value is ManagerBriefingItem {
     && sourceModes.includes(String(value.data_source_mode));
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function deadlineNotice(value: unknown): value is ManagerDeadlineNotice {
+  if (!record(value) || !record(value.read_target) || !record(value.store)) return false;
+  return typeof value.id === 'string'
+    && value.case_id == null
+    && value.case_version == null
+    && value.next_user_action == null
+    && typeof value.title === 'string'
+    && typeof value.one_line_impact === 'string'
+    && typeof value.deadline === 'string'
+    && typeof value.days_left === 'number'
+    && typeof value.store.name === 'string'
+    && value.read_target.kind === 'grant_opportunity'
+    && UUID.test(String(value.read_target.opportunity_id))
+    && UUID.test(String(value.read_target.store_id));
+}
+
 export function isManagerBriefing(value: unknown): value is ManagerBriefing {
   if (!record(value)) return false;
   const freshness = value.source_freshness;
@@ -179,6 +209,8 @@ export function isManagerBriefing(value: unknown): value is ManagerBriefing {
     && value.decision_items.every(item)
     && Array.isArray(value.in_progress_items)
     && value.in_progress_items.every(item)
+    && Array.isArray(value.deadline_notices)
+    && value.deadline_notices.every(deadlineNotice)
     && record(value.normal_summary)
     && Array.isArray(value.connection_warnings)
     && value.connection_warnings.every((entry) => typeof entry === 'string')
@@ -210,11 +242,23 @@ export function isManagerCaseSummary(value: unknown): value is ManagerCaseSummar
     && typeof value.updated_at === 'string';
 }
 
+function isOperationalResult(value: unknown): boolean {
+  return record(value)
+    && Object.keys(value).sort().join(',') === 'body,created_at,result_ref'
+    && typeof value.result_ref === 'string'
+    && /^manager-operational-output:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value.result_ref)
+    && typeof value.body === 'string' && value.body.trim().length > 0
+    && new TextEncoder().encode(value.body).length <= 8000
+    && typeof value.created_at === 'string' && /(?:Z|[+-]\d{2}:\d{2})$/.test(value.created_at)
+    && Number.isFinite(Date.parse(value.created_at));
+}
+
 export function isManagerCaseDetail(value: unknown): value is ManagerCaseDetail {
   return record(value)
     && isManagerCaseSummary(value.case)
     && typeof value.summary === 'string'
     && typeof value.goal === 'string'
+    && (value.operational_result === undefined || value.operational_result === null || isOperationalResult(value.operational_result))
     && typeof value.state === 'string'
     && typeof value.state_reason === 'string'
     && recordList(value.plan_steps)

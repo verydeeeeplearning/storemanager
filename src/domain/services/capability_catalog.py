@@ -147,7 +147,7 @@ _DEFINITIONS = (
     # still closed until canonical message producer/selector/consumer are wired.
     _definition(
         "mgr01",
-        ("F03", "F05", "F06"),
+        ("F03", "F05", "F06", "F07"),
         "manager_intake",
         "confidential",
         decision_modes=("typed_model", "bounded_inner_agent"),

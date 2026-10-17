@@ -51,6 +51,7 @@ from test.builders import make_model_usage
 from test.integration.test_manager_agent_wakeup_pg import ensure
 from test.integration.test_manager_agent_wakeup_pg import env as env
 from test.integration.test_manager_agent_wakeup_pg import wakeups as wakeups
+from test.support.removed_ledger_objects import assert_decision_ledger_absent
 
 pytestmark = pytest.mark.integration
 
@@ -149,7 +150,8 @@ def production(wakeups, env, observed_graphs, request):
         access,
         store_id=env["conversation"].store_ids[0],
         category="store_fact",
-        text="주말에는 커피 주문이 많습니다.",
+        # 기억은 점주의 질문("오늘 메뉴 원가를 확인해 주세요.")과 겹치는 것만 모델에 간다.
+        text="메뉴 원가를 볼 때 주말에는 커피 주문이 많습니다.",
         idempotency_key="initial-store-memory",
     )
     sources = PostgresManagerWorkSources(app, expected_grant_sources=("bizinfo",))
@@ -243,6 +245,12 @@ def drive(production, gateway):
                 resolver=resolver,
                 gateway=gateway,
                 tracer=tracer,
+                initial_context=resolver.resolve(
+                    claimed.run_id,
+                    scope,
+                    lease_owner=claimed.lease_owner,
+                    run_version=claimed.run_version,
+                ),
             )
     except Exception as exc:
         try:
@@ -515,7 +523,8 @@ def test_production_question_uses_real_read_memory_answer_quota_and_durable_repl
     assert drive(production, gateway).termination_reason == "completed"
     services, _, _, _, _, context, env = production
     assert count(env, "agent_manager_message_publications") == 1
-    assert count(env, "manager_cases") == count(env, "agent_action_decisions") == 0
+    assert count(env, "manager_cases") == 0
+    assert_decision_ledger_absent(env["admin"])
     assert count(env, "agent_intent_drafts") == 0
     assert "확인한 내용을 쉽게 설명해 주세요." in services.memory.context(
         env["access"], store_id=context.identity.store_id
@@ -546,6 +555,36 @@ def test_production_question_uses_real_read_memory_answer_quota_and_durable_repl
         count(env, "agent_conversation_messages"),
     ) == before
     assert services.messages.published_answer(context) == result_id
+
+
+def test_oversized_answer_recovery_publishes_only_the_shortened_text_and_replays_once(production):
+    short = "최신 회신은 일부 시간만 가능하여 전체 근무 배정은 확인되지 않았습니다."
+    gateway, calls = gateway_for(
+        production,
+        [
+            ("", (ModelToolCall("manager_answer", {"text": "가" * 667}, "long-answer"),)),
+            ("", (ModelToolCall("manager_answer", {"text": short}, "short-answer"),)),
+            ("확인 결과를 저장했습니다.", ()),
+        ],
+    )
+    assert drive(production, gateway).termination_reason == "completed"
+    services, _, _, _, _, context, env = production
+    result_id = services.messages.published_answer(context)
+    assert result_id is not None and count(env, "agent_manager_message_publications") == 1
+    stored = (
+        env["admin"]
+        .execute(
+            "SELECT body FROM agent_conversation_contents c JOIN agent_conversation_messages m "
+            "ON m.tenant_id=c.tenant_id AND m.content_id=c.content_id WHERE m.message_id=%s",
+            (result_id,),
+        )
+        .fetchone()
+    )
+    assert stored["body"] == short
+    assert "answer_too_long" in str(calls[1])
+    before = len(calls), count(env, "agent_conversation_messages")
+    assert drive(production, gateway).termination_reason == "completed"
+    assert (len(calls), count(env, "agent_conversation_messages")) == before
 
 
 def test_production_task_creates_private_draft_then_human_confirmation_opens_one_case(production):
@@ -588,7 +627,8 @@ def test_production_task_creates_private_draft_then_human_confirmation_opens_one
     assert drive(production, gateway).termination_reason == "completed"
     services, _, _, _, _, context, env = production
     assert count(env, "agent_intent_drafts") == count(env, "agent_manager_intent_proposals") == 1
-    assert count(env, "manager_cases") == count(env, "agent_action_decisions") == 0
+    assert count(env, "manager_cases") == 0
+    assert_decision_ledger_absent(env["admin"])
     assert_policy_and_budget(
         production,
         gateway,
@@ -615,7 +655,7 @@ def test_production_task_creates_private_draft_then_human_confirmation_opens_one
     )
     assert receipt.outcomes[0].decision_id is None and receipt.outcomes[0].case_id
     assert count(env, "manager_cases") == count(env, "agent_accepted_intent_snapshots") == 1
-    assert count(env, "agent_action_decisions") == 0
+    assert_decision_ledger_absent(env["admin"])
     before = len(calls), count(env, "agent_intent_drafts"), count(env, "manager_cases")
     assert drive(production, gateway).termination_reason == "completed"
     assert (len(calls), count(env, "agent_intent_drafts"), count(env, "manager_cases")) == before

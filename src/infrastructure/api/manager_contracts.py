@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from src.domain.entities.provider_connection import ConnectionNextAction
 from src.domain.entities.wakeup_commitment import NextCheckState
 from src.domain.errors import InvalidValue
 from src.domain.services.capability_catalog import require_capability
@@ -15,6 +16,7 @@ from src.domain.services.delegation_policy import DelegationScope
 from src.domain.services.manager_case_stop_progress import StopDelivery, StopProgressState
 from src.domain.services.manager_next_check_display import NextCheckDisplay
 from src.domain.value_objects.approval import ApprovalContract
+from src.domain.value_objects.delivery_stage import DeliveryStage
 from src.domain.value_objects.manager import (
     CancelOutcome,
     CaseLifecycle,
@@ -153,6 +155,12 @@ class BriefingItemDTO(_ContractModel):
     title: str
     one_line_impact: str
     agent_work_summary: str
+    agent_note_delivery_stage: DeliveryStage | None = None
+    """에이전트가 한 말(카드 문구)의 전달 단계. 문구가 없으면 None 이다.
+
+    app_published 는 앱 저장소에 게시되었다는 뜻이며 점주가 보았다는 뜻이 아니다.
+    reached 와 read 만 수신자에게 닿았다는 확인이다. unknown 은 결과를 확인하지 못한 상태다.
+    """
     next_user_action: NextUserActionDTO | None = None
     due_at: datetime | None = None
     next_check_at: datetime | None = None
@@ -211,6 +219,45 @@ class BriefingItemDTO(_ContractModel):
         return self
 
 
+class GrantReadTargetDTO(_ContractModel):
+    """Case 없는 알림이 열 수 있는 유일한 목적지: 그 매장의 공고 상세(읽기 전용)."""
+
+    kind: Literal["grant_opportunity"]
+    opportunity_id: UUID
+    store_id: UUID
+
+
+class DeadlineNoticeItemDTO(_ContractModel):
+    """매니저 없이 보낸 마감 알림(PLAN_70 6.9 fallback)의 읽기 전용 카드.
+
+    🔒 Case가 없으므로 Case ID·버전·실행 버튼을 **타입으로** 가질 수 없다. 가짜 Case ID를
+       넣으면 화면이 없는 Case 상세로 보내고, 버전을 넣으면 쓰기 경로가 열린다.
+    🔒 저장된 알림 제목·본문을 그대로 내보내지 않는다. 공고 제목은 외부 원문이다.
+    """
+
+    id: str = Field(min_length=1, max_length=200)
+    case_id: None = None
+    case_version: None = None
+    next_user_action: None = None
+    feature_id: Literal["F06"] = "F06"
+    store: StoreRefDTO
+    title: str = Field(min_length=1, max_length=120)
+    one_line_impact: str = Field(min_length=1, max_length=300)
+    deadline: date
+    days_left: int = Field(ge=0)
+    effect_capability: Literal[EffectCapability.READ_ONLY] = EffectCapability.READ_ONLY
+    data_source_mode: Literal[DataSourceMode.LIVE] = DataSourceMode.LIVE
+    read_target: GrantReadTargetDTO
+    delivered_at: datetime
+    delivery_stage: DeliveryStage
+    """알림의 전달 단계. `delivered_at` 은 행이 만들어진 시각이며 도달 시각이 아니다."""
+
+    @field_validator("delivered_at")
+    @classmethod
+    def delivered_at_is_aware(cls, value: datetime) -> datetime:
+        return _aware(value, "delivered_at")
+
+
 class NormalStoreMetricsDTO(_ContractModel):
     """정상 운영 요약에 접히는 매장 1곳의 관측 지표."""
 
@@ -264,6 +311,7 @@ class BriefingDTO(_ContractModel):
     source_freshness: Literal["fresh", "stale", "updating", "unavailable"]
     decision_items: tuple[BriefingItemDTO, ...]
     in_progress_items: tuple[BriefingItemDTO, ...]
+    deadline_notices: tuple[DeadlineNoticeItemDTO, ...]
     normal_summary: NormalSummaryDTO
     connection_warnings: tuple[str, ...]
     next_refresh_at: datetime
@@ -362,11 +410,30 @@ class CaseWaitingForDTO(_ContractModel):
         return None if value is None else _aware(value, "expires_at")
 
 
+class OperationalResultDTO(_ContractModel):
+    result_ref: str = Field(pattern=r"^manager-operational-output:[0-9a-f-]{36}$")
+    body: str = Field(min_length=1, max_length=8000)
+    created_at: datetime
+
+    @field_validator("body")
+    @classmethod
+    def result_body_is_bounded(cls, value: str) -> str:
+        if not value.strip() or len(value.encode()) > 8000:
+            raise ValueError("recorded result body must be bounded")
+        return value
+
+    @field_validator("created_at")
+    @classmethod
+    def result_time_is_aware(cls, value: datetime) -> datetime:
+        return _aware(value, "created_at")
+
+
 class CaseDetailDTO(_ContractModel):
     case: ManagerCaseSummaryDTO
     summary: str
     goal: str
     reviewed_goal: str | None = Field(default=None, max_length=2000)
+    operational_result: OperationalResultDTO | None = None
     state: str
     state_reason: str
     plan_steps: tuple[dict[str, Any], ...]
@@ -486,20 +553,60 @@ class CaseResumeMonitoringMutationDTO(CaseMutationDTO):
 
 class ManagerConnectionDTO(_ContractModel):
     connection_id: str
-    connector: Literal["pos"]
+    connector: Literal["pos", "review"]
     store_id: str
     provider: str
     status: str
     configured_at: datetime
     credential_configured: bool | None
-    data_evidence: Literal["connection_record_only"]
+    # P71-F049: 서명 검증을 통과한 수신 기록이 하나라도 있으면 원장 수준이다. 공급자 계정이
+    # 지금 연결되어 있는지는 어느 쪽도 증명하지 않으므로 `credential_configured` 는 None 이다.
+    data_evidence: Literal["connection_record_only", "webhook_event_ledger"]
     delivery_evidence: Literal["none"]
     effect_evidence: Literal["none"]
+    # 서명 검증을 통과해 이 연결에 귀속된 수신 기록만 센다. 수신이 없으면 None 과 0이다.
+    last_received_at: datetime | None
+    received_event_count: int = Field(ge=0)
+    # 품질 기준에 못 미쳐 집계에서 제외된 수신 건수(`downstream_status=user_input_required`).
+    quarantined_event_count: int = Field(ge=0)
+    # P71-F049 L2: 연결 설정 상태. 외부 번호 원문은 내보내지 않고 설정 여부만 알린다.
+    external_ref_set: bool
+    status_changed_at: datetime
+    revoked_at: datetime | None
+    status_reason: str | None
+    next_action: ConnectionNextAction
 
     @field_validator("configured_at")
     @classmethod
     def configured_time_is_aware(cls, value: datetime) -> datetime:
         return _aware(value, "configured_at")
+
+    @field_validator("last_received_at")
+    @classmethod
+    def received_time_is_aware(cls, value: datetime | None) -> datetime | None:
+        return None if value is None else _aware(value, "last_received_at")
+
+    @field_validator("status_changed_at")
+    @classmethod
+    def status_change_time_is_aware(cls, value: datetime) -> datetime:
+        return _aware(value, "status_changed_at")
+
+    @field_validator("revoked_at")
+    @classmethod
+    def revoked_time_is_aware(cls, value: datetime | None) -> datetime | None:
+        return None if value is None else _aware(value, "revoked_at")
+
+    @model_validator(mode="after")
+    def receipt_facts_are_consistent(self) -> ManagerConnectionDTO:
+        if self.quarantined_event_count > self.received_event_count:
+            raise ValueError("quarantined_event_count cannot exceed received_event_count")
+        if (self.received_event_count == 0) != (self.last_received_at is None):
+            raise ValueError("last_received_at is present exactly when events were received")
+        if (self.data_evidence == "webhook_event_ledger") != (self.received_event_count > 0):
+            raise ValueError("data_evidence must match whether events were received")
+        if self.revoked_at is not None and self.status != "revoked":
+            raise ValueError("revoked_at is present only on a revoked connection")
+        return self
 
 
 class ManagerConnectionListDTO(_ContractModel):
@@ -510,22 +617,6 @@ class ManagerConnectionListDTO(_ContractModel):
     @classmethod
     def connection_time_is_aware(cls, value: datetime) -> datetime:
         return _aware(value, "as_of")
-
-
-class ActionReceiptDTO(_ContractModel):
-    receipt_id: str
-    receipt_kind: Literal["driver_call", "customer_case_provider"]
-    store_id: str | None
-    status: str
-    normalized_ref: str
-    occurred_at: datetime
-    provider: str | None = None
-    raw_response_included: Literal[False] = False
-
-    @field_validator("occurred_at")
-    @classmethod
-    def receipt_time_is_aware(cls, value: datetime) -> datetime:
-        return _aware(value, "occurred_at")
 
 
 class DelegationPolicyVersionRequestDTO(_ContractModel):

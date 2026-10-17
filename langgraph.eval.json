@@ -1,0 +1,18 @@
+{
+  "python_version": "3.12",
+  "dependencies": ["."],
+  "graphs": {
+    "storeos_manager_readonly_replay": "src.infrastructure.evaluation.agent_server:make_graph"
+  },
+  "auth": {
+    "path": "src.infrastructure.evaluation.agent_server:auth",
+    "disable_studio_auth": true
+  },
+  "http": {
+    "disable_store": true,
+    "disable_mcp": true,
+    "disable_a2a": true,
+    "disable_ui": true,
+    "disable_webhooks": true
+  }
+}

@@ -1,7 +1,7 @@
 """테넌트별 유지보수 스윕 조율 — `/tick` 한 패스 (진단 #22: composition root에서 추출).
 
-HITL 승인 만료·checkpoint 보존·soft-memory 보존 스윕은 각각 주입된 컴포넌트가 수행한다.
-여기는 그 셋을 **같은 규율로 돌리는 조율 계층**이다: 미구성이면 건너뛰고, 실패해도 tick
+승인 만료와 비공개 기록 보존 스윕은 각각 주입된 컴포넌트가 수행한다.
+여기는 이들을 **같은 규율로 돌리는 조율 계층**이다: 미구성이면 건너뛰고, 실패해도 tick
 전체를 중단시키지 않으며(스윕은 관측 대상이지 실행 권위가 아니다), 실패 사실은 반드시
 집계에 남긴다 — 조용히 삼키면 백로그가 쌓이는 걸 아무도 모른다.
 
@@ -29,12 +29,18 @@ class MaintenanceSweepTotals:
     checkpoint_threads_pruned: int = 0
     soft_memory_expired: int = 0
     manager_memory_expired: int = 0
+    manager_output_expired: int = 0
+    manager_note_expired: int = 0
+    manager_attestation_expired: int = 0
     hitl_expiry_errors: list[str] = field(default_factory=list)
     hitl_expiry_backlog_tenants: list[str] = field(default_factory=list)
     checkpoint_retention_errors: list[str] = field(default_factory=list)
     checkpoint_retention_backlog_tenants: list[str] = field(default_factory=list)
     soft_memory_errors: list[str] = field(default_factory=list)
     manager_memory_errors: list[str] = field(default_factory=list)
+    manager_output_errors: list[str] = field(default_factory=list)
+    manager_note_errors: list[str] = field(default_factory=list)
+    manager_attestation_errors: list[str] = field(default_factory=list)
 
 
 def run_maintenance_sweeps(
@@ -46,8 +52,11 @@ def run_maintenance_sweeps(
     totals: MaintenanceSweepTotals,
     error_sink: list[str],
     manager_memory_retention: Callable[[str], int] | None = None,
+    manager_output_retention: Callable[[str], int] | None = None,
+    manager_note_retention: Callable[[str], int] | None = None,
+    manager_attestation_retention: Callable[[str], int] | None = None,
 ) -> None:
-    """한 테넌트의 유지보수 스윕 3종을 돌리고 결과를 누산한다.
+    """한 테넌트의 유지보수 스윕을 돌리고 결과를 누산한다.
 
     각 스윕은 독립적으로 실패할 수 있고, 하나가 실패해도 나머지는 계속 돈다.
     `error_sink`는 tick 전체의 오류 목록으로, 스윕별 목록과 함께 이중 기록된다
@@ -94,6 +103,47 @@ def run_maintenance_sweeps(
             _log.warning("manager-memory retention failed %s: %s", tenant_id, type(exc).__name__)
             totals.manager_memory_errors.append(tenant_id)
             error_sink.append(f"manager-memory-retention:{tenant_id}")
+
+    totals.manager_output_expired += _purge_private_records(
+        tenant_id,
+        manager_output_retention,
+        name="output",
+        errors=totals.manager_output_errors,
+        error_sink=error_sink,
+    )
+    totals.manager_note_expired += _purge_private_records(
+        tenant_id,
+        manager_note_retention,
+        name="note",
+        errors=totals.manager_note_errors,
+        error_sink=error_sink,
+    )
+    totals.manager_attestation_expired += _purge_private_records(
+        tenant_id,
+        manager_attestation_retention,
+        name="attestation",
+        errors=totals.manager_attestation_errors,
+        error_sink=error_sink,
+    )
+
+
+def _purge_private_records(
+    tenant_id: str,
+    purge: Callable[[str], int] | None,
+    *,
+    name: str,
+    errors: list[str],
+    error_sink: list[str],
+) -> int:
+    if purge is None:
+        return 0
+    try:
+        return int(purge(tenant_id))
+    except Exception as exc:
+        _log.warning("manager-%s retention failed %s: %s", name, tenant_id, type(exc).__name__)
+        errors.append(tenant_id)
+        error_sink.append(f"manager-{name}-retention:{tenant_id}")
+        return 0
 
 
 def _record_soft_memory_failure(retention_sweeper: Any, tenant_id: str, code: str) -> None:

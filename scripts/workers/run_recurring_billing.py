@@ -14,6 +14,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -33,6 +34,38 @@ from src.infrastructure.billing.collection_worker import (  # noqa: E402
 from src.infrastructure.billing.policy import PostgresBillingPolicyStore  # noqa: E402
 from src.infrastructure.billing.recurring import PostgresRecurringBillingService  # noqa: E402
 from src.infrastructure.drivers.recurring_billing import TossRecurringChargeGateway  # noqa: E402
+
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+
+
+def resolve_provider_base_url(mode: str, raw: str) -> str | None:
+    """Local rehearsal only: let `test` mode talk to a loopback fake of the provider API.
+
+    Empty means the real provider host. A value is accepted only in `test` mode and only for
+    a bare http(s) origin on the loopback interface, so a secret key can never be sent to an
+    unintended host and a `live` key never reaches a local fake.
+    """
+    cleaned = raw.strip()
+    if not cleaned:
+        return None
+    try:
+        parts = urlsplit(cleaned)
+        port = parts.port
+    except ValueError as exc:
+        raise ValueError("provider_base_url_not_allowed") from exc
+    if (
+        mode != "test"
+        or parts.scheme not in {"http", "https"}
+        or parts.hostname not in _LOOPBACK_HOSTS
+        or parts.username is not None
+        or parts.password is not None
+        or parts.path not in {"", "/"}
+        or parts.query
+        or parts.fragment
+    ):
+        raise ValueError("provider_base_url_not_allowed")
+    host = f"[{parts.hostname}]" if ":" in (parts.hostname or "") else parts.hostname
+    return f"{parts.scheme}://{host}" + (f":{port}" if port is not None else "")
 
 
 def main(argv: Sequence[str] | None = None, *, environ: Mapping[str, str] | None = None) -> int:
@@ -133,7 +166,10 @@ def main(argv: Sequence[str] | None = None, *, environ: Mapping[str, str] | None
             raise ValueError("provider_mode_key_mismatch")
         if enabled not in {"0", "1"}:
             raise ValueError("invalid_collection_activation")
-        gateway = TossRecurringChargeGateway(secret_key=key, authorizations=store)
+        base_url = resolve_provider_base_url(mode, env.get("BILLING_PROVIDER_BASE_URL", ""))
+        gateway = TossRecurringChargeGateway(
+            secret_key=key, authorizations=store, base_url=base_url
+        )
         try:
             worker = RecurringBillingWorker(
                 connect,

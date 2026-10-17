@@ -1,0 +1,37 @@
+[
+  {
+    "mutation": "zero_becomes_historical_full_ack",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-partial-mutant-v2-zero_becomes_historical_full_ack.xml",
+    "restored_sha256": "b4c0488ca1b9f71f76796ec3a44e4761904db2f0e5bf145f80c04cef9536cc48"
+  },
+  {
+    "mutation": "historical_state_becomes_current",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-partial-mutant-v2-historical_state_becomes_current.xml",
+    "restored_sha256": "4dd8693ca8f34e1230d9090b535d7559a1e8493ff569b7ef4088dda5a234ee9a"
+  },
+  {
+    "mutation": "sql_accepts_more_than_ordered",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-partial-mutant-v2-sql_accepts_more_than_ordered.xml",
+    "restored_sha256": "d735ad5aef1a54722c1c4466d50f85a4d04fcdef11a1132af96cb4860d36173c"
+  },
+  {
+    "mutation": "sql_rounds_source_precision",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-partial-mutant-v2-sql_rounds_source_precision.xml",
+    "restored_sha256": "d735ad5aef1a54722c1c4466d50f85a4d04fcdef11a1132af96cb4860d36173c"
+  },
+  {
+    "mutation": "received_counted_twice_as_pending",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-partial-mutant-v2-received_counted_twice_as_pending.xml",
+    "restored_sha256": "d735ad5aef1a54722c1c4466d50f85a4d04fcdef11a1132af96cb4860d36173c"
+  }
+]

@@ -289,6 +289,12 @@ def test_composition_default_registry_enables_only_local_schedule_effects() -> N
     worker = build_aggregate_saga_worker(lambda: None)
 
     assert worker._registry.registered_keys == (
+        # PLAN_70 7.4: the native staff contact only writes local APP content and receipts.
+        (
+            "manager_staff_contact",
+            "schema:manager-staff-contact:v1",
+            "R3",
+        ),
         (
             "schedule_shift_version_commit",
             "schema:schedule-shift-version-commit:v1",

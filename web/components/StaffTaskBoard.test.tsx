@@ -163,3 +163,32 @@ describe('StaffTaskBoard — 자동배정 생산자', () => {
     expect(screen.getByLabelText('언제까지 (시각)')).toBeTruthy();
   });
 });
+
+describe('StaffTaskBoard — 완료 기록 표시 (P71-F022)', () => {
+  it('점주 목록이 직원이 직접 완료한 것과 점주가 대신 표시한 것을 구별해 보여준다', async () => {
+    vi.stubGlobal('fetch', async (url: string) => {
+      const body = url.includes('assignable-members')
+        ? MEMBERS
+        : {
+            items: [
+              {
+                id: 't-1', title: '오픈 점검', status: 'done', assignee_id: 'staff-1',
+                completed_by: 'staff-1', completed_at: '2026-10-10T05:05:00Z',
+              },
+              {
+                id: 't-2', title: '마감 점검', status: 'done', assignee_id: 'staff-2',
+                completed_by: 'owner-1', completed_at: '2026-10-10T06:10:00Z',
+              },
+              { id: 't-3', title: '재고 확인', status: 'done', assignee_id: 'staff-2' },
+            ],
+          };
+      return { ok: true, status: 200, json: async () => body } as Response;
+    });
+    render(<StaffTaskBoard storeId="1a2b3c4d-0000-4000-8000-000000000001" />);
+
+    await waitFor(() => expect(document.body.textContent).toContain('담당자가 14:05에 완료 표시'));
+    expect(document.body.textContent).toContain('관리자가 15:10에 대신 완료 표시');
+    // 기록 도입 전의 완료에는 문장을 지어 붙이지 않는다.
+    expect(document.body.textContent?.match(/완료 표시/g)).toHaveLength(2);
+  });
+});

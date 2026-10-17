@@ -1,0 +1,155 @@
+[
+  {
+    "route": "/manager",
+    "width": 1440,
+    "metrics": {
+      "documentW": 1440,
+      "header": 64,
+      "composer": 584,
+      "history": 6
+    },
+    "errors": []
+  },
+  {
+    "route": "/manager/work",
+    "width": 1440,
+    "metrics": {
+      "documentW": 1440,
+      "header": 64,
+      "history": 0
+    },
+    "errors": []
+  },
+  {
+    "route": "/manager/context",
+    "width": 1440,
+    "metrics": {
+      "documentW": 1440,
+      "header": 64,
+      "history": 0
+    },
+    "errors": []
+  },
+  {
+    "route": "/today",
+    "width": 1440,
+    "metrics": {
+      "documentW": 1440,
+      "header": 64,
+      "history": 0
+    },
+    "errors": []
+  },
+  {
+    "route": "/notifications/approvals",
+    "width": 1440,
+    "metrics": {
+      "documentW": 1440,
+      "header": 64,
+      "history": 0
+    },
+    "errors": []
+  },
+  {
+    "route": "/manager",
+    "width": 375,
+    "metrics": {
+      "documentW": 375,
+      "header": 95.359375,
+      "composer": 615.359375,
+      "history": 6
+    },
+    "errors": []
+  },
+  {
+    "route": "/manager/work",
+    "width": 375,
+    "metrics": {
+      "documentW": 375,
+      "header": 95.359375,
+      "history": 0
+    },
+    "errors": []
+  },
+  {
+    "route": "/manager/context",
+    "width": 375,
+    "metrics": {
+      "documentW": 375,
+      "header": 95.359375,
+      "history": 0
+    },
+    "errors": []
+  },
+  {
+    "route": "/today",
+    "width": 375,
+    "metrics": {
+      "documentW": 375,
+      "header": 64,
+      "history": 0
+    },
+    "errors": []
+  },
+  {
+    "route": "/notifications/approvals",
+    "width": 375,
+    "metrics": {
+      "documentW": 375,
+      "header": 64,
+      "history": 0
+    },
+    "errors": []
+  },
+  {
+    "route": "/manager",
+    "width": 320,
+    "metrics": {
+      "documentW": 320,
+      "header": 151.359375,
+      "composer": 671.359375,
+      "history": 6
+    },
+    "errors": []
+  },
+  {
+    "route": "/manager/work",
+    "width": 320,
+    "metrics": {
+      "documentW": 320,
+      "header": 151.359375,
+      "history": 0
+    },
+    "errors": []
+  },
+  {
+    "route": "/manager/context",
+    "width": 320,
+    "metrics": {
+      "documentW": 320,
+      "header": 151.359375,
+      "history": 0
+    },
+    "errors": []
+  },
+  {
+    "route": "/today",
+    "width": 320,
+    "metrics": {
+      "documentW": 320,
+      "header": 64,
+      "history": 0
+    },
+    "errors": []
+  },
+  {
+    "route": "/notifications/approvals",
+    "width": 320,
+    "metrics": {
+      "documentW": 320,
+      "header": 64,
+      "history": 0
+    },
+    "errors": []
+  }
+]

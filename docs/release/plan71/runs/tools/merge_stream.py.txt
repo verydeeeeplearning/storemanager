@@ -1,0 +1,143 @@
+"""Snapshot base files and 3-way merge a stream worktree into W.
+
+usage:
+  python merge_stream.py snapshot <base-manifest.json> <snapshot-dir>
+  python merge_stream.py merge <stream-name> <base-manifest.json> <snapshot-dir> [--apply]
+
+A file's base is the manifest hash (or the HEAD blob when the manifest does not list it).
+Base contents come from the snapshot dir or `git show HEAD:path`.
+- W == base            -> take stream
+- W == stream          -> nothing to do
+- both changed         -> git merge-file (reported; conflicts are NOT applied)
+Generated files are listed for regeneration instead of merged. docs/ is excluded
+(streams do not own docs; the integrator writes them). Stream text files are normalized
+to LF because Windows tools in a stream may write CRLF.
+"""
+
+import hashlib
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+W = Path("C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저")
+ROOT = Path("C:/Users/aquap/.codex/worktrees")
+SKIP = ("docs/", "tmp/", "test-results", "web/.next/", "playwright-report", ".venv/", "node_modules/")
+SKIP_FILES = {"web/next-env.d.ts"}
+GENERATED = {"web/lib/api/generated.ts"}
+GENERATED_PREFIX = ("web/public/fonts/", "web/app/fonts/")
+CRLF, LF = bytes([13, 10]), bytes([10])
+
+
+def lf(data: bytes) -> bytes:
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data
+    return data.replace(CRLF, LF)
+
+
+def stream_bytes(p: Path) -> bytes:
+    return lf(p.read_bytes())
+
+
+def sha(p: Path) -> str | None:
+    return hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None
+
+
+def sha_lf(p: Path) -> str | None:
+    return hashlib.sha256(stream_bytes(p)).hexdigest() if p.exists() else None
+
+
+def git(cwd: Path, *args: str) -> bytes:
+    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True).stdout
+
+
+def head_blob(rel: str) -> bytes | None:
+    r = subprocess.run(["git", "cat-file", "blob", f"HEAD:{rel}"], cwd=W, capture_output=True)
+    return r.stdout if r.returncode == 0 else None
+
+
+def changed(cwd: Path) -> set[str]:
+    a = {p.decode() for p in git(cwd, "diff", "--name-only", "-z", "HEAD").split(b"\0") if p}
+    b = {p.decode() for p in git(cwd, "ls-files", "-z", "--others", "--exclude-standard").split(b"\0") if p}
+    return {p for p in a | b if not p.startswith(SKIP) and "__pycache__" not in p and p not in SKIP_FILES}
+
+
+def base_bytes(rel: str, manifest: dict, snap: Path) -> bytes | None:
+    if rel in manifest:
+        if manifest[rel] == "deleted":
+            return None
+        f = snap / rel
+        if f.exists() and sha(f) == manifest[rel]:
+            return f.read_bytes()
+        raise SystemExit(f"missing base snapshot for {rel}")
+    return head_blob(rel)
+
+
+cmd = sys.argv[1]
+if cmd == "snapshot":
+    manifest = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))["files"]
+    snap = Path(sys.argv[3])
+    sources = [W] + sorted(p for p in ROOT.glob("p71-*") if p.is_dir())
+    missing = []
+    for rel, h in manifest.items():
+        if h == "deleted" or ((snap / rel).exists() and sha(snap / rel) == h):
+            continue
+        for src in sources:
+            if sha(src / rel) == h:
+                (snap / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src / rel, snap / rel)
+                break
+        else:
+            missing.append(rel)
+    print("snapshot missing:", missing)
+    sys.exit(1 if missing else 0)
+
+name, manifest_path, snap = sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4])
+apply = "--apply" in sys.argv
+manifest = json.loads(manifest_path.read_text(encoding="utf-8"))["files"]
+S = ROOT / f"p71-{name}"
+take, same, merged, conflicts, regen, deleted = [], [], [], [], [], []
+tmpdir = snap.parent / "merge-tmp"
+tmpdir.mkdir(exist_ok=True)
+for rel in sorted(changed(S) | changed(W)):
+    s_path, w_path = S / rel, W / rel
+    b = base_bytes(rel, manifest, snap)
+    b_lf = lf(b) if b is not None else None
+    b_hash = hashlib.sha256(b_lf).hexdigest() if b_lf is not None else None
+    s_hash, w_hash = sha_lf(s_path), sha_lf(w_path)
+    if s_hash == b_hash:
+        continue  # stream did not change this file (line endings ignored)
+    if rel in GENERATED or rel.startswith(GENERATED_PREFIX):
+        regen.append(rel)
+        continue
+    if w_hash == s_hash:
+        same.append(rel)
+    elif w_hash == b_hash:
+        if s_hash is None:
+            deleted.append(rel)
+            if apply:
+                w_path.unlink()
+        else:
+            take.append(rel)
+            if apply:
+                w_path.parent.mkdir(parents=True, exist_ok=True)
+                w_path.write_bytes(stream_bytes(s_path))
+    else:
+        bf, sf, wf = tmpdir / "base", tmpdir / "stream", tmpdir / "w"
+        bf.write_bytes(b_lf or b"")
+        sf.write_bytes(stream_bytes(s_path) if s_hash else b"")
+        wf.write_bytes(stream_bytes(w_path) if w_hash else b"")
+        r = subprocess.run(["git", "merge-file", "-p", str(wf), str(bf), str(sf)], capture_output=True)
+        if r.returncode == 0:
+            merged.append(rel)
+            if apply:
+                w_path.write_bytes(r.stdout)
+        else:
+            conflicts.append(rel)
+            (tmpdir / (rel.replace("/", "__") + ".conflict")).write_bytes(r.stdout)
+print(json.dumps({"stream": name, "take": take, "already_same": same, "merged_3way": merged,
+                  "conflicts": conflicts, "regenerate": regen, "deleted": deleted},
+                 ensure_ascii=False, indent=1))

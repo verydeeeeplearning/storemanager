@@ -251,7 +251,12 @@ def test_webhook_and_connection_status_fail_closed(client_context, pg_admin):
     assert "/v1/pos/connections" not in paths
     assert "/v1/pos/events" not in paths
 
-    pg_admin.execute("UPDATE pos_connections SET status='inactive' WHERE id=%s", (_CONNECTION_ID,))
+    # P71-F049: 상태 어휘가 pending, active, error, revoked 로 고정되어('inactive' 는 DB 제약이
+    # 거절한다) 해제된 연결(revoked)로 같은 거절을 확인한다.
+    pg_admin.execute(
+        "UPDATE pos_connections SET status='revoked', revoked_at=now() WHERE id=%s",
+        (_CONNECTION_ID,),
+    )
     inactive = client.post(_webhook_url(), content=body, headers=_headers("inactive", body))
     assert inactive.status_code == 403
     assert pg_admin.execute("SELECT count(*) FROM pos_webhook_events").fetchone()["count"] == 0

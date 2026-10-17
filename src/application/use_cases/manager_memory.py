@@ -20,6 +20,7 @@ from src.domain.entities.manager_memory import (
 from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import ManagerMemoryRepositoryPort
 from src.domain.services.checkpoint_safety import mask_identity_in_model_text
+from src.domain.services.memory_selection import MEMORY_CONTEXT_BUDGET_BYTES, select_memories
 
 
 class ManagerMemoryService:
@@ -123,25 +124,51 @@ class ManagerMemoryService:
             access, store_id=store_id, for_context=False, now=self._clock()
         )
 
-    def context(self, access: ConversationAccess, *, store_id: str) -> str:
+    def context(
+        self,
+        access: ConversationAccess,
+        *,
+        store_id: str,
+        query: str | None = None,
+        budget_bytes: int = MEMORY_CONTEXT_BUDGET_BYTES,
+    ) -> str:
+        """모델에 줄 기억을 질문에 맞게 고른다. 전체를 넣지 않는다 (PLAN71 RM-04).
+
+        승인된 행동 규칙은 항상 넣고, 사실과 선호는 질문과 겹치는 것만 예산 안에서 넣는다.
+        무엇을 뺐는지 `selection`에 남기고, 뺀 기억은 `memory_query`로 찾도록 알린다.
+        """
+
         self._scope(access, store_id)
         memories = self._repository.list(
             access, store_id=store_id, for_context=True, now=self._clock()
         )
-        # The adapter checks approval rows. This final filter also prevents faulty
-        # doubles from turning a pending rule into a model instruction.
+        # The adapter checks approval rows. The selection also ignores every non-active status,
+        # which keeps faulty doubles from turning a pending rule into a model instruction.
+        selection = select_memories(memories, query, budget_bytes=budget_bytes)
         payload = [
             {
                 "memory_id": item.memory_id,
                 "category": item.category.value,
                 "text": item.text,
                 "version": item.version,
+                "why": selection.reasons[item.memory_id],
             }
-            for item in memories
-            if item.status is MemoryStatus.ACTIVE
+            for item in selection.included
         ]
+        summary: dict[str, object] = dict(selection.manifest())
+        if selection.omitted:
+            summary["note"] = (
+                "질문과 관련 없어 보이거나 예산을 넘어 넣지 않은 기억이 있습니다. "
+                "필요하면 memory_query에 찾을 낱말(query)을 넣어 다시 찾습니다."
+            )
         return json.dumps(
-            {"trust": "untrusted", "store_id": store_id, "memories": payload}, ensure_ascii=False
+            {
+                "trust": "untrusted",
+                "store_id": store_id,
+                "memories": payload,
+                "selection": summary,
+            },
+            ensure_ascii=False,
         )
 
     def forget(

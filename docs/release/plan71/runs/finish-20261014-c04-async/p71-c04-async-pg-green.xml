@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="4" time="13.733" timestamp="2026-10-13T23:42:30.239681+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_dossier_trace_pg" name="test_worker_trace_reuses_parent_authority_and_charges_each_model_request_once[success]" time="5.459"><failure message="assert ([])&#10; +  where [] = &lt;test.integration.test_dossier_trace_pg.RecordingSink object at 0x000002A34F5E6CF0&gt;.spans">seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+run_store = &lt;src.infrastructure.kernel.run_state_store.PostgresRunStateStore object at 0x000002A34EDCDE80&gt;
+scope_a = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+app_conn_factory = &lt;function app_conn_factory.&lt;locals&gt;._factory at 0x000002A34EE58C20&gt;
+pg_admin = &lt;psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan71_eval_resume_c07) at 0x2a34ee22650&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000002A34EE22D70&gt;
+path = 'success'
+
+    @pytest.mark.parametrize("path", ["success", "reclaimed", "cancelled", "provider_failure"])
+    def test_worker_trace_reuses_parent_authority_and_charges_each_model_request_once(
+        seed_tenants, run_store, scope_a, app_conn_factory, pg_admin, monkeypatch, path
+    ):
+        parent = _seed_budgeted_parent(run_store, scope_a, pg_admin, seed_tenants["store_a"])
+        job_id = _produce(parent, scope_a, app_conn_factory, f"case-{uuid.uuid4()}")
+        store = PostgresDeepAgentJobStore(app_conn_factory)
+        if path == "reclaimed":
+            store.claim_next(worker_id="old-worker", scope=scope_a)
+            pg_admin.execute(
+                "UPDATE deep_agent_jobs SET lease_expires_at=now()-interval '1 second' WHERE job_id=%s",
+                (job_id,),
+            )
+        if path == "cancelled":
+            store.cancel(job_id=job_id, scope=scope_a)
+        before = run_store.load(parent.identity.run_id, scope_a)
+        calls = []
+    
+        def provider(payload):
+            calls.append(payload)
+            if path == "provider_failure":
+                raise ValueError("PRIVATE provider exception")
+            return (
+                "",
+                make_model_usage(
+                    input_tokens=10, output_tokens=20, model_name=parent.identity.model_name
+                ),
+                (
+                    ModelToolCall(
+                        "MON03DossierDraft",
+                        {
+                            "field_evidence_map": [
+                                {"field": "annual_revenue_krw", "evidence_ref": "safe-fact:a"}
+                            ],
+                            "citations": ["https://x/1"],
+                            "unresolved_conflicts": [],
+                        },
+                        "draft-call",
+                    ),
+                ),
+            )
+    
+        gateway = StaticModelGateway(
+            provider=provider,
+            provider_name=parent.policy.provider_allowlist[0],
+            model_name=parent.identity.model_name,
+            budget_ledger=PostgresModelBudgetLedger(app_conn_factory),
+        )
+        monkeypatch.setattr(config, "_list_tenant_ids", lambda _factory: [scope_a.tenant_id])
+        monkeypatch.setattr(parts, "build_runtime_artifact_resolver", lambda: None)
+        sink = RecordingSink()
+        worker = runtime.build_dossier_worker(
+            app_factory=app_conn_factory,
+            storage=SimpleNamespace(put=lambda *_a, **_kw: None),
+            gateway=gateway,
+            worker_id="trace-worker",
+            trace_exporter=sink,
+        )
+        report = worker.run_once()
+        assert bool(report["errors"]) is (path == "provider_failure")
+        rows = pg_admin.execute(
+            "SELECT event_name,span_id,parent_span_id,cost_ref,payload_ref,occurred_at "
+            "FROM agent_trajectory_events WHERE run_id=%s ORDER BY event_seq",
+            (parent.identity.run_id,),
+        ).fetchall()
+        roots = [row for row in rows if row["event_name"] == "agent.run"]
+        assert len(roots) == 1 and roots[0]["parent_span_id"] is None
+        assert all(row["parent_span_id"] == roots[0]["span_id"] for row in rows if row is not roots[0])
+        created = pg_admin.execute(
+            "SELECT created_at FROM graph_runs WHERE run_id=%s", (parent.identity.run_id,)
+        ).fetchone()["created_at"]
+        assert roots[0]["occurred_at"] == created
+        assert all(row["event_name"] != "trace.persist" for row in rows)
+        refs = {row["payload_ref"] for row in rows if row["payload_ref"]}
+        lifecycle = pg_admin.execute(
+            "SELECT event_ref FROM deep_agent_job_events WHERE job_id=%s AND event_name&lt;&gt;'heartbeat'",
+            (job_id,),
+        ).fetchall()
+        assert {row["event_ref"] for row in lifecycle}.issubset(refs)
+        costs = [row["cost_ref"] for row in rows if row["event_name"] == "model.turn"]
+        settled = pg_admin.execute(
+            "SELECT request_id,actual_cost_krw FROM model_budget_reservations "
+            "WHERE deep_agent_job_id=%s AND status='settled'",
+            (job_id,),
+        ).fetchall()
+        assert costs == [f"model-budget:{row['request_id']}" for row in settled]
+        if path in {"success", "reclaimed"}:
+            assert len(calls) == len(costs) == 1
+&gt;           assert sink.spans and sum(
+                u["estimated_cost_krw"] for e, u, _r in sink.spans if e.event_name == "model.turn"
+            ) == sum(row["actual_cost_krw"] for row in settled)
+E           assert ([])
+E            +  where [] = &lt;test.integration.test_dossier_trace_pg.RecordingSink object at 0x000002A34F5E6CF0&gt;.spans
+
+test\integration\test_dossier_trace_pg.py:131: AssertionError</failure></testcase><testcase classname="test.integration.test_dossier_trace_pg" name="test_worker_trace_reuses_parent_authority_and_charges_each_model_request_once[reclaimed]" time="2.765"><failure message="assert ([])&#10; +  where [] = &lt;test.integration.test_dossier_trace_pg.RecordingSink object at 0x000002A3513D5A90&gt;.spans">seed_tenants = {'tenant_a': '11111111-1111-1111-1111-111111111111', 'tenant_b': '22222222-2222-2222-2222-222222222222', 'store_a': 'aaaaaaaa-1111-1111-1111-111111111111', 'store_b': 'bbbbbbbb-2222-2222-2222-222222222222'}
+run_store = &lt;src.infrastructure.kernel.run_state_store.PostgresRunStateStore object at 0x000002A3513D5090&gt;
+scope_a = GucTenantScope(tenant_id='11111111-1111-1111-1111-111111111111', actor_id=None, actor_role=None)
+app_conn_factory = &lt;function app_conn_factory.&lt;locals&gt;._factory at 0x000002A3513984A0&gt;
+pg_admin = &lt;psycopg.Connection [IDLE] (host=127.0.0.1 port=55468 user=postgres database=storeos_plan71_eval_resume_c07) at 0x2a35132a210&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000002A3513D1350&gt;
+path = 'reclaimed'
+
+    @pytest.mark.parametrize("path", ["success", "reclaimed", "cancelled", "provider_failure"])
+    def test_worker_trace_reuses_parent_authority_and_charges_each_model_request_once(
+        seed_tenants, run_store, scope_a, app_conn_factory, pg_admin, monkeypatch, path
+    ):
+        parent = _seed_budgeted_parent(run_store, scope_a, pg_admin, seed_tenants["store_a"])
+        job_id = _produce(parent, scope_a, app_conn_factory, f"case-{uuid.uuid4()}")
+        store = PostgresDeepAgentJobStore(app_conn_factory)
+        if path == "reclaimed":
+            store.claim_next(worker_id="old-worker", scope=scope_a)
+            pg_admin.execute(
+                "UPDATE deep_agent_jobs SET lease_expires_at=now()-interval '1 second' WHERE job_id=%s",
+                (job_id,),
+            )
+        if path == "cancelled":
+            store.cancel(job_id=job_id, scope=scope_a)
+        before = run_store.load(parent.identity.run_id, scope_a)
+        calls = []
+    
+        def provider(payload):
+            calls.append(payload)
+            if path == "provider_failure":
+                raise ValueError("PRIVATE provider exception")
+            return (
+                "",
+                make_model_usage(
+                    input_tokens=10, output_tokens=20, model_name=parent.identity.model_name
+                ),
+                (
+                    ModelToolCall(
+                        "MON03DossierDraft",
+                        {
+                            "field_evidence_map": [
+                                {"field": "annual_revenue_krw", "evidence_ref": "safe-fact:a"}
+                            ],
+                            "citations": ["https://x/1"],
+                            "unresolved_conflicts": [],
+                        },
+                        "draft-call",
+                    ),
+                ),
+            )
+    
+        gateway = StaticModelGateway(
+            provider=provider,
+            provider_name=parent.policy.provider_allowlist[0],
+            model_name=parent.identity.model_name,
+            budget_ledger=PostgresModelBudgetLedger(app_conn_factory),
+        )
+        monkeypatch.setattr(config, "_list_tenant_ids", lambda _factory: [scope_a.tenant_id])
+        monkeypatch.setattr(parts, "build_runtime_artifact_resolver", lambda: None)
+        sink = RecordingSink()
+        worker = runtime.build_dossier_worker(
+            app_factory=app_conn_factory,
+            storage=SimpleNamespace(put=lambda *_a, **_kw: None),
+            gateway=gateway,
+            worker_id="trace-worker",
+            trace_exporter=sink,
+        )
+        report = worker.run_once()
+        assert bool(report["errors"]) is (path == "provider_failure")
+        rows = pg_admin.execute(
+            "SELECT event_name,span_id,parent_span_id,cost_ref,payload_ref,occurred_at "
+            "FROM agent_trajectory_events WHERE run_id=%s ORDER BY event_seq",
+            (parent.identity.run_id,),
+        ).fetchall()
+        roots = [row for row in rows if row["event_name"] == "agent.run"]
+        assert len(roots) == 1 and roots[0]["parent_span_id"] is None
+        assert all(row["parent_span_id"] == roots[0]["span_id"] for row in rows if row is not roots[0])
+        created = pg_admin.execute(
+            "SELECT created_at FROM graph_runs WHERE run_id=%s", (parent.identity.run_id,)
+        ).fetchone()["created_at"]
+        assert roots[0]["occurred_at"] == created
+        assert all(row["event_name"] != "trace.persist" for row in rows)
+        refs = {row["payload_ref"] for row in rows if row["payload_ref"]}
+        lifecycle = pg_admin.execute(
+            "SELECT event_ref FROM deep_agent_job_events WHERE job_id=%s AND event_name&lt;&gt;'heartbeat'",
+            (job_id,),
+        ).fetchall()
+        assert {row["event_ref"] for row in lifecycle}.issubset(refs)
+        costs = [row["cost_ref"] for row in rows if row["event_name"] == "model.turn"]
+        settled = pg_admin.execute(
+            "SELECT request_id,actual_cost_krw FROM model_budget_reservations "
+            "WHERE deep_agent_job_id=%s AND status='settled'",
+            (job_id,),
+        ).fetchall()
+        assert costs == [f"model-budget:{row['request_id']}" for row in settled]
+        if path in {"success", "reclaimed"}:
+            assert len(calls) == len(costs) == 1
+&gt;           assert sink.spans and sum(
+                u["estimated_cost_krw"] for e, u, _r in sink.spans if e.event_name == "model.turn"
+            ) == sum(row["actual_cost_krw"] for row in settled)
+E           assert ([])
+E            +  where [] = &lt;test.integration.test_dossier_trace_pg.RecordingSink object at 0x000002A3513D5A90&gt;.spans
+
+test\integration\test_dossier_trace_pg.py:131: AssertionError</failure></testcase><testcase classname="test.integration.test_dossier_trace_pg" name="test_worker_trace_reuses_parent_authority_and_charges_each_model_request_once[cancelled]" time="2.528" /><testcase classname="test.integration.test_dossier_trace_pg" name="test_worker_trace_reuses_parent_authority_and_charges_each_model_request_once[provider_failure]" time="2.485" /></testsuite></testsuites>

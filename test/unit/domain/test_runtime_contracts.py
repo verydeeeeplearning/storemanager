@@ -14,6 +14,188 @@ def _assert_exact_fields(cls, expected: set[str]) -> None:
     assert _field_names(cls) == expected
 
 
+def test_application_source_capture_contract_is_public_frozen_and_server_scoped():
+    from datetime import UTC, datetime
+
+    from src.domain.errors import InvalidValue
+
+    for name in (
+        "ApplicationSourceRequest",
+        "FetchedApplicationSource",
+        "ApplicationSourceCapturePort",
+        "APPLICATION_SOURCE_MAX_BYTES",
+    ):
+        assert name in ports.__all__ and hasattr(ports, name)
+    _assert_exact_fields(
+        ports.ApplicationSourceRequest,
+        {
+            "tenant_id",
+            "store_id",
+            "case_id",
+            "opportunity_id",
+            "source_version",
+            "external_id",
+            "source_url",
+        },
+    )
+    _assert_exact_fields(
+        ports.FetchedApplicationSource, {"source_url", "content_type", "body", "observed_at"}
+    )
+    assert ports.ApplicationSourceRequest.__dataclass_params__.frozen
+    assert ports.FetchedApplicationSource.__dataclass_params__.frozen
+    assert callable(ports.ApplicationSourceCapturePort.fetch)
+    assert ports.APPLICATION_SOURCE_MAX_BYTES == 2 * 1024 * 1024
+    request = {
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "case_id": "33333333-3333-4333-8333-333333333333",
+        "opportunity_id": "44444444-4444-4444-8444-444444444444",
+        "source_version": "a" * 64,
+        "external_id": "PBLN_000000000117819",
+        "source_url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do"
+        "?pblancId=PBLN_000000000117819",
+    }
+    assert ports.ApplicationSourceRequest(**request).source_version == "a" * 64
+    for field, value in (
+        ("source_version", None),
+        ("external_id", 123),
+        ("source_url", "https://user:password@www.bizinfo.go.kr"),
+        ("source_url", "http://www.bizinfo.go.kr"),
+    ):
+        with pytest.raises(InvalidValue):
+            ports.ApplicationSourceRequest(**{**request, field: value})
+    for content_type in ("application/json", "text/plain"):
+        with pytest.raises(InvalidValue):
+            ports.FetchedApplicationSource(
+                request["source_url"], content_type, b"{}", datetime.now(UTC)
+            )
+
+
+def test_document_read_access_binds_opaque_product_principals_and_immutable_store_scope():
+    from src.domain.errors import InvalidValue
+
+    access = ports.DocumentReadAccess(
+        tenant_id="11111111-1111-1111-1111-111111111111",
+        actor_id="product-principal:owner",
+        authorized_store_ids=frozenset({"22222222-2222-4222-8222-222222222222"}),
+        role="owner",
+    )
+    _assert_exact_fields(type(access), {"tenant_id", "actor_id", "authorized_store_ids", "role"})
+    assert type(access).__dataclass_params__.frozen
+    with pytest.raises(InvalidValue):
+        ports.DocumentReadAccess(access.tenant_id, "", access.authorized_store_ids, "owner")
+
+
+def test_document_original_contracts_are_public_pinned_and_never_expose_storage_keys():
+    from src.domain.errors import InvalidValue
+
+    pin = ports.DocumentFilePin("11111111-1111-1111-1111-111111111111", "a" * 64, "b" * 64)
+    meta = ports.DocumentFileMetadata(pin, "application/pdf", "pdf", 12)
+    _assert_exact_fields(type(pin), {"track_id", "content_sha256", "manifest_digest"})
+    _assert_exact_fields(type(meta), {"pin", "content_type", "extension", "size_bytes"})
+    assert type(pin).__dataclass_params__.frozen and type(meta).__dataclass_params__.frozen
+    assert callable(ports.DocumentFileReaderPort.metadata) and callable(
+        ports.DocumentFileReaderPort.read
+    )
+    for size in (0, None, True, 20 * 1024 * 1024 + 1):
+        with pytest.raises(InvalidValue):
+            ports.DocumentFileMetadata(pin, "application/pdf", "pdf", size)
+    for content_type, extension in [("application/unknown", "pdf"), ("text/plain", "pdf")]:
+        with pytest.raises(InvalidValue):
+            ports.DocumentFileMetadata(pin, content_type, extension, 12)
+
+
+def test_plan71_feature_evaluation_contracts_are_public_exact_and_frozen():
+    expected = {
+        "EvalCandidateManifestV1": {
+            "source_tree_digest",
+            "dirty_file_manifest_digest",
+            "lockfile_digest",
+            "schema_digest",
+            "runtime_artifact_ref",
+            "model_profile_ref",
+            "prompt_skill_digest",
+            "tool_registry_ref",
+            "policy_ref",
+            "dataset_content_digest",
+            "dataset_vendor_version_pin",
+            "grader_version",
+            "environment_manifest",
+            "substitution_manifest",
+            "baseline_candidate_ref",
+            "preregistered_threshold_ref",
+        },
+        "FeatureEvalCaseV1": {
+            "case_id",
+            "case_revision",
+            "view_key",
+            "canonical_ids",
+            "fixture_ref",
+            "initial_state_ref",
+            "authority_fixture_ref",
+            "clock_fixture_ref",
+            "connector_behavior_ref",
+            "expected_state_assertions",
+            "forbidden_effect_assertions",
+            "semantic_rubric_ref",
+            "no_judge_scope",
+            "dataset_content_digest",
+            "retention_policy_ref",
+            "review_attestation_ref",
+        },
+        "FeatureEvalObservationV1": {
+            "candidate_ref",
+            "case_id",
+            "case_revision",
+            "case_digest",
+            "repetition_id",
+            "environment_ref",
+            "observed_state_ref",
+            "receipt_refs",
+            "trace_binding_refs",
+            "oracle_results",
+            "judge_results",
+            "evaluation_scope",
+            "substitutions",
+            "skipped_checks",
+            "cost_by_currency",
+            "unknown_cost",
+            "latency_breakdown",
+            "error_codes",
+            "gate_refs",
+            "real_model",
+            "real_data",
+            "real_effects",
+        },
+        "OracleResult": {"assertion_ref", "status", "evidence_ref"},
+    }
+    for name, field_names in expected.items():
+        cls = getattr(ports, name)
+        assert name in ports.__all__
+        assert is_dataclass(cls) and cls.__dataclass_params__.frozen
+        _assert_exact_fields(cls, field_names)
+    assert set(get_args(ports.FeatureEvaluationScope)) == {
+        "protocol_double",
+        "isolated_application",
+        "sdk_semantic",
+    }
+    assert set(get_args(ports.FeatureOracleStatus)) == {
+        "passed",
+        "failed",
+        "unknown",
+        "skipped",
+        "unavailable",
+    }
+    for name in (
+        "FeatureEvaluationScope",
+        "FeatureOracleStatus",
+        "require_feature_eval_ref",
+        "require_feature_eval_digest",
+        "require_feature_eval_tuple",
+    ):
+        assert name in ports.__all__ and hasattr(ports, name)
+
+
 def test_runtime_contract_names_exist():
     """PLAN_27 runtime contracts are part of the contract-first domain surface."""
     for name in (
@@ -59,20 +241,8 @@ def test_runtime_contract_names_exist():
         "ManagerMemoryRepositoryPort",
         "ManagerMessageRunReadPort",
         "AutonomousManagerIntentsPort",
-        "ManagerResponsibilityRepositoryPort",
-        "ManagerDecisionRepositoryPort",
-        "ManagerIntentRepositoryPort",
-        "ManagerIntentAcceptancePort",
-        "ManagerIntentFamilyRepositoryPort",
-        "ManagerInstructionConflictPort",
-        "CaseReassignCommand",
-        "CaseReassignRequest",
-        "ReassignHead",
-        "ReassignHeadState",
-        "REASSIGN_ACTION",
-        "ManagerIntelligencePort",
+        "ManagerAgentActionChoicesPort",
         "ManagerMessageInputSourcePort",
-        "ManagerEventRepositoryPort",
         "ManagerRepositoryActor",
         # PLAN_61 Phase 6.3: 관측이 근거가 되는 길. 🔒 쓰는 포트를 `plant` 와 갈라 둔다 —
         # 사람 없이 도는 Job 이므로 `confirmed`(M2 = 차단 권한)를 만들 수단을 주지 않는다.
@@ -471,10 +641,12 @@ def test_runtime_value_objects_are_real_types():
     }
     # PLAN_46 Phase 3: "review" = 근거 대조 전용 frozen 슬롯. identity 모델과 달라야 한다
     # (같은 모델이 자기 판정을 검토하면 통과율만 오른다 — 도너 설계서 7.1).
+    # dm1(D2-2): "decision" = Decisions API 전용 슬롯. DecisionModelPort 만 이 라우트를 받는다.
     assert set(get_args(get_type_hints(ports.ModelRequest)["model_route"])) == {
         "identity",
         "embedding",
         "review",
+        "decision",
     }
     # purpose Literal — PLAN_32A P2로 okf_ingest 추가(vision/캡션도 gateway 경계 경유). 계약 고정.
     assert set(get_args(get_type_hints(ports.ModelRequest)["purpose"])) == {
@@ -526,6 +698,7 @@ def test_runtime_value_objects_are_real_types():
             "sanitizer_policy_ref",
             "output_schema_hash",
             "degraded_reason",
+            "reason_code",
         },
     )
     _assert_exact_fields(
@@ -1296,12 +1469,6 @@ def test_plan68_message_receipt_contract_and_atomic_port_surface():
         "now",
         "lease_seconds",
     }
-    for method in ("prepare", "ensure", "advance"):
-        parameters = inspect.signature(
-            getattr(ports.ManagerMessageRunHandoffPort, method)
-        ).parameters
-        for name in ("message_id", "access", "owner", "generation"):
-            assert parameters[name].default is inspect.Parameter.empty
 
 
 def test_plan68_ports_can_be_imported_first_in_a_fresh_interpreter():
@@ -1426,51 +1593,6 @@ def test_plan68_message_input_port_requires_current_claim_and_explicit_validatio
     )
 
 
-def test_plan68_classification_repository_has_no_acceptance_or_settlement_surface():
-    for name in ("get", "save", "for_planning"):
-        parameters = inspect.signature(
-            getattr(ports.ManagerInterpretationRepositoryPort, name)
-        ).parameters
-        assert parameters["context"].default is inspect.Parameter.empty
-        assert parameters["access"].default is inspect.Parameter.empty
-        assert parameters["value"].default is inspect.Parameter.empty
-    assert not any(
-        hasattr(ports.ManagerInterpretationRepositoryPort, name)
-        for name in ("confirm", "complete", "dispatch")
-    )
-
-
-def test_plan68_work_evidence_requires_current_source_and_explicit_item():
-    prepare = inspect.signature(ports.ManagerWorkEvidencePort.prepare).parameters
-    assert set(prepare) == {"self", "source", "context", "access", "item_index"}
-    assert prepare["item_index"].kind is inspect.Parameter.KEYWORD_ONLY
-    assert prepare["item_index"].default is inspect.Parameter.empty
-    validate = inspect.signature(ports.ManagerWorkEvidencePort.planning_input).parameters
-    assert set(validate) == {"self", "evidence", "source", "context", "access"}
-
-
-def test_plan68_private_planner_requires_source_and_current_actor():
-    validate = inspect.signature(ports.ManagerPlanSourcePort.validate_input)
-    assert set(validate.parameters) == {"self", "context", "access", "value"}
-    assert validate.return_annotation == "datetime"
-    assert set(inspect.signature(ports.ManagerPlanSourcePort.restore).parameters) == {
-        "self",
-        "context",
-        "access",
-    }
-    for port in (ports.ManagerPlanSourcePort, ports.ManagerPlanResultsPort):
-        assert set(inspect.signature(port.for_publication).parameters) == {
-            "self",
-            "context",
-            "access",
-        }
-    for method in ("get", "save"):
-        parameters = inspect.signature(getattr(ports.ManagerPlanResultsPort, method)).parameters
-        assert parameters["prepared"].default is inspect.Parameter.empty
-        assert parameters["context"].default is inspect.Parameter.empty
-        assert parameters["access"].default is inspect.Parameter.empty
-
-
 def test_plan68_repository_actor_is_explicit_and_not_derived_from_audit_events():
     _assert_exact_fields(
         ports.ManagerRepositoryActor,
@@ -1483,15 +1605,6 @@ def test_plan68_repository_actor_is_explicit_and_not_derived_from_audit_events()
             "revocation_epoch",
         },
     )
-    for port, methods in (
-        (ports.ManagerResponsibilityRepositoryPort, ("get", "create", "compare_and_set")),
-        (ports.ManagerDecisionRepositoryPort, ("get", "append", "selected", "select")),
-        (ports.ManagerEventRepositoryPort, ("append", "find_source")),
-    ):
-        for method in methods:
-            actor = inspect.signature(getattr(port, method)).parameters["actor"]
-            assert actor.kind is inspect.Parameter.KEYWORD_ONLY
-            assert actor.default is inspect.Parameter.empty
 
 
 def test_plan68_next_action_requires_actual_deployment_identity_at_selection():
@@ -1521,67 +1634,9 @@ def test_plan68_next_action_requires_actual_deployment_identity_at_selection():
         assert context[field].default is inspect.Parameter.empty
 
 
-def test_private_intent_publication_requires_claim_and_initial_decision_inputs():
-    parameters = inspect.signature(ports.ManagerIntentRepositoryPort.publish).parameters
-    for field in ("drafts", "decisions", "events", "result", "access"):
-        assert parameters[field].default is inspect.Parameter.empty
-    text = inspect.signature(ports.ManagerIntentRepositoryPort.publish_text).parameters
-    assert set(text) == {
-        "self",
-        "drafts",
-        "decisions",
-        "events",
-        "body",
-        "access",
-        "processor_owner",
-        "expected_generation",
-        "now",
-    }
-    settle = inspect.signature(ports.ManagerMessageSettlementPort.settle).parameters
-    assert set(settle) == {
-        "self",
-        "message_id",
-        "access",
-        "owner",
-        "generation",
-        "planning_runs",
-        "pending_items",
-        "now",
-    }
-    for name in ("owner", "generation", "planning_runs", "pending_items", "now"):
-        assert settle[name].kind is inspect.Parameter.KEYWORD_ONLY
-        assert settle[name].default is inspect.Parameter.empty
-    for field in ("processor_owner", "expected_generation", "now"):
-        assert parameters[field].kind is inspect.Parameter.KEYWORD_ONLY
-        assert parameters[field].default is inspect.Parameter.empty
+def test_settlement_setting_contract_uses_the_public_port_surface():
+    from src.domain.interfaces.ports import SettlementLedgerStore
 
-
-def test_intent_dismissal_requires_an_exact_review_current_access_and_command_key():
-    """U04: non-acceptance is a keyed human command, never a model or anonymous write."""
-    parameters = inspect.signature(ports.ManagerIntentAcceptancePort.dismiss).parameters
-    assert set(parameters) == {"self", "request", "access", "idempotency_key"}
-    assert parameters["idempotency_key"].kind is inspect.Parameter.KEYWORD_ONLY
-    for name in ("request", "access", "idempotency_key"):
-        assert parameters[name].default is inspect.Parameter.empty
-
-
-def test_accepted_review_restore_requires_current_items_and_access_without_a_command():
-    """A read has no command key and returns bounded original receipt projections."""
-    parameters = inspect.signature(ports.ManagerIntentAcceptancePort.accepted_reviews).parameters
-    assert set(parameters) == {"self", "items", "access"}
-    for name in ("items", "access"):
-        assert parameters[name].default is inspect.Parameter.empty
-    annotation = inspect.signature(
-        ports.ManagerIntentAcceptancePort.accepted_reviews
-    ).return_annotation
-    assert annotation == "tuple[ManagerIntentAcceptedReview, ...]"
-
-
-def test_reassessment_source_clock_has_a_current_context_and_input_contract():
-    from src.domain.interfaces.ports.manager_reassessment import ManagerReassessmentSourcePort
-
-    assert ports.ManagerReassessmentSourcePort is ManagerReassessmentSourcePort
-    signature = inspect.signature(ManagerReassessmentSourcePort.validate_input)
-    assert tuple(signature.parameters) == ("self", "context", "value")
-    assert all(p.default is inspect.Parameter.empty for p in signature.parameters.values())
-    assert signature.return_annotation == "datetime"
+    assert callable(SettlementLedgerStore.read_business_day_cutoff)
+    assert callable(SettlementLedgerStore.resolve_expected_cutoff)
+    assert callable(SettlementLedgerStore.set_business_day_cutoff)

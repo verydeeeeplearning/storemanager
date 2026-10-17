@@ -136,8 +136,8 @@ test('🔒 상류가 붙어 있으면 fixture 를 내보내지 않는다 (PLAN_5
   //    첫 `)` 에 걸려 멈춘다 — 정규식이 영원히 false 였고 그래서 이 단언은 **통과가 곧
   //    무검증**이었다. 뮤테이션을 돌리지 않았으면 못 봤다.
   //
-  //    ⚠️ 전면 금지는 틀린다: `app/api/manager/briefing/route.ts` 의
-  //    `!process.env.STOREOS_API_URL` 은 *상류가 구성됐는가* 를 묻는 정당한 검사다.
+  //    ⚠️ 전면 금지는 틀린다: 상류가 구성됐는지를 묻는 `!process.env.STOREOS_API_URL` 검사 자체는
+  //    정당하다(예: 제거 전 `app/api/manager/briefing/route.ts` 가 그렇게 썼다).
   //    금지되는 것은 **fixture 게이트에 사본을 덧붙이는 것**뿐이다.
   for (const { url, rel } of branchReaders()) {
     assert.doesNotMatch(

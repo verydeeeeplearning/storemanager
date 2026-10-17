@@ -1,0 +1,1715 @@
+{
+  "schema": "storeos.autonomous_redesign_coverage.v1",
+  "artifact_kind": "design_only_coverage_index",
+  "date": "2026-10-15",
+  "design_version": "3.2",
+  "canonical_design": "docs/design/store-os-autonomous-redesign-20261015.md",
+  "execution_plan": "docs/release/plan71/AUTONOMOUS_REDESIGN_EXECUTION_20261015.md",
+  "counts": {
+    "product_features": 64,
+    "enablers": 7,
+    "feature_acceptance_design_ids": 142,
+    "cross_feature_design_ids": 15,
+    "existing_plan_tasks_unchanged": 76,
+    "decision_design_ids": 18,
+    "review_amendment_design_ids": 10
+  },
+  "runtime_effects_enabled": false,
+  "product_acceptance_unchanged": true,
+  "note": "This is a documentation coverage index, not an executable registry or evidence of implementation or acceptance. AR IDs map to the existing scenario catalogue; counts are not added to completed tests.",
+  "items": [
+    {
+      "id": "F001",
+      "view_key": "view-001",
+      "task_id": "P71-F001",
+      "title": "지속 대화와 질문·업무 접수",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F001 — 지속 대화와 질문·업무 접수",
+      "primary_bundle": "R1",
+      "decision_groups": [
+        "DM01"
+      ],
+      "acceptance_design_ids": [
+        "AR-F001-E",
+        "AR-F001-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/manager_conversations.py",
+        "../../src/application/use_cases/process_manager_agent_message.py",
+        "../../src/infrastructure/agents/tools/manager_propose_intents.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F002",
+      "view_key": "view-002",
+      "task_id": "P71-F002",
+      "title": "목표 계획과 업무 묶음·진척",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F002 — 목표 계획과 업무 묶음·진척",
+      "primary_bundle": "R2",
+      "decision_groups": [
+        "DM04",
+        "DM08"
+      ],
+      "acceptance_design_ids": [
+        "AR-F002-E",
+        "AR-F002-N"
+      ],
+      "evidence_links": [
+        "../../src/domain/entities/manager_goal_progress.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F003",
+      "view_key": "view-003",
+      "task_id": "P71-F003",
+      "title": "반복 책임과 아침 점검",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F003 — 반복 책임과 아침 점검",
+      "primary_bundle": "R2",
+      "decision_groups": [
+        "DM02"
+      ],
+      "acceptance_design_ids": [
+        "AR-F003-E",
+        "AR-F003-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/persistence/manager_native_responsibilities.py",
+        "../../src/infrastructure/persistence/manager_native_rounds.py",
+        "../../src/infrastructure/persistence/manager_morning_days.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F004",
+      "view_key": "view-004",
+      "task_id": "P71-F004",
+      "title": "새 자료·응답·예약에 따른 후속 수행",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F004 — 새 자료·응답·예약에 따른 후속 수행",
+      "primary_bundle": "R2",
+      "decision_groups": [
+        "DM02",
+        "DM07"
+      ],
+      "acceptance_design_ids": [
+        "AR-F004-E",
+        "AR-F004-N"
+      ],
+      "evidence_links": [
+        "../../src/application/use_cases/consume_manager_agent_inputs.py",
+        "../../src/domain/entities/source_event_receipt.py",
+        "../../src/infrastructure/agents/manager_operational_runner.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F005",
+      "view_key": "view-005",
+      "task_id": "P71-F005",
+      "title": "근거 있는 결과와 완료",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F005 — 근거 있는 결과와 완료",
+      "primary_bundle": "R2",
+      "decision_groups": [
+        "DM08"
+      ],
+      "acceptance_design_ids": [
+        "AR-F005-E",
+        "AR-F005-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/persistence/manager_agent_followups.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F006",
+      "view_key": "view-006",
+      "task_id": "P71-F006",
+      "title": "승인·수정·중지·인계·충돌",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F006 — 승인·수정·중지·인계·충돌",
+      "primary_bundle": "R1",
+      "decision_groups": [
+        "DM01",
+        "DM04"
+      ],
+      "acceptance_design_ids": [
+        "AR-F006-E",
+        "AR-F006-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/product_approvals.py",
+        "../../src/infrastructure/runtime/manager_case_control.py",
+        "../../src/domain/interfaces/ports/policy.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F007",
+      "view_key": "view-007",
+      "task_id": "P71-F007",
+      "title": "활동·업무·승인·예정 통합 화면",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F007 — 활동·업무·승인·예정 통합 화면",
+      "primary_bundle": "R5",
+      "decision_groups": [],
+      "acceptance_design_ids": [
+        "AR-F007-E",
+        "AR-F007-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/manager_activity.py",
+        "../../web/components/ManagerActivitySurface.tsx"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F008",
+      "view_key": "view-008",
+      "task_id": "P71-F008",
+      "title": "가게 사실·선호·운영 기억",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F008 — 가게 사실·선호·운영 기억",
+      "primary_bundle": "R1",
+      "decision_groups": [
+        "DM10"
+      ],
+      "acceptance_design_ids": [
+        "AR-F008-E",
+        "AR-F008-N"
+      ],
+      "evidence_links": [
+        "../../src/application/use_cases/manager_memory.py",
+        "../../src/infrastructure/agents/tools/manager_memory.py",
+        "../../src/infrastructure/agents/middleware/manager_reference_context.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F009",
+      "view_key": "view-009",
+      "task_id": "P71-F009",
+      "title": "운영 절차 개선·적용·철회",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F009 — 운영 절차 개선·적용·철회",
+      "primary_bundle": "R2",
+      "decision_groups": [
+        "DM12"
+      ],
+      "acceptance_design_ids": [
+        "AR-F009-E",
+        "AR-F009-N"
+      ],
+      "evidence_links": [
+        "../../src/application/use_cases/confirm_standard.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F010",
+      "view_key": "view-010",
+      "task_id": "P71-F010",
+      "title": "이메일·일정·뉴스에서 업무 발견",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F010 — 이메일·일정·뉴스에서 업무 발견",
+      "primary_bundle": "R5",
+      "decision_groups": [
+        "DM02",
+        "DM07"
+      ],
+      "acceptance_design_ids": [
+        "AR-F010-E",
+        "AR-F010-N"
+      ],
+      "evidence_links": [
+        "../../src/application/use_cases/consume_manager_agent_inputs.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F011",
+      "view_key": "view-011",
+      "task_id": "P71-F011",
+      "title": "산출물 작업 공간",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F011 — 산출물 작업 공간",
+      "primary_bundle": "R5",
+      "decision_groups": [
+        "DM03",
+        "DM11"
+      ],
+      "acceptance_design_ids": [
+        "AR-F011-E",
+        "AR-F011-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/knowledge.py",
+        "../../src/infrastructure/api/grants.py",
+        "../../src/infrastructure/governance/return_artifact.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F012",
+      "view_key": "view-012",
+      "task_id": "P71-F012",
+      "title": "모바일 음성·정정·취소·재전송",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F012 — 모바일 음성·정정·취소·재전송",
+      "primary_bundle": "R5",
+      "decision_groups": [
+        "DM01"
+      ],
+      "acceptance_design_ids": [
+        "AR-F012-E",
+        "AR-F012-N"
+      ],
+      "evidence_links": [
+        "../../src/domain/entities/manager_events.py",
+        "../../src/infrastructure/api/manager_conversations.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F013",
+      "view_key": "view-013",
+      "task_id": "P71-F013",
+      "title": "실시간 매니저 아바타",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F013 — 실시간 매니저 아바타",
+      "primary_bundle": "R5",
+      "decision_groups": [],
+      "acceptance_design_ids": [
+        "AR-F013-E",
+        "AR-F013-N"
+      ],
+      "evidence_links": [
+        "../../web/components/AgentOwnerShell.tsx"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F014",
+      "view_key": "view-014",
+      "task_id": "P71-F014",
+      "title": "예외 브리핑·주의 배분·전달 확인",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F014 — 예외 브리핑·주의 배분·전달 확인",
+      "primary_bundle": "R5",
+      "decision_groups": [
+        "DM02"
+      ],
+      "acceptance_design_ids": [
+        "AR-F014-E",
+        "AR-F014-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/manager.py",
+        "../../src/infrastructure/persistence/notification_delivery_stage.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F015",
+      "view_key": "view-015",
+      "task_id": "P71-F015",
+      "title": "오픈·마감 체크리스트",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F015 — 오픈·마감 체크리스트",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM06"
+      ],
+      "acceptance_design_ids": [
+        "AR-F015-E",
+        "AR-F015-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/operation_sessions.py",
+        "../../src/domain/entities/operation_session.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F016",
+      "view_key": "view-016",
+      "task_id": "P71-F016",
+      "title": "사진 제출·판정·재요청",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F016 — 사진 제출·판정·재요청",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM06"
+      ],
+      "acceptance_design_ids": [
+        "AR-F016-E",
+        "AR-F016-N"
+      ],
+      "evidence_links": [
+        "../../src/application/use_cases/receive_manual_photo.py",
+        "../../src/infrastructure/api/operations.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F017",
+      "view_key": "view-017",
+      "task_id": "P71-F017",
+      "title": "사고·설비·안전 복구",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F017 — 사고·설비·안전 복구",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM02",
+        "DM09"
+      ],
+      "acceptance_design_ids": [
+        "AR-F017-E",
+        "AR-F017-N"
+      ],
+      "evidence_links": [
+        "../../src/application/use_cases/incidents.py",
+        "../../src/domain/entities/incident.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F018",
+      "view_key": "view-018",
+      "task_id": "P71-F018",
+      "title": "근무표 생성·확정·공유",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F018 — 근무표 생성·확정·공유",
+      "primary_bundle": "R3-A",
+      "decision_groups": [
+        "DM04"
+      ],
+      "acceptance_design_ids": [
+        "AR-F018-E",
+        "AR-F018-N"
+      ],
+      "evidence_links": [
+        "../../src/application/use_cases/generate_schedule.py",
+        "../../src/application/use_cases/confirm_schedule.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F019",
+      "view_key": "view-019",
+      "task_id": "P71-F019",
+      "title": "결원 연락과 배정",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F019 — 결원 연락과 배정",
+      "primary_bundle": "R3-A",
+      "decision_groups": [
+        "DM04",
+        "DM05"
+      ],
+      "acceptance_design_ids": [
+        "AR-F019-E",
+        "AR-F019-N"
+      ],
+      "evidence_links": [
+        "../../src/application/use_cases/manager_staff_contact.py",
+        "../../src/infrastructure/persistence/manager_staff_contact.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F020",
+      "view_key": "view-020",
+      "task_id": "P71-F020",
+      "title": "출퇴근·누락·정정",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F020 — 출퇴근·누락·정정",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM03",
+        "DM05"
+      ],
+      "acceptance_design_ids": [
+        "AR-F020-E",
+        "AR-F020-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/operations.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F021",
+      "view_key": "view-021",
+      "task_id": "P71-F021",
+      "title": "급여·노무 근거와 전문 검수",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F021 — 급여·노무 근거와 전문 검수",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM03"
+      ],
+      "acceptance_design_ids": [
+        "AR-F021-E",
+        "AR-F021-N"
+      ],
+      "evidence_links": [
+        "../../src/application/use_cases/run_payroll.py",
+        "../../src/domain/services/payroll_close_gate.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F022",
+      "view_key": "view-022",
+      "task_id": "P71-F022",
+      "title": "직원 할 일·매뉴얼·일정·이견",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F022 — 직원 할 일·매뉴얼·일정·이견",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM02",
+        "DM05"
+      ],
+      "acceptance_design_ids": [
+        "AR-F022-E",
+        "AR-F022-N"
+      ],
+      "evidence_links": [
+        "../../web/components/StaffToday.tsx",
+        "../../web/lib/staff-tasks.ts"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F023",
+      "view_key": "view-023",
+      "task_id": "P71-F023",
+      "title": "채용·입사·교육·장비·계정 준비",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F023 — 채용·입사·교육·장비·계정 준비",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM02",
+        "DM03",
+        "DM05"
+      ],
+      "acceptance_design_ids": [
+        "AR-F023-E",
+        "AR-F023-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/invitations.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F024",
+      "view_key": "view-024",
+      "task_id": "P71-F024",
+      "title": "정산과 입금 대사",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F024 — 정산과 입금 대사",
+      "primary_bundle": "R3-B",
+      "decision_groups": [
+        "DM03",
+        "DM04"
+      ],
+      "acceptance_design_ids": [
+        "AR-F024-E",
+        "AR-F024-N"
+      ],
+      "evidence_links": [
+        "../../src/domain/services/settlement_reconciliation.py",
+        "../../src/infrastructure/persistence/settlement_ledger_repository.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F025",
+      "view_key": "view-025",
+      "task_id": "P71-F025",
+      "title": "메뉴·원재료 마진과 원인 조사",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F025 — 메뉴·원재료 마진과 원인 조사",
+      "primary_bundle": "R3-B",
+      "decision_groups": [
+        "DM03",
+        "DM04"
+      ],
+      "acceptance_design_ids": [
+        "AR-F025-E",
+        "AR-F025-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/finance.py",
+        "../../src/infrastructure/agents/tools/manager_margin_grounding.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F026",
+      "view_key": "view-026",
+      "task_id": "P71-F026",
+      "title": "월간 재무·이상 비용·현금 일정",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F026 — 월간 재무·이상 비용·현금 일정",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM02",
+        "DM03"
+      ],
+      "acceptance_design_ids": [
+        "AR-F026-E",
+        "AR-F026-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/finance.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F027",
+      "view_key": "view-027",
+      "task_id": "P71-F027",
+      "title": "증빙 묶음과 세무 전달",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F027 — 증빙 묶음과 세무 전달",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM03"
+      ],
+      "acceptance_design_ids": [
+        "AR-F027-E",
+        "AR-F027-N"
+      ],
+      "evidence_links": [
+        "../../src/application/use_cases/tax_handoff.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F028",
+      "view_key": "view-028",
+      "task_id": "P71-F028",
+      "title": "세금 추정·유보 자금·세무 패킷",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F028 — 세금 추정·유보 자금·세무 패킷",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM03"
+      ],
+      "acceptance_design_ids": [
+        "AR-F028-E",
+        "AR-F028-N"
+      ],
+      "evidence_links": [
+        "../release/plan71/feature-work-packages.md"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F029",
+      "view_key": "view-029",
+      "task_id": "P71-F029",
+      "title": "견적·수주·납품·청구·미수",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F029 — 견적·수주·납품·청구·미수",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM03",
+        "DM04",
+        "DM05"
+      ],
+      "acceptance_design_ids": [
+        "AR-F029-E",
+        "AR-F029-N"
+      ],
+      "evidence_links": [
+        "../../src/application/use_cases/tax_invoice.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F030",
+      "view_key": "view-030",
+      "task_id": "P71-F030",
+      "title": "지원사업 탐색·적합성·변경·마감",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F030 — 지원사업 탐색·적합성·변경·마감",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM03",
+        "DM07"
+      ],
+      "acceptance_design_ids": [
+        "AR-F030-E",
+        "AR-F030-N"
+      ],
+      "evidence_links": [
+        "../../src/application/use_cases/ingest_grants.py",
+        "../../src/domain/services/grant_match.py",
+        "../../src/infrastructure/runtime/grant_deadline_sweep.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F031",
+      "view_key": "view-031",
+      "task_id": "P71-F031",
+      "title": "신청 자료·서식·최종 검토·제출",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F031 — 신청 자료·서식·최종 검토·제출",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM03",
+        "DM07"
+      ],
+      "acceptance_design_ids": [
+        "AR-F031-E",
+        "AR-F031-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/agents/dossier_runner.py",
+        "../../src/infrastructure/api/grants.py",
+        "../release/plan71/HANDOFF_next_agent_20261013.md"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F032",
+      "view_key": "view-032",
+      "task_id": "P71-F032",
+      "title": "재고·입출고·품목·단위",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F032 — 재고·입출고·품목·단위",
+      "primary_bundle": "R3-B",
+      "decision_groups": [
+        "DM03"
+      ],
+      "acceptance_design_ids": [
+        "AR-F032-E",
+        "AR-F032-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/internal_operations.py",
+        "../../src/application/use_cases/phase2_operations.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F033",
+      "view_key": "view-033",
+      "task_id": "P71-F033",
+      "title": "수요·인력·발주 예측",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F033 — 수요·인력·발주 예측",
+      "primary_bundle": "R3-B",
+      "decision_groups": [
+        "DM03",
+        "DM04"
+      ],
+      "acceptance_design_ids": [
+        "AR-F033-E",
+        "AR-F033-N"
+      ],
+      "evidence_links": [
+        "../../src/domain/entities/phase2_growth.py",
+        "../../src/infrastructure/api/internal_operations.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F034",
+      "view_key": "view-034",
+      "task_id": "P71-F034",
+      "title": "발주·납기·입고·청구 대사",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F034 — 발주·납기·입고·청구 대사",
+      "primary_bundle": "R3-B",
+      "decision_groups": [
+        "DM04",
+        "DM09"
+      ],
+      "acceptance_design_ids": [
+        "AR-F034-E",
+        "AR-F034-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/internal_operations.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F035",
+      "view_key": "view-035",
+      "task_id": "P71-F035",
+      "title": "고객 문의 분류·응답·후속",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F035 — 고객 문의 분류·응답·후속",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM03",
+        "DM05"
+      ],
+      "acceptance_design_ids": [
+        "AR-F035-E",
+        "AR-F035-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/customer_cases.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F036",
+      "view_key": "view-036",
+      "task_id": "P71-F036",
+      "title": "예약·변경·취소·노쇼·재예약",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F036 — 예약·변경·취소·노쇼·재예약",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM04",
+        "DM05"
+      ],
+      "acceptance_design_ids": [
+        "AR-F036-E",
+        "AR-F036-N"
+      ],
+      "evidence_links": [
+        "../../src/domain/entities/customer_case.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F037",
+      "view_key": "view-037",
+      "task_id": "P71-F037",
+      "title": "리뷰 답변과 불만 회복",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F037 — 리뷰 답변과 불만 회복",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM05",
+        "DM11"
+      ],
+      "acceptance_design_ids": [
+        "AR-F037-E",
+        "AR-F037-N"
+      ],
+      "evidence_links": [
+        "../../src/domain/entities/phase2_growth.py",
+        "../../src/infrastructure/api/customer_cases.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F038",
+      "view_key": "view-038",
+      "task_id": "P71-F038",
+      "title": "단골·재방문·갱신 캠페인",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F038 — 단골·재방문·갱신 캠페인",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM04",
+        "DM11"
+      ],
+      "acceptance_design_ids": [
+        "AR-F038-E",
+        "AR-F038-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/growth.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F039",
+      "view_key": "view-039",
+      "task_id": "P71-F039",
+      "title": "SNS 콘텐츠·브랜드·예약 게시",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F039 — SNS 콘텐츠·브랜드·예약 게시",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM03",
+        "DM11"
+      ],
+      "acceptance_design_ids": [
+        "AR-F039-E",
+        "AR-F039-N"
+      ],
+      "evidence_links": [
+        "../../src/domain/entities/phase2_growth.py",
+        "../../src/infrastructure/api/growth.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F040",
+      "view_key": "view-040",
+      "task_id": "P71-F040",
+      "title": "한산 시간 광고·지역 유입",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F040 — 한산 시간 광고·지역 유입",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM04",
+        "DM11"
+      ],
+      "acceptance_design_ids": [
+        "AR-F040-E",
+        "AR-F040-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/growth.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F041",
+      "view_key": "view-041",
+      "task_id": "P71-F041",
+      "title": "성장 목표·대안·재계획",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F041 — 성장 목표·대안·재계획",
+      "primary_bundle": "R2",
+      "decision_groups": [
+        "DM04",
+        "DM08"
+      ],
+      "acceptance_design_ids": [
+        "AR-F041-E",
+        "AR-F041-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/persistence/manager_accepted_goal_projection.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F042",
+      "view_key": "view-042",
+      "task_id": "P71-F042",
+      "title": "상권·입지·매출 추정",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F042 — 상권·입지·매출 추정",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM03",
+        "DM04"
+      ],
+      "acceptance_design_ids": [
+        "AR-F042-E",
+        "AR-F042-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/growth.py",
+        "../../src/domain/entities/phase2_growth.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F043",
+      "view_key": "view-043",
+      "task_id": "P71-F043",
+      "title": "프랜차이즈·출점 로드맵",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F043 — 프랜차이즈·출점 로드맵",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM03",
+        "DM04"
+      ],
+      "acceptance_design_ids": [
+        "AR-F043-E",
+        "AR-F043-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/internal_operations.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F044",
+      "view_key": "view-044",
+      "task_id": "P71-F044",
+      "title": "지점 비교·히트맵·예외",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F044 — 지점 비교·히트맵·예외",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM02",
+        "DM03"
+      ],
+      "acceptance_design_ids": [
+        "AR-F044-E",
+        "AR-F044-N"
+      ],
+      "evidence_links": [
+        "../../src/domain/entities/store_comparison.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F045",
+      "view_key": "view-045",
+      "task_id": "P71-F045",
+      "title": "기준·매뉴얼 작성·검토·버전 배포",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F045 — 기준·매뉴얼 작성·검토·버전 배포",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM07",
+        "DM12"
+      ],
+      "acceptance_design_ids": [
+        "AR-F045-E",
+        "AR-F045-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/operation_standards.py",
+        "../../src/infrastructure/persistence/work_plan_authoring.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F046",
+      "view_key": "view-046",
+      "task_id": "P71-F046",
+      "title": "매장 기준 수행·전환·예외 보고",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F046 — 매장 기준 수행·전환·예외 보고",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM06",
+        "DM07"
+      ],
+      "acceptance_design_ids": [
+        "AR-F046-E",
+        "AR-F046-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/declaration_inbox.py",
+        "../../src/infrastructure/api/operation_sessions.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F047",
+      "view_key": "view-047",
+      "task_id": "P71-F047",
+      "title": "가입·매장·초대·동의",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F047 — 가입·매장·초대·동의",
+      "primary_bundle": "R5",
+      "decision_groups": [
+        "DM01"
+      ],
+      "acceptance_design_ids": [
+        "AR-F047-E",
+        "AR-F047-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/onboarding.py",
+        "../../src/infrastructure/api/invitations.py",
+        "../../web/components/InviteAccept.tsx"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F048",
+      "view_key": "view-048",
+      "task_id": "P71-F048",
+      "title": "명부·역할·이동·퇴사·접근 회수",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F048 — 명부·역할·이동·퇴사·접근 회수",
+      "primary_bundle": "R5",
+      "decision_groups": [
+        "DM01"
+      ],
+      "acceptance_design_ids": [
+        "AR-F048-E",
+        "AR-F048-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/control_plane.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F049",
+      "view_key": "view-049",
+      "task_id": "P71-F049",
+      "title": "외부 연결·자격·상태·해제",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F049 — 외부 연결·자격·상태·해제",
+      "primary_bundle": "R5",
+      "decision_groups": [
+        "DM09"
+      ],
+      "acceptance_design_ids": [
+        "AR-F049-E",
+        "AR-F049-N"
+      ],
+      "evidence_links": [
+        "../../src/application/use_cases/connection_settings.py",
+        "../../web/components/ConnectionsBoard.tsx"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F050",
+      "view_key": "view-050",
+      "task_id": "P71-F050",
+      "title": "파일·수기·API 입력과 매핑",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F050 — 파일·수기·API 입력과 매핑",
+      "primary_bundle": "R3-B",
+      "decision_groups": [
+        "DM03"
+      ],
+      "acceptance_design_ids": [
+        "AR-F050-E",
+        "AR-F050-N"
+      ],
+      "evidence_links": [
+        "../../src/application/use_cases/sales_import.py",
+        "../../src/infrastructure/persistence/sales_import_repository.py",
+        "../../web/components/SalesImportWorkspace.tsx"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F051",
+      "view_key": "view-051",
+      "task_id": "P71-F051",
+      "title": "원천 서명·품질·정정·대사",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F051 — 원천 서명·품질·정정·대사",
+      "primary_bundle": "R3-B",
+      "decision_groups": [
+        "DM03",
+        "DM09"
+      ],
+      "acceptance_design_ids": [
+        "AR-F051-E",
+        "AR-F051-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/pos_webhooks.py",
+        "../../src/domain/services/sales_source_reconciliation.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F052",
+      "view_key": "view-052",
+      "task_id": "P71-F052",
+      "title": "업종 구성·첫 가치·제공 범위",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F052 — 업종 구성·첫 가치·제공 범위",
+      "primary_bundle": "R5",
+      "decision_groups": [
+        "DM01",
+        "DM04"
+      ],
+      "acceptance_design_ids": [
+        "AR-F052-E",
+        "AR-F052-N"
+      ],
+      "evidence_links": [
+        "../../web/components/StoreRegistrationBoard.tsx",
+        "../../src/infrastructure/runtime/automation_provisioning.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F053",
+      "view_key": "view-053",
+      "task_id": "P71-F053",
+      "title": "문서 업로드·검색·인용·개정",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F053 — 문서 업로드·검색·인용·개정",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM03",
+        "DM07"
+      ],
+      "acceptance_design_ids": [
+        "AR-F053-E",
+        "AR-F053-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/knowledge.py",
+        "../../src/infrastructure/api/document_revisions.py",
+        "../../src/infrastructure/agents/tools/manager_documents.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F054",
+      "view_key": "view-054",
+      "task_id": "P71-F054",
+      "title": "의무 문서 담당·만료·갱신",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F054 — 의무 문서 담당·만료·갱신",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM07"
+      ],
+      "acceptance_design_ids": [
+        "AR-F054-E",
+        "AR-F054-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/knowledge.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F055",
+      "view_key": "view-055",
+      "task_id": "P71-F055",
+      "title": "외부 서비스 계정·접근권",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F055 — 외부 서비스 계정·접근권",
+      "primary_bundle": "R4",
+      "decision_groups": [
+        "DM04"
+      ],
+      "acceptance_design_ids": [
+        "AR-F055-E",
+        "AR-F055-N"
+      ],
+      "evidence_links": [],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F056",
+      "view_key": "view-056",
+      "task_id": "P71-F056",
+      "title": "결제수단·이용권·가입·재가입·해지",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F056 — 결제수단·이용권·가입·재가입·해지",
+      "primary_bundle": "R5",
+      "decision_groups": [
+        "DM09"
+      ],
+      "acceptance_design_ids": [
+        "AR-F056-E",
+        "AR-F056-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/onboarding.py",
+        "../../web/components/BillingPanel.tsx"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F057",
+      "view_key": "view-057",
+      "task_id": "P71-F057",
+      "title": "반복 청구·계약 변경·환불",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F057 — 반복 청구·계약 변경·환불",
+      "primary_bundle": "R5",
+      "decision_groups": [],
+      "acceptance_design_ids": [
+        "AR-F057-E",
+        "AR-F057-N"
+      ],
+      "evidence_links": [
+        "../release/plan71/HANDOFF_next_agent_20261013.md"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F058",
+      "view_key": "view-058",
+      "task_id": "P71-F058",
+      "title": "플랫폼 문의 배정·응답·확인·종결",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F058 — 플랫폼 문의 배정·응답·확인·종결",
+      "primary_bundle": "R5",
+      "decision_groups": [
+        "DM02",
+        "DM05"
+      ],
+      "acceptance_design_ids": [
+        "AR-F058-E",
+        "AR-F058-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/internal_operations.py",
+        "../../web/components/SupportInquiry.tsx"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F059",
+      "view_key": "view-059",
+      "task_id": "P71-F059",
+      "title": "제한된 운영지원·회복·개발 이관",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F059 — 제한된 운영지원·회복·개발 이관",
+      "primary_bundle": "R5",
+      "decision_groups": [
+        "DM09"
+      ],
+      "acceptance_design_ids": [
+        "AR-F059-E",
+        "AR-F059-N"
+      ],
+      "evidence_links": [],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F060",
+      "view_key": "view-060",
+      "task_id": "P71-F060",
+      "title": "자료 반환·공유·부분 이탈",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F060 — 자료 반환·공유·부분 이탈",
+      "primary_bundle": "R5",
+      "decision_groups": [],
+      "acceptance_design_ids": [
+        "AR-F060-E",
+        "AR-F060-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/governance/return_artifact.py",
+        "../../web/components/DataReturnWorkspace.tsx"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F061",
+      "view_key": "view-061",
+      "task_id": "P71-F061",
+      "title": "보존·파기·복원 후 재삭제",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F061 — 보존·파기·복원 후 재삭제",
+      "primary_bundle": "R5",
+      "decision_groups": [],
+      "acceptance_design_ids": [
+        "AR-F061-E",
+        "AR-F061-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/governance/store.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F062",
+      "view_key": "view-062",
+      "task_id": "P71-F062",
+      "title": "공개 체험과 실제 상담",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F062 — 공개 체험과 실제 상담",
+      "primary_bundle": "R5",
+      "decision_groups": [],
+      "acceptance_design_ids": [
+        "AR-F062-E",
+        "AR-F062-N"
+      ],
+      "evidence_links": [
+        "../plans/PLAN_67_public_demo.md"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F063",
+      "view_key": "view-063",
+      "task_id": "P71-F063",
+      "title": "파일럿 지표·설문·공유·보고",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F063 — 파일럿 지표·설문·공유·보고",
+      "primary_bundle": "R5",
+      "decision_groups": [
+        "DM05",
+        "DM08"
+      ],
+      "acceptance_design_ids": [
+        "AR-F063-E",
+        "AR-F063-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/api/dashboard.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "F064",
+      "view_key": "view-064",
+      "task_id": "P71-F064",
+      "title": "고객 도입·제공 범위·전환 관리",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### F064 — 고객 도입·제공 범위·전환 관리",
+      "primary_bundle": "R5",
+      "decision_groups": [
+        "DM03",
+        "DM04"
+      ],
+      "acceptance_design_ids": [
+        "AR-F064-E",
+        "AR-F064-N"
+      ],
+      "evidence_links": [],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "E065",
+      "view_key": "view-065",
+      "task_id": null,
+      "title": "내구 실행·복구·공정한 큐·outbox",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### E065 — 내구 실행·복구·공정한 큐·outbox",
+      "primary_bundle": "R0-through-R5",
+      "decision_groups": [],
+      "acceptance_design_ids": [
+        "AR-E065-E",
+        "AR-E065-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/runtime/tick.py",
+        "../../src/infrastructure/agents/manager_operational_runner.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "E066",
+      "view_key": "view-066",
+      "task_id": null,
+      "title": "예산·원가·모델 라우팅·성능",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### E066 — 예산·원가·모델 라우팅·성능",
+      "primary_bundle": "R0-through-R5",
+      "decision_groups": [],
+      "acceptance_design_ids": [
+        "AR-E066-E",
+        "AR-E066-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/model/budget_ledger.py",
+        "../../src/infrastructure/model/monthly_budget.py",
+        "../../src/infrastructure/runtime/tenant_quota.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "E067",
+      "view_key": "view-067",
+      "task_id": null,
+      "title": "기능별 trace·평가·개선",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### E067 — 기능별 trace·평가·개선",
+      "primary_bundle": "R0-through-R5",
+      "decision_groups": [],
+      "acceptance_design_ids": [
+        "AR-E067-E",
+        "AR-E067-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/observability/runtime_trace.py",
+        "../../src/infrastructure/observability/tracing_decision_gateway.py",
+        "../../src/infrastructure/evaluation/product_path_coverage.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "E068",
+      "view_key": "view-068",
+      "task_id": null,
+      "title": "현재 권한·격리·개인정보·도구 정책",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### E068 — 현재 권한·격리·개인정보·도구 정책",
+      "primary_bundle": "R0-through-R5",
+      "decision_groups": [],
+      "acceptance_design_ids": [
+        "AR-E068-E",
+        "AR-E068-N"
+      ],
+      "evidence_links": [
+        "../../src/domain/interfaces/ports/policy.py",
+        "../../src/infrastructure/runtime/tool_execution.py",
+        "../../src/infrastructure/agents/manager_memory_store.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "E069",
+      "view_key": "view-069",
+      "task_id": null,
+      "title": "배포·인증·저장소 이전·단계 전환·복귀",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### E069 — 배포·인증·저장소 이전·단계 전환·복귀",
+      "primary_bundle": "R0-through-R5",
+      "decision_groups": [],
+      "acceptance_design_ids": [
+        "AR-E069-E",
+        "AR-E069-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/composition/runtime.py",
+        "../../src/infrastructure/composition/parts.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "E070",
+      "view_key": "view-070",
+      "task_id": null,
+      "title": "검토된 MCP·sandbox·커스텀 연동",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### E070 — 검토된 MCP·sandbox·커스텀 연동",
+      "primary_bundle": "R0-through-R5",
+      "decision_groups": [],
+      "acceptance_design_ids": [
+        "AR-E070-E",
+        "AR-E070-N"
+      ],
+      "evidence_links": [
+        "../../src/infrastructure/composition/runtime.py",
+        "../../src/infrastructure/agents/deep_agent_assembly.py"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    },
+    {
+      "id": "E071",
+      "view_key": "view-071",
+      "task_id": null,
+      "title": "전체 기능·교차 흐름·복원·출시",
+      "document": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "heading": "### E071 — 전체 기능·교차 흐름·복원·출시",
+      "primary_bundle": "R0-through-R5",
+      "decision_groups": [],
+      "acceptance_design_ids": [
+        "AR-E071-E",
+        "AR-E071-N"
+      ],
+      "evidence_links": [
+        "../release/plan71/implementation-status.json",
+        "../release/plan71/HANDOFF_next_agent_20261013.md",
+        "../../TESTING.md"
+      ],
+      "design_status": "specified_not_implemented",
+      "execution_evidence_added": false,
+      "decision_groups_are_examples": true
+    }
+  ],
+  "cross_feature_design_ids": [
+    "SEAM-01",
+    "SEAM-02",
+    "SEAM-03",
+    "SEAM-04",
+    "SEAM-05",
+    "SEAM-06",
+    "SEAM-07",
+    "SEAM-08",
+    "SEAM-09",
+    "SEAM-10",
+    "SEAM-11",
+    "SEAM-12",
+    "SEAM-13",
+    "SEAM-14",
+    "SEAM-15"
+  ],
+  "source_document_sha256": "a1f2c31fdee9abeeec612f7d570a0b8cbcdf0d59769555386b9a11105accace5",
+  "decision_group_semantics": "non_exhaustive_examples_not_question_allowlist",
+  "dynamic_decision_contract": {
+    "section": "canonical design sections 4.4 and 5.6-5.10",
+    "runtime_question_composition": true,
+    "per_question_registration_required": false,
+    "workflow_composition": "store goals, operating profile, current facts, mandates and supported capabilities",
+    "execution_authority": "existing current authorization, mandates, budgets and domain verifiers",
+    "calibration_scope": "generator, semantic variation, validator, consumption policy and outcome; no automatic transfer to unseen criteria"
+  },
+  "decision_design_ids": [
+    "DEC-01",
+    "DEC-02",
+    "DEC-03",
+    "DEC-04",
+    "DEC-05",
+    "DEC-06",
+    "DEC-07",
+    "DEC-08",
+    "DEC-09",
+    "DEC-10",
+    "DEC-11",
+    "DEC-12",
+    "DEC-13",
+    "DEC-14",
+    "DEC-15",
+    "DEC-16",
+    "DEC-17",
+    "DEC-18"
+  ],
+  "selected_review_findings": [
+    "DEC-R03",
+    "RT-01",
+    "RT-02",
+    "SEC-01",
+    "SEC-02"
+  ],
+  "review_amendment_design_ids": [
+    "REV-01",
+    "REV-02",
+    "REV-03",
+    "REV-04",
+    "REV-05",
+    "REV-06",
+    "REV-07",
+    "REV-08",
+    "REV-09",
+    "REV-10"
+  ],
+  "implementation_verified": false
+}

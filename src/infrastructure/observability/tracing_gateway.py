@@ -102,7 +102,16 @@ class TracingModelGateway:
             self._emit(ctx, "guardrail.block", f"model:{key}:failed")
             raise
 
-        cost_ref = self._cost_ref(ctx, request.request_id)
+        if _is_rejection_without_spend(result):
+            # 게이트웨이가 provider 호출 전에 거절한 요청이다. 원장 행도 사용량도 없으므로
+            # `model.turn` 이 아니라 거절 흔적만 남긴다. 거절 결과의 usage 는 0 토큰 기본값이라
+            # `model.turn` 으로 내면 존재하지 않는 원장 행을 가리키는 cost_ref 와 0 토큰 호출이
+            # 생기고, 커버리지가 모델이 쓰인 것으로 읽는다.
+            self.last_cost_ref = None
+            self._emit(ctx, "guardrail.block", f"model:{key}:rejected")
+            return result
+
+        cost_ref, charged = self._settlement(ctx, request.request_id)
         self.last_cost_ref = cost_ref
         if cost_ref is None:
             # cost_ref 없이 `model.turn` 을 내면 발화가 raise 한다(파이썬 + DB CHECK).
@@ -120,24 +129,29 @@ class TracingModelGateway:
             #    사라진다. 검토는 `agent.run` 만 제외하라고 했지만 그 근거("착수 흔적은 위험한
             #    동작 전에 남긴다")는 이 둘에도 똑같이 적용된다.
             output_ref = _content_ref("model-output", result.output_ref)
-            self.tracer.record_many_guarded(
-                ctx,
-                [
-                    (
-                        "model.turn",
-                        f"model:{key}:turn",
-                        {
-                            "payload_ref": output_ref,
-                            "cost_ref": cost_ref,
-                            # 토큰·비용·지연은 **투영 인자**다(`PLAN_29:433`) — 봉투 필드를
-                            # 늘리지 않고 `gen_ai.*`/`storeos.usage.*` 로 나가고, 지연은 span 폭.
-                            "usage": result.usage,
-                        },
-                    ),
-                    ("output.sanitize", f"model:{key}:sanitize", {"payload_ref": output_ref}),
-                    ("eval.sample_decision", f"model:{key}:eval", {}),
-                ],
-            )
+            specs: list[tuple[str, str, dict[str, Any]]] = [
+                (
+                    "model.turn",
+                    f"model:{key}:turn",
+                    {
+                        "payload_ref": output_ref,
+                        "cost_ref": cost_ref,
+                        # 토큰·비용·지연은 **투영 인자**다(`PLAN_29:433`) — 봉투 필드를
+                        # 늘리지 않고 `gen_ai.*`/`storeos.usage.*` 로 나가고, 지연은 span 폭.
+                        # 🔑 원장이 확정한 **청구 값**이 있으면 그것을 싣는다. provider 가 추정
+                        #    사용량을 보고하면 원장은 예약량으로 올려 청구하므로, 보고 값을
+                        #    그대로 내면 추적의 합계가 원장보다 작아진다(P71-C04).
+                        "usage": charged if charged is not None else result.usage,
+                    },
+                ),
+                ("output.sanitize", f"model:{key}:sanitize", {"payload_ref": output_ref}),
+                ("eval.sample_decision", f"model:{key}:eval", {}),
+            ]
+            if _decision_value(result) == _BLOCK:
+                # 출력 검증 등으로 거절됐지만 provider 사용량은 이미 청구됐다.
+                # 사용량과 거절을 둘 다 남긴다.
+                specs.append(("guardrail.block", f"model:{key}:rejected", {}))
+            self.tracer.record_many_guarded(ctx, specs)
             return result
         self._emit(
             ctx,
@@ -152,12 +166,36 @@ class TracingModelGateway:
         """발화는 **봉쇄된 것만** 쓴다 — 관측이 모델 호출을 죽이지 않는다(SC-7)."""
         self.tracer.record_guarded(ctx, event_name, logical_key, **kwargs)
 
-    def _cost_ref(self, ctx: Any, request_id: str) -> str | None:
-        resolver = getattr(self.tracer, "model_cost_ref", None)
-        if not callable(resolver):
-            return None
+    def _settlement(self, ctx: Any, request_id: str) -> tuple[str | None, Any | None]:
+        """원장이 확정한 `(cost_ref, 청구 사용량)` 을 돌려준다. 조회 실패는 호출을 죽이지 않는다.
+
+        추적기가 `model_settlement` 를 주면 그것을 쓰고, 없으면 `model_cost_ref` 만으로
+        동작한다(청구 값은 `None` 이라 호출자가 provider 보고 값을 쓴다).
+        """
         try:
-            return resolver(ctx, request_id)
+            settle = getattr(self.tracer, "model_settlement", None)
+            if callable(settle):
+                return settle(ctx, request_id)
+            resolver = getattr(self.tracer, "model_cost_ref", None)
+            if not callable(resolver):
+                return None, None
+            return resolver(ctx, request_id), None
         except Exception as exc:  # noqa: BLE001 -- 원장 조회 실패가 모델 호출을 죽이지 않는다
             _log.warning("durable cost ref lookup failed: kind=%s", type(exc).__name__)
-            return None
+            return None, None
+
+
+_BLOCK = "BLOCK"
+
+
+def _decision_value(result: ModelResult) -> str:
+    decision = result.decision
+    return str(getattr(decision, "value", decision))
+
+
+def _is_rejection_without_spend(result: ModelResult) -> bool:
+    """provider 호출 없이 거절된 결과인가. 거절이면서 사용 토큰이 0이면 원장에 쓸 것이 없다."""
+    if _decision_value(result) != _BLOCK:
+        return False
+    usage = result.usage
+    return not usage or int(usage.get("input_tokens", 0) or 0) == 0

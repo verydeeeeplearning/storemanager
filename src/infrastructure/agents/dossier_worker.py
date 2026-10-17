@@ -60,6 +60,9 @@ class DossierWorker:
     """(tenant_id, scope) -> `DossierJobRunner`. 그래프가 스코프를 닫아 물어야 하므로
     테넌트마다 새로 세운다 — 프로세스 전역에 두면 어느 테넌트의 스코프인지 알 수 없다."""
     jobs_per_tenant: int = 1
+    result_projection: Any | None = None
+    trace_projection: Any | None = None
+    trace_exporter: Any | None = None
 
     def __post_init__(self) -> None:
         if type(self.jobs_per_tenant) is not int or not 1 <= self.jobs_per_tenant <= (
@@ -72,8 +75,36 @@ class DossierWorker:
         tenants = list(self.tenant_ids())
         completed: list[str] = []
         errors: list[str] = []
-        for tenant_id in tenants:
+        projected: list[str] = []
+        projection_held: list[str] = []
+        projection_errors: list[str] = []
+        trace_errors: list[str] = []
+
+        def trace(tenant_id: str) -> None:
+            if self.trace_projection is None:
+                return
             try:
+                self.trace_projection.run_once(self.scope_for(tenant_id))
+            except Exception as exc:  # noqa: BLE001 -- telemetry must not reexecute a model
+                trace_errors.append(tenant_id)
+                _log.warning("dossier lifecycle trace failed — %s", type(exc).__name__)
+
+        def project(tenant_id: str) -> None:
+            if self.result_projection is None:
+                return
+            report = self.result_projection.run_once(
+                self.scope_for(tenant_id), limit=self.jobs_per_tenant
+            )
+            projected.extend(report.projected)
+            projection_held.extend(report.held)
+            projection_errors.extend(report.errors)
+            if report.errors and tenant_id not in errors:
+                errors.append(tenant_id)
+
+        for tenant_id in tenants:
+            trace(tenant_id)
+            try:
+                project(tenant_id)
                 completed.extend(self._drain(tenant_id))
             except Exception as exc:  # noqa: BLE001 — 테넌트 격리(부분 실패가 순회를 막지 않게)
                 # 🔒 예외 **종류**를 남긴다. 메시지에는 매장 데이터가 섞일 수 있다
@@ -81,10 +112,45 @@ class DossierWorker:
                 _log.warning(
                     "dossier 워커 테넌트 격리 실패(건너뜀) %s — %s", tenant_id, type(exc).__name__
                 )
-                errors.append(tenant_id)
-        return DossierWorkerReport(
+                if tenant_id not in errors:
+                    errors.append(tenant_id)
+            trace(tenant_id)
+            try:
+                project(tenant_id)
+            except Exception as exc:  # noqa: BLE001 -- result recovery is isolated from model execution
+                _log.warning("dossier result projection failed — %s", type(exc).__name__)
+                if tenant_id not in errors:
+                    errors.append(tenant_id)
+        result = DossierWorkerReport(
             tenants=len(tenants), completed=tuple(completed), errors=tuple(errors)
         ).as_dict()
+        if self.result_projection is not None:
+            result.update(
+                projected_cases=list(dict.fromkeys(projected)),
+                projection_held=list(dict.fromkeys(projection_held)),
+                projection_errors=list(dict.fromkeys(projection_errors)),
+            )
+        if self.trace_projection is not None:
+            result["trace_projection_errors"] = list(dict.fromkeys(trace_errors))
+            result["trace_dropped_events"] = self.trace_projection.tracer.dropped_events
+        return result
+
+    def shutdown(self) -> bool:
+        if self.trace_exporter is None:
+            return True
+        flushed = False
+        try:
+            flushed = bool(self.trace_exporter.force_flush(5000))
+            if not flushed and getattr(self.trace_exporter, "export_counts", None) is not None:
+                _log.warning("dossier trace flush incomplete")
+        except Exception as exc:  # noqa: BLE001 -- export failure does not change business results
+            _log.warning("dossier trace flush failed — %s", type(exc).__name__)
+        finally:
+            try:
+                self.trace_exporter.shutdown()
+            except Exception as exc:  # noqa: BLE001 -- cleanup is isolated from business results
+                _log.warning("dossier trace shutdown failed — %s", type(exc).__name__)
+        return flushed
 
     def _drain(self, tenant_id: str) -> list[str]:
         scope = self.scope_for(tenant_id)

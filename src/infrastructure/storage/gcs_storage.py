@@ -62,8 +62,15 @@ class GcsStorageAdapter:
     # ── StoragePort ─────────────────────────────────────────────────────────
     def put(self, key: str, data: bytes, *, content_type: str) -> str:
         """오브젝트를 올리고 키를 돌려준다. 테넌트 접두사는 호출자가 붙인다."""
+        from google.api_core import exceptions as gcs_errors
+
         safe_key = _normalize_storage_key(key)
-        self._blob(safe_key).upload_from_string(data, content_type=content_type)
+        try:
+            self._blob(safe_key).upload_from_string(
+                data, content_type=content_type, if_generation_match=0
+            )
+        except gcs_errors.PreconditionFailed as exc:
+            raise FileExistsError(f"append-only storage cannot overwrite: {safe_key}") from exc
         return safe_key
 
     def get(self, key: str) -> bytes:

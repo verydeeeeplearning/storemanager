@@ -5,13 +5,20 @@ import { useState } from 'react';
 
 import {
   BENEFIT_TYPES,
+  CAMPAIGN_ACK_ENVELOPE,
   CAMPAIGN_DRAFT_ENVELOPE,
   CAMPAIGN_PLAN_ENVELOPE,
+  REFERENCE_ONLY_TEXT,
   campaignDraftPayload,
   factToken,
+  mixedUnitSummary,
+  planFailureReason,
   planIssues,
   planPayload,
+  referenceOnlyOf,
   segmentPayload,
+  unitAcknowledgementPayload,
+  type MixedUnits,
   type PlanDraft,
 } from '@/lib/campaign-plan';
 import { useWriteAction } from '@/lib/use-write-action';
@@ -55,17 +62,22 @@ export function CampaignPlanForm({
   opportunityId,
   recommended,
   menus,
+  mixedUnits,
 }: {
   storeId: string;
   opportunityId: string | null;
   /** 백엔드는 `recommend_campaign` 기회에서만 발송안을 받는다. */
   recommended: boolean;
   menus: readonly MenuChoice[];
+  /** 재고 단위가 섞여 점주 확인이 필요한 기회의 확인 대상 (P71-F040b). */
+  mixedUnits?: MixedUnits;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [campaignId, setCampaignId] = useState('');
   const [draft, setDraft] = useState(EMPTY);
+  // 백엔드가 '단위 확인 필요' 이유 코드를 준 뒤에만 확인 버튼을 보여 준다.
+  const [needsAck, setNeedsAck] = useState(false);
   const write = useWriteAction({
     // 🔒 기본은 사슬의 앞 두 칸(`{item}`)이다. 마지막 칸만 봉투가 달라 그 요청에서
     //    덮어쓴다 — 한 화면에 두 계열이 있다는 사실을 코드가 그대로 말하게 둔다.
@@ -145,7 +157,18 @@ export function CampaignPlanForm({
     }
 
     // ── 3단계: 발송안 ────────────────────────────────────────────────────
-    const { outcome } = await write.send({
+    await createPlan(campaign);
+  }
+
+  /**
+   * 3단계. 확인 뒤 다시 만들 때도 같은 초안을 가리키도록 따로 둔다.
+   *
+   * 🔴 재고 단위가 섞였고 점주 확인이 없으면 백엔드가 422 와 이유 코드를 준다. 이 코드를
+   *    읽지 못하면 점주는 고칠 수 없는 입력을 계속 고친다. 모르는 오류는 훅이 이미 정한
+   *    문장을 그대로 둔다.
+   */
+  async function createPlan(campaign: string) {
+    const { outcome, payload } = await write.send({
       url: `/api/growth/campaign-opportunities/${encodeURIComponent(opportunityId!)}/plans`,
       action: 'plan',
       envelope: CAMPAIGN_PLAN_ENVELOPE,
@@ -155,12 +178,56 @@ export function CampaignPlanForm({
           campaignId: campaign,
           templateVersion: draft.templateVersion || 'kakao-template-v1',
         },
-        `campaign-plan-${key}`,
+        `campaign-plan-${crypto.randomUUID()}`,
       ),
     });
+    if (outcome.kind === 'applied') {
+      setNeedsAck(false);
+      // 🔒 참고용 비교로 열린 발송안이면 그 사실을 성공 문장에 남긴다.
+      write.finish(
+        referenceOnlyOf(payload)
+          ? `발송안을 만들었습니다. ${REFERENCE_ONLY_TEXT} 아직 아무에게도 나가지 않았습니다.`
+          : '발송안을 만들었습니다. 아직 아무에게도 나가지 않았습니다.',
+      );
+      router.refresh();
+      return;
+    }
+    const reason = planFailureReason(payload);
+    if (reason === 'acknowledgement_required') {
+      if (mixedUnits) {
+        setNeedsAck(true);
+        write.block('재고 단위가 섞여 있어 발송안을 만들기 전에 확인이 필요합니다.');
+      } else {
+        // 확인할 구성을 모르는 옛 기회다. 기회를 다시 조회해야 구성이 실린다.
+        write.block('재고 단위를 확인할 수 없습니다. 화면을 새로 고쳐 기회를 다시 확인해 주세요.');
+      }
+    } else if (reason === 'composition_changed') {
+      setNeedsAck(false);
+      write.block('재고 단위 구성이 바뀌었습니다. 화면을 새로 고쳐 기회를 다시 확인해 주세요.');
+    }
+  }
+
+  /** 점주가 단위가 섞인 재고를 확인하고, 같은 초안으로 발송안을 다시 만든다. */
+  async function confirmUnits() {
+    if (!mixedUnits || !campaignId) return;
+    const { outcome, payload } = await write.send({
+      url: `/api/growth/campaign-opportunities/${encodeURIComponent(opportunityId!)}/inventory-unit-acknowledgements`,
+      action: 'unit-acknowledgement',
+      envelope: CAMPAIGN_ACK_ENVELOPE,
+      body: unitAcknowledgementPayload(mixedUnits.fingerprint),
+    });
+    if (planFailureReason(payload) === 'composition_changed') {
+      setNeedsAck(false);
+      write.block('재고 단위 구성이 바뀌었습니다. 화면을 새로 고쳐 기회를 다시 확인해 주세요.');
+      return;
+    }
+    // 🔒 권한은 기다려서 풀리지 않는다. 누가 확인할 수 있는지를 말한다.
+    if (outcome.kind === 'denied') {
+      write.block('단위가 섞인 재고는 점주 또는 본사 관리자만 확인할 수 있습니다.');
+      return;
+    }
     if (outcome.kind !== 'applied') return;
-    write.finish('발송안을 만들었습니다. 아직 아무에게도 나가지 않았습니다.');
-    router.refresh();
+    await createPlan(campaignId);
   }
 
   if (!open) {
@@ -290,6 +357,32 @@ export function CampaignPlanForm({
               <li key={issue}>{issue}</li>
             ))}
           </ul>
+        ) : null}
+
+        {/* 🔴 백엔드가 확인이 필요하다고 답한 뒤에만 보인다. 점주가 무엇을 확인하는지
+            단위별 수량과 함께 말한다. 확인은 이 단위 구성에 대해서만 유효하다. */}
+        {needsAck && mixedUnits ? (
+          <div className="shell-warn" role="group" aria-labelledby="plan-unit-ack-title">
+            <p id="plan-unit-ack-title">
+              <b>재고 단위가 섞여 있습니다</b>
+            </p>
+            <p>{mixedUnitSummary(mixedUnits.totalsByUnit)}</p>
+            <p>
+              단위가 섞여 재고 비교가 정확하지 않을 수 있습니다. 혜택 수량 상한은 단위를 무시한
+              재고 합계와 비교하며 참고용입니다. 점주 또는 본사 관리자가 이를 확인하면 발송안을
+              만들 수 있습니다.
+            </p>
+            <div className="actions">
+              <button
+                className="button"
+                type="button"
+                disabled={sending}
+                onClick={() => void confirmUnits()}
+              >
+                확인하고 발송안 만들기
+              </button>
+            </div>
+          </div>
         ) : null}
 
         <div className="actions">

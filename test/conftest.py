@@ -47,49 +47,51 @@ _DB_SESSION_LOCK = (0x5705, 0x0DB1)  # 임의 상수 — 이 레포의 storeos �
 _MIGRATIONS = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/migrations"
 _CONTRACTS = Path(__file__).resolve().parents[1] / "src/infrastructure/persistence/contracts"
 _DB_TABLES = (
+    "grant_application_sources",
+    "grant_dossier_fact_values",
+    "grant_dossier_result_rejections",
+    # P71-F024 (0284): 점주가 입력한 정산서와 은행 입금 원장.
+    "settlement_ledger_entries",
+    # P71-F050 (0254/0255): 가져오기 행은 배치에, 배치는 매장에 기댄다. 가장 먼저 비운다.
+    "sales_file_import_rows",
+    "sales_file_import_batches",
+    # PLAN_70 7.4/7.5 (0196~0198): 직원 연락 영수증·보류·결속은 준비본에 기댄다.
+    "manager_staff_contact_receipts",
+    "manager_staff_contact_deferrals",
+    "manager_staff_contact_grants",
+    "manager_staff_contact_preparations",
+    # PLAN_70 7.8 (0218~0220, 0252~0253): 하루 점검 증거는 매장 설정보다 먼저 비운다.
+    "agent_manager_morning_days",
+    "agent_manager_morning_settings",
+    # PLAN_70 7.1~7.3 (0192/0193): 회차는 native 반복 책임 부모에 기댄다.
+    "agent_manager_native_rounds",
+    "agent_manager_native_responsibilities",
+    # PLAN_70 Phase 6 private artifacts and exact source/run/tool witnesses.
+    "agent_manager_action_choices",
+    "agent_manager_operational_outputs",
+    "agent_manager_question_replies",
+    "agent_manager_case_notes",
+    "agent_manager_human_attestations",
+    "agent_manager_case_tool_receipts",
+    "agent_manager_case_run_bindings",
+    "agent_manager_deadline_sources",
     # PLAN_70 Phase 3 D-03 (0179): 마감 점검 기록은 알림 행과 매장에 기대므로 가장 먼저 비운다.
     "grant_deadline_alerts",
     "grant_deadline_sweeps",
-    # PLAN68 responsibility rounds (0172): each round names its parent, child Case and wakeups.
-    "agent_responsibility_rounds",
-    # PLAN68 K08-B/C (0155/0156): dependent ledgers precede private families/Cases.
-    "manager_reassign_audit",
-    "manager_reassign_requests",
-    "manager_reassign_heads",
-    "agent_accepted_intent_family_provenance",
-    "agent_intent_family_adoptions",
-    "agent_intent_family_candidates",
-    "agent_intent_correction_reservations",
-    "agent_intent_families",
-    "agent_manager_reassessment_results",
     "agent_manager_message_publications",
     "agent_manager_wakeups",
     "agent_manager_intent_proposals",
     "manager_goals",
     "agent_source_event_receipts",
     "agent_manager_worker_heartbeats",
-    "agent_manager_recheck_results",
     "agent_wakeup_claims",
     "agent_wakeup_commitments",
-    "agent_manager_message_item_results",
-    "agent_manager_message_run_requests",
-    "agent_manager_plan_results",
-    "agent_manager_work_evidence",
-    "agent_message_interpretations",
-    "agent_decision_selections",
-    "agent_action_heads",
-    "agent_action_decisions",
-    "agent_intent_publication_items",
-    "agent_intent_publications",
     "agent_intent_dismissals",
     "agent_intent_revisions",
     "agent_intent_drafts",
     "agent_accepted_intent_links",
     "agent_accepted_intent_snapshots",
-    "agent_accepted_responsibility_links",
-    "agent_accepted_responsibility_snapshots",
     "agent_intent_commands",
-    "manager_decision_signing_keys",
     "agent_responsibility_commands",
     "agent_responsibilities",
     "agent_conversation_commands",
@@ -112,6 +114,7 @@ _DB_TABLES = (
     #    가 카탈로그와 이 목록을 맞대고, 새 표를 만들면서 여기 더하는 것을 잊으면
     #    **그 자리에서** 빨개진다([[sync-list-cannot-count-itself]]).
     "agent_store",
+    "campaign_inventory_unit_acknowledgements",
     "campaign_observations",
     "campaign_opportunities",
     "campaign_plan_versions",
@@ -139,6 +142,7 @@ _DB_TABLES = (
     "standard_revision_reviews",
     "document_page_manifests",
     "standard_document_sources",
+    "standard_source_withdrawals",  # P71-F053 (0287)
     "document_revision_requests",
     "standard_document_review_decisions",
     "store_return_artifacts",
@@ -179,6 +183,8 @@ _DB_TABLES = (
     "tenant_run_quota_charges",
     "watch_detection_queue",
     "watch_source_health",
+    "grant_requirement_confirmations",
+    "grant_dossier_preparations",
     "grant_dossier_results",
     "grant_dossier_supplements",
     "grant_dossier_manual_attestations",
@@ -315,6 +321,7 @@ _DB_TABLES = (
     "holiday_calendar",
     "pending_writes",
     "autonomy_state",
+    "grants_catalog_revisions",
     "grants_catalog",
     "labor_calcs",
     "grant_applications",
@@ -445,8 +452,8 @@ def clean_db(pg_migrated: bool) -> bool:
     """각 DB 테스트 전 **더럽혀진** 테넌트 표만 truncate (테스트 간 격리).
 
     ⚠️ `RESTART IDENTITY` 의 의미가 좁아졌다: 비어 있는 표는 시퀀스가 되돌지 않는다.
-       `_DB_TABLES` 중 identity/serial 을 가진 것은 `graph_checkpoints.seq` **하나**이고
-       (실측), 그 값에 의존하는 테스트는 없다. 더럽혀졌다면 예전처럼 되돌려진다.
+       graph_checkpoints와 agent_manager_action_choices의 순번은 더럽혀진 표를
+       비울 때 되돌립니다. 시험은 전역 시작 숫자가 아니라 저장된 순서를 대조합니다.
     """
     import psycopg
 

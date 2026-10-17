@@ -2,7 +2,14 @@
 
 ## 이 파일이 있는 이유
 
-`AGENTS.md §5`는 트레이스 싱크를 **self-host Langfuse 하나**로 정했고 그 이유를 명시한다 —
+> **개정(2026-10-10, PLAN_71 C08, 결정 D2-1)**: AGENTS.md §5 는 이제 '선택된 sink 하나, 이중 전송 0,
+> actor_id 0' 이다. 지금은 LangSmith(SaaS)를 운영 sink 로 고를 수 있고
+> Langfuse 는 self-host 로 남는다.
+> 이 파일은 **Langfuse 쪽 목적지 규칙**(SaaS 도메인 거부, 평문 금지, prod allowlist 필수)을 그대로
+> 고정한다. Langfuse 는 이전 대상이므로 이 규칙은 약해지지 않는다. 선택·이중 전송·actor_id 불변식은
+> `test_trace_sink_single_destination.py` 가 고정한다.
+
+`AGENTS.md §5`(개정 전)는 트레이스 싱크를 **self-host Langfuse 하나**로 정했고 그 이유를 명시했다 —
 *"싱크가 둘이면 국외이전 표면이 두 배다."* 그런데 그 결정을 지키는 코드가 **0줄**이었다:
 
 - `https://cloud.langfuse.com/api/public/otel` 도 `_LANGFUSE_OTLP_PATH in endpoint` 검사를

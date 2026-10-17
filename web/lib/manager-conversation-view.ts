@@ -129,10 +129,11 @@ export function managerSurfaceError(status: number, payload: unknown): ManagerSu
   return { kind, message: ERROR_MESSAGES[kind] };
 }
 
-/** `ManagerIntentKind` 의 사람 말. 계약 대조는 `test_contract_enum_label_parity.py` 가 한다. */
+/** 기존 의도와 native 선언의 사람 말. API 종류와 라벨은 계약 센서가 대조한다. */
 export const INTENT_KIND_LABELS: Record<IntentDraft['kind'], string> = {
   question: '질문',
   task: '이번 업무',
+  check: '예정 확인',
   responsibility: '계속 살피기',
   change: '변경',
   stop: '중단',
@@ -140,7 +141,7 @@ export const INTENT_KIND_LABELS: Record<IntentDraft['kind'], string> = {
 
 /**
  * 업무 근거가 요구할 수 있는 결과 사실(`result:<키>`)의 사람 말 (PLAN68 U04).
- * 대조는 `test_manager_conversation_label_parity.py` 가 `manager_work_evidence._RESULTS` 와 한다.
+ * 대조는 `test_manager_conversation_label_parity.py` 가 `manager_workload_catalog.MANAGER_RESULT_FACTS` 와 한다.
  */
 export const COMPLETION_RESULT_LABELS: Record<string, string> = {
   margin_assessment: '상품별 마진 판단 결과',
@@ -364,12 +365,15 @@ export function conversationTimeline(
   return rows;
 }
 
-/** U04 '접수하지 않음' 을 고른 항목의 고정 문구. 업무가 생기지 않았다는 뜻이다. */
+/**
+ * U04 '접수하지 않음' 을 고른 항목의 고정 문구. 업무가 생기지 않았다는 뜻이다.
+ * 기각 표시는 검토 항목의 `review_state` 와 이 화면의 기각 응답으로만 한다. 확정 응답은 기각된
+ * 초안을 충돌(409)로 거부하므로 확정 결과 사유로는 분기하지 않는다.
+ */
 export const DISMISSED_LABEL = '접수하지 않기로 했어요.';
 
 /** 확정 결과 문구. 서버가 Case 나 책임 ID 를 돌려준 경우에만 접수로 말한다. */
 export function intentCardLabel(outcome: IntentOutcome): string {
-  if (outcome.reason_code === 'intent_dismissed') return DISMISSED_LABEL;
   if (outcome.status === 'needs_review') return '내용이 바뀌어 다시 확인이 필요해요.';
   if (outcome.status === 'unsupported') return '이 요청은 아직 맡길 수 없어요.';
   return projectManagerIntentWork(outcome).label;

@@ -2,7 +2,6 @@
 
 from dataclasses import FrozenInstanceError, replace
 from datetime import UTC, datetime, timedelta
-from inspect import Parameter, signature
 
 import pytest
 from src.domain.entities.manager_responsibility import (
@@ -199,26 +198,6 @@ def test_scope_rejects_invalid_ids_and_policy_rejects_boolean_version():
         ManagerWorkScope("", STORE)
     with pytest.raises(InvalidValue):
         replace(POLICY, version=True)
-
-
-@pytest.mark.parametrize(
-    "port,method",
-    [
-        (manager_ports.ManagerResponsibilityRepositoryPort, "get"),
-        (manager_ports.ManagerResponsibilityRepositoryPort, "create"),
-        (manager_ports.ManagerResponsibilityRepositoryPort, "compare_and_set"),
-        (manager_ports.ManagerDecisionRepositoryPort, "get"),
-        (manager_ports.ManagerDecisionRepositoryPort, "append"),
-        (manager_ports.ManagerDecisionRepositoryPort, "selected"),
-        (manager_ports.ManagerDecisionRepositoryPort, "select"),
-        (manager_ports.ManagerEventRepositoryPort, "append"),
-        (manager_ports.ManagerEventRepositoryPort, "find_source"),
-    ],
-)
-def test_repository_calls_require_explicit_actor_separate_from_audit_payload(port, method):
-    actor = signature(getattr(port, method)).parameters["actor"]
-    assert actor.kind is Parameter.KEYWORD_ONLY
-    assert actor.default is Parameter.empty
 
 
 def test_repository_actor_carries_current_authorization_context_and_exact_tenant():

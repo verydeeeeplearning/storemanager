@@ -1,0 +1,30 @@
+[
+  {
+    "mutation": "wait_without_recorded_result",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-inventory-wait-v2-mutant-wait_without_recorded_result.xml",
+    "restored_sha256": "e186d573bb471831fd9c74ee6f875f64f820cd6057b9f38738387656c4937b08"
+  },
+  {
+    "mutation": "wait_without_actual_effect",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-inventory-wait-v2-mutant-wait_without_actual_effect.xml",
+    "restored_sha256": "e186d573bb471831fd9c74ee6f875f64f820cd6057b9f38738387656c4937b08"
+  },
+  {
+    "mutation": "other_domain_uses_inventory_wait",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-inventory-wait-v2-mutant-other_domain_uses_inventory_wait.xml",
+    "restored_sha256": "57bace615a81c94b623e2713293a99bb51a857e1910f1872edc5f841c3899f5b"
+  },
+  {
+    "mutation": "unwitnessed_result_enters_wait",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-inventory-wait-v2-mutant-unwitnessed_result_enters_wait.xml",
+    "restored_sha256": "57bace615a81c94b623e2713293a99bb51a857e1910f1872edc5f841c3899f5b"
+  }
+]

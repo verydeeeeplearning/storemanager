@@ -45,6 +45,8 @@ class DocumentRevisionPort(Protocol):
         self, identity: AuthoringIdentity, *, review_id: str
     ) -> dict[str, Any] | None: ...
 
+    def withdrawn_sources(self, identity: AuthoringIdentity) -> tuple[dict[str, Any], ...]: ...
+
     def decide(
         self,
         identity: AuthoringIdentity,

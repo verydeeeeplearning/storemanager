@@ -122,6 +122,64 @@ def test_global_tenant_tools_freeze_the_current_capability_intersection() -> Non
     assert mon.compiled_authorization_digest.startswith("sha256:")
 
 
+@pytest.mark.parametrize("eligible,expected", [(True, 12), (False, 8)])
+def test_inventory_execution_has_room_to_verify_record_and_complete(eligible, expected):
+    class InventoryCursor(_Cursor):
+        def fetchone(self):
+            if "AS inventory_write_case" in self._last_sql:
+                return {"inventory_write_case": eligible}
+            return super().fetchone()
+
+    identity = make_identity(
+        model_name="model-a",
+        auth_type="platform_service_account",
+        actor_role="platform_service_account",
+        store_id="22222222-2222-4222-8222-222222222222",
+        caller_actor_id="owner-1",
+        authority_context={
+            "manager_stage": "agent",
+            "manager_instruction_ref": "manager.agent.v1",
+            "manager_case_id": str(uuid4()),
+            "acting_for_actor_id": "owner-1",
+            "acting_for_role": "owner",
+        },
+    )
+    snapshot = _provider().snapshot_from_cursor(InventoryCursor([]), identity, capability="mgr01")
+    assert snapshot.autonomy_limits["max_tool_calls"] == expected
+    assert snapshot.autonomy_limits["max_tool_calls_per_day"] == 1000
+    assert snapshot.autonomy_limits["max_subagents"] == 3
+    other = _provider().snapshot_from_cursor(
+        InventoryCursor([]), make_identity(model_name="model-a"), capability="mon03"
+    )
+    assert other.autonomy_limits["max_tool_calls"] == 8
+
+
+def test_operational_tool_budget_is_part_of_the_frozen_snapshot_hash():
+    class InventoryCursor(_Cursor):
+        def fetchone(self):
+            if "AS inventory_write_case" in self._last_sql:
+                return {"inventory_write_case": True}
+            return super().fetchone()
+
+    identity = make_identity(
+        model_name="model-a",
+        auth_type="platform_service_account",
+        actor_role="platform_service_account",
+        store_id="22222222-2222-4222-8222-222222222222",
+        caller_actor_id="owner-1",
+        authority_context={
+            "manager_stage": "agent",
+            "manager_instruction_ref": "manager.agent.v1",
+            "manager_case_id": str(uuid4()),
+            "acting_for_actor_id": "owner-1",
+            "acting_for_role": "owner",
+        },
+    )
+    ordinary = _provider().snapshot_from_cursor(_Cursor([]), identity, capability="mgr01")
+    inventory = _provider().snapshot_from_cursor(InventoryCursor([]), identity, capability="mgr01")
+    assert inventory.snapshot_hash != ordinary.snapshot_hash
+
+
 def test_global_tenant_policy_still_rejects_an_unknown_tool() -> None:
     with pytest.raises(InvalidValue, match="unknown"):
         _provider().snapshot_from_cursor(

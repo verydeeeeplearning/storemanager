@@ -1,0 +1,261 @@
+{
+  "label": "baseline",
+  "mode": "live",
+  "case": "C",
+  "rep": 1,
+  "input": "오늘 할 일을 알려줘",
+  "started_at": "2026-10-15T01:53:35.288334+00:00",
+  "code": {
+    "repo_root": "C:\\Users\\aquap\\AppData\\Local\\Temp\\claude\\C--Users-aquap-Desktop---------\\fd618a15-bbec-4cb1-8ef2-a54f19acffb9\\scratchpad\\r1-baseline",
+    "runner_module": "C:\\Users\\aquap\\AppData\\Local\\Temp\\claude\\C--Users-aquap-Desktop---------\\fd618a15-bbec-4cb1-8ef2-a54f19acffb9\\scratchpad\\r1-baseline\\src\\infrastructure\\agents\\manager_runner.py",
+    "sha256_16": {
+      "src/infrastructure/agents/tools/manager_margin_grounding.py": "520cafee8a734f7a",
+      "src/infrastructure/agents/manager_runner.py": "9e30bfe25e3a6fab"
+    }
+  },
+  "ticks": [
+    {
+      "advanced": [
+        "220f9cdf-6092-56c5-95c3-93d95c0703c1"
+      ],
+      "completed": [
+        "220f9cdf-6092-56c5-95c3-93d95c0703c1"
+      ],
+      "failed": null,
+      "errors": [],
+      "quota_denied": []
+    }
+  ],
+  "messages": [
+    {
+      "sequence": 1,
+      "role": "user",
+      "text": "오늘 할 일을 알려줘"
+    },
+    {
+      "sequence": 2,
+      "role": "assistant",
+      "text": "오늘 처리할 미해결 업무는 없습니다. 미해결 업무 조회에서 매장 12곳을 모두 확인했고 접수된 건은 0건이었습니다.\n\n다만 두 가지는 아직 확인할 수 없는 상태입니다.\n- 근무표: 이번 주(10/12 시작) 근무표 기준 자료는 있지만 직원 응답 입력이 없어 coverage가 unknown으로 나옵니다. 그래서 오늘 공백이나 대체 근무 필요 여부는 판단할 수 없습니다.\n- 지원사업: 등록된 공고가 0건이고 공고 원천 상태도 비어 있어, 마감 임박 공고나 신청 준비 건은 조회되지 않습니다.\n\n원하시면 근무표 공백 점검이나 지원사업 조사를 오늘 날짜 기준으로 진행해 초안을 만들어 두겠습니다. 어느 쪽부터 볼까요?"
+    }
+  ],
+  "model_calls": [
+    {
+      "request_id": "a54e2aff-27b1-4351-9a07-cb5bd3d9e591",
+      "purpose": "manager_intake",
+      "elapsed_ms": 19734,
+      "input_message_count": 2,
+      "last_input": {
+        "role": "user",
+        "content": "오늘 할 일을 알려줘"
+      },
+      "decision": "REDACT_AND_EXECUTE",
+      "output_text": "오늘 챙길 일을 확인해 보겠습니다. 미해결 업무와 근무표, 지원사업 준비 상태를 함께 읽어볼게요.",
+      "tool_calls": [
+        {
+          "name": "manager_store_query",
+          "arguments": {
+            "kind": "open_cases"
+          }
+        },
+        {
+          "name": "manager_schedule_context",
+          "arguments": {
+            "business_date": "2026-10-15"
+          }
+        },
+        {
+          "name": "manager_grant_context",
+          "arguments": {}
+        }
+      ],
+      "usage": {
+        "input_tokens": 6105,
+        "output_tokens": 193,
+        "model_name": "deepseek-v4-flash",
+        "latency_ms": 19701,
+        "estimated_cost_krw": 4,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported"
+      },
+      "reason": "classification requires redaction"
+    },
+    {
+      "request_id": "d3280a03-168b-47cd-9557-a834201bb770",
+      "purpose": "manager_intake",
+      "elapsed_ms": 48440,
+      "input_message_count": 6,
+      "last_input": {
+        "role": "tool",
+        "content": "{\"business_capability_ref\":\"mon03\",\"coverage\":\"unknown\",\"data\":{\"catalog_count\":0,\"eligibility_status\":\"not_evaluated\",\"retained_dossier_states\":{},\"source_health\":{\"bizinfo\":null}},\"feature_id\":\"F06\",\"missing_inputs\":[\"input:grant_source\"],\"schema_version\":\"manager-work-context.v1\"}",
+        "tool_call_id": "call_02_9PSRPkfPvUpu12JvlOSU9703"
+      },
+      "decision": "REDACT_AND_EXECUTE",
+      "output_text": "확인 결과를 정리해 답변으로 남기겠습니다.",
+      "tool_calls": [
+        {
+          "name": "manager_answer",
+          "arguments": {
+            "text": "오늘 처리할 미해결 업무는 없습니다. 미해결 업무 조회에서 매장 12곳을 모두 확인했고 접수된 건은 0건이었습니다.\n\n다만 두 가지는 아직 확인할 수 없는 상태입니다.\n- 근무표: 이번 주(10/12 시작) 근무표 기준 자료는 있지만 직원 응답 입력이 없어 coverage가 unknown으로 나옵니다. 그래서 오늘 공백이나 대체 근무 필요 여부는 판단할 수 없습니다.\n- 지원사업: 등록된 공고가 0건이고 공고 원천 상태도 비어 있어, 마감 임박 공고나 신청 준비 건은 조회되지 않습니다.\n\n원하시면 근무표 공백 점검이나 지원사업 조사를 오늘 날짜 기준으로 진행해 초안을 만들어 두겠습니다. 어느 쪽부터 볼까요?"
+          }
+        }
+      ],
+      "usage": {
+        "input_tokens": 6572,
+        "output_tokens": 544,
+        "model_name": "deepseek-v4-flash",
+        "latency_ms": 48409,
+        "estimated_cost_krw": 5,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported"
+      },
+      "reason": "classification requires redaction"
+    },
+    {
+      "request_id": "fb2f7354-62b2-44f3-a6b2-0ebd0302a8d2",
+      "purpose": "manager_intake",
+      "elapsed_ms": 19041,
+      "input_message_count": 8,
+      "last_input": {
+        "role": "tool",
+        "content": "{\"status\": \"published\", \"result_message_id\": \"67e58d5f-e9ff-594c-9092-31a725337914\"}",
+        "tool_call_id": "call_00_EzsaPltn4XW7UdOtkziV5112"
+      },
+      "decision": "REDACT_AND_EXECUTE",
+      "output_text": "오늘 할 일을 확인한 결과입니다.\n\n**미해결 업무: 0건**\n- 미해결 업무 조회에서 매장 12곳을 모두 확인했고, 접수된 건은 없었습니다.\n\n**아직 확인 불가한 항목 두 가지**\n- **근무표**: 이번 주(10/12 시작) 기준 자료는 있으나 직원 응답 입력이 없어 coverage가 unknown입니다. 오늘 공백이나 대체 근무 필요 여부는 판단할 수 없습니다.\n- **지원사업**: 등록된 공고가 0건이고 공고 원천 상태도 비어 있어, 마감 임박 공고나 준비 서류 건은 조회되지 않습니다.\n\n즉, 지금 바로 처리할 업무는 없고, 근무 공백 점검이나 지원사업 조사는 원천 자료가 채워져야 결과가 나옵니다.\n\n원하시면 이 두 가지 중 하나를 먼저 조사해 업무 초안으로 정리해 두겠습니다. 어느 쪽부터 볼까요?",
+      "tool_calls": [],
+      "usage": {
+        "input_tokens": 7162,
+        "output_tokens": 243,
+        "model_name": "deepseek-v4-flash",
+        "latency_ms": 18996,
+        "estimated_cost_krw": 5,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported"
+      },
+      "reason": "classification requires redaction"
+    }
+  ],
+  "trace_flushed": true,
+  "span_export_counts": {
+    "succeeded": 22,
+    "failed": 0
+  },
+  "runs": [
+    {
+      "run_id": "220f9cdf-6092-56c5-95c3-93d95c0703c1",
+      "status": "completed",
+      "termination_reason": "completed",
+      "max_turns": "12",
+      "max_cost_krw": "1000000"
+    }
+  ],
+  "ledger": [
+    {
+      "status": "settled",
+      "model_name": "deepseek-v4-flash",
+      "actual_model_name": "deepseek-v4-flash",
+      "actual_input_tokens": 6105,
+      "actual_output_tokens": 193,
+      "actual_cost_krw": 4,
+      "reserved_cost_krw": 741,
+      "usage_provenance": "measured",
+      "actual_latency_ms": 19701
+    },
+    {
+      "status": "settled",
+      "model_name": "deepseek-v4-flash",
+      "actual_model_name": "deepseek-v4-flash",
+      "actual_input_tokens": 6572,
+      "actual_output_tokens": 544,
+      "actual_cost_krw": 5,
+      "reserved_cost_krw": 742,
+      "usage_provenance": "measured",
+      "actual_latency_ms": 48409
+    },
+    {
+      "status": "settled",
+      "model_name": "deepseek-v4-flash",
+      "actual_model_name": "deepseek-v4-flash",
+      "actual_input_tokens": 7162,
+      "actual_output_tokens": 243,
+      "actual_cost_krw": 5,
+      "reserved_cost_krw": 742,
+      "usage_provenance": "measured",
+      "actual_latency_ms": 18996
+    }
+  ],
+  "trajectory": [
+    {
+      "event_name": "agent.run",
+      "n": 1,
+      "with_payload_ref": 0,
+      "trace_id": "trace:220f9cdf-6092-56c5-95c3-93d95c0703c1"
+    },
+    {
+      "event_name": "agent.step",
+      "n": 1,
+      "with_payload_ref": 0,
+      "trace_id": "trace:220f9cdf-6092-56c5-95c3-93d95c0703c1"
+    },
+    {
+      "event_name": "privacy.policy_decision",
+      "n": 3,
+      "with_payload_ref": 0,
+      "trace_id": "trace:220f9cdf-6092-56c5-95c3-93d95c0703c1"
+    },
+    {
+      "event_name": "redaction.apply",
+      "n": 3,
+      "with_payload_ref": 0,
+      "trace_id": "trace:220f9cdf-6092-56c5-95c3-93d95c0703c1"
+    },
+    {
+      "event_name": "model.turn",
+      "n": 3,
+      "with_payload_ref": 3,
+      "trace_id": "trace:220f9cdf-6092-56c5-95c3-93d95c0703c1"
+    },
+    {
+      "event_name": "output.sanitize",
+      "n": 3,
+      "with_payload_ref": 3,
+      "trace_id": "trace:220f9cdf-6092-56c5-95c3-93d95c0703c1"
+    },
+    {
+      "event_name": "eval.sample_decision",
+      "n": 3,
+      "with_payload_ref": 0,
+      "trace_id": "trace:220f9cdf-6092-56c5-95c3-93d95c0703c1"
+    },
+    {
+      "event_name": "tool.call",
+      "n": 4,
+      "with_payload_ref": 4,
+      "trace_id": "trace:220f9cdf-6092-56c5-95c3-93d95c0703c1"
+    },
+    {
+      "event_name": "trace.persist",
+      "n": 1,
+      "with_payload_ref": 0,
+      "trace_id": "trace:220f9cdf-6092-56c5-95c3-93d95c0703c1"
+    }
+  ],
+  "langfuse_receipt": {
+    "trace:220f9cdf-6092-56c5-95c3-93d95c0703c1": {
+      "found": true,
+      "name": "agent.run",
+      "observation_count": 22,
+      "observation_names": [
+        "agent.run",
+        "agent.step",
+        "eval.sample_decision",
+        "model.turn",
+        "output.sanitize",
+        "privacy.policy_decision",
+        "redaction.apply",
+        "tool.call",
+        "trace.persist"
+      ]
+    }
+  }
+}

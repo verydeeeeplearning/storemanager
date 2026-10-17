@@ -3,7 +3,8 @@
 import { NEEDED } from '@/lib/hint-glyph';
 import { useRouter } from 'next/navigation';
 import { DataTable, Stepper } from '@/components/ui/primitives';
-import { useState } from 'react';
+import { EcountOrderExport } from '@/components/EcountOrderExport';
+import { useRef, useState } from 'react';
 
 import {
   ARRIVAL_EVENT_TYPES,
@@ -22,6 +23,7 @@ import {
   type OrderProposalContext,
 } from '@/lib/order-actions';
 import { useWriteAction } from '@/lib/use-write-action';
+import { useHydrated } from '@/lib/use-hydrated';
 import { WRITE_SUBJECTS } from '@/lib/write-action';
 
 /**
@@ -66,6 +68,7 @@ function Actions({
   order: OrderProposalContext;
 }) {
   const router = useRouter();
+  const hydrated = useHydrated();
   const [open, setOpen] = useState<'none' | 'quantity' | 'order' | 'arrival'>('none');
   const write = useWriteAction({ envelope: ORDER_ENVELOPE, subject: WRITE_SUBJECTS.order });
 
@@ -100,6 +103,7 @@ function Actions({
           <button
             className="button secondary"
             type="button"
+            disabled={!hydrated}
             onClick={() => setOpen(open === 'quantity' ? 'none' : 'quantity')}
           >
             수량 고치기
@@ -109,7 +113,7 @@ function Actions({
               key={format.value}
               className="button secondary"
               type="button"
-              disabled={sending}
+              disabled={sending || !hydrated}
               onClick={() =>
                 send(
                   `/api/order-proposals/${encodeURIComponent(proposalId)}/export`,
@@ -124,6 +128,7 @@ function Actions({
           <button
             className="button secondary"
             type="button"
+            disabled={!hydrated}
             onClick={() => setOpen(open === 'order' ? 'none' : 'order')}
           >
             주문했다고 적기
@@ -132,12 +137,14 @@ function Actions({
             <button
               className="button secondary"
               type="button"
+              disabled={!hydrated}
               onClick={() => setOpen(open === 'arrival' ? 'none' : 'arrival')}
             >
               받았다고 적기
             </button>
           )}
         </div>
+        <EcountOrderExport proposalId={proposalId} order={order} send={send} sending={sending} />
         {!arrivalOpen(order) && (
           // 🔒 순서를 말한다 — 버튼이 없는 이유가 보이지 않으면 고장으로 읽힌다.
           <p className="reg-hint">주문했다고 적으신 뒤에 “받았다고 적기” 가 열립니다.</p>
@@ -148,7 +155,7 @@ function Actions({
         <QuantityForm order={order} proposalId={proposalId} send={send} sending={sending} />
       )}
       {open === 'order' && (
-        <AttestationForm order={order} proposalId={proposalId} send={send} sending={sending} />
+        <AttestationForm key={`${proposalId}:${order.proposalVersion}`} order={order} proposalId={proposalId} send={send} sending={sending} />
       )}
       {open === 'arrival' && (
         <ArrivalForm order={order} proposalId={proposalId} send={send} sending={sending} />
@@ -248,7 +255,10 @@ function AttestationForm({
   const [reference, setReference] = useState('');
   const [orderedAt, setOrderedAt] = useState('');
   const [expectedArrival, setExpectedArrival] = useState('');
-  const issues = attestationIssues({ reference, orderedAt });
+  const [quantityEdits, setQuantityEdits] = useState<Record<string, string>>(() =>
+    Object.fromEntries(order.lines.map(line => [line.sku, String(line.quantity)])),
+  );
+  const issues = attestationIssues({ reference, orderedAt, quantityEdits });
 
   return (
     <section className="pending-wiring">
@@ -273,6 +283,7 @@ function AttestationForm({
         <input
           id="order-at"
           type="datetime-local"
+          step="1"
           value={orderedAt}
           onChange={(event) => setOrderedAt(event.target.value)}
         />
@@ -281,11 +292,21 @@ function AttestationForm({
         <input
           id="order-eta"
           type="datetime-local"
+          step="1"
           value={expectedArrival}
           onChange={(event) => setExpectedArrival(event.target.value)}
         />
       </div>
       <p className="reg-hint">주문한 내용: {order.lines.map(lineLabel).join(' · ')}</p>
+      <DataTable caption="실제 주문 수량" columns={[
+        { key: 'sku', header: '품목' }, { key: 'proposal', header: '발주안', numeric: true },
+        { key: 'actual', header: '실제 주문', width: '176px' },
+      ]} rows={order.lines.map(line => ({ id: line.sku, cells: {
+        sku: <b>{line.sku} · {line.unit}</b>, proposal: String(line.quantity),
+        actual: <Stepper id={`actual-order-${line.sku}`} label={`${line.sku} 실제 주문 수량`} hideLabel
+          value={quantityEdits[line.sku] ?? ''}
+          onChange={value => setQuantityEdits(previous => ({ ...previous, [line.sku]: value }))} />,
+      } }))} />
       {issues.length > 0 && <p className="reg-hint">{NEEDED} {issues[0]}</p>}
       <div className="actions">
         <button
@@ -297,7 +318,7 @@ function AttestationForm({
               `/api/order-proposals/${encodeURIComponent(proposalId)}/manual-order-attestations`,
               attestationBody(
                 order,
-                { reference, orderedAt, expectedArrival },
+                { reference, orderedAt, expectedArrival, quantityEdits },
                 `order-attestation-${crypto.randomUUID()}`,
               ),
               '주문하신 것을 기록했습니다.',
@@ -326,9 +347,8 @@ function ArrivalForm({
   const [eventType, setEventType] = useState('received');
   const [arrivedAt, setArrivedAt] = useState('');
   const [evidenceRef, setEvidenceRef] = useState('');
-  const [received, setReceived] = useState<Record<string, string>>(() =>
-    Object.fromEntries(order.lines.map((line) => [line.sku, String(line.quantity)])),
-  );
+  const [received, setReceived] = useState<Record<string, string>>({});
+  const pending = useRef<{ content: string; key: string } | null>(null);
   const issues = arrivalIssues({
     eventType,
     arrivedAt,
@@ -358,6 +378,7 @@ function ArrivalForm({
         <input
           id="arrival-at"
           type="datetime-local"
+          step="1"
           value={arrivedAt}
           onChange={(event) => setArrivedAt(event.target.value)}
         />
@@ -379,7 +400,7 @@ function ArrivalForm({
             <input
               id={`recv-${line.sku}`}
               type="text"
-              inputMode="numeric"
+              inputMode="decimal"
               value={received[line.sku] ?? ''}
               onChange={(event) => setReceived({ ...received, [line.sku]: event.target.value })}
             />
@@ -392,17 +413,18 @@ function ArrivalForm({
           className="button"
           type="button"
           disabled={sending || issues.length > 0}
-          onClick={() =>
-            send(
+          onClick={() => {
+            const input = { eventType, arrivedAt, evidenceRef, received };
+            const content = JSON.stringify({ proposalId, version: order.proposalVersion, ...input });
+            if (pending.current?.content !== content) {
+              pending.current = { content, key: `order-arrival-${crypto.randomUUID()}` };
+            }
+            return send(
               `/api/order-proposals/${encodeURIComponent(proposalId)}/arrival-events`,
-              arrivalBody(
-                order,
-                { eventType, arrivedAt, evidenceRef, received },
-                `order-arrival-${crypto.randomUUID()}`,
-              ),
+              arrivalBody(order, input, pending.current.key),
               '받으신 것을 기록했습니다.',
-            )
-          }
+            );
+          }}
         >
           기록하기
         </button>

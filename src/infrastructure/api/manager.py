@@ -8,16 +8,14 @@ from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
-from typing import Annotated, Any, Literal, NoReturn, cast
+from typing import TYPE_CHECKING, Annotated, Any, Literal, NoReturn, cast
 from uuid import NAMESPACE_URL, UUID, uuid5
 
-from fastapi import APIRouter, HTTPException, Path, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from psycopg import Connection
 from psycopg.errors import SerializationFailure
 from psycopg.rows import dict_row
-from pydantic import BaseModel, ConfigDict, Field
 
-from src.application.use_cases.manager_instruction_conflicts import RecordManagerReassignment
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.manager_case import (
     CompletionContract,
@@ -31,13 +29,13 @@ from src.domain.entities.manager_case import (
     transition_manager_case,
 )
 from src.domain.entities.manager_responsibility import ManagerContractConflict
+from src.domain.entities.provider_connection import next_action as connection_next_action
 from src.domain.entities.wakeup_commitment import (
     CASE_REASSESSMENT,
     WakeupCommitment,
     next_check_state,
 )
 from src.domain.errors import IllegalTransition, InvalidValue, PermissionDenied
-from src.domain.interfaces.ports.manager_instruction_conflicts import CaseReassignCommand
 from src.domain.interfaces.ports.runtime_control import HITL_APPROVAL_TIMEOUT_KEY
 from src.domain.services.approval_action_policy import (
     approval_expires_at,
@@ -56,6 +54,7 @@ from src.domain.services.delegation_policy import (
     DelegationPolicyVersion,
     DelegationScope,
     create_delegation_policy_version,
+    delegation_policy_stream_id,
 )
 from src.domain.services.execution_projection import (
     ApprovalProjectionState,
@@ -65,6 +64,7 @@ from src.domain.services.execution_projection import (
     ProviderReceiptState,
     project_execution,
 )
+from src.domain.services.korea_time import kst_date
 from src.domain.services.manager_case_decisions import (
     available_case_actions,
     project_case_execution,
@@ -85,7 +85,6 @@ from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_i
 from src.infrastructure.api.authz import active_membership_store_ids, require_store_exists
 from src.infrastructure.api.dashboard import PostgresDashboardService
 from src.infrastructure.api.manager_contracts import (
-    ActionReceiptDTO,
     BriefingDTO,
     BriefingItemDTO,
     CaseAssignMutationDTO,
@@ -97,6 +96,7 @@ from src.infrastructure.api.manager_contracts import (
     CaseResumeMonitoringMutationDTO,
     CaseStopProgressDTO,
     CaseWaitingForDTO,
+    DeadlineNoticeItemDTO,
     DelegationPolicyActivateDTO,
     DelegationPolicyEffectiveDTO,
     DelegationPolicyListDTO,
@@ -113,8 +113,11 @@ from src.infrastructure.api.manager_contracts import (
     NextUserActionDTO,
     NormalStoreMetricsDTO,
     NormalSummaryDTO,
+    OperationalResultDTO,
     StoreRefDTO,
 )
+from src.infrastructure.api.manager_deadline_briefing import deadline_briefing_item
+from src.infrastructure.api.store_metric_period import read_period_metrics
 from src.infrastructure.persistence.delegation_policy_repository import (
     DelegationPolicyConflict,
     PostgresDelegationPolicyRepository,
@@ -127,29 +130,21 @@ from src.infrastructure.persistence.manager_case_repository import (
     PostgresManagerCaseRepository,
 )
 from src.infrastructure.persistence.manager_case_stop_projection import read_case_stop_progress
-from src.infrastructure.persistence.manager_instruction_conflict_repository import (
-    PostgresManagerInstructionConflictRepository,
-)
+from src.infrastructure.persistence.notification_delivery_stage import delivery_stage_from_row
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.persistence.wakeup_repository import PostgresWakeupLedger
+from src.infrastructure.runtime.grant_deadline_sweep import TEMPLATE_ID as DEADLINE_TEMPLATE_ID
 from src.infrastructure.runtime.manager_case_control import (
     PostgresManagerCaseControlCoordinator,
 )
 
 _log = logging.getLogger("storeos.api.manager")
 
+if TYPE_CHECKING:
+    from src.domain.interfaces.ports import ManagerOperationalResultReadPort
+
 ConnFactory = Callable[[], Connection]
 FeatureId = Literal["F01", "F02", "F03", "F04", "F05", "F06", "F07", "F08", "F09", "F10"]
-
-
-class CaseReassignRequestDTO(BaseModel):
-    """Caller states a desired subject; server owns role, policy, hashes and provenance."""
-
-    model_config = ConfigDict(extra="forbid")
-    expected_case_version: int = Field(ge=1, strict=True)
-    expected_head_version: int = Field(ge=0, strict=True)
-    assignee_ref: UUID
-    idempotency_key: str = Field(min_length=8, max_length=200)
 
 
 SourceFreshness = Literal["fresh", "stale", "updating", "unavailable"]
@@ -786,6 +781,9 @@ def _progress_item(row: dict[str, Any], now: datetime) -> BriefingItemDTO:
         agent_work_summary=(
             note_body if note_body else "실행·승인·발송·판단 기록을 하나로 묶어 확인했습니다."
         ),
+        agent_note_delivery_stage=(
+            delivery_stage_from_row(row, prefix="agent_note_") if note_title and note_body else None
+        ),
         next_check_at=None,
         confidence=1,
         confidence_basis="durable correlated runtime evidence",
@@ -835,7 +833,7 @@ class PostgresManagerService:
         *,
         now: Callable[[], datetime] | None = None,
         next_check_consumer: Callable[[], NextCheckConsumerState] | None = None,
-        instruction_conflicts: PostgresManagerInstructionConflictRepository | None = None,
+        operational_results: ManagerOperationalResultReadPort | None = None,
     ) -> None:
         self._connect = conn_factory
         self._cases = PostgresManagerCaseRepository(conn_factory)
@@ -850,56 +848,7 @@ class PostgresManagerService:
         self._next_check_consumer = next_check_consumer or (
             lambda: NextCheckConsumerState.DISCONNECTED
         )
-        self._instruction_conflicts = instruction_conflicts
-
-    def record_reassignment(
-        self, identity: ProductIdentity, case_id: str, mutation: CaseReassignRequestDTO
-    ) -> dict[str, Any]:
-        if self._instruction_conflicts is None:
-            raise HTTPException(
-                status_code=503, detail="manager_instruction_conflicts_not_configured"
-            )
-        command = CaseReassignCommand(
-            case_id,
-            mutation.expected_case_version,
-            mutation.expected_head_version,
-            str(mutation.assignee_ref),
-            mutation.idempotency_key,
-        )
-        result = RecordManagerReassignment(self._instruction_conflicts).execute(identity, command)
-        return self._reassignment_projection(result)
-
-    def reassignment_head(self, identity: ProductIdentity, case_id: str) -> dict[str, Any] | None:
-        if self._instruction_conflicts is None:
-            raise HTTPException(
-                status_code=503, detail="manager_instruction_conflicts_not_configured"
-            )
-        result = self._instruction_conflicts.head(identity, case_id)
-        return self._reassignment_projection(result) if result is not None else None
-
-    @staticmethod
-    def _reassignment_projection(head: Any) -> dict[str, Any]:
-        return {
-            "case_id": head.target.subject_id,
-            "target_case_version": head.target.version,
-            "head_version": head.revision,
-            "state": head.state.value,
-            "affected_action": "reassign_case",
-            "request_refs": [r.reference for r in head.requests],
-            "requests": [
-                {
-                    "request_ref": r.reference,
-                    "actor_ref": r.actor.principal_id,
-                    "assignee_ref": r.owner_ref,
-                    "owner_kind": r.owner_kind.value,
-                    "goal_ref": r.goal_ref,
-                    "canonical_refs": list(r.canonical_refs),
-                    "original_approval_refs": list(r.approval_refs),
-                }
-                for r in head.requests
-            ],
-            "resolution_available": False,
-        }
+        self._operational_results = operational_results
 
     def _case_scope(
         self,
@@ -978,19 +927,8 @@ class PostgresManagerService:
         scope = self._policy_scope(identity, store_id=store_id)
         now = self._now()
         effective_from = body.effective_from or now
-        policy_id = str(
-            uuid5(
-                NAMESPACE_URL,
-                ":".join(
-                    (
-                        "delegation-policy",
-                        identity.tenant_id,
-                        body.scope_kind.value,
-                        store_id or "*",
-                        body.feature_id or "*",
-                    )
-                ),
-            )
+        policy_id = delegation_policy_stream_id(
+            identity.tenant_id, body.scope_kind, store_id, body.feature_id
         )
         request_source = {
             "actor_id": identity.actor_id,
@@ -1051,15 +989,6 @@ class PostgresManagerService:
             effective=effective,
             replayed=replayed,
         )
-
-    def policy_versions(
-        self,
-        identity: ProductIdentity,
-        *,
-        feature_id: FeatureId,
-        store_id: str | None,
-    ) -> DelegationPolicyListDTO:
-        return self.policies(identity, store_id=store_id, feature_id=feature_id)
 
     def activate_policy_version(
         self,
@@ -1251,11 +1180,28 @@ class PostgresManagerService:
         limitations: list[str] = []
         if case.effect_capability is EffectCapability.EXTERNAL_EFFECT and not case.receipt_refs:
             limitations.append("No normalized external outcome receipt is linked.")
+        reviewed_goal = self._accepted_goals.read(identity, case)
+        reassessment_pending = bool(
+            self._wakeups.active_for_cases(scope, (case.case_id,), purpose=CASE_REASSESSMENT)
+        )
+        # Read retained private output after all other blocking product queries.
+        recorded_result = (
+            self._operational_results.read(identity, case) if self._operational_results else None
+        )
         return CaseDetailDTO(
             case=_case_summary(case, now),
             summary=_public_case_title(case),
             goal=case.goal_ref,
-            reviewed_goal=self._accepted_goals.read(identity, case),
+            reviewed_goal=reviewed_goal,
+            operational_result=(
+                OperationalResultDTO(
+                    result_ref=recorded_result.result_ref,
+                    body=recorded_result.body,
+                    created_at=recorded_result.created_at,
+                )
+                if recorded_result is not None
+                else None
+            ),
             state=case.lifecycle.value,
             state_reason="",  # 🔒 내부 스냅샷 표현을 사용자에게 보이지 않는다.
             plan_steps=tuple(
@@ -1290,9 +1236,7 @@ class PostgresManagerService:
                 if action is not None and action.kind is not NextActionKind.NONE
                 else None
             ),
-            reassessment_pending=bool(
-                self._wakeups.active_for_cases(scope, (case.case_id,), purpose=CASE_REASSESSMENT)
-            ),
+            reassessment_pending=reassessment_pending,
             next_check_commitment_id=(
                 active_wakeup.commitment_id if active_wakeup is not None else None
             ),
@@ -1341,7 +1285,6 @@ class PostgresManagerService:
         command: str,
         mutation: CaseMutationDTO,
         build: Callable[[ManagerCase, str, datetime, str], Any],
-        before: Callable[[Any, ManagerCase, Any], object] | None = None,
         then: Callable[[Any, ManagerCase, str, datetime], object] | None = None,
     ) -> ManagerCaseSummaryDTO:
         scope, case = self._load_case(identity, case_id)
@@ -1382,7 +1325,6 @@ class PostgresManagerService:
             mutation.expected_case_version,
             scope,
             store_id=case.store_id,
-            before=(None if before is None else lambda cur, current: before(cur, current, change)),
             then=(
                 None
                 if then is None
@@ -1420,8 +1362,6 @@ class PostgresManagerService:
         case_id: str,
         mutation: CaseAssignMutationDTO,
     ) -> ManagerCaseSummaryDTO:
-        prepared: dict[str, Any] = {}
-
         def build(case: ManagerCase, event_id: str, now: datetime, request_ref: str):
             scope = GucTenantScope(identity.tenant_id)
             with self._connect() as conn, conn.transaction():
@@ -1456,34 +1396,7 @@ class PostgresManagerService:
                 occurred_at=now,
                 evidence_refs=(request_ref,),
             )
-            prepared["change"] = change
-            prepared["request_ref"] = request_ref
             return change
-
-        def before(cur: Any, current: ManagerCase, change: Any) -> None:
-            assert self._instruction_conflicts is not None
-            prepared["head_prepared"] = self._instruction_conflicts.prepare_assignment(
-                cur,
-                current,
-                identity=identity,
-                owner_kind=change.case.owner_kind,
-                owner_ref=change.case.owner_ref,
-                event_id=change.event.event_id,
-                command_ref=prepared["request_ref"],
-                command_hash=change.event.payload_hash,
-            )
-
-        def then(cur: Any, updated: ManagerCase, event_id: str, now: datetime) -> None:
-            assert self._instruction_conflicts is not None
-            if not prepared.get("head_prepared", False):
-                return
-            self._instruction_conflicts.finish_assignment(
-                cur,
-                updated,
-                event_id=event_id,
-                command_ref=prepared["request_ref"],
-                command_hash=prepared["change"].event.payload_hash,
-            )
 
         return self._case_command(
             identity,
@@ -1491,8 +1404,6 @@ class PostgresManagerService:
             command="assign",
             mutation=mutation,
             build=build,
-            before=before if self._instruction_conflicts is not None else None,
-            then=then if self._instruction_conflicts is not None else None,
         )
 
     def reopen_case(
@@ -1674,19 +1585,57 @@ class PostgresManagerService:
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
+                # P71-F049: 수신 사실은 `pos_webhook_events` 원장에서 연결마다 모은다.
+                # 🔒 서명 검증을 통과했고(`signature_verified`) 같은 연결·같은 매장에 귀속된
+                #    행만 센다. 연결을 알 수 없는 행은 어느 연결의 사실도 아니다.
                 cur.execute(
-                    "SELECT id::text,store_id::text,provider,status,connected_at "
-                    "FROM pos_connections WHERE tenant_id=%s "
-                    "AND store_id=ANY(%s::uuid[]) ORDER BY store_id,provider,id",
+                    "SELECT 'pos' AS connector,c.id::text,c.store_id::text,c.provider,c.status,"
+                    "c.connected_at,COALESCE(c.status_changed_at,c.connected_at) "
+                    "AS status_changed_at,c.revoked_at,c.status_reason,"
+                    "(c.merchant_ref IS NOT NULL) AS external_ref_set,"
+                    "ledger.last_received_at,"
+                    "COALESCE(ledger.received_event_count,0) AS received_event_count,"
+                    "COALESCE(ledger.quarantined_event_count,0) AS quarantined_event_count "
+                    "FROM pos_connections c LEFT JOIN LATERAL ("
+                    "SELECT max(e.received_at) AS last_received_at,"
+                    "count(*)::int AS received_event_count,"
+                    "(count(*) FILTER (WHERE e.downstream_status='user_input_required'))::int "
+                    "AS quarantined_event_count "
+                    "FROM pos_webhook_events e WHERE e.tenant_id=c.tenant_id "
+                    "AND e.store_id=c.store_id AND e.connection_id=c.id "
+                    "AND e.signature_verified) ledger ON true "
+                    "WHERE c.tenant_id=%s AND c.store_id=ANY(%s::uuid[]) "
+                    "ORDER BY c.store_id,c.provider,c.id",
                     (identity.tenant_id, list(stores)),
                 )
-                rows = cur.fetchall()
+                rows = [dict(row) for row in cur.fetchall()]
+                # 리뷰 연결의 수신 이벤트는 서명 검증을 통과한 뒤에만 기록되므로 모두 센다.
+                # 품질 기준으로 집계에서 빼는 개념이 없어 격리 건수는 0이다.
+                cur.execute(
+                    "SELECT 'review' AS connector,r.id::text,r.store_id::text,"
+                    "r.platform AS provider,r.status,r.connected_at,"
+                    "COALESCE(r.status_changed_at,r.connected_at) AS status_changed_at,"
+                    "r.revoked_at,r.status_reason,(r.account_ref IS NOT NULL) AS external_ref_set,"
+                    "ledger.last_received_at,"
+                    "COALESCE(ledger.received_event_count,0) AS received_event_count,"
+                    "0 AS quarantined_event_count "
+                    "FROM review_connections r LEFT JOIN LATERAL ("
+                    "SELECT max(e.received_at) AS last_received_at,"
+                    "count(*)::int AS received_event_count "
+                    "FROM review_webhook_events e WHERE e.tenant_id=r.tenant_id "
+                    "AND e.store_id=r.store_id AND e.connection_id=r.id) ledger ON true "
+                    "WHERE r.tenant_id=%s AND r.store_id=ANY(%s::uuid[]) "
+                    "ORDER BY r.store_id,r.platform,r.id",
+                    (identity.tenant_id, list(stores)),
+                )
+                rows += [dict(row) for row in cur.fetchall()]
+        rows.sort(key=lambda row: (row["store_id"], row["connector"], row["provider"], row["id"]))
         return ManagerConnectionListDTO(
             as_of=self._now(),
             items=tuple(
                 ManagerConnectionDTO(
                     connection_id=str(row["id"]),
-                    connector="pos",
+                    connector=row["connector"],
                     store_id=str(row["store_id"]),
                     provider=str(row["provider"]),
                     status=str(row["status"]),
@@ -1694,82 +1643,25 @@ class PostgresManagerService:
                     # A cred:// handle proves reference shape, not that a secret currently
                     # resolves. No durable resolution receipt is linked to this connection.
                     credential_configured=None,
-                    data_evidence="connection_record_only",
+                    data_evidence=(
+                        "webhook_event_ledger"
+                        if row["received_event_count"] > 0
+                        else "connection_record_only"
+                    ),
                     delivery_evidence="none",
                     effect_evidence="none",
+                    last_received_at=row["last_received_at"],
+                    received_event_count=int(row["received_event_count"]),
+                    quarantined_event_count=int(row["quarantined_event_count"]),
+                    # P71-F049 L2: 외부 번호 원문은 내보내지 않고 설정 여부만 알린다.
+                    external_ref_set=bool(row["external_ref_set"]),
+                    status_changed_at=row["status_changed_at"],
+                    revoked_at=row["revoked_at"],
+                    status_reason=row["status_reason"],
+                    next_action=connection_next_action(row["status"]),
                 )
                 for row in rows
             ),
-        )
-
-    def action_receipt(
-        self,
-        identity: ProductIdentity,
-        receipt_id: str,
-    ) -> ActionReceiptDTO:
-        scope, stores, include_tenant_wide = self._case_scope(identity)
-        with self._connect() as conn, conn.transaction():
-            scope.apply(conn)
-            with conn.cursor(row_factory=dict_row) as cur:
-                cur.execute(
-                    "SELECT call.id::text,COALESCE(approval.store_id,"
-                    "receipt_case.store_id)::text AS store_id,call.status,"
-                    "call.normalized_ref,call.created_at FROM driver_calls call "
-                    "LEFT JOIN outbox job ON job.tenant_id=call.tenant_id "
-                    "AND job.id=call.outbox_id LEFT JOIN approval_requests approval "
-                    "ON approval.tenant_id=job.tenant_id "
-                    "AND approval.id=job.approval_request_id "
-                    "LEFT JOIN manager_case_links receipt_link "
-                    "ON receipt_link.tenant_id=call.tenant_id "
-                    "AND receipt_link.ref_kind='receipt' "
-                    "AND receipt_link.ref_id=call.normalized_ref "
-                    "LEFT JOIN manager_cases receipt_case "
-                    "ON receipt_case.tenant_id=receipt_link.tenant_id "
-                    "AND receipt_case.case_id=receipt_link.case_id "
-                    "WHERE call.tenant_id=%s AND call.id::text=%s "
-                    "AND call.normalized_ref IS NOT NULL "
-                    "AND (approval.store_id=ANY(%s::uuid[]) "
-                    "OR receipt_case.store_id=ANY(%s::uuid[]) "
-                    "OR (%s AND ((approval.id IS NOT NULL "
-                    "AND approval.store_id IS NULL) OR (receipt_case.case_id IS NOT NULL "
-                    "AND receipt_case.store_id IS NULL))))",
-                    (
-                        identity.tenant_id,
-                        receipt_id,
-                        list(stores),
-                        list(stores),
-                        include_tenant_wide,
-                    ),
-                )
-                row = cur.fetchone()
-                if row is not None:
-                    normalized = str(row["normalized_ref"])
-                    return ActionReceiptDTO(
-                        receipt_id=str(row["id"]),
-                        receipt_kind="driver_call",
-                        store_id=(str(row["store_id"]) if row["store_id"] else None),
-                        status=str(row["status"] or "unknown"),
-                        normalized_ref="redacted:sha256:" + sha256(normalized.encode()).hexdigest(),
-                        occurred_at=row["created_at"],
-                    )
-                cur.execute(
-                    "SELECT receipt_ref,store_id::text,provider,state,occurred_at "
-                    "FROM customer_case_provider_receipts WHERE tenant_id=%s "
-                    "AND receipt_ref=%s AND store_id=ANY(%s::uuid[])",
-                    (identity.tenant_id, receipt_id, list(stores)),
-                )
-                row = cur.fetchone()
-        if row is None:
-            raise KeyError(receipt_id)
-        normalized = str(row["receipt_ref"])
-        return ActionReceiptDTO(
-            receipt_id=normalized,
-            receipt_kind="customer_case_provider",
-            store_id=str(row["store_id"]),
-            status=str(row["state"]),
-            normalized_ref="redacted:sha256:" + sha256(normalized.encode()).hexdigest(),
-            occurred_at=row["occurred_at"],
-            provider=str(row["provider"]),
         )
 
     def today(self, identity: ProductIdentity, *, store_id: str | None) -> BriefingDTO:
@@ -1838,6 +1730,12 @@ class PostgresManagerService:
                     # PLAN_60 P4 (진단 A9) — 에이전트가 한 말. 없으면 NULL 이고 카드는
                     # 종전 일반 문구로 돌아간다(빈 카드가 되지 않는다).
                     "note.title AS agent_note_title,note.body AS agent_note_body,"
+                    # P71-F014 — 알림 전달 단계(게시, 도달, 열람, 결과 불명)의 증거 시각.
+                    "note.published_at AS agent_note_published_at,"
+                    "note.accepted_at AS agent_note_accepted_at,"
+                    "note.reached_at AS agent_note_reached_at,"
+                    "note.read_at AS agent_note_read_at,"
+                    "note.unknown_since AS agent_note_unknown_since,"
                     "driver.has_normalized_receipt FROM graph_runs run "
                     "LEFT JOIN stores store ON store.tenant_id=run.tenant_id "
                     "AND store.id=run.store_id "
@@ -1862,7 +1760,8 @@ class PostgresManagerService:
                     #    role `app` 으로 돌아 `tenant_isolation`(테넌트만) 정책을 타므로,
                     #    행위자 격리는 RLS 가 아니라 **이 절**이 한다. 빼면 같은 테넌트의
                     #    다른 점주 알림이 새고, 그것은 조용하다.
-                    "LEFT JOIN LATERAL (SELECT note.title,note.body FROM "
+                    "LEFT JOIN LATERAL (SELECT note.title,note.body,note.published_at,"
+                    "note.accepted_at,note.reached_at,note.read_at,note.unknown_since FROM "
                     "notification_deliveries note WHERE note.tenant_id=run.tenant_id "
                     "AND note.run_id=run.run_id AND note.target_ref=%s "
                     "AND note.status='delivered' AND note.title IS NOT NULL "
@@ -1885,22 +1784,58 @@ class PostgresManagerService:
                     ),
                 )
                 run_rows = [dict(row) for row in cur.fetchall()]
-                cur.execute(
-                    "SELECT DISTINCT ON (metric.store_id,metric.metric) "
-                    "metric.store_id::text,store.name AS store_name,metric.metric,metric.value,"
-                    "metric.measured_at FROM store_metrics metric JOIN stores store "
-                    "ON store.tenant_id=metric.tenant_id AND store.id=metric.store_id "
-                    "WHERE metric.tenant_id=%s AND metric.store_id=ANY(%s::uuid[]) "
-                    "ORDER BY metric.store_id,metric.metric,metric.measured_at DESC,metric.id DESC",
-                    (identity.tenant_id, stores),
+                # P71 fixops: 지표는 F044 지점 비교와 같은 기간 하나에서만 읽는다. 매장·지표별
+                # 최신 행을 따로 고르면 기간이 다른 값이 한 매장에 섞인다.
+                _, metric_rows = read_period_metrics(
+                    cur, tenant_id=identity.tenant_id, store_ids=stores
                 )
-                metric_rows = [dict(row) for row in cur.fetchall()]
                 cur.execute(
                     "SELECT id::text AS store_id,name FROM stores WHERE tenant_id=%s "
                     "AND id=ANY(%s::uuid[]) ORDER BY id",
                     (identity.tenant_id, stores),
                 )
                 store_names = {str(row["store_id"]): str(row["name"]) for row in cur.fetchall()}
+                # PLAN_70 6.9 — 매니저 없이 보낸 마감 알림. run 이 없어 위 run 카드에 붙지
+                # 못한다. 🔒 `target_ref` 로 보는 사람 앞으로 온 행만 고른다(위 LATERAL 과
+                # 같은 이유: 이 질의의 RLS 는 테넌트만 가른다). 알림 행과 마감 기록은
+                # 발송기가 만든 멱등 키로 정확히 잇는다.
+                cur.execute(
+                    "SELECT note.id::text AS notification_id,alert.store_id::text AS store_id,"
+                    "store.name AS store_name,store.onboarding_state,"
+                    "billing.state AS billing_state,alert.grant_id::text AS grant_id,"
+                    "alert.alert_date,alert.deadline,note.created_at,note.published_at,"
+                    "note.accepted_at,note.reached_at,note.read_at,note.unknown_since,"
+                    "catalog.extracted_at,"
+                    "catalog.ttl_days,catalog.source,catalog.apply_end,"
+                    "source.expires_at AS source_expires_at,"
+                    "'grant-deadline:'||source.source_id::text AS native_source_ref "
+                    "FROM notification_deliveries note JOIN grant_deadline_alerts alert "
+                    "ON alert.tenant_id=note.tenant_id AND note.idempotency_key="
+                    "'grant-deadline:'||alert.store_id::text||':'||alert.grant_id::text||':'"
+                    "||alert.alert_date::text||':'||note.target_ref "
+                    "JOIN stores store ON store.tenant_id=alert.tenant_id "
+                    "AND store.id=alert.store_id "
+                    "JOIN grants_catalog catalog ON catalog.id=alert.grant_id "
+                    "AND (catalog.tenant_id IS NULL OR catalog.tenant_id=alert.tenant_id) "
+                    "LEFT JOIN billing_subscriptions billing "
+                    "ON billing.tenant_id=alert.tenant_id "
+                    "LEFT JOIN agent_manager_deadline_sources source "
+                    "ON source.tenant_id=alert.tenant_id AND source.store_id=alert.store_id "
+                    "AND source.grant_id=alert.grant_id AND source.alert_date=alert.alert_date "
+                    "WHERE note.tenant_id=%s AND note.target_ref=%s AND note.channel='app' "
+                    "AND note.template_id=%s AND note.run_id IS NULL "
+                    "AND note.status='delivered' AND alert.store_id=ANY(%s::uuid[]) "
+                    "AND alert.deadline>=%s "
+                    "ORDER BY alert.deadline,note.created_at DESC,note.id LIMIT 50",
+                    (
+                        identity.tenant_id,
+                        identity.actor_id,
+                        DEADLINE_TEMPLATE_ID,
+                        stores,
+                        kst_date(now),
+                    ),
+                )
+                deadline_rows = [dict(row) for row in cur.fetchall()]
 
         manager_cases = self._cases.list_accessible(
             scope,
@@ -1993,6 +1928,18 @@ class PostgresManagerService:
         in_progress.sort(key=briefing_order)
         decision_items, suppressed_nonurgent = _cap_nonurgent(decision_items)
         suppressed_reminders = len(attention_cases) - len(ranked_case_attention)
+        # 🔒 같은 마감 사건의 native Case 카드가 **실제로 화면에 있을 때만** 접는다.
+        #    Case 가 있다는 것만으로 접으면 attention 이 없는 Case 때문에 알림이 사라진다.
+        case_by_source_ref = {case.source_ref: case.case_id for case in manager_cases}
+        displayed_case_ids = frozenset(
+            item.case_id for item in (*decision_items, *in_progress) if item.id.startswith("case:")
+        )
+        deadline_notices: list[DeadlineNoticeItemDTO] = []
+        for row in deadline_rows:
+            row["native_case_id"] = case_by_source_ref.get(row.pop("native_source_ref") or "")
+            notice = deadline_briefing_item(row, now=now, displayed_case_ids=displayed_case_ids)
+            if notice is not None:
+                deadline_notices.append(notice)
 
         # 🔒 전용 COUNT 다 — 위 `manager_cases` 리스트는 `LIMIT 200` 이라 그 위에서
         #    세면 사건이 200건을 넘는 순간 조용히 잘린다(PLAN_53 §2.2.1).
@@ -2034,6 +1981,7 @@ class PostgresManagerService:
             source_freshness=source_freshness,
             decision_items=tuple(decision_items),
             in_progress_items=tuple(in_progress),
+            deadline_notices=tuple(deadline_notices),
             normal_summary=NormalSummaryDTO(
                 store_count=len(access.selected_store_ids),
                 metric_count=len(metric_rows),
@@ -2149,24 +2097,6 @@ def create_manager_router(
         except Exception as exc:
             translate(exc)
 
-    @router.get(
-        "/v1/manager/policies/{feature_id}/versions",
-        response_model=DelegationPolicyListDTO,
-    )
-    def policy_versions(
-        feature_id: FeatureId,
-        request: Request,
-        store_id: Annotated[UUID | None, Query(alias="storeId")] = None,
-    ) -> DelegationPolicyListDTO:
-        try:
-            return configured().policy_versions(
-                identity(request),
-                feature_id=feature_id,
-                store_id=str(store_id) if store_id else None,
-            )
-        except Exception as exc:
-            translate(exc)
-
     @router.post(
         "/v1/manager/policies/{feature_id}/activate",
         response_model=DelegationPolicyMutationResultDTO,
@@ -2199,23 +2129,10 @@ def create_manager_router(
         except Exception as exc:
             translate(exc)
 
-    @router.get(
-        "/v1/manager/action-receipts/{receipt_id}",
-        response_model=ActionReceiptDTO,
-    )
-    def action_receipt(
-        receipt_id: Annotated[str, Path(min_length=1, max_length=200)],
-        request: Request,
-    ) -> ActionReceiptDTO:
-        try:
-            return configured().action_receipt(identity(request), receipt_id)
-        except KeyError as exc:
-            raise HTTPException(status_code=404, detail="action_receipt_not_found") from exc
-        except Exception as exc:
-            translate(exc)
-
     @router.get("/v1/manager/cases/{case_id}", response_model=CaseDetailDTO)
-    def case_detail(case_id: UUID, request: Request) -> CaseDetailDTO:
+    def case_detail(case_id: UUID, request: Request, response: Response) -> CaseDetailDTO:
+        response.headers["Cache-Control"] = "private, no-store"
+        response.headers["Vary"] = "Authorization"
         try:
             return configured().case_detail(identity(request), str(case_id))
         except Exception as exc:
@@ -2259,22 +2176,6 @@ def create_manager_router(
     ) -> ManagerCaseSummaryDTO:
         try:
             return configured().assign_case(identity(request), str(case_id), body)
-        except Exception as exc:
-            translate(exc)
-
-    @router.post("/v1/manager/cases/{case_id}/reassign-requests")
-    def record_reassignment(
-        case_id: UUID, body: CaseReassignRequestDTO, request: Request
-    ) -> dict[str, Any]:
-        try:
-            return configured().record_reassignment(identity(request), str(case_id), body)
-        except Exception as exc:
-            translate(exc)
-
-    @router.get("/v1/manager/cases/{case_id}/reassign-requests")
-    def reassignment_head(case_id: UUID, request: Request) -> dict[str, Any] | None:
-        try:
-            return configured().reassignment_head(identity(request), str(case_id))
         except Exception as exc:
             translate(exc)
 

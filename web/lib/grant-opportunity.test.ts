@@ -21,6 +21,7 @@ const DATA = {
   apply_end: '2026-08-28',
   deadline: '2026-08-28',
   eligibility_facts: { biz_type: 'food', region: null },
+  unconfirmed_requirement_fields: [],
   confidence: 0.87,
   observed_at: '2026-08-22T01:00:00+00:00',
   stale_after: '2026-09-21T01:00:00+00:00',
@@ -74,6 +75,40 @@ describe('공고 상세', () => {
     expect(said['공고 조건 — 업종']).toBe('food');
     // null 은 "정보 없음" 이 아니라 **공고가 제한하지 않는다** 는 뜻이다.
     expect(said['공고 조건 — 지역']).toBe('제한 없음');
+  });
+
+  it('🔴 공고에서 읽지 못한 조건은 "제한 없음" 이 아니라 "확인하지 못함" 이다 (P71-F030)', () => {
+    const said = facts({
+      eligibility_facts: { biz_type: null, region: null },
+      unconfirmed_requirement_fields: ['biz_type', 'region', 'annual_revenue_krw', 'employee_count'],
+      preparation_allowed: false,
+      preparation_block_reasons: ['eligibility_unknown', 'grant_requirements_unconfirmed'],
+    });
+    for (const label of ['업종', '지역', '연 매출', '직원 수']) {
+      expect(said[`공고 조건 — ${label}`]).toContain('확인하지 못함');
+      expect(said[`공고 조건 — ${label}`]).not.toContain('제한 없음');
+    }
+    // 영문 사유가 그대로 나가지 않는다.
+    expect(JSON.stringify(said)).not.toContain('grant_requirements_unconfirmed');
+    expect(JSON.stringify(said)).toContain('자격 조건을 확인하지 못했습니다');
+  });
+
+  it('🔒 읽은 조건과 읽지 못한 조건이 한 화면에서 구별된다', () => {
+    const said = facts({
+      eligibility_facts: { biz_type: null, region: '서울' },
+      unconfirmed_requirement_fields: ['biz_type'],
+    });
+    expect(said['공고 조건 — 업종']).toContain('확인하지 못함');
+    expect(said['공고 조건 — 지역']).toBe('서울');
+  });
+
+  it('🔒 읽지 못한 조건 목록을 받지 못하면 "제한 없음" 이라 말하지 않는다', () => {
+    const { unconfirmed_requirement_fields: _drop, ...older } = DATA;
+    const said = Object.fromEntries(
+      (parseGrantOpportunity({ data: older })!.facts ?? []).map((fact) => [fact.label, fact.value]),
+    );
+    expect(said['공고 조건 — 지역']).toContain('확인하지 못함');
+    expect(said['공고 조건 — 지역']).not.toBe('제한 없음');
   });
 
   it('막힌 이유가 사람 말로 온다', () => {
@@ -158,5 +193,100 @@ describe('준비 시작 문에 넘기는 값', () => {
   it('판 번호가 없으면 문 자체를 만들지 않는다', () => {
     // ⚠️ 눌린 뒤 422 로 죽는 것보다 버튼이 없는 편이 낫다.
     expect(parse({ source_version: '' })!.grantStart).toBeNull();
+  });
+});
+
+/**
+ * 요건 확인 (PLAN_71 P71-F030 후보 3).
+ *
+ * 🔴 점주가 원문으로 확인한 조건은 `unconfirmed_requirement_fields` 에서 빠진다. 그때 값이 null 인
+ *    조건을 '제한 없음' 이라 말하면, 점주의 판단('이 매장이 충족한다')이 공고의 사실('제한 없음')로
+ *    바뀌어 보인다.
+ */
+describe('요건 확인', () => {
+  const ALL = ['biz_type', 'region', 'annual_revenue_krw', 'employee_count'];
+  const RECORDED = {
+    outcome: 'met',
+    covered_axes: ALL,
+    opportunity_revision: 3,
+    confirmed_by: 'owner-1',
+    confirmed_role: 'owner',
+    confirmed_at: '2026-10-10T05:00:00+00:00',
+    applies_to_current_revision: true,
+  };
+
+  function parseWith(extra: Record<string, unknown>, actions: string[] = []) {
+    return parseGrantOpportunity({
+      data: { ...DATA, revision: 3, requirement_confirmation: null, ...extra },
+      available_actions: actions,
+    })!;
+  }
+
+  function factsOf(detail: ReturnType<typeof parseWith>) {
+    return Object.fromEntries(detail.facts.map((fact) => [fact.label, fact.value]));
+  }
+
+  it('기록이 없으면 "기록 없음" 이고 공고 개정 번호를 싣는다', () => {
+    const said = factsOf(parseWith({}));
+    expect(said['요건 확인']).toContain('기록 없음');
+    expect(said['공고 개정']).toBe('3');
+  });
+
+  it('🔴 점주가 확인한 조건은 "제한 없음" 이 아니라 "점주가 확인함" 이다', () => {
+    const said = factsOf(
+      parseWith({
+        eligibility_facts: { biz_type: null, region: null },
+        requirement_confirmation: RECORDED,
+        unconfirmed_requirement_fields: [],
+        preparation_allowed: true,
+      }),
+    );
+    expect(said['공고 조건 — 업종']).toBe('점주가 공고 원문으로 확인함');
+    expect(said['공고 조건 — 지역']).toBe('점주가 공고 원문으로 확인함');
+    expect(said['공고 조건 — 연 매출']).toBe('점주가 공고 원문으로 확인함');
+    expect(said['공고 조건 — 직원 수']).toBe('점주가 공고 원문으로 확인함');
+    expect(JSON.stringify(said)).not.toContain('제한 없음');
+    expect(said['요건 확인']).toContain('점주가 원문으로 확인');
+    expect(said['요건 확인']).toContain('공고 개정 3');
+  });
+
+  it('🔴 이전 개정의 확인은 조건을 해소하지 않는다 - 다시 "확인하지 못함" 이다', () => {
+    const detail = parseWith({
+      eligibility_facts: { biz_type: null, region: null },
+      requirement_confirmation: {
+        ...RECORDED,
+        opportunity_revision: 2,
+        applies_to_current_revision: false,
+      },
+      unconfirmed_requirement_fields: ALL,
+      preparation_allowed: false,
+      preparation_block_reasons: ['grant_requirements_unconfirmed'],
+    });
+    const said = factsOf(detail);
+    expect(said['공고 조건 — 업종']).toContain('확인하지 못함');
+    expect(said['요건 확인']).toContain('쓰지 않습니다');
+    expect(said['요건 확인']).toContain('공고 개정 2');
+    expect(detail.grantConfirm?.current?.applies).toBe(false);
+  });
+
+  it('🔒 확인 버튼을 열지는 봉투의 동작이 정한다 - 화면이 역할을 짐작하지 않는다', () => {
+    expect(parseWith({}, ['confirm_grant_requirements']).grantConfirm?.canConfirm).toBe(true);
+    expect(parseWith({}, []).grantConfirm?.canConfirm).toBe(false);
+    // 다른 동작 이름은 이 문을 열지 못한다.
+    expect(parseWith({}, ['cancel']).grantConfirm?.canConfirm).toBe(false);
+  });
+
+  it('확인에 필요한 값(판 번호, 개정 번호)을 그대로 넘긴다', () => {
+    const context = parseWith({}, ['confirm_grant_requirements']).grantConfirm;
+    expect(context).toMatchObject({
+      opportunityId: DATA.opportunity_id,
+      sourceVersion: 'a'.repeat(64),
+      revision: 3,
+    });
+  });
+
+  it('🔒 개정 번호나 판 번호를 모르면 문 자체를 만들지 않는다', () => {
+    expect(parseWith({ revision: undefined }, ['confirm_grant_requirements']).grantConfirm).toBeNull();
+    expect(parseWith({ source_version: '' }, ['confirm_grant_requirements']).grantConfirm).toBeNull();
   });
 });

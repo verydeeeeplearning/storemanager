@@ -24,6 +24,10 @@ from src.infrastructure.agents.tick_driver import (
     AgentGraphDriver,
     piece_recursion_limit,
 )
+from src.infrastructure.agents.tools.manager_margin_grounding import (
+    unverified_terminal_notice,
+    withheld_margin_notice,
+)
 from src.infrastructure.kernel.run_queue import ClaimedRun
 from src.infrastructure.runtime.tick import DriveOutcome
 
@@ -39,11 +43,25 @@ def _request_wait() -> DriveOutcome:
 
 
 def _final_answer(snapshot: Any) -> str | None:
+    """도구가 게시하지 않고 끝난 run의 종료 문장. 두 runner가 이 함수의 결과만 게시한다.
+
+    답변 도구와 같은 근거 대조를 지난 문장만 돌려준다. 보류된 시도 뒤, 또는 도구를 거치지
+    않고 마진 근거만 읽은 run의 자유 문장은 고정 안내로 바꾼다.
+    """
+
     values = getattr(snapshot, "values", None)
     messages = values.get("messages", ()) if isinstance(values, Mapping) else ()
     for message in reversed(messages):
         if isinstance(message, AIMessage):
-            return None if message.tool_calls else message.text.strip() or None
+            if message.tool_calls:
+                return None
+            text = message.text.strip()
+            return (
+                withheld_margin_notice(messages)
+                or (unverified_terminal_notice(messages, text) if text else None)
+                or text
+                or None
+            )
     return None
 
 

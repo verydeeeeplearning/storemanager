@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from psycopg.types.json import Jsonb
 from src.application.use_cases.product_actions import ProductIdentity
 from src.infrastructure.api.grants import PostgresGrantService
 from src.infrastructure.api.main import create_app
@@ -70,8 +71,9 @@ def grant_client(pg_admin, app_conn_factory):
         pg_admin.execute(
             "INSERT INTO grants_catalog(id,tenant_id,external_id,title,source,source_url,"
             "source_type,trust_level,injection_policy,confidence,ttl_days,extracted_at,"
-            "biz_type,region,apply_end) VALUES (%s,NULL,%s,%s,'bizinfo',%s,"
-            "'official_api','official','allow',%s,%s,%s,'음식점',%s,%s)",
+            "biz_type,region,apply_end,requirement_axes_extracted) VALUES "
+            "(%s,NULL,%s,%s,'bizinfo',%s,"
+            "'official_api','official','allow',%s,%s,%s,'음식점',%s,%s,jsonb_build_array('biz_type','region','annual_revenue_krw','employee_count'))",
             (
                 row_id,
                 external_id,
@@ -358,3 +360,121 @@ def test_grant_opportunity_detail_refuses_a_store_outside_the_membership(grant_c
 
     assert _opportunity(client, _PASS, store=DB_STORE_B).status_code == 403
     assert _opportunity(client, _PASS, token="staff").status_code == 403
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 공고 쪽 자격 요건을 읽지 못한 공고 (P71-F030)
+# ─────────────────────────────────────────────────────────────────────────────
+#
+# 🔴 수집 행에는 지역·매출 상한·직원 수 요건 필드가 없다. 예전에는 그 빈칸을 '제한 없음'으로
+#    읽어서 4축이 모두 `pass` 였고, 목록은 '후보', 상세는 '준비 시작 가능'이라고 말했다.
+#    매장 정보가 충분해도 **공고 쪽을 읽지 못했다면** 맞는지 모른다.
+
+_UNREAD = "61000000-0000-0000-0000-000000000006"
+_PARTIAL = "61000000-0000-0000-0000-000000000007"
+_ALL_AXES = ["biz_type", "region", "annual_revenue_krw", "employee_count"]
+
+
+def _insert_unread_grant(admin, row_id: str = _UNREAD, external_id: str = "unread-requirements"):
+    """`ingest_grants` 가 만드는 모양 그대로 - 업종·지역·요건 필드가 비어 있다."""
+    admin.execute(
+        "INSERT INTO grants_catalog(id,tenant_id,external_id,title,source,source_url,"
+        "source_type,trust_level,injection_policy,confidence,ttl_days,extracted_at,"
+        "apply_end) VALUES (%s,NULL,%s,%s,'bizinfo',%s,'official_api','official','allow',"
+        "0.95,2,%s,'20260720')",
+        (row_id, external_id, external_id, f"https://official.example/{external_id}", _NOW),
+    )
+
+
+def _item(client, external_id: str, **params: str) -> dict:
+    items = _matches(client, "owner", **params).json()["data"]["items"]
+    return next((item for item in items if item["external_id"] == external_id), {})
+
+
+def test_a_notice_without_requirement_information_is_unknown_not_a_candidate(grant_client):
+    client, admin = grant_client
+    _insert_unread_grant(admin)
+
+    item = _item(client, "unread-requirements")
+
+    assert item["eligibility_status"] == "unknown", item
+    assert item["likelihood_label"] == "uncertain"
+    assert item["matched_rules"] == []
+    assert sorted(item["unknown_rules"]) == sorted(_ALL_AXES)
+    assert [rule["requirement_known"] for rule in item["rules"]] == [False] * 4
+    assert item["draft_allowed"] is False
+    assert "grant_requirements_unconfirmed" in item["draft_block_reasons"]
+    assert "eligibility_unknown" in item["draft_block_reasons"]
+
+
+def test_the_status_filter_keeps_unread_notices_out_of_the_pass_list(grant_client):
+    client, admin = grant_client
+    _insert_unread_grant(admin)
+
+    passed = {
+        i["external_id"] for i in _matches(client, "owner", status="pass").json()["data"]["items"]
+    }
+    unknown = {
+        i["external_id"]
+        for i in _matches(client, "owner", status="unknown").json()["data"]["items"]
+    }
+
+    assert "unread-requirements" not in passed
+    assert "unread-requirements" in unknown
+
+
+def test_a_partially_read_notice_judges_only_the_axes_it_declares(grant_client):
+    client, admin = grant_client
+    _insert_unread_grant(admin, _PARTIAL, "partial-requirements")
+    admin.execute(
+        "UPDATE grants_catalog SET region='서울', requirement_axes_extracted=%s WHERE id=%s",
+        (Jsonb(["region"]), _PARTIAL),
+    )
+
+    item = _item(client, "partial-requirements")
+
+    by_field = {rule["field"]: rule for rule in item["rules"]}
+    assert by_field["region"]["status"] == "pass"
+    assert by_field["region"]["requirement_known"] is True
+    for field in ("biz_type", "annual_revenue_krw", "employee_count"):
+        assert by_field[field]["status"] == "unknown"
+        assert by_field[field]["requirement_known"] is False
+    assert item["eligibility_status"] == "unknown"
+    assert item["draft_allowed"] is False
+
+
+def test_a_notice_declared_read_with_no_limits_is_still_a_candidate(grant_client):
+    """🔒 양성 대조 - 읽었고 제한이 없다고 확인된 공고까지 막으면 반대쪽 결함이다."""
+    client, admin = grant_client
+    _insert_unread_grant(admin)
+    admin.execute(
+        "UPDATE grants_catalog SET requirement_axes_extracted=%s WHERE id=%s",
+        (Jsonb(_ALL_AXES), _UNREAD),
+    )
+
+    item = _item(client, "unread-requirements")
+
+    assert item["eligibility_status"] == "pass"
+    assert item["draft_allowed"] is True
+    assert "grant_requirements_unconfirmed" not in item["draft_block_reasons"]
+
+
+def test_the_detail_refuses_preparation_and_names_the_unconfirmed_conditions(grant_client):
+    client, admin = grant_client
+    _insert_unread_grant(admin)
+
+    data = _opportunity(client, _UNREAD).json()["data"]
+
+    assert data["preparation_allowed"] is False
+    assert "grant_requirements_unconfirmed" in data["preparation_block_reasons"]
+    assert sorted(data["unconfirmed_requirement_fields"]) == sorted(_ALL_AXES)
+    listed = _item(client, "unread-requirements")
+    assert listed["draft_block_reasons"] == data["preparation_block_reasons"]
+
+
+def test_the_detail_lists_no_unconfirmed_condition_for_a_read_notice(grant_client):
+    client, _ = grant_client  # 기본 공고는 모든 축을 읽었다고 표시한 행이다
+
+    data = _opportunity(client, _PASS).json()["data"]
+
+    assert data["unconfirmed_requirement_fields"] == []

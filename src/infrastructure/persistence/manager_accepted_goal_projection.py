@@ -9,9 +9,7 @@ from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.manager_case import ManagerCase
 from src.domain.entities.manager_intent_acceptance import ManagerAgentAcceptedIntentSnapshot
 from src.domain.entities.manager_responsibility import ManagerWorkScope
-from src.infrastructure.persistence.manager_intent_acceptance_repository import (
-    decode_accepted_snapshot,
-)
+from src.infrastructure.persistence.manager_accepted_snapshots import decode_accepted_snapshot
 from src.infrastructure.persistence.manager_repository_access import PostgresManagerRepositoryAccess
 from src.infrastructure.persistence.wakeup_claim_repository import db_now
 

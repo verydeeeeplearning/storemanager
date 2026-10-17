@@ -21,6 +21,26 @@ from src.domain.errors import InvalidValue
 NOW = datetime(2026, 10, 9, tzinfo=UTC)
 
 
+def test_typed_inventory_task_has_a_machine_verifiable_target_without_free_text_conditions():
+    target = "11111111-1111-4111-8111-111111111111"
+    item = AutonomousIntentDeclaration(
+        AutonomousIntentKind.TASK,
+        "F07",
+        "필요 입고 충족",
+        inventory_demand_id=target,
+    )
+    assert item.inventory_demand_id == target
+    for feature, conditions in [("F05", ()), ("F07", ("점주 확인",))]:
+        with pytest.raises(InvalidValue):
+            AutonomousIntentDeclaration(
+                AutonomousIntentKind.TASK,
+                feature,
+                "입고 충족",
+                inventory_demand_id=target,
+                completion_conditions=conditions,
+            )
+
+
 def test_work_summary_is_masked_before_it_can_be_reviewed_or_saved() -> None:
     item = AutonomousIntentDeclaration(AutonomousIntentKind.TASK, "F05", "마진 확인 123-45-67890")
     assert "123-45-67890" not in item.work_summary

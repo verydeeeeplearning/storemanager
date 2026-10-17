@@ -95,6 +95,19 @@ describe('inboxItemView — 계약이 싣는 것을 화면이 버리지 않는�
     expect(inboxItemView(item({ severity: 'normal' }), NOW).severity).toBeNull();
   });
 
+  it('에이전트 알림의 전달 단계를 사람 말로 내고, 알림이 없으면 줄을 만들지 않는다', () => {
+    // P71-F014: 계약이 보내는 전달 단계를 알림함이 버리지 않는다.
+    expect(inboxItemView(item(), NOW).delivery).toBeNull();
+    expect(inboxItemView(item({ agent_note_delivery_stage: null }), NOW).delivery).toBeNull();
+    expect(
+      inboxItemView(item({ agent_note_delivery_stage: 'app_published' }), NOW).delivery,
+    ).toBe('앱에 게시됨');
+    // 🔒 결과 불명을 도달로 말하지 않는다.
+    expect(inboxItemView(item({ agent_note_delivery_stage: 'unknown' }), NOW).delivery).toBe(
+      '전달 결과를 확인하지 못함',
+    );
+  });
+
   it('🔒 재시도·취소는 **일어났을 때만** 줄이 된다', () => {
     // 모든 항목에 `재시도: 없음` 이 붙으면 진짜 재시도 한 건이 소음에 묻힌다.
     const quiet = inboxItemView(item(), NOW);

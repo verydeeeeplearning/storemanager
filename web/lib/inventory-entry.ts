@@ -64,6 +64,17 @@ function whole(raw: string): number | null {
   return value !== null && Number.isInteger(value) ? value : null;
 }
 
+/** 무게·부피는 소수 9자리까지 원문 정밀도를 보존한다. */
+export function stockAmount(raw: string): number | string | null {
+  const cleaned = raw.replace(/,/g, '').trim();
+  if (!/^\d+(?:\.\d{1,9})?$/.test(cleaned)) return null;
+  const [integer, fraction = ''] = cleaned.split('.');
+  const scaled = BigInt(integer) * 1_000_000_000n + BigInt(fraction.padEnd(9, '0'));
+  if (scaled > 1_000_000_000_000_000_000_000n) return null;
+  if (scaled % 1_000_000_000n === 0n) return Number(scaled / 1_000_000_000n);
+  return `${BigInt(integer)}.${fraction.replace(/0+$/, '')}`;
+}
+
 export function lineIssues(line: InventoryLineDraft): readonly string[] {
   const issues: string[] = [];
   if (!line.sku.trim()) issues.push('품목 이름을 적어 주세요.');
@@ -74,8 +85,8 @@ export function lineIssues(line: InventoryLineDraft): readonly string[] {
     issues.push('품목 이름에 / 나 \\ 는 쓸 수 없습니다.');
   }
   if (!line.unit.trim()) issues.push('단위를 적어 주세요 (개 · kg · L 등).');
-  const quantity = whole(line.quantity);
-  if (quantity === null || quantity < 0) issues.push('남은 수량을 0 이상의 정수로 적어 주세요.');
+  const quantity = stockAmount(line.quantity);
+  if (quantity === null) issues.push('남은 수량을 0 이상, 소수 9자리 이내로 적어 주세요.');
   const usage = amount(line.dailyUsageUnits);
   if (usage === null || usage < 0) issues.push('하루 사용량을 적어 주세요 (0.5 처럼 소수도 됩니다).');
   const cost = whole(line.unitCostKrw);
@@ -106,6 +117,7 @@ export function snapshotBody(input: {
   observedAt: string;
   lines: readonly InventoryLineDraft[];
   idempotencyKey: string;
+  ledgerRevision?: number;
 }): Record<string, unknown> {
   return {
     storeId: input.storeId,
@@ -113,9 +125,12 @@ export function snapshotBody(input: {
     sourceMode: MANUAL_SOURCE_MODE,
     sourceWatermark: `수기 입력 ${input.observedAt}`,
     idempotencyKey: input.idempotencyKey,
+    ...(input.ledgerRevision === undefined ? {} : {
+      snapshotBasis: 'physical_count', expectedLedgerRevision: input.ledgerRevision,
+    }),
     lines: input.lines.map((line) => ({
       sku: line.sku.trim(),
-      quantity: whole(line.quantity) ?? 0,
+      quantity: stockAmount(line.quantity),
       unit: line.unit.trim(),
       dailyUsageUnits: amount(line.dailyUsageUnits) ?? 0,
       unitCostKrw: whole(line.unitCostKrw) ?? 0,

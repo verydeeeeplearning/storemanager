@@ -1,0 +1,11 @@
+{
+  "parent_case_id": "1ac98145-377f-481c-9849-3012acf96ea5",
+  "child_case_id": "44fb3ab4-1f88-4c2a-9098-c81fcc9f89a3",
+  "rejection_records": 1,
+  "preparation_links": 1,
+  "reason": "rejected_result",
+  "completed_job_result_usage_preserved": true,
+  "child_state": "matched_candidate",
+  "child_job_id": null,
+  "operating_provider_calls": 0
+}

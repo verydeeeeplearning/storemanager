@@ -23,12 +23,23 @@ from src.infrastructure.api.invitations import (
     PostgresInvitationAcceptanceService,
     PostgresStaffInvitationService,
 )
+from src.infrastructure.api.product_approvals import PostgresProductApprovalService
 
 from test.conftest import DB_STORE_A, DB_TENANT_A
 from test.integration import test_member_lifecycle_pg as lifecycle
 
 pytestmark = pytest.mark.integration
 members = lifecycle.members
+
+
+@pytest.fixture
+def stores(app_conn_factory):
+    """The product store list behind `GET /v1/stores`.
+
+    PLAN70 R2 (ab7a4287) removed the duplicate `PostgresControlPlaneService.list_stores`
+    route; the web store switcher reads this service, so authority checks use it.
+    """
+    return PostgresProductApprovalService(app_conn_factory)
 
 
 def _change(members, target="staff", *, actor="owner", expected="staff", role="store_manager"):
@@ -55,7 +66,7 @@ def _events(pg_admin):
 
 @pytest.mark.parametrize("duplicate_status", ["active", "suspended"])
 def test_role_change_replaces_duplicate_grant_preserves_other_roles_stores_and_status(
-    members, pg_admin, duplicate_status
+    members, pg_admin, stores, duplicate_status
 ):
     duplicate = str(uuid4())
     pg_admin.execute(
@@ -72,12 +83,12 @@ def test_role_change_replaces_duplicate_grant_preserves_other_roles_stores_and_s
     assert _grant(pg_admin, members["ids"]["staff_second"])["role"] == "staff"
     assert _grant(pg_admin, members["ids"]["staff_other_role"])["role"] == "auditor"
     # Old signed role claims keep only their independent store grant.
-    old_stores = members["service"].list_stores(members["identities"]["staff"])
+    old_stores = stores.list_stores(members["identities"]["staff"])
     assert [row["id"] for row in old_stores] == [members["second_store"]]
     new_identity = ProductIdentity(
         DB_TENANT_A, members["actors"]["staff"], "store_manager", DB_STORE_A
     )
-    assert [row["id"] for row in members["service"].list_stores(new_identity)] == [DB_STORE_A]
+    assert [row["id"] for row in stores.list_stores(new_identity)] == [DB_STORE_A]
     events = _events(pg_admin)
     assert {row["target"] for row in events} == {members["ids"]["staff"], duplicate}
     for row in events:
@@ -194,7 +205,7 @@ def test_last_admin_cannot_be_removed_by_implicit_scope_conversion(members, pg_a
     assert _events(pg_admin) == []
 
 
-def test_audit_failure_rolls_back_role_and_old_authority(members, pg_admin, monkeypatch):
+def test_audit_failure_rolls_back_role_and_old_authority(members, pg_admin, stores, monkeypatch):
     def fail():
         raise RuntimeError("audit unavailable")
 
@@ -202,7 +213,7 @@ def test_audit_failure_rolls_back_role_and_old_authority(members, pg_admin, monk
     with pytest.raises(RuntimeError, match="audit unavailable"):
         _change(members, "manager", expected="store_manager", role="staff")
     assert _grant(pg_admin, members["ids"]["manager"])["role"] == "store_manager"
-    assert members["service"].list_stores(members["identities"]["manager"])
+    assert stores.list_stores(members["identities"]["manager"])
 
 
 def _invite_manager(issuer, members):
@@ -247,7 +258,7 @@ def test_retained_invitation_cannot_restore_role_after_in_place_demotion_or_new_
 
 
 def test_accept_racing_demotion_never_leaves_old_manager_authority(
-    members, pg_admin, app_conn_factory, admin_conn_factory
+    members, pg_admin, stores, app_conn_factory, admin_conn_factory
 ):
     token = _invite_manager(PostgresStaffInvitationService(app_conn_factory), members)
     acceptance = PostgresInvitationAcceptanceService(admin_conn_factory, auth_directory=MagicMock())
@@ -272,7 +283,7 @@ def test_accept_racing_demotion_never_leaves_old_manager_authority(
         assert changed.result(timeout=15).status_code == 200
     assert _grant(pg_admin, members["ids"]["manager"])["role"] == "staff"
     with pytest.raises(PermissionDenied):
-        members["service"].list_stores(members["identities"]["manager"])
+        stores.list_stores(members["identities"]["manager"])
 
 
 def test_competing_role_requests_apply_one_change_and_report_conflict(members, pg_admin):

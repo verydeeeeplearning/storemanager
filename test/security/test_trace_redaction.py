@@ -110,3 +110,34 @@ def test_trace_redaction_and_tenant_optout():
         prepare_trace_export(_envelope(redaction_policy_ref="unknown"), {})
     with pytest.raises(ValueError):
         prepare_trace_export(_envelope(trace_policy_ref="unknown"), {})
+
+
+def test_manager_metrics_only_policy_exports_attributes_without_any_body():
+    """매니저 정책 ref `metrics-only-v1` 은 속성만 내보내고 본문은 어떤 경우에도 싣지 않는다.
+
+    결정(2026-10-10): payload mode `none`. 본문 계열 payload 가 들어와도, 비밀이 아닌
+    일반 문장이어도 내보내지 않는다. 테넌트가 국외 전송을 끄면 속성도 나가지 않는다.
+    """
+    canary = "CANARY-BODY-0b6e44d1-본문"
+    envelope = _envelope(
+        trace_policy_ref="metrics-only-v1",
+        redaction_policy_ref="redact-contact-v1",
+        data_class="internal",
+        actor_id="actor-secret-1",
+        payload_ref="sha256:" + "c" * 64,
+    )
+
+    export = prepare_trace_export(
+        envelope,
+        {"input": canary, "output": canary, "tool_args": {"text": canary}, "messages": [canary]},
+    )
+
+    assert export["external_export"] is True
+    assert export["payload"] is None
+    assert canary not in str(export)
+    assert "actor-secret-1" not in str(export)
+    assert not any("actor" in key or "user" in key for key in export["attributes"])
+
+    opted_out = prepare_trace_export(envelope, {"input": canary}, tenant_trace_enabled=False)
+    assert opted_out["external_export"] is False
+    assert opted_out["payload"] is None

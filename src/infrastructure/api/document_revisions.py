@@ -153,6 +153,12 @@ def create_document_revision_router(
         actor = identity(request, response)
         return call(lambda service: service.reviews(actor))
 
+    @router.get("/withdrawn-sources")
+    def withdrawn_sources(request: Request, response: Response) -> tuple[dict[str, Any], ...]:
+        """삭제된 문서를 근거로 삼았던 기준 항목('출처 삭제됨')."""
+        actor = identity(request, response)
+        return call(lambda service: service.withdrawn_sources(actor))
+
     @router.post("/reviews/{review_id}/decisions")
     def decide(
         request: Request, response: Response, review_id: UUID, body: ReviewDecision

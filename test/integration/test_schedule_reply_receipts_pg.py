@@ -14,19 +14,14 @@ from src.infrastructure.api.schedules import (
     VacancyResponseBody,
     VacancyWithdrawalBody,
 )
-from src.infrastructure.persistence.manager_source_event_store import (
+from src.infrastructure.persistence.manager_source_receipts import (
     PostgresSourceReceiptInbox,
-    _decode,
+    decode_source_receipt,
 )
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
-from test.integration.test_manager_contact_preparation_pg import inquiry as inquiry
-from test.integration.test_manager_contact_source_transaction_pg import (
-    contact_source as contact_source,
-)
-from test.integration.test_manager_message_processing_pg import env as env
-from test.integration.test_manager_message_tick_e2e_pg import start_worker as start_worker
 from test.integration.test_schedule_artifact_privacy_pg import detect
+from test.support.schedule_vacancy import vacancy_env as vacancy_env
 
 pytestmark = [pytest.mark.integration, pytest.mark.security]
 
@@ -85,15 +80,15 @@ def snapshot(item):
 
 
 @pytest.mark.parametrize("operation", ["response", "withdrawal", "objection"])
-def test_three_exact_staff_replays_keep_one_pending_source_receipt(inquiry, operation):
-    item = inquiry
+def test_three_exact_staff_replays_keep_one_pending_source_receipt(vacancy_env, operation):
+    item = vacancy_env
     previous = ready(item, operation)
     key = f"staff-source:{uuid4()}"
     original = command(item, operation, key)
     assert command(item, operation, key) == command(item, operation, key) == original
     # A separate normal app connection sees the already committed source and inbox row.
     with (
-        item.source.env["app"]() as conn,
+        item.app() as conn,
         conn.transaction(),
         conn.cursor(row_factory=dict_row) as cur,
     ):
@@ -133,8 +128,8 @@ def test_three_exact_staff_replays_keep_one_pending_source_receipt(inquiry, oper
 
 
 @pytest.mark.parametrize("operation", ["response", "withdrawal", "objection"])
-def test_receipt_insert_failure_rolls_back_the_actual_staff_command(inquiry, operation):
-    item = inquiry
+def test_receipt_insert_failure_rolls_back_the_actual_staff_command(vacancy_env, operation):
+    item = vacancy_env
     ready(item, operation)
     before = snapshot(item)
     item.admin.execute(
@@ -159,8 +154,8 @@ def test_receipt_insert_failure_rolls_back_the_actual_staff_command(inquiry, ope
 
 
 @pytest.mark.parametrize("response", ["partially_available", "unavailable", "question"])
-def test_actual_other_reply_shapes_keep_their_minimal_source_hash(inquiry, response):
-    item = inquiry
+def test_actual_other_reply_shapes_keep_their_minimal_source_hash(vacancy_env, response):
+    item = vacancy_env
     detect(item)
     windows = []
     if response == "partially_available":
@@ -191,14 +186,14 @@ def test_actual_other_reply_shapes_keep_their_minimal_source_hash(inquiry, respo
     assert len(rows) == 1 and rows[0]["payload_hash"] == source_payload_hash(expected)
     assert _PRIVATE not in str(rows)
     assert (
-        PostgresSourceReceiptInbox(item.source.env["app"]).source_mismatch(_decode(dict(rows[0])))
+        PostgresSourceReceiptInbox(item.app).source_mismatch(decode_source_receipt(dict(rows[0])))
         is None
     )
 
 
-@pytest.mark.parametrize("inquiry", [{"shift_hour": 23, "followup_seconds": 1800}], indirect=True)
-def test_actual_receipt_and_inbox_share_the_korea_day_across_utc_midnight(inquiry):
-    item = inquiry
+@pytest.mark.parametrize("vacancy_env", [{"shift_hour": 23}], indirect=True)
+def test_actual_receipt_and_inbox_share_the_korea_day_across_utc_midnight(vacancy_env):
+    item = vacancy_env
     ready(item, "response")
     saved = command(item, "response", "staff-source:korea-midnight")
     row = item.admin.execute(
@@ -210,6 +205,6 @@ def test_actual_receipt_and_inbox_share_the_korea_day_across_utc_midnight(inquir
     assert row["business_date"] == start.astimezone(KST).date()
     assert row["business_date"] != start.date()
     assert (
-        PostgresSourceReceiptInbox(item.source.env["app"]).source_mismatch(_decode(dict(row)))
+        PostgresSourceReceiptInbox(item.app).source_mismatch(decode_source_receipt(dict(row)))
         is None
     )

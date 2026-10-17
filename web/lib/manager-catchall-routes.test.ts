@@ -68,6 +68,11 @@ describe('준비실(dossier) 경로', () => {
       kind: 'dossier-answers',
     });
     expect(dossierPostTarget([CASE, 'review'])?.kind).toBe('dossier-review');
+    expect(dossierPostTarget([CASE, 'preparations'])).toEqual({
+      path: `/v1/grants/dossiers/${CASE}/preparations`,
+      kind: 'dossier-preparation',
+    });
+    expect(dossierPostTarget([CASE, 'preparations', 'extra'])).toBeNull();
     expect(dossierPostTarget([CASE, 'demolish'])).toBeNull();
     expect(dossierPostTarget([CASE])).toBeNull();
   });

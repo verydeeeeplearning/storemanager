@@ -551,6 +551,11 @@ class PostgresPosWebhookService:
                     row = cur.fetchone()
                     if row is None:
                         raise PosConnectionNotFound("POS connection not found")
+                    # P71-F049: 확인됨(active)이 아닌 연결은 계약 버전이나 자격 상태를 보기 전에
+                    # 거절한다. 해제된 연결이 '계약 미이전' 같은 다른 이유로 답하지 않게 하고,
+                    # 연결 대기와 오류 상태도 서명 검증까지 가지 못하게 한다.
+                    if str(row["status"]) != "active":
+                        raise ConsentRequired("POS connection is not active")
                     configured_version = _configured_contract_version(row)
                     if configured_version != POS_WEBHOOK_CONTRACT_VERSION:
                         raise PosWebhookEnvelopeError("contract_version", "connection_not_migrated")

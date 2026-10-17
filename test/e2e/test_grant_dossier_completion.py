@@ -74,9 +74,10 @@ def grant_client(pg_admin, app_conn_factory):
     pg_admin.execute(
         "INSERT INTO grants_catalog(id,tenant_id,external_id,title,source,source_url,"
         "source_type,trust_level,injection_policy,confidence,ttl_days,extracted_at,"
-        "biz_type,region,apply_end) VALUES (%s,NULL,'c9-completion','소상공인 경영개선 지원',"
+        "biz_type,region,apply_end,requirement_axes_extracted) VALUES "
+        "(%s,NULL,'c9-completion','소상공인 경영개선 지원',"
         "'bizinfo','https://www.bizinfo.go.kr/c9','official_api','official',"
-        "'allow',0.95,30,%s,'음식점','서울',%s)",
+        "'allow',0.95,30,%s,'음식점','서울',%s,jsonb_build_array('biz_type','region','annual_revenue_krw','employee_count'))",
         (_OPPORTUNITY, _NOW, _APPLY_END),
     )
     identity = ProductIdentity(DB_TENANT_A, _OWNER, "owner", DB_STORE_A)
@@ -166,7 +167,7 @@ def test_the_walk_from_the_list_to_a_research_ready_dossier(grant_client) -> Non
 
     # ── ⑤ 조사 대상 — **데이터로** 확인한다 ──────────────────────────────────
     scope = GucTenantScope(DB_TENANT_A)
-    ready = PostgresResearchReadyCases(app_conn_factory)(DB_STORE_A, scope)
+    ready = PostgresResearchReadyCases(app_conn_factory, clock=lambda: _NOW)(DB_STORE_A, scope)
     assert [item.case_id for item in ready] == [case_id], (
         "웹이 만든 준비실이 조사 대상으로 선택되지 않는다. 준비는 만들어지는데 영원히 "
         "조사되지 않는 상태이고, 화면에는 '자료 수집 없음' 으로만 보인다."
@@ -183,7 +184,7 @@ def test_the_walk_from_the_list_to_a_research_ready_dossier(grant_client) -> Non
 
     # 🔒 중단한 준비실은 **조사 대상에서 빠진다.** 안 빠지면 tick 이 죽은 케이스에
     #    에이전트 예산을 쓴다.
-    after = PostgresResearchReadyCases(app_conn_factory)(DB_STORE_A, scope)
+    after = PostgresResearchReadyCases(app_conn_factory, clock=lambda: _NOW)(DB_STORE_A, scope)
     assert [item.case_id for item in after] == []
 
 

@@ -7,6 +7,7 @@ import { seoulToday } from '@/lib/business-date';
 import {
   AUTO_ASSIGN_DUE_TIMES,
   autoAssignRefusalCopy,
+  completionNote,
   memberLabel,
   nextStatus,
   parseAssignableMembers,
@@ -302,6 +303,14 @@ export function StaffTaskBoard({ storeId }: { storeId: string }) {
         <ul className="gate-list">
           {tasks.map((task) => {
             const advance = nextStatus(task.status);
+            const completion =
+              task.status === 'done'
+                ? completionNote({
+                    completedBy: task.completedBy,
+                    completedAt: task.completedAt,
+                    assigneeId: task.assigneeId,
+                  })
+                : null;
             const assignee = members.find(
               (member) => member.assigneeId === task.assigneeId,
             );
@@ -314,6 +323,8 @@ export function StaffTaskBoard({ storeId }: { storeId: string }) {
                         띄우지 않는다 — 사용자는 그것이 누구인지 알 수 없다. */}
                     {assignee ? memberLabel(assignee) : '나간 구성원'} ·{' '}
                     {taskStatusLabel(task.status)}
+                    {/* 🔒 요청과 수행을 구별한다. 직원이 직접 표시했는지 점주가 대신 표시했는지. */}
+                    {completion ? ` · ${completion}` : ''}
                   </span>
                 </div>
                 {advance ? (

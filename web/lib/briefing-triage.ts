@@ -20,6 +20,28 @@ export function isUrgent(item: ManagerBriefingItem): boolean {
   return item.user_attention === 'immediate' || URGENT_SEVERITY.has(item.severity);
 }
 
+/** 서버의 항목을 현재 실행 증거로 나눕니다. 미실행·미확인은 자동 진행으로 세지 않습니다. */
+export function briefingSections(briefing: ManagerBriefing): {
+  decisions: ManagerBriefingItem[]; inProgress: ManagerBriefingItem[]; waiting: ManagerBriefingItem[];
+} {
+  const decisions = [...briefing.decision_items];
+  const seen = new Set(decisions.map((item) => item.id));
+  const inProgress: ManagerBriefingItem[] = [];
+  const waiting: ManagerBriefingItem[] = [];
+  for (const item of briefing.in_progress_items) {
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+    if (isUrgent(item) || item.user_attention === 'decision' || item.next_user_action
+      || item.execution_status === 'failed_takeover' || item.execution_status === 'approval_required'
+      || item.execution_status === 'expired_unexecuted' || item.retry_state === 'MANUAL_REQUIRED'
+      || item.retry_state === 'EXHAUSTED') decisions.push(item);
+    else if (['approved_queued', 'ready_for_dispatch', 'dispatched_unconfirmed'].includes(item.execution_status)
+      || (item.execution_status === 'failed_retryable' && item.retry_state === 'SCHEDULED')) inProgress.push(item);
+    else waiting.push(item);
+  }
+  return { decisions, inProgress, waiting };
+}
+
 export type Triage = {
   /** 상단 배너로 침투하는 항목. 결정/진행 중 **양쪽**에서 걷어낸다. */
   urgent: ManagerBriefingItem[];

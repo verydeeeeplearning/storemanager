@@ -20,7 +20,7 @@ from src.domain.entities.wakeup_commitment import (
 )
 from src.infrastructure.persistence import wakeup_claim_repository as repository
 from src.infrastructure.persistence.manager_case_repository import ManagerCaseConflict
-from src.infrastructure.persistence.manager_wakeup_store import PostgresManagerWakeupClaims
+from src.infrastructure.persistence.manager_wakeup_claims import PostgresManagerWakeupClaims
 
 TENANT = "11111111-1111-4111-8111-111111111111"
 STORE = "22222222-2222-4222-8222-222222222222"

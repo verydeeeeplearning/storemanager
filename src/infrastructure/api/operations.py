@@ -14,7 +14,7 @@ from types import MappingProxyType
 from typing import Annotated, Any, Literal, NoReturn, cast
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from psycopg import Connection, sql
 from psycopg.errors import UniqueViolation
 from psycopg.rows import dict_row
@@ -31,6 +31,7 @@ from pydantic import (
 from src.application.use_cases.judge_manual_check import (
     effective_manual_check_status,
     judge_manual_check_evidence,
+    latest_manual_check_judgment,
 )
 from src.application.use_cases.product_actions import ProductIdentity
 from src.application.use_cases.receive_manual_photo import receive_manual_photo
@@ -81,6 +82,7 @@ from src.domain.services.payroll_close_gate import (
     unresolved_corrections,
 )
 from src.domain.services.task_auto_assignment import (
+    AUTO_ASSIGN_FEATURE_ID,
     AutoAssignRefusal,
     ShiftCandidate,
     TaskAssignmentOrigin,
@@ -106,7 +108,7 @@ from src.infrastructure.api.manager_contracts import (
     FreshnessDTO,
     SourceEvidenceDTO,
 )
-from src.infrastructure.drivers.web_upload import UploadDriver
+from src.infrastructure.drivers.web_upload import UploadDriver, sniff_image_media_type
 from src.infrastructure.persistence.delegation_policy_repository import (
     PostgresDelegationPolicyRepository,
 )
@@ -138,14 +140,14 @@ MANUAL_CHECK_SUBMIT_ROLES = _WRITE_ROLES | {"staff"}
 #: 점검 사진을 **판정하는** 사람 — 직원은 자기 제출도 판정하지 못한다(PLAN_57 Phase 4).
 #: 🔒 화면이 이미 그렇게 적어 뒀다: *"예외 판정과 면제는 점주가 승인해야 반영됩니다."*
 MANUAL_CHECK_JUDGE_ROLES = _WRITE_ROLES
+#: 점검 사진 원본을 **여는** 사람. 판정하는 역할과 같고, 직원은 본인 제출만 연다.
+#: 감사자는 여기에 없다. 사진 원본에는 매장 안쪽과 직원이 찍힐 수 있어 열람 범위를 좁힌다.
+MANUAL_CHECK_PHOTO_ROLES = MANUAL_CHECK_JUDGE_ROLES | {"staff"}
+#: 직원 본인 제출 목록이 거슬러 올라가는 기간과 최대 건수. 재확인은 제출 다음 날 이후에
+#: 전달되는 경우가 많아 하루 봉투로는 사유를 전달할 수 없다.
+MANUAL_CHECK_MINE_WINDOW = timedelta(days=14)
+MANUAL_CHECK_MINE_LIMIT = 50
 
-#: 자동배정이 걸리는 위임 정책의 기능 칸.
-#:
-#: 🔒 **F02 = 마감 점검**이다(`FEATURE_SLI_CATALOG` 의 `manual_close_check_duration_ms`).
-#:    위임 정책은 기능별로 나뉘므로, 점주가 *점검* 에 대해 위임한 것이 *발주* 나
-#:    *홍보* 로 새지 않는다. 여기에 다른 기능을 적으면 점주가 허용한 적 없는 곳에서
-#:    자동배정이 돈다.
-AUTO_ASSIGN_FEATURE_ID = "F02"
 _INBOX_ROLES = frozenset({"owner", "hq_admin", "store_manager", "auditor"})
 _CLOCK_ROLES = frozenset({"staff"})
 _DAILY_STATUS_FRESHNESS = timedelta(minutes=5)
@@ -168,6 +170,10 @@ class OperationsUnavailable(Exception):
 
 class OperationsConflict(Exception):
     """A durable employee-operations record already exists."""
+
+
+class OperationsNotFound(Exception):
+    """요청한 기록이나 저장된 파일이 없다. 권한이 없는 경우와는 다른 사실이다."""
 
 
 def _tenant_scope(tenant_id: str) -> TenantScope:
@@ -967,6 +973,42 @@ class PostgresOperationsService:
                     (identity.tenant_id, store_id, date_from, date_to),
                 )
                 normal_row = cur.fetchone()
+                # 끝난 확정 근무인데 출퇴근 기록이 전혀 없는 날(P71-F020). 근태 행이 없으면
+                # 위 질의로는 보이지 않는다. 읽기만 하고 아무것도 만들지 않는다.
+                # 근무일은 매장 시간대(`KST`, 파이썬 쪽 단일 출처)로 센다. SQL에 시간대 이름을
+                # 다시 적지 않고 같은 값을 매개변수로 넘긴다.
+                cur.execute(
+                    "SELECT shift.id AS shift_row_id, "
+                    "COALESCE(shift.staff_id, shift.user_id::text) AS staff_id, "
+                    "shift.start_at, shift.end_at, "
+                    "timezone(%(tz)s, shift.start_at)::date AS work_date "
+                    "FROM shifts shift "
+                    "WHERE shift.tenant_id=%(tenant)s AND shift.store_id=%(store)s "
+                    "AND shift.status='committed' "
+                    "AND COALESCE(shift.staff_id, shift.user_id::text) IS NOT NULL "
+                    "AND shift.end_at <= %(as_of)s "
+                    "AND timezone(%(tz)s, shift.start_at)::date BETWEEN %(from)s AND %(to)s "
+                    "AND NOT EXISTS ("
+                    "SELECT 1 FROM work_sessions session "
+                    "WHERE session.tenant_id=shift.tenant_id AND session.store_id=shift.store_id "
+                    "AND session.staff_id=COALESCE(shift.staff_id, shift.user_id::text) "
+                    "AND session.work_date=timezone(%(tz)s, shift.start_at)::date) "
+                    "AND NOT EXISTS ("
+                    "SELECT 1 FROM attendance_records record "
+                    "WHERE record.tenant_id=shift.tenant_id AND record.store_id=shift.store_id "
+                    "AND record.staff_id=COALESCE(shift.staff_id, shift.user_id::text) "
+                    "AND record.work_date=timezone(%(tz)s, shift.start_at)::date) "
+                    "ORDER BY work_date, staff_id, shift.id",
+                    {
+                        "tz": KST.key,
+                        "tenant": identity.tenant_id,
+                        "store": store_id,
+                        "as_of": as_of,
+                        "from": date_from,
+                        "to": date_to,
+                    },
+                )
+                missing_record_candidates = [dict(row) for row in cur.fetchall()]
                 correction_by_record: dict[str, Row] = {}
                 record_ids = [str(row["id"]) for row in exceptions]
                 if record_ids:
@@ -997,6 +1039,7 @@ class PostgresOperationsService:
             correction_by_record=correction_by_record,
             normal_hidden_count=int(normal_row["count"] if normal_row else 0),
             as_of=as_of,
+            missing_record_candidates=missing_record_candidates,
         )
 
     @staticmethod
@@ -1534,6 +1577,102 @@ class PostgresOperationsService:
                 scope=scope,
             )
 
+    def read_manual_check_photo(
+        self, identity: ProductIdentity, *, check_id: str
+    ) -> tuple[bytes, str]:
+        """점검 사진 원본 바이트와 media type을 돌려준다 (P71-F016).
+
+        권한은 세 겹이다. 역할(점주 계열과 직원), 매장 범위(`_require_store_access`),
+        직원은 본인이 올린 제출만이다. 테넌트 격리는 RLS가 맡아 남의 증빙은 없는 것으로
+        보인다. 저장소 경로는 응답에 싣지 않고 이 메서드 안에서만 쓴다.
+        """
+        self._require_role(identity, MANUAL_CHECK_PHOTO_ROLES)
+        if self._storage is None:
+            raise OperationsUnavailable("photo storage is not configured")
+        scope = _tenant_scope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            evidence = _TransactionStateRepository(conn).query(
+                "manual_checks", {"id": check_id}, scope
+            )
+            if not evidence:
+                raise OperationsNotFound("manual check not found")
+            row = evidence[0]
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_store_access(cur, identity, str(row["store_id"]))
+        if identity.role == "staff" and str(row.get("submitted_by")) != identity.actor_id:
+            raise PermissionDenied("staff can open only their own submission")
+        key = str(row.get("photo_object_path") or "")
+        # 저장된 경로가 다른 테넌트 접두사를 가리키면 열지 않는다. 행이 어긋난 경우에도
+        # 다른 테넌트의 객체를 읽는 길을 만들지 않는다.
+        if not key.startswith(f"{identity.tenant_id}/"):
+            raise OperationsNotFound("stored photo is outside the tenant prefix")
+        try:
+            data = self._storage.get(key)
+        except LookupError as exc:
+            raise OperationsNotFound("stored photo is missing") from exc
+        media_type = sniff_image_media_type(data)
+        if media_type is None:
+            raise DriverError("stored object is not a supported image")
+        return data, media_type
+
+    def list_my_manual_checks(self, identity: ProductIdentity, *, store_id: str) -> list[Row]:
+        """본인이 올린 점검 사진과 현재 판정, 최신 판정 사유 (P71-F016).
+
+        일일 봉투는 제출한 날만 보여 준다. 재확인 사유는 다음 날 이후에 붙는 경우가 많아
+        기간 기준(최근 14일)의 별도 목록으로 전달한다. 저장소 경로는 싣지 않는다.
+        """
+        self._require_role(identity, MANUAL_CHECK_SUBMIT_ROLES)
+        scope = _tenant_scope(identity.tenant_id)
+        since = self._clock_now() - MANUAL_CHECK_MINE_WINDOW
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_store_access(cur, identity, store_id)
+                cur.execute(
+                    "SELECT id, manual_id, captured_at, status, "
+                    "(photo_object_path IS NOT NULL AND photo_object_path <> '') AS has_photo "
+                    "FROM manual_checks WHERE tenant_id=%s AND store_id=%s "
+                    "AND submitted_by=%s AND captured_at >= %s "
+                    "ORDER BY captured_at DESC, id DESC LIMIT %s",
+                    (
+                        identity.tenant_id,
+                        store_id,
+                        identity.actor_id,
+                        since,
+                        MANUAL_CHECK_MINE_LIMIT,
+                    ),
+                )
+                checks = [dict(row) for row in cur.fetchall()]
+                judgments: dict[str, list[Row]] = {}
+                if checks:
+                    cur.execute(
+                        "SELECT manual_check_id, judgment, judged_at, note, id "
+                        "FROM manual_check_judgments "
+                        "WHERE tenant_id=%s AND manual_check_id = ANY(%s)",
+                        (identity.tenant_id, [str(row["id"]) for row in checks]),
+                    )
+                    for judged in cur.fetchall():
+                        judgments.setdefault(str(judged["manual_check_id"]), []).append(
+                            dict(judged)
+                        )
+        items: list[Row] = []
+        for check in checks:
+            history = judgments.get(str(check["id"]), [])
+            latest = latest_manual_check_judgment(history)
+            items.append(
+                {
+                    "id": str(check["id"]),
+                    "manual_id": check.get("manual_id"),
+                    "captured_at": check["captured_at"],
+                    "status": effective_manual_check_status(check, history),
+                    "note": latest.get("note") if latest else None,
+                    "judged_at": latest.get("judged_at") if latest else None,
+                    "has_photo": bool(check["has_photo"]),
+                }
+            )
+        return items
+
     def create_staff_task(
         self,
         identity: ProductIdentity,
@@ -1597,7 +1736,9 @@ class PostgresOperationsService:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 self._require_store_access(cur, identity, store_id)
-                policy = PostgresDelegationPolicyRepository.compile_from_cursor(
+                # 🔒 배정은 실제 효과다. 정책을 읽은 뒤 쓰기 전에 철회가 확정되지 않도록 효과가
+                #    끝날 때까지 정책 판 쓰기를 뒤로 미룬다(PLAN71 SEC-01).
+                policy = PostgresDelegationPolicyRepository.compile_for_effect_from_cursor(
                     cur,
                     tenant_id=identity.tenant_id,
                     store_id=store_id,
@@ -1758,7 +1899,7 @@ class PostgresOperationsService:
                     manual_params.append(identity.actor_id)
                 cur.execute(
                     "SELECT id, assignee_id, title, status, evidence_ref, due_at, "
-                    "assignment_origin, assignment_basis "
+                    "assignment_origin, assignment_basis, completed_at, completed_by "
                     "FROM staff_tasks WHERE tenant_id=%s AND store_id=%s "
                     "AND (due_at AT TIME ZONE 'Asia/Seoul')::date=%s"
                     f"{staff_clause} ORDER BY due_at, id",
@@ -1788,7 +1929,8 @@ class PostgresOperationsService:
                 )
                 attendance = [dict(row) for row in cur.fetchall()]
                 cur.execute(
-                    "SELECT id, manual_id, submitted_by, captured_at, received_at, status "
+                    "SELECT id, manual_id, submitted_by, captured_at, received_at, status, "
+                    "(photo_object_path IS NOT NULL AND photo_object_path <> '') AS has_photo "
                     "FROM manual_checks WHERE tenant_id=%s AND store_id=%s "
                     "AND (captured_at AT TIME ZONE 'Asia/Seoul')::date=%s"
                     f"{manual_staff_clause} ORDER BY captured_at, id",
@@ -1801,7 +1943,7 @@ class PostgresOperationsService:
                 judgments: dict[str, list[Row]] = {}
                 if manual_checks:
                     cur.execute(
-                        "SELECT manual_check_id, judgment, judged_at, id "
+                        "SELECT manual_check_id, judgment, judged_at, note, id "
                         "FROM manual_check_judgments "
                         "WHERE tenant_id=%s AND manual_check_id = ANY(%s)",
                         (identity.tenant_id, [str(row["id"]) for row in manual_checks]),
@@ -1832,8 +1974,7 @@ class PostgresOperationsService:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
-                    "SELECT id, store_id, assignee_id FROM staff_tasks "
-                    "WHERE tenant_id=%s AND id=%s FOR UPDATE",
+                    "SELECT * FROM staff_tasks WHERE tenant_id=%s AND id=%s FOR UPDATE",
                     (identity.tenant_id, task_id),
                 )
                 task = cur.fetchone()
@@ -1843,9 +1984,17 @@ class PostgresOperationsService:
                 self._require_store_access(cur, identity, store_id)
                 if identity.role == "staff" and task["assignee_id"] != identity.actor_id:
                     raise PermissionDenied("staff may update only their own tasks")
+                if status == "done" and task["status"] == "done":
+                    # 멱등: 이미 완료된 업무는 첫 완료 기록(시각·완료자)을 그대로 둔다.
+                    return dict(task)
+                # 완료로 바꿀 때만 누가 언제 표시했는지 적고, 되돌리면 비운다(P71-F022).
+                # 시각은 서버 시계다. 클라이언트가 보낸 값을 받지 않는다.
+                completed_at = self._clock_now() if status == "done" else None
+                completed_by = identity.actor_id if status == "done" else None
                 cur.execute(
-                    "UPDATE staff_tasks SET status=%s WHERE tenant_id=%s AND id=%s RETURNING *",
-                    (status, identity.tenant_id, task_id),
+                    "UPDATE staff_tasks SET status=%s, completed_at=%s, completed_by=%s "
+                    "WHERE tenant_id=%s AND id=%s RETURNING *",
+                    (status, completed_at, completed_by, identity.tenant_id, task_id),
                 )
                 updated = cur.fetchone()
                 assert updated is not None
@@ -2340,6 +2489,10 @@ _ATTENDANCE_EXCEPTION_TYPE = {
     "unscheduled": "unmatched",
 }
 
+#: 확정 근무는 끝났는데 출퇴근 기록(`work_sessions`, `attendance_records`)이 전혀 없는 날의
+#: 후보 근거(P71-F020). 결근 확정이 아니라 사실 확인 요청이다.
+MISSING_RECORD_CANDIDATE_BASIS = "committed_shift_without_record"
+
 #: 근태 정정 후보의 **종류 어휘 전량** (PLAN_54 C6 Phase 1).
 #:
 #: 🔒 화면(`LaborCorrectionSection.TYPE_LABEL`)이 이것을 번역한다. 여기 값이 늘었는데
@@ -2423,6 +2576,7 @@ def _attendance_exception_envelope(
     correction_by_record: Mapping[str, Row],
     normal_hidden_count: int,
     as_of: datetime,
+    missing_record_candidates: list[Row] | None = None,
 ) -> FeatureEnvelopeDTO:
     items: list[Row] = []
     evidence: list[SourceEvidenceDTO] = []
@@ -2495,6 +2649,45 @@ def _attendance_exception_envelope(
                     ),
                 )
             )
+    # 확정 근무가 있었는데 출퇴근 기록이 전혀 없는 날. 결근으로 단정하지 않고 기존 중립 상태
+    # `record_missing` 으로만 보인다. 원본 기록 행이 없어서 정정 요청은 이어지지 않는다.
+    for candidate in missing_record_candidates or []:
+        shift_ref = f"state:shifts:{candidate['shift_row_id']}"
+        planned_hours = (candidate["end_at"] - candidate["start_at"]).total_seconds() / 3600
+        items.append(
+            {
+                "record_ref": shift_ref,
+                "shift_ref": shift_ref,
+                "candidate_basis": MISSING_RECORD_CANDIDATE_BASIS,
+                "work_date": candidate["work_date"],
+                "staff_id": candidate["staff_id"],
+                "type": _ATTENDANCE_EXCEPTION_TYPE[AttendanceStatus.RECORD_MISSING.value],
+                "status": AttendanceStatus.RECORD_MISSING.value,
+                "deterministic_basis": {
+                    "rule_ref": MISSING_RECORD_CANDIDATE_BASIS,
+                    "late_minutes": 0,
+                    "early_minutes": 0,
+                    "planned_hours": round(planned_hours, 6),
+                    "worked_hours": 0.0,
+                },
+                "payroll_impact": attendance_exception_affects_payroll(
+                    AttendanceStatus.RECORD_MISSING
+                ),
+                "employee_fault_confirmed": False,
+                "correction": None,
+            }
+        )
+        evidence.append(
+            _daily_source_evidence(
+                source_ref=shift_ref,
+                mode=DataSourceMode.USER_INPUT,
+                watermark=f"{candidate['work_date']}:no_record",
+                observed_at=None,
+                as_of=as_of,
+                missing_fields=("source_observed_at",),
+            )
+        )
+    items.sort(key=lambda item: (str(item["work_date"]), str(item["staff_id"]), item["record_ref"]))
     return FeatureEnvelopeDTO(
         data={
             "store_id": store_id,
@@ -2869,6 +3062,10 @@ def _daily_operation_envelope(
             #    *"왜 이 사람인가"* 를 못 말하면 점주는 그것을 검증할 수 없다.
             "assignment_origin": row.get("assignment_origin"),
             "assignment_basis": row.get("assignment_basis"),
+            # 요청(배정)과 수행(누가 언제 완료로 표시했나)을 구별한다(P71-F022).
+            # 기록 도입 전의 완료는 둘 다 None 이며 지어내지 않는다.
+            "completed_at": row.get("completed_at"),
+            "completed_by": row.get("completed_by"),
         }
         for row in tasks
     ]
@@ -2889,8 +3086,15 @@ def _daily_operation_envelope(
     #    남고 화면은 그것을 `확인 필요` 로 그린다. 증빙 행의 `status` 를 덮어쓰지 않는
     #    이유가 이것이다: 원본은 그대로 두고 여기서 합친다(PLAN_57 Phase 2).
     manual_items = []
+    #: 점검별 지금 판정. 아래 예외 목록과 근거 워터마크도 이 값을 읽는다.
+    #: 증빙 행의 `status` 는 언제나 제출 상태(`received`)라
+    #: 거기서 읽으면 FAIL·INVALID 가 보이지 않는다.
+    manual_status: dict[str, str] = {}
     for row in manual_checks:
-        status = effective_manual_check_status(row, manual_judgments.get(str(row["id"]), []))
+        history = manual_judgments.get(str(row["id"]), [])
+        status = effective_manual_check_status(row, history)
+        manual_status[str(row["id"])] = status
+        latest_judgment = latest_manual_check_judgment(history)
         manual_items.append(
             {
                 "id": str(row["id"]),
@@ -2898,6 +3102,11 @@ def _daily_operation_envelope(
                 "submitted_by": str(row["submitted_by"]) if row.get("submitted_by") else None,
                 "captured_at": row["captured_at"],
                 "status": status,
+                # 사진 원본은 별도 열람 경로로만 연다. 봉투에는 있는지 여부만 싣고
+                # 저장소 경로나 서명 URL은 싣지 않는다(P71-F016).
+                "has_photo": bool(row.get("has_photo")),
+                # 가장 최근 판정에 붙은 사유. 상태와 같은 행에서 읽는다.
+                "judgment_note": latest_judgment.get("note") if latest_judgment else None,
                 # 🔒 **화면이 짐작하지 않게 한다.** 어느 판정을 붙일 수 있는지는 도메인
                 #    전이표가 정하고, 화면은 받은 것만 그린다. 짐작하면 눌렀을 때 409 가
                 #    나는 버튼이 생긴다([[ui-capability-vs-backend-authority]]).
@@ -2930,10 +3139,10 @@ def _daily_operation_envelope(
         {
             "kind": DAILY_MANUAL_CHECK_EXCEPTION_KIND,
             "source_ref": f"state:manual_checks:{row['id']}",
-            "status": row["status"],
+            "status": manual_status[str(row["id"])],
         }
         for row in manual_checks
-        if row["status"] in {"FAIL", "INVALID"}
+        if manual_status[str(row["id"])] in {"FAIL", "INVALID"}
     )
 
     evidence: list[SourceEvidenceDTO] = []
@@ -2967,7 +3176,7 @@ def _daily_operation_envelope(
             _daily_source_evidence(
                 source_ref=f"state:manual_checks:{row['id']}",
                 mode=DataSourceMode.USER_INPUT,
-                watermark=f"{row['status']}:{row['received_at']}",
+                watermark=f"{manual_status[str(row['id'])]}:{row['received_at']}",
                 observed_at=row["received_at"],
                 as_of=as_of,
             )
@@ -3298,6 +3507,42 @@ def create_operations_router(
         except Exception as exc:
             _translate(exc)
         return {"status": "created", "item": item}
+
+    @router.get("/v1/operations/manual-checks/mine")
+    def list_my_manual_checks_route(
+        request: Request, store_id: Annotated[UUID, Query(alias="storeId")]
+    ) -> dict[str, object]:
+        """직원 본인의 최근 점검 사진, 현재 판정, 재확인 사유 (P71-F016)."""
+        try:
+            items = _configured().list_my_manual_checks(_identity(request), store_id=str(store_id))
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "ok", "items": items}
+
+    @router.get("/v1/operations/manual-checks/{check_id}/photo")
+    def read_manual_check_photo_route(check_id: UUID, request: Request) -> Response:
+        """점주가 판정 전에 사진 원본을 본다 (P71-F016).
+
+        바이트를 직접 내보낸다. 로컬 저장소 대역은 서명 URL을 만들지 못하고, 서명 URL은
+        만료 전까지 다른 곳으로 전달될 수 있기 때문이다. 캐시와 타입 추측을 모두 막는다.
+        """
+        try:
+            data, media_type = _configured().read_manual_check_photo(
+                _identity(request), check_id=str(check_id)
+            )
+        except OperationsNotFound as exc:
+            raise HTTPException(status_code=404, detail="not_found") from exc
+        except Exception as exc:
+            _translate(exc)
+        return Response(
+            content=data,
+            media_type=media_type,
+            headers={
+                "Cache-Control": "private, no-store",
+                "X-Content-Type-Options": "nosniff",
+                "Content-Disposition": "inline",
+            },
+        )
 
     @router.post("/v1/operations/manual-checks/{check_id}/judge")
     def judge_manual_check_route(

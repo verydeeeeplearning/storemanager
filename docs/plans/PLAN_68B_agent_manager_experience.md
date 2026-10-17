@@ -99,7 +99,7 @@
 | 후보 BFF | 기능·최소 계약 |
 |---|---|
 | `/api/manager/conversations`, `/{id}/messages` | 생성/목록/커서 이력/새 발화. message body는 `client_message_id`, `message` 또는 동의된 `transcript_ref`, `expected_version`, 선택적 `explicit_target_refs`. 서버 cursor·접수 ID 반환. 권한은 서버 identity에서 결정 |
-| `/api/manager/intents/{id}/confirm` | 검토된 해석 확정. `draft_version`, `preview_hash`, `expected_version`, `resolved_target_refs`. 정정은 새 draft에 반영한 뒤 그 버전을 확정. 초안이 승인 권한을 만들지 않음 |
+| `/api/manager/intents/{id}/confirm` | (PLAN_70 Phase 8에서 단건 확정 route를 제거했다. 확정은 배치 접수 BFF `/api/manager/intents/confirm`으로 한다.) 검토된 해석 확정. `draft_version`, `preview_hash`, `expected_version`, `resolved_target_refs`. 정정은 새 draft에 반영한 뒤 그 버전을 확정. 초안이 승인 권한을 만들지 않음 |
 | `/api/manager/responsibilities`, `/{id}/revisions`, `/{id}/commands` | 지속 책임 projection·개정·activate/pause/stop/resume. expected version, 명령 범위, 영향받는 자식 목록. 인계는 K10에서 기존 자식 case takeover와의 연결로 확정하며 미정인 부모 command를 발명하지 않음 |
 | 기존 `/api/manager/cases/{id}/{command}` | stop/takeover/revise-plan 등 재사용. `expected_case_version`와 기존 허용 명령 계약 유지·필요 확장만 K10 |
 | 기존 `/api/approvals` | approvalId, decision, expectedPreviewHash. 추가 preview version·expiry·scope는 K09 합의 후 확장 |
@@ -164,7 +164,7 @@
 
 - **단계/직접 완료선행/공수:** M2 기본 / U04, K01~02, K05~06 / 전체 4~7일(M3 확장 포함).
 - **후속 통합 재검증:** M3 K10~11 이후 부모 책임 제어·새 완료 projection을 확장 인수한다. M2 완료는 읽기·재개 등록 증거·기존 case 제어 범위이며 부모 책임 전체 중지/인계가 완성됐다는 뜻이 아니다. U06~10의 관련 사용자 흐름은 이 M3 확장 뒤 최종 인수한다.
-- **기존:** `ManagerCaseDetailSurface.tsx`, `manager-types.ts`, `/api/manager/cases`, `/{id}/events`, `/{id}/{command}`. 기존 commands: acknowledge/assign/reopen/manual-result/revise-plan/resume-monitoring/stop/takeover.
+- **기존:** `ManagerCaseDetailSurface.tsx`, `manager-types.ts`, `/api/manager/cases/{id}`, `/{id}/{command}`. (PLAN_70 Phase 8에서 `/api/manager/cases` 목록 BFF와 `/{id}/events` BFF를 제거했다. 업무 목록과 사건은 서버 로더 `loadManagerWork`·`loadManagerCase`가 백엔드를 직접 읽는다.) 기존 commands: acknowledge/assign/reopen/manual-result/revise-plan/resume-monitoring/stop/takeover.
 - **제안:** `/manager/work`, 책임 상세, `WorkSummaryCard.tsx`, `ResponsibilityDetail.tsx`, 상태 mapping. 기존 case 상세와 통합 가능한 렌더 단위 우선 추출.
 - **행동/API:** M2는 목표·기한·대기 대상·다음 확인 등록 상태·기존 자료 신선도/증거 읽기, case version CAS와 기존 stop/takeover 경로를 사용한다. K01 DTO에 있어도 서버 소비자가 없는 부모 제어는 비노출/준비 중이다. M3는 K10의 이번 업무/지속 책임/매장 자동 처리 범위와 K11의 완료 projection을 연결한다. 책임 중지 preview에 새 회차 및 활성 자식의 미발송·미실행 차단 범위, 이미 외부 실행된 효과의 대사 유지 표시.
 - **RED:** 제안 `manager-work-state.test.ts`, `ResponsibilityDetail.test.tsx`, `e2e/tests/agent-work-controls.spec.ts`; 기존 `ManagerCaseDetailSurface.test.ts`, command `route.test.ts` 확장. M2에서 예약 실패인데 “예정” 표시·기존 stop 요청=완료 표시를 잡는다. M3 확장에서는 부모 중지 뒤 자식 계속 발송·인수 미확인=인계 완료·receipt 없는 새 완료 projection을 잡는다. M3 테스트를 미실행한 M2 gate에서 통과했다고 보고하지 않는다.
@@ -234,7 +234,7 @@
 ### P68-U11 — 기억 확인·정정·개선 적용·철회
 
 - **단계/직접 완료선행/공수:** M4 / U05~07, K14~15 / 4~7일.
-- **기존:** `DelegationPolicySurface.tsx`, `delegation-policy-view.ts`, policy versions/activate BFF. 현재 정책 새 버전 저장·복원 방식 재사용. 일반 soft memory가 이미 활성 학습이라는 가정 금지.
+- **기존:** `DelegationPolicySurface.tsx`, `delegation-policy-view.ts`, policy activate BFF. (PLAN_70 Phase 8에서 policy versions BFF를 제거했다. 버전 이력은 `GET /v1/manager/policies`로 읽는다.) 현재 정책 새 버전 저장·복원 방식 재사용. 일반 soft memory가 이미 활성 학습이라는 가정 금지.
 - **제안:** `LearningReviewCard.tsx`, `MemoryFactReview.tsx`, learning proposal BFF. 개인 선호/가게 사실/수행 절차/기준·권한 네 범주별 출처·시각·적용 범위·기간·version·의존 업무 표시.
 - **행동/API:** inspect→correct→preview diff→apply CAS→확인된 적용→측정→revoke/restore. 사실 정정은 의존 제안 stale·재검토로 연결. 개인 선호 삭제와 감사 결정 기록 보존 구분. 완료 이력은 새 기준으로 덮어쓰지 않음. 사용자의 침묵/반복 승인으로 권한을 확대하지 않음.
 - **RED:** 기존 `DelegationPolicySurface.test.tsx`, `delegation-policy-view.test.ts` 회귀; 제안 `LearningReviewCard.test.tsx`, `learning-proposal.test.ts`, `e2e/tests/agent-learning-review.spec.ts`. 다른 사용자 선호 노출·미적용안이 실제 정책처럼 표시·철회 실패인데 복원 완료·배경 변경과 CAS 충돌·지표 근거 없는 개선 주장.
@@ -246,11 +246,11 @@
 
 - **단계/직접 완료선행/공수:** M4 / U05, U08~10, K01, K12~13 / 4~7일.
 - **후속 통합 재검증:** M6 K17의 전체 경로 관측·누락 탐지·비용 gate. 기본 event·보고 지표는 K01/K12 계약에 따라 M4부터 기록하며 K17의 최종 계측을 기다려 상태 증거를 생략하지 않는다.
-- **기존:** `BriefingBoard.tsx`, `briefing-triage.ts`, `ManagerBriefingSurface.tsx`, `/api/manager/briefing`, `UrgentInterrupt.tsx`, `/settings/notifications`. 정상 접힘·같은 원인 묶음·긴급 상위 노출 보존.
+- **기존:** `BriefingBoard.tsx`, `briefing-triage.ts`, `ManagerBriefingSurface.tsx`, `UrgentInterrupt.tsx`, `/settings/notifications`. 정상 접힘·같은 원인 묶음·긴급 상위 노출 보존.
 - **제안:** `ProactiveReportCard.tsx`, `ReportDeliveryStatus.tsx`, report projection/ack BFF. 앱 안의 카드와 외부 채널 발송 증거를 별도 표기.
 - **행동/API:** 보고 준비/앱 게시/외부 전송 확인/사용자 확인 상태 각각 timestamp·evidence. source event→case→report 연결로 같은 사건을 중복 긴급화하지 않음. 중요 변화/완료/결정은 카드 갱신, 정상 이벤트마다 대화 발화·알림 생성 금지. 자료 단절과 조회 실패를 “이상 없음”으로 바꾸지 않음.
 - **보고 재진입·ACK:** 앱 안 카드와 외부 보고의 링크는 보고 ID 및 연결 case/결정으로 향한다. 로그인 후 허용된 원 대상으로 복귀하고 반드시 최신 상태를 읽는다. 오래된 보고는 `이후 내용이 바뀌었어요`와 현재 내용으로 안내하며 옛 preview로 승인하지 않는다. 링크 열기·GET·로그인 성공·화면 노출만으로 확인 ACK를 만들지 않는다. 제품의 `내용 확인` 동작이 해당 보고 버전에 명시적으로 결속될 때만 acknowledgement를 기록한다. 잘못된 역할/매장, 만료·취소된 결정을 현재 사용자가 할 일처럼 재노출하지 않는다.
-- **RED:** 기존 `BriefingBoard.test.tsx`, briefing `route.test.ts`; 제안 `ReportDeliveryStatus.test.tsx`, `e2e/tests/agent-proactive-report.spec.ts`. 생성만 했는데 전달 표시·GET/로그인으로 확인 ACK 처리·실패 채널을 성공으로 접음·긴급 quiet hours 오적용·새 카드가 읽던 위치 빼앗음·로그인 후 일반 홈으로만 떨어짐·옛 보고 링크에서 만료 결정을 승인할 수 있는 상태를 다룬다.
+- **RED:** 기존 `BriefingBoard.test.tsx`; 제안 `ReportDeliveryStatus.test.tsx`, `e2e/tests/agent-proactive-report.spec.ts`. 생성만 했는데 전달 표시·GET/로그인으로 확인 ACK 처리·실패 채널을 성공으로 접음·긴급 quiet hours 오적용·새 카드가 읽던 위치 빼앗음·로그인 후 일반 홈으로만 떨어짐·옛 보고 링크에서 만료 결정을 승인할 수 있는 상태를 다룬다.
 - **GREEN/인수:** 모의 시간을 진행해 앱 닫힘→K05/06 재개→새 자료 조사→보고 게시를 실 backend로 확인. 앱 밖 채널이 미설정이면 `앱 안에서만 확인할 수 있어요`를 명시. 긴급 보고 실패 시 허용된 fallback 또는 담당자 필요, 앱 게시만으로 긴급 도달 완료 주장 금지.
 - **롤백:** 신규 선제 report 생성 flag off; 기존 브리핑·긴급 표면 유지. 사용자 확인·발송 이력 보존. 외부 채널 신규 발송 정지는 K13/K10 제어로 별도 확인.
 - **추가 수용 조건(2026-10-04 조사 반영):** 자료 대기, 미연결, 조회 실패를 안내하는 문구 fixture는 국내화 조사의 예시 문구를 후보로 참조할 수 있다. 다만 이 참조는 문구 후보에 한정하며, 예시 문구를 인수 기준이나 새 상태 정의로 사용하지 않는다. 근거: 국내화 조사 '한국형 데이터와 대화 계약' 절의 보고 표현 항목.

@@ -109,8 +109,9 @@ def _insert_grant(
     admin.execute(
         "INSERT INTO grants_catalog(id,tenant_id,external_id,title,source,source_url,"
         "source_type,trust_level,injection_policy,confidence,ttl_days,extracted_at,"
-        "biz_type,region,apply_end) VALUES (%s,%s,%s,%s,'bizinfo',%s,"
-        "'official_api','official','allow',0.95,30,%s,%s,%s,%s)",
+        "biz_type,region,apply_end,requirement_axes_extracted) VALUES "
+        "(%s,%s,%s,%s,'bizinfo',%s,"
+        "'official_api','official','allow',0.95,30,%s,%s,%s,%s,jsonb_build_array('biz_type','region','annual_revenue_krw','employee_count'))",
         (
             grant_id,
             tenant_id,
@@ -463,3 +464,66 @@ def test_the_app_role_can_only_read_and_append_the_new_tables(env: DeadlineEnv) 
             for privilege in ("SELECT", "INSERT", "UPDATE", "DELETE")
         }
         assert privileges == {"SELECT": True, "INSERT": True, "UPDATE": False, "DELETE": False}
+
+
+# ── PLAN_70 6.9: 매니저 없이 보낸 알림이 브리핑에 읽기 전용 카드로 닿는다 ─────────────
+
+
+def _sweep_at_now(env: DeadlineEnv) -> None:
+    env.sweeper().sweep_tenant(DB_TENANT_A)
+    # 발송기는 고정 시계(NOW)로 돌지만 행 시각은 DB 기본값이다. 같은 순간으로 맞춘다.
+    env.admin.execute("UPDATE notification_deliveries SET created_at=%s", (NOW,))
+
+
+def _notices(env: DeadlineEnv, actor: str, role: str, *, store_id: str | None = None):
+    from src.infrastructure.api.manager import PostgresManagerService
+
+    service = PostgresManagerService(env.factory, now=lambda: NOW)
+    briefing = service.today(ProductIdentity(DB_TENANT_A, actor, role), store_id=store_id)
+    return briefing.deadline_notices
+
+
+def test_a_plain_deadline_alert_reaches_its_recipient_briefing_as_a_read_only_card(
+    env: DeadlineEnv,
+) -> None:
+    _sweep_at_now(env)
+
+    owner = _notices(env, OWNER_A, "owner")
+    assert {
+        (str(item.read_target.store_id), str(item.read_target.opportunity_id), item.days_left)
+        for item in owner
+    } == _EXPECTED_A
+    for item in owner:
+        assert item.case_id is None and item.case_version is None
+        assert item.next_user_action is None
+        assert item.effect_capability.value == "READ_ONLY"
+        # 앱에 게시된 알림이다. 점주가 열어 보았다는 증거는 아직 없다.
+        assert item.delivery_stage.value == "app_published"
+        # 공고 제목은 외부 원문이다. 카드 문구로 옮기지 않는다.
+        assert "공고 g" not in item.model_dump_json() and "공고 ta" not in item.model_dump_json()
+    # 매장 A1 관리자는 자기 매장 알림만 받는다. 다른 매장의 관리자 앞 알림은 보이지 않는다.
+    assert {
+        str(item.read_target.store_id) for item in _notices(env, MANAGER_A, "store_manager")
+    } == {DB_STORE_A}
+    assert {
+        str(item.read_target.store_id) for item in _notices(env, MANAGER_A2, "store_manager")
+    } == {STORE_A2}
+    # 점주가 한 매장만 고르면 그 매장 알림만 남는다.
+    assert {
+        str(item.read_target.store_id)
+        for item in _notices(env, OWNER_A, "owner", store_id=STORE_A2)
+    } == {STORE_A2}
+
+
+def test_a_changed_grant_deadline_withdraws_the_fallback_card(env: DeadlineEnv) -> None:
+    _sweep_at_now(env)
+    env.admin.execute("UPDATE grants_catalog SET apply_end=%s WHERE id=%s", (apply_end(9), G7))
+    env.admin.execute(
+        "UPDATE stores SET onboarding_state='REVIEW_REQUIRED' WHERE id=%s", (STORE_A2,)
+    )
+
+    remaining = {
+        (str(item.read_target.store_id), str(item.read_target.opportunity_id))
+        for item in _notices(env, OWNER_A, "owner")
+    }
+    assert remaining == {(DB_STORE_A, G3), (DB_STORE_A, TA7)}

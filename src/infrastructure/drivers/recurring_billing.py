@@ -21,7 +21,14 @@ class TossRecurringChargeGateway:
     key and a 404 never authorizes another POST (provider dedup expires at 15d).
     """
 
-    def __init__(self, *, secret_key: str, authorizations: object, client: object = None) -> None:
+    def __init__(
+        self,
+        *,
+        secret_key: str,
+        authorizations: object,
+        client: object = None,
+        base_url: str | None = None,
+    ) -> None:
         from src.infrastructure.billing.collection_worker import (
             PostgresCollectionAuthorizationStore,
         )
@@ -30,10 +37,12 @@ class TossRecurringChargeGateway:
         if not isinstance(authorizations, PostgresCollectionAuthorizationStore):
             raise TypeError("durable collection authorization store is required")
         self._authorizations = authorizations
+        transport_options = {} if base_url is None else {"base_url": base_url}
         self._transport = TossBillingKeyTransport(
             secret_key=secret_key,
             client=client,
             timeout_s=65.0,
+            **transport_options,
         )
 
     def close(self) -> None:
@@ -116,6 +125,7 @@ class TossRecurringChargeGateway:
         self, response: object, authorization: object, *, query: bool
     ) -> PaymentChargeResult:
         from src.infrastructure.billing.collection_worker import CollectionAuthorization
+        from src.infrastructure.billing.recurring import PROVIDER_PAYMENT_CANCELED_REASON
         from src.infrastructure.drivers.payment_gateway import customer_key_for
         from src.infrastructure.drivers.toss_billing import _json_object, _status_of
 
@@ -163,4 +173,5 @@ class TossRecurringChargeGateway:
             return PaymentChargeResult(outcome=ChargeOutcome.DECLINED, decline_reason="not_paid")
         # CANCELED/PARTIAL_CANCELED needs refund/credit reconciliation. It is
         # neither a new collection success nor evidence that no payment occurred.
-        return self._unknown("provider_payment_requires_reconciliation")
+        # The ledger keeps UNKNOWN and flags a refund/settlement review.
+        return self._unknown(PROVIDER_PAYMENT_CANCELED_REASON)

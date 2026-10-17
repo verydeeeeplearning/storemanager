@@ -1,0 +1,29 @@
+{
+  "boundary": "actual_browser_BFF_API_PG_with_synthetic_model_gateway",
+  "tests_passed_including_seed": 5,
+  "log": "tmp/r3b-reallocations-browser-v2.log",
+  "prior_failure": "tmp/r3b-r5-20261016/browser-reallocation-first-failure",
+  "source_hashes": {
+    "src/infrastructure/api/internal_operations.py": "27eaaac23b9de17720d3d16d6049830b78307e89cd6078e879d62b4defd50d59",
+    "src/infrastructure/persistence/inventory_pending_reallocations.py": "b0f8e602be1d2f23bffa40eec673f26778c1786e39fe910a2e006e61a66275ad",
+    "src/infrastructure/persistence/inventory_demands.py": "c25eb8d3f7da47c39e797b8c86231c1d61d394b2788f587255a7149b90548b37",
+    "src/infrastructure/persistence/migrations/0334_p71_inventory_pending_reallocations.sql": "c3571d8b8184f5457f08a55f932f5cf1b20fb062597263f7e350ba7b9df16eef",
+    "web/components/InventoryPendingReallocationForm.tsx": "83864c0ed9d8b7e0efc77b00dbad13fc7e4ad6683ad8d328c8170f7e23cd1ef4",
+    "web/components/InventoryDemandSection.tsx": "e2b84c42bc877f609502137c6c2e3447db344fdd12e72f7ffd34af22775a13e2",
+    "web/lib/manager-bff.ts": "b99efa187783c0f2eb54ef0be1398790a4c6d2672b9b807f8f6e0fca306b9346",
+    "web/lib/inventory-demand.ts": "d83053578239e5805d77fb80ff76848d5f20a62fe9aeb73af7bc92c147e40e3f",
+    "e2e/manager/tests/inventory-demand.spec.ts": "48de57c66c445e7ebb70fe9f53e9cf2da379fae5e38658f7c284a885312378b5"
+  },
+  "checks": [
+    "owner selects later demand and moves pending5 after received2",
+    "supplier partialACK preserves quantity1/unknown4 on target",
+    "two later physical receipts2+3 counted once; original received2 and target5",
+    "physical7 reserved5 available2; refresh and320px no horizontal overflow",
+    "prior order partialACK/receipt/cancel/late arrival/apportionment and movement/reservation regression"
+  ],
+  "visual_review": {
+    "screenshot": "tmp/r3b-r5-20261016/inventory-reallocation-mobile.png",
+    "reviewed": true,
+    "limitation": "fixed chrome appears in a stitched tall element screenshot as before"
+  }
+}

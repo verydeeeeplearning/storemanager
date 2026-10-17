@@ -1,0 +1,73 @@
+{
+  "mutations": [
+    {
+      "mutation": "forget_prior_supplier_release",
+      "killed_by_test_assertion": true,
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-cancelled-mutant-forget_prior_supplier_release.xml",
+      "restored_sha256": "e0334bcbf2795044cbfca860606cacb435e95e0c61d9870979c2842279fd120d"
+    },
+    {
+      "mutation": "reuse_extra_order_before_cancellation",
+      "killed_by_test_assertion": true,
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-cancelled-mutant-reuse_extra_order_before_cancellation.xml",
+      "restored_sha256": "e0334bcbf2795044cbfca860606cacb435e95e0c61d9870979c2842279fd120d"
+    },
+    {
+      "mutation": "discard_unallocated_late_acceptance",
+      "killed_by_test_assertion": true,
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-cancelled-mutant-discard_unallocated_late_acceptance.xml",
+      "restored_sha256": "e0334bcbf2795044cbfca860606cacb435e95e0c61d9870979c2842279fd120d"
+    },
+    {
+      "mutation": "skip_sql_prior_release_basis",
+      "killed_by_test_assertion": true,
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-cancelled-mutant-skip_sql_prior_release_basis.xml",
+      "restored_sha256": "ffce5f38cc406b6607123ba9320d55f4a272c853cdf8b8ec36a34e70129ccf94"
+    },
+    {
+      "mutation": "skip_sql_current_supplier_balance",
+      "killed_by_test_assertion": true,
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-cancelled-mutant-skip_sql_current_supplier_balance.xml",
+      "restored_sha256": "ffce5f38cc406b6607123ba9320d55f4a272c853cdf8b8ec36a34e70129ccf94"
+    },
+    {
+      "mutation": "omit_supplier_events_from_prior_release",
+      "killed_by_test_assertion": true,
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-cancelled-mutant-omit_supplier_events_from_prior_release.xml",
+      "restored_sha256": "ffce5f38cc406b6607123ba9320d55f4a272c853cdf8b8ec36a34e70129ccf94"
+    },
+    {
+      "mutation": "hide_prior_release_in_native_receipt",
+      "killed_by_test_assertion": true,
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-cancelled-mutant-hide_prior_release_in_native_receipt.xml",
+      "restored_sha256": "e0334bcbf2795044cbfca860606cacb435e95e0c61d9870979c2842279fd120d"
+    },
+    {
+      "mutation": "hide_cancelled_source_despite_current_balance",
+      "killed_by_test_assertion": true,
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-cancelled-mutant-hide_cancelled_source_despite_current_balance.xml",
+      "restored_sha256": "2841bfdd99fa807b6cfe928a458c764bca2b35c35e1831e02e79c0a0a76db874"
+    },
+    {
+      "mutation": "restore_duplicate_timeline_key",
+      "killed_by_test_assertion": true,
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-cancelled-mutant-restore_duplicate_timeline_key.xml",
+      "restored_sha256": "2765d94ccd5bafe86f08b969fbf60bbe575167a726fd8cd92724408d2f49b4d1"
+    }
+  ],
+  "source_sha256": {
+    "src\\infrastructure\\persistence\\inventory_pending_reallocations.py": "e0334bcbf2795044cbfca860606cacb435e95e0c61d9870979c2842279fd120d",
+    "src\\infrastructure\\persistence\\migrations\\0341_p71_cancelled_order_pending_reallocation.sql": "ffce5f38cc406b6607123ba9320d55f4a272c853cdf8b8ec36a34e70129ccf94",
+    "web\\components\\InventoryPendingReallocationForm.tsx": "2841bfdd99fa807b6cfe928a458c764bca2b35c35e1831e02e79c0a0a76db874",
+    "web\\components\\ui\\primitives.tsx": "2765d94ccd5bafe86f08b969fbf60bbe575167a726fd8cd92724408d2f49b4d1"
+  }
+}

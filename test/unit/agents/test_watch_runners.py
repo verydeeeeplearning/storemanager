@@ -15,7 +15,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from src.application.agents.use_cases.check_source_health import CheckSourceHealthUseCase
 from src.application.agents.use_cases.detect_changes import DetectChangesUseCase
-from src.domain.agents.value_objects.detection import DetectedChange, WatchedItem
+from src.domain.agents.value_objects.detection import DetectedChange, QueueHead, WatchedItem
 from src.domain.errors import DriverError
 from src.infrastructure.agents.batch.source_health_runner import check_source_health
 from src.infrastructure.agents.batch.watch_runner import detect_all
@@ -54,6 +54,9 @@ class FakeQueue:
 
     def known_item_ids(self, source_id: str) -> frozenset[str]:
         return frozenset()
+
+    def latest_heads(self, source_id: str) -> dict[str, QueueHead]:
+        return {}
 
     def enqueue(self, change: DetectedChange) -> None:
         self.enqueued.append(change)

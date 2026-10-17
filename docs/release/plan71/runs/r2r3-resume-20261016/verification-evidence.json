@@ -1,0 +1,178 @@
+{
+  "executable_digest": "sha256:12504673e12b2f730626b8ea3d7f23f785721d5c46b3b4e8fa6c36243414f890",
+  "frozen_manifest_unchanged": true,
+  "tested_environment": {
+    "postgres_port": 55470,
+    "full_gate_postgres_port": 1,
+    "live_model_in_full_gate": false,
+    "node": "22.20.0",
+    "pnpm": "10.29.2",
+    "playwright": "1.61.0",
+    "python": "3.13.12"
+  },
+  "affected_pg_before_answer_repair": {
+    "passed": 386,
+    "seconds": 1374.37
+  },
+  "harness_before_answer_repair": {
+    "passed": 949,
+    "skipped": 2,
+    "seconds": 373.32
+  },
+  "final_affected_pg": {
+    "passed": 32,
+    "warnings": 2,
+    "seconds": 100.2
+  },
+  "browser": {
+    "passed": 4,
+    "setup": 1,
+    "business_flows": 3,
+    "approx_minutes": 4.6,
+    "model": "fake"
+  },
+  "full_gate": {
+    "command": "pnpm run verify:full",
+    "exit_code": 0,
+    "backend": {
+      "passed": 11820,
+      "skipped": 4257,
+      "xfailed": 1,
+      "warnings": 342,
+      "seconds": 1031.44
+    },
+    "static": {
+      "ruff_formatted_files": 2445,
+      "mypy_source_files": 917
+    },
+    "web": {
+      "test_files_passed": 330,
+      "test_files_skipped": 3,
+      "passed": 4013,
+      "skipped": 6,
+      "seconds": 76.12,
+      "lint_errors": 0,
+      "lint_warnings": 34,
+      "typecheck": "passed"
+    },
+    "mock_guard": {
+      "passed": 6
+    },
+    "archived_mobile": {
+      "passed": 61
+    },
+    "openapi": "current",
+    "production_build": "passed",
+    "security": {
+      "passed": 1060,
+      "skipped": 1021,
+      "deselected": 13997,
+      "warnings": 1,
+      "seconds": 90.22
+    }
+  },
+  "known_separate_commit_sensor_sha256": "b7cde6ca46c9c5dd68ee9389b352f10f90502a2b04aa9ca1c84eb489c74010c6",
+  "logs": [
+    {
+      "path": "tmp\\r2r3-resume-20261016\\affected-pg-final.log",
+      "sha256": "a35f9022a6aa185d0c7b6f07394f9e5e78317bc585dd43a01abd1d08e91dbeca",
+      "summary_lines": [
+        "386 passed in 1374.37s (0:22:54)"
+      ]
+    },
+    {
+      "path": "tmp\\r2r3-resume-20261016\\harness-final.log",
+      "sha256": "2970b2285de2f37113fc44f7956b2799fc2f3ad92240a2b1a0f0fe63c8873e3d",
+      "summary_lines": [
+        "949 passed, 2 skipped in 373.32s (0:06:13)"
+      ]
+    },
+    {
+      "path": "tmp\\r2r3-resume-20261016\\repair-affected-pg-final.log",
+      "sha256": "8978530d94718e59b00f625dc0a9749a14a86608820f4564760ef079d95bc12c",
+      "summary_lines": [
+        "32 passed, 2 warnings in 100.20s (0:01:40)"
+      ]
+    },
+    {
+      "path": "tmp\\r2r3-resume-20261016\\browser-manager-final.log",
+      "sha256": "3e4c4382d046e609ca18d2e58c4cfef070f9e41c0f9914529c830942525a8d15",
+      "summary_lines": [
+        "  4 passed (4.6m)"
+      ]
+    },
+    {
+      "path": "tmp\\r2r3-resume-20261016\\budget-answer-unit-final.log",
+      "sha256": "4e4ab20c000645a1723fad2fe840305bd70e589442884101ef1f0ce7dd20ec5d",
+      "summary_lines": [
+        "17 passed in 1.04s"
+      ]
+    },
+    {
+      "path": "tmp\\r2r3-resume-20261016\\verify-full-budget-final.log",
+      "sha256": "704c1287e84bbe1501d1017ad7d6c8fcbdb1d3d131554c1f74a2bb41fc319ca9",
+      "summary_lines": [
+        "All checks passed!",
+        "2445 files already formatted",
+        "Success: no issues found in 917 source files",
+        "1 failed, 11819 passed, 4257 skipped, 1 xfailed, 342 warnings in 1031.39s (0:17:11)",
+        " ELIFECYCLE  Command failed with exit code 1.",
+        " ELIFECYCLE  Command failed with exit code 1.",
+        " ELIFECYCLE  Command failed with exit code 1.",
+        "VERIFY_EXIT=1"
+      ]
+    },
+    {
+      "path": "tmp\\r2r3-resume-20261016\\verify-full-sensor-final.log",
+      "sha256": "123907e44b5064e8b35748f8dbe62d6bec2f5aaf42e6863ca5f7d98a1da5eebf",
+      "summary_lines": [
+        "All checks passed!",
+        "2445 files already formatted",
+        "Success: no issues found in 917 source files",
+        "11820 passed, 4257 skipped, 1 xfailed, 342 warnings in 1031.44s (0:17:11)",
+        "> 90 |       setPhase({ kind: 'failed', message: tossFailureMessage(returned.code) });",
+        " Test Files  330 passed | 3 skipped (333)",
+        "      Tests  4013 passed | 6 skipped (4019)",
+        "# tests 6",
+        "# pass 6",
+        "# fail 0",
+        "# skipped 0",
+        "# tests 61",
+        "# pass 61",
+        "# fail 0",
+        "# skipped 0",
+        "OpenAPI TypeScript contract is current: web\\lib\\api\\generated.ts",
+        "✓ Compiled successfully in 8.6s",
+        "1060 passed, 1021 skipped, 13997 deselected, 1 warning in 90.22s (0:01:30)"
+      ]
+    },
+    {
+      "path": "tmp\\r2r3-resume-20261016\\unit-harness-interrupted.log",
+      "sha256": "503ea75301499ba3da1b6dead8fad5e8a21cbe6905b6acd1a49f0a860ab0857a",
+      "summary_lines": []
+    },
+    {
+      "path": "tmp\\r2r3-resume-20261016\\verify-full-pre-budget-fix.log",
+      "sha256": "dde839f5070c7cba40aca91e950245ec929c27b8a0dd4e5ed1e4a40c24d10781",
+      "summary_lines": [
+        "All checks passed!",
+        "2444 files already formatted",
+        "Success: no issues found in 917 source files"
+      ]
+    },
+    {
+      "path": "tmp\\r2r3-resume-20261016\\trace-overview-final-retry.log",
+      "sha256": "ac0e8a24537dfb223ab19bb26a4104ddddfe03bb922db5285250bcba8258175a",
+      "summary_lines": [
+        "{\"evidence\": \"candidate-K-2.json\", \"tools\": [[\"read_file\", \"manager_schedule_context\"], [\"manager_answer\"]], \"calls\": 2, \"cost_krw\": 15, \"runs\": [{\"run_id\": \"3083e838-e968-59e7-8b4c-85ecf2db3a6e\", \"status\": \"failed\", \"termination_reason\": \"failed\", \"max_turns\": \"8\", \"max_cost_krw\": \"1000000\", \"outer_failure_count\": 1, \"last_failure\": \"{\\\"retryable\\\": false, \\\"retry_count\\\": 1, \\\"child_run_id\\\": null, \\\"degraded_mode\\\": false, \\\"failure_class\\\": \\\"tool_error\\\", \\\"termination_candidate\\\": \\\"failed\\\"}\"}], \"remote_observations\": [17]}",
+        "TRACE_REVIEW_EXIT=0"
+      ]
+    }
+  ],
+  "final_documentation_sensors": {
+    "passed": 16,
+    "seconds": 0.86,
+    "log": "tmp\\r2r3-resume-20261016\\docs-routing-complete.log",
+    "sha256": "a8bdd4fdbadf52e1379df2dc07b3aa7080ea4167d32045a627938443230364a6"
+  }
+}

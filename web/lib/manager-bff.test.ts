@@ -4,8 +4,6 @@ import {
   managerApiBase,
   managerCaseId,
   managerCaseCommandMutation,
-  managerCaseMutation,
-  managerCaseQuery,
   grantMatchQuery,
   grantOpportunityId,
   attendanceExceptionQuery,
@@ -25,6 +23,20 @@ import {
   storeMonthQuery,
   storeRangeQuery,
 } from './manager-bff';
+
+describe('준비실 실제 사실 답변', () => {
+  const body = { expected_version: 1, idempotency_key: 'facts-1',
+    answers: [{ field: 'annual_revenue_krw', value: '9007199254740993' }, { field: 'employee_count', value: '4' }] };
+  it('큰 금액 문자열과 멱등 키를 그대로 통과시킨다', () => {
+    expect(featureMutation('dossier-answers', body)).toEqual(body);
+  });
+  it('키 없는 실제 값과 원본 참조가 섞인 답변을 거절한다', () => {
+    expect(featureMutation('dossier-answers', { expected_version: 1, answers: body.answers })).toBeNull();
+    expect(featureMutation('dossier-answers', { ...body, answers: [body.answers[0],
+      { field: 'employee_count', safe_fact_ref: 'safe-fact:old', source_sha256: 'a'.repeat(64) }] })).toBeNull();
+    expect(featureMutation('dossier-answers', { ...body, answers: [{ field: 'employee_count', value: true }] })).toBeNull();
+  });
+});
 
 const signal = new AbortController().signal;
 
@@ -220,26 +232,6 @@ describe('manager BFF boundary', () => {
     const caseId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
     expect(managerCaseId(caseId.toUpperCase())).toBe(caseId);
     expect(managerCaseId('../tenant-b')).toBeNull();
-    expect(managerCaseQuery(new URLSearchParams('featureId=F08&state=assessing&limit=25')))
-      .toEqual({ featureId: 'F08', state: 'assessing', limit: '25' });
-    expect(managerCaseQuery(new URLSearchParams('state=unknown'))).toBeNull();
-    expect(
-      managerCaseMutation({
-        expected_case_version: 2,
-        idempotency_key: 'case-command-1',
-        actor_intent: 'take over',
-        client_observed_at: '2026-07-14T02:00:00+09:00',
-      }),
-    ).not.toBeNull();
-    expect(
-      managerCaseMutation({
-        expected_case_version: 2,
-        idempotency_key: 'case-command-1',
-        actor_intent: 'take over',
-        client_observed_at: '2026-07-14T02:00:00+09:00',
-        tenant_id: 'attacker',
-      }),
-    ).toBeNull();
     const common = {
       expected_case_version: 2,
       idempotency_key: 'case-command-2',
@@ -382,6 +374,31 @@ describe('manager BFF boundary', () => {
     };
     expect(featureMutation('dossier-create', dossier)).toEqual(dossier);
     expect(featureMutation('dossier-create', { ...dossier, role: 'owner' })).toBeNull();
+
+    const preparation = {
+      expected_version: 4,
+      expected_source_version: dossier.expected_source_version,
+      consent_ref: dossier.consent_ref,
+      retention_until: dossier.retention_until,
+      idempotency_key: 'dossier-round-1',
+    };
+    expect(featureMutation('dossier-preparation', preparation)).toEqual(preparation);
+    expect(featureMutation('dossier-preparation', { ...preparation, store_id: dossier.store_id })).toBeNull();
+    expect(featureMutation('dossier-preparation', { ...preparation, role: 'owner' })).toBeNull();
+    expect(featureMutation('dossier-preparation', { ...preparation, expected_version: -1 })).toBeNull();
+    expect(featureMutation('dossier-preparation', { ...preparation, expected_source_version: 'old' })).toBeNull();
+    expect(featureMutation('dossier-preparation', { ...preparation, retention_until: '2026-08-14' })).toBeNull();
+
+    // 점주의 공고 요건 확인 (P71-F030 후보 3) - 본문은 매장, 본 버전, 결과, 멱등 키뿐이다.
+    const confirmation = {
+      store_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      expected_source_version: 'a'.repeat(64),
+      outcome: 'not_applicable',
+      idempotency_key: 'grant-confirm-1',
+    };
+    expect(featureMutation('grant-requirement-confirmation', confirmation)).toEqual(confirmation);
+    expect(featureMutation('grant-requirement-confirmation', { ...confirmation, role: 'owner' })).toBeNull();
+    expect(featureMutation('grant-requirement-confirmation', { ...confirmation, outcome: 'pass' })).toBeNull();
 
     const campaign = {
       campaign_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', expected_version: 0,

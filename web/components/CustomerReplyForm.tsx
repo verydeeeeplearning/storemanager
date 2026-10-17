@@ -239,8 +239,8 @@ function ReplyActions({
         {stage === 'attest' ? (
           <>
             <p className="pending-wiring-owner">
-              초안이 저장돼 있습니다. 직접 게시하셨다면 아래에 기록해 주세요 — 그래야 종결할
-              수 있습니다.
+              초안이 저장돼 있습니다. 직접 게시하셨다면 아래에 기록해 주세요 — 기록하면 고객
+              회신을 기다리는 상태로 바뀝니다.
             </p>
             <label htmlFor="attest-action">어떻게 전하셨나요</label>
             <select
@@ -302,6 +302,11 @@ function ReplyActions({
 
         {allowed.length > 0 ? (
           <>
+            {context.state === 'waiting_customer' ? (
+              <p className="pending-wiring-owner">
+                고객 회신을 기다리는 중입니다. 회신이 오지 않으면 고객 회신 없음으로 마무리합니다.
+              </p>
+            ) : null}
             <label htmlFor="resolve-code">어떻게 마무리됐나요</label>
             <select
               id="resolve-code"

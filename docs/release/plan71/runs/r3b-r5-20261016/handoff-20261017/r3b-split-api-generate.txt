@@ -1,0 +1,5 @@
+
+> naega-store-manager-e2e@0.1.0 api:generate C:\Users\aquap\.codex\worktrees\plan70-phase6\내 가게 매니저
+> uv run --frozen --no-sync python scripts/tools/generate_openapi_types.py
+
+Generated web\lib\api\generated.ts

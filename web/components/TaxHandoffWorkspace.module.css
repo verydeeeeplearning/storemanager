@@ -1,0 +1,22 @@
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); min-width: 0; }
+.fields { display: grid; gap: var(--s-3); min-width: 0; }
+.field { display: grid; gap: var(--s-1); min-width: 0; }
+.field input, .field select { width: 100%; min-width: 0; min-height: var(--touch-min); padding: 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--paper); color: var(--ink); font: inherit; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.list { display: grid; gap: var(--s-2); margin: 0; padding: 0; list-style: none; min-width: 0; }
+.item { display: grid; gap: var(--s-1); padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-sm); min-width: 0; overflow-wrap: anywhere; }
+.hint { color: var(--sub); font-size: var(--t-caption); overflow-wrap: anywhere; }
+.wrap { overflow-wrap: anywhere; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.wrap > * { min-width: 0; }
+.totals { display: grid; gap: var(--s-3); margin: 0; min-width: 0; }
+.totals > div { display: grid; gap: var(--s-1); min-width: 0; }
+.totals dt { color: var(--sub); }
+.totals dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tableWrap { max-width: 100%; overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.table caption { text-align: left; color: var(--sub); padding-bottom: var(--s-2); }
+.table th, .table td { padding: var(--s-2); border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+@media (min-width: 760px) {
+  .fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

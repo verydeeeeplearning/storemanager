@@ -1,3 +1,4 @@
+import { displayTime } from '@/lib/display-date';
 import { ROLE_LABEL } from '@/lib/role-label';
 
 /**
@@ -35,7 +36,28 @@ export type StaffTask = {
   readonly status: string;
   readonly assigneeId: string;
   readonly dueAt: string | null;
+  /** 완료로 표시한 사람과 시각(P71-F022). 기록이 없으면 두 값 모두 없다. */
+  readonly completedBy?: string;
+  readonly completedAt?: string;
 };
+
+/**
+ * 완료 기록 한 문장 (P71-F022). 요청(배정)과 수행(누가 언제 완료로 표시했나)을 구별한다.
+ *
+ * 🔒 완료자나 시각이 없으면 `null` 이다. 기록 도입 전의 완료에 문장을 지어 붙이지 않는다.
+ *    담당자와 다른 사람이 표시했으면 '대신' 이라고 말한다.
+ */
+export function completionNote(input: {
+  completedBy: string | null | undefined;
+  completedAt: string | null | undefined;
+  assigneeId: string | null | undefined;
+}): string | null {
+  const time = displayTime(input.completedAt);
+  if (!input.completedBy || !time) return null;
+  return input.completedBy === input.assigneeId
+    ? `담당자가 ${time}에 완료 표시`
+    : `관리자가 ${time}에 대신 완료 표시`;
+}
 
 export type AssignableMember = {
   readonly assigneeId: string;
@@ -72,7 +94,12 @@ export function parseTaskList(payload: unknown): StaffTask[] | null {
     const assigneeId = text(row?.assignee_id);
     // 그릴 수 없는 한 줄이 목록 전체를 삼키지 않는다.
     if (!row || !id || !title || !status || !assigneeId) continue;
-    tasks.push({ id, title, status, assigneeId, dueAt: text(row.due_at) });
+    const completedBy = text(row.completed_by);
+    const completedAt = text(row.completed_at);
+    tasks.push({
+      id, title, status, assigneeId, dueAt: text(row.due_at),
+      ...(completedBy && completedAt ? { completedBy, completedAt } : {}),
+    });
   }
   return tasks;
 }

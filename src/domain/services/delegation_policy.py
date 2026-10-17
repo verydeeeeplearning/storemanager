@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 from typing import Any
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from src.domain.errors import InvalidValue
 from src.domain.value_objects.identifiers import StoreId, TenantId
@@ -179,6 +179,27 @@ def create_delegation_policy_version(
         **values,
         canonical_json=payload,
         canonical_hash=hashlib.sha256(_canonical(payload)).hexdigest(),
+    )
+
+
+def delegation_policy_stream_id(
+    tenant_id: str, scope_kind: DelegationScope, store_id: str | None, feature_id: str | None
+) -> str:
+    """한 위임 정책 흐름(범위)의 고정 식별자. 화면과 대화가 같은 흐름에 판을 쌓게 한다."""
+
+    return str(
+        uuid5(
+            NAMESPACE_URL,
+            ":".join(
+                (
+                    "delegation-policy",
+                    tenant_id,
+                    scope_kind.value,
+                    store_id or "*",
+                    feature_id or "*",
+                )
+            ),
+        )
     )
 
 
@@ -495,4 +516,5 @@ __all__ = [
     "SafetyDenyOverlay",
     "compile_delegation_policy",
     "create_delegation_policy_version",
+    "delegation_policy_stream_id",
 ]

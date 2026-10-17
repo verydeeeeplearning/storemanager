@@ -80,6 +80,14 @@ describe('새 판 — 수량만 고친다', () => {
 });
 
 describe('주문했다고 적기', () => {
+  it('실제 주문에서 바꾼 줄만 원래 단위와 원가로 남긴다', () => {
+    const body = attestationBody(CONTEXT, { reference: '전화 주문', orderedAt: '2026-08-23T14:00',
+      expectedArrival: '', quantityEdits: { '원두-1kg': '5', '컵-소': '200' } }, 'actual-smaller');
+    expect(body.editedLines).toEqual([{ sku: '원두-1kg', unit: 'kg', quantity: 5, unitCostKrw: 1000 }]);
+    expect(featureMutation('order-manual-attestation', body)).not.toBeNull();
+    expect(attestationIssues({ reference: '전화 주문', orderedAt: '2026-08-23T14:00',
+      quantityEdits: { '원두-1kg': '1000001' } })).not.toEqual([]);
+  });
   it('🔴 어디에 주문했는지가 없으면 막는다 — 접수증이 없으니 그 한 줄이 유일한 근거다', () => {
     const issues = attestationIssues({ reference: '', orderedAt: '2026-08-23T14:00' });
     expect(issues.some((item) => item.includes('어디에'))).toBe(true);
@@ -151,6 +159,14 @@ describe('받았다고 적기', () => {
     expect(
       arrivalIssues({ ...empty, lines: CONTEXT.lines }).some((item) => item.includes('한 줄')),
     ).toBe(true);
+  });
+
+  it('일부 입고의 소수 수량을 정수로 바꾸지 않는다', () => {
+    const partial = { ...INPUT, eventType: 'partial', received: { '원두-1kg': '0.999999999' } };
+    expect(arrivalIssues({ ...partial, lines: CONTEXT.lines })).toEqual([]);
+    const body = arrivalBody(CONTEXT, partial, 'fractional-arrival');
+    expect(body.receivedLines).toEqual([{ sku: '원두-1kg', unit: 'kg', quantity: '0.999999999' }]);
+    expect(featureMutation('order-arrival', body)).toEqual(body);
   });
 
   it('근거를 안 적으면 막는다', () => {

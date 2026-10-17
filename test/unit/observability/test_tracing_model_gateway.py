@@ -31,7 +31,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 import pytest
-from src.domain.interfaces.ports import ModelResult, ModelUsage
+from src.domain.interfaces.ports import ModelDecision, ModelResult, ModelUsage
 from src.domain.services.observability import (
     MODEL_TRACE_EVENT_ORDER,
     has_model_trace_event_order,
@@ -48,15 +48,30 @@ RAW_TEXT = "고객 홍길동(010-1234-5678)이 환불을 요청했습니다"
 class _Gateway:
     """실 게이트웨이 자리 — 데코레이터가 본문을 건드리지 않는지 보려고 최소로 둔다."""
 
-    def __init__(self, *, boom: Exception | None = None, output_ref: str = RAW_TEXT) -> None:
+    def __init__(
+        self,
+        *,
+        boom: Exception | None = None,
+        output_ref: str = RAW_TEXT,
+        rejected: bool = False,
+    ) -> None:
         self.calls: list[object] = []
         self._boom = boom
         self._output_ref = output_ref
+        self._rejected = rejected
 
     def complete(self, request, policy, budget):  # type: ignore[no-untyped-def]
         self.calls.append(request)
         if self._boom is not None:
             raise self._boom
+        if self._rejected:
+            # 실 게이트웨이의 거절 결과다: provider 호출 전에 막혀 usage 는 기본값(0 토큰)이다.
+            return ModelResult(
+                request_id=request.request_id,
+                decision=ModelDecision.BLOCK,
+                output_ref=None,
+                reason="remaining model budget exhausted",
+            )
         return ModelResult(
             request_id=request.request_id,
             decision="EXECUTE",
@@ -79,10 +94,14 @@ class _Tracer:
     (`[[narrow-test-runs-hide-broken-doubles]]` — 이 세션 4번째 재발이다).
     """
 
-    def __init__(self, *, cost_ref: str | None = "model-budget:req-1") -> None:
+    def __init__(
+        self, *, cost_ref: str | None = "model-budget:req-1", charged: ModelUsage | None = None
+    ) -> None:
         self.events: list[tuple[str, str | None]] = []
         self.batches: list[list[str]] = []
+        self.usages: list[ModelUsage | None] = []
         self._cost_ref = cost_ref
+        self._charged = charged
 
     def record_guarded(self, _ctx, event_name, _logical_key, **kwargs):  # type: ignore[no-untyped-def]
         self.events.append((event_name, kwargs.get("payload_ref")))
@@ -95,12 +114,21 @@ class _Tracer:
         try:
             for event_name, _logical_key, kwargs in batch:
                 self.events.append((event_name, kwargs.get("payload_ref")))
+                if event_name == "model.turn":
+                    self.usages.append(kwargs.get("usage"))
         except Exception:  # noqa: BLE001 -- 실물처럼 삼킨다(SC-7)
             return None
         return None
 
     def model_cost_ref(self, _ctx, _request_id):  # type: ignore[no-untyped-def]
         return self._cost_ref
+
+
+class _SettlingTracer(_Tracer):
+    """원장에서 확정된 사용량(청구 값)을 돌려주는 실물과 같은 모양의 추적기."""
+
+    def model_settlement(self, _ctx, _request_id):  # type: ignore[no-untyped-def]
+        return self._cost_ref, self._charged
 
 
 def _ctx():  # type: ignore[no-untyped-def]
@@ -203,3 +231,44 @@ def test_no_raw_content_reaches_the_span_refs() -> None:
         assert RAW_TEXT not in ref, f"원문이 span ref 로 나갔다: {ref!r}"
         assert "010-1234-5678" not in ref
         assert ref.startswith("sha256:") or ":" in ref
+
+
+def test_model_turn_reports_the_ledger_charge_not_the_provider_report() -> None:
+    """원장 비용과 추적 비용은 같은 값이어야 한다 (P71-C04).
+
+    provider 가 추정(estimated) 사용량을 보고하면 원장은 예약량으로 올려 청구한다
+    (`budget_ledger._charged_usage`). `model.turn` 이 provider 보고값을 그대로 내보내면
+    추적의 합계가 원장보다 작아져 비용 대조가 어긋난다.
+    """
+    charged = ModelUsage(
+        input_tokens=4000,
+        output_tokens=512,
+        model_name="deepseek-v4-flash",
+        latency_ms=42,
+        estimated_cost_krw=7,
+        usage_provenance="estimated",
+        usage_estimator_version="est-v1",
+    )
+    tracer = _SettlingTracer(charged=charged)
+    wrapped, _ = _wrap(_Gateway(), tracer)
+
+    wrapped.complete(make_model_request(), make_policy(), None)
+
+    assert tracer.usages == [charged], "추적 비용이 원장 청구 값과 다르다"
+
+
+def test_a_rejected_request_leaves_a_block_and_no_model_turn() -> None:
+    """게이트웨이가 provider 호출 전에 거절한 요청은 `model.turn` 이 아니다 (P71-C04).
+
+    거절 결과의 usage 는 0 토큰 기본값이다. 이것을 `model.turn` 으로 내면 존재하지 않는
+    원장 행을 가리키는 cost_ref 와 0 토큰 호출이 생기고, 커버리지는 모델이 쓰인 것으로 읽는다.
+    """
+    gateway, tracer = _Gateway(rejected=True), _Tracer()
+    wrapped, _ = _wrap(gateway, tracer)
+
+    result = wrapped.complete(make_model_request(), make_policy(), None)
+
+    assert result.decision == ModelDecision.BLOCK
+    names = [name for name, _ in tracer.events]
+    assert names == ["privacy.policy_decision", "redaction.apply", "guardrail.block"], names
+    assert wrapped.last_cost_ref is None

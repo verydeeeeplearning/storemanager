@@ -1,0 +1,16 @@
+[
+  {
+    "mutation": "no_committed_promise",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-derived-followup-mutant-no_committed_promise.xml",
+    "restored_sha256": "b224a6b38404307c86867f439d70bfdabf44c0f6b85755c3728158993881e666"
+  },
+  {
+    "mutation": "promise_not_yet_due",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-derived-followup-mutant-promise_not_yet_due.xml",
+    "restored_sha256": "b224a6b38404307c86867f439d70bfdabf44c0f6b85755c3728158993881e666"
+  }
+]

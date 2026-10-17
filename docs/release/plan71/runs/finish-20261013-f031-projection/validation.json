@@ -1,0 +1,55 @@
+{
+  "candidate": "p71-finish-20261013-f031-projection-r2",
+  "head": "e036b9b1575cd2786ac126712387906d92522945",
+  "manifest_digest": "7cfbdfbbb125aeae10a68e39a6c76f40d302d47a3288df6f32403b773ab76f8f",
+  "file_count": 1312,
+  "source_changed_during_verification": [],
+  "full_gate": {
+    "command": "pnpm run verify:full",
+    "exit_code": 0,
+    "log": "full-gate-r2.log",
+    "log_sha256": "84be48ba34aae7fe95b984642f507d6328c4b1eb6331c1489bfe0800c43470a2",
+    "backend": {
+      "passed": 11001,
+      "skipped": 3739,
+      "xfailed": 1,
+      "warnings": 342,
+      "seconds": 819.29
+    },
+    "web": {
+      "passed": 3986,
+      "skipped": 6
+    },
+    "security": {
+      "passed": 1031,
+      "skipped": 782,
+      "deselected": 12928,
+      "warnings": 1,
+      "seconds": 66.87
+    },
+    "environment": "UV_NO_SYNC=1 UV_FROZEN=1; all STOREOS_TEST_*_DSN use closed loopback port 1; REQUIRE_PG removed",
+    "completed_utc": "2026-10-13T14:33:38.075611+00:00"
+  },
+  "focused_pg": {
+    "exit_code": 0,
+    "passed": 58,
+    "failed": 0,
+    "skipped": 0,
+    "database": "storeos_plan71_eval_resume_c07",
+    "profile": "owned loopback port 55468; REQUIRE_PG=1; one session per database",
+    "log": "frozen-pg.log",
+    "junit": "frozen-pg.xml",
+    "assertion_scope": "actual PG app role, producer, LangChain graph, gateway, budget ledger, worker and result projection; synthetic provider, storage and Case clock",
+    "source_parity": "r1 to r2 only security authority fixture and unit tool tracer double changed; runtime, SQL and PG tests byte-identical"
+  },
+  "first_full_gate": {
+    "exit_code": 1,
+    "passed": 10999,
+    "failed": 2,
+    "skipped": 3739,
+    "xfailed": 1,
+    "log": "full-gate.log",
+    "remaining_stages": "not_run"
+  },
+  "overall_plan71_complete": false
+}

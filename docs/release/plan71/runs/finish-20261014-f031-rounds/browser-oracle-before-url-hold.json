@@ -1,0 +1,46 @@
+{
+  "kind": "browser_ui_bff_api_pg_synthetic",
+  "parent_case_id": "181961cf-07e1-433e-b429-2fb18e3aaeb8",
+  "child_case_id": "dfcad40b-c6b3-47d9-a7fa-28a7af364bdf",
+  "identical_requests": true,
+  "creation_requests": 2,
+  "consent_posts": 1,
+  "first_response": "server_created_client_aborted",
+  "retry_status": 201,
+  "links": [
+    {
+      "parent_case_id": "181961cf-07e1-433e-b429-2fb18e3aaeb8",
+      "child_case_id": "dfcad40b-c6b3-47d9-a7fa-28a7af364bdf",
+      "reason": "failed"
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "181961cf-07e1-433e-b429-2fb18e3aaeb8",
+      "state": "dossier_researching",
+      "version": 2,
+      "deep_agent_job_id": "aefac843-f24b-5119-8874-495d2f576c98"
+    },
+    {
+      "case_id": "dfcad40b-c6b3-47d9-a7fa-28a7af364bdf",
+      "state": "matched_candidate",
+      "version": 1,
+      "deep_agent_job_id": null
+    }
+  ],
+  "worker_calls": 0,
+  "model_calls": 0,
+  "operating_provider_evidence": false,
+  "text_stress": {
+    "viewport": 320,
+    "document_width": 320,
+    "link_font_px": 30,
+    "link_receives_pointer_after_scroll": true
+  },
+  "preflight_failures": [
+    "synthetic terms absent: no start allowed",
+    "local session actor mismatch: consent403; corrected dev principal",
+    "temporary seed import/clock/consent failures preserved; no operating state changed"
+  ],
+  "migration_0300": "manually applied only to owned UI clone; old tracker discrepancy left intact"
+}

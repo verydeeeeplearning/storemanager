@@ -65,6 +65,10 @@ _WRITE_METHODS = frozenset({"post", "put", "patch"})
 #:    새 기능 봉투가 생길 때만 늘어난다.
 _DATA_ENVELOPE_MODELS = {
     "GrantDossierFeatureEnvelopeDTO": "/v1/grants/",
+    # 원문 수집도 준비실의 data 서술자를 따릅니다. 수집은 서식 완성이 아닙니다.
+    "GrantApplicationSourceFeatureEnvelopeDTO": "/v1/grants/dossiers/",
+    # 요건 확인 기록(P71-F030 후보 3)은 공고 상세 봉투를 그대로 돌려준다.
+    "GrantOpportunityFeatureEnvelopeDTO": "/v1/grants/",
     "OperationSessionFeatureEnvelopeDTO": "/v1/operations/sessions",
     "OperationTemplateFeatureEnvelopeDTO": "/v1/operations/templates",
     "OperationNotificationPreviewFeatureEnvelopeDTO": "/v1/operations/sessions/",
@@ -74,6 +78,11 @@ _DATA_ENVELOPE_MODELS = {
 #: 웹이 선언한 서술자 → (파일, 상수명, 그 계열의 상류 경로 접두사).
 _WEB_DESCRIPTORS = {
     "dossier": (_WEB / "lib" / "dossier-actions.ts", "DOSSIER_ENVELOPE", "/v1/grants/dossiers"),
+    "requirementConfirm": (
+        _WEB / "lib" / "grant-requirement-confirmation.ts",
+        "REQUIREMENT_CONFIRM_ENVELOPE",
+        "/v1/grants/{opportunity_id}/requirement-confirmations",
+    ),
     "incident": (_WEB / "lib" / "incident-closure.ts", "INCIDENT_ENVELOPE", "/v1/incidents/"),
     "customerCase": (
         _WEB / "lib" / "customer-intake.ts",

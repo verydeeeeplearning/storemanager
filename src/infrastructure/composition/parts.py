@@ -37,23 +37,9 @@ from src.infrastructure.onboarding_config import grace_policy_from_env
 
 if TYPE_CHECKING:
     from src.application.use_cases.manager_conversations import ManagerConversations
-    from src.application.use_cases.manager_intents import ManagerIntents
-    from src.domain.entities.manager_intelligence import ManagerIntelligenceInput
     from src.domain.interfaces.ports import (
         DeclarationInboxPort,
-        ManagerDecisionRepositoryPort,
-        ManagerEventRepositoryPort,
-        ManagerIntelligencePort,
-        ManagerIntentAcceptancePort,
-        ManagerIntentFamilyRepositoryPort,
-        ManagerIntentRepositoryPort,
-        ManagerInterpretationRepositoryPort,
         ManagerMessageInputSourcePort,
-        ManagerMessageProcessingPort,
-        ManagerResponsibilityRepositoryPort,
-        ManagerWorkEvidencePort,
-        ModelGatewayPort,
-        RunContext,
         ToolRegistryPort,
         WorkPlanAuthoringPort,
     )
@@ -79,21 +65,10 @@ if TYPE_CHECKING:
     from src.infrastructure.api.pos_webhooks import PostgresPosWebhookService
     from src.infrastructure.api.schedules import PostgresScheduleService
     from src.infrastructure.governance.store import PostgresGovernanceService
-    from src.infrastructure.persistence.manager_case_repository import (
-        PostgresManagerCaseRepository,
-    )
-    from src.infrastructure.persistence.manager_decision_repository import (
-        PostgresManagerDecisionRepository,
-    )
-    from src.infrastructure.persistence.manager_instruction_conflict_repository import (
-        PostgresManagerInstructionConflictRepository,
-    )
-    from src.infrastructure.persistence.manager_intent_repository import (
-        PostgresManagerIntentRepository,
-    )
     from src.infrastructure.persistence.manager_message_processing import (
         PostgresManagerMessageProcessingRepository,
     )
+    from src.infrastructure.persistence.manager_staff_contact import PostgresManagerStaffContacts
     from src.infrastructure.runtime.artifacts import RuntimeArtifactResolver
 
 _log = logging.getLogger(__name__)
@@ -363,7 +338,7 @@ def build_product_approval_service() -> object | None:
         return psycopg.connect(dsn)
 
     schedules = PostgresScheduleService(connect)
-    owner = build_manager_contact_preparations(conn_factory=connect, schedules=schedules)
+    owner = build_manager_staff_contacts(conn_factory=connect, schedules=schedules)
     return PostgresProductApprovalService(connect, manager_contact_owner=owner)
 
 
@@ -666,11 +641,28 @@ def build_grant_service() -> PostgresGrantService | None:
     dsn = config.state_db_dsn()
     if not dsn:
         return None
+    from dataclasses import replace
+
     import psycopg
 
     from src.infrastructure.api.grants import PostgresGrantService
+    from src.infrastructure.drivers.grant_application_source import (
+        BIZINFO_SOURCE_HOSTS,
+        OfficialGrantApplicationSource,
+    )
 
-    return PostgresGrantService(lambda: psycopg.connect(dsn))
+    policy = replace(
+        _single_host_egress_policy(host=BIZINFO_SOURCE_HOSTS[0], label="application-source"),
+        provider_allowlist=BIZINFO_SOURCE_HOSTS,
+    )
+    source_dsn = resolve_service_dsn()
+
+    return PostgresGrantService(
+        lambda: psycopg.connect(dsn),
+        result_storage=cast(Any, build_storage_adapter() or build_local_file_storage()),
+        source_capture=OfficialGrantApplicationSource(policy=policy) if source_dsn else None,
+        source_conn_factory=ServiceConnFactory(source_dsn) if source_dsn else None,
+    )
 
 
 def build_manager_service() -> PostgresManagerService | None:
@@ -681,11 +673,17 @@ def build_manager_service() -> PostgresManagerService | None:
     import psycopg
 
     from src.infrastructure.api.manager import PostgresManagerService
+    from src.infrastructure.persistence.manager_operational_results import (
+        PostgresManagerOperationalResults,
+    )
+
+    def connect() -> Any:
+        return psycopg.connect(dsn)
 
     return PostgresManagerService(
-        lambda: psycopg.connect(dsn),
+        connect,
         next_check_consumer=manager_next_check_consumer,
-        instruction_conflicts=build_manager_instruction_conflict_repository(),
+        operational_results=PostgresManagerOperationalResults(connect),
     )
 
 
@@ -710,6 +708,132 @@ def build_manager_memory_service(conn_factory: Callable[[], Any] | None = None) 
         retention_policy_ref=policy,
         retention_seconds=seconds,
     )
+
+
+def build_manager_completion_confirmation_service() -> Any | None:
+    from src.application.use_cases.manager_agent_attestations import (
+        ManagerCompletionConfirmationService,
+    )
+    from src.infrastructure.persistence.manager_agent_attestations import (
+        PostgresManagerAgentAttestations,
+    )
+
+    dsn = config.state_db_dsn()
+    if not dsn or os.environ.get("MANAGER_AGENT_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    return ManagerCompletionConfirmationService(
+        PostgresManagerAgentAttestations(config._conn_factory(dsn))
+    )
+
+
+def build_manager_questions_service() -> Any | None:
+    from src.application.use_cases.manager_agent_questions import ManagerAgentQuestions
+    from src.infrastructure.persistence.conversation_access import PostgresManagerConversationAccess
+    from src.infrastructure.persistence.manager_agent_case_notes import (
+        PostgresManagerAgentCaseNotes,
+    )
+
+    dsn = config.state_db_dsn()
+    if not dsn or os.environ.get("MANAGER_AGENT_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    connect = config._conn_factory(dsn)
+    return ManagerAgentQuestions(
+        PostgresManagerAgentCaseNotes(connect), PostgresManagerConversationAccess(connect)
+    )
+
+
+def build_manager_responsibilities_service() -> Any | None:
+    """Native repeating-responsibility controls; opens only with the native rounds flag."""
+    from src.application.use_cases.manager_native_responsibilities import (
+        ManagerNativeResponsibilities,
+    )
+    from src.infrastructure.persistence.manager_native_responsibility_controls import (
+        PostgresManagerNativeResponsibilityControls,
+    )
+
+    if not _flag_enabled("MANAGER_NATIVE_ROUNDS_ENABLED"):
+        return None
+    dsn = config.state_db_dsn()
+    if not dsn:
+        return None
+    return ManagerNativeResponsibilities(
+        PostgresManagerNativeResponsibilityControls(config._conn_factory(dsn))
+    )
+
+
+def build_connection_settings_service() -> Any | None:
+    """공급자 연결 설정(추가, 수정, 해제). DB 가 없으면 None 이고 라우트는 503 으로 닫힌다."""
+    from src.application.use_cases.connection_settings import ConnectionSettings
+    from src.infrastructure.persistence.connection_settings import PostgresConnectionSettings
+
+    dsn = config.state_db_dsn()
+    if not dsn:
+        return None
+    return ConnectionSettings(PostgresConnectionSettings(config._conn_factory(dsn)))
+
+
+def build_manager_morning_check_service() -> Any | None:
+    """Morning check settings screen: read and set by the owner (PLAN_70 7.8, decision D2-10).
+
+    The service is built whenever the state database exists, so an owner can read the state and turn
+    the check off even where the feature is not provided. The feature flag only decides whether it
+    can be turned on and whether the tick opens any check.
+    """
+    from src.application.use_cases.manager_morning_check import ManagerMorningCheck
+    from src.infrastructure.composition import manager_agent
+    from src.infrastructure.persistence.manager_morning_settings import (
+        PostgresManagerMorningSettings,
+    )
+
+    dsn = config.state_db_dsn()
+    if not dsn:
+        return None
+    return ManagerMorningCheck(
+        PostgresManagerMorningSettings(config._conn_factory(dsn)),
+        feature_available=manager_agent.morning_check_enabled(),
+    )
+
+
+def build_manager_activity_service(*, approval_reader: Callable[[Any], Any] | None) -> Any | None:
+    from src.application.use_cases.manager_activity import ManagerActivityService
+    from src.domain.services.manager_activity_cursor import ManagerActivityCursorCodec
+    from src.infrastructure.persistence.manager_activity import PostgresManagerActivityRead
+
+    dsn = config.state_db_dsn()
+    if (
+        not dsn
+        or approval_reader is None
+        or not os.environ.get("MANAGER_CURSOR_SECRET", "").strip()
+    ):
+        return None
+    return ManagerActivityService(
+        PostgresManagerActivityRead(config._conn_factory(dsn), approval_reader=approval_reader),
+        cursor_codec=ManagerActivityCursorCodec(
+            config._required_secret_bytes("MANAGER_CURSOR_SECRET")
+        ),
+    )
+
+
+def build_manager_goal_progress_service() -> Any | None:
+    """Goal progress reads native accepted work, so it opens with the native manager only.
+
+    Round facts join only when native repeating rounds are open: that is the only time a
+    recurring item has rounds to report. Without them the rounds stay 'not connected'.
+    """
+    from src.application.use_cases.manager_goal_progress import ManagerGoalProgressService
+    from src.infrastructure.persistence.manager_goal_progress import PostgresManagerGoalProgress
+    from src.infrastructure.persistence.manager_goal_rounds import PostgresManagerGoalRounds
+
+    dsn = config.state_db_dsn()
+    if not dsn or os.environ.get("MANAGER_AGENT_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    connect = config._conn_factory(dsn)
+    rounds = (
+        PostgresManagerGoalRounds(connect)
+        if _flag_enabled("MANAGER_NATIVE_ROUNDS_ENABLED")
+        else None
+    )
+    return ManagerGoalProgressService(PostgresManagerGoalProgress(connect), rounds=rounds)
 
 
 def build_manager_conversations_service() -> ManagerConversations | None:
@@ -773,8 +897,6 @@ def _manager_metadata_settings() -> tuple[str, str, int] | None:
     flags = (
         "MANAGER_CONVERSATIONS_ENABLED",
         "MANAGER_MESSAGE_PROCESSING_ENABLED",
-        "MANAGER_DECISIONS_ENABLED",
-        "MANAGER_INSTRUCTION_CONFLICTS_ENABLED",
     )
     if not any(os.environ.get(flag, "").lower() in {"1", "true", "on"} for flag in flags):
         return None
@@ -790,155 +912,6 @@ def _manager_metadata_settings() -> tuple[str, str, int] | None:
     except ValueError as exc:
         raise RuntimeError("MANAGER_RETENTION_SECONDS must be an integer") from exc
     return dsn, policy, duration
-
-
-def build_manager_event_repository() -> ManagerEventRepositoryPort | None:
-    """Construct finite-retention metadata storage; no source consumer is started."""
-    settings = _manager_metadata_settings()
-    if settings is None:
-        return None
-    dsn, policy, duration = settings
-    from src.infrastructure.persistence.manager_event_repository import (
-        PostgresManagerEventRepository,
-    )
-    from src.infrastructure.persistence.manager_repository_access import (
-        PostgresManagerRepositoryAccess,
-    )
-
-    return PostgresManagerEventRepository(
-        PostgresManagerRepositoryAccess(config._conn_factory(dsn)),
-        retention_policy_ref=policy,
-        retention_seconds=duration,
-    )
-
-
-def build_manager_responsibility_repository() -> ManagerResponsibilityRepositoryPort | None:
-    """Proposed-work storage only. Canonical lifecycle owners and consumers remain gated."""
-    settings = _manager_metadata_settings()
-    if settings is None:
-        return None
-    dsn, policy, duration = settings
-    from src.infrastructure.persistence.manager_event_repository import (
-        PostgresManagerEventRepository,
-    )
-    from src.infrastructure.persistence.manager_repository_access import (
-        PostgresManagerRepositoryAccess,
-    )
-    from src.infrastructure.persistence.manager_responsibility_repository import (
-        PostgresManagerResponsibilityRepository,
-    )
-
-    access = PostgresManagerRepositoryAccess(config._conn_factory(dsn))
-    return PostgresManagerResponsibilityRepository(
-        access,
-        PostgresManagerEventRepository(
-            access, retention_policy_ref=policy, retention_seconds=duration
-        ),
-        retention_policy_ref=policy,
-        retention_seconds=duration,
-    )
-
-
-def build_manager_decision_repository(
-    *, runtime_artifacts: RuntimeArtifactResolver, registry: ToolRegistryPort
-) -> ManagerDecisionRepositoryPort | None:
-    """Validated decision storage; the runtime supplies its actual artifact/registry owners."""
-    if os.environ.get("MANAGER_DECISIONS_ENABLED", "").lower() not in {
-        "1",
-        "true",
-        "on",
-    }:
-        return None
-    settings = _manager_metadata_settings()
-    if settings is None:
-        return None
-    dsn, policy, duration = settings
-    try:
-        keys = _manager_validation_keys()
-        if not env_text("MANAGER_SOURCE_FRESHNESS_SECONDS", ""):
-            raise ValueError("explicit source freshness required")
-        freshness = env_int("MANAGER_SOURCE_FRESHNESS_SECONDS", 0, minimum=1, maximum=31_536_000)
-    except (ValueError, TypeError) as exc:
-        raise RuntimeError(
-            "manager decisions require explicit tenant keys and source freshness"
-        ) from exc
-    from src.infrastructure.persistence.manager_decision_repository import (
-        PostgresManagerDecisionRepository,
-    )
-    from src.infrastructure.persistence.manager_event_repository import (
-        PostgresManagerEventRepository,
-    )
-    from src.infrastructure.persistence.manager_repository_access import (
-        PostgresManagerRepositoryAccess,
-    )
-    from src.infrastructure.policy.postgres_policy_provider import (
-        PostgresPolicyProvider,
-    )
-    from src.infrastructure.runtime.manager_decision_runtime import (
-        ManagerDecisionRuntimeResolver,
-    )
-
-    connect = config._conn_factory(dsn)
-    access = PostgresManagerRepositoryAccess(connect)
-    return PostgresManagerDecisionRepository(
-        access,
-        PostgresManagerEventRepository(
-            access, retention_policy_ref=policy, retention_seconds=duration
-        ),
-        ManagerDecisionRuntimeResolver(runtime_artifacts, registry),
-        PostgresPolicyProvider(connect, registry=registry),
-        retention_policy_ref=policy,
-        retention_seconds=duration,
-        source_freshness_seconds=freshness,
-        validation_keys=keys,
-    )
-
-
-def _manager_validation_keys() -> dict[str, bytes]:
-    """One configured tenant proof vocabulary; never print keys or derive a fallback."""
-    try:
-        raw = json.loads(os.environ.get("MANAGER_DECISION_VALIDATION_KEYS_JSON", ""))
-        if not isinstance(raw, dict) or not raw:
-            raise ValueError("explicit tenant keys required")
-        keys = {}
-        for tenant, value in raw.items():
-            if not isinstance(tenant, str) or str(uuid.UUID(tenant)) != tenant:
-                raise ValueError("canonical tenant keys required")
-            key = bytes.fromhex(value)
-            if len(key) < 32:
-                raise ValueError("bounded tenant proof key required")
-            keys[tenant] = key
-        return keys
-    except (ValueError, TypeError) as exc:
-        raise RuntimeError("manager metadata requires explicit valid tenant proof keys") from exc
-
-
-def build_manager_instruction_conflict_repository() -> (
-    PostgresManagerInstructionConflictRepository | None
-):
-    """Opt-in closed human REASSIGN metadata, without admission or conflict resolution."""
-    if os.environ.get("MANAGER_INSTRUCTION_CONFLICTS_ENABLED", "").lower() not in {
-        "1",
-        "true",
-        "on",
-    }:
-        return None
-    settings = _manager_metadata_settings()
-    if settings is None:
-        return None
-    dsn, policy, duration = settings
-    if not 0 < duration <= 31_536_000 or len(policy) > 512:
-        raise RuntimeError("manager instruction metadata requires bounded explicit retention")
-    from src.infrastructure.persistence.manager_instruction_conflict_repository import (
-        PostgresManagerInstructionConflictRepository,
-    )
-
-    return PostgresManagerInstructionConflictRepository(
-        config._conn_factory(dsn),
-        validation_keys=_manager_validation_keys(),
-        retention_seconds=duration,
-        retention_policy_ref=policy,
-    )
 
 
 def manager_staged_admission() -> frozenset[str]:
@@ -958,7 +931,7 @@ def manager_staged_admission() -> frozenset[str]:
     return STAGED_ADMISSION_CANDIDATES
 
 
-#: Settings the tick needs to assemble the manager message runtime (checked without connecting).
+#: Settings the tick needs to assemble the native manager runtime (checked without connecting).
 _MANAGER_WORKER_SETTINGS = (
     "MANAGER_MESSAGE_MAINTENANCE_DSN",
     "RUNTIME_CANARY_SALT_VERSION",
@@ -966,17 +939,16 @@ _MANAGER_WORKER_SETTINGS = (
     "SERVICE_VERSION",
     "MANAGER_RETENTION_POLICY_REF",
     "MANAGER_RETENTION_SECONDS",
-    "MANAGER_DECISION_VALIDATION_KEYS_JSON",
     "MANAGER_SOURCE_FRESHNESS_SECONDS",
-)
-_MANAGER_WORKER_FLAGS = (
-    "MANAGER_MESSAGE_PROCESSING_ENABLED",
-    "MANAGER_INTENTS_ENABLED",
-    "MANAGER_DECISIONS_ENABLED",
-)
-_MANAGER_AGENT_WORKER_SETTINGS = (
     "MANAGER_ACCEPTED_INTENT_RETENTION_POLICY_REF",
     "MANAGER_ACCEPTED_INTENT_RETENTION_SECONDS",
+)
+#: `MANAGER_AGENT_ENABLED` is the off switch: the legacy stage assembly no longer exists, so
+#: turning it off assembles no manager runtime at all instead of selecting an older path.
+_MANAGER_WORKER_FLAGS = (
+    "MANAGER_AGENT_ENABLED",
+    "MANAGER_MESSAGE_PROCESSING_ENABLED",
+    "MANAGER_INTENTS_ENABLED",
 )
 
 
@@ -994,23 +966,10 @@ def manager_message_worker_configured() -> bool:
     """
     if "mgr01" not in manager_staged_admission():
         return False
-    agent = _flag_enabled("MANAGER_AGENT_ENABLED")
-    flags = tuple(
-        flag
-        for flag in _MANAGER_WORKER_FLAGS
-        if not (agent and flag == "MANAGER_DECISIONS_ENABLED")
-    )
-    settings = tuple(
-        name
-        for name in _MANAGER_WORKER_SETTINGS
-        if not (agent and name == "MANAGER_DECISION_VALIDATION_KEYS_JSON")
-    )
-    if agent:
-        settings += _MANAGER_AGENT_WORKER_SETTINGS
-    if not all(_flag_enabled(flag) for flag in flags):
+    if not all(_flag_enabled(flag) for flag in _MANAGER_WORKER_FLAGS):
         return False
     return bool(config.state_db_dsn()) and all(
-        os.environ.get(name, "").strip() for name in settings
+        os.environ.get(name, "").strip() for name in _MANAGER_WORKER_SETTINGS
     )
 
 
@@ -1047,285 +1006,6 @@ def build_manager_message_input_source(
         raise RuntimeError("manager input requires explicit source lifetime")
     lifetime = env_int("MANAGER_SOURCE_FRESHNESS_SECONDS", 0, minimum=1, maximum=31_536_000)
     return PostgresManagerMessageInputSource(processing, input_ttl_seconds=lifetime)
-
-
-def build_manager_intelligence(
-    *,
-    context: RunContext,
-    gateway: ModelGatewayPort,
-    source_validator: Callable[[ManagerIntelligenceInput, str], datetime] | None = None,
-) -> ManagerIntelligencePort | None:
-    """Bind a resolver-supplied run; no source/run producer or worker readiness implied."""
-    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
-        return None
-    if (
-        context.capability != "mgr01"
-        or context.policy.data_classification_policy_ref != "manager-dc-v1"
-    ):
-        raise InvalidValue("manager intelligence requires its actual runtime/privacy profile")
-    if not callable(source_validator):
-        raise InvalidValue("manager intelligence requires a current source validator")
-    from src.infrastructure.agents.manager_intelligence import (
-        GatewayManagerIntelligence,
-    )
-
-    return GatewayManagerIntelligence(context, gateway, source_validator=source_validator)
-
-
-def build_manager_run_producer(*, inputs: ManagerMessageInputSourcePort, runs: Any) -> Any | None:
-    """Use the supplied canonical run factory; never override staged admission."""
-    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
-        return None
-    from src.infrastructure.runtime.manager_run_producer import (
-        PostgresManagerRunProducer,
-    )
-
-    return PostgresManagerRunProducer(inputs, runs)
-
-
-def build_manager_message_run_handoff(
-    *, inputs: Any, producer: Any, references: Any = None, preparer: Any = None
-) -> Any | None:
-    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
-        return None
-    from src.infrastructure.persistence.manager_message_run_handoff import (
-        PostgresManagerMessageRunHandoff,
-    )
-
-    return PostgresManagerMessageRunHandoff(
-        inputs, producer, references=references, preparer=preparer
-    )
-
-
-def build_process_manager_message(
-    *,
-    store: Any,
-    processing: Any,
-    handoff: Any,
-    lease_seconds: int,
-    max_attempts: int,
-    settlement: Any = None,
-) -> Any | None:
-    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
-        return None
-    from src.application.use_cases.process_manager_message import ProcessManagerMessage
-
-    return ProcessManagerMessage(
-        store,
-        processing,
-        handoff,
-        lease_seconds=lease_seconds,
-        max_attempts=max_attempts,
-        settlement=settlement,
-    )
-
-
-def build_manager_message_settlement(
-    *, handoff: Any, results: Any, publication: Any, max_attempts: int
-) -> Any | None:
-    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
-        return None
-    from src.infrastructure.persistence.manager_message_item_results import (
-        PostgresManagerMessageItemResults,
-    )
-    from src.infrastructure.persistence.manager_message_settlement import (
-        PostgresManagerMessageSettlement,
-    )
-
-    # Unsupported and clarification items settle with the same publication; other
-    # unplanned items (answers, responsibilities) still wait for their own owners.
-    preparer = handoff._preparer
-    return PostgresManagerMessageSettlement(
-        handoff,
-        results,
-        publication,
-        max_attempts=max_attempts,
-        item_results=PostgresManagerMessageItemResults(preparer._work) if preparer else None,
-    )
-
-
-def build_manager_interpretation_repository(
-    *, processing: PostgresManagerMessageProcessingRepository, inputs: Any
-) -> ManagerInterpretationRepositoryPort | None:
-    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
-        return None
-    from src.infrastructure.persistence.manager_interpretation_repository import (
-        PostgresManagerInterpretationRepository,
-    )
-
-    return PostgresManagerInterpretationRepository(processing, inputs)
-
-
-def build_manager_work_evidence(
-    *, interpretations: Any, sources: Any
-) -> ManagerWorkEvidencePort | None:
-    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
-        return None
-    from src.infrastructure.persistence.manager_work_evidence import (
-        PostgresManagerWorkEvidence,
-    )
-
-    return PostgresManagerWorkEvidence(interpretations, sources)
-
-
-def build_manager_plan_preparer(*, work: Any) -> Any | None:
-    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
-        return None
-    from src.infrastructure.persistence.manager_plan_preparation import (
-        PostgresManagerPlanPreparer,
-    )
-
-    return PostgresManagerPlanPreparer(work)
-
-
-def build_manager_plan_source(*, preparer: Any, producer: Any, references: Any) -> Any | None:
-    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
-        return None
-    from src.infrastructure.persistence.manager_plan_source import (
-        PostgresManagerPlanSource,
-    )
-
-    return PostgresManagerPlanSource(preparer, producer, references)
-
-
-def build_manager_plan_results(*, source: Any) -> Any | None:
-    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
-        return None
-    from src.infrastructure.persistence.manager_plan_results import (
-        PostgresManagerPlanResults,
-    )
-
-    return PostgresManagerPlanResults(source)
-
-
-def build_manager_plan_publication(*, results: Any, intents: Any) -> Any | None:
-    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
-        return None
-    from src.infrastructure.persistence.manager_plan_publication import (
-        PostgresManagerPlanPublication,
-    )
-
-    return PostgresManagerPlanPublication(results, intents)
-
-
-def build_manager_intent_repository(
-    *,
-    processing: PostgresManagerMessageProcessingRepository,
-    decisions: PostgresManagerDecisionRepository,
-) -> ManagerIntentRepositoryPort | None:
-    """Assemble supplied live-claim/decision owners; no model worker or intake readiness implied."""
-    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
-        return None
-    from src.infrastructure.persistence.manager_intent_repository import (
-        PostgresManagerIntentRepository,
-    )
-
-    return PostgresManagerIntentRepository(processing, decisions)
-
-
-def build_manager_intent_acceptance_repository(
-    *,
-    intents: PostgresManagerIntentRepository,
-    cases: PostgresManagerCaseRepository,
-    manager_sources: Any | None = None,
-) -> ManagerIntentAcceptancePort | None:
-    """Use supplied owners and independent operational retention; never start a consumer."""
-    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
-        return None
-    policy = os.environ.get("MANAGER_ACCEPTED_INTENT_RETENTION_POLICY_REF", "").strip()
-    if not env_text("MANAGER_ACCEPTED_INTENT_RETENTION_SECONDS", ""):
-        raise RuntimeError("manager acceptance requires explicit operational retention")
-    duration = env_int(
-        "MANAGER_ACCEPTED_INTENT_RETENTION_SECONDS", 0, minimum=1, maximum=31_536_000
-    )
-    if not policy or len(policy) > 512 or not 0 < duration <= 31_536_000:
-        raise RuntimeError("manager acceptance requires explicit bounded operational retention")
-    from src.infrastructure.persistence.manager_intent_acceptance_repository import (
-        PostgresManagerIntentAcceptanceRepository,
-    )
-
-    return PostgresManagerIntentAcceptanceRepository(
-        intents,
-        cases,
-        retention_policy_ref=policy,
-        retention_seconds=duration,
-        manager_sources=manager_sources,
-        responsibilities_enabled=_flag_enabled("MANAGER_RESPONSIBILITIES_ENABLED"),
-    )
-
-
-def build_manager_intent_family_repository(
-    *,
-    intents: PostgresManagerIntentRepository | None,
-    acceptance: ManagerIntentAcceptancePort | None,
-) -> ManagerIntentFamilyRepositoryPort | None:
-    """Opt-in companion of the supplied immutable publication and current review owners."""
-    if not _flag_enabled("MANAGER_INTENT_FAMILIES_ENABLED"):
-        return None
-    from src.infrastructure.persistence.manager_intent_acceptance_repository import (
-        PostgresManagerIntentAcceptanceRepository,
-    )
-    from src.infrastructure.persistence.manager_intent_family_repository import (
-        PostgresManagerIntentFamilyRepository,
-    )
-    from src.infrastructure.persistence.manager_intent_repository import (
-        PostgresManagerIntentRepository,
-    )
-
-    if (
-        not _flag_enabled("MANAGER_INTENTS_ENABLED")
-        or not isinstance(intents, PostgresManagerIntentRepository)
-        or not isinstance(acceptance, PostgresManagerIntentAcceptanceRepository)
-        or acceptance._intents is not intents
-    ):
-        raise RuntimeError(
-            "family review requires the same actual publication and acceptance owners"
-        )
-    return PostgresManagerIntentFamilyRepository(intents, acceptance=acceptance)
-
-
-def build_manager_intents_service(
-    *,
-    drafts: ManagerIntentRepositoryPort,
-    acceptance: ManagerIntentAcceptancePort,
-    families_repository: ManagerIntentFamilyRepositoryPort | None = None,
-) -> ManagerIntents | None:
-    """Runtime supplies its real publishers/acceptance owners; default API stays closed."""
-    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
-        return None
-    dsn = config.state_db_dsn()
-    if not dsn:
-        return None
-    from src.application.use_cases.manager_intent_families import ManagerIntentFamilies
-    from src.application.use_cases.manager_intents import ManagerIntents
-    from src.infrastructure.persistence.conversation_access import (
-        PostgresManagerConversationAccess,
-    )
-
-    access = PostgresManagerConversationAccess(config._conn_factory(dsn))
-    families = ManagerIntentFamilies(families_repository, access) if families_repository else None
-    return ManagerIntents(drafts, acceptance, access, families=families)
-
-
-def build_manager_message_processing_repository() -> ManagerMessageProcessingPort | None:
-    """Build storage only; this does not start a worker or open message intake."""
-    if os.environ.get("MANAGER_MESSAGE_PROCESSING_ENABLED", "").lower() not in {
-        "1",
-        "true",
-        "on",
-    }:
-        return None
-    dsn = config.state_db_dsn()
-    if not dsn:
-        return None
-    from src.infrastructure.persistence.manager_message_processing import (
-        PostgresManagerMessageProcessingRepository,
-    )
-
-    return PostgresManagerMessageProcessingRepository(
-        config._conn_factory(dsn),
-        maintenance_conn_factory=manager_maintenance_connector(),
-    )
 
 
 def manager_maintenance_connector() -> Callable[[], AbstractContextManager[Any]]:
@@ -1375,7 +1055,7 @@ def manager_next_check_consumer() -> NextCheckConsumerState:
     """Only an assembled wakeup consumer with a recent successful tick can promise a recheck."""
     from src.domain.services.manager_next_check_display import NextCheckConsumerState
 
-    if not _flag_enabled("MANAGER_WAKEUPS_ENABLED") or not manager_message_worker_configured():
+    if not _flag_enabled("MANAGER_AGENT_ENABLED") or not manager_message_worker_configured():
         return NextCheckConsumerState.DISCONNECTED
     return (
         NextCheckConsumerState.DELAYED
@@ -1562,46 +1242,46 @@ def build_schedule_service(*, runtime_gateway: Any | None = None) -> PostgresSch
     def factory() -> Any:
         return psycopg.connect(dsn)
 
-    service = PostgresScheduleService(
+    return PostgresScheduleService(
         factory,
         runtime_gateway=runtime_gateway,
         participant_receipts=PostgresScheduleAcknowledgements(factory),
     )
-    service.contact_preparations = build_manager_contact_preparations(
-        conn_factory=factory, schedules=service
-    )
-    return service
 
 
-def build_manager_contact_preparations(
+def build_manager_staff_contacts(
     *,
     conn_factory: Callable[[], Any],
     schedules: PostgresScheduleService,
-    runtime_artifacts: RuntimeArtifactResolver | None = None,
-    registry: ToolRegistryPort | None = None,
-) -> Any | None:
-    """Use the current source owners; missing configured artifacts remain unavailable."""
-    artifacts = runtime_artifacts or build_runtime_artifact_resolver()
-    if artifacts is None:
-        return None
-    source_registry = registry or build_runtime_tool_registry()
-    decisions = build_manager_decision_repository(
-        runtime_artifacts=artifacts, registry=source_registry
-    )
-    if decisions is None:
-        return None
-    from src.infrastructure.persistence.manager_contact_preparations import (
-        PostgresManagerContactPreparations,
-    )
-    from src.infrastructure.persistence.manager_decision_repository import (
-        PostgresManagerDecisionRepository,
-    )
+) -> PostgresManagerStaffContacts:
+    """Native staff contact owner (PLAN_70 7.4): same stager, same approval rows, no new loop.
 
-    return PostgresManagerContactPreparations(
-        conn_factory,
-        decisions=cast(PostgresManagerDecisionRepository, decisions),
-        schedules=schedules,
+    The one owner answers every contact step (staging, review, decision, dispatch). It stages its
+    approval through a `PostgresApprovalStager` that validates the staging against this same owner,
+    so the stager is created first and bound once the owner exists. The older Decision-based
+    contact preparation owner was removed in PLAN_70 8.4; rows it left behind are refused, not
+    answered.
+    """
+    from src.infrastructure.kernel.approval_reader import PostgresApprovalStager
+    from src.infrastructure.persistence.conversation_access import PostgresManagerConversationAccess
+    from src.infrastructure.persistence.manager_agent_operational_sources import (
+        PostgresManagerAgentOperationalSources,
     )
+    from src.infrastructure.persistence.manager_case_repository import PostgresManagerCaseRepository
+    from src.infrastructure.persistence.manager_staff_contact import PostgresManagerStaffContacts
+
+    stager = PostgresApprovalStager(conn_factory)
+    owner = PostgresManagerStaffContacts(
+        conn_factory,
+        operational_sources=PostgresManagerAgentOperationalSources(
+            conn_factory, access_resolver=PostgresManagerConversationAccess(conn_factory)
+        ),
+        cases=PostgresManagerCaseRepository(conn_factory),
+        schedules=schedules,
+        approval_stager=stager,
+    )
+    stager.bind_contact_owner(owner)
+    return owner
 
 
 def build_operation_session_service() -> PostgresOperationSessionService | None:
@@ -2310,10 +1990,11 @@ READY_TRACE_SINK_STATES: frozenset[str] = frozenset({"configured_unverified", "h
 
 
 def _trace_sink_configured(counts: Any | None = None) -> bool:
-    """싱크는 하나다 — self-host Langfuse OTLP(AGENTS.md §5).
+    """새 run 이 가는 sink 하나가 설정됐고 전송이 실패하지 않는가 (AGENTS.md §5, PLAN_71 C08).
 
-    예전에는 `LANGSMITH_*` 3종이 모두 설정된 경우도 "설정됨"으로 쳤다. LangSmith를
-    제거하면서 그 갈래를 뺐다 — 남은 조건이 곧 유일한 조건이다.
+    sink 는 `STOREOS_TRACE_SINK` 로 하나만 고른다(`langfuse` 기본, `langsmith`, `none`).
+    `none` 과 닫힌 계획(잘못된 값, 전환 시각 누락)은 미설정이다. LangSmith 는 조립이 열어 줄 수
+    있는 설정일 때만 설정됨이다. 판정은 조립과 같은 함수(`langsmith_settings_from_env`)를 쓴다.
 
     🔒 **env 존재만 보지 않는다**(P0.3). 조립이 거부할 목적지를 readiness 가 "설정됨"으로
     답하면 롤아웃 게이트가 거짓 초록으로 통과한다 — 그리고 그 뒤에 오는 것은 트레이스가
@@ -2325,9 +2006,21 @@ def _trace_sink_configured(counts: Any | None = None) -> bool:
     (`[[hard-fail-default-needs-a-supplier]]`).
     """
     from src.infrastructure.observability.trace_sink_health import trace_sink_state
+    from src.infrastructure.observability.trace_sink_selection import (
+        SINK_LANGFUSE,
+        SINK_LANGSMITH,
+        langsmith_sink_accepted,
+        resolve_trace_sink_plan,
+    )
 
-    endpoint = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
-    accepted = otlp_endpoint_accepted(endpoint) if endpoint else False
+    plan = resolve_trace_sink_plan(os.environ)
+    if plan.selected == SINK_LANGSMITH:
+        accepted = langsmith_sink_accepted(os.environ)
+    elif plan.selected == SINK_LANGFUSE:
+        endpoint = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
+        accepted = otlp_endpoint_accepted(endpoint) if endpoint else False
+    else:
+        accepted = False
     return trace_sink_state(accepted=accepted, counts=counts) in READY_TRACE_SINK_STATES
 
 
@@ -2377,9 +2070,9 @@ def build_aggregate_saga_worker(
     """Bind aggregate steps only to explicit server-owned effect handlers.
 
     The schedule handlers commit exact versions and enqueue local notifications.
-    With the concrete current contact source owner configured, the additional
-    inquiry handler publishes only its exact approved APP content. External
-    connector handlers still require reviewed exact tool/schema/risk bindings.
+    The native staff-contact handler publishes only its exact approved APP content, and only
+    through the native current-source owner. External connector handlers still require reviewed
+    exact tool/schema/risk bindings.
     """
 
     from src.infrastructure.api.schedules import PostgresScheduleService
@@ -2389,40 +2082,42 @@ def build_aggregate_saga_worker(
     )
     from src.infrastructure.outbox.aggregate_saga import PostgresAggregateSagaService
 
-    contact_owner = build_manager_contact_preparations(
+    contact_owner = build_manager_staff_contacts(
         conn_factory=conn_factory, schedules=PostgresScheduleService(conn_factory)
     )
     if registry is None:
         from src.infrastructure.runtime.schedule_approval import build_schedule_aggregate_registry
 
         owned_registry = build_schedule_aggregate_registry(conn_factory)
-        if contact_owner is not None:
-            from src.domain.services.manager_contact_delivery import (
-                CONTACT_DELIVERY_SCHEMA,
-                CONTACT_DELIVERY_TOOL,
-                INQUIRY_POLICY_TOOL,
-            )
-            from src.infrastructure.outbox.aggregate_dispatch import AggregateSagaToolSpec
-            from src.infrastructure.outbox.manager_contact_app import (
-                PostgresManagerContactAppPublisher,
-            )
+        from src.domain.services.staff_contact_delivery import (
+            STAFF_CONTACT_DELIVERY_SCHEMA,
+            STAFF_CONTACT_DELIVERY_TOOL,
+            STAFF_CONTACT_PREPARE_TOOL,
+        )
+        from src.infrastructure.outbox.aggregate_dispatch import AggregateSagaToolSpec
+        from src.infrastructure.outbox.staff_contact_app import (
+            PostgresStaffContactAppPublisher,
+        )
 
-            publisher = PostgresManagerContactAppPublisher(
-                conn_factory,
-                owner=contact_owner,
-                spec_for=lambda claim: owned_registry.resolve(claim),
-            )
-            owned_registry = owned_registry.extended(
-                (
-                    AggregateSagaToolSpec(
-                        CONTACT_DELIVERY_TOOL,
-                        CONTACT_DELIVERY_SCHEMA,
-                        "R3",
-                        publisher,
-                        policy_tool_name=INQUIRY_POLICY_TOOL,
+        native_authorizer = PostgresAggregateDispatchAuthorizer(
+            conn_factory, manager_contact_owner=contact_owner
+        )
+        owned_registry = owned_registry.extended(
+            (
+                AggregateSagaToolSpec(
+                    STAFF_CONTACT_DELIVERY_TOOL,
+                    STAFF_CONTACT_DELIVERY_SCHEMA,
+                    "R3",
+                    PostgresStaffContactAppPublisher(
+                        conn_factory,
+                        owner=contact_owner,
+                        spec_for=lambda claim: owned_registry.resolve(claim),
+                        authorizer=native_authorizer,
                     ),
-                )
+                    policy_tool_name=STAFF_CONTACT_PREPARE_TOOL,
+                ),
             )
+        )
     else:
         owned_registry = registry
     return AggregateSagaWorker(
@@ -2485,13 +2180,20 @@ def _drive_bound_run(
         _close_checkpointer(checkpointer)
 
 
+#: 종결 이벤트에 `guardrail.block` 이 함께 있어야 하는 종료 사유. frozen baseline 의
+#: `model_block`(`budget_exhausted`)과 실패 경로가 이 이벤트를 요구한다.
+#: `budget_exhausted` 는 게이트웨이 거절 없이 모델 호출 상한 미들웨어가 멈춘 경우에도
+#: 종결에 한도 흔적이 남게 한다(P71-C04 · native 매니저).
+_GUARDRAIL_TERMINATIONS = frozenset({"failed", "budget_exhausted"})
+
+
 def _record_terminal_events(tracer: Any, ctx: Any, run_id: str, outcome: Any) -> None:
     """종결 관측 — 도너 갈래와 **같은 어휘**를 쓴다 (PLAN_51 Phase 4·6).
 
     🔒 여기서 어휘가 갈리면 카나리가 업무 엔진 run 을 전부 미달로 센다. 그래서 두 갈래가
     이 함수 하나를 공유한다([[sync-list-cannot-count-itself]]).
     """
-    if outcome.termination_reason == "failed":
+    if outcome.termination_reason in _GUARDRAIL_TERMINATIONS:
         tracer.record_guarded(
             ctx,
             "guardrail.block",
@@ -2515,6 +2217,42 @@ def _record_terminal_events(tracer: Any, ctx: Any, run_id: str, outcome: Any) ->
             termination_reason=outcome.termination_reason,
         )
         tracer.check_terminal_coverage(ctx, terminal_status=outcome.termination_reason)
+
+
+def _record_deterministic_run(tracer: Any, ctx: Any, run_id: str, outcome: Any) -> None:
+    """모델이 없는 결정론 갈래(F03 prepared decision)의 root 와 종결 관측 (P71-C04b).
+
+    이 갈래는 `agent.run` 도 종결 이벤트도 내지 않아 trace 에 흔적이 없었다. 결과가 정해진
+    시점에 root(`agent.run`), `agent.step` 을 내고 종결을 남긴다. 키가 run 기준 결정론이라
+    승인 대기 뒤 resume 에서 root 를 다시 내도 같은 span 이다.
+
+    - 승인 대기(`waiting_approval`): `approval.gate` 까지만 낸다. 종결이 아니다.
+    - 승인 완료(`completed`): 모델이 없으므로 `no_action` 경로(root, step, persist)로 닫는다.
+    - 정책 거절(`policy_denied`): 모델이 없는 거절이라 `policy_deny` 경로(모델 이벤트 요구)가
+      아니라 `sync_failure` 경로(root, block, persist)다. 커버리지 판정에 `failed` 를 준다.
+
+    추적기가 없으면 아무것도 하지 않는다. 발화와 판정은 둘 다 예외를 전파하지 않는다.
+    """
+    if tracer is None:
+        return
+    tracer.record_guarded(ctx, "agent.run", f"agent:run:{run_id}:start")
+    tracer.record_guarded(ctx, "agent.step", f"agent:run:{run_id}:drive")
+    if outcome.done and outcome.termination_reason == "policy_denied":
+        tracer.record_guarded(
+            ctx,
+            "guardrail.block",
+            f"agent:run:{run_id}:failed",
+            termination_reason=outcome.termination_reason,
+        )
+        tracer.record_guarded(
+            ctx,
+            "trace.persist",
+            f"agent:run:{run_id}:persist",
+            termination_reason=outcome.termination_reason,
+        )
+        tracer.check_terminal_coverage(ctx, terminal_status="failed")
+        return
+    _record_terminal_events(tracer, ctx, run_id, outcome)
 
 
 def build_dossier_research(
@@ -2987,7 +2725,7 @@ def _inapp_opt_out(app_factory: Any, scope: Any, channel: str) -> set[str]:
         return set()
 
 
-def build_agent_grounding(*, ctx: Any, gateway: Any) -> Any:
+def build_agent_grounding(*, ctx: Any, gateway: Any, decisions: Any = None) -> Any:
     """근거 대조(환각 게이트)를 게이트웨이 경유로 조립한다 (PLAN_46 Phase 3).
 
     🔴 **이전에는 이 조립이 없었다.** `build_container`가 `grounding=` 없이 불려
@@ -3015,7 +2753,32 @@ def build_agent_grounding(*, ctx: Any, gateway: Any) -> Any:
     )
     # 모델 문자열은 프롬프트 참조용이다 — 실제 슬롯은 frozen 정책의 review_model이고
     # 게이트웨이가 그것과 대조한다.
-    return ModelGrounding(factory(str(getattr(ctx.policy, "review_model", "") or "review")))
+    review = ModelGrounding(factory(str(getattr(ctx.policy, "review_model", "") or "review")))
+
+    # P71-DM2/DMW: Decision 포트가 있으면 predicate 질문을 앞단에 둔다. 확신이 없거나 Decision이
+    # 실패하면 위 review 모델이 그대로 판단하고, `shadow` 모드에서는 review 모델이 언제나 판단한다.
+    # 키가 없거나 모드가 `off`이면 포트가 없어 동작이 바뀌지 않는다.
+    from src.domain.interfaces.ports.runtime_decision import ShadowRecorder
+    from src.infrastructure.composition import decision_routing
+
+    port = (
+        decisions
+        if decisions is not None
+        else decision_routing.runtime_decision_port(decision_routing.binding_for_run(ctx))
+    )
+    if port is None:
+        return review
+    from src.infrastructure.agents.external.decision_grounding import DecisionGrounding
+
+    return DecisionGrounding(
+        port,
+        fallback=review,
+        thresholds=decision_routing.decision_thresholds(),
+        analyst_model=ctx.identity.model_name,
+        run_id=ctx.identity.run_id,
+        mode=decision_routing.decision_mode(),
+        shadow=port if isinstance(port, ShadowRecorder) else None,
+    )
 
 
 def _default_agent_container(
@@ -3253,15 +3016,81 @@ def build_knowledge_ingestion(*, conn_factory: Callable[[], Any] | None = None) 
 
 
 def build_trace_exporter(*, tracer: Any | None = None) -> object:
-    """OTel trace exporter 조립 (PLAN_29 · IMPL_TRAJECTORY D1).
+    """운영 추적 sink 조립 (PLAN_29 · IMPL_TRAJECTORY D1 · PLAN_71 P71-C08).
 
-    `OTEL_EXPORTER_OTLP_ENDPOINT` 설정 시 OTLP HTTP exporter로 span 전송, 미설정이면 no-op.
-    tracer 주입 시(테스트) 그대로 사용. 실 collector/endpoint는 배포(PLAN_34)에서 확정.
+    `STOREOS_TRACE_SINK`(`langfuse` 기본, `langsmith`, `none`)로 새 run 이 가는 sink 를
+    **하나** 고른다.
+    값을 설정하지 않으면 예전과 같다: `OTEL_EXPORTER_OTLP_ENDPOINT` 설정 시 OTLP HTTP 로 Langfuse 에
+    전송하고 미설정이면 no-op. sink 를 바꾸는 중이면(`STOREOS_TRACE_SINK_PREVIOUS`,
+    `STOREOS_TRACE_SINK_SWITCH_AT`) 라우터가 run 마다 하나로 보낸다.
+    tracer 주입 시(테스트) 그대로 사용.
+
+    LangSmith 설정이 닫혀 있으면(키, project, endpoint, 호스트 allowlist 누락 또는 거부) 업무는 막지
+    않고 외부 전송 없이(no-op) 기동하며, 이유 코드를 경고 로그로 남기고 readiness 는 미설정으로
+    답한다. 선택 규칙은 `observability/trace_sink_selection.py` 가 소유한다.
     """
     from src.infrastructure.observability.otel_exporter import OtelTraceExporter
 
     if tracer is not None:
         return OtelTraceExporter(tracer=tracer)
+    from src.infrastructure.observability.trace_sink_selection import (
+        SINK_LANGFUSE,
+        resolve_trace_sink_plan,
+    )
+
+    plan = resolve_trace_sink_plan(os.environ)
+    if plan.diagnostics:
+        _log.warning("trace sink plan is closed: %s", ",".join(plan.diagnostics))
+    if plan.selected == SINK_LANGFUSE and not plan.is_switching:
+        return _build_langfuse_trace_exporter()
+    if not plan.is_switching:
+        return _build_named_trace_sink(plan.selected)
+
+    from src.infrastructure.observability.trace_sink_router import RoutedTraceSink
+
+    names = {plan.selected, str(plan.previous)}
+    return RoutedTraceSink(
+        sinks={name: _build_named_trace_sink(name) for name in names},
+        plan=plan,
+        root_started_at=_trace_root_clock(),
+    )
+
+
+def _trace_root_clock() -> Any | None:
+    """run 의 root 시작 시각을 영속 trajectory 에서 읽는 함수. 상태 DB 가 없으면 `None`."""
+    dsn = config.state_db_dsn()
+    if not dsn:
+        return None
+    from src.infrastructure.observability.langsmith_sink import PostgresTraceRootClock
+
+    return PostgresTraceRootClock(config._conn_factory(dsn))
+
+
+def _build_named_trace_sink(name: str) -> Any:
+    from src.infrastructure.observability.otel_exporter import OtelTraceExporter
+    from src.infrastructure.observability.trace_sink_selection import (
+        SINK_LANGFUSE,
+        SINK_LANGSMITH,
+        langsmith_settings_from_env,
+    )
+
+    if name == SINK_LANGFUSE:
+        return _build_langfuse_trace_exporter()
+    if name == SINK_LANGSMITH:
+        settings, diagnostics = langsmith_settings_from_env(os.environ)
+        if settings is None:
+            _log.warning("langsmith trace sink is closed: %s", ",".join(diagnostics))
+            return OtelTraceExporter(tracer=None)
+        from src.infrastructure.observability.langsmith_sink import build_langsmith_span_sink
+
+        return build_langsmith_span_sink(settings, root_started_at=_trace_root_clock())
+    return OtelTraceExporter(tracer=None)
+
+
+def _build_langfuse_trace_exporter() -> object:
+    """self-host Langfuse OTLP exporter. `OTEL_EXPORTER_OTLP_ENDPOINT` 가 없으면 no-op."""
+    from src.infrastructure.observability.otel_exporter import OtelTraceExporter
+
     endpoint = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
     if not endpoint:
         return OtelTraceExporter(tracer=None)  # no-op

@@ -1,5 +1,8 @@
 /**
  * owner-briefing — 점주/본사 Manager Briefing 보드 (e2e/specs/owner-briefing.md)
+ * p8e2(2026-10-11, 사용자 결정): `[surface]` 키 `owner` 를 걷어내 시작 경로를 `/hq` 로 옮겼다.
+ * `/hq` 는 같은 `BriefingBoard` 와 같은 서버 로더(`loadManagerBriefing`)를 쓰므로 보드 단언은 그대로다.
+ * ⚠️ Playwright 로 아직 실행하지 않았다(작성만). 통합 담당이 실행해 확인한다.
  * PLAN_40C §F01-P1 표면 센서: 카드 1개/중복 0/summary 1줄/정직한 비가용까지만 담당.
  * dedupe·folding projection 불변식의 정본은 pytest(test/integration/test_briefing_projection_pg.py).
  * briefing upstream은 서버측 fetch라 브라우저 route 인터셉트가 불가 — E2E_MOCK=1 서버 훅
@@ -14,14 +17,15 @@ const IN_PROGRESS = '자동으로 처리 중';
 
 test('pending approval 1건은 briefing 카드 1개로 렌더되고 승인 검토로 이어진다', async ({ page, seedTo }) => {
   await seedTo('briefing:approval-pending');
-  await page.goto('/owner');
+  await page.goto('/hq');
 
   const board = page.getByRole('region', { name: BOARD });
   const decisions = page.getByRole('region', { name: DECISIONS });
   // 🔒 카드 → 표 (PLAN_55 Phase C1). `getByRole('row')` 는 머리 행도 세므로 본문만 집는다.
   const card = rows(decisions);
 
-  await test.step('보드 헤더에 신선도 라벨과 기준 시각이 보인다', async () => {
+  await test.step('본사 대시보드 제목과 보드 헤더에 신선도 라벨과 기준 시각이 보인다', async () => {
+    await expect(page.getByRole('heading', { name: '본사 운영 대시보드', level: 1 })).toBeVisible();
     await expect(board).toBeVisible();
     await expect(board.getByText(/최신 자료 · 기준 /)).toBeVisible();
   });
@@ -59,13 +63,18 @@ test('pending approval 1건은 briefing 카드 1개로 렌더되고 승인 검�
     await expect(card.getByRole('link', { name: '승인 검토' })).toBeVisible();
   });
 
-  await test.step('헤더 카운트가 seed 건수와 일치한다 (지금 볼 일 1 · 자동 처리 중 1 · 관리 매장 1)', async () => {
+  await test.step('미실행 초안은 자동 처리로 세지 않고 별도 확인 영역에 유지한다', async () => {
     // 🔒 셀렉터를 `dl.briefing-counts` 구조에서 `.stat` 으로 옮겼다(PLAN_55 Phase 3).
     //    구조 이름을 고정하면 프리미티브로 옮길 때마다 **규칙은 지켜지는데 센서만** 빨개진다.
     const counts = page.locator('.stats .stat');
     await expect(counts.filter({ hasText: /^지금 볼 일/ })).toContainText(/지금 볼 일\s*1/);
-    await expect(counts.filter({ hasText: /^자동 처리 중/ })).toContainText(/자동 처리 중\s*1/);
+    await expect(counts.filter({ hasText: /^자동 처리 중/ })).toContainText(/자동 처리 중\s*0/);
     await expect(counts.filter({ hasText: /^관리 매장/ })).toContainText(/관리 매장\s*1/);
+    await expect(rows(page.getByRole('region', { name: IN_PROGRESS }))).toHaveCount(0);
+    const waiting = page.getByRole('region', { name: '준비·응답·결과 확인' });
+    await expect(rows(waiting)).toHaveCount(1);
+    await expect(nameCell(rows(waiting)).getByRole('link', { name: '연남점 고객 문의 답변 초안 작성 중' })).toBeVisible();
+    await expect(waiting.getByText('아직 실행 안 함')).toBeVisible();
   });
 
   await test.step('승인 검토 클릭 → 새 셸 승인함 이동 (승인 실행은 owner-approval-shell flow 담당)', async () => {
@@ -79,7 +88,7 @@ test('pending approval 1건은 briefing 카드 1개로 렌더되고 승인 검�
 
 test('같은 case의 run+outbox technical event는 카드 1개에 근거로 합산된다', async ({ page, seedTo }) => {
   await seedTo('briefing:run-outbox-same-case');
-  await page.goto('/owner');
+  await page.goto('/hq');
 
   const board = page.getByRole('region', { name: BOARD });
 
@@ -101,7 +110,7 @@ test('같은 case의 run+outbox technical event는 카드 1개에 근거로 합�
 
 test('정상 20건은 알림 20개가 아니라 summary 1줄로 접힌다', async ({ page, seedTo }) => {
   await seedTo('briefing:normal-folded');
-  await page.goto('/owner');
+  await page.goto('/hq');
 
   const board = page.getByRole('region', { name: BOARD });
 
@@ -134,7 +143,7 @@ test('정상 20건은 알림 20개가 아니라 summary 1줄로 접힌다', asyn
 
 test('briefing 비가용이면 정직한 비가용 상태만 렌더한다 (음성 단언)', async ({ page, seedTo }) => {
   await seedTo('briefing:unavailable');
-  await page.goto('/owner');
+  await page.goto('/hq');
 
   await test.step('비가용 status 섹션이 보인다', async () => {
     const unavailable = page
@@ -152,14 +161,4 @@ test('briefing 비가용이면 정직한 비가용 상태만 렌더한다 (음�
     // 구 프로토타입 정적 지표가 운영 사실처럼 섞여 나오면 실패 (PLAN_40C).
     await expect(page.getByRole('region', { name: '핵심 지표' })).toHaveCount(0);
   });
-});
-
-test('/hq 동일 표면 smoke — 본사 대시보드에도 같은 briefing 보드가 렌더된다', async ({ page, seedTo }) => {
-  await seedTo('briefing:approval-pending');
-  await page.goto('/hq');
-
-  await expect(page.getByRole('heading', { name: '본사 운영 대시보드', level: 1 })).toBeVisible();
-  await expect(page.getByRole('region', { name: BOARD })).toBeVisible();
-  // 컴포넌트 공유 — 세부 단언은 시나리오 1이 담당한다(과적합 방지).
-  await expect(rows(page.getByRole('region', { name: DECISIONS }))).toHaveCount(1);
 });

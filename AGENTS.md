@@ -1,11 +1,30 @@
 # AGENTS.md
 
-> 이 레포의 코딩 에이전트(Claude Code / Codex) 공통 지침. Claude Code 는 CLAUDE.md(→ 본 파일 import)로 읽는다.
+## 제품 설계 철학 — 장기 구현의 공통 기준
+
+제품 방향·설계·구현·리뷰 전에 정본 [MEMORY.md](MEMORY.md)를 읽습니다. 목표는 **인간의 판단 없이도 제대로 가게를 운영하는 Agent**입니다. 구두 위임, 동적 workflow·Decision, 결과 확인·복구, 권한·예산 검증은 정본을 따릅니다.
+
+**trace 기반 ADLC는 필수입니다.** [구현 계획 v3.3 §2.1~2.3](docs/release/plan71/AUTONOMOUS_REDESIGN_EXECUTION_20261015.md)의 반복 개발·평가·배포·관측을 따릅니다. 실제 trace 수신·내용·결과 대조 없이 Agent 동작을 인수하지 않습니다. 계획 작성과 제품 실행 재개는 구분합니다.
+
+`MEMORY.md`는 개발 철학이며 제품 런타임 기억·위임·완료 상태와 다릅니다. 현재 구현·중지는 최신 인계를 따릅니다. 목표 변경은 사용자 근거·이유·영향·전환을 기록하고, 일반적인 구현 선택마다 새 승인을 요구하지 않습니다.
+
+기술 선택 전 [2026-10-15 점검](docs/design/langchain-ecosystem-audit-20261015.md)과 [생태계 규약](docs/agents/langchain-ecosystem.md)을 읽고 설치본·lock·공식 release를 다시 확인합니다. 옛 스킬 예시보다 설치본·현재 공식 문서가 우선합니다.
+
+**최신 인계:** [다른 PC에서 이어가기 · 2026-10-17](docs/release/plan71/HANDOFF_next_agent_20261017.md). 아래 이전 상태보다 우선합니다.
+
+
+## 현재 인수인계 — 모든 Agent가 작업 전에 읽습니다
+
+[최신 공통 인계](docs/release/plan71/HANDOFF_next_agent_20261017.md)에서 후보·증거·사용자 결정·남은 일을 확인합니다. 도구별 인계를 만들지 않습니다.
+
+- PLAN71은 제품 기능 64개와 공통 기반 7개를 유지합니다. 현재 R0~R5 재설계는 최신 인계, 이전 PLAN70 진행은 [10월 11일 인계](docs/release/plan71/HANDOFF_next_agent_20261011.md), 기능 인수는 [실행 대장](docs/release/plan71/implementation-status.json)을 따릅니다. 근거 없이 범위를 줄이거나 완료로 표시하지 않습니다.
+- 2026-10-17 사용자가 다른 PC에서 이어가기 위해 W 후보의 원격 push를 지시했습니다. 새 PC에서는 이 브랜치의 checkout을 사용합니다. 기존 W 절대경로는 이전 PC의 실행 이력입니다.
+
+> 이 디렉토리에서 작업하는 모든 종류의 코딩 에이전트 공통 지침. Claude Code 는 CLAUDE.md(→ 본 파일 import)로 읽는다.
 > 단일 출처: 테스트 운영 규칙은 `e2e/SSOT.md`(웹 E2E) + 루트 `TESTING.md`(Agent Kernel).
 
-🔴 **이 파일은 라우터다.** 세션마다 자동으로 적재되는 지침은 이 파일뿐이고, 상세는 아래 표의
-경로에 있다. 그 파일들은 자동으로 적재되지 않으므로 **해당 작업에 착수할 때 직접 열어야 한다.**
-경로를 읽지 않은 채 시작하면, 그 파일이 기록해 둔 실측 함정을 그대로 다시 밟는다.
+🔴 **이 파일은 공통 지침 라우터입니다.** 도구의 자동 적재 여부와 관계없이 먼저 읽습니다.
+아래 상세 문서는 자동 적재되지 않으므로 **해당 작업 전에 직접 엽니다.**
 
 ## 문서 라우팅 · 작업으로 찾기
 
@@ -13,8 +32,9 @@
 |---|---|---|
 | 코드를 고친다(TDD 사이클·품질 게이트·자가검증) | `docs/HARNESS_PROTOCOL.md` | 9.6KB |
 | 다음 구현 작업을 결정한다 | `docs/plans/PLAN_00_index.md` §1.1 → `docs/plans/PLAN_25_phase1_wbs.md` | — |
-| PLAN_70(자율형 매니저 에이전트 전환) 작업을 이어받는다. 지금 진행 중인 작업이다 |`docs/release/plan70/HANDOFF_next_agent_20261008.md` | 16KB |
-| PLAN68 옛 단계 파이프라인의 이력을 본다(mgr01 실행 구조는 PLAN_70 이 대체했다) | `docs/release/plan68/HANDOFF_next_agent_20261005.md` | — |
+| PLAN71 전체 적용을 구현한다 | `docs/plans/PLAN_71_adlc_engine_product_completion.md` → `docs/release/plan71/HANDOFF_next_agent_20261011.md` | — |
+| PLAN_70 Phase 8 남은 작업(보류 5개 표 제거, 8.7 질문 패널 흡수)을 이어받는다 | `docs/plans/PLAN_70_autonomous_manager_agent.md` → `docs/release/plan71/HANDOFF_next_agent_20261011.md` | — |
+| PLAN68 옛 단계 파이프라인의 **이력**을 본다(코드는 PLAN_70 Phase 8 이 제거했다) | `docs/release/plan68/HANDOFF_next_agent_20261005.md` | — |
 | 백엔드 커널 구현에 착수한다(현재 상태·차단 항목·사람 개입) | `docs/agents/execution-status.md` | 12KB |
 | 테스트·E2E 를 돌린다, 또는 `web/` 을 고쳤다 | `docs/agents/e2e-control.md` | 35KB |
 | LangChain·LangGraph·Deep Agents 코드를 만진다 | `docs/agents/langchain-ecosystem.md` | 6.6KB |
@@ -96,7 +116,7 @@
 - ⚠️ **프론트는 웹앱 하나다(2026-08-16 결정 · 2026-08-17 예외 조항 삭제).** 마이파이소 제품 표면은 **전부 `web/`** 다 — **직원(F그룹) 표면 포함**. `archive/mobile/`(Expo)은 **동결이지 삭제가 아니다**: 61 tests가 회귀 센서로 계속 돌지만 **더 만들지 않는다**. 포기한 것 = 푸시·오프라인 큐, 얻은 것 = **인앱결제 심사 리스크 소멸**. 이는 `docs/application/10_플랫폼_전략/11` §3("Expo가 기본")에서의 **명시적 이탈**이며 근거·대가는 `PLAN_49` §0.2 에 있다.
   - 🔴 **2026-08-17 정정 — 구 조항 *"직원 표면은 `archive/mobile/`이 소유한다"* 는 실물 없는 약속이었다.** 설계상 직원 화면은 8장(`A-INVITE`·`A-SHOME`·`A-SYNC`·`A-SCHK`·`A-SSCHED`·`A-SMORE`·`A-SATT`·`A-INCIDENT`)인데 `archive/mobile/`은 **라우트 2개**(`app/index.tsx` 1,592줄에 전 기능 압축 + `_layout`)뿐이다. 오프라인 큐·staff-actions 라이브러리는 실재하나 **화면은 소유하고 있지 않았다.** 그 조항의 근거로 적힌 *"웹 설계 정본에 직원 화면이 없다"* 는 플랫폼 논거가 아니라 **설계 공백**이므로 플랫폼을 가르는 사유가 되지 못한다.
   - ⚠️ **직원 웹 화면의 설계 정본은 여전히 없다.** `_설계브리프` §4.1이 *"직원(F그룹)은 모바일 전용이므로 웹버전에서 제외"* 로 못박아 웹 데모 26장이 전부 점주다. 구현 전에 앱 디자인(`A-SHOME` 등)을 웹 폼팩터로 옮기는 판단이 선행된다.
-- ⚠️ **`/ops`·`/onboarding` 은 마이파이소 표면이다.** 구 `[surface]` 프로토타입의 AgentOps·연결요청은 2026-08-16 에 `/agent-ops`·`/store-onboarding` 으로 옮겼고, 2026-10-07 PLAN_70 Phase 2 에서 구 표면 16개 키와 함께 지웠다. 남은 `[surface]` 키는 8개(`owner`·`hq`·`labor`·`monitoring`·`forecast`·`franchise`·`social`·`location`)다. Next 는 정적 라우트가 동적 `[surface]` 를 이기므로, 같은 이름의 정적 라우트를 새로 만들면 남은 표면이 **조용히 도달 불가**가 된다. `web/lib/surfaces.test.ts` 의 섀도잉 센서가 이를 막는다.
+- ⚠️ **`/ops`·`/onboarding` 은 마이파이소 표면이다.** 구 `[surface]` 프로토타입의 AgentOps·연결요청은 2026-08-16 에 `/agent-ops`·`/store-onboarding` 으로 옮겼고, 2026-10-07 PLAN_70 Phase 2 에서 구 표면 16개 키와 함께 지웠다. 남은 `[surface]` 키는 7개(`hq`·`labor`·`monitoring`·`forecast`·`franchise`·`social`·`location`)다(`owner` 는 2026-10-11 Phase 8 에서 지웠다). Next 는 정적 라우트가 동적 `[surface]` 를 이기므로, 같은 이름의 정적 라우트를 새로 만들면 남은 표면이 **조용히 도달 불가**가 된다. `web/lib/surfaces.test.ts` 의 섀도잉 센서가 이를 막는다.
 
 ## 항상 적용되는 규약 (요약 · 근거는 계층 2 파일에 있다)
 
@@ -115,30 +135,32 @@
    프레임워크가 요구하는 계약을 깨지 않는다. 둘이 충돌하면 계약을 넓힌다.
 4. **버전은 실제 설치본과 맞춘다.** `pyproject.toml` 하한 ≠ 설치본이면 조사 결론이 통째로 틀린다.
    확인은 반드시 `uv run` 으로 한다(맨 `python` 은 다른 인터프리터일 수 있다).
-5. **평가도 관측도 self-host Langfuse 하나다.** 싱크가 둘이면 국외이전 표면이 두 배가 된다.
-   OTLP 인증은 `LANGFUSE_*` 에서 파생한다. `actor_id` 는 이전에도 지금도 내보내지 않는다.
+5. **평가도 관측도 선택된 sink 하나로 보낸다.** 지금은 LangSmith(SaaS)를 운영 관측·평가 목적지로
+   쓰고, 나중에 self-host 로 이전한다(결정 D2-1, 2026-10-10). 아직 고객 데이터를 쓰지 않으므로 국외
+   전송은 진행을 막는 사유가 아니다. 규칙은 세 가지다. 첫째, 하나의 run 은 선택된 sink 하나로만 간다
+   (이중 전송 0). sink 는 `STOREOS_TRACE_SINK`(`langfuse` 기본, `langsmith`, `none`)로 고르고,
+   바꾸면 새 접수에만 적용하며 진행 중인 run 은 기존 sink 에서 끝낸다. 둘째, `actor_id` 는 어느
+   sink 로도 내보내지 않는다. 셋째, 본문 가림, 테넌트 opt-out, 불투명 ref 투영은 유지한다. LangSmith
+   설정(`LANGSMITH_API_KEY`, `LANGSMITH_PROJECT`, `LANGSMITH_ENDPOINT`)이 닫혀 있으면 다른 sink 로
+   돌아가지 않고 외부 전송 없이 기동한다. self-host Langfuse 경로(OTLP 인증은 `LANGFUSE_*` 에서
+   파생)는 이전 대상으로 남기며, 이전 절차는 PLAN71 C08 후속에서 정한다.
 
 **에이전트 설정 미러 불변식.** `.claude/`(agents·commands·skills)와 `.codex/prompts/` 는 **같은
 상대경로·바이트 동일**로 미러한다(flat 금지). 한쪽을 추가·수정·삭제하면 다른 쪽도 같은 경로로
 반영한다. `test/harness/test_harness_selfcheck.py` 의 미러 센서가 이를 강제하며, 발산하면 CI 가
 빨개진다. 다만 그 빨강이 머지를 자동으로 막지는 않는다(아래 **CI** 절).
 
-⚠️ **이 불변식의 소비자를 확인하지 못했다(2026-09-05 실측, CDX-1).** `.codex/prompts/` 를
-실제로 읽는 도구를 레포 안에서도 이 기계에서도 찾지 못했다. 그런데 **바이트 동일을 유지하는
-비용은 확정적으로 지출된다** - 52개 파일이 두 벌이라 에이전트 설정을 검색하면 히트가 항상
-두 배로 나온다(NOISE-7). 그 대가를 알고 유지하는 것과 모르고 유지하는 것은 다르므로
-여기 적어 둔다. 🔒 지우지 않는 이유는 *"소비자를 찾지 못했다"* 가 *"소비자가 없다"* 는
-아니기 때문이다. Codex 세션이 이 경로를 읽는지 확인하기 전까지는 유지한다.
+미러 소비자는 미확인입니다. 확인 전 미러를 삭제하지 않습니다.
+[실측 이력](docs/agents/config-mirror-history.md)을 따릅니다.
 
-**개발 프로토콜.** TDD 사이클(RED→GREEN→REFACTOR), Phase 분할, 품질 게이트, 자가검증 명령의
-정본은 `docs/HARNESS_PROTOCOL.md` 다. 코드를 고치기 전에 연다. 특히 두 가지를 기억한다.
-Phase 마다 전체 스위트를 돌리지 않고 바뀐 파일과 영향받는 디렉터리만 돌린다(전체는 계약 변경
-시점과 묶음 종료 시점에 한 번씩). 그리고 **돌리지 않은 숫자를 커밋 메시지에 적지 않는다.**
+**개발 프로토콜.** 코드 변경 전 `docs/HARNESS_PROTOCOL.md`의 TDD·Phase·품질 게이트를 읽습니다.
+Phase별로 영향받는 검사만, 전체 검사는 계약 변경·묶음 종료 때 수행합니다.
+**실행하지 않은 검사 수를 커밋 메시지에 적지 않습니다.**
 
 ## 코드베이스 Memory MCP
 - `.mcp.json`에 `codebase-memory-mcp`가 등록되어 있다. Codex/Claude 세션 재시작 후 MCP 도구가 보이면, 코드 탐색·영향도 파악·아키텍처 질문에는 `search_graph`/`query_graph`/`trace_path`/`get_architecture`를 우선 사용해 repo graph memory를 조회한다.
-- 🔴 **이 도구는 이 기계 전용이다(2026-09-05 정정).** 인덱스는 한글/공백 경로 이슈를 피하려고 `C:\Users\aquap\AppData\Local\codebase-memory-mcp\store-os-repo` junction 기준으로 만들었고, 그 junction 은 레포가 아니라 **이 컴퓨터**에 있다. 따라서 다른 기계에서 클론한 사람에게는 이 도구가 없거나 빈 인덱스를 준다. 위 문장을 *"이 레포의 공용 도구"* 로 읽으면 안 된다. 코드 변경이 많으면 `index_repository`를 다시 실행한다.
-- graph memory는 탐색 가속용이다. Store OS 정본은 여전히 `AGENTS.md`·`docs/HARNESS_PROTOCOL.md`·`PLAN_00/25`·해당 PLAN·테스트이며, 공식 API/보안/구현 근거가 필요하면 `docs/agents/playbook-routing.md` 의 규칙대로 라이브 공식 docs를 확인한다.
+- 이 도구와 인덱스는 이 기계 전용입니다. 다른 기계에서는 없거나 빈 결과일 수 있습니다. 변경이 많으면 `index_repository`를 실행합니다. junction 경로는 [로컬 도구 이력](docs/agents/config-mirror-history.md)에 있습니다.
+- graph memory는 탐색 보조입니다. 정본은 `AGENTS.md`·`HARNESS_PROTOCOL`·`PLAN_00/25`·해당 PLAN·테스트입니다. API·보안·구현 근거는 `docs/agents/playbook-routing.md`에 따라 공식 문서를 확인합니다.
 
 ## 작업 원칙
 - 코드 변경 후 관련 critical flow의 E2E + 관련 커널 테스트가 통과하는지 확인한다(센서).

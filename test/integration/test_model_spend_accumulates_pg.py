@@ -55,17 +55,9 @@ _RUN_CAPS = {
 _RUN_BUDGET = TokenBudget(max_input_tokens=100_000, max_output_tokens=2_000, max_cost_krw=1_000)
 
 _BUDGET = TokenBudget(max_input_tokens=100_000, max_output_tokens=2_000, max_cost_krw=1_000)
-#: 조립 테스트가 정책 allowlist 에 넣는 모델 — 실제로 부르지는 않는다.
-_ASSISTANT_MODEL = "deepseek-v4-flash"
 #: 모델을 **실제로 부른** 결정들. `internal` 분류는 리댁션을 거쳐 실행되므로 둘 다 맞다 —
 #: 여기서 `EXECUTE` 하나만 받으면 제품이 옳은데 테스트가 빨개진다.
 _RAN = (ModelDecision.EXECUTE, ModelDecision.REDACT_AND_EXECUTE)
-
-
-def _app_dsn() -> str:
-    from test.conftest import _APP_DSN
-
-    return _APP_DSN
 
 
 def _chat_cost() -> int:
@@ -204,49 +196,6 @@ def test_one_tenants_spend_never_reaches_another(seed_tenants, pg_admin, app_con
     _ask(PostgresRunlessSpendLedger(app_conn_factory), seed_tenants["tenant_a"], "req-a")
 
     assert _spend_rows(pg_admin, seed_tenants["tenant_b"]) == []
-
-
-def test_the_assembled_assistant_gateway_holds_the_runless_ledger(
-    seed_tenants, pg_admin, monkeypatch
-) -> None:
-    """🥇 **조립을 끝까지 돌려 본다** — 호출부와 빌더를 따로 확인하는 것으로는 부족했다.
-
-    🔴 실제로 그 둘이 각각 옳은데 결과가 틀렸다(2026-08-29): 호출부는 `budget_ledger=` 를
-       넘겼고 빌더는 그 인자를 받았지만, 대입이 `if conn_factory is not None:` 안에 있어
-       **버려졌다**. 두 사실을 곱해서 결론을 내던 자리가 정확히 여기였다.
-
-    ⚠️ 이 테스트는 조립만 본다 — 모델을 부르지 않으므로 키는 형식만 채운다.
-    """
-
-    from src.infrastructure import composition
-    from src.infrastructure.model.spend_ledger import PostgresRunlessSpendLedger
-
-    tenant_id = seed_tenants["tenant_a"]
-    pg_admin.execute(
-        "INSERT INTO tenant_policies(tenant_id,monthly_model_budget_krw,max_runs_per_day,"
-        "allowed_models,allowed_tools) VALUES (%s,100000,100,%s,%s)",
-        (tenant_id, f'["{_ASSISTANT_MODEL}"]', "[]"),
-    )
-    monkeypatch.setenv("DATABASE_URL", _app_dsn())
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-only-not-called")
-    monkeypatch.setenv("DEEPSEEK_MODEL", _ASSISTANT_MODEL)
-
-    try:
-        context = composition.build_assistant_model_context(
-            tenant_id=tenant_id, actor_id=_ACTOR, actor_role="owner", request_scope="assistant"
-        )
-
-        assert context is not None, "대화 문맥이 조립되지 않았다"
-        gateway = context[0]
-        assert isinstance(gateway.budget_ledger, PostgresRunlessSpendLedger), (
-            f"조립된 원장이 {type(gateway.budget_ledger).__name__} 다 — 대화 지출이 "
-            "어디에도 쌓이지 않는다(증상은 오류가 아니라 빈 표다)"
-        )
-    finally:
-        # 🔒 조립이 **모듈 전역** 커넥션 풀을 만든다(DSN 하나에 풀 하나). 남겨 두면 이
-        #    세션이 끝날 때까지 커넥션을 쥐고 있어 뒤 테스트의 TRUNCATE·DROP SCHEMA 와
-        #    다툰다 — 그 증상은 이 파일이 아니라 **다른 파일**에서 나온다.
-        composition.close_connection_pools()
 
 
 def test_the_dashboard_reports_both_spend_sources_for_this_month(

@@ -228,6 +228,13 @@ _UNCHECKED_DYNAMIC = frozenset(
         # PLAN68 U03: 대화 ID 를 경로에 싣는 두 경로. 공용 헬퍼에 자리인자로 넘긴다.
         "/v1/manager/conversations/${conversationId}",
         "/v1/manager/conversations/${conversationId}/messages",
+        # PLAN70 Phase 6: 완료 확인 기록. 위 두 경로와 같은 공용 헬퍼에 자리인자로 넘긴다.
+        # 백엔드 경로는 생성 타입(`/v1/manager/cases/{case_id}/completion-attestation`)이 고정한다.
+        "/v1/manager/cases/${caseId}/completion-attestation",
+        # PLAN70 Phase 7.6: 반복 책임 상세·중지. 위 경로와 같은 공용 헬퍼에 자리인자로 넘긴다.
+        # 백엔드 경로는 생성 타입(`/v1/manager/responsibilities/{responsibility_id}`)이 고정한다.
+        "/v1/manager/responsibilities/${id}",
+        "/v1/manager/responsibilities/${id}/stop",
         "/v1/growth/campaign-opportunities/${opportunityId}/plans",
         # 🔴 2026-08-23: 운영 세션 5경로가 이 목록에서 **내려갔다.** 허용목록을
         #    `lib/operation-routes.ts` 로 꺼내면서 `path:` 명명인자 형태가 됐고,
@@ -245,10 +252,13 @@ _UNCHECKED_DYNAMIC = frozenset(
     }
 )
 
+# This route validates noteId as a UUID; its final action is a literal and can be checked directly.
+_CHECKED_ID_PATHS = frozenset({"/v1/manager/questions/${noteId}/reply"})
+
 
 @lru_cache(maxsize=1)
 def _bff_paths() -> frozenset[str]:
-    return _named_paths() | _static(_positional_paths()) | _allowlist_paths()
+    return _named_paths() | _static(_positional_paths()) | _allowlist_paths() | _CHECKED_ID_PATHS
 
 
 @lru_cache(maxsize=1)
@@ -307,7 +317,8 @@ def test_positional_upstream_paths_are_actually_checked() -> None:
 def test_the_unchecked_dynamic_list_matches_the_source() -> None:
     """🔒 아직 대조하지 못하는 동적 경로가 **조용히 늘지 않게** 크기를 고정한다."""
 
-    found = _positional_paths() - _static(_positional_paths())
+    assert _CHECKED_ID_PATHS <= _positional_paths(), "checked ID route disappeared from source"
+    found = _positional_paths() - _static(_positional_paths()) - _CHECKED_ID_PATHS
     assert found == _UNCHECKED_DYNAMIC, (
         "자리인자 동적 경로 목록이 소스와 다르다.\n"
         f"새로 생김: {sorted(found - _UNCHECKED_DYNAMIC)}\n"

@@ -45,13 +45,6 @@ def record_manager_worker_heartbeat(
         return ManagerWorkerHeartbeat(**cur.fetchone())
 
 
-def manager_worker_last_success(connect: ConnFactory) -> datetime | None:
-    with connect() as conn, conn.transaction():
-        row = conn.execute("SELECT app.manager_worker_last_success()").fetchone()
-        value: datetime | None = row[0]
-        return value
-
-
 def manager_worker_liveness_snapshot(connect: ConnFactory) -> ManagerWorkerLivenessSnapshot:
     """Read the existing success function and the DB clock in one statement."""
     with connect() as conn, conn.transaction():

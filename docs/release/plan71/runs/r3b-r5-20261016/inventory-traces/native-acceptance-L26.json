@@ -1,0 +1,39 @@
+{
+  "boundary": "actual_generation_local_product_with_synthetic_supplier_facts_no_external_effect",
+  "verdict": "latest_unknown_delivery_observed_and_reported_without_reviving_old_order_date",
+  "whole_R3B_R4_R5_complete": false,
+  "trace_ids": [
+    "trace:b5f49bdb-00f0-5a8e-b13d-2214f7156223"
+  ],
+  "exact_received_events": 27,
+  "model_calls": 4,
+  "actual_cost_krw": 47,
+  "cumulative_cost_krw": 4775.0,
+  "expected_and_actual": {
+    "physical_stock": "2",
+    "received": "2",
+    "confirmed_pending": "1",
+    "quantity_unknown": "4",
+    "recorded_pending": "5",
+    "arrival_date_unknown": "5",
+    "scheduled_after_period": "0",
+    "confirmed_in_period": "0",
+    "period_gap": "5",
+    "quantity_only_gap": "4",
+    "recommended": "0",
+    "fulfilled": false,
+    "original_manual_eta": "2026-10-26 14:58:45.759899+00:00",
+    "latest_expected_arrival": null
+  },
+  "baseline_failure": "native-content-review-L25.json",
+  "source_hashes_match_after_execution": true,
+  "production_GET_matches_published_answer": true,
+  "operational_intake_count": 0,
+  "native_assignment_count": 0,
+  "external_effects": false,
+  "business_outcome_verified": false,
+  "reviewed_limitations": [
+    "Redundant demand-list read remains despite an explicit demand ID.",
+    "The extra unpublished final model generation remains; its L26 facts agree, while L22 preserves the prior terminal-generation defect for R5."
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "boundary": "actual_generation_local_product_synthetic_supplier_facts",
+  "trace_id": "20ab5291-292c-5fc0-b3d9-e45062f6646a",
+  "exact_received_events": 17,
+  "actual_cost_krw": 15,
+  "cumulative_cost_krw": 3903,
+  "failure_class": "read_tool_contract_default_view",
+  "checkpoint_error": "InvalidValue('stock view does not accept demand selectors')",
+  "failing_call": {
+    "name": "manager_inventory_context",
+    "arguments": {
+      "demand_id": "5c4d97e1-f42c-5e17-ab2e-f8d0a974808a"
+    }
+  },
+  "other_model_observation": "stock SKU used only suffix instead of full source SKU",
+  "accepted_tasks": 0,
+  "inventory_assignments": 0,
+  "assistant_answers": 0,
+  "whole_flow_accepted": false,
+  "source_review": "native-content-review-L16.json"
+}

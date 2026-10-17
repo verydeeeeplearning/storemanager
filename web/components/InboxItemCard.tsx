@@ -110,6 +110,12 @@ export function InboxItemCard({ view }: { view: InboxItemView }) {
             <dd>{view.cancel}</dd>
           </div>
         ) : null}
+        {view.delivery ? (
+          <div>
+            <dt>알림 전달</dt>
+            <dd>{view.delivery}</dd>
+          </div>
+        ) : null}
         {view.nextCheckAt ? (
           <div>
             <dt>다음 확인</dt>

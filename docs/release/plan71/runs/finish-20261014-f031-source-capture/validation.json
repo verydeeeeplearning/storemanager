@@ -1,0 +1,104 @@
+{
+  "candidate": "p71-finish-20261014-f031-source-capture",
+  "status": "failed_api_envelope",
+  "manifest_digest": "467ffc714f68228fa3b2b2ea33e2dc0f8920bb5ab4c114368cf692547a28abcb",
+  "manifest_ref": "docs/release/plan71/runs/finish-20261014-f031-source-capture/manifest.json",
+  "source_tests_testing_frozen": true,
+  "whole_plan_complete": false,
+  "source_capture_is_form_completion": false,
+  "scoped_pg": {
+    "exit": 0,
+    "passed": 17,
+    "skipped": 0,
+    "log": "f031-source-capture-pg-expanded-r2.log",
+    "http": "MockTransport"
+  },
+  "scoped_unit": {
+    "exit": 0,
+    "passed": 60,
+    "log": "f031-source-capture-scoped-r3.log"
+  },
+  "scoped_harness": {
+    "exit": 0,
+    "passed": 53,
+    "log": "f031-source-capture-governance-harness.log"
+  },
+  "static": {
+    "exit": 0,
+    "formatted_files": 2357,
+    "mypy_files": 875,
+    "log": "f031-source-capture-static-r6.log"
+  },
+  "live_reader_ref": "f031-source-capture-live.json",
+  "review": {
+    "code": "APPROVE",
+    "architecture": "WATCH",
+    "synthesis": "COMMENT",
+    "watch": [
+      "DB URL CHECK host-only; trusted writer direct SQL does not receive driver admission",
+      "HTTP fetch in transaction; timeout is per attempt, up to 3 attempts with 50/100ms backoff"
+    ],
+    "ref": "reviews.md",
+    "scope": "source_capture_only_read_only"
+  },
+  "full_gate": {
+    "status": "failed",
+    "session_id": 65710,
+    "log": "full-final.log",
+    "result": "full-gate.json",
+    "exit": 1,
+    "backend_passed": 11100,
+    "backend_failed": 1,
+    "backend_skipped": 3888,
+    "backend_xfailed": 1,
+    "backend_warnings": 342,
+    "seconds": 1064.4,
+    "failure": "test/harness/test_write_envelope_parity.py::test_the_web_declares_the_envelope_the_backend_actually_sends",
+    "web_build_security_executed": false,
+    "post_manifest_ref": "post-failed-manifest.json"
+  },
+  "actual_pg": {
+    "status": "passed",
+    "files_ref": "pg-files.json",
+    "file_count": 29,
+    "session_id": 10446,
+    "log": "pg-final.log",
+    "result": "pg-gate.json",
+    "exit": 0,
+    "passed": 389,
+    "skipped": 0,
+    "junit_counts": {
+      "tests": 389,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "source_tests_testing_changed": 0,
+    "post_manifest_ref": "post-pg-manifest.json",
+    "actual_result_ref": "pg-gate.json",
+    "junit_ref": "pg-results.xml",
+    "log_sha256": "0a63a19ac50b8ecb34837475bdc4c0ca2b280b701d713d2d3d1b5c33298b0db7"
+  },
+  "file_count": 1396,
+  "whole_web": {
+    "exit": 0,
+    "passed": 4007,
+    "skipped": 6,
+    "log": "f031-source-capture-web.log"
+  },
+  "e2e": {
+    "exit": 0,
+    "passed": 12,
+    "log": "f031-source-capture-e2e.log",
+    "scope": "fixture_UIUX_and_deep_surfaces_not_capture_UI"
+  },
+  "freeze_after_e2e": {
+    "changed_paths": [
+      "web/next-env.d.ts"
+    ],
+    "source_tests_testing_changed": 0,
+    "before_ref": "pre-e2e-manifest.json"
+  },
+  "source_tests_testing_changed": 0,
+  "superseded_by": "p71-finish-20261014-f031-source-capture-r2"
+}

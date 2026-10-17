@@ -1,0 +1,236 @@
+{
+  "schema": "storeos.design_multiview_review.v1",
+  "date": "2026-10-15",
+  "design_version": "3.1",
+  "review_status": "completed",
+  "execution_readiness": "revise_affected_contracts_before_execution",
+  "review_method": "four_fresh_context_independent_views_then_bounded_cross_review",
+  "model_diversity_tested": false,
+  "reviewers": [
+    {
+      "task": "v31_review_product",
+      "view": "product_experience",
+      "verdict": "conditional",
+      "finding_ids": [
+        "UX-01",
+        "UX-02",
+        "UX-03"
+      ]
+    },
+    {
+      "task": "v31_review_runtime",
+      "view": "runtime_consistency",
+      "verdict": "revise",
+      "finding_ids": [
+        "RT-01",
+        "RT-02",
+        "RT-03",
+        "RT-04",
+        "RT-05"
+      ]
+    },
+    {
+      "task": "v31_review_decision",
+      "view": "decision_evaluation",
+      "verdict": "conditional",
+      "finding_ids": [
+        "DEC-R01",
+        "DEC-R02",
+        "DEC-R03",
+        "DEC-R04",
+        "DEC-R05"
+      ]
+    },
+    {
+      "task": "v31_review_authority",
+      "view": "authority_trust",
+      "verdict": "conditional",
+      "finding_ids": [
+        "SEC-01",
+        "SEC-02",
+        "SEC-03",
+        "SEC-04"
+      ]
+    }
+  ],
+  "inputs": [
+    {
+      "path": "docs/design/store-os-autonomous-redesign-20261015.md",
+      "sha256_before": "43c92ef865a4bde75e35cc0eb186b334ea0807c62770364cfc347cced049ea97",
+      "sha256_after": "43c92ef865a4bde75e35cc0eb186b334ea0807c62770364cfc347cced049ea97",
+      "unchanged": true,
+      "lines": 677
+    },
+    {
+      "path": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "sha256_before": "a23e6db5b8d91ceb21326ad43999622e1950418daa1e27a0fcc3902a80446388",
+      "sha256_after": "a23e6db5b8d91ceb21326ad43999622e1950418daa1e27a0fcc3902a80446388",
+      "unchanged": true,
+      "lines": 693
+    },
+    {
+      "path": "docs/release/plan71/AUTONOMOUS_REDESIGN_EXECUTION_20261015.md",
+      "sha256_before": "9796eba7c346e47d4c63d7dc5d5951a1685e7d46e1baf1ff17b6a9801a4afcd6",
+      "sha256_after": "9796eba7c346e47d4c63d7dc5d5951a1685e7d46e1baf1ff17b6a9801a4afcd6",
+      "unchanged": true,
+      "lines": 380
+    }
+  ],
+  "counts": {
+    "findings": 17,
+    "P0": 0,
+    "P1": 11,
+    "P2": 6
+  },
+  "findings": [
+    {
+      "id": "DEC-R03",
+      "severity": "P1",
+      "title": "목표의 성공 기준과 실행 계획 변경을 분리해야 합니다",
+      "status": "open_design_finding_not_applied",
+      "review_lane": "decision_evaluation"
+    },
+    {
+      "id": "RT-01",
+      "severity": "P1",
+      "title": "계획 채택과 하위 실행의 원자적 경계가 필요합니다",
+      "status": "open_design_finding_not_applied",
+      "review_lane": "runtime_consistency"
+    },
+    {
+      "id": "RT-02",
+      "severity": "P1",
+      "title": "같은 수요를 다른 행동으로 중복 충족하지 않게 해야 합니다",
+      "status": "open_design_finding_not_applied",
+      "review_lane": "runtime_consistency"
+    },
+    {
+      "id": "RT-03",
+      "severity": "P1",
+      "title": "기존 Decision 원장과 목표별 누적 예산·실행 claim을 연결해야 합니다",
+      "status": "open_design_finding_not_applied",
+      "review_lane": "runtime_consistency"
+    },
+    {
+      "id": "DEC-R01",
+      "severity": "P1",
+      "title": "보정 적용 범위를 판정할 수 있는 계약으로 구체화해야 합니다",
+      "status": "open_design_finding_not_applied",
+      "review_lane": "decision_evaluation"
+    },
+    {
+      "id": "DEC-R02",
+      "severity": "P1",
+      "title": "shadow의 일치율과 대안 선택의 정답을 구분해야 합니다",
+      "status": "open_design_finding_not_applied",
+      "review_lane": "decision_evaluation"
+    },
+    {
+      "id": "SEC-01",
+      "severity": "P1",
+      "title": "철회와 dispatch 시작의 순서를 확정해야 합니다",
+      "status": "open_design_finding_not_applied",
+      "review_lane": "authority_trust"
+    },
+    {
+      "id": "SEC-02",
+      "severity": "P1",
+      "title": "파생 기억·산출물의 접근권을 원천에서 계산해야 합니다",
+      "status": "open_design_finding_not_applied",
+      "review_lane": "authority_trust"
+    },
+    {
+      "id": "RT-04",
+      "severity": "P1",
+      "title": "혼합 worker 차단과 rollback 뒤 복구 주체가 필요합니다",
+      "status": "open_design_finding_not_applied",
+      "review_lane": "runtime_consistency"
+    },
+    {
+      "id": "UX-01",
+      "severity": "P1",
+      "title": "부분 이탈·해지에서 미완 업무를 인계해야 합니다",
+      "status": "open_design_finding_not_applied",
+      "review_lane": "product_experience"
+    },
+    {
+      "id": "UX-02",
+      "severity": "P1",
+      "title": "재배정 전에 이미 수행한 물리 작업을 대사해야 합니다",
+      "status": "open_design_finding_not_applied",
+      "review_lane": "product_experience"
+    },
+    {
+      "id": "RT-05",
+      "severity": "P2",
+      "title": "재고 snapshot에 포함된 사건의 범위가 필요합니다",
+      "status": "open_design_finding_not_applied",
+      "review_lane": "runtime_consistency"
+    },
+    {
+      "id": "DEC-R04",
+      "severity": "P2",
+      "title": "평가 중 생성된 기억이 홀드아웃에 유입되지 않게 해야 합니다",
+      "status": "open_design_finding_not_applied",
+      "review_lane": "decision_evaluation"
+    },
+    {
+      "id": "DEC-R05",
+      "severity": "P2",
+      "title": "사람 개입의 분류를 재현할 수 있어야 합니다",
+      "status": "open_design_finding_not_applied",
+      "review_lane": "decision_evaluation"
+    },
+    {
+      "id": "UX-03",
+      "severity": "P2",
+      "title": "급여 준비 이후 지급 또는 인계 결과의 책임이 필요합니다",
+      "status": "open_design_finding_not_applied",
+      "review_lane": "product_experience"
+    },
+    {
+      "id": "SEC-03",
+      "severity": "P2",
+      "title": "지원 grant 만료 뒤에도 원 효과의 대사 책임은 유지돼야 합니다",
+      "status": "open_design_finding_not_applied",
+      "review_lane": "authority_trust"
+    },
+    {
+      "id": "SEC-04",
+      "severity": "P2",
+      "title": "인용문 단독과 사용자의 명시적 채택을 구분해야 합니다",
+      "status": "open_design_finding_not_applied",
+      "review_lane": "authority_trust"
+    }
+  ],
+  "adjudication": {
+    "runtime_gateway_retries": "Current decision consumer max_attempts=1 was checked; report does not claim live consumer retries multiple times. General gateway reuse risk is distinguished.",
+    "cross_review_topics": [
+      "goal intent versus plan/data revision",
+      "plan CAS and step generation without invalidating unrelated work",
+      "demand allocation and UNKNOWN alternative actions",
+      "calibration_unverified without per-question human approval"
+    ]
+  },
+  "validation": {
+    "input_hashes_unchanged": true,
+    "finding_ids_unique": true,
+    "severity_counts_match": true,
+    "report_links_checked": 15,
+    "broken_local_links": []
+  },
+  "boundaries": {
+    "original_design_modified": false,
+    "product_code_modified": false,
+    "product_execution": false,
+    "product_live_model_calls": false,
+    "database_or_provider_actions": false,
+    "existing_acceptance_state_changed": false,
+    "design_findings_applied": false
+  },
+  "report": {
+    "path": "docs/release/plan71/REVIEW_autonomous_redesign_v31_20261015.md",
+    "sha256": "3f77011484ab9e4d577612d0fc0a7630b30610bba4c1e26d4deb52c51c711b6a",
+    "lines": 226
+  }
+}

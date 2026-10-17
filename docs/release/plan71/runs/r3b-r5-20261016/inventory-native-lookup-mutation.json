@@ -1,0 +1,6 @@
+{
+  "mutation": "truncate_item_name_in_operational_handoff",
+  "killed_by_assertion": true,
+  "xml": "tmp/r3b-native-lookup-mutant.xml",
+  "restored_sha256": "e93b08c0f07b632dcf97b3e1c9fc154004a259b90c5d0e414c21d0f9310450f4"
+}

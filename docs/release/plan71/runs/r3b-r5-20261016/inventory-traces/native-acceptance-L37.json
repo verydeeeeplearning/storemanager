@@ -1,0 +1,54 @@
+{
+  "rep": 37,
+  "verdict": "received_stock_apportionment_physical_hold_and_terminal_run_verified",
+  "root_trace_id": "f5c1a83d-c9f3-54e7-aa15-e6078db3633f",
+  "operational_trace_id": "95a6b324-919f-5719-9f46-6d6db3b71d04",
+  "exact_received_events": 75,
+  "model_calls": 11,
+  "actual_cost_krw": 141,
+  "cumulative_cost_krw": 6277,
+  "original_goal_quantity": "7",
+  "received_before": "2",
+  "apportioned_quantity": "5",
+  "received_after": "7",
+  "physical_stock": "7",
+  "reserved_stock": "5",
+  "available_stock": "2",
+  "reservation_ref": "state:inventory_reservations:a99d5e78-326e-41db-a983-3d725b8d1597",
+  "case_state": "resolved",
+  "operational_run_state": "completed",
+  "root_answer_rows": 1,
+  "operational_output_rows": 1,
+  "after_final_saved_answer_only_complete_case": true,
+  "no_duplicate_movement": true,
+  "no_active_future_check": true,
+  "no_external_order_contact_payment": true,
+  "comparison_to_L36": {
+    "calls": [
+      12,
+      11
+    ],
+    "cost_krw": [
+      164,
+      141
+    ],
+    "case": [
+      "resolved",
+      "resolved"
+    ],
+    "operational_run": [
+      "failed",
+      "completed"
+    ]
+  },
+  "evidence": [
+    "native-content-review-L37.json",
+    "owner-message-read-L37.json"
+  ],
+  "remaining": [
+    "browser demand list exceeds five-second BFF window with accumulated synthetic facts; read optimization candidate not yet applied",
+    "R3B/R4/R5 overall incomplete",
+    "Decision mode off",
+    "no real supplier or stockout/waste outcome observed"
+  ]
+}

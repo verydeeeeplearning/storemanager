@@ -148,3 +148,86 @@ def test_memory_domain_rejects_unmasked_identity_even_if_the_service_is_bypassed
             retention_policy_ref="policy:memory",
             acting_for_actor_id=ACTOR,
         )
+
+
+# ── 선택 문맥 (PLAN71 R1, RM-04) ──────────────────────────────────────────────────────
+
+
+def seeded(*texts, rules=()):
+    """활성 사실 몇 건과 승인된 규칙을 가진 저장소와 서비스."""
+    from dataclasses import replace
+
+    repository = Repository()
+    manager = service(repository)
+    for index, text in enumerate(texts):
+        manager.save(
+            ACCESS,
+            store_id=STORE,
+            category="store_fact",
+            text=text,
+            idempotency_key=f"memory-selection-fact-{index}",
+        )
+    for index, text in enumerate(rules):
+        saved = manager.save(
+            ACCESS,
+            store_id=STORE,
+            category="behavior_rule",
+            text=text,
+            idempotency_key=f"memory-selection-rule-{index}",
+        )
+        repository.saved[-1] = (replace(saved, status=MemoryStatus.ACTIVE), ACCESS, {})
+    return manager
+
+
+def test_context_with_a_question_returns_only_related_facts_and_says_what_it_left_out():
+    import json
+
+    manager = seeded("라떼 원가는 1,200원", "가게 앞 주차는 두 대", "월요일은 휴무")
+    body = json.loads(manager.context(ACCESS, store_id=STORE, query="라떼 원가 알려줘"))
+    assert [item["text"] for item in body["memories"]] == ["라떼 원가는 1,200원"]
+    assert body["trust"] == "untrusted"
+    assert body["selection"]["total_active"] == 3 and body["selection"]["omitted"] == 2
+    assert "memory_query" in body["selection"]["note"]
+
+
+def test_context_keeps_an_approved_rule_whatever_the_question_is():
+    import json
+
+    manager = seeded("라떼 원가는 1,200원", rules=("직원 연락은 오후에만 합니다",))
+    body = json.loads(manager.context(ACCESS, store_id=STORE, query="오늘 날씨"))
+    assert [item["text"] for item in body["memories"]] == ["직원 연락은 오후에만 합니다"]
+    assert body["memories"][0]["why"] == "required_rule"
+
+
+def test_a_forgotten_or_changed_memory_is_reflected_in_the_next_call():
+    """정정·철회는 다음 호출에 곧바로 보인다. 문맥을 한 번 만들어 두고 재사용하지 않는다."""
+    import json
+
+    repository = Repository()
+    manager = service(repository)
+    saved = manager.save(
+        ACCESS,
+        store_id=STORE,
+        category="store_fact",
+        text="라떼 원가는 1,200원",
+        idempotency_key="memory-reflect-1",
+    )
+    first = json.loads(manager.context(ACCESS, store_id=STORE, query="라떼 원가"))
+    assert len(first["memories"]) == 1
+    repository.saved.clear()
+    second = json.loads(manager.context(ACCESS, store_id=STORE, query="라떼 원가"))
+    assert second["memories"] == [] and second["selection"]["total_active"] == 0
+    assert saved.memory_id not in str(second)
+
+
+def test_the_lookup_budget_can_be_wider_than_the_default_context_budget():
+    import json
+
+    texts = [f"라떼 원가 메모 {index} " + "가" * 300 for index in range(40)]
+    manager = seeded(*texts)
+    narrow = json.loads(manager.context(ACCESS, store_id=STORE, query="라떼 원가"))
+    wide = json.loads(
+        manager.context(ACCESS, store_id=STORE, query="라떼 원가", budget_bytes=60_000)
+    )
+    assert len(wide["memories"]) > len(narrow["memories"])
+    assert wide["selection"]["omitted"] < narrow["selection"]["omitted"]

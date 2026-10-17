@@ -1,0 +1,47 @@
+{
+  "source_identity": "selected model-run hashes match after execution; reused stock and demand modules were unchanged before execution start",
+  "selected_sha256_16": {
+    "src/infrastructure/agents/tools/manager_margin_grounding.py": "51c46e193206bc64",
+    "src/infrastructure/agents/manager_runner.py": "95752ceda9a5d4c6",
+    "scripts/dev/r3b_pending_reallocation_trace_eval.py": "67c59acfc7ecb0ae",
+    "scripts/dev/r3b_apportion_trace_eval.py": "31acd75d91919eac",
+    "src/infrastructure/persistence/inventory_pending_reallocations.py": "b0f8e602be1d2f23",
+    "src/infrastructure/persistence/inventory_supply_apportionments.py": "18e0721443fe0e33",
+    "src/infrastructure/persistence/inventory_read_state.py": "a49541f4e679dc3b",
+    "src/infrastructure/persistence/migrations/0334_p71_inventory_pending_reallocations.sql": "c3571d8b8184f545",
+    "src/infrastructure/agents/skills/manager/inventory-fulfillment/SKILL.md": "b795eb21a1b32c3a",
+    "scripts/dev/r3b_demand_trace_eval.py": "76fe4d423d3b7b21",
+    "src/infrastructure/api/internal_operations.py": "27eaaac23b9de177",
+    "src/domain/entities/inventory_demand.py": "58456ca714d8a777",
+    "src/infrastructure/persistence/migrations/0323_p71_inventory_supplier_events.sql": "df1125057eeca562",
+    "src/infrastructure/runtime/manager_work_sources.py": "652903e57b8cdf4a",
+    "src/infrastructure/persistence/inventory_demand_projection.py": "c14993d0eff3ab31",
+    "src/infrastructure/persistence/inventory_demands.py": "c25eb8d3f7da47c3",
+    "src/infrastructure/persistence/inventory_supplier_events.py": "0927e862715ab07a",
+    "src/infrastructure/persistence/manager_repository_access.py": "a240b151ab63d841",
+    "src/infrastructure/agents/tools/manager_reads.py": "119c235aca06a8be",
+    "src/infrastructure/kernel/policy_hook.py": "5fce6f272788c098"
+  },
+  "additional_unchanged_sources": {
+    "src/infrastructure/persistence/stock_reservations.py": {
+      "sha256": "959a4a8330a4257cde95900a5858408e679278b74734a4ec41dc435bca614a25",
+      "mtime_epoch": 1792109941.9708683
+    },
+    "src/domain/entities/stock_reservations.py": {
+      "sha256": "206630cd8fc57c8ad72e125522d8caef104dd53a59f5df4cd9f9a2e80b3f6c8a",
+      "mtime_epoch": 1792110675.8088279
+    },
+    "src/infrastructure/persistence/demand_ledger.py": {
+      "sha256": "ec9104fe443f804616db04d30983520b1e278c2f327ecf8276ffbe61bfd00b34",
+      "mtime_epoch": 1792133952.40532
+    },
+    "src/domain/entities/demand_allocation.py": {
+      "sha256": "b4c0488ca1b9f71f76796ec3a44e4761904db2f0e5bf145f80c04cef9536cc48",
+      "mtime_epoch": 1792134691.5909808
+    },
+    "src/infrastructure/persistence/migrations/0318_p71_physical_stock_reservations.sql": {
+      "sha256": "740c2786f1e5cb0868cd7282626dc8dba21a984e1da849cc08930b255ab2f8fc",
+      "mtime_epoch": 1792110673.127925
+    }
+  }
+}

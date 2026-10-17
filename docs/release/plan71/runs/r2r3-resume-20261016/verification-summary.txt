@@ -1,0 +1,65 @@
+[affected-pg-final.log]
+sha256=a35f9022a6aa185d0c7b6f07394f9e5e78317bc585dd43a01abd1d08e91dbeca
+386 passed in 1374.37s (0:22:54)
+
+[harness-final.log]
+sha256=2970b2285de2f37113fc44f7956b2799fc2f3ad92240a2b1a0f0fe63c8873e3d
+949 passed, 2 skipped in 373.32s (0:06:13)
+
+[repair-affected-pg-final.log]
+sha256=8978530d94718e59b00f625dc0a9749a14a86608820f4564760ef079d95bc12c
+32 passed, 2 warnings in 100.20s (0:01:40)
+
+[browser-manager-final.log]
+sha256=3e4c4382d046e609ca18d2e58c4cfef070f9e41c0f9914529c830942525a8d15
+  4 passed (4.6m)
+
+[budget-answer-unit-final.log]
+sha256=4e4ab20c000645a1723fad2fe840305bd70e589442884101ef1f0ce7dd20ec5d
+17 passed in 1.04s
+
+[verify-full-budget-final.log]
+sha256=704c1287e84bbe1501d1017ad7d6c8fcbdb1d3d131554c1f74a2bb41fc319ca9
+All checks passed!
+2445 files already formatted
+Success: no issues found in 917 source files
+1 failed, 11819 passed, 4257 skipped, 1 xfailed, 342 warnings in 1031.39s (0:17:11)
+ ELIFECYCLE  Command failed with exit code 1.
+ ELIFECYCLE  Command failed with exit code 1.
+ ELIFECYCLE  Command failed with exit code 1.
+VERIFY_EXIT=1
+
+[verify-full-sensor-final.log]
+sha256=123907e44b5064e8b35748f8dbe62d6bec2f5aaf42e6863ca5f7d98a1da5eebf
+All checks passed!
+2445 files already formatted
+Success: no issues found in 917 source files
+11820 passed, 4257 skipped, 1 xfailed, 342 warnings in 1031.44s (0:17:11)
+> 90 |       setPhase({ kind: 'failed', message: tossFailureMessage(returned.code) });
+ Test Files  330 passed | 3 skipped (333)
+      Tests  4013 passed | 6 skipped (4019)
+# tests 6
+# pass 6
+# fail 0
+# skipped 0
+# tests 61
+# pass 61
+# fail 0
+# skipped 0
+OpenAPI TypeScript contract is current: web\lib\api\generated.ts
+✓ Compiled successfully in 8.6s
+1060 passed, 1021 skipped, 13997 deselected, 1 warning in 90.22s (0:01:30)
+
+[unit-harness-interrupted.log]
+sha256=503ea75301499ba3da1b6dead8fad5e8a21cbe6905b6acd1a49f0a860ab0857a
+
+[verify-full-pre-budget-fix.log]
+sha256=dde839f5070c7cba40aca91e950245ec929c27b8a0dd4e5ed1e4a40c24d10781
+All checks passed!
+2444 files already formatted
+Success: no issues found in 917 source files
+
+[trace-overview-final-retry.log]
+sha256=ac0e8a24537dfb223ab19bb26a4104ddddfe03bb922db5285250bcba8258175a
+{"evidence": "candidate-K-2.json", "tools": [["read_file", "manager_schedule_context"], ["manager_answer"]], "calls": 2, "cost_krw": 15, "runs": [{"run_id": "3083e838-e968-59e7-8b4c-85ecf2db3a6e", "status": "failed", "termination_reason": "failed", "max_turns": "8", "max_cost_krw": "1000000", "outer_failure_count": 1, "last_failure": "{\"retryable\": false, \"retry_count\": 1, \"child_run_id\": null, \"degraded_mode\": false, \"failure_class\": \"tool_error\", \"termination_candidate\": \"failed\"}"}], "remote_observations": [17]}
+TRACE_REVIEW_EXIT=0

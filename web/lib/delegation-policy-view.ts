@@ -89,14 +89,6 @@ export function policyMatrix(list: DelegationPolicyList): PolicyMatrixRow[] {
   });
 }
 
-/** 매트릭스의 한 줄 — 상세 화면도 **같은 줄**을 쓴다(두 벌이 되면 언젠가 어긋난다). */
-export function policyRow(
-  list: DelegationPolicyList,
-  featureId: PolicyFeatureId,
-): PolicyMatrixRow | null {
-  return policyMatrix(list).find((item) => item.featureId === featureId) ?? null;
-}
-
 /**
  * 변경 이력 — **누가·언제·무엇이 달라졌나**.
  *

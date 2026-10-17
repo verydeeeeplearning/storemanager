@@ -1,0 +1,79 @@
+- generic [active] [ref=f2e1]:
+  - generic [ref=f2e2]:
+    - link "본문으로 건너뛰기" [ref=f2e3] [cursor=pointer]:
+      - /url: "#pos-content"
+    - navigation "주요 메뉴" [ref=f2e4]:
+      - link "마이파이소 MY PIE, MY BUSINESS" [ref=f2e5] [cursor=pointer]:
+        - /url: /today
+        - generic [ref=f2e8]:
+          - text: 마이파이소
+          - generic [ref=f2e9]: MY PIE, MY BUSINESS
+      - list [ref=f2e10]:
+        - listitem [ref=f2e11]:
+          - link "오늘" [ref=f2e12] [cursor=pointer]:
+            - /url: /today
+        - listitem [ref=f2e17]:
+          - link "알림함" [ref=f2e18] [cursor=pointer]:
+            - /url: /notifications
+        - listitem [ref=f2e23]:
+          - link "운영" [ref=f2e24] [cursor=pointer]:
+            - /url: /ops
+        - listitem [ref=f2e29]:
+          - link "매장" [ref=f2e30] [cursor=pointer]:
+            - /url: /store
+        - listitem [ref=f2e35]:
+          - link "등록 진행" [ref=f2e36] [cursor=pointer]:
+            - /url: /onboarding
+        - listitem [ref=f2e41]:
+          - link "설정" [ref=f2e42] [cursor=pointer]:
+            - /url: /settings
+      - generic [ref=f2e47]:
+        - generic [aria-hidden] [ref=f2e48]: "0"
+        - generic [ref=f2e49]: 본사 관리자
+    - generic [ref=f2e51]:
+      - banner [ref=f2e52]:
+        - generic [ref=f2e53]:
+          - heading "서류 준비" [level=1] [ref=f2e54]
+          - paragraph [ref=f2e55]: 성수점 · 초안까지 · 접수는 직접
+        - button "성수점 사용 중" [ref=f2e58] [cursor=pointer]:
+          - generic [ref=f2e59]: 성수점
+          - generic [ref=f2e60]: 사용 중
+      - main [ref=f2e61]:
+        - paragraph [ref=f2e62]:
+          - link "← 목록" [ref=f2e63] [cursor=pointer]:
+            - /url: /store/grants
+        - generic [ref=f2e64]:
+          - paragraph [ref=f2e65]: 지원사업 서류 준비 · 자료를 모으는 중입니다
+          - generic [ref=f2e66]:
+            - generic [ref=f2e67]:
+              - generic [ref=f2e68]: 마감
+              - generic [ref=f2e69]: 12월 30일 23:59
+            - generic [ref=f2e70]:
+              - generic [ref=f2e71]: 목표
+              - generic [ref=f2e72]: 지원사업 서류를 준비합니다
+            - generic [ref=f2e73]:
+              - generic [ref=f2e74]: 보존 기한
+              - generic [ref=f2e75]: 2027년 4월 12일 03:10
+            - generic [ref=f2e76]:
+              - generic [ref=f2e77]: 자료 수집
+              - generic [ref=f2e78]: 자료 수집이 실패했습니다
+            - generic [ref=f2e79]:
+              - generic [ref=f2e80]: 지금 할 수 있는 일
+              - generic [ref=f2e81]: 새 준비 회차 시작하기 · 준비 중단하기
+        - generic [ref=f2e82]:
+          - paragraph [ref=f2e83]: 기록
+          - list "지원사업 서류 준비 기록" [ref=f2e84]:
+            - listitem [ref=f2e85]:
+              - generic [ref=f2e86]: 준비를 시작했습니다
+              - generic [ref=f2e87]: 10월 14일 03:10
+        - paragraph [ref=f2e88]:
+          - link "← 목록" [ref=f2e89] [cursor=pointer]:
+            - /url: /store/grants
+        - generic [ref=f2e90]:
+          - paragraph [ref=f2e91]: 지금 할 수 있는 일
+          - button "새 준비실 만들기" [ref=f2e93] [cursor=pointer]
+          - button "준비 중단하기" [ref=f2e95] [cursor=pointer]
+    - link "매니저에게 물어보기" [ref=f2e96] [cursor=pointer]:
+      - /url: /manager
+  - button "Open Next.js Dev Tools" [ref=f2e106] [cursor=pointer]
+  - alert [ref=f2e110]

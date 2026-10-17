@@ -1,0 +1,42 @@
+{
+  "case_id": "bc66609b-d9f6-4469-8c22-22ee7890800c",
+  "layouts": [
+    {
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "width": 320,
+      "overflow": 0
+    }
+  ],
+  "text_resize": {
+    "elements": 14,
+    "allFontsDoubled": true,
+    "overflow": 0
+  },
+  "keyboard_selection": true,
+  "incomplete_confirmation_blocked": true,
+  "primary_action": {
+    "width": 230,
+    "height": 48,
+    "primary": true,
+    "background": "rgb(190, 121, 97)",
+    "hit": true
+  },
+  "viewport_hit_test": {
+    "width": 320,
+    "height": 568
+  },
+  "operating_provider_calls": 0,
+  "actual_storage_503_kept_selection": true,
+  "download_name": "dossier-attachments-bc66609b-d9f6-4469-8c22-22ee7890800c.zip",
+  "download_failure": null,
+  "download_started_copy": true,
+  "actual_document_403_cleared_selection": true,
+  "failed_preview_terminal_not_pending": true
+}

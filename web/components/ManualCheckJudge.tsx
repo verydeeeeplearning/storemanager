@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { useId, useState } from 'react';
 
 import { CHECK_JUDGMENT_LABEL, judgmentLabel } from '@/lib/ops-deep';
 import { useWriteAction } from '@/lib/use-write-action';
@@ -30,6 +31,13 @@ import { WRITE_SUBJECTS } from '@/lib/write-action';
  * 가 유일한 다단 경로이고 어디에도 자기 자신으로 가는 변이 없다). 즉 이 키는 한 증빙의
  * 생애에서 **최대 한 번**만 쓰인다.
  *
+ * ## 재확인 사유 (P71-F016)
+ *
+ * 재확인은 직원에게 다시 찍으라는 요청이다. 사유가 없으면 직원은 무엇을 고쳐야 하는지
+ * 알 수 없으므로 **재확인에는 사유를 필수**로 하고, 입력한 문장은 직원 화면에 그대로
+ * 표시된다. 통과와 미이행은 사유를 비워도 된다. 서버 쪽 사유는 선택 항목이라 이 필수 규칙은
+ * 화면이 맡는다.
+ *
  * 🔒 그 전제는 파이썬 쪽 센서가 지킨다 —
  *    `test_manual_check_judgment.py::test_no_judgment_can_be_applied_twice_to_one_evidence`.
  *    전이표에 자기 순환이 생기면 그 테스트가 **이 파일을 이름으로 지목하며** 빨개진다
@@ -43,6 +51,8 @@ export function ManualCheckJudge({
   available: readonly string[];
 }) {
   const router = useRouter();
+  const noteId = useId();
+  const [note, setNote] = useState('');
   const write = useWriteAction({
     envelope: 'item',
     subject: WRITE_SUBJECTS.manualCheck,
@@ -51,37 +61,59 @@ export function ManualCheckJudge({
   if (available.length === 0) return null;
 
   async function judge(judgment: string) {
+    const trimmed = note.trim();
+    if (judgment === 'INVALID' && trimmed === '') {
+      write.block('재확인 사유를 입력해 주세요. 입력한 사유가 직원 화면에 그대로 표시됩니다.');
+      return;
+    }
     const { outcome } = await write.send({
       url: `/api/manual-checks/${checkId}/judge`,
-      body: { judgment, idempotencyKey: `judge-${checkId}-${judgment}` },
+      body: {
+        judgment,
+        idempotencyKey: `judge-${checkId}-${judgment}`,
+        ...(trimmed === '' ? {} : { note: trimmed }),
+      },
       action: judgment,
     });
     if (outcome.kind !== 'applied') return;
     write.reset();
+    setNote('');
     // 🔒 판정이 바뀌면 `available_judgments` 도 바뀐다 — 다시 읽지 않으면 화면이
     //    사라져야 할 버튼을 계속 보여 준다.
     router.refresh();
   }
 
   return (
-    <span className="chk-judge">
-      {write.notice && (
-        <span className="shell-warn" role="status">
-          {write.notice}
-        </span>
-      )}
-      {available.map((judgment) => (
-        <button
-          key={judgment}
-          className="button secondary"
-          type="button"
-          disabled={write.sending}
-          onClick={() => void judge(judgment)}
-        >
-          {/* 🔒 라벨은 한 곳이 소유한다 — 여기서 한글을 다시 적으면 어휘가 갈린다. */}
-          {judgment in CHECK_JUDGMENT_LABEL ? judgmentLabel(judgment) : judgment}
-        </button>
-      ))}
+    <span className="chk-judge-wrap">
+      <span className="chk-judge-note">
+        <label htmlFor={noteId}>직원에게 보이는 사유 (재확인은 필수)</label>
+        <textarea
+          id={noteId}
+          maxLength={2000}
+          onChange={(event) => setNote(event.target.value)}
+          rows={2}
+          value={note}
+        />
+      </span>
+      <span className="chk-judge">
+        {write.notice && (
+          <span className="shell-warn" role="status">
+            {write.notice}
+          </span>
+        )}
+        {available.map((judgment) => (
+          <button
+            key={judgment}
+            className="button secondary"
+            type="button"
+            disabled={write.sending}
+            onClick={() => void judge(judgment)}
+          >
+            {/* 🔒 라벨은 한 곳이 소유한다 — 여기서 한글을 다시 적으면 어휘가 갈린다. */}
+            {judgment in CHECK_JUDGMENT_LABEL ? judgmentLabel(judgment) : judgment}
+          </button>
+        ))}
+      </span>
     </span>
   );
 }

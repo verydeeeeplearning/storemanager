@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { GOAL_LABEL_FOR_TEST, goalLabel } from '@/lib/goal-labels';
+import { GOAL_LABEL_FOR_TEST, GOAL_PREFIX_LABEL_FOR_TEST, goalLabel } from '@/lib/goal-labels';
 import { refDisplay } from '@/lib/ref-display';
 
 /**
@@ -30,8 +30,18 @@ describe('goalLabel', () => {
     expect(goalLabel('')).toBe('목표가 지정되지 않았습니다');
   });
 
+  it('원천 ID가 붙는 목표는 접두어로 한국어 문장이 된다 (PLAN_70 6.9)', () => {
+    // native 마감 Case 는 `goal:grant-deadline:<원천 UUID>` 를 세운다. 정확한 키 표에는
+    // 들어갈 수 없으므로, 접두어 표가 없으면 상세 첫 줄에 UUID 원문이 나간다.
+    expect(goalLabel('goal:grant-deadline:62000000-0000-0000-0000-000000000001')).toBe(
+      '지원사업 신청 마감을 놓치지 않습니다',
+    );
+    // 접두어만 있고 ID가 없는 값은 완성된 목표가 아니다.
+    expect(goalLabel('goal:grant-deadline:')).toContain('goal:grant-deadline:');
+  });
+
   it('라벨에 영문 slug 를 그대로 옮겨 적지 않았다', () => {
-    for (const [ref, label] of Object.entries(GOAL_LABEL_FOR_TEST)) {
+    for (const [ref, label] of Object.entries({ ...GOAL_LABEL_FOR_TEST, ...GOAL_PREFIX_LABEL_FOR_TEST })) {
       expect(label, `${ref}`).toMatch(/[가-힣]/);
       expect(label, `${ref}`).not.toContain('goal:');
     }

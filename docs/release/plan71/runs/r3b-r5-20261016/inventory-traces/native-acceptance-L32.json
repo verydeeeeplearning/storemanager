@@ -1,0 +1,49 @@
+{
+  "rep": 32,
+  "verdict": "native_pending_move_and_single_publication_end_verified",
+  "root_trace_id": "fe711de7-ad4f-5684-9beb-ea5ec3ba6145",
+  "operational_trace_id": "d08dfc0d-6e0a-56b9-b7cb-7e278b0130b8",
+  "exact_received_events": 85,
+  "model_calls": 12,
+  "actual_cost_krw": 165,
+  "cumulative_cost_krw": 5605,
+  "operational_output_rows": 1,
+  "root_answer_rows": 1,
+  "model_calls_after_stored_answer": 0,
+  "source_received_quantity": "2",
+  "source_missing_quantity": "5",
+  "target_pending_quantity": "5",
+  "target_room_quantity": "2",
+  "physical_stock": "2",
+  "reserved_stock": "0",
+  "available_stock": "2",
+  "case_state": "monitoring",
+  "next_check_kst": "2026-10-17T03:10:00+09:00",
+  "no_false_case_completion": true,
+  "no_external_order_contact_payment": true,
+  "comparison_to_L31": {
+    "model_calls": [
+      13,
+      12
+    ],
+    "cost_krw": [
+      188,
+      165
+    ],
+    "operational_output_rows": [
+      2,
+      1
+    ]
+  },
+  "remaining": [
+    "R3B/R4/R5 overall not accepted",
+    "root intake still rereads before operational run",
+    "business goal unfulfilled: actual receipts remain 2 of 7",
+    "Decision mode off",
+    "publication early-end wait verifier is F07 inventory only"
+  ],
+  "evidence": [
+    "native-content-review-L32.json",
+    "owner-message-read-L32.json"
+  ]
+}

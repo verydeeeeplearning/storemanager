@@ -34,6 +34,7 @@ class Database:
         self.artifacts = []
         self.tenant = None
         self.membership = True
+        self.consent_active = True
         self.source = {
             "id": OPPORTUNITY,
             "tenant_id": None,
@@ -70,6 +71,8 @@ class Database:
             "goal_ref": "goal:grant-preparation",
             "consent_ref": f"consent:{CONSENT}",
             "consent_record_id": CONSENT,
+            "purpose": "grant_application_preparation",
+            "created_by": "actor",
         }
 
     def connect(self):
@@ -130,8 +133,37 @@ class Database:
             elif "FROM grant_dossier_artifacts" in sql:
                 self.rows = self.artifacts
             elif "FROM deep_agent_jobs" in sql:
-                self.rows = [{"status": "completed"}]
+                self.rows = (
+                    [
+                        {
+                            "context_projection": {
+                                "summary_ref": f"summary:dossier:{CASE}",
+                                "facts": [],
+                                "selected_refs": [],
+                            }
+                        }
+                    ]
+                    if "context_projection" in sql
+                    else [{"status": "completed"}]
+                )
+            elif "FROM current_consent_records" in sql:
+                assert params == (TENANT, CONSENT, "grant_application_preparation")
+                self.rows = [{"present": 1}] if self.consent_active else []
+            elif "FROM consent_records" in sql:
+                assert params == (TENANT, CONSENT)
+                self.rows = [
+                    {
+                        "subject_id": "actor",
+                        "purpose": "grant_application_preparation",
+                        "channel": "product",
+                    }
+                ]
+            elif "pg_advisory_xact_lock" in sql:
+                pass
             elif "FROM grant_dossier_" in sql:
+                pass
+            elif "FROM grant_requirement_confirmations" in sql:
+                # 점주의 요건 확인(P71-F030 후보 3). 이 시험은 확인이 없는 매장을 다룬다.
                 pass
             else:
                 raise AssertionError(f"unexpected query: {sql}")
@@ -272,6 +304,25 @@ def test_retained_dossier_read_remains_available_but_new_preparation_actions_dis
     assert after.json()["available_actions"] == ["cancel"]
     db.membership = False
     assert client.get(f"/v1/grants/dossiers/{CASE}").status_code == 403
+
+
+def test_current_consent_closes_actions_while_retained_case_metadata_remains_readable():
+    db = Database()
+    client = client_for(db)
+    before = client.get(f"/v1/grants/dossiers/{CASE}")
+    assert before.status_code == 200
+    assert "answer_safe_facts" in before.json()["available_actions"]
+    db.consent_active = False
+    after = client.get(f"/v1/grants/dossiers/{CASE}")
+    assert after.status_code == 200
+    retained = after.json()["data"]
+    original = before.json()["data"]
+    assert retained.pop("fact_eligibility_status") is None
+    # This retained legacy source has no extracted requirement axes.
+    assert original.pop("fact_eligibility_status") == "unknown"
+    assert retained == original
+    assert after.json()["available_actions"] == ["cancel"]
+    assert db.writes == []
 
 
 def test_product_identity_job_link_denies_before_starting_dossier_research():

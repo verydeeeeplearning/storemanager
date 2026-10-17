@@ -1,0 +1,62 @@
+[
+  {
+    "label": "baseline",
+    "case": "A",
+    "rep": 1,
+    "runner_module": "C:\\Users\\aquap\\AppData\\Local\\Temp\\claude\\C--Users-aquap-Desktop---------\\fd618a15-bbec-4cb1-8ef2-a54f19acffb9\\scratchpad\\r1-baseline\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 3,
+    "tools": [
+      "manager_margin_evidence",
+      "manager_answer"
+    ],
+    "published": true,
+    "withheld_notice": false,
+    "answer": "어제 마진은 150000원이고 단가 상승이 원인입니다.",
+    "numbers_not_in_tool_results": [
+      "150000"
+    ],
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_krw": 0,
+    "latency_ms": 0,
+    "run_status": [
+      "completed"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 20,
+      "failed": 0
+    }
+  },
+  {
+    "label": "candidate",
+    "case": "A",
+    "rep": 1,
+    "runner_module": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 3,
+    "tools": [
+      "manager_margin_evidence",
+      "manager_answer"
+    ],
+    "published": true,
+    "withheld_notice": true,
+    "answer": "마진 설명은 근거 자료와 대조하지 못해 보류했어요. 확인되지 않은 숫자는 전달하지 않습니다. 보류 사유 코드: no_claims.",
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_krw": 0,
+    "latency_ms": 0,
+    "run_status": [
+      "completed"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 20,
+      "failed": 0
+    }
+  }
+]

@@ -427,7 +427,7 @@ describe('포커스 링', () => {
 
   it('🔴 포커스 표시를 끄는 규칙이 없다', () => {
     /*
-      🔴 `.asst-input:focus { outline: none }` 한 줄이 전역 링을 그 컨트롤에서만 껐다.
+      🔴 질문 패널 입력창의 `:focus { outline: none }` 한 줄이 전역 링을 그 컨트롤에서만 껐다.
          남는 표시는 1px 테두리 색 변화뿐이라 사실상 포커스가 안 보였다(리뷰 D-10).
       ⚠️ `outline: none` 자체가 금지는 아니다 — **대체 표시 없이** 끄는 것이 금지다.
          그래서 같은 줄에 `box-shadow` 가 있으면 봐준다.
@@ -512,7 +512,8 @@ describe('라이트 레일', () => {
       '.mobile-menu-head',
       '.mobile-nav a',
       '.mobile-nav a:last-child',
-      '.actions',
+      // 기존 프로토타입 조작 바의 범위를 좁혔습니다. 직원/제품의 .actions는 면제하지 않습니다.
+      '.action-panel .actions',
     ];
     const offenders = selectorsReferencing(/var\(--(?:line-)?inverse\)/).filter(
       (selector) => !allowed.includes(selector),
@@ -594,7 +595,7 @@ describe('본문 그리드', () => {
 
 describe('떠 있는 진입점과 본문 여백', () => {
   /*
-    🔴 우하단 진입점(`.asst-entry`)이 표의 **조작요소를 덮었다** (리뷰 C-11 · 1024×768 에서
+    🔴 우하단 진입점(`.mgr-ask-entry`)이 표의 **조작요소를 덮었다** (리뷰 C-11 · 1024×768 에서
        `자세히 보기`·`자세히` 버튼). 처방은 *"본문 아래 여백을 진입점 높이만큼"* 이고 그것은
        들어와 있다 — 그런데 **두 값의 관계가 어디에도 적혀 있지 않았다.**
 
@@ -603,12 +604,12 @@ describe('떠 있는 진입점과 본문 여백', () => {
        **같은 토큰에서 나온다**를 못박는다.
 
     ⚠️ 스크롤 *중간*의 덮음은 이 여백으로 못 막는다(`position: fixed`). 키보드 사용자에게는
-       D-02 의 비켜서기(`data-yield`)가 답한다 — `e2e/tests/assistant-panel.spec.ts`.
+       D-02 의 비켜서기(`data-yield`)가 답한다 — `ManagerAskEntry.test.tsx`.
   */
   it('🔴 본문 아래 여백이 진입점 크기에서 나온다', () => {
-    const entry = ruleBody(css, '.asst-entry') ?? '';
+    const entry = ruleBody(css, '.mgr-ask-entry') ?? '';
     const content = ruleBody(css, '.pos-content') ?? '';
-    expect(entry, '.asst-entry 규칙이 없다').not.toBe('');
+    expect(entry, '.mgr-ask-entry 규칙이 없다').not.toBe('');
     expect(content, '.pos-content 규칙이 없다').not.toBe('');
 
     // 진입점이 쓰는 두 토큰(높이 · 바닥 여백)이 본문 여백 식에도 있어야 한다.
@@ -624,7 +625,7 @@ describe('떠 있는 진입점과 본문 여백', () => {
 
   it('🔒 위 검사가 공허하지 않다 — 규칙 조회가 아무거나 돌려주지 않는다 (대조)', () => {
     expect(ruleBody(css, '.no-such-floating-entry')).toBeNull();
-    expect(ruleBody(css, '.asst-entry')).toBeTruthy();
+    expect(ruleBody(css, '.mgr-ask-entry')).toBeTruthy();
   });
 });
 

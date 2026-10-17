@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   horizonLabel,
   FORECAST_SCOPE_NOTE,
-  confidencePercent,
+  ratioPercent,
   forecastFacts,
   latestForecast,
 } from './demand-forecast';
@@ -118,9 +118,9 @@ describe('나란히 놓기', () => {
     expect(said?.value).not.toMatch(/실패|고장/);
   });
 
-  it('신뢰도는 퍼센트로', () => {
-    expect(confidencePercent(0.92)).toBe('92%');
-    expect(confidencePercent(null)).toBeNull();
+  it('비율은 퍼센트로', () => {
+    expect(ratioPercent(0.92)).toBe('92%');
+    expect(ratioPercent(null)).toBeNull();
   });
 
   it('🔒 없는 숫자는 그리지 않는다 — 0 으로 채우면 틀린 계산이 된다', () => {
@@ -149,5 +149,25 @@ describe('horizonLabel — 상류 토큰을 사람 말로 (PLAN_56 Phase 8)', ()
     expect(horizonLabel('다음 주')).toBe('다음 주');
     expect(horizonLabel('P7D')).toBe('P7D');
     expect(horizonLabel('')).toBe('');
+  });
+});
+
+describe('R3-B 자료 품질과 관측 오차', () => {
+  it('자료 품질을 예측 성공 확률로 표시하지 않는다', () => {
+    const forecast = latestForecast({ items: [row({ ...HEALTHY, payload_version: 3,
+      data_quality: 0.6, quality_basis: 'assumed_for_user_input', forecast_error: 0.25,
+    })] });
+    const facts = forecastFacts(forecast!);
+    expect(facts).toContainEqual({ label: '자료 품질(가정)', value: '60%' });
+    expect(facts).toContainEqual({ label: '실제값 대비 오차', value: '25%' });
+    expect(facts.some(item => item.label.includes('신뢰도'))).toBe(false);
+  });
+
+  it('실제값 대조 전의 오차와 실제 오차 0을 구분한다', () => {
+    const facts = (error: number | null) => forecastFacts(latestForecast({ items: [row({
+      ...HEALTHY, payload_version: 3, data_quality: 0.9, forecast_error: error,
+    })] })!);
+    expect(facts(null)).toContainEqual({ label: '실제값 대비 오차', value: '아직 비교하지 않았습니다' });
+    expect(facts(0)).toContainEqual({ label: '실제값 대비 오차', value: '0%' });
   });
 });

@@ -1,0 +1,8 @@
+{
+  "candidate": "p71-ux-20261013-c4",
+  "exit_code": 1,
+  "status": "interrupted_by_controller",
+  "reason": "새 E2E의 제목 링크 선택자가 상세 이동 링크도 선택하여 strict mode로 실패했습니다. 기존 nameCell 범위로 한정한 뒤 새 후보에서 재검증합니다.",
+  "last_backend_progress": "0 percent; no completion summary",
+  "passed_claim": false
+}

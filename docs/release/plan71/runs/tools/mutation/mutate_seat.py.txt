@@ -1,0 +1,141 @@
+"""결원 자리 점유의 변이 점검.
+
+사용: MUT_ROOT=<트리> MUT_TAG=<이름> python mutate_seat.py [--check] [라벨...]
+"""
+
+import os
+import pathlib
+import subprocess
+import sys
+
+ROOT = pathlib.Path(os.environ["MUT_ROOT"])
+VENV_PY = (
+    r"C:\Users\aquap\.codex\worktrees\plan70-phase6\내 가게 매니저\.venv\Scripts\python.exe"
+)
+TAG = os.environ.get("MUT_TAG", "x")
+SCRATCH = pathlib.Path(__file__).parent
+LF, CRLF = chr(10), chr(13) + chr(10)
+
+SEAT = "src/infrastructure/persistence/vacancy_seat.py"
+API = "src/infrastructure/api/schedules.py"
+T = ["test/integration/test_vacancy_seat_pg.py"]
+
+MUTATIONS = []
+
+
+def m(label, rel, old, new, tests=T):
+    MUTATIONS.append((label, rel, [(old, new)], tests))
+
+
+STILL_STANDS_RETURN = (
+    '    return row["response"] == "available" and not row["withdrawn"] and not row["superseded"]'
+)
+
+m("자리: 점유 호출 제거", API,
+  '                claim_vacancy_seat(cur, identity, vacancy, response_id=str(response["id"]))\n',
+  "")
+m("자리: 낡은 점유 해제 제거", SEAT,
+  "            DemandLedgerSql.release(cur, writer, demand.demand_id, held.allocation_id)\n",
+  "            pass\n")
+m("자리: 낡은 점유 판단이 항상 유효", SEAT,
+  "    if not source_ref.startswith(_RESPONSE_PREFIX):\n        return True\n",
+  "    return True\n")
+m("자리: 철회 확인 제거", SEAT, STILL_STANDS_RETURN,
+  '    return row["response"] == "available" and not row["superseded"]')
+m("자리: 새 회신 확인 제거", SEAT, STILL_STANDS_RETURN,
+  '    return row["response"] == "available" and not row["withdrawn"]')
+m("자리: 가능하다는 답 확인 제거", SEAT, STILL_STANDS_RETURN,
+  '    return not row["withdrawn"] and not row["superseded"]')
+m("자리: 기준 회신이 없으면 유효", SEAT,
+  "    row = cur.fetchone()\n    if row is None:\n        return False\n",
+  "    row = cur.fetchone()\n    if row is None:\n        return True\n")
+m("자리: 풀린 점유도 다시 검사", SEAT,
+  "            held.occupied > 0\n            and held.source_ref != own_ref\n",
+  "            held.source_ref != own_ref\n")
+m("자리: 점유 거절을 오류로 올리지 않음", SEAT,
+  "    if not decision.allocated:\n        if decision.refusal",
+  "    if False:\n        if decision.refusal")
+m("자리: 회신이 아니라 고정 참조로 점유", SEAT,
+  '    return f"{_RESPONSE_PREFIX}{response_id}"', '    return "candidate"')
+m("자리: 수요 수량 2", SEAT, "        quantity=Decimal(1),\n    )\n    own_ref",
+  "        quantity=Decimal(2),\n    )\n    own_ref")
+m("자리: 주기 잠금 제거", API,
+  "                self._lock_vacancy_cycle(cur, identity, vacancy)\n"
+  "                cur.execute(\n"
+  '                    "SELECT * FROM schedule_vacancy_artifacts WHERE tenant_id=%s "\n'
+  "                    \"AND vacancy_id=%s AND artifact_kind='candidate_response' \"\n"
+  '                    "AND subject_staff_id=%s ORDER BY created_at DESC,id DESC LIMIT 1",',
+  "                cur.execute(\n"
+  '                    "SELECT * FROM schedule_vacancy_artifacts WHERE tenant_id=%s "\n'
+  "                    \"AND vacancy_id=%s AND artifact_kind='candidate_response' \"\n"
+  '                    "AND subject_staff_id=%s ORDER BY created_at DESC,id DESC LIMIT 1",')
+m("자리: 409 번역 제거", API,
+  "        if isinstance(exc, VacancySeatTaken):\n"
+  '            raise HTTPException(status_code=409, detail="vacancy_seat_taken") from exc\n',
+  "")
+m("자리: 점주 세션 GUC 제거", API,
+  "        seat_scope = GucTenantScope(identity.tenant_id, identity.actor_id, identity.role)\n",
+  "        seat_scope = GucTenantScope(identity.tenant_id)\n")
+
+
+def pytest(tests):
+    cmd = [VENV_PY, "-m", "pytest", *tests, "-p", "no:cacheprovider", "-q", "--no-header", "-x"]
+    run = subprocess.run(
+        cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace"
+    )
+    (SCRATCH / f"mutation-seat-last-{TAG}.log").write_text(run.stdout[-6000:], encoding="utf-8")
+    failed = [ln for ln in run.stdout.splitlines() if ln.startswith(("FAILED test", "ERROR test"))]
+    # 첫 실패가 FAILED(시험 단언)일 때만 죽은 것이다. ERROR(설정 단계 실패)는 환경 문제이다.
+    killed = run.returncode != 0 and bool(failed) and failed[0].startswith("FAILED")
+    if run.returncode != 0 and not killed:
+        return None, failed[:1]
+    return killed, failed[:1]
+
+
+def apply(text, edits, crlf):
+    mutated = text
+    for old, new in edits:
+        if crlf:
+            old, new = old.replace(LF, CRLF), new.replace(LF, CRLF)
+        count = mutated.count(old)
+        if count != 1:
+            return None, count
+        mutated = mutated.replace(old, new)
+    return mutated, 1
+
+
+def run_one(label, rel, edits, tests, check):
+    path = ROOT / rel
+    raw = path.read_bytes()
+    text = raw.decode("utf-8")
+    mutated, count = apply(text, edits, CRLF in text)
+    if mutated is None:
+        print(f"앵커 {count}개:", label, flush=True)
+        return "anchor"
+    if check:
+        return "ok"
+    path.write_bytes(mutated.encode("utf-8"))
+    try:
+        killed, failed = pytest(tests)
+    finally:
+        path.write_bytes(raw)
+    if killed is None:
+        print("환경오류", label, failed, flush=True)
+        return "env"
+    print(("죽음 " if killed else "생존 ") + label, failed, flush=True)
+    return "killed" if killed else "survived"
+
+
+args = [a for a in sys.argv[1:] if a != "--check"]
+check = "--check" in sys.argv[1:]
+selected = [item for item in MUTATIONS if not args or any(token in item[0] for token in args)]
+part, parts = (int(x) for x in os.environ.get("MUT_SLICE", "0/1").split("/"))
+selected = selected[part::parts]
+print("선택", len(selected), flush=True)
+bad = []
+for label, rel, edits, tests in selected:
+    outcome = run_one(label, rel, edits, tests, check)
+    if outcome not in ("killed", "ok"):
+        bad.append((label, outcome))
+print("총", len(MUTATIONS), "| 생존/앵커 실패:", bad, flush=True)
+sys.exit(1 if bad else 0)

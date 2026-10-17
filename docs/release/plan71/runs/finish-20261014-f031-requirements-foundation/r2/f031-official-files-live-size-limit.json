@@ -1,0 +1,12 @@
+{
+  "started_at": "2026-10-14T12:51:26.920934+00:00",
+  "scope": "read_only_live_files_driver_with_synthetic_policy_no_product_db",
+  "notice_url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000117819",
+  "form_completed": false,
+  "requirements_admitted": false,
+  "database_written": false,
+  "status": "unavailable",
+  "error_type": "DriverError",
+  "error_reason": "official source response exceeds the capture limit",
+  "completed_at": "2026-10-14T12:51:27.698801+00:00"
+}

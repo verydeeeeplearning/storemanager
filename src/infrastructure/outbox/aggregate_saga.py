@@ -124,10 +124,15 @@ class PostgresAggregateSagaService:
                     "(outbox.status='leased' AND outbox.lease_expires_at <= %s)) "
                     "AND approval.status='approved' AND run.status='completed' "
                     "AND run.stop_requested_at IS NULL "
-                    "AND EXISTS (SELECT 1 FROM graph_resumes resume "
+                    # A resumed graph proves the decision for runs that parked for approval. A
+                    # native staff contact has no resume: its human decision is a grant row.
+                    "AND (EXISTS (SELECT 1 FROM graph_resumes resume "
                     "WHERE resume.tenant_id=approval.tenant_id "
                     "AND resume.approval_request_id=approval.id "
                     "AND resume.consumed_at IS NOT NULL) "
+                    "OR EXISTS (SELECT 1 FROM manager_staff_contact_grants staff_grant "
+                    "WHERE staff_grant.tenant_id=approval.tenant_id "
+                    "AND staff_grant.approval_request_id=approval.id)) "
                     # Future approved work must not starve a later ready envelope.
                     "AND (outbox.status='leased' OR outbox.cancel_requested_at IS NOT NULL "
                     "OR outbox.execute_before <= %s "
@@ -149,6 +154,8 @@ class PostgresAggregateSagaService:
                     "(ready.status='failed' AND ready.attempt_count<ready.max_attempts)) "
                     "AND (ready.not_before IS NULL OR ready.not_before<=%s) "
                     "AND ready.execute_before>%s AND ready.cancel_requested_at IS NULL "
+                    "AND (ready.tool_name<>'manager_staff_contact' "
+                    "OR NOT app.staff_contact_quiet(app.staff_contact_dispatch_now())) "
                     "AND NOT EXISTS (SELECT 1 FROM unnest(ready.precondition_step_ids) needed(id) "
                     "LEFT JOIN approved_action_steps prior ON prior.tenant_id=ready.tenant_id "
                     "AND prior.aggregate_outbox_id=ready.aggregate_outbox_id "
@@ -177,6 +184,8 @@ class PostgresAggregateSagaService:
                     "(step.status='failed' AND step.attempt_count < step.max_attempts)) "
                     "AND step.execute_before > %s AND step.cancel_requested_at IS NULL "
                     "AND (step.not_before IS NULL OR step.not_before<=%s) "
+                    "AND (step.tool_name<>'manager_staff_contact' "
+                    "OR NOT app.staff_contact_quiet(app.staff_contact_dispatch_now())) "
                     "AND NOT EXISTS (SELECT 1 FROM unnest(step.precondition_step_ids) required(id) "
                     "LEFT JOIN approved_action_steps prior ON prior.tenant_id=step.tenant_id "
                     "AND prior.aggregate_outbox_id=step.aggregate_outbox_id "
@@ -413,6 +422,55 @@ class PostgresAggregateSagaService:
                 tenant_id=str(scope.tenant_id),
                 reason="aggregate_step_rejected_unstarted",
             )
+
+    def defer_unstarted(
+        self,
+        claim: ClaimedApprovedActionStep,
+        scope: Any,
+    ) -> None:
+        """Hold an unstarted staff contact for quiet hours (PLAN_70 decision 7).
+
+        The reviewed `not_before` is immutable and stays as approved. The lease is returned and
+        the attempt the claim spent is given back, so the single approved send is still
+        available at 08:00 KST. An effect that already started can never be deferred.
+        """
+
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                outbox, step = self._lock_claim(cur, claim, scope)
+                if step["started_at"] is not None or step["tool_name"] != "manager_staff_contact":
+                    raise AggregateSagaConflict("only an unstarted staff contact can be held")
+                cur.execute(
+                    "INSERT INTO manager_staff_contact_deferrals(tenant_id,id,store_id,"
+                    "approval_request_id,step_id,reviewed_not_before,execute_before) "
+                    "SELECT %s,gen_random_uuid(),a.store_id,a.id,%s,%s,%s FROM approval_requests a "
+                    "WHERE a.tenant_id=%s AND a.id=%s ON CONFLICT (tenant_id,step_id,release_at) "
+                    "DO NOTHING",
+                    (
+                        scope.tenant_id,
+                        claim.step_id,
+                        step["not_before"],
+                        step["execute_before"],
+                        scope.tenant_id,
+                        claim.approval_request_id,
+                    ),
+                )
+                cur.execute(
+                    "UPDATE approved_action_steps SET status='failed',lease_owner=NULL,"
+                    "lease_expires_at=NULL,attempt_count=attempt_count-1 WHERE tenant_id=%s "
+                    "AND step_id=%s AND status='leased' AND lease_owner=%s AND attempt_count=%s "
+                    "AND started_at IS NULL AND attempt_count>0",
+                    (scope.tenant_id, claim.step_id, claim.lease_owner, claim.attempt_count),
+                )
+                if cur.rowcount != 1:
+                    raise AggregateSagaConflict("staff contact hold lost its CAS race")
+                cur.execute(
+                    "UPDATE outbox SET attempts=GREATEST(attempts-1,0) "
+                    "WHERE tenant_id=%s AND id=%s",
+                    (scope.tenant_id, outbox["id"]),
+                )
+                self._release_outbox(cur, outbox)
 
     def request_cancel(
         self,

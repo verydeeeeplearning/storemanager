@@ -22,6 +22,7 @@ def _handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json={"signedURL": f"/object/sign/uploads/{key}?token=abc"})
     if request.method == "POST" and "/storage/v1/object/uploads/" in path:
         assert request.headers["authorization"] == "Bearer svc-key"
+        assert request.headers["x-upsert"] == "false"
         return httpx.Response(200, json={"Key": "uploads/" + path.split("/uploads/", 1)[1]})
     if request.method == "GET" and "/object/info/" in path:
         return httpx.Response(200 if "exists" in path else 404)

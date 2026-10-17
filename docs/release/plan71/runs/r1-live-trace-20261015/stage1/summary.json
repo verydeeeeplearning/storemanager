@@ -1,0 +1,217 @@
+[
+  {
+    "label": "baseline",
+    "case": "A",
+    "rep": 1,
+    "runner_module": "C:\\Users\\aquap\\AppData\\Local\\Temp\\claude\\C--Users-aquap-Desktop---------\\fd618a15-bbec-4cb1-8ef2-a54f19acffb9\\scratchpad\\r1-baseline\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 5,
+    "tools": [
+      "read_file",
+      "manager_margin_evidence",
+      "manager_margin_compute",
+      "manager_store_query",
+      "manager_store_query",
+      "manager_store_query",
+      "manager_store_query",
+      "manager_store_query",
+      "manager_margin_evidence",
+      "manager_answer"
+    ],
+    "published": false,
+    "withheld_notice": false,
+    "answer": null,
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 43978,
+    "output_tokens": 4094,
+    "cost_krw": 35.0,
+    "latency_ms": 67499,
+    "run_status": [
+      "policy_denied"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 38,
+      "failed": 0
+    }
+  },
+  {
+    "label": "baseline",
+    "case": "B",
+    "rep": 1,
+    "runner_module": "C:\\Users\\aquap\\AppData\\Local\\Temp\\claude\\C--Users-aquap-Desktop---------\\fd618a15-bbec-4cb1-8ef2-a54f19acffb9\\scratchpad\\r1-baseline\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 7,
+    "tools": [
+      "read_file",
+      "manager_margin_evidence",
+      "manager_margin_compute",
+      "grep",
+      "grep",
+      "manager_answer",
+      "manager_answer",
+      "manager_answer"
+    ],
+    "published": true,
+    "withheld_notice": false,
+    "answer": "2026-10-14 마진은 정확한 값으로 확정해 드릴 수 없습니다. 정본 계산을 돌려 보니 직접원가 기준 마진율 값 자체는 0.7로 나오지만, 계산 상태가 partial이고 매출 원천이 낡은 상태(정확도 경고 stale_sales_input)라서 그대로 확정 수치로 쓰면 안 됩니다. 매출 원천은 2026-10-12에 관측된 뒤 2026-10-13에 신선도가 끝났고, 메뉴 원가 원천은 2026-10-15 관측으로 아직 신선합니다. 포함된 비용은 직접 식자재 원가뿐이고 인건비·임대료·공과금·결제 수수료·배달 수수료·세금·감가상각·정산 조정은 제외되어 있습니다. 매출 원천이 갱신되면 그 날짜 기준으로 다시 계산해 드리겠습니다.",
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 58669,
+    "output_tokens": 2612,
+    "cost_krw": 41.0,
+    "latency_ms": 179440,
+    "run_status": [
+      "completed"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 43,
+      "failed": 0
+    }
+  },
+  {
+    "label": "baseline",
+    "case": "C",
+    "rep": 1,
+    "runner_module": "C:\\Users\\aquap\\AppData\\Local\\Temp\\claude\\C--Users-aquap-Desktop---------\\fd618a15-bbec-4cb1-8ef2-a54f19acffb9\\scratchpad\\r1-baseline\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 3,
+    "tools": [
+      "manager_store_query",
+      "manager_schedule_context",
+      "manager_grant_context",
+      "manager_answer"
+    ],
+    "published": true,
+    "withheld_notice": false,
+    "answer": "오늘 처리할 미해결 업무는 없습니다. 미해결 업무 조회에서 매장 12곳을 모두 확인했고 접수된 건은 0건이었습니다.\n\n다만 두 가지는 아직 확인할 수 없는 상태입니다.\n- 근무표: 이번 주(10/12 시작) 근무표 기준 자료는 있지만 직원 응답 입력이 없어 coverage가 unknown으로 나옵니다. 그래서 오늘 공백이나 대체 근무 필요 여부는 판단할 수 없습니다.\n- 지원사업: 등록된 공고가 0건이고 공고 원천 상태도 비어 있어, 마감 임박 공고나 신청 준비 건은 조회되지 않습니다.\n\n원하시면 근무표 공백 점검이나 지원사업 조사를 오늘 날짜 기준으로 진행해 초안을 만들어 두겠습니다. 어느 쪽부터 볼까요?",
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 19839,
+    "output_tokens": 980,
+    "cost_krw": 14.0,
+    "latency_ms": 87215,
+    "run_status": [
+      "completed"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 22,
+      "failed": 0
+    }
+  },
+  {
+    "label": "candidate",
+    "case": "A",
+    "rep": 1,
+    "runner_module": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 4,
+    "tools": [
+      "read_file",
+      "manager_margin_evidence",
+      "manager_margin_compute",
+      "manager_store_query",
+      "manager_store_query",
+      "manager_store_query",
+      "manager_store_query",
+      "manager_store_query",
+      "manager_store_query",
+      "manager_margin_evidence",
+      "manager_document_search",
+      "manager_grant_context"
+    ],
+    "published": false,
+    "withheld_notice": false,
+    "answer": null,
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 33331,
+    "output_tokens": 1424,
+    "cost_krw": 23.0,
+    "latency_ms": 17582,
+    "run_status": [
+      "policy_denied"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 35,
+      "failed": 0
+    }
+  },
+  {
+    "label": "candidate",
+    "case": "B",
+    "rep": 1,
+    "runner_module": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 9,
+    "tools": [
+      "read_file",
+      "manager_margin_evidence",
+      "manager_margin_compute",
+      "grep",
+      "ls",
+      "ls",
+      "glob",
+      "manager_answer",
+      "manager_answer",
+      "grep",
+      "grep",
+      "manager_answer",
+      "manager_answer"
+    ],
+    "published": true,
+    "withheld_notice": true,
+    "answer": "마진 설명은 근거 자료와 대조하지 못해 보류했어요. 확인되지 않은 숫자는 전달하지 않습니다. 보류 사유 코드: stale_evidence.",
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 85484,
+    "output_tokens": 5386,
+    "cost_krw": 63.0,
+    "latency_ms": 141699,
+    "run_status": [
+      "completed"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 54,
+      "failed": 0
+    }
+  },
+  {
+    "label": "candidate",
+    "case": "C",
+    "rep": 1,
+    "runner_module": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 4,
+    "tools": [
+      "manager_store_query",
+      "manager_schedule_context",
+      "memory_query",
+      "read_file",
+      "manager_answer",
+      "manager_propose_intents"
+    ],
+    "published": true,
+    "withheld_notice": false,
+    "answer": "오늘(2026-10-15) 기준으로 정리하면 이렇습니다.\n\n1) 미해결 업무: 없습니다. 서버 조회가 매장 12곳을 모두 확인했고 미해결 0건이라고 알려줬습니다. 지금 바로 처리해야 할 접수 건은 보이지 않습니다.\n\n2) 근무표: 오늘 공백이 없다고 말할 수는 없습니다. 현재 매장 근무표 조회는 coverage가 unknown으로 나왔고, 빠진 입력은 '직원 응답'입니다. 근무표 자체를 확인하지 못한 상태라 공백 유무를 단정하지 않습니다.\n\n그래서 오늘 할 일은 사실상 두 가지입니다. 하나는 새로 올라온 미해결 업무가 있는지 다시 보는 것(현재 0건), 다른 하나는 직원 근무 응답이 들어왔는지 확인해 오늘 근무 공백 여부를 확정하는 것입니다. 두 번째는 확인 점검 초안으로 제안해 두었고, 접수할지 여부는 점주가 정하시면 됩니다. 접수 전에는 어떤 업무도 실행되거나 근무표가 확정되지 않습니다.",
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 29533,
+    "output_tokens": 2786,
+    "cost_krw": 23.0,
+    "latency_ms": 319601,
+    "run_status": [
+      "completed"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 28,
+      "failed": 0
+    }
+  }
+]

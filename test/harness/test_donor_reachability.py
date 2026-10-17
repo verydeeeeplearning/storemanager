@@ -169,6 +169,15 @@ _DELIBERATELY_UNUSED: dict[str, str] = {
 }
 
 _AWAITING_ENGINE_CUTOVER: dict[str, str] = {
+    # 🔴 PLAN_71 P71-C07 (2026-10-11): 읽기 전용 replay 그래프 조립이다. 평가 쪽 코드는 도너 트리를
+    #    import할 수 없고(test_langfuse_boundary) composition만 문이 되므로, 조립은 도너 트리
+    #    안에 둔다.
+    #    호출자는 평가용 Agent Server 배포 조립(`evaluation/agent_server.py`의 공급자)이며, 서버
+    #    패키지 고정과 Engine 계정 결정(PLAN_71 C07·C11) 뒤에 composition에 배선한다.
+    "src.infrastructure.agents.readonly_replay": (
+        "PLAN_71 P71-C07 읽기 전용 replay 조립. 배포 공급자 배선은 Agent Server 패키지 고정과 "
+        "Engine 계정 결정(PLAN_71 C07·C11) 뒤에 한다"
+    ),
     # ✅ **비었다 — 2026-09-01, PLAN_61 Phase 9.6.** 두 모듈이 제품 경로에서 도달 가능해졌다:
     #
     #    work_engine         `build_work_engine_supplier` → `build_product_work_engine`

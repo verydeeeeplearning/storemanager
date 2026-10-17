@@ -48,13 +48,9 @@ def test_schedule_routes_are_typed_fail_closed_and_have_no_effect_endpoint(monke
     assert "/v1/vacancies/{vacancy_id}/fairness-reviews" in paths
     assert "/v1/vacancies/{vacancy_id}/approval-previews" in paths
     assert "/v1/schedules/{id}/confirm" not in paths
-    contact_path = "/v1/vacancies/{vacancy_id}/contact-preparations"
-    assert paths[contact_path]["post"]["responses"]["201"]["content"]["application/json"][
-        "schema"
-    ] == {"$ref": "#/components/schemas/VacancyContactPreparationDTO"}
-    assert all(
-        "share" not in path and ("contact" not in path or path == contact_path) for path in paths
-    )
+    # 옛 직원 연락 준비 경로(Decision head 전제)는 지웠다. 직원 연락은 native 도구만 연다.
+    assert all("share" not in path and "contact" not in path for path in paths)
+    assert "VacancyContactPreparationDTO" not in app.openapi()["components"]["schemas"]
 
     self_fields = set(app.openapi()["components"]["schemas"]["VacancySelfStatusDTO"]["properties"])
     assert {

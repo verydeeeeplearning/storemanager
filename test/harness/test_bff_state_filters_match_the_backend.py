@@ -15,12 +15,18 @@
 
 ## 🔒 이 센서가 보는 것
 
-네 쌍을 정확히 대조한다. 백엔드는 AST 로 읽고(값을 손으로 적지 않는다), BFF 는 소스에서
+세 쌍을 정확히 대조한다. 백엔드는 AST 로 읽고(값을 손으로 적지 않는다), BFF 는 소스에서
 읽는다. 여기에 기대 목록을 손으로 적으면 검사가 아니라 **정의**가 된다.
 
 ⚠️ 2026-10-07 (PLAN_70 Phase 2 GS-2): `INCIDENT_STATES` 의 세 번째 사본이던
    `web/lib/incident-types.ts` 는 그것을 쓰는 `IncidentOwnerSurface` 와 함께 삭제됐다. 사본은
    BFF(`manager-bff.ts`) 하나만 남았고, 이 센서는 그것을 백엔드 enum 과 대조한다.
+
+⚠️ 2026-10-11 (p8e2, 사용자 결정): BFF `GET /api/manager/cases`(업무 목록)를 제거하면서 그 route 의
+   질의 검사 `managerCaseQuery` 와 `CASE_STATES` 사본도 지웠다. `CaseLifecycle` 대조 쌍은 대상이
+   사라져 뺐다(웹 집합이 없으면 '양쪽이 같다' 를 말할 수 없다). 업무 목록의 상태 필터 검증은
+   백엔드 route 가 하고, 서버 로더 `loadManagerWork` 는 상태 필터를 보내지 않는다. 네 쌍에서
+   세 쌍으로 줄었다.
 """
 
 from __future__ import annotations
@@ -40,7 +46,6 @@ _BFF = _ROOT / "web" / "lib" / "manager-bff.ts"
 
 #: (BFF 상수, 웹 파일, 백엔드 파일, 백엔드 이름). 백엔드 값은 읽어서 얻는다.
 _PAIRS = (
-    ("CASE_STATES", _BFF, _MANAGER_VO, "CaseLifecycle"),
     ("CUSTOMER_CASE_STATES", _BFF, _CUSTOMER_CASE, "CustomerCaseState"),
     ("INCIDENT_STATES", _BFF, _INCIDENT, "IncidentState"),
     ("GRANT_MATCH_STATUSES", _BFF, _GRANT_MATCH, "EligibilityRuleStatus"),

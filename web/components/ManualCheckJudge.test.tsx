@@ -121,3 +121,45 @@ describe('ManualCheckJudge — 생산자', () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 });
+
+describe('ManualCheckJudge - 재확인 사유 (P71-F016)', () => {
+  it('재확인은 사유 없이 보내지 않는다 - 직원이 무엇을 고칠지 알 수 없다', async () => {
+    const calls = stubFetch({ ok: true, status: 200, body: OK });
+    render(<ManualCheckJudge available={['PASS', 'INVALID', 'FAIL']} checkId={CHECK} />);
+
+    fireEvent.click(screen.getByRole('button', { name: '재확인' }));
+
+    expect(calls).toHaveLength(0);
+    expect(screen.getByRole('status').textContent).toContain('재확인 사유');
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('사유를 적으면 note 로 함께 보낸다', async () => {
+    const calls = stubFetch({ ok: true, status: 200, body: OK });
+    render(<ManualCheckJudge available={['PASS', 'INVALID', 'FAIL']} checkId={CHECK} />);
+
+    fireEvent.change(screen.getByLabelText(/직원에게 보이는 사유/), {
+      target: { value: '  바닥이 보이게 다시 찍어 주세요  ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '재확인' }));
+
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].body.judgment).toBe('INVALID');
+    expect(calls[0].body.note).toBe('바닥이 보이게 다시 찍어 주세요');
+  });
+
+  it('통과는 사유 없이도 보낼 수 있고 빈 note 를 만들어 보내지 않는다', async () => {
+    const calls = stubFetch({ ok: true, status: 200, body: OK });
+    render(<ManualCheckJudge available={['PASS', 'INVALID', 'FAIL']} checkId={CHECK} />);
+
+    fireEvent.click(screen.getByRole('button', { name: '통과' }));
+
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect('note' in calls[0].body).toBe(false);
+  });
+
+  it('사유 입력칸은 판정할 수 있을 때만 그린다', () => {
+    render(<ManualCheckJudge available={[]} checkId={CHECK} />);
+    expect(screen.queryByLabelText(/직원에게 보이는 사유/)).toBeNull();
+  });
+});

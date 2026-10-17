@@ -24,6 +24,7 @@ from src.domain.entities.core import Actor
 from src.domain.entities.manager_responsibility import ManagerContractConflict
 from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.services.manager_contact_preview import ManagerContactApprovalPreview
+from src.domain.services.staff_contact_binding import StaffContactApprovalPreview
 from src.domain.value_objects.enums import Role
 from src.domain.value_objects.identifiers import TenantId
 from src.infrastructure.api.authz import (
@@ -37,9 +38,7 @@ from src.infrastructure.kernel.approval_reader import (
     PostgresApprovalProcessor,
     manager_contact_preview_from_approval,
 )
-from src.infrastructure.persistence.manager_contact_preparations import (
-    PostgresManagerContactPreparations,
-)
+from src.infrastructure.persistence.manager_staff_contact import PostgresManagerStaffContacts
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 from src.infrastructure.runtime.schedule_approval import (
     ScheduleApprovalStale,
@@ -98,7 +97,7 @@ def _unavailable_contact_review(row: dict[str, Any]) -> dict[str, Any]:
     public_ref = (
         preview_ref
         if isinstance(preview_ref, str)
-        and re.fullmatch(r"manager-contact:v[12]:sha256:[0-9a-f]{64}", preview_ref)
+        and re.fullmatch(r"manager-contact:v[123]:sha256:[0-9a-f]{64}", preview_ref)
         else None
     )
     return {
@@ -116,14 +115,15 @@ class PostgresProductApprovalService:
         self,
         conn_factory: ConnFactory,
         *,
-        manager_contact_owner: PostgresManagerContactPreparations | None = None,
+        manager_contact_owner: PostgresManagerStaffContacts | None = None,
         manager_contact_review_guard: Callable[
-            [Any, ProductIdentity, ManagerContactApprovalPreview], None
+            [Any, ProductIdentity, ManagerContactApprovalPreview | StaffContactApprovalPreview],
+            None,
         ]
         | None = None,
     ) -> None:
         if manager_contact_owner is not None and not isinstance(
-            manager_contact_owner, PostgresManagerContactPreparations
+            manager_contact_owner, PostgresManagerStaffContacts
         ):
             raise PermissionDenied("contact review needs the actual current-source owner")
         self._connect = conn_factory
@@ -314,7 +314,10 @@ class PostgresProductApprovalService:
                     "JOIN graph_runs run ON run.tenant_id=approval.tenant_id "
                     "AND run.run_id=approval.run_id "
                     "WHERE approval.status='pending' "
-                    "AND run.status='waiting_approval' "
+                    # A native staff contact is prepared by a run that has no park to resume,
+                    # so its pending approval is listed while the run is live or completed.
+                    "AND (run.status='waiting_approval' OR (approval.target_kind="
+                    "'manager_prepare_staff_contact' AND run.status IN ('running','completed'))) "
                     "AND approval.preview_ref IS NOT NULL AND approval.preview_ref <> '' "
                     "AND approval.payload_ref IS NOT NULL AND approval.payload_ref <> '' "
                     "AND approval.payload_hash IS NOT NULL AND approval.payload_hash <> '' "

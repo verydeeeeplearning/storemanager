@@ -26,7 +26,7 @@
 
 2026-09-11 통합 후보의 `hq-revision`은 1회, `hq-switch`는 독립 초기화 2회 통과했다(각 reset 1 + 고객 1). 부분 수신 HQ02도 같은 후보에서 고객 1 + setup 2를 통과했다. 전체 범위·이전 실패·외부 조건은 `docs/release/plan66/integrated-candidate-evidence-20260911.json`과 실행 대장을 따른다.
 | owner-approval-shell | 점주 승인 검토함 | /notifications/approvals | 알림함 → 승인 검토함 → 제안 채택·실행 승인 → 빈 상태. 구 `/approvals`·`/store-onboarding` 표면은 PLAN_70 Phase 2 GS 에서 삭제 |
-| owner-briefing | Manager Briefing 보드 | /owner | 결정 필요/진행 중 카드·정상 1줄 요약·정직한 비가용 표시 (동일 표면 /hq). dedupe/folding projection 정본은 pytest |
+| owner-briefing | Manager Briefing 보드 | /hq | 결정 필요/진행 중 카드·정상 1줄 요약·정직한 비가용 표시 (`/owner` 키는 2026-10-11 에 제거). dedupe/folding projection 정본은 pytest |
 | labor-correction | F04 근태 예외·A2 정정 검토 | /labor | 예외 inbox(사실 서술·정상 접힘) → A2 결정 기록(원본 불변) → 미서명 close fail-closed. 체인/maker-checker 정본은 pytest |
 | phase2-surfaces | GRO/INT/MON Phase 2 표면 | /social | 성장·예측·모니터링 `[surface]` 화면의 제목 smoke(구 /reviews·/campaigns·/orders·/tax·/agent-ops 는 PLAN_70 Phase 2 GS 에서 삭제하거나 새 셸로 이관); capability read-model E2E 아님 |
 

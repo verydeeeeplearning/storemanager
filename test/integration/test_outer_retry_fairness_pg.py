@@ -10,6 +10,7 @@ Only SQL ``now()`` and the scheduler's wall clock are supplied by the test clock
 from __future__ import annotations
 
 import json
+import re
 import time
 from collections import Counter
 from dataclasses import asdict, dataclass, replace
@@ -30,6 +31,7 @@ from test.conftest import DB_STORE_A, DB_STORE_B, DB_TENANT_A, DB_TENANT_B
 pytestmark = pytest.mark.integration
 WINDOW = TENANT_ROTATION_WINDOW_SECONDS
 START = datetime(2030, 1, 1, tzinfo=UTC)
+_BARE_NOW = re.compile(r"(?<![\w.])now\(\)")
 
 
 @dataclass
@@ -55,7 +57,10 @@ def _clocked_factory(factory, clock):
     class ClockCursor(psycopg.Cursor):
         def execute(self, query, params=None, *, prepare=None, binary=None):
             if isinstance(query, str) and "now()" in query:
-                query = query.replace("now()", sql.Literal(clock.now).as_string(self.connection))
+                # 독립된 now()만 바꾼다. `app.staff_contact_dispatch_now()` 같은 함수 이름
+                # 끝의 now()까지 바꾸면 SQL이 깨지고 테넌트 처리 전체가 건너뛰어진다.
+                literal = sql.Literal(clock.now).as_string(self.connection)
+                query = _BARE_NOW.sub(lambda _m: literal, query)
             return super().execute(query, params, prepare=prepare, binary=binary)
 
     def connect():

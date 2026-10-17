@@ -1,0 +1,30 @@
+{
+  "root": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저",
+  "executable_digest": "sha256:12504673e12b2f730626b8ea3d7f23f785721d5c46b3b4e8fa6c36243414f890",
+  "packages": {
+    "langchain": "1.3.15",
+    "langchain-core": "1.5.4",
+    "langgraph": "1.2.11",
+    "deepagents": "0.7.5",
+    "langsmith": "0.10.18",
+    "psycopg": "3.3.4"
+  },
+  "sha256": {
+    "src/infrastructure/runtime/manager_work_sources.py": "69f8b95e9168d283aaf6f75588ab7e625be5b0cfb3db6d7ce5e0b14c3928c0d5",
+    "src/infrastructure/api/schedules.py": "826c90ccedb1fb4514ac2840e882cf4a598fb55d49fdc6c575685182202c3287",
+    "src/infrastructure/agents/tools/manager_reads.py": "2e45f05666140dd6b00ad38135a8427c0c5c27e488563df20a1beb643f555b0f",
+    "src/infrastructure/agents/tools/manager_answer.py": "459f86e6cc58f7e6c82dc20fd8a19735b8be1f3f557ca5cab6d2a521ac882f45",
+    "src/infrastructure/agents/tools/manager_operational_answer.py": "0a28cd47080334fc7cec72ec5778880b5408ba57ccd47ce5d9f3345edeb01eff",
+    "src/infrastructure/agents/skills/manager/shift-gap/SKILL.md": "3e55ca0afdb31423319afbadd0230b16d1d2060f217441bca684096966d894b7",
+    "src/infrastructure/persistence/manager_decision_calls.py": "b79fb9f0615a5ada77aae88bc91212a158188cdc9630839affed508a23c3791f",
+    "scripts/dev/r1_live_trace_eval.py": "b97337809c3e399a1775a85f6ffd7cc6dae4b1182c412c0fc0ab0540f30bd955",
+    "scripts/dev/r3_staffing_trace_eval.py": "1a0f6a3b99d722b6b4ef224ae5f1ef45b0392bbfea7751d86f2b27854372fe06",
+    "test/integration/test_manager_goal_plan_guards_pg.py": "0acfef8f8262bd6609cc74a558cd534600a7d97502a5de94ce1bbaab1c8cb074",
+    "test/integration/test_demand_ledger_pg.py": "71aed2101df14070ec1d2e0452ed013c2687f0a2a0c1b12d16b7aaca763cc3af",
+    "test/integration/test_vacancy_seat_pg.py": "1cf3f7e28673f5da6a4d5aa0a07bbf87d65637c6c942db514d712be9654ae736",
+    "test/integration/test_manager_vacancy_replies_pg.py": "5eeb0412d7165407f626234d8f1cf884468e4617211afe5449afe9663e878c9d",
+    "test/integration/test_manager_agent_composition_pg.py": "e709adde6fd96d59bb547565a6a844eab167ef309cf03852ba90f48c84ed2838",
+    "test/unit/agents/test_manager_answer_tool.py": "65a363dd200dc64653296a874e8cf1f1abd67a6d4e3db78ac61c773a2a2fd583",
+    "test/unit/deploy/test_live_trace_eval_budget.py": "d4d2af410d57447cf2624e38b9ee0446cef99fdfffcb580b8a7395f46c3a4dc1"
+  }
+}

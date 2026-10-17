@@ -1,0 +1,10 @@
+{
+  "storeos_dev": [
+    "0338_p71_apportioned_physical_stock.sql",
+    "2328d7b94776ac668c9603de8aa3da0f30e36658cc53bdc689c43096af0d58c1"
+  ],
+  "storeos_dev_plan70_e2e": [
+    "0338_p71_apportioned_physical_stock.sql",
+    "2328d7b94776ac668c9603de8aa3da0f30e36658cc53bdc689c43096af0d58c1"
+  ]
+}

@@ -1,0 +1,9 @@
+[
+  {
+    "mutation": "missing_completion_budget",
+    "killed_by_assertion": false,
+    "returncode": 1,
+    "xml": "tmp\\r3b-completion-mutant-missing_completion_budget.xml",
+    "restored_sha256": "9e90cd2a7fffa313863479cfa61010de854c38428307023edb2eb4a669c51d46"
+  }
+]

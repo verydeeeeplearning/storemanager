@@ -1,0 +1,106 @@
+{
+  "candidate": "p71-finish-20261014-f031-documents",
+  "manifest_digest": "9cc586a257f79058f1f8c374c5ab70b516c89e28526c5a28ce85cd60a81b1191",
+  "status": "failed",
+  "full_gate": {
+    "status": "failed",
+    "session_id": 6419,
+    "command": "pnpm run verify:full",
+    "log_ref": "docs/release/plan71/runs/finish-20261014-f031-documents/full-gate.log",
+    "exit_code": 1,
+    "backend": {
+      "passed": 11019,
+      "failed": 3,
+      "skipped": 3817,
+      "xfailed": 1,
+      "warnings": 342,
+      "seconds": 827.84
+    },
+    "source_changes": [],
+    "failure": "test_grants_entitlements DB double does not implement existing current consent queries",
+    "web": "not_run",
+    "build": "not_run",
+    "security": "not_run",
+    "log_sha256": "da4022af9cf8eec3569e97cb6d772e03c6178917bc2b1df0aea16a5066832c54"
+  },
+  "pg": {
+    "status": "passed",
+    "session_id": 91809,
+    "require_pg": true,
+    "database": "storeos_plan71_eval_resume_c07",
+    "port": 55469,
+    "log_ref": "docs/release/plan71/runs/finish-20261014-f031-documents/pg-final.log",
+    "exit_code": 0,
+    "passed": 171,
+    "skipped": 0,
+    "seconds": 346.71,
+    "source_changes": [],
+    "log_sha256": "9805e81ac6cf2235a1c41c71153ee3ee17c38c81e6b7f1b857328dfb57fb7b7e"
+  },
+  "scoped_pg": {
+    "passed": 97,
+    "skipped": 0,
+    "session_id": 12041,
+    "exit_code": 0,
+    "log_ref": "docs/release/plan71/runs/finish-20261014-f031-documents/pg-scoped-final.log"
+  },
+  "e2e": {
+    "passed": 12,
+    "session_id": 71386,
+    "exit_code": 0,
+    "log_ref": "docs/release/plan71/runs/finish-20261014-f031-documents/e2e-critical-r2.log",
+    "initial_run": {
+      "session_id": 18894,
+      "actual_exit_code": -1,
+      "failed": 1,
+      "flaky": 2,
+      "passed": 9,
+      "cause": "Next dev indicator intercepted staff navigation; rerun used existing STOREOS_HIDE_DEV_INDICATOR=1 without source changes"
+    }
+  },
+  "review": {
+    "code": "APPROVE",
+    "architecture_product_path": "CLEAR",
+    "architecture_watch": "DB direct review/manual INSERT has weaker current-time checks than API",
+    "synthesis": "COMMENT"
+  },
+  "browser": {
+    "case_id": "0b416074-657b-40f0-84d8-8d1e428598ec",
+    "review_records": 1,
+    "frozen_employee_count": 4,
+    "current_employee_count": 9,
+    "document_hidden_after_withdrawal": true,
+    "manual_form_hidden_after_withdrawal": true,
+    "operating_provider_calls": 0,
+    "synthetic_model_port_calls": 1,
+    "viewports": [
+      1440,
+      390,
+      320
+    ],
+    "text_scale_percent": 200,
+    "text_stress_document_width": 320,
+    "source_link_height": 48,
+    "source_link_receives_pointer": true,
+    "measured_contrast_on_white": {
+      "body": 16.913,
+      "source": 4.834
+    }
+  },
+  "static": {
+    "ruff": "passed",
+    "format": "2332 files already formatted",
+    "mypy": "864 source files",
+    "api_contract": "current",
+    "uv_lock": "146 packages checked separately"
+  },
+  "full_objective_achieved": false,
+  "remaining": [
+    "missing fact answer producer and grouped questions",
+    "full application-form fields",
+    "operating providers and storage",
+    "invalid completed-result recovery",
+    "DB direct-write parity",
+    "full 64 features plus 7 enablers acceptance"
+  ]
+}

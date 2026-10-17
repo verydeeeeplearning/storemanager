@@ -1,0 +1,42 @@
+[
+  {
+    "mutation": "stock_converted_to_float",
+    "test": "test/unit/operations/test_inventory_policy.py",
+    "outcome": "survived",
+    "returncode": 0,
+    "source_sha256_before": "1eac9963d73090c124209a218795a5345a3d87878fb2d7a65c213a93c931d282",
+    "source_sha256_restored": "1eac9963d73090c124209a218795a5345a3d87878fb2d7a65c213a93c931d282"
+  },
+  {
+    "mutation": "counted_receipt_added_twice",
+    "test": "test/unit/operations/test_inventory_ledger.py::test_counted_receipts_are_not_added_again_and_only_later_movements_change_stock",
+    "outcome": "killed",
+    "returncode": 1,
+    "source_sha256_before": "11e8f03442356d1f8e6def6c6708fd7920d67a3cc191b6c9f8d4821f5f329e45",
+    "source_sha256_restored": "11e8f03442356d1f8e6def6c6708fd7920d67a3cc191b6c9f8d4821f5f329e45"
+  },
+  {
+    "mutation": "late_receipt_assumed_excluded",
+    "test": "test/unit/operations/test_inventory_ledger.py::test_a_late_backdated_receipt_requires_inclusion_evidence_not_a_second_addition",
+    "outcome": "killed",
+    "returncode": 1,
+    "source_sha256_before": "11e8f03442356d1f8e6def6c6708fd7920d67a3cc191b6c9f8d4821f5f329e45",
+    "source_sha256_restored": "11e8f03442356d1f8e6def6c6708fd7920d67a3cc191b6c9f8d4821f5f329e45"
+  },
+  {
+    "mutation": "reservation_not_subtracted",
+    "test": "test/unit/operations/test_inventory_ledger.py::test_reservations_and_negative_stock_cannot_create_available_supply",
+    "outcome": "killed",
+    "returncode": 1,
+    "source_sha256_before": "11e8f03442356d1f8e6def6c6708fd7920d67a3cc191b6c9f8d4821f5f329e45",
+    "source_sha256_restored": "11e8f03442356d1f8e6def6c6708fd7920d67a3cc191b6c9f8d4821f5f329e45"
+  },
+  {
+    "mutation": "stock_converted_to_float",
+    "test": "test/unit/operations/test_inventory_policy.py",
+    "outcome": "killed",
+    "returncode": 1,
+    "source_sha256_before": "1eac9963d73090c124209a218795a5345a3d87878fb2d7a65c213a93c931d282",
+    "source_sha256_restored": "1eac9963d73090c124209a218795a5345a3d87878fb2d7a65c213a93c931d282"
+  }
+]

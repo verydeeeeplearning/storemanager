@@ -1,0 +1,26 @@
+[
+  {
+    "mutation": "frozen_target_not_checked",
+    "target": "test/integration/test_manager_inventory_apportion_pg.py::test_assignment_is_bound_to_its_frozen_target_and_partial_receipt_cannot_complete",
+    "killed": true,
+    "original_sha256": "f4d109b516f1b9f564a72fef8a61eb522557c72167a3c1d2337a7442982bebb8",
+    "exit_code": 1,
+    "log": "tmp\\r3b-objective-mutation-frozen_target_not_checked.log"
+  },
+  {
+    "mutation": "objective_quantity_not_checked",
+    "target": "test/integration/test_manager_inventory_apportion_pg.py::test_database_rejects_an_objective_smaller_than_the_real_need",
+    "killed": true,
+    "original_sha256": "2277156c9db45df438ae59702c17954c4ec18ee60ec8eb6754f968f17892e6fc",
+    "exit_code": 1,
+    "log": "tmp\\r3b-objective-mutation-objective_quantity_not_checked.log"
+  },
+  {
+    "mutation": "partial_completion_allowed",
+    "target": "test/integration/test_manager_inventory_apportion_pg.py::test_assignment_is_bound_to_its_frozen_target_and_partial_receipt_cannot_complete",
+    "killed": true,
+    "original_sha256": "2277156c9db45df438ae59702c17954c4ec18ee60ec8eb6754f968f17892e6fc",
+    "exit_code": 1,
+    "log": "tmp\\r3b-objective-mutation-partial_completion_allowed.log"
+  }
+]

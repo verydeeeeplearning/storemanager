@@ -56,7 +56,18 @@ def _sink() -> tuple[OtelTraceExporter, InMemorySpanExporter]:
     return OtelTraceExporter(tracer=provider.get_tracer("t"), provider=provider, ids=ids), exported
 
 
-def _record_run() -> list[object]:
+#: 운영 경로(`runtime.py`, `parts.py`, `manager_agent.py`)가 쓰는 실제 logical key 다.
+#: 위 `RUN_EVENTS` 의 `run:start` 는 root 파생 식과 우연히 같아서 이 차이를 가렸다.
+PRODUCTION_RUN_EVENTS = (
+    ("agent.run", "agent:run:run-hierarchy:start"),
+    ("agent.step", "agent:run:run-hierarchy:drive"),
+    ("privacy.policy_decision", "model:req-1:privacy"),
+    ("model.turn", "model:req-1:turn"),
+    ("trace.persist", "agent:run:run-hierarchy:persist"),
+)
+
+
+def _record_run(run_events: tuple[tuple[str, str], ...] = RUN_EVENTS) -> list[object]:
     exporter, exported = _sink()
     tracer = ActiveRuntimeTracer(
         publisher=RuntimeTracePublisher(trajectory_store=_Store(), otel_exporter=exporter),
@@ -75,7 +86,7 @@ def _record_run() -> list[object]:
             trace_policy_ref="trace-redacted-v1",
         ),
     )
-    for event_name, logical_key in RUN_EVENTS:
+    for event_name, logical_key in run_events:
         kwargs = {"cost_ref": "model-budget:req-1"} if event_name == "model.turn" else {}
         tracer.record(ctx, event_name, logical_key, **kwargs)  # type: ignore[arg-type]
     return list(exported.get_finished_spans())
@@ -94,6 +105,23 @@ def test_one_run_becomes_one_trace_with_a_single_root() -> None:
     assert len(children) == len(RUN_EVENTS) - 1
     root_span_id = roots[0].context.span_id
     assert all(child.parent.span_id == root_span_id for child in children), (
+        "자식이 존재하지 않는 부모를 가리킨다(dangling parent) — 계층이 아니라 형제다"
+    )
+
+
+def test_the_root_survives_the_production_logical_keys() -> None:
+    """운영이 쓰는 logical key 로도 자식의 부모가 실제 root 다 (P71-C04).
+
+    자식은 `run:start` 에서 파생한 root span id 를 부모로 가리킨다. `agent.run` 의 span id 가
+    다른 key 에서 파생되면 모든 운영 trace 의 부모가 존재하지 않는 span 이 된다.
+    """
+    spans = _record_run(PRODUCTION_RUN_EVENTS)
+
+    roots = [span for span in spans if span.parent is None]
+    children = [span for span in spans if span.parent is not None]
+    assert [root.name for root in roots] == ["agent.run"], [span.name for span in spans]
+    assert len(children) == len(PRODUCTION_RUN_EVENTS) - 1
+    assert all(child.parent.span_id == roots[0].context.span_id for child in children), (
         "자식이 존재하지 않는 부모를 가리킨다(dangling parent) — 계층이 아니라 형제다"
     )
 

@@ -1,6 +1,6 @@
 """PLAN68 M1 로컬 시연 도구의 안전장치 (`scripts/dev/manager_demo_gateway.py` 외 2개).
 
-시연 도구는 고정 응답 Gateway, 공개된 합성 서명 키, 개발 한정 실행 허가를 함께 쓴다.
+시연 도구는 고정 응답 Gateway, 공개된 합성 커서 비밀, 개발 한정 실행 허가를 함께 쓴다.
 따라서 '운영에서는 쓰지 않는다'가 아니라 '운영에서는 조립할 수 없다'가 코드로 성립해야 한다.
 
 여기서 고정하는 것은 다음과 같다.
@@ -10,7 +10,7 @@
 3. 환경 변수 설정만으로 대화 접수 준비 probe가 참이 된다(시연이 503으로 막히지 않는다).
 4. Gateway는 서버가 요청에 넣은 선택지만 고르고, 화면 문장에 '고정 모델'을 표시한다.
 5. 시드는 로컬 dev DB 이름이 아니면 연결하기 전에 거부한다.
-6. 합성 서명 키 값이 `src/`에 들어가지 않는다.
+6. 합성 비밀 값이 `src/`에 들어가지 않는다.
 """
 
 from __future__ import annotations
@@ -165,8 +165,6 @@ def test_the_demo_environment_opens_message_intake(monkeypatch: pytest.MonkeyPat
         target["MANAGER_MESSAGE_MAINTENANCE_DSN"]
         == "postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev"
     ), "유지보수 DSN 은 같은 DB 의 관리자 계정이어야 한다"
-    keys = json.loads(target["MANAGER_DECISION_VALIDATION_KEYS_JSON"])
-    assert keys == {module.DEV_TENANT_ID: module.SYNTHETIC_DECISION_KEY.hex()}
     manifest = json.loads(target["RUNTIME_ARTIFACT_MANIFEST_JSON"])
     assert "mgr01" in {item["capability"] for item in manifest["artifacts"]}
 
@@ -276,17 +274,13 @@ def test_the_gateway_refuses_an_invalid_demo_day(day: str) -> None:
         module.ManagerDemoGateway({"APP_ENV": "dev", "STOREOS_MANAGER_DEMO_BUSINESS_DATE": day})
 
 
-def test_demo_tick_passes_existing_recheck_and_reassessment_consumers(monkeypatch) -> None:
+def test_demo_tick_passes_the_native_agent_driver(monkeypatch) -> None:
     from src.infrastructure.composition import config, parts, runtime
 
     module = _load(_RUNNER)
     manager = SimpleNamespace(
         staged_admission=lambda *a: None,
-        intake_for=object(),
-        plan_for=object(),
-        recheck_for=object(),
-        reassess_for=object(),
-        agent_for=None,
+        agent_for=object(),
     )
     driver_args = {}
     manager_args = {}
@@ -305,8 +299,7 @@ def test_demo_tick_passes_existing_recheck_and_reassessment_consumers(monkeypatc
         runtime, "build_tick_runtime", lambda **kw: tick_args.update(kw) or (lambda: {})
     )
     module.build_manager_demo_tick({"APP_ENV": "dev"})
-    assert driver_args.get("manager_recheck_for") is manager.recheck_for
-    assert driver_args.get("manager_reassess_for") is manager.reassess_for
+    assert driver_args.get("manager_agent_for") is manager.agent_for
     from src.infrastructure.observability.runtime_trace import (
         ActiveRuntimeTracer,
         PostgresTrajectoryStore,
@@ -391,10 +384,10 @@ def test_demo_day_seeding_preserves_prior_rows_and_replays_one_day(monkeypatch) 
     assert (restored.MENU_COST_ID, restored.SALE_ID) == baseline_ids
 
 
-def test_the_synthetic_key_never_enters_src() -> None:
+def test_the_synthetic_secret_never_enters_src() -> None:
     module = _load(_RUNNER)
-    marker = module.SYNTHETIC_DECISION_KEY.decode()
-    assert len(module.SYNTHETIC_DECISION_KEY) >= 32, "DB 제약은 32바이트 이상이다"
+    marker = module.SYNTHETIC_CURSOR_SECRET
+    assert len(marker.encode()) >= 32, "`_required_secret_bytes`는 32바이트 이상을 요구한다"
     offenders = [
         path.relative_to(_REPO_ROOT).as_posix()
         for path in (_REPO_ROOT / "src").rglob("*.py")

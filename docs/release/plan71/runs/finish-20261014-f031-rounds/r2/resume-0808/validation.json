@@ -1,0 +1,53 @@
+{
+  "candidate": "p71-finish-20261014-f031-rounds-r2",
+  "manifest_digest": "c3d3035991d719b94c7b5872017b7aa1460ba69f5bb2b3301210db34eead9598",
+  "status": "failed_web_loading_accessibility",
+  "source_changed_from_r2": [],
+  "full_gate": {
+    "status": "failed",
+    "session_id": 98968,
+    "command": "pnpm run verify:full",
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rounds\\r2\\resume-0808\\full-gate.log",
+    "exit_code": 1,
+    "backend": {
+      "passed": 11020,
+      "skipped": 3798,
+      "xfailed": 1,
+      "warnings": 342,
+      "seconds": 1053.52
+    },
+    "web": {
+      "passed": 3989,
+      "failed": 1,
+      "skipped": 6
+    },
+    "failed_test": "web/lib/live-region.test.ts loading aria-busy",
+    "build": "not_run",
+    "security": "not_run"
+  },
+  "pg": {
+    "status": "passed",
+    "old_port": "55468 now occupied by NVIDIA Web Helper HTTP; not touched",
+    "database": "storeos_plan71_eval_resume_c07",
+    "session_id": 44992,
+    "port": 55469,
+    "container": "storeos-plan71-eval-20261014-0808",
+    "image": "postgres:16.15",
+    "volume": "storeos_plan71_eval_20261014_0808",
+    "fresh_isolated_state": true,
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rounds\\r2\\resume-0808\\pg.log",
+    "junit_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rounds\\r2\\resume-0808\\pg.xml",
+    "exit_code": 0,
+    "passed": 136,
+    "skipped": 0,
+    "seconds": 352.04,
+    "source_changed": [],
+    "log_sha256": "c8860729749f48ab8181be6bd813093c53fbaca87c4bdfb1be97806e48a3aa31"
+  },
+  "full_objective_achieved": false,
+  "document_check": {
+    "passed": 32,
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rounds\\r2\\resume-0808\\document-check.log"
+  },
+  "source_changed_during_verification": []
+}

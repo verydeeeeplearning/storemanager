@@ -59,6 +59,7 @@ export function briefingFixture(overrides: Partial<ManagerBriefing> = {}): Manag
     source_freshness: 'fresh',
     decision_items: [],
     in_progress_items: [],
+    deadline_notices: [],
     normal_summary: normalSummary(),
     connection_warnings: [],
     next_refresh_at: '2026-08-21T10:00:00+09:00',

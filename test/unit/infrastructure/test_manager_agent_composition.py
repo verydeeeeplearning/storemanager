@@ -36,7 +36,6 @@ def test_new_flag_routes_to_native_runtime_before_old_decision_assembly(monkeypa
         return result
 
     monkeypatch.setattr(manager_agent, "build_manager_agent_message_runtime", native)
-    monkeypatch.setattr(parts, "build_manager_decision_repository", lambda **kwargs: None)
     factory, gateway, artifacts, tracer = object(), object(), object(), object()
     assert (
         runtime.build_manager_message_runtime(
@@ -63,7 +62,7 @@ def test_new_flag_routes_to_native_runtime_before_old_decision_assembly(monkeypa
     ]
 
 
-def test_api_uses_the_same_native_intent_owners_without_building_old_decisions(monkeypatch):
+def test_api_uses_the_same_native_intent_owners_as_the_worker(monkeypatch):
     from types import SimpleNamespace
 
     from src.infrastructure.composition import manager_agent, runtime
@@ -77,11 +76,7 @@ def test_api_uses_the_same_native_intent_owners_without_building_old_decisions(m
         calls.append((factory, kwargs))
         return SimpleNamespace(intents=service)
 
-    def old(*args, **kwargs):
-        raise AssertionError("native intent API assembled old manager decisions")
-
     monkeypatch.setattr(manager_agent, "build_manager_agent_services", build)
-    monkeypatch.setattr(parts, "build_manager_message_processing_repository", old)
     factory, artifacts = object(), object()
     assert runtime.build_default_manager_intents_service(factory, artifacts=artifacts) is service
     assert calls == [(factory, {"artifacts": artifacts})]

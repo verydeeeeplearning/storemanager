@@ -41,6 +41,23 @@ def _ctx(capability: str = "mon03", store_id: str | None = "s-1") -> Any:
     return replace(ctx, identity=replace(ctx.identity, store_id=store_id))
 
 
+def test_an_empty_admitted_projection_cannot_create_a_paid_job() -> None:
+    from src.domain.errors import InvalidValue
+    from src.domain.interfaces.ports import ContextFact
+    from src.infrastructure.agents.dossier_producer import DossierResearchProducer
+
+    class Store:
+        def enqueue(self, **_kwargs: Any) -> str:
+            pytest.fail("an empty projection reached enqueue")
+
+    producer = DossierResearchProducer(
+        ctx=_ctx(), scope=object(), store=Store(), link_job=lambda *_: None
+    )
+    for facts in ((), (ContextFact("safe-fact:private", "hidden", "", "restricted", "trusted"),)):
+        with pytest.raises(InvalidValue, match="admitted facts"):
+            producer.request(case_id="empty-input", facts=facts)
+
+
 def test_every_ready_case_is_queued() -> None:
     """🔑 고른 대상은 **전부** 큐에 올린다 — 모델이 고르는 것이 아니다."""
     producer = _Producer(asked=[])

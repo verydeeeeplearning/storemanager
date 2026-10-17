@@ -202,3 +202,23 @@ def test_seed_does_not_claim_unknown_store_state_is_ready(seed_module, monkeypat
     with pytest.raises(RuntimeError, match="QA grant"):
         seed_module.seed_dossier(grants.OPPORTUNITY, "unused-local-dsn")
     assert not any(method == "POST" for method, _, _ in api.calls)
+
+
+def test_paid_access_is_prepared_before_any_paid_feature_seed_write(
+    seed_module, monkeypatch, tmp_path
+):
+    """F08 customer cases are paid since P71-F056, so the API seed must run on a paid store."""
+    order: list[str] = []
+    monkeypatch.setattr(seed_module, "guard_qa_dsn", lambda dsn: None)
+    monkeypatch.setattr(seed_module, "_REPO_ROOT", tmp_path)
+    monkeypatch.setattr(seed_module, "OUT", tmp_path / "seed.json")
+    monkeypatch.setattr(
+        seed_module, "_prepare_qa_grant_access", lambda: order.append("prepare_paid_access")
+    )
+    monkeypatch.setattr(seed_module, "seed_via_api", lambda: order.append("seed_via_api") or {})
+    monkeypatch.setattr(seed_module, "seed_via_sql", lambda dsn: order.append("seed_via_sql") or {})
+    monkeypatch.setattr(sys, "argv", ["seed_qa_screens.py", "postgresql://qa"])
+
+    seed_module.main()
+
+    assert order.index("prepare_paid_access") < order.index("seed_via_api")

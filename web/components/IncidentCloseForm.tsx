@@ -7,11 +7,12 @@ import {
   INCIDENT_ENVELOPE,
   RESOLUTION_CODES,
   acknowledgeBody,
+  canManageIncident,
   closureBody,
   incidentStage,
   reopenBody,
 } from '@/lib/incident-closure';
-import { summaryOutcome, summaryRejectionCopy } from '@/lib/incident-intake';
+import { storeIncidentNote } from '@/lib/incident-note';
 import { useWriteAction } from '@/lib/use-write-action';
 import { WRITE_SUBJECTS } from '@/lib/write-action';
 
@@ -29,33 +30,8 @@ import { WRITE_SUBJECTS } from '@/lib/write-action';
  *    대응을 돕는 물건이 아니라 방해하는 물건이 된다.
  */
 
-async function storeNote(
-  storeId: string,
-  body: string,
-): Promise<{ ok: true; ref: string } | { ok: false; text: string }> {
-  const response = await fetch('/api/redacted-summaries', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
-      storeId,
-      purpose: 'incident_summary',
-      body: body.trim(),
-      idempotencyKey: `incident-close-${crypto.randomUUID()}`,
-    }),
-  });
-  const outcome = summaryOutcome(response.status, await response.json().catch(() => null));
-  if (outcome.kind === 'stored') return { ok: true, ref: outcome.ref };
-  return {
-    ok: false,
-    text:
-      outcome.kind === 'rejected'
-        ? summaryRejectionCopy(outcome.reason)
-        : outcome.kind === 'denied'
-          ? '이 매장의 사고를 변경할 권한이 없습니다.'
-          : outcome.kind === 'gated'
-            ? '사고 처리 기능이 아직 열리지 않았습니다.'
-            : '기록을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.',
-  };
+function storeNote(storeId: string, body: string) {
+  return storeIncidentNote(storeId, body, 'incident-close');
 }
 
 export function IncidentCloseForm({
@@ -63,11 +39,14 @@ export function IncidentCloseForm({
   storeId,
   version,
   stateCode,
+  role,
 }: {
   incidentId: string;
   storeId: string;
   version: number | null;
   stateCode: string;
+  /** 서버가 확인한 역할. 신원을 읽지 못했으면 `null` 이고 그러면 쓰기를 열지 않는다. */
+  role: string | null;
 }) {
   const router = useRouter();
   const [resolutionCode, setResolutionCode] = useState('');
@@ -135,6 +114,19 @@ export function IncidentCloseForm({
       `/api/incidents/${encodeURIComponent(incidentId)}/reopen${scope}`,
       reopenBody({ version, now: new Date(), evidenceRef: note.ref }),
       '사고를 다시 열었습니다.',
+    );
+  }
+
+  // 🔒 사고를 변경할 수 없는 역할에는 버튼을 그리지 않는다. 읽기 권한(감사 포함)과 쓰기
+  //    권한은 다른 판정이고, 쓰기 판정은 백엔드 `_MANAGE_ROLES` 와 같은 집합이다.
+  if (!canManageIncident(role)) {
+    return (
+      <section className="pending-wiring">
+        <p className="pending-wiring-what">이 계정은 사고를 변경할 수 있는 역할이 아닙니다.</p>
+        <p className="pending-wiring-owner">
+          사고 내용은 볼 수 있고, 조치는 점주, 본사 관리자, 매장 관리자만 할 수 있습니다.
+        </p>
+      </section>
     );
   }
 

@@ -44,6 +44,7 @@ uv run --frozen --no-sync python scripts/ops/reconcile_model_budget.py retry --t
 
 반복 수금 worker의 `run-once`는 `BILLING_COLLECTION_ENABLED=0`에서도 이미 전송된 의도의
 조회·대사를 계속한다. 신규 수금은 별도 활성화와 확정 기간별 승인이 필요하다.
+로컬에서 토스 호출 없이 이 worker를 수동으로 실행하는 절차는 `docs/operations/RECURRING_BILLING_LOCAL_RUN.md`에 있다.
 모델 예산 추정, 공급자 인보이스, 고객 수금, 도입/지원 노동은
 `scripts/ops/manage_cost_evidence.py`의 별도 증빙·배부·보고서 경로에서 대조한다.
 미배부액과 출처를 남기며 예산 추정값을 실제 공급자 비용이나 고객 수금으로 간주하지 않는다.

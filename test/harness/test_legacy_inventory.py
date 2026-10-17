@@ -187,12 +187,17 @@ SUPABASE_SURFACES: dict[str, str] = {
     # (`_normalize_storage_key`)를 아직 `supabase_storage.py` 에서 import 한다. Supabase
     # 스토리지를 지우는 날 그 헬퍼를 먼저 옮겨야 한다 — 그래서 `mention` 이 아니라 `rewire` 다.
     "src/infrastructure/storage/gcs_storage.py": "rewire",
+    # 원본 읽기 포트도 공용 키 정규화 도우미에 의존합니다. 저장소 제거 때 함께 옮깁니다.
+    "src/infrastructure/okf/document_file_reader.py": "rewire",
     # 조립과 게이트는 위 결정을 따라간다. 스스로 정하지 않는다.
     "src/infrastructure/composition/parts.py": "rewire",
     "src/infrastructure/composition/runtime.py": "rewire",
     # PLAN_70의 실제 조립은 PostgresStateRepository를 도구 감사 저장소로 사용한다.
     # 이 runtime 경계는 유지하고, supabase_repo 이전 때 어댑터 import를 함께 옮긴다.
     "src/infrastructure/composition/manager_agent.py": "rewire",
+    # Decision 게이트웨이 조립(dm1)도 같은 이유로 PostgresStateRepository 를 감사 저장소로 쓴다.
+    # supabase_repo 이전 때 이 어댑터 import 를 함께 옮긴다.
+    "src/infrastructure/composition/decision_model.py": "rewire",
     # 아래는 주석·docstring 의 언급뿐이다. 런타임 의존이 아니다.
     "src/domain/interfaces/ports/onboarding.py": "mention",
     "src/infrastructure/drivers/naver_local_search.py": "mention",

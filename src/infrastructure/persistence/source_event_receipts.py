@@ -87,6 +87,28 @@ def vacancy_reply_receipt_payload(
     return result
 
 
+def confirmation_receipt_payload(row: Mapping[str, Any]) -> dict[str, object]:
+    """One actual positive proof, without conditions, text or client authority."""
+    if (
+        row.get("confirmed") is not True
+        or type(row.get("case_version")) is not int
+        or row["case_version"] < 1
+        or row.get("actor_role") not in {"owner", "hq_admin", "store_manager"}
+    ):
+        raise InvalidValue("only an exact positive human confirmation publishes a receipt")
+    return {
+        "attestation_id": str(row["attestation_id"]),
+        "accepted_snapshot_id": str(row["accepted_snapshot_id"]),
+        "case_id": str(row["case_id"]),
+        "case_version": row["case_version"],
+        "store_id": str(row["store_id"]),
+        "actor_id": str(row["actor_id"]),
+        "actor_role": row["actor_role"],
+        "confirmed": True,
+        "contract_hash": row["contract_hash"],
+    }
+
+
 def insert_source_receipt(
     cur: Any,
     *,

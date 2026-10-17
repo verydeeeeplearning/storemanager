@@ -69,7 +69,13 @@ from src.infrastructure.composition.parts import (
     build_law_driver,
     build_law_egress_policy,
     build_local_file_storage,
+    build_manager_activity_service,
+    build_manager_completion_confirmation_service,
     build_manager_conversations_service,
+    build_manager_goal_progress_service,
+    build_manager_morning_check_service,
+    build_manager_questions_service,
+    build_manager_responsibilities_service,
     build_manager_service,
     build_map_search_adapter,
     build_notification_preference_service,
@@ -104,58 +110,7 @@ from src.infrastructure.composition.parts import (
     run_source_health_check,
 )
 from src.infrastructure.composition.parts import (
-    build_manager_decision_repository as build_manager_decision_repository,
-)
-from src.infrastructure.composition.parts import (
-    build_manager_instruction_conflict_repository as build_manager_instruction_conflict_repository,
-)
-from src.infrastructure.composition.parts import (
-    build_manager_intelligence as build_manager_intelligence,
-)
-from src.infrastructure.composition.parts import (
-    build_manager_intent_acceptance_repository as build_manager_intent_acceptance_repository,
-)
-from src.infrastructure.composition.parts import (
-    build_manager_intent_family_repository as build_manager_intent_family_repository,
-)
-from src.infrastructure.composition.parts import (
-    build_manager_intent_repository as build_manager_intent_repository,
-)
-from src.infrastructure.composition.parts import (
-    build_manager_intents_service as build_manager_intents_service,
-)
-from src.infrastructure.composition.parts import (
-    build_manager_interpretation_repository as build_manager_interpretation_repository,
-)
-from src.infrastructure.composition.parts import (
     build_manager_message_input_source as build_manager_message_input_source,
-)
-from src.infrastructure.composition.parts import (
-    build_manager_message_run_handoff as build_manager_message_run_handoff,
-)
-from src.infrastructure.composition.parts import (
-    build_manager_message_settlement as build_manager_message_settlement,
-)
-from src.infrastructure.composition.parts import (
-    build_manager_plan_preparer as build_manager_plan_preparer,
-)
-from src.infrastructure.composition.parts import (
-    build_manager_plan_publication as build_manager_plan_publication,
-)
-from src.infrastructure.composition.parts import (
-    build_manager_plan_results as build_manager_plan_results,
-)
-from src.infrastructure.composition.parts import (
-    build_manager_plan_source as build_manager_plan_source,
-)
-from src.infrastructure.composition.parts import (
-    build_manager_run_producer as build_manager_run_producer,
-)
-from src.infrastructure.composition.parts import (
-    build_manager_work_evidence as build_manager_work_evidence,
-)
-from src.infrastructure.composition.parts import (
-    build_process_manager_message as build_process_manager_message,
 )
 from src.infrastructure.composition.parts import (
     manager_message_worker_configured as manager_message_worker_configured,
@@ -165,9 +120,6 @@ from src.infrastructure.composition.parts import (
 )
 from src.infrastructure.composition.runtime import (
     _OKF_INGEST_CAPABILITY,
-    ASSISTANT_MAX_COST_KRW,
-    ASSISTANT_MAX_INPUT_TOKENS,
-    ASSISTANT_MAX_OUTPUT_TOKENS,
     OKF_INGEST_TENANT_ENV,
     _build_default_agent_driver,
     _build_okf_adapter,
@@ -175,8 +127,6 @@ from src.infrastructure.composition.runtime import (
     build_active_runtime_tracer,
     build_agent_kernel_tools,
     build_agent_tick_driver,
-    build_assistant_model_context,
-    build_assistant_service,
     build_authorized_tick_dispatcher,
     build_automation_event_worker,
     build_automation_scheduler,
@@ -206,19 +156,10 @@ from src.infrastructure.composition.runtime import (
     run_source_watch,
     trace_sink_ready,
 )
-from src.infrastructure.composition.runtime import (
-    build_manager_interpretation_consumer as build_manager_interpretation_consumer,
-)
-from src.infrastructure.composition.runtime import (
-    build_manager_plan_consumer as build_manager_plan_consumer,
-)
 
 __all__ = [
     "ServiceConnFactory",
     "resolve_service_dsn",
-    "ASSISTANT_MAX_COST_KRW",
-    "ASSISTANT_MAX_INPUT_TOKENS",
-    "ASSISTANT_MAX_OUTPUT_TOKENS",
     "OKF_INGEST_CEILING_ENV",
     "OKF_INGEST_TENANT_ENV",
     "OKF_INGEST_WORKER_ACTOR_ID",
@@ -247,8 +188,6 @@ __all__ = [
     "build_agent_notifier",
     "build_agent_tick_driver",
     "build_aggregate_saga_worker",
-    "build_assistant_model_context",
-    "build_assistant_service",
     "build_authorized_tick_dispatcher",
     "build_automation_event_worker",
     "build_automation_provisioner",
@@ -275,6 +214,12 @@ __all__ = [
     "build_knowledge_upload_service",
     "build_law_driver",
     "build_law_egress_policy",
+    "build_manager_activity_service",
+    "build_manager_completion_confirmation_service",
+    "build_manager_goal_progress_service",
+    "build_manager_morning_check_service",
+    "build_manager_questions_service",
+    "build_manager_responsibilities_service",
     "build_local_file_storage",
     "build_manager_service",
     "build_manager_conversations_service",

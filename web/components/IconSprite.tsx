@@ -4,7 +4,7 @@
  * 원본은 `archive/prototypes/데모웹앱/아이콘/*.svg` (설계 정본) 이고, 고칠 일이 있으면 원본을
  * 고친 뒤 재생성한다. drift 는 `lib/icon-sprite.test.ts` 가 잡는다.
  *
- * 심볼 31종 · 전부 24×24 `currentColor` 스트로크.
+ * 심볼 32종 · 전부 24×24 `currentColor` 스트로크.
  */
 const SPRITE = `
   <symbol id="ic-account" viewBox="0 0 24 24"><title>내 계정</title>
@@ -165,6 +165,12 @@ const SPRITE = `
 <g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="10.5" cy="10.5" r="6.5"/>
     <path d="M15.4 15.4l5.1 5.1"/>
+  </g>
+  </symbol>
+  <symbol id="ic-settlement" viewBox="0 0 24 24"><title>정산 · 입금 비교</title>
+<g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 3.5h14v17l-3-1.5-4 1.5-4-1.5-3 1.5z"/>
+    <path d="M8.5 7.5h7M8.5 11h4M8.5 15h7"/>
   </g>
   </symbol>
   <symbol id="ic-settings" viewBox="0 0 24 24"><title>설정</title>

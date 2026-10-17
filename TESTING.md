@@ -11,6 +11,8 @@ Phase 2(PLAN_08~23)는 2026-07-13에 로컬 수직 슬라이스까지 구현됐�
 ## 0. 현재 상태
 ### PLAN_68 자율형 운영 매니저 — 계약 구현 착수 (2026-10-03)
 
+> 2026-10-11: 이 절의 시험 중 취소선이 그어진 항목은 PLAN_70 Phase 8에서 삭제된 시험이다. 삭제를 지키는 센서와 새 시험은 바로 아래 'PLAN_70 Phase 8·PLAN_71 병렬 구현 이후의 시험 상태'에 있다.
+
 [제품 계약](docs/specs/autonomous_manager_contract.md)과 [48개 작업 실행 대장](docs/release/plan68/implementation-status.json)이 신규 범위를 소유한다. 현재 대화/책임/다음 행동/이벤트의 도메인과 포트, 순수 웹 상태 계약을 구현 중이다. PostgreSQL repository·API·worker·실제 UI·모델 행동·운영 인수는 별도로 연결하고 검증한다. `awaiting_impl`이 0이어도 계획의 미구현 작업이 완료되는 것은 아니다.
 
 | 소유 작업 | 계약 센서 | 검증하는 경계 |
@@ -27,10 +29,79 @@ Phase 2(PLAN_08~23)는 2026-07-13에 로컬 수직 슬라이스까지 구현됐�
 | K03 | `test/integration/test_manager_conversations_api_pg.py` | 실제 FastAPI→서비스→PG 접수·재조회·scope·권한 철회·고정 cursor. processor readiness는 명시 controlled seam |
 | K03 | `test/unit/application/test_manager_conversations.py`, `test/unit/api/test_manager_conversations_api.py`, `test/unit/api/test_manager_conversation_routes.py`, `test/unit/infrastructure/test_manager_conversations_composition.py` | 서비스·HTTP·실 app 라우팅·구성 경계; 소비자 미구성 시 접수 차단 |
 | Q02 | `test/security/test_manager_conversation_rls_pg.py`(+6), `test/integration/test_manager_conversations_api_pg.py`(+6), `test/integration/test_manager_conversations_pg.py`(+3) | app 역할 연결로 판정하는 타 owner 쓰기 거절, 타 tenant·위조 tenant GUC, store_manager 매장 범위, HQ·staff 0행, intake 행 UPDATE·DELETE 권한 없음, 생성·발화 재전송과 충돌 409, 커밋 후 응답 유실 재전송, 토큰 역할과 DB 멤버십 불일치 404, superuser 연결 거절 |
-| Q02 | `test/integration/test_manager_intents_api_replay_pg.py`(신규 3), `test/integration/test_manager_intent_acceptance_pg.py`(+2), `test/integration/test_manager_message_tick_e2e_pg.py`(+1) | 검토 후 철회 시 API 확정 404, 새 앱 인스턴스 재확정의 같은 Case, 같은 확정 key의 다른 검토 409, 세 업무 확정 Case 3건과 1건 stale 시 2건 접수, case 대상 없는 STOP·CHANGE의 `target_required` 확인 질문과 기존 Case 불변 |
+| Q02 | ~~`test/integration/test_manager_intents_api_replay_pg.py`~~(신규 3), ~~`test/integration/test_manager_intent_acceptance_pg.py`~~(+2), ~~`test/integration/test_manager_message_tick_e2e_pg.py`~~(+1) | 검토 후 철회 시 API 확정 404, 새 앱 인스턴스 재확정의 같은 Case, 같은 확정 key의 다른 검토 409, 세 업무 확정 Case 3건과 1건 stale 시 2건 접수, case 대상 없는 STOP·CHANGE의 `target_required` 확인 질문과 기존 Case 불변 |
 | Q02 | `test/unit/auth/test_identity_platform_jwt.py`(+1), `test/unit/domain/test_manager_message_item_result.py`(+1 함수, 매개변수 9), `web/components/ManagerConversationSurface.test.tsx`(+2) | 만료 토큰 401, STOP·CHANGE 대상 규칙 표, Enter와 IME 조합 중 Enter 미전송, 브라우저 저장소 미기록. 실 백엔드 재방문 E2E와 실기기 모바일 smoke는 미검증 |
 
 실행 명령·RED/GREEN·한계는 `docs/release/plan68/evidence/`에 기록한다. 위 단위 센서로 DB 원자성·RLS·실 worker 복구나 고객 흐름이 통과했다고 주장하지 않는다. 전용 로컬 PG 준비와 실제 DB 인수는 대장의 해당 증거를 따른다.
+
+### PLAN_70 Phase 8·PLAN_71 병렬 구현 이후의 시험 상태 (2026-10-11)
+
+PLAN_70 Phase 8이 mgr01 단계 파이프라인(해석, 계획, 게시, 정산, 재확인, 원천 사건, 재판단, 회차)의 코드와 시험을 지웠다. 아래 PLAN68 절에서 취소선이 그어진 시험은 이때 삭제된 것이다. 삭제 안내가 붙은 절의 단계 이름(`ConsumeManagerWakeups`, `ConsumeManagerSourceEvents`, `ReassessManagerCase` 등)도 더 이상 존재하지 않는다. 현재 매니저 경로는 native 에이전트(`manager_agent_*`, `manager_native_*`, `autonomous_manager_*`)이며, 그 경로의 시험은 PG 시험 `test/integration/test_manager_*_pg.py`와 `test/integration/test_autonomous_manager_intents_pg.py`가 소유한다. 서로 다른 후보의 통과 수를 합산하지 않는다. 후보별 실행 결과와 로그 위치는 [공통 인계](docs/release/plan71/HANDOFF_next_agent_20261011.md)를 따른다.
+
+삭제와 재작성 요약(각 흐름 보고서가 정본이다).
+
+| 흐름 | 삭제 | 재작성·이전 |
+|---|---|---|
+| p8a (묶음 A) | 재할당 요청·family·지시 충돌 시험 파일 10개 | 단건 GET·confirm 검사를 목록·배치 route로 옮김 |
+| p8c (묶음 C) | 옛 단계 시험 파일 59개(시험 함수 370개) | 33개 파일을 함수 단위로 좁힘 |
+| p8c2 | 옛 직원 연락 준비 경로 시험 파일 20개(시험 함수 196개) | 보호 2개를 `test/integration/test_schedule_artifact_privacy_pg.py`(직원 쪽 비공개 payload 차단)와 `test/integration/test_schedule_reply_receipts_pg.py`(회신 영수증 같은 commit)로 다시 둠, 평가 시험 `test/integration/test_feature_eval_decision_judge_pg.py`를 `view-016` 사례로 옮김 |
+| p8c3 | | `test/integration/test_manager_intent_dismissal_pg.py`와 `test/integration/test_manager_reviewed_goal_pg.py`를 native fixture 위로 다시 씀 |
+| p8d | 옛 SQL 함수만 시험하던 owner lookup 시험 1개 | |
+| p8e·p8e2 | 지운 웹 심볼·BFF route의 단위 시험 | `web/lib/manager-conversation-contract.test.ts`의 R68-08 시험을 살아 있는 심볼로 다시 씀 |
+
+삭제를 지키는 센서.
+
+| 센서 | 검증하는 경계 |
+|---|---|
+| `test/harness/test_native_manager_modules_avoid_legacy_stage_modules.py` | native 매니저 모듈이 옛 단계 모듈을 함수 안 지연 import 포함 어디에서도 import하지 않음(AST, 양성 대조 포함) |
+| `test/harness/test_legacy_manager_stage_modules_are_gone.py` | 지운 모듈 파일, 포트, 플래그 이름(`MANAGER_RESPONSIBILITIES_ENABLED`, `MANAGER_SOURCE_EVENTS_ENABLED`, `MANAGER_WAKEUPS_ENABLED`, `MANAGER_REASSESSMENT_ENABLED`, `MANAGER_DECISIONS_ENABLED` 등)이 다시 생기지 않음 |
+| `test/harness/test_removed_stage_tables_are_not_named_in_code.py` | 지운 표(0279의 17개, 0291~0293의 7개), 함수, 트리거, writer 역할 이름이 `src`, `scripts`, `test`, `e2e`, `web`에 남지 않음(면제 목록 파일 제외) |
+| `test/integration/test_legacy_stage_tables_dropped_pg.py` | DROP migration 0275~0279의 순서, 표 17개 부재, 남기는 트리거, run 큐 claim SQL, 근무·마진·지원사업 Case 갱신, native 자율 초안·접수·기각 INSERT, 옛 행이 있으면 거부 |
+| `test/integration/test_decision_ledger_tables_dropped_pg.py` | migration 0290~0291(2026-10-12): 판단 원장 표 4개, 함수 16개, 접수 트리거 5개 부재, 접수 링크 표의 NOT VALID CHECK, 행 검사 전 배타 잠금, 원장 행이 있으면 거부하는 업그레이드 경로와 운영자 경로 |
+| `test/integration/test_work_evidence_table_dropped_pg.py` | migration 0292: `agent_manager_work_evidence`와 원천 함수 부재, 행 검사 전 잠금, 행이 있으면 거부, 검토 목록이 이 표를 읽지 않음 |
+| `test/integration/test_manager_writer_cleanup_pg.py` | migration 0293: `manager_decision_writer` 조회 함수 5개와 정책·권한 회수, 책임 접수 표 2개 부재, 외래 키 조건부 제거, 교체한 트리거 함수의 `search_path`가 `pg_temp`로 끝남, 운영자 경로가 부모 표와 명령 표를 비우지 않음 |
+| `test/integration/test_acceptance_old_shape_rls_pg.py` | 접수 트리거를 지운 뒤 `app` 역할(운영 GUC 문맥)의 옛 모양 접수 행과 책임 행이 RLS·CHECK에 거부되고, 같은 문맥의 native 모양은 통과함(통제 포함) |
+| `test/integration/test_manager_store_query_pg.py`, `test/integration/test_manager_store_query_composition_pg.py`, `test/unit/application/test_manager_store_query.py`, `test/unit/agents/test_manager_store_query_tool.py`, `test/unit/infrastructure/test_manager_store_query_policy_filter.py` | PLAN70 8.7: 매니저 읽기 도구 `manager_store_query`가 질문 패널 use case와 같은 답을 내고, 범위를 서버가 멤버십으로 정하며 범위 밖 매장·다른 테넌트·staff를 거절함 |
+| `web/components/ManagerAskEntry.test.tsx`, `web/lib/assistant-surfaces.test.ts` | 질문 패널을 지운 자리의 '매니저에게 물어보기' 입구가 owner·hq_admin·store_manager에게만 보이고 `/manager`로 감 |
+| `test/unit/api/test_manager_removed_routes.py` | 제거한 `/v1/manager/*` route 9개가 제공되지 않고 유지 route는 그대로 제공됨 |
+| `test/unit/infrastructure/test_manager_agent_switch.py` | `MANAGER_AGENT_ENABLED`가 끄기 스위치로만 동작하고 옛 경로로 돌아가지 않음 |
+| `test/unit/infrastructure/test_manager_shared_symbol_owners.py` | 공유 심볼이 native 소유 모듈에 있음 |
+| `web/lib/removed-dead-symbols.test.ts`, `web/lib/removed-manager-routes.test.ts` | 지운 웹 심볼과 BFF route 파일이 다시 생기지 않고, 지운 route를 부르는 소스가 없음 |
+| `test/harness/test_security_gate_scope.py` | 보안 게이트 기준선(파일 249개). 지운 시험만큼 낮췄으므로 병합 뒤 다시 잰다 |
+
+PLAN71 F024·F053 후속에는 `test/integration/test_settlement_settings_pg.py`, `test/integration/test_manager_read_policy_backfill_pg.py`, `test/harness/test_settlement_web_contract.py`, `web/components/SettlementWorkspace.test.tsx`, `web/lib/settlement-bff.test.ts`, `e2e/tests/plan71-settlement-withdrawals.spec.ts`가 있습니다. 매장 설정과 재전송·정산 차이·조회 정책·라벨 계약·모바일 화면을 검증합니다. 브라우저 API는 합성 대역이며 실제 원장·권한·파기는 PG에서 따로 검증합니다.
+
+PLAN71 2026-10-13 후속 시험은 `test/integration/test_replay_grant_ledger_pg.py`, `test/integration/test_replay_agent_server_live_pg.py`, `test/integration/test_document_withdrawal_governance_pg.py`입니다. 사용 이력의 재시작·동시성, 실제 서버 HTTP·권한 회수·효과 0, 문서 철회 기록의 범위·법적 보류·복원 차단을 검사합니다. 모델·원천은 합성, 멤버십·사용 이력·거버넌스는 실제 PG입니다. `test/unit/evaluation/test_replay_agent_server.py`에 잘못된 인증 입력·현재 멤버십 검사를 더했습니다.
+
+m31의 추가 시험은 `test/integration/test_manager_agent_intake_mixed_pg.py`, `test/integration/test_manager_memory_pg.py`, `test/integration/test_briefing_exception_ranking_pg.py`, `test/integration/test_notification_delivery_stage_pg.py`, `test/integration/test_settlement_ledger_pg.py`, `test/integration/test_document_source_withdrawal_pg.py`, `test/integration/test_document_deletion_read_scope_pg.py`, `test/integration/test_decision_shadow_report_pg.py`, `test/integration/test_decision_spend_model_name_pg.py`입니다. 이전 흐름 증거와 현재 후보 통과를 합산하지 않습니다. [재개 기록](docs/release/plan71/runs/resume-20261013.md)이 실제 결과를 구분합니다.
+
+PLAN_71·PLAN_70 병렬 흐름이 새로 만든 시험(후보 m20~m29). 이 표는 파일의 존재와 검증 경계를 적으며, 통과 여부는 후보별 로그를 따른다.
+
+| 흐름 | 시험 | 검증하는 경계 |
+|---|---|---|
+| c02 | `test/unit/evaluation/test_application_scenarios.py`, `test/unit/evaluation/test_feature_scope_links.py`, `test/unit/evaluation/test_scenario_slot_ledger.py`, `test/integration/test_feature_eval_manager_admission_pg.py` | 71개 설계와 실행 대장·작업표 연결, 슬롯 142개의 design_only/authored/executed 구분, 접수 시나리오 |
+| c03·c08 | `test/unit/observability/test_trace_projection.py`, `test/unit/observability/test_trace_route_binding.py`, `test/unit/observability/test_langsmith_sink.py`, `test/unit/observability/test_trace_sink_router.py`, `test/unit/observability/test_trace_sink_selection.py`, `test/security/test_langsmith_egress.py`, `test/security/test_langsmith_lineage_egress.py`, `test/security/test_trace_sink_single_destination.py`, `test/harness/test_langsmith_boundary.py`, `test/integration/test_manager_agent_langsmith_trace_pg.py` | LangSmith 전송 투영·전선 방어·목적지 allowlist, sink 선택과 이중 전송 0, 전환·복귀 |
+| c04·c04b | `test/unit/observability/test_trace_causal_source.py`, `test/integration/test_manager_agent_trace_cost_pg.py` | 모든 실행 유형의 root와 비용 1회, native 매니저 span 외부 전송에 본문과 `actor_id`가 없음 |
+| c05·c06 | `test/unit/evaluation/test_sdk_feature_eval.py`, `test/unit/evaluation/test_feature_promotion.py`, `test/unit/evaluation/test_feature_eval_sensors.py`, `test/unit/evaluation/test_trajectory_runtime.py`, `test/unit/evaluation/test_product_path_runner.py`, `test/unit/evaluation/test_product_path_coverage.py`, `test/integration/test_feature_gate_bridge_pg.py`, `test/integration/test_golden_trajectory_runtime_pg.py`, `test/integration/test_feature_eval_manual_check_pg.py`, `test/integration/test_feature_eval_responsibility_rounds_pg.py` | SDK 평가와 승격 판정 연결, 실제 제품 경로 runner와 oracle. 평가 시험은 승인된 평가 DB(`storeos_plan71_eval_*`)에서만 돈다 |
+| dm1·dm2·dmw | `test/unit/domain/test_decision_contracts.py`, `test/unit/model/test_decision_gateway.py`, `test/unit/model/test_decision_provider.py`, `test/unit/model/test_decision_composition.py`, `test/unit/model/test_decision_ledger_route.py`, `test/unit/model/test_decision_live_check_script.py`, `test/unit/model/test_decision_circuit_breaker.py`, `test/unit/model/test_runtime_decision_port.py`, `test/unit/evaluation/test_decision_grader.py`, `test/unit/observability/test_tracing_decision_gateway.py`, `test/unit/domain/test_decision_routing.py`, `test/unit/agents/infrastructure/test_decision_grounding.py`, `test/unit/agents/infrastructure/test_decision_grounding_shadow.py`, `test/unit/agents/application/test_decision_grounding_keeps_policy_axes.py`, `test/unit/infrastructure/test_decision_wiring.py`, `test/unit/infrastructure/test_decision_end_to_end.py`, `test/harness/test_decision_consumers_are_not_policy.py`, `test/integration/test_decision_policy_grant_pg.py`, `test/integration/test_feature_eval_decision_judge_pg.py` | Decisions API 포트·어댑터·예산 원장·감사, 거절·오류·시간 초과 시 기존 경로로 복귀, 연속 실패 차단, 정책 판단은 Decision으로 바꾸지 않음. 실제 API를 호출하지 않는 대역 시험이다. 점주 질문 분류 소비자(질문 패널)는 PLAN70 8.7 2단계(2026-10-12)에서 패널과 함께 지웠다 |
+| loop | `test/unit/domain/test_loop_limits.py`, `test/unit/agents/test_run_limit_registry.py`, `test/unit/infrastructure/test_manager_agent_limit_handover.py`, `test/unit/infrastructure/test_manager_agent_loop_guard_trace.py`, `test/integration/test_manager_followup_loop_guard_pg.py`, `test/integration/test_tenant_run_ceiling_pg.py` | 작업 종류별 상한과 상한에 닿았을 때 같은 일을 다시 예약하지 않음 |
+| mset·p7r·ctp·p7g·p7gfix | `test/unit/domain/test_manager_morning_check.py`, `test/integration/test_manager_morning_check_pg.py`, `test/integration/test_manager_round_completion_pg.py`, `test/integration/test_manager_round_result_read_pg.py`, `test/integration/test_manager_staff_contact_settlement_pg.py`, `test/unit/application/test_manager_staff_contact_settlement.py`, `e2e/manager/tests/agent-responsibilities.spec.ts`, `e2e/manager/tests/agent-staff-contact.spec.ts`, `e2e/manager/tests/agent-goal-progress.spec.ts`, `e2e/tests/morning-check-settings.spec.ts` | 아침 점검 점주 설정, 회차 완료 정의, 연락 준비의 후속 약속 대체, 매니저 Playwright(Playwright는 미실행) |
+| f006·f022·f031·f042·f030c·f040b | `test/integration/test_manager_agent_followups_pg.py`, `test/integration/test_staff_task_completion_pg.py`, `test/integration/test_dossier_transition_currency_pg.py`, `test/integration/test_location_freshness_pg.py`, `test/integration/test_grant_requirement_confirmation_pg.py`, `test/integration/test_campaign_mixed_unit_acknowledgement_pg.py` | 충돌 질문 플래그, 직원 할 일 완료, 준비실 전이별 재검증, 입지 자료 기준일, 점주 요건 확인, 단위 혼합 캠페인 확인 |
+| l1import·l2conn | `test/integration/test_sales_import_pg.py`, `test/integration/test_sales_import_governance_pg.py`, `test/unit/domain/test_sales_import.py`, `test/unit/domain/test_sales_source_reconciliation.py`, `test/integration/test_connection_settings_pg.py`, `test/unit/application/test_connection_settings.py`, `test/unit/domain/test_provider_connection.py`, `e2e/tests/sales-import.spec.ts`, `e2e/tests/settings-connections.spec.ts` | 매출 파일 가져오기와 원천 대사, 연결 설정 상태 전이. Playwright는 미실행 |
+| l3bill | `test/integration/test_billing_l3_scenarios_pg.py`, `test/integration/test_recurring_billing_local_run_pg.py`, `test/unit/test_local_fake_toss.py` | 응답 유실·취소 경합·UNKNOWN 대사·환불 정정과 반복 청구 로컬 실행. 외부 결제사는 호출하지 않는다 |
+| l5social | `test/unit/domain/test_channel_publication.py`, `test/unit/application/test_channel_publishing.py`, `test/unit/drivers/test_channel_publishing_stub.py`, `test/harness/test_channel_publishing_contract.py` | 승인한 본문만 게시, 승인 뒤 변경은 재승인, 같은 승인으로 두 번 게시하지 않음 |
+| l6data | `test/unit/drivers/test_data_go_kr_gateway.py`, `test/unit/drivers/test_kstartup_driver.py`, `test/unit/drivers/test_semas_store_driver.py`, `test/unit/drivers/test_molit_trade_driver.py`, `test/unit/drivers/test_kma_forecast_driver.py`, `test/integration/test_kstartup_ingest_pg.py`, `test/integration/test_data_go_kr_live.py` | data.go.kr 4개 원천 드라이버 계약. `test_data_go_kr_live.py`는 `STORE_OS_LIVE_TESTS=1`일 때만 돌며 2026-10-10에 4 passed를 기록했다 |
+| l7tax | `test/integration/test_tax_handoff_pg.py`, `test/integration/test_ecount_order_export_pg.py`, `test/unit/domain/test_tax_handoff.py`, `test/unit/domain/test_ecount_files.py`, `test/unit/domain/test_tax_invoice.py`, `test/unit/application/test_tax_invoice_issuer.py`, `test/harness/test_tax_handoff_vocab_parity.py`, `test/harness/test_ecount_vocab_parity.py` | 세무 전달 CSV, 이카운트 파일 형식, 전자세금계산서 포트의 승인·멱등 |
+| ux71 | `test/integration/test_manager_question_reply_pg.py`, `test/unit/api/test_manager_agent_questions_api.py`, `test/harness/test_bff_backend_path_parity.py`, `test/integration/test_governance_return_artifact_pg.py`, `test/integration/test_governance_purge_effects_pg.py`, `e2e/tests/plan71-uiux-regressions.spec.ts` | 원래 비공개 질문·현재 사용자/역할·업무 버전에 답변 결속, 같은 Case의 native 재확인, 유실 응답의 같은 키 재시도, 식별정보 저장 거절, 반환·파기·삭제 뒤 입력 철회, 모바일 메뉴와 정산 읽기. 실제 실행 결과는 PLAN71 최신 검증 기록을 따릅니다. |
+| p71-c04 | `test/unit/agents/test_manager_tool_policy.py`, `test/unit/agents/test_manager_read_tools.py`, `test/unit/observability/test_tracing_tool_executor.py`, `test/integration/test_manager_agent_trace_cost_pg.py`, `test/integration/test_dossier_runner_pg.py` | native 서비스·부모/조사 조회의 정책 경계 추적, 거절·실패 구분과 본문 비전송. 실제 생산 job의 산출물/초안 계약, 위임 리스와 원장 결속, 잘못된 워커·취소 거절, 실제 그래프 초안 생성·정산 사용량. 비동기 추적 범위와 전체 PLAN71 완료는 별도 인수합니다. |
+| p71-f031-projection | `test/integration/test_dossier_result_projection_pg.py`, `test/integration/test_dossier_transition_currency_pg.py`, `test/unit/agents/test_dossier_worker.py` | 실제 app 역할의 완료 결과 자동 연결, 동의·원천·보존·기한 재검증, 저장 내용의 digest·허용 근거와 인용 대조. 저장소 실패 후 모델 재실행 없는 회복, 동시 반영의 단일 초안, 잘못된 앞 결과 뒤의 정상 결과 처리, 실제 워커 조립의 새 조사 결과 반영을 확인합니다. 외부 공급자는 대역이며 F031 전체 인수는 별도입니다. |
+| p71-f031-submission-source | `test/unit/mon/test_grant_application_sources.py`, `test/unit/mon/test_grant_submission_packet.py`, `test/integration/test_grant_revision_pg.py` | 공고 상세 URL·접수기관 문구의 실제 저장·개정·이전 Case 차단을 확인합니다. 상세 URL을 제출 포털로 추정하지 않습니다. 제출 자료 값 객체는 공식 출처의 미확인과 확인된 빈 목록을 구분하고, 서식·필수 자료·제출처·개인정보 참조와 tenant/store/Case/artifact/source/requirements/packet 버전을 결속합니다. 사용자 출처 기록과 원본 다운로드 확인으로 최종 확인을 대신하지 못합니다. 공식 SourceAdmission 포트·제출 자료 저장·API·DB 상태 전이·UI는 후속이며 이 값 객체의 단위 검사를 전체 F031 인수로 읽지 않습니다. |
+| p71-f031-source-capture | `test/unit/domain/test_runtime_contracts.py`, `test/unit/drivers/test_grant_application_source_capture.py`, `test/unit/deploy/test_application_source_composition.py`, `test/integration/test_application_source_capture_pg.py` | 서버가 Case·공고·현재 동의·권한에서 원문 요청을 구성합니다. 기업마당의 허용 주소를 익명으로 조회하며 리다이렉트·미지원 형식·2MiB 초과 응답을 거절합니다. 실제 PG에서 바이트·해시 불변, 같은 요청의 재사용, app 직접 쓰기 차단, 검토된 매장·테넌트 파기와 보존 의무를 확인합니다. HTTP 시험 대역과 실제 정부 조회를 구분합니다. 원문 수집은 공식 서식 완성·필수 서류 확인·최종 제출 준비 완료를 뜻하지 않으며 제출 자료 저장·API·DB 전이·화면 연결은 후속입니다. |
+| p71-f031-rejected-result | `test/integration/test_dossier_rejected_result_pg.py`, `test/unit/agents/test_dossier_result_admission.py`, `test/unit/storage/`, `test/integration/test_supabase_storage.py` | 영구 연결 거절의 별도 기록, 완료 job·결과·정산 보존, 복구된 기존 결과의 연결 우선, 저장소 장애·동의/권한 철회·보존 만료의 새 조사 차단, 동시 생성 한 건과 동일 요청 재전송을 확인합니다. app 역할 기록 수정/삭제와 타 테넌트 읽기를 막습니다. 저장소 덮어쓰기 검사는 GCS SDK·Supabase HTTP 대역과 실제 로컬 파일을 사용하며 외부 클라우드 검증을 뜻하지 않습니다. |
+| p71-c04-async | `test/integration/test_dossier_trace_pg.py`, `test/unit/deploy/test_dossier_worker_trace_shutdown.py`, `test/integration/test_trajectory_query_budget_pg.py` | 실제 조사 워커의 job·시도·요청별 기록과 원장 비용, 종료된 부모·취소·옵트아웃·테넌트 격리, 가려진 참조의 멱등을 확인합니다. 부모 run의 원래 시각·정책·route를 보존하고 별도 업무 run을 만들지 않습니다. 실제 LangSmith SDK의 전송 대역으로 계층·본문/actor_id 미전송과 flush를 확인하며 실제 외부 수신은 별도입니다. CLI의 정상·오류·SIGTERM 종료와 전송 실패 격리를 포함합니다. |
+| p71-f031-entry | `test/integration/test_dossier_entry_context_pg.py`, `test/unit/agents/test_dossier_research_step.py`, `test/unit/agents/test_dossier_worker.py`, `test/unit/agents/test_dossier_citation_admission.py` | 웹의 빈 질문·문서 시작 요청에서 현재 동의 범위의 매장 프로필 값·근거를 고정하고 실제 조사 워커·예산 원장·엄격한 결과 연결로 초안까지 확인합니다. 개인정보·빈 값·타 테넌트·동의 철회·근거 없는 입력을 제외하고 조사 뒤 프로필 변경이 고정 입력을 바꾸지 않는지 확인합니다. 실행 코드 digest의 워커 재대조와 내부 근거 ref의 URL 인용 허용 제외도 포함합니다. 모델과 파일 저장소는 대역이며 문서 본문·보완 재조사와 외부 공급자 인수는 별도입니다. |
+| p71-f031-model-authority | `test/integration/test_dossier_entry_context_pg.py`, `test/integration/test_dossier_trace_pg.py`, `test/unit/agents/test_dossier_model_authority.py` | 큐 생성 뒤 목적 동의 철회·공고 개정·보존 만료·마감 경과가 발생하면 실제 모델 포트 호출 전에 차단하고 공급자 호출·예산 예약·파일 저장이 0건인지 확인합니다. 운영 워커에 필수로 배선하며 매 모델 호출마다 Case/job/run/store/tenant 결속을 재검증합니다. 실제 준비실에 연결한 워커의 차단 추적과 LangSmith SDK 전송 대역도 포함합니다. 이미 시작한 공급자 요청의 취소나 운영 수신을 입증한 것으로 표시하지 않습니다. |
+| p71-f031-deadline | `test/integration/test_dossier_transition_currency_pg.py`, `test/integration/test_dossier_case_pg.py`, `test/e2e/test_grant_dossier_completion.py` | 조사 선별의 동의·원천·보존·마감·취소·미답변과 테넌트 경계. 운영 기본 DB 시각의 지난/남은 기한과 합성 서비스·선별 시계의 일치를 확인합니다. 마감이 지난 Case를 조사로 보내지 않습니다. |
 
 ### PLAN_66 상용화 보강의 검증 범위 (2026-09-10)
 
@@ -64,6 +135,8 @@ Phase 2(PLAN_08~23)는 2026-07-13에 로컬 수직 슬라이스까지 구현됐�
 | 검증 대상 | 계약 | 근거 finding |
 |---|---|---|
 | `InjectionPolicy = Literal['allow','sanitize','quarantine','block']` | `OKFSearchResult.injection_policy` typed admission gate | PLAN_31 T0-1 ([T2]·[T4]·[T5]·[T6]·[T7]·[T10]) |
+| `DocumentReadAccess{tenant_id,actor_id,authorized_store_ids,role}` | 불투명한 제품 신원을 유지하는 불변 문서 읽기 계약입니다. 매장·테넌트 UUID와 비어 있지 않은 actor를 검증하며, 실제 읽기 때 현재 멤버십·RLS를 다시 확인합니다. | PLAN71 F031 · `test_document_read_access_binds_opaque_product_principals_and_immutable_store_scope` |
+| `DocumentFilePin{track_id,content_sha256,manifest_digest}` · `DocumentFileMetadata{pin,content_type,extension,size_bytes}` · `DocumentFileReaderPort` | 원본 파일의 불변 결속과 현재 읽기 계약입니다. 승인·매장 권한·개정·실바이트 해시·형식·용량을 읽기 전후 대조하며 storage key는 내보내지 않습니다. 최신 초안·고정 조사 입력·현재 Case/목적동의/보존/마감과 함께 대조합니다. 사용자가 자료 선택과 네 확인 항목을 마치면 전량 검사한 원본 ZIP을 반환하며 제출 기록을 만들지 않습니다. 공식 서식·필수 서류 목록과 전체 제출 패킷 인수는 별도입니다. | PLAN71 F031 · `test_document_file_reader_pg.py` · `test_dossier_attachment_bundle.py` · `test_dossier_attachment_download_pg.py` · `test_document_original_contracts_are_public_pinned_and_never_expose_storage_keys` |
 | `PolicySnapshotRef` 16필드 exact-field parity + `SideEffectJob`에 `policy_snapshot_ref` 존재(`ReviewJob`은 2026-10-07 PLAN_70 Phase 2 에서 삭제) | delegation ref/version/hash·compiled authorization digest·revocation epoch를 포함한 async carrier policy bypass 차단 | PLAN_31 T0-2 + PLAN_40A §5 |
 | graph runtime snapshot schema v3 strict decode + v1/v2 `version_unavailable` terminalization-only | PLAN_39가 점유한 v2 의미를 바꾸거나 legacy JSON에 권한을 backfill하지 않고 delegation authority freeze | PLAN_40A §5 |
 | `ToolCallEnvelope.category` Literal에 `'notify'` 포함 | `NotifyPort.send()` syscall boundary 경유 보장 | PLAN_31 T0-3 ([T2]·[T5]·[T6]) |
@@ -455,16 +528,16 @@ pytest -m llm_judge                    # LLM judge (preview/prod 전용)
 | tenant trace isolation | `test/integration/test_runtime_trajectory_eval_canary_pg.py` (~~`test/security/test_isolation_surfaces.py`~~ 는 PLAN_70 Phase 3 D-14 에서 지움) |
 | **ref 불투명성**(PLAN_51 P0.1/P0.2) | `test/security/test_trace_ref_opacity.py`(34) · `test/integration/test_trace_ref_opacity_pg.py`(6) |
 | **싱크 목적지 강제**(PLAN_51 P0.3/P0.4) | `test/security/test_trace_sink_destination.py`(14) |
-| **테넌트 국외이전 옵트아웃**(PLAN_51 P0.5) | `test/security/test_trace_tenant_optout.py`(4) |
+| **테넌트 국외이전 옵트아웃**(PLAN_51 P0.5) | `test/security/test_trace_tenant_optout.py`(5) |
 | **전송 실패 가시성**(PLAN_51 Phase 1) | `test/unit/observability/test_span_export_visibility.py`(4) |
 | **관측 실패의 비치명성**(PLAN_51 SC-7) | `test/unit/observability/test_trace_record_is_not_fatal.py`(6) |
 | **baseline run 스코프 캐시**(PLAN_51 Phase 2) | `test/unit/observability/test_baseline_ref_cache.py`(4) |
 | **exporter 단일화**(PLAN_51 Phase 2) | `test/unit/agents/test_tick_driver_composition.py`(주입 트레이서 재사용 · tracer 없이는 `TypeError`) |
 | **OTel id 파생**(PLAN_51 Phase 3) | `test/unit/observability/test_otel_id_derivation.py`(6) — 폭 32/16 hex · 결정론 · raw 헤더 거부 |
-| **trace 계층**(PLAN_51 Phase 3 · SC-1) | `test/unit/observability/test_trace_hierarchy.py`(3) — trace 1건·root 1개·자식 전부 parent |
+| **trace 계층**(PLAN_51 Phase 3 · SC-1) | `test/unit/observability/test_trace_hierarchy.py`(4) — trace 1건·root 1개·자식 전부 parent |
 | **커넥션 풀**(PLAN_51 Phase 2) | `test/integration/test_connection_pool_pg.py`(4) — 백엔드 재사용 · DSN당 풀 1개 · **테넌트 GUC 미누수** |
 | **팩토리 계약**(PLAN_51 Phase 2) | `test/harness/test_connection_factory_contract.py`(3, 상시) — 팩토리 결과를 `with` 밖에서 붙잡으면 실패. 양성 대조 + 빌더 호출 면제 |
-| **모델 경계 span**(PLAN_51 Phase 5a) | `test/unit/observability/test_tracing_model_gateway.py`(5) — 앞 5단 순서 · **R-1 회귀**(`APP_ENV=prod` 강제) · 원문 미노출 |
+| **모델 경계 span**(PLAN_51 Phase 5a) | `test/unit/observability/test_tracing_model_gateway.py`(7) — 앞 5단 순서 · **R-1 회귀**(`APP_ENV=prod` 강제) · 원문 미노출 |
 | **모델 경계 배선**(PLAN_51 Phase 5a) | `test/unit/agents/test_tick_driver_tracing.py` AST 센서 — 조립이 `gateway=traced_gateway` 를 넘기는가 |
 | **도구 경계 span**(PLAN_51 Phase 5b) | `test/unit/observability/test_tracing_tool_executor.py`(6) — 거부는 `tool.call` 없이 · 실패는 둘 다 · 자유문자열 해싱 · **배선 검증 센서** |
 | **접합부 span 소유권**(PLAN_51 Phase 5c) | `test/unit/agents/test_seam_span_ownership.py`(3) — 정책 경계가 하나임을 전제로 단언 · 소유하지 않은 어휘 미발화 |
@@ -907,6 +980,8 @@ Draft 문서만으로 marker를 만들지 않으며, 채택된 첫 RED부터 일
 새로운 원천 manifest와 반환 seal은 migrations 0136~0138이다.
 실제 외부 색인·GCP·고객 자료·법정 서명은 이 로컬 시험의 통과에 포함하지 않는다.
 
+> 2026-10-11: 아래 'PLAN68' 절들(2026-10-03~05)은 mgr01 단계 파이프라인(해석, 계획, 게시, 정산, 재확인, 원천 사건, 재판단)의 당시 검증 기록이다. PLAN_70 Phase 8이 그 단계의 코드와 시험을 삭제했으므로 취소선이 그어진 항목과 단계 이름은 현재 존재하지 않는다. native 경로의 시험은 'PLAN_70 Phase 8·PLAN_71 병렬 구현 이후의 시험 상태'를 따른다.
+
 # PLAN68 지속 메시지 처리 저장 검증 (2026-10-03)
 
 - `test/integration/test_manager_message_processing_pg.py`: 실제 app-role PG의 중복 claim,
@@ -922,12 +997,12 @@ Draft 문서만으로 marker를 만들지 않으며, 채택된 첫 RED부터 일
 
 # PLAN68 scoped 사건 metadata 검증 (2026-10-03)
 
-- `test/integration/test_manager_events_pg.py`: current membership/service credential·epoch,
+- ~~`test/integration/test_manager_events_pg.py`~~: current membership/service credential·epoch,
   origin actor와 actual caller 분리, source 원본 replay·내용 충돌·경합, app RLS/immutable,
   보존 만료·재전달 보존 연장 금지, 현재 매장 변경, 다매장 source identity.
 - `test/unit/domain/test_manager_source_event_identity.py`: tenant/store/source/영업일/행/version/
   사건 종류의 stable key, 전달 반복 안정성과 입력 검증. 첫 K07 producer에서 factory 사용을 인수한다.
-- `test/unit/infrastructure/test_manager_event_composition.py`: 기본 off·explicit retention,
+- ~~`test/unit/infrastructure/test_manager_event_composition.py`~~: 기본 off·explicit retention,
   구성 시 무접속과 intake off / processing on의 metadata 저장소 조립.
 - migration0141은 raw payload가 없는 immutable 사건 metadata에 current actor/scope RLS를
   적용한다. Role 접근·current authority는 private conversation ACL과 별도이며 개인 원문 권한을 주지 않는다.
@@ -936,13 +1011,13 @@ Draft 문서만으로 marker를 만들지 않으며, 채택된 첫 RED부터 일
 
 # PLAN68 책임 초안·중지 barrier 저장 검증 (2026-10-03)
 
-- `test/integration/test_manager_responsibilities_pg.py`: 실제 app-role PG의 현재 인가,
+- ~~`test/integration/test_manager_responsibilities_pg.py`~~: 실제 app-role PG의 현재 인가,
   책임 초안과 감사·command receipt의 원자 저장, 원본 snapshot replay, command/hash 충돌,
   concurrent create/stop CAS, stop_epoch·scope·policy 결속, 보존 만료와 연장 금지.
 - raw app INSERT/UPDATE는 트랜잭션 종료 시 exact command/audit를 요구한다. matching triplet을
   직접 써도 current policy version/hash가 다르면 전체가 rollback된다. 기존 책임 초안의 중지에는
   새 정책이 필요하지 않으며 current authority는 항상 다시 검사한다.
-- `test/unit/infrastructure/test_manager_responsibility_composition.py`: 기본 off·명시 보존,
+- ~~`test/unit/infrastructure/test_manager_responsibility_composition.py`~~: 기본 off·명시 보존,
   연결을 열지 않는 구성, intake off / processing on 저장 조립. 실제 worker readiness는 별도다.
 - migration0142의 상태 허용은 `PROPOSED`와 `STOP_REQUESTED`뿐이다. 문자열 acceptance/wakeup/
   control/completion ref를 넣어 ACTIVE나 완료를 주장할 수 없다. 이 제한은 K04/05/10/11의
@@ -957,7 +1032,7 @@ Draft 문서만으로 marker를 만들지 않으며, 채택된 첫 RED부터 일
   선택 guard는 현재 model/prompt/executable/toolset/authorization을 별도로 비교한다.
 - `current_basis`는 canonical reader가 공급하는 전체 relevant set이다. 새 관련 source fact가
   추가됐으면 기존 근거가 아직 fresh여도 old decision을 거절하고 재판단해야 한다.
-- `test/unit/runtime/test_manager_decision_runtime.py`: 실제 manifest/registry 기반 binding,
+- ~~`test/unit/runtime/test_manager_decision_runtime.py`~~: 실제 manifest/registry 기반 binding,
   frozen policy pin/tenant/model, schema drift, forbidden action, unknown/rebound tool, immutable 결과.
 - migration0142 current policy는 latest-effective 선택 후 expiry를 적용한다. 만료된 최신 버전 대신
   과거 버전을 부활시키지 않으며 raw app triplet도 동일하다. 기존 초안 stop은 계속 가능하다.
@@ -966,7 +1041,7 @@ Draft 문서만으로 marker를 만들지 않으며, 채택된 첫 RED부터 일
 
 # PLAN68 내구 판단 저장·선택 (2026-10-03)
 
-- `test/integration/test_manager_decisions_pg.py`: 실제 graph_runs schema v4 생산자와 현재
+- ~~`test/integration/test_manager_decisions_pg.py`~~: 실제 graph_runs schema v4 생산자와 현재
   Case/Responsibility·정책 compiler·runtime artifact/executable registry·normalized source basis를
   사용한다. 새 관련 fact·취소된 Case·현재 권한 철회·만료·policy/runtime drift는 선택을 차단한다.
 - migration0143 app는 판단/선택/head SELECT만 받는다. scoped NOLOGIN/NOBYPASSRLS writer의
@@ -989,7 +1064,7 @@ Draft 문서만으로 marker를 만들지 않으며, 채택된 첫 RED부터 일
   immutable publication과 양방향 deferred integrity. raw publication marker만 commit할 수 없다.
 - 최초 draft Decision은 실제 graph run의 private owner/subject/version/frozen preview hash와 결속한다.
   intent draft를 dispatch head로 선택하거나 다른 tenant-wide owner에게 private payload를 노출하지 않는다.
-- `test/integration/test_manager_intent_publication_pg.py`: restart/replay/concurrency/rollback/current
+- ~~`test/integration/test_manager_intent_publication_pg.py`~~: restart/replay/concurrency/rollback/current
   revocation/private Decision/non-dispatch/multiitem/expiry 및 raw marker poison RED→GREEN을 검증한다.
 - `validate_intent_review`는 검토 조건 guard다. 성공이 accepted command/Case/current-policy 검증은
   아니다. 이 게시 증분 뒤 accepted/confirm/Case handoff/API는 아래 2026-10-04에서 보강했으며 실 mgr01 worker/UI 인수는 남는다.
@@ -1005,12 +1080,12 @@ Draft 문서만으로 marker를 만들지 않으며, 채택된 첫 RED부터 일
 - migration0145: private TTL 독립 운영 보존, accepting owner/current audited service 접근, 원 message/content
   provenance 식별자, deferred exact command↔link bijection과 accepted Case/source/goal/FK 결속.
   실제 파기·최종 tombstone lifecycle은 K15 인수이며 storage expiry와 동치가 아니다.
-- `test/integration/test_manager_intent_acceptance_pg.py`: actual work/replay, source/policy/current scope,
+- ~~`test/integration/test_manager_intent_acceptance_pg.py`~~: actual work/replay, source/policy/current scope,
   concurrent keys, private TTL 뒤 accepted 복구, 다른 owner 비노출, raw link/orphan Case, partial outcome,
   progressed head의 original acceptance alias를 검증한다. 접수 provenance가 current head는 아니다.
-- `test/integration/test_manager_intents_api_pg.py`: mounted app→service→actual PG/RLS의 GET/batch/single
+- ~~`test/integration/test_manager_intents_api_pg.py`~~: mounted app→service→actual PG/RLS의 GET/batch/single
   confirm, body identity spoof 거절, no-store/private DTO, auth와 unconfigured503, idempotency를 검증한다.
-- `test/integration/test_manager_decisions_pg.py`: ordinary selected head advance와 old selection replay가
+- ~~`test/integration/test_manager_decisions_pg.py`~~: ordinary selected head advance와 old selection replay가
   head를 되돌리지 않음을 포함한다. selector는 initial INSERT / locked version+1 UPDATE CAS를 사용한다.
 - `test/unit/policy/test_postgres_policy_provider.py`: 실제 multi-feature capability의 frozen workload
   feature·현재 정책 선택, 미지정/다른 feature 거절을 검증한다. catalog 첫 feature를 추정하지 않는다.
@@ -1033,7 +1108,7 @@ Draft 문서만으로 marker를 만들지 않으며, 채택된 첫 RED부터 일
   inherited callbacks/tags/metadata. callbacks=[] alone was shown insufficient by an actual handler probe.
 - Model seam carries resolver lease_owner/run_version to the actual PostgreSQL budget ledger; valid claim
   reaches provider once and stale version reaches it zero more times.
-- Functional: test/unit/agents/test_manager_intelligence.py. Release security includes actor/input binding,
+- Functional: ~~test/unit/agents/test_manager_intelligence.py~~. Release security includes actor/input binding,
   PII-label and callback/trace tests plus test/security/test_manager_intelligence_privacy.py. Actual ledger
   seam: test/integration/test_model_budget_ledger.py. Role/source/registry/schema ownership remains canonical.
 - Scope refreeze is measured by test_security_gate_scope::_contributors:171files/682AST test functions;
@@ -1087,7 +1162,7 @@ Draft 문서만으로 marker를 만들지 않으며, 채택된 첫 RED부터 일
   with the0144 private source/preview/policy/basis/audit checks preserved. Manager responsibility remains closed.
 - runtime/manager_instructions.py is the shared deployment-owned registry. Model/Python/SQL check frozen
   instruction refs; actual create_agent prompt and kernel tool advertisement use the specific workload.
-- test/integration/test_manager_business_capability_pg.py is synthetic lower-SQL structure proof; the public
+- ~~test/integration/test_manager_business_capability_pg.py~~ is synthetic lower-SQL structure proof; the public
   repository still rejects staged mgr01. It is not actual runtime/admission/readiness evidence.
 - Final PG79/0skip, model/domain/ports/DI/tool148/0skip, donor/cleanarch+related161/0skip are overlapping
   evidence in docs/release/plan68/manager-business-instructions-implementation-20261004.md. Broad832/8fail/2skip
@@ -1107,7 +1182,7 @@ Draft 문서만으로 marker를 만들지 않으며, 채택된 첫 RED부터 일
 - Actual typed consumer assembly restores input, revalidates cached classification, uses real LangChain ToolStrategy
   and GatewayManagerIntelligence only on miss, and persists a private stage checkpoint. Message stays PROCESSING;
   no draft/Decision/work/effect is created. Canonical factory still rejects staged mgr01; default caller is unconnected.
-- test/integration/test_manager_interpretation_checkpoint_pg.py uses explicit synthetic producer rows and controlled
+- ~~test/integration/test_manager_interpretation_checkpoint_pg.py~~ uses explicit synthetic producer rows and controlled
   provider L1, not artifact/admission/live-model L2 proof. Final related PG46/unit-boundary106 passed0skip. Root API current,
   Ruff/format629/mypy677 passed. Initial raw-target/cache HIGH was reproduced as2RED and fixed; final CLEAR/APPROVE0.
 - Broad778passed7failed2skip predates final cache hardening; deleted-doc failures remain. Fullverify stopped at old
@@ -1214,11 +1289,15 @@ Draft 문서만으로 marker를 만들지 않으며, 채택된 첫 RED부터 일
 
 ## PLAN68 메시지 continuation — 2026-10-04
 
+> 2026-10-11: PLAN_70 Phase 8이 이 절의 단계 코드와 시험을 삭제했다. 취소선이 없는 이름도 현재는 존재하지 않을 수 있으며, 아래는 당시의 검증 기록이다.
+
 `ManagerMessageRunHandoffPort.advance`는 현재 frozen request/link의 정상 completed interpretation을 actual reference/current source로 복원하고 supported TASK의 work evidence/preparer/canonical create_plan을 요청한다. `ManagerMessageContinuation`은 pending item을 명시하며 DONE을 표현하지 않는다. 포트 sentinel과 application caller를 함께 갱신했다.
 
-검증: `test/integration/test_manager_message_continuation_pg.py`(12), `test_manager_work_evidence_pg.py`(23), 기존 handoff(9)의 synthetic PG44; 관련 unit/ports/composition/clean architecture65. 응답 손실 후 item key/evidence 재사용, 마지막 allocation 권한 철회, failed terminal/current source/link/dependency/staged factory 거절을 포함한다. stopped run은 실제 DB audit shape를 갖춰 종료 전에 요청하며 guard를 약화하지 않는다. 전체 gate의 기존 lint182와 harness의 기존 삭제 문서 실패는 별도다. 정본은 [checkpoint](docs/release/plan68/manager-message-continuation-20261004.md), [snapshot](docs/release/plan68/evidence/manager-message-continuation-candidate.json)이다.
+검증: ~~`test/integration/test_manager_message_continuation_pg.py`~~(12), ~~`test_manager_work_evidence_pg.py`~~(23), 기존 handoff(9)의 synthetic PG44; 관련 unit/ports/composition/clean architecture65. 응답 손실 후 item key/evidence 재사용, 마지막 allocation 권한 철회, failed terminal/current source/link/dependency/staged factory 거절을 포함한다. stopped run은 실제 DB audit shape를 갖춰 종료 전에 요청하며 guard를 약화하지 않는다. 전체 gate의 기존 lint182와 harness의 기존 삭제 문서 실패는 별도다. 정본은 [checkpoint](docs/release/plan68/manager-message-continuation-20261004.md), [snapshot](docs/release/plan68/evidence/manager-message-continuation-candidate.json)이다.
 
 ## PLAN68 all-task 메시지 settlement — 2026-10-04
+
+> 2026-10-11: PLAN_70 Phase 8이 이 절의 단계 코드와 시험을 삭제했다. 취소선이 없는 이름도 현재는 존재하지 않을 수 있으며, 아래는 당시의 검증 기록이다.
 
 `ManagerMessageSettlementPort.settle`은 actual parent/link/current source와 모든 indexed child의 result를 검증해 durable terminal receipt를 반환한다. None은 아직 전체 result가 준비되지 않았다는 뜻이다. application caller는 tenant/message/generation과 terminal status를 검사한다. `ManagerIntentRepositoryPort.publish_text`는 정제 답변 content까지 기존 private publication transaction에 포함하며 orphan answer를 남기지 않는다. 포트 sentinel/DI/caller를 함께 갱신했다.
 
@@ -1226,21 +1305,27 @@ RED: text method 부재2·실 worker settlement 부재·다른 result reference 
 
 ## PLAN68 K06 재개 약속 소비와 결정론 재확인 — 2026-10-05
 
+> 2026-10-11: PLAN_70 Phase 8이 이 절의 단계 코드와 시험을 삭제했다. 취소선이 없는 이름도 현재는 존재하지 않을 수 있으며, 아래는 당시의 검증 기록이다.
+
 /tick의 `_manager_wakeups` 단계(`ConsumeManagerWakeups`)가 due 약속을 claim(0147)하고, 접수자의 현재 권한을 사람 세션으로 다시 확인한 뒤 모델 없는 mgr01 'recheck' run을 만든다. 같은 tick의 run_tick이 `ManagerRecheckConsumer`로 그 run을 구동하며, 한 transaction에서 monitoring 유지와 다음 약속 supersede, needs_takeover, resolved 중 하나를 반영하고 0148 결과 행을 남긴다. `MANAGER_WAKEUPS_ENABLED`가 꺼져 있으면 두 부분 모두 조립하지 않는다.
 
-검증(55468 / storeos_k05): `test/integration/test_manager_recheck_tick_e2e_pg.py`(3, 세 결과와 모델 호출 0), `test_manager_wakeup_recovery_pg.py`(5, claim 직후 중단, run 생성 직후 중단, 두 worker 경합, 시도 소진, 연결 전 인계), `test_manager_wakeup_claims_pg.py`(14, 조회 함수 범위와 회차 재시작 포함). 단위는 `test_consume_manager_wakeups.py`, `test_manager_case_recheck.py`, `test_manager_recheck_composition.py`, `test_wakeup_commitment.py`다. resolve 분기는 점주 확인 요구만 제거한 seam으로 확인했다. 현재 모든 접수 계약은 점주 확인을 요구하므로 실제 경로의 자동 완료는 아직 일어나지 않는다. worker heartbeat와 '처리 지연' 표시(Phase 5)는 `test_manager_worker_heartbeat_pg.py`(4), 대화 API 단위 시험 3건, 접수 화면 vitest 1건과 view vitest 1건으로 확인한다. 마지막 성공 tick만 지연 판정의 근거이며 설정 존재는 근거가 아니다. 계획과 차이는 [K06 계획서](docs/release/plan68/k06-implementation-plan-20261004.md) Notes 절에 있다.
+검증(55468 / storeos_k05): ~~`test/integration/test_manager_recheck_tick_e2e_pg.py`~~(3, 세 결과와 모델 호출 0), ~~`test_manager_wakeup_recovery_pg.py`~~(5, claim 직후 중단, run 생성 직후 중단, 두 worker 경합, 시도 소진, 연결 전 인계), `test_manager_wakeup_claims_pg.py`(14, 조회 함수 범위와 회차 재시작 포함). 단위는 ~~`test_consume_manager_wakeups.py`~~, `test_manager_case_recheck.py`, ~~`test_manager_recheck_composition.py`~~, `test_wakeup_commitment.py`다. resolve 분기는 점주 확인 요구만 제거한 seam으로 확인했다. 현재 모든 접수 계약은 점주 확인을 요구하므로 실제 경로의 자동 완료는 아직 일어나지 않는다. worker heartbeat와 '처리 지연' 표시(Phase 5)는 `test_manager_worker_heartbeat_pg.py`(4), 대화 API 단위 시험 3건, 접수 화면 vitest 1건과 view vitest 1건으로 확인한다. 마지막 성공 tick만 지연 판정의 근거이며 설정 존재는 근거가 아니다. 계획과 차이는 [K06 계획서](docs/release/plan68/k06-implementation-plan-20261004.md) Notes 절에 있다.
 
 ## PLAN68 K07 원천 사건 inbox와 자료 보완 재확인 (2026-10-05)
 
+> 2026-10-11: PLAN_70 Phase 8이 이 절의 단계 코드와 시험을 삭제했다. 취소선이 없는 이름도 현재는 존재하지 않을 수 있으며, 아래는 당시의 검증 기록이다.
+
 점주가 메뉴 원가나 판매량을 저장하면 finance 저장 함수가 같은 트랜잭션에 영수증 1행을 남긴다(0150). /tick 의 `_manager_source_events` 단계(`ConsumeManagerSourceEvents`)는 영수증을 claim 하고 원천 행과 대조한 뒤, 같은 매장·영업일의 F05 접수 업무마다 `source.fact_changed` 사건을 서비스 주체로 기록한다(0151 대상 조회). 다음으로 monitoring 업무는 재확인을 앞당기고, agent 가 맡은 detected·assessing·planned 업무는 자료 대기 monitoring 으로 전환한다. K06 재확인은 회차마다 원천 조회 상태(read_unchanged, read_changed, read_failed, stale, no_baseline)와 digest 를 남긴다(0152). 단계는 `MANAGER_SOURCE_EVENTS_ENABLED` 와 K06 단계가 모두 있을 때만 조립된다.
 
-검증(55468 / storeos_k05): `test/integration/test_margin_entry_manager_events_pg.py`(9, 실제 HTTP 저장, 판매 중복·409·422·403, 원자성, RLS, 트리거 lease 규칙), `test_manager_source_inbox_pg.py`(12, 자료 대기 전환, 앞당김, 중단 뒤 수렴, 두 worker, 역순·중복, 다른 영업일, 사람이 맡은 업무, 진행 중 회차 미룸, 격리, 서비스 주체 없음, 조회 함수 범위, 가드), `test_manager_source_event_tick_e2e_pg.py`(3, 부분 상태에서 같은 Case ID 의 완결까지, 회차별 조회 상태, 단계 꺼짐), `test_manager_wakeup_claims_pg.py` 의 앞당긴 회차·간격 시험. 단위는 `test_source_event_receipt.py`, `test_manager_event_mapping.py`, `test_manager_source_read_state.py`, `test_manager_case_source_data.py`, `test_consume_manager_source_events.py`, `test_manager_recheck.py` 다. 완결 판정은 K06 과 같은 seam(점주 확인 요구만 제거)으로 확인했다. 계획과 차이와 후속은 [K07 계획서](docs/release/plan68/k07-implementation-plan-20261005.md) Notes 절에 있다.
+검증(55468 / storeos_k05): `test/integration/test_margin_entry_manager_events_pg.py`(9, 실제 HTTP 저장, 판매 중복·409·422·403, 원자성, RLS, 트리거 lease 규칙), `test_manager_source_inbox_pg.py`(12, 자료 대기 전환, 앞당김, 중단 뒤 수렴, 두 worker, 역순·중복, 다른 영업일, 사람이 맡은 업무, 진행 중 회차 미룸, 격리, 서비스 주체 없음, 조회 함수 범위, 가드), ~~`test_manager_source_event_tick_e2e_pg.py`~~(3, 부분 상태에서 같은 Case ID 의 완결까지, 회차별 조회 상태, 단계 꺼짐), `test_manager_wakeup_claims_pg.py` 의 앞당긴 회차·간격 시험. 단위는 `test_source_event_receipt.py`, `test_manager_event_mapping.py`, `test_manager_source_read_state.py`, `test_manager_case_source_data.py`, ~~`test_consume_manager_source_events.py`~~, ~~`test_manager_recheck.py`~~ 다. 완결 판정은 K06 과 같은 seam(점주 확인 요구만 제거)으로 확인했다. 계획과 차이와 후속은 [K07 계획서](docs/release/plan68/k07-implementation-plan-20261005.md) Notes 절에 있다.
 
 ## PLAN68 K08-A 새 사실 재판단 (2026-10-05)
 
+> 2026-10-11: PLAN_70 Phase 8이 이 절의 단계 코드와 시험을 삭제했다. 취소선이 없는 이름도 현재는 존재하지 않을 수 있으며, 아래는 당시의 검증 기록이다.
+
 K06 재확인이 원천 변화(`read_changed`)를 확인하고 업무를 monitoring 으로 유지한 회차는 같은 transaction 에서 재판단 약속(`case_reassessment`, 0153)을 원장에 예약한다. /tick 의 재판단 단계는 그 약속을 claim 하고 접수자 대리 권한의 mgr01 `reassess` run 을 만든다. run 은 `create_agent` 와 `ToolStrategy` 로 F05 읽기·계산 도구를 실제로 호출해 다음 행동을 고르고, 결과를 `decision_version=n+1` 로 저장한 뒤 head CAS 로 선택한다. 결과 행(0154 `agent_manager_reassessment_results`)은 최종 후보 코드와 도구 호출 기록을 같은 transaction 에 남긴다. 판단 중 사실이 바뀌면 선택이 거절되고 재판단을 다시 예약하며, 같은 행동의 반복과 재판단 상한은 사람에게 넘긴다. 단계는 `MANAGER_REASSESSMENT_ENABLED`(기본 꺼짐)와 K06 단계가 모두 있을 때만 조립된다.
 
-검증(55468 / storeos_k05): `test/integration/test_manager_reassessment_tick_e2e_pg.py`(8, 판매량만 있을 때 자료 요청에서 원가 저장 뒤 계산으로 바뀌는 다음 행동과 결정·run·약속·원천 사건 추적, 판단 중 새 사실의 재예약, 재예약의 상한 포함, 재판단 상한, 카탈로그 밖 도구 기록, 모델 호출 예산 소진, run 생성 직후 worker 중단의 회수, 플래그 꺼짐), `test_manager_reassessment_requests_pg.py`(9, 예약 수렴·대체·취소·격리). 단위는 `test_reassess_manager_case.py`(use case 순서), `test_manager_reassess_intelligence.py`(실제 도구 호출, 선택지 제한, 선택지 밖 레지스트리 도구, 기록 32건 상한, run 결합), `test_manager_reassessment.py`, `test_manager_reassessment_input.py` 다. 모델은 시험용 scripted gateway 이며 실제 모델 호출은 없다. 계획과 차이와 남은 한계는 [K08-A 계획서](docs/release/plan68/k08a-implementation-plan-20261005.md) Notes 절에 있다.
+검증(55468 / storeos_k05): ~~`test/integration/test_manager_reassessment_tick_e2e_pg.py`~~(8, 판매량만 있을 때 자료 요청에서 원가 저장 뒤 계산으로 바뀌는 다음 행동과 결정·run·약속·원천 사건 추적, 판단 중 새 사실의 재예약, 재예약의 상한 포함, 재판단 상한, 카탈로그 밖 도구 기록, 모델 호출 예산 소진, run 생성 직후 worker 중단의 회수, 플래그 꺼짐), ~~`test_manager_reassessment_requests_pg.py`~~(9, 예약 수렴·대체·취소·격리). 단위는 ~~`test_reassess_manager_case.py`~~(use case 순서), ~~`test_manager_reassess_intelligence.py`~~(실제 도구 호출, 선택지 제한, 선택지 밖 레지스트리 도구, 기록 32건 상한, run 결합), ~~`test_manager_reassessment.py`~~, ~~`test_manager_reassessment_input.py`~~ 다. 모델은 시험용 scripted gateway 이며 실제 모델 호출은 없다. 계획과 차이와 남은 한계는 [K08-A 계획서](docs/release/plan68/k08a-implementation-plan-20261005.md) Notes 절에 있다.
 
 
 ## PLAN68 U05·Q03 Mac mini 로컬 중간 검증 (2026-10-05)
@@ -1249,7 +1334,7 @@ K06 재확인이 원천 변화(`read_changed`)를 확인하고 업무를 monitor
 
 U05는 `test_manager_work_detail_pg.py`와 기존 승인/outbox·약속·aggregate 회귀를 함께 53 passed로 확인했다. tenant/store/run/approval 결속, 불명·부분 aggregate, 재개·배정·확인·수기 결과 기록 뒤 과거 stop epoch를 되살리지 않음을 포함한다. `agent-work-controls.spec.ts`는 실제 상세→중지 요청→소유 합성 run의 stop 소비→중지 확인과 목록 복귀, heartbeat 지연과 다른 탭 409 뒤 최신 액션을 본다. source/consumer 정상 여부를 알 수 없으면 다음 확인 시각을 약속하지 않는다.
 
-Q03 `test_manager_wakeup_hard_exit_pg.py`는 4개 절단 지점에서 실제 자식 PID를 `os._exit(137)`로 끝내고 다른 PID로 회복한다. 원래 run 재사용·generation·회차당 run/result/active 약속 1개와 replay 뒤 중복 없음·모델 호출 0을 확인한다. `test_manager_wakeup_current_basis_pg.py`는 실제 1초 자료 TTL과 sleep 중 정책 철회에서 자료 오래됨/현재 권한 거절/상한 뒤 인계가 되며 fresh completion을 만들지 않음을 본다. 두 파일 6 passed, 50.00초다. pool deallocator의 PythonFinalizationError 종료 출력은 assertion 결과와 별도 관측이다.
+Q03 ~~`test_manager_wakeup_hard_exit_pg.py`~~는 4개 절단 지점에서 실제 자식 PID를 `os._exit(137)`로 끝내고 다른 PID로 회복한다. 원래 run 재사용·generation·회차당 run/result/active 약속 1개와 replay 뒤 중복 없음·모델 호출 0을 확인한다. ~~`test_manager_wakeup_current_basis_pg.py`~~는 실제 1초 자료 TTL과 sleep 중 정책 철회에서 자료 오래됨/현재 권한 거절/상한 뒤 인계가 되며 fresh completion을 만들지 않음을 본다. 두 파일 6 passed, 50.00초다. pool deallocator의 PythonFinalizationError 종료 출력은 assertion 결과와 별도 관측이다.
 
 준비 시각 ±1초와 미래 retry의 빠른 caller 시각으로 RED를 재현했다. PG private input과 claim은 잠금 뒤 DB 시각으로 판정하고 frozen 입력의 시각/만료/digest를 현재 원천과 대조한다. 입력·처리·handoff 52 passed다. 기존 일반 SQL 40001 실패 당시 정확한 false predicate는 미확정이며 이 통제된 재현과 구분한다. renew/complete/fail의 host 시각 경로가 남아 있어 processing 전체 clock drift 대응 완료가 아니다.
 
@@ -1330,7 +1415,7 @@ Phase2 기존 영향7파일 후속은 실제151 passed/132.05초/exit0이다. �
 
 ### 2026-10-05 Mac mini Q03 Phase3 정책·evidence DB 시각 좁은 인수
 
-신규 `test/integration/test_manager_policy_clock_pg.py`의 실제 app non-bypass PG 18 passed / 1 warning / 30.09초 / exit 0이다. mgr01 current review와 신규 live factory의 정책 시각, tenant SHARE 뒤 DB observation, effective/expiry 경계, 기존 frozen run replay, 신규 evidence DB stamp와 immutable replay, 원 evidence 시각을 유지한 계획 준비, 실제 마지막 run SHARE 대기 뒤 TTL/lease 거절과 rollback을 확인했다. 소유 canonical unit 93 passed 및 Ruff/format/mypy exit 0과 구분한다.
+신규 ~~`test/integration/test_manager_policy_clock_pg.py`~~의 실제 app non-bypass PG 18 passed / 1 warning / 30.09초 / exit 0이다. mgr01 current review와 신규 live factory의 정책 시각, tenant SHARE 뒤 DB observation, effective/expiry 경계, 기존 frozen run replay, 신규 evidence DB stamp와 immutable replay, 원 evidence 시각을 유지한 계획 준비, 실제 마지막 run SHARE 대기 뒤 TTL/lease 거절과 rollback을 확인했다. 소유 canonical unit 93 passed 및 Ruff/format/mypy exit 0과 구분한다.
 
 첫 actual 2 failed / 16 passed / 30.22초 / exit 1은 신규 시험의 예외 기대가 기존 계약과 달랐던 두 경우다. 자연 TTL 뒤 private interpretation SELECT RLS가 행을 숨겨 기존 ManagerContractConflict로 거절하는 new/prior 기대만 정확한 타입·메시지로 수리했다. 제품 source5와 unit2는 그대로다. new/prior 및 preview의 자연 TTL 경로는 최종 helper에 도달하기 전 거절하므로 helper 자체의 실제 PG coverage로 세지 않는다. input의 실제 lease 재검증과 별도 post-validator unit RED2→GREEN2를 구분한다. 작성 중 잘못 놓인 미실행 expectation hunk는 독립 검토가 발견해 제거했고 최종 두 hunk 외 원파일 bytes를 보존했다.
 
@@ -1379,7 +1464,7 @@ Literal `pnpm run verify:full`은 실제 exit 0이다. 14:37:45→15:27:01 UTC, 
 
 ### PLAN68 Q03 canonical model-source clock (2026-10-06)
 
-Native RED before implementation: `test/unit/agents/test_manager_model_source_clock.py` (4 failed) and `test/integration/test_manager_model_source_clock_pg.py` (2 failed), `sourceclock-red1`, exit 1; frozen source unchanged. Interpret/plan validators now return the aware source-owner validation clock; input expiry and basis freshness use it before each provider call. Native integration freezes only the guard worker clock by ±1 day while real source/claim reads retain DB time. No expiry grace or preview/hash rebinding. GREEN: `sourceclock-green1`, 53 passed (the six regressions plus 47 port contract sensors), 1 warning, exit 0; source unchanged. Owning source/policy/recovery/security tests and harness/static passed on the frozen source recorded in docs/release/plan68/evidence/staff-source-20261006/qualification.json; clean literal verify:full also exited0. Counts overlap and must not be summed. This inventory evidence update is post-gate documentation only. This independently proven Q03 defect does not diagnose the earlier eleven partial-full failures.
+Native RED before implementation: ~~`test/unit/agents/test_manager_model_source_clock.py`~~ (4 failed) and ~~`test/integration/test_manager_model_source_clock_pg.py`~~ (2 failed), `sourceclock-red1`, exit 1; frozen source unchanged. Interpret/plan validators now return the aware source-owner validation clock; input expiry and basis freshness use it before each provider call. Native integration freezes only the guard worker clock by ±1 day while real source/claim reads retain DB time. No expiry grace or preview/hash rebinding. GREEN: `sourceclock-green1`, 53 passed (the six regressions plus 47 port contract sensors), 1 warning, exit 0; source unchanged. Owning source/policy/recovery/security tests and harness/static passed on the frozen source recorded in docs/release/plan68/evidence/staff-source-20261006/qualification.json; clean literal verify:full also exited0. Counts overlap and must not be summed. This inventory evidence update is post-gate documentation only. This independently proven Q03 defect does not diagnose the earlier eleven partial-full failures.
 
 
 ### PLAN68 original accepted-review restoration (2026-10-06)

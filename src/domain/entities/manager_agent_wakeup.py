@@ -17,6 +17,8 @@ class ManagerAgentWakeupKind(StrEnum):
     SCHEDULED = "scheduled"
     SOURCE_RECEIPT = "source_receipt"
     RESPONSIBILITY_ROUND = "responsibility_round"
+    MORNING_CHECK = "morning_check"
+    DERIVED_TASK = "derived_task"
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,6 +66,8 @@ class ManagerAgentWakeup:
         if self.kind in {
             ManagerAgentWakeupKind.SCHEDULED,
             ManagerAgentWakeupKind.RESPONSIBILITY_ROUND,
+            ManagerAgentWakeupKind.MORNING_CHECK,
+            ManagerAgentWakeupKind.DERIVED_TASK,
         }:
             if not isinstance(self.occurrence_key, str) or not re.fullmatch(
                 r"[A-Za-z0-9:+_.-]{1,100}", self.occurrence_key

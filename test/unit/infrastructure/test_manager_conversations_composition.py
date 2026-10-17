@@ -45,17 +45,18 @@ def test_read_service_does_not_claim_that_intake_worker_is_ready(monkeypatch):
 
 _WORKER_ENV = {
     "MANAGER_RUN_ADMISSION": "dev",
+    "MANAGER_AGENT_ENABLED": "1",
     "MANAGER_MESSAGE_PROCESSING_ENABLED": "1",
     "MANAGER_INTENTS_ENABLED": "1",
-    "MANAGER_DECISIONS_ENABLED": "1",
     "MANAGER_MESSAGE_MAINTENANCE_DSN": "postgresql://unopened-maintenance-dsn",
     "RUNTIME_CANARY_SALT_VERSION": "synthetic-v1",
     "RUNTIME_ARTIFACT_MANIFEST_JSON": '{"schema_version": 2}',
     "SERVICE_VERSION": "synthetic-v1",
     "MANAGER_RETENTION_POLICY_REF": "retention:synthetic-test",
     "MANAGER_RETENTION_SECONDS": "86400",
-    "MANAGER_DECISION_VALIDATION_KEYS_JSON": '{"tenant": "00"}',
     "MANAGER_SOURCE_FRESHNESS_SECONDS": "3600",
+    "MANAGER_ACCEPTED_INTENT_RETENTION_POLICY_REF": "retention:operational-test",
+    "MANAGER_ACCEPTED_INTENT_RETENTION_SECONDS": "86400",
 }
 
 
@@ -83,14 +84,14 @@ def test_worker_probe_needs_the_state_database(worker_env):
     assert parts.manager_message_worker_configured() is False
 
 
-def test_agent_worker_does_not_require_the_old_decision_signature_settings(worker_env):
-    worker_env.setenv("MANAGER_AGENT_ENABLED", "1")
-    worker_env.setenv("MANAGER_ACCEPTED_INTENT_RETENTION_POLICY_REF", "retention:operational-test")
-    worker_env.setenv("MANAGER_ACCEPTED_INTENT_RETENTION_SECONDS", "86400")
-    worker_env.delenv("MANAGER_DECISIONS_ENABLED")
-    worker_env.delenv("MANAGER_DECISION_VALIDATION_KEYS_JSON")
+def test_worker_needs_only_the_native_settings(worker_env):
     assert parts.manager_message_worker_configured() is True
     worker_env.delenv("MANAGER_RETENTION_POLICY_REF")
+    assert parts.manager_message_worker_configured() is False
+
+
+def test_the_off_switch_keeps_intake_closed_even_with_every_other_setting(worker_env):
+    worker_env.delenv("MANAGER_AGENT_ENABLED")
     assert parts.manager_message_worker_configured() is False
 
 
@@ -98,10 +99,7 @@ def test_agent_worker_does_not_require_the_old_decision_signature_settings(worke
     "missing",
     ["MANAGER_ACCEPTED_INTENT_RETENTION_POLICY_REF", "MANAGER_ACCEPTED_INTENT_RETENTION_SECONDS"],
 )
-def test_agent_worker_requires_the_actual_operational_acceptance_retention(worker_env, missing):
-    worker_env.setenv("MANAGER_AGENT_ENABLED", "1")
-    worker_env.setenv("MANAGER_ACCEPTED_INTENT_RETENTION_POLICY_REF", "retention:operational-test")
-    worker_env.setenv("MANAGER_ACCEPTED_INTENT_RETENTION_SECONDS", "86400")
+def test_worker_requires_the_actual_operational_acceptance_retention(worker_env, missing):
     worker_env.delenv(missing)
     assert parts.manager_message_worker_configured() is False
 

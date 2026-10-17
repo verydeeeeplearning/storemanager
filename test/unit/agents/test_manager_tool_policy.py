@@ -256,3 +256,85 @@ def test_real_agent_runtime_keeps_the_native_answer_handler_and_policy_boundary(
     assert result["messages"][-1].text == "저장했습니다."
     assert [entry["event"] for entry in gateway.audit] == ["authorize", "record_result"]
     assert "PRIVATE" not in str(sink.entries)
+
+
+class ToolTrace:
+    def __init__(self):
+        self.events = []
+
+    def record_guarded(self, ctx, event, key, **metadata):
+        self.events.append((event, key, metadata))
+
+    def record_many_guarded(self, ctx, specs):
+        for event, key, metadata in specs:
+            self.record_guarded(ctx, event, key, **metadata)
+
+
+@pytest.mark.parametrize("asynchronous", [False, True])
+@pytest.mark.security
+def test_native_answer_trace_uses_the_real_agent_tool_boundary_without_private_text(asynchronous):
+    ctx, gateway, _, _ = setup()
+    trace, saved = ToolTrace(), []
+    middleware = ManagerServiceToolMiddleware(ctx=ctx, gateway=gateway, tracer=trace)
+    answer = build_manager_answer_tool(
+        SimpleNamespace(publish_answer=lambda *_args: saved.append("saved") or "PRIVATE result"),
+        context=ctx,
+    )
+    graph = create_agent(
+        model=ScriptedChatModel(
+            responses=[
+                tool_call_message("manager_answer", {"text": "PRIVATE answer"}, "trace-call"),
+                final_message("저장했습니다."),
+            ],
+            calls=[],
+        ),
+        tools=[answer],
+        middleware=[middleware],
+        context_schema=StoreOsContext,
+    )
+    initial = {"messages": [{"role": "user", "content": "PRIVATE request"}]}
+    runtime_context = StoreOsContext(StoreId("store-001"))
+    if asynchronous:
+        asyncio.run(graph.ainvoke(initial, context=runtime_context))
+    else:
+        graph.invoke(initial, context=runtime_context)
+    assert saved == ["saved"]
+    assert [event for event, _, _ in trace.events] == ["tool.call"]
+    assert trace.events[0][1] == "tool:trace-call:call"
+    assert trace.events[0][2]["payload_ref"].startswith("tool-result:sha256:")
+    assert "PRIVATE" not in str(trace.events) and ctx.identity.caller_actor_id not in str(
+        trace.events
+    )
+    assert [entry["event"] for entry in gateway.audit] == ["authorize", "record_result"]
+
+
+@pytest.mark.security
+def test_native_policy_denial_is_a_block_without_a_tool_call_or_effect():
+    ctx, gateway, _, _ = setup(allowed=False)
+    trace = ToolTrace()
+    middleware = ManagerServiceToolMiddleware(ctx=ctx, gateway=gateway, tracer=trace)
+    with pytest.raises(PermissionDenied):
+        middleware.wrap_tool_call(request(), lambda _request: pytest.fail("denied tool executed"))
+    assert [event for event, _, _ in trace.events] == ["guardrail.block"]
+
+
+@pytest.mark.parametrize("raised", [False, True])
+@pytest.mark.security
+def test_native_tool_failure_is_traced_and_preserves_the_original_outcome(raised):
+    ctx, gateway, _, _ = setup()
+    trace = ToolTrace()
+    middleware = ManagerServiceToolMiddleware(ctx=ctx, gateway=gateway, tracer=trace)
+    original = ToolMessage("PRIVATE failure", tool_call_id="runtime-call-one", status="error")
+
+    def handler(_request):
+        if raised:
+            raise RuntimeError("PRIVATE failure")
+        return original
+
+    if raised:
+        with pytest.raises(RuntimeError, match="PRIVATE failure"):
+            middleware.wrap_tool_call(request(), handler)
+    else:
+        assert middleware.wrap_tool_call(request(), handler) is original
+    assert [event for event, _, _ in trace.events] == ["tool.call", "guardrail.block"]
+    assert "PRIVATE" not in str(trace.events)

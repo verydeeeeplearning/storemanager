@@ -16,6 +16,7 @@ from psycopg import Connection
 from psycopg.rows import dict_row
 
 from src.domain.services.billing_policy import (
+    BillingLifecycleError,
     BillingPeriodChargeInput,
     BillingPeriodWindow,
     BillingPolicy,
@@ -265,56 +266,98 @@ class PostgresBillingPolicyStore:
     def record_store_event(self, *, tenant_id: str, event: BillingStoreEvent) -> BillingStoreEvent:
         """Append one store lifecycle fact with stable event-reference idempotency."""
 
+        with self._connect() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+            lock_billing_tenant(cur, tenant_id)
+            return self._append_store_event(cur, tenant_id=tenant_id, event=event)
+
+    def ensure_store_opened(
+        self, *, tenant_id: str, event: BillingStoreEvent
+    ) -> BillingStoreEvent | None:
+        """Append an ``opened`` fact unless the recorded lifecycle already shows the store open.
+
+        The product path (store commit) and the operator CLI can both record the opening
+        of one store. Two ``opened`` facts without a close between them make every period
+        snapshot of the tenant fail ('opened while already active'), so the product path
+        defers to a fact that is already there. Returns ``None`` in that case.
+        """
+
+        if event.kind is not StoreEventKind.OPENED:
+            raise BillingLifecycleError("ensure_store_opened only appends an opened fact")
         tenant = _uuid(tenant_id, "tenant_id")
         store = _uuid(event.store_id, "store_id")
         with self._connect() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
             lock_billing_tenant(cur, tenant_id)
             cur.execute(
-                "INSERT INTO billing_store_lifecycle_events "
-                "(event_id,tenant_id,store_id,event_kind,effective_at,event_ref) "
-                "VALUES (%s,%s,%s,%s,%s,%s) "
-                "ON CONFLICT (tenant_id,event_ref) DO NOTHING RETURNING event_id",
-                (
-                    uuid4(),
-                    tenant,
-                    store,
-                    _enum_value(event.kind),
-                    event.effective_at,
-                    event.event_ref,
-                ),
+                "SELECT event_kind FROM billing_store_lifecycle_events "
+                "WHERE tenant_id=%s AND store_id=%s ORDER BY effective_at DESC,event_ref DESC "
+                "LIMIT 1",
+                (tenant, store),
             )
-            inserted = cur.fetchone() is not None
-            cur.execute(
-                "SELECT store_id::text AS store_id,event_kind,effective_at,event_ref "
-                "FROM billing_store_lifecycle_events WHERE tenant_id=%s AND event_ref=%s",
-                (tenant, event.event_ref),
-            )
-            row = cur.fetchone()
-            if row is None:  # pragma: no cover - unique row is inserted or already present
-                raise RuntimeError("billing store event disappeared during insert")
-            stored = _event_from_row(row)
-            if (
-                stored.store_id != event.store_id
-                or stored.kind is not event.kind
-                or stored.effective_at != event.effective_at
-            ):
-                raise BillingStoreEventConflict("event_ref already has different lifecycle facts")
-            if inserted:
-                # Admission and event append share the tenant lock. An event
-                # committed after admission must remain visible even if the
-                # provider response has not yet arrived, or already succeeded.
+            latest = cur.fetchone()
+            if latest is not None and latest["event_kind"] == StoreEventKind.OPENED.value:
                 cur.execute(
-                    "UPDATE billing_charges c SET adjustment_required=true, "
-                    "adjustment_reason='store_lifecycle_changed_after_admission', "
-                    "adjustment_detected_at=COALESCE(adjustment_detected_at,now()) "
-                    "FROM billing_period_charge_inputs p WHERE c.tenant_id=%s "
-                    "AND p.tenant_id=c.tenant_id AND p.billing_period=c.billing_period "
-                    "AND p.billing_revision=c.billing_revision AND p.period_end>%s "
-                    "AND c.dispatch_lifecycle_version IS NOT NULL "
-                    "AND c.status IN ('PENDING','UNKNOWN','SUCCEEDED')",
-                    (tenant, event.effective_at),
+                    "SELECT 1 FROM billing_store_lifecycle_events WHERE tenant_id=%s "
+                    "AND event_ref=%s",
+                    (tenant, event.event_ref),
                 )
-            return stored
+                if cur.fetchone() is None:
+                    return None  # another fact already opened this store
+            return self._append_store_event(cur, tenant_id=tenant_id, event=event)
+
+    @staticmethod
+    def _append_store_event(
+        cur: Any, *, tenant_id: str, event: BillingStoreEvent
+    ) -> BillingStoreEvent:
+        """Insert under the caller's tenant lock; the caller owns the transaction."""
+
+        tenant = _uuid(tenant_id, "tenant_id")
+        store = _uuid(event.store_id, "store_id")
+        cur.execute(
+            "INSERT INTO billing_store_lifecycle_events "
+            "(event_id,tenant_id,store_id,event_kind,effective_at,event_ref) "
+            "VALUES (%s,%s,%s,%s,%s,%s) "
+            "ON CONFLICT (tenant_id,event_ref) DO NOTHING RETURNING event_id",
+            (
+                uuid4(),
+                tenant,
+                store,
+                _enum_value(event.kind),
+                event.effective_at,
+                event.event_ref,
+            ),
+        )
+        inserted = cur.fetchone() is not None
+        cur.execute(
+            "SELECT store_id::text AS store_id,event_kind,effective_at,event_ref "
+            "FROM billing_store_lifecycle_events WHERE tenant_id=%s AND event_ref=%s",
+            (tenant, event.event_ref),
+        )
+        row = cur.fetchone()
+        if row is None:  # pragma: no cover - unique row is inserted or already present
+            raise RuntimeError("billing store event disappeared during insert")
+        stored = _event_from_row(row)
+        if (
+            stored.store_id != event.store_id
+            or stored.kind is not event.kind
+            or stored.effective_at != event.effective_at
+        ):
+            raise BillingStoreEventConflict("event_ref already has different lifecycle facts")
+        if inserted:
+            # Admission and event append share the tenant lock. An event
+            # committed after admission must remain visible even if the
+            # provider response has not yet arrived, or already succeeded.
+            cur.execute(
+                "UPDATE billing_charges c SET adjustment_required=true, "
+                "adjustment_reason='store_lifecycle_changed_after_admission', "
+                "adjustment_detected_at=COALESCE(adjustment_detected_at,now()) "
+                "FROM billing_period_charge_inputs p WHERE c.tenant_id=%s "
+                "AND p.tenant_id=c.tenant_id AND p.billing_period=c.billing_period "
+                "AND p.billing_revision=c.billing_revision AND p.period_end>%s "
+                "AND c.dispatch_lifecycle_version IS NOT NULL "
+                "AND c.status IN ('PENDING','UNKNOWN','SUCCEEDED')",
+                (tenant, event.effective_at),
+            )
+        return stored
 
     @staticmethod
     def validate_period_admission(

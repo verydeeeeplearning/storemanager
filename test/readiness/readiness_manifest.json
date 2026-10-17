@@ -150,6 +150,21 @@
     "release_claim_allowed": true
   },
   {
+    "test_id": "test/security/test_trace_redaction.py::test_manager_metrics_only_policy_exports_attributes_without_any_body",
+    "marker": "readiness",
+    "source_plan": "PLAN_71",
+    "w12_requirement": "trace_redaction",
+    "owner": "taehwan",
+    "active_now": true,
+    "blocking": true,
+    "command": "pytest -m readiness",
+    "implementation_state": "passing",
+    "awaiting_impl_source": null,
+    "collected_by_readiness": true,
+    "last_result": "passing",
+    "release_claim_allowed": true
+  },
+  {
     "test_id": "test/unit/observability/test_metric_dimensions.py::test_metrics_include_run_tenant_model_tool_prompt_agent_and_feature_dimensions",
     "marker": "readiness",
     "source_plan": "PLAN_29",

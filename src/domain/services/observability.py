@@ -59,6 +59,10 @@ TRACE_POLICY_PAYLOAD_MODE = {
     "trace-debug-v1": "redacted",
     "trace-metadata-only-v1": "none",
     "trace-off-v1": "off",
+    # 자율 매니저(mgr01) run 의 정책 ref 다(`postgres_policy_provider`). 사용량과 불투명 ref 만
+    # 속성으로 나가고 본문은 어떤 경우에도 싣지 않는다(결정 2026-10-10). `actor_id` 는 이 모드에서도
+    # 나가지 않는다(`to_langfuse_otlp_attributes`). 테넌트 옵트아웃은 다른 ref 와 같이 적용된다.
+    "metrics-only-v1": "none",
 }
 METRIC_DIMENSION_KEYS = (
     "run_id",

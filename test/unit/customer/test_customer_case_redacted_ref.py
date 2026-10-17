@@ -97,7 +97,6 @@ class TestTheApiRefusesRawText:
                 redactedBodyRef="아직도 답이 없어서 다시 씁니다",
                 sourceRef="inquiry:1",
                 occurredAt=NOW,
-                reopenSignalRef="signal:1",
             )
 
     def test_reopen_accepts_a_redacted_reference(self) -> None:
@@ -107,9 +106,20 @@ class TestTheApiRefusesRawText:
             redactedBodyRef="redacted:summary-2",
             sourceRef="inquiry:1",
             occurredAt=NOW,
-            reopenSignalRef="signal:1",
         )
         assert body.redacted_body_ref == "redacted:summary-2"
+
+    def test_reopen_signal_cannot_be_chosen_by_the_request(self) -> None:
+        """🔒 신호는 서버가 확인한 고객 상호작용에서 유도한다. 본문 필드로 열어 두면 안 된다."""
+        with pytest.raises(ValidationError):
+            ReopenBody(
+                expectedVersion=1,
+                channel="signed-web",
+                redactedBodyRef="redacted:summary-2",
+                sourceRef="inquiry:1",
+                occurredAt=NOW,
+                reopenSignalRef="signal:1",
+            )
 
     @pytest.mark.parametrize("bad", ["redacted:", "redacted:has space", "redacted:한글"])
     def test_the_pattern_matches_the_incident_one(self, bad: str) -> None:

@@ -15,6 +15,7 @@
  */
 
 import type { WriteEnvelope } from '@/lib/write-action';
+import { stockAmount } from '@/lib/inventory-entry';
 
 export type OrderLine = {
   readonly sku: string;
@@ -113,13 +114,24 @@ export function exportBody(
   context: OrderProposalContext,
   format: string,
   idempotencyKey: string,
+  /** P71-F034: 이카운트용 파일의 열 설정. 없으면 서버가 추정 기본값을 쓴다. */
+  ecountColumns?: readonly { readonly field: string; readonly header: string }[],
 ): Record<string, unknown> {
-  return { proposalVersion: context.proposalVersion ?? 0, format, idempotencyKey };
+  const body: Record<string, unknown> = {
+    proposalVersion: context.proposalVersion ?? 0,
+    format,
+    idempotencyKey,
+  };
+  if (ecountColumns && ecountColumns.length > 0) {
+    body.ecountColumns = ecountColumns.map((column) => ({ field: column.field, header: column.header }));
+  }
+  return body;
 }
 
 export function attestationIssues(input: {
   reference: string;
   orderedAt: string;
+  quantityEdits?: Readonly<Record<string, string>>;
 }): readonly string[] {
   const issues: string[] = [];
   if (!input.reference.trim()) {
@@ -128,12 +140,17 @@ export function attestationIssues(input: {
     issues.push('어디에 어떻게 주문했는지 적어 주세요 (예: 카톡 주문, 전화).');
   }
   if (Number.isNaN(Date.parse(input.orderedAt))) issues.push('주문한 시각을 확인해 주세요.');
+  for (const [sku, raw] of Object.entries(input.quantityEdits ?? {})) {
+    const quantity = positiveInt(raw);
+    if (quantity === null || quantity > 1_000_000) issues.push(`${sku} — 실제 주문 수량을 0~1,000,000 사이의 정수로 적어 주세요.`);
+  }
   return issues;
 }
 
 export function attestationBody(
   context: OrderProposalContext,
-  input: { reference: string; orderedAt: string; expectedArrival: string },
+  input: { reference: string; orderedAt: string; expectedArrival: string;
+    quantityEdits?: Readonly<Record<string, string>> },
   idempotencyKey: string,
 ): Record<string, unknown> {
   const body: Record<string, unknown> = {
@@ -142,7 +159,13 @@ export function attestationBody(
     reference: input.reference.trim(),
     // 🔒 **줄을 고치지 않았으면 빈 배열**이다. 판의 줄을 그대로 복사해 실으면 "고쳤다"
     //    는 기록이 되고, 나중에 무엇을 바꿨는지 알 수 없어진다.
-    editedLines: [],
+    editedLines: context.lines.flatMap(line => {
+      const raw = input.quantityEdits?.[line.sku];
+      if (raw === undefined) return [];
+      const quantity = positiveInt(raw);
+      if (quantity === null || quantity > 1_000_000) throw new Error('실제 주문 수량을 확인해 주세요.');
+      return quantity === line.quantity ? [] : [{ ...line, quantity }];
+    }),
     idempotencyKey,
   };
   if (input.expectedArrival && !Number.isNaN(Date.parse(input.expectedArrival))) {
@@ -164,13 +187,13 @@ export function arrivalIssues(input: {
   }
   if (Number.isNaN(Date.parse(input.arrivedAt))) issues.push('받은 시각을 확인해 주세요.');
   if (!input.evidenceRef.trim()) issues.push('무엇을 보고 확인했는지 적어 주세요 (예: 거래명세서).');
-  const counted = input.lines.filter((line) => positiveInt(input.received[line.sku] ?? '') !== null);
+  const counted = input.lines.filter((line) => stockAmount(input.received[line.sku] ?? '') !== null);
   // 🔒 서버가 빈 줄 목록을 거부한다(`jsonb_array_length > 0`).
   if (counted.length === 0) issues.push('받은 수량을 한 줄 이상 적어 주세요.');
   for (const line of input.lines) {
     const raw = input.received[line.sku];
-    if (raw !== undefined && raw.trim() !== '' && positiveInt(raw) === null) {
-      issues.push(`${line.sku} — 받은 수량을 0 이상의 정수로 적어 주세요.`);
+    if (raw !== undefined && raw.trim() !== '' && stockAmount(raw) === null) {
+      issues.push(`${line.sku} — 받은 수량을 0 이상, 소수 9자리 이내로 적어 주세요.`);
     }
   }
   return issues;
@@ -191,7 +214,7 @@ export function arrivalBody(
     arrivedAt: new Date(input.arrivedAt).toISOString(),
     eventType: input.eventType,
     receivedLines: context.lines.flatMap((line) => {
-      const quantity = positiveInt(input.received[line.sku] ?? '');
+      const quantity = stockAmount(input.received[line.sku] ?? '');
       if (quantity === null) return [];
       // 🔴 `unit` 은 **판의 것**이다. 다르면 서버가 422 로 막는다.
       return [{ sku: line.sku, unit: line.unit, quantity }];

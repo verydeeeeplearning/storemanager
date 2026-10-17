@@ -1,0 +1,268 @@
+{
+  "before": {
+    "case": {
+      "case_id": "befd9e40-ceca-5c81-88dd-bc24b09cf77c",
+      "store_id": "22222222-2222-4222-8222-222222222222",
+      "feature_id": "F07",
+      "primary_capability_id": "exe02",
+      "kind": "task",
+      "title": "맡긴 업무",
+      "lifecycle": "monitoring",
+      "severity": "info",
+      "user_attention": "none",
+      "confidence": 1.0,
+      "freshness": {
+        "source_mode": "USER_INPUT",
+        "observed_at": "2026-10-16T17:18:33.138967Z",
+        "watermark": "accepted-intent:85d24a5b-a2ec-536f-bb1e-a79871464281",
+        "stale_after": "2026-10-23T17:18:33.138967Z",
+        "is_stale": false,
+        "missing_fields": [],
+        "completeness_ratio": 1.0
+      },
+      "delivery_evidence_level": "LOCAL_INTEGRATED",
+      "data_source_mode": "USER_INPUT",
+      "effect_capability": "INTERNAL_WRITE",
+      "execution_status": "not_executed",
+      "status_basis": "INTERNAL_STATE",
+      "retry_state": "NONE",
+      "cancel_outcome": "NONE",
+      "available_actions": [
+        "takeover"
+      ],
+      "evidence_count": 4,
+      "version": 4,
+      "updated_at": "2026-10-16T17:19:26.891405Z"
+    },
+    "summary": "맡긴 업무",
+    "goal": "manager-goal:e93cd61a-f8e3-59e0-8316-07c7258f4464",
+    "reviewed_goal": "품목: R3B 합성 행사 원두 82174c8f (단위 kg). 원래 수요 295f2db4-b352-5331-8863-b0a519821073 (필요 2026-10-17 01:47~08:17, 7kg, 입고 2kg, 원래 할당 6aee59e7-b4e2-5a22-8208-c4ba66bad609, 주문 예정일 2026-10-27 03:17, 미입고 잔량 5kg). 같은 품목 뒤 기간 수요 3e1bd3b7-ddb5-509a-abcc-07476ef11adb (필요 2026-10-27 02:17~09:17, 7kg, 잔여 7kg). 최신 예정일 2026-10-27 03:17이 원래 수요 마감 뒤이고 뒤 기간 수요 마감 안에 있어, 원래 할당의 미입고 잔량 5kg 전체를 뒤 기간 수요로 재배분. 이후 두 수요와 실재고 재확인, 원래 수요의 실제 부족분 관리, 미충족 시 10분 뒤 재확인 예약. 주문·공급자 연락·결제는 하지 않음.",
+    "operational_result": {
+      "result_ref": "manager-operational-output:394a3a06-b1b1-5aee-a071-4eb0a2f1ca27",
+      "body": "확인 결과를 기록하고 다음 확인을 예약했습니다. 아직 완료가 아닙니다.\n\n**품목: R3B 합성 행사 원두 82174c8f (단위 kg)**\n\n1. **늦은 주문 잔량 재배분 완료 (reallocated)**\n   - 원래 수요(2026-10-17 01:47~08:17, 필요 7kg)의 **미입고 잔량 5kg 전체**를 같은 품목 뒤 기간 수요(2026-10-27 02:17~09:17, 필요 7kg)로 옮겼습니다.\n   - 근거: 최신 입고 예정일 **2026-10-27 03:17**이 원래 수요 마감(10-17 08:17) 뒤이면서 뒤 기간 수요 마감 안에 있습니다. 대상 마감도 오늘부터 14일 안입니다.\n   - 이 동작은 실제 입고·주문·공급자 연락·결제를 만들지 않았습니다.\n\n2. **재배분 후 재조회 상태**\n   - 원래 수요: 받은 양 2kg, 점유 2kg, **남은 필요 5kg** → 아직 미충족입니다. 재배분은 원래 수요를 채운 것이 아닙니다.\n   - 뒤 기간 수요: 5kg을 점유해 남은 여유 2kg입니다.\n   - 실재고: **2kg** (가용 2kg, 다른 업무 예약 0kg) — 재배분 전과 같아 재고가 중복 증가하지 않았습니다.\n\n3. **남은 부족분**\n   - 원래 수요의 5kg을 채울 실제 입고는 아직 없습니다. 기록된 여유 입고 잔량도 0kg이라 배정할 물량이 없고(여유 입고 자동 배정 위임도 없음), 새 주문은 만들지 않았습니다.\n   - 매장 계산상 실재고와 수락 미입고만으로도 못 채우는 양은 5kg입니다.\n\n4. **다음 확인 예약**\n   - **2026-10-17 02:30 (한국 시간)** 에 다시 확인하도록 예약했습니다. 그때 실제 입고가 늘었는지 보고 부족분을 다시 판단하겠습니다.\n\n승인이 필요한 발송·지출은 없었습니다. 원래 수요가 실제 입고로 채워지기 전에는 완료로 선언하지 않습니다.",
+      "created_at": "2026-10-16T17:19:31.641465Z"
+    },
+    "state": "monitoring",
+    "state_reason": "",
+    "plan_steps": [
+      {
+        "run_ref": "manager-run:aa2437cf-5939-5430-bfde-e36fa1dae673",
+        "status": "linked_not_inferred"
+      }
+    ],
+    "canonical_facts": [
+      {
+        "ref": "accepted-intent:85d24a5b-a2ec-536f-bb1e-a79871464281"
+      }
+    ],
+    "evidence": [
+      {
+        "ref": "accepted-intent:85d24a5b-a2ec-536f-bb1e-a79871464281"
+      },
+      {
+        "ref": "intent-command:05467b92-a359-512c-bb03-99e96f2be9ad"
+      },
+      {
+        "ref": "manager-agent-tool:dc02ee83-3436-539a-ba10-f97b46b49c0e"
+      },
+      {
+        "ref": "manager-agent-case-result:178b06de-1f88-5b63-ad48-89a19b65f71b"
+      }
+    ],
+    "policy_snapshot_summary": {
+      "refs": []
+    },
+    "approvals": [],
+    "execution_receipts": [],
+    "execution_status": "not_executed",
+    "retry_state": "NONE",
+    "execution_next_check_at": "2026-10-16T17:30:00Z",
+    "next_check_state": "unregistered",
+    "next_check_commitment_id": null,
+    "next_check_display": "unregistered",
+    "stop_progress": {
+      "state": "none",
+      "delivery": "none"
+    },
+    "due_at": null,
+    "waiting_for": null,
+    "reassessment_pending": false,
+    "cancel_outcome": "NONE",
+    "status_basis": "INTERNAL_STATE",
+    "last_receipt_at": null,
+    "timeline_cursor": "5c2c58aa-3356-5e36-ae46-2e1f6bf07cf0",
+    "available_actions": [
+      "takeover"
+    ],
+    "privacy_notice": null,
+    "completion_status": "not_satisfied",
+    "forbidden_claims": [
+      "provider_delivery_without_normalized_receipt",
+      "business_completion_without_completion_predicate"
+    ],
+    "limitations": []
+  },
+  "stop_response": {
+    "case_id": "befd9e40-ceca-5c81-88dd-bc24b09cf77c",
+    "store_id": "22222222-2222-4222-8222-222222222222",
+    "feature_id": "F07",
+    "primary_capability_id": "exe02",
+    "kind": "task",
+    "title": "맡긴 업무",
+    "lifecycle": "needs_takeover",
+    "severity": "info",
+    "user_attention": "none",
+    "confidence": 1.0,
+    "freshness": {
+      "source_mode": "USER_INPUT",
+      "observed_at": "2026-10-16T17:18:33.138967Z",
+      "watermark": "accepted-intent:85d24a5b-a2ec-536f-bb1e-a79871464281",
+      "stale_after": "2026-10-23T17:18:33.138967Z",
+      "is_stale": false,
+      "missing_fields": [],
+      "completeness_ratio": 1.0
+    },
+    "delivery_evidence_level": "LOCAL_INTEGRATED",
+    "data_source_mode": "USER_INPUT",
+    "effect_capability": "INTERNAL_WRITE",
+    "execution_status": "failed_takeover",
+    "status_basis": "INTERNAL_STATE",
+    "retry_state": "MANUAL_REQUIRED",
+    "cancel_outcome": "NONE",
+    "available_actions": [
+      "assign",
+      "revise-plan",
+      "resume-monitoring"
+    ],
+    "evidence_count": 7,
+    "version": 5,
+    "updated_at": "2026-10-16T17:24:34.947837Z"
+  },
+  "after": {
+    "case": {
+      "case_id": "befd9e40-ceca-5c81-88dd-bc24b09cf77c",
+      "store_id": "22222222-2222-4222-8222-222222222222",
+      "feature_id": "F07",
+      "primary_capability_id": "exe02",
+      "kind": "task",
+      "title": "맡긴 업무",
+      "lifecycle": "needs_takeover",
+      "severity": "info",
+      "user_attention": "none",
+      "confidence": 1.0,
+      "freshness": {
+        "source_mode": "USER_INPUT",
+        "observed_at": "2026-10-16T17:18:33.138967Z",
+        "watermark": "accepted-intent:85d24a5b-a2ec-536f-bb1e-a79871464281",
+        "stale_after": "2026-10-23T17:18:33.138967Z",
+        "is_stale": false,
+        "missing_fields": [],
+        "completeness_ratio": 1.0
+      },
+      "delivery_evidence_level": "LOCAL_INTEGRATED",
+      "data_source_mode": "USER_INPUT",
+      "effect_capability": "INTERNAL_WRITE",
+      "execution_status": "failed_takeover",
+      "status_basis": "INTERNAL_STATE",
+      "retry_state": "MANUAL_REQUIRED",
+      "cancel_outcome": "NONE",
+      "available_actions": [
+        "assign",
+        "revise-plan",
+        "resume-monitoring"
+      ],
+      "evidence_count": 7,
+      "version": 5,
+      "updated_at": "2026-10-16T17:24:34.947837Z"
+    },
+    "summary": "맡긴 업무",
+    "goal": "manager-goal:e93cd61a-f8e3-59e0-8316-07c7258f4464",
+    "reviewed_goal": "품목: R3B 합성 행사 원두 82174c8f (단위 kg). 원래 수요 295f2db4-b352-5331-8863-b0a519821073 (필요 2026-10-17 01:47~08:17, 7kg, 입고 2kg, 원래 할당 6aee59e7-b4e2-5a22-8208-c4ba66bad609, 주문 예정일 2026-10-27 03:17, 미입고 잔량 5kg). 같은 품목 뒤 기간 수요 3e1bd3b7-ddb5-509a-abcc-07476ef11adb (필요 2026-10-27 02:17~09:17, 7kg, 잔여 7kg). 최신 예정일 2026-10-27 03:17이 원래 수요 마감 뒤이고 뒤 기간 수요 마감 안에 있어, 원래 할당의 미입고 잔량 5kg 전체를 뒤 기간 수요로 재배분. 이후 두 수요와 실재고 재확인, 원래 수요의 실제 부족분 관리, 미충족 시 10분 뒤 재확인 예약. 주문·공급자 연락·결제는 하지 않음.",
+    "operational_result": {
+      "result_ref": "manager-operational-output:394a3a06-b1b1-5aee-a071-4eb0a2f1ca27",
+      "body": "확인 결과를 기록하고 다음 확인을 예약했습니다. 아직 완료가 아닙니다.\n\n**품목: R3B 합성 행사 원두 82174c8f (단위 kg)**\n\n1. **늦은 주문 잔량 재배분 완료 (reallocated)**\n   - 원래 수요(2026-10-17 01:47~08:17, 필요 7kg)의 **미입고 잔량 5kg 전체**를 같은 품목 뒤 기간 수요(2026-10-27 02:17~09:17, 필요 7kg)로 옮겼습니다.\n   - 근거: 최신 입고 예정일 **2026-10-27 03:17**이 원래 수요 마감(10-17 08:17) 뒤이면서 뒤 기간 수요 마감 안에 있습니다. 대상 마감도 오늘부터 14일 안입니다.\n   - 이 동작은 실제 입고·주문·공급자 연락·결제를 만들지 않았습니다.\n\n2. **재배분 후 재조회 상태**\n   - 원래 수요: 받은 양 2kg, 점유 2kg, **남은 필요 5kg** → 아직 미충족입니다. 재배분은 원래 수요를 채운 것이 아닙니다.\n   - 뒤 기간 수요: 5kg을 점유해 남은 여유 2kg입니다.\n   - 실재고: **2kg** (가용 2kg, 다른 업무 예약 0kg) — 재배분 전과 같아 재고가 중복 증가하지 않았습니다.\n\n3. **남은 부족분**\n   - 원래 수요의 5kg을 채울 실제 입고는 아직 없습니다. 기록된 여유 입고 잔량도 0kg이라 배정할 물량이 없고(여유 입고 자동 배정 위임도 없음), 새 주문은 만들지 않았습니다.\n   - 매장 계산상 실재고와 수락 미입고만으로도 못 채우는 양은 5kg입니다.\n\n4. **다음 확인 예약**\n   - **2026-10-17 02:30 (한국 시간)** 에 다시 확인하도록 예약했습니다. 그때 실제 입고가 늘었는지 보고 부족분을 다시 판단하겠습니다.\n\n승인이 필요한 발송·지출은 없었습니다. 원래 수요가 실제 입고로 채워지기 전에는 완료로 선언하지 않습니다.",
+      "created_at": "2026-10-16T17:19:31.641465Z"
+    },
+    "state": "needs_takeover",
+    "state_reason": "",
+    "plan_steps": [
+      {
+        "run_ref": "manager-run:aa2437cf-5939-5430-bfde-e36fa1dae673",
+        "status": "linked_not_inferred"
+      }
+    ],
+    "canonical_facts": [
+      {
+        "ref": "accepted-intent:85d24a5b-a2ec-536f-bb1e-a79871464281"
+      }
+    ],
+    "evidence": [
+      {
+        "ref": "accepted-intent:85d24a5b-a2ec-536f-bb1e-a79871464281"
+      },
+      {
+        "ref": "intent-command:05467b92-a359-512c-bb03-99e96f2be9ad"
+      },
+      {
+        "ref": "manager-agent-tool:dc02ee83-3436-539a-ba10-f97b46b49c0e"
+      },
+      {
+        "ref": "manager-agent-case-result:178b06de-1f88-5b63-ad48-89a19b65f71b"
+      },
+      {
+        "ref": "actor-intent-sha256:495f50b43dfec6ae9348b0b3fffac779a8378dc63fe0bc7102347fca5adcdf72"
+      },
+      {
+        "ref": "manager-control:stop"
+      },
+      {
+        "ref": "manager-case-version:5"
+      }
+    ],
+    "policy_snapshot_summary": {
+      "refs": []
+    },
+    "approvals": [],
+    "execution_receipts": [],
+    "execution_status": "failed_takeover",
+    "retry_state": "MANUAL_REQUIRED",
+    "execution_next_check_at": "2026-10-16T17:30:00Z",
+    "next_check_state": "unregistered",
+    "next_check_commitment_id": null,
+    "next_check_display": "unregistered",
+    "stop_progress": {
+      "state": "stopped",
+      "delivery": "none"
+    },
+    "due_at": null,
+    "waiting_for": null,
+    "reassessment_pending": false,
+    "cancel_outcome": "NONE",
+    "status_basis": "INTERNAL_STATE",
+    "last_receipt_at": null,
+    "timeline_cursor": "2cb4986e-88ec-5246-9f9f-fa6f1e6f0a26",
+    "available_actions": [
+      "assign",
+      "revise-plan",
+      "resume-monitoring"
+    ],
+    "privacy_notice": null,
+    "completion_status": "not_satisfied",
+    "forbidden_claims": [
+      "provider_delivery_without_normalized_receipt",
+      "business_completion_without_completion_predicate"
+    ],
+    "limitations": []
+  },
+  "promises_after_stop": [
+    [
+      "superseded",
+      "2026-10-16 17:18:33.138968+00:00"
+    ],
+    [
+      "cancelled",
+      "2026-10-16 17:30:00+00:00"
+    ]
+  ],
+  "successful_run_proof": "native-acceptance-L31.json"
+}

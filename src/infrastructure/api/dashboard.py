@@ -18,6 +18,7 @@ from src.domain.errors import PermissionDenied
 from src.domain.services.korea_time import KST
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
 from src.infrastructure.api.authz import active_membership_store_ids, is_tenant_wide
+from src.infrastructure.api.store_metric_period import read_period_metrics
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _log = logging.getLogger("storeos.api.dashboard")
@@ -139,14 +140,12 @@ class PostgresDashboardService:
                 )
                 outbox_counts = {row["status"]: row["count"] for row in cur.fetchall()}
 
-                cur.execute(
-                    "SELECT DISTINCT ON (store_id, metric) store_id::text, metric, value, "
-                    "measured_at FROM store_metrics WHERE tenant_id=%s "
-                    "AND store_id=ANY(%s::uuid[]) "
-                    "ORDER BY store_id, metric, measured_at DESC, id DESC",
-                    (identity.tenant_id, stores),
+                # P71 fixops: F044 지점 비교와 같은 기간 하나에서만 읽는다. 매장·지표별 최신
+                # 행을 따로 고르면 기간이 다른 값이 한 매장에 섞인다.
+                metric_period, metric_rows = read_period_metrics(
+                    cur, tenant_id=identity.tenant_id, store_ids=stores
                 )
-                latest_metrics = self._metrics(cur.fetchall())
+                latest_metrics = self._metrics(metric_rows)
 
                 cur.execute(
                     "SELECT DISTINCT ON (capability) capability, candidate_version, passed, "
@@ -244,6 +243,11 @@ class PostgresDashboardService:
             },
             "outbox_state_counts": outbox_counts,
             "latest_store_metrics": latest_metrics,
+            "latest_store_metrics_period": (
+                {"start": metric_period.start, "end": metric_period.end}
+                if metric_period is not None
+                else None
+            ),
             "eval_canary": {
                 "latest_evals": latest_evals,
                 "model_states": model_states,

@@ -120,6 +120,7 @@ class _Identity:
     tool_registry_version = "tr1"
     model_policy_version = "mp1"
     policy_version = "pv1"
+    executable_digest = "sha256:" + "a" * 64
 
 
 class _Policy:
@@ -151,7 +152,8 @@ def _job(**overrides: Any) -> dict[str, Any]:
         "model_policy_version": "mp1",
         "policy_version": "pv1",
         "policy_snapshot_hash": "hash-1",
-        "output_schema_ref": DOSSIER_OUTPUT_SCHEMA,
+        "executable_digest": _Identity.executable_digest,
+        "output_schema_ref": "schema:mon03-dossier.v1",
         "specialist_manifest": [
             {
                 "name": spec.name,
@@ -204,6 +206,11 @@ def test_the_pin_list_matches_the_database_trigger() -> None:
     # run_id·tenant_id 는 핀이 아니라 **결속**이라 따로 확인한다(아래 두 테스트).
     identity_checked -= {"run_id", "tenant_id"}
     policy_checked -= {"tenant_id"}
+    executable_sql = (
+        _MIGRATION.parent.parent / "contracts" / "0048_runtime_executable_digest_contract.sql"
+    ).read_text(encoding="utf-8")
+    assert "parent_identity ->> 'executable_digest'" in executable_sql
+    identity_checked.add("executable_digest")
 
     assert identity_checked == {attribute for _, attribute in _PARENT_PINS}, (
         "트리거의 identity 대조와 워커의 `_PARENT_PINS` 가 갈라졌다"
@@ -211,6 +218,12 @@ def test_the_pin_list_matches_the_database_trigger() -> None:
     assert policy_checked == {attribute for _, attribute in _POLICY_PINS}, (
         "트리거의 policy 대조와 워커의 `_POLICY_PINS` 가 갈라졌다"
     )
+
+
+@pytest.mark.parametrize("digest", [None, "sha256:" + "b" * 64])
+def test_a_job_with_a_different_executable_digest_is_refused(digest: str | None) -> None:
+    with pytest.raises(VersionUnavailable, match="executable_digest"):
+        _verify_frozen_authority(_job(executable_digest=digest), _Ctx())
 
 
 def test_a_job_from_another_tenant_is_refused() -> None:
@@ -248,7 +261,9 @@ def test_a_non_mon03_parent_is_refused() -> None:
 
 def test_the_specialist_matches_its_frozen_manifest() -> None:
     """양성 대조 — 코드의 specialist 가 매니페스트 핀과 맞는다."""
-    assert _specialist_for(_job()).name == dossier_specialist().name
+    specialist = _specialist_for(_job())
+    assert specialist.name == dossier_specialist().name
+    assert specialist.output_schema_ref == DOSSIER_OUTPUT_SCHEMA
 
 
 def test_a_manifest_stored_as_json_text_is_accepted() -> None:
@@ -317,3 +332,39 @@ def test_losing_the_lease_stops_the_run() -> None:
         LeaseHeartbeat(store=_Store(), job_id="job-1", worker_id="w1", scope="s").before_model(
             {"messages": []}, None
         )
+
+
+def test_worker_projects_pending_and_new_results_without_reexecuting_completed_jobs():
+    from types import SimpleNamespace
+
+    from src.infrastructure.agents.dossier_result_projection import DossierProjectionReport
+
+    events = []
+    reports = iter(
+        [
+            DossierProjectionReport(projected=("old-case",)),
+            DossierProjectionReport(
+                projected=("new-case",), held=("held-case",), errors=("bad-case",)
+            ),
+        ]
+    )
+
+    def project(scope, *, limit):
+        events.append(("project", scope, limit))
+        return next(reports)
+
+    worker = DossierWorker(
+        tenant_ids=lambda: ["tenant"],
+        scope_for=lambda tenant: tenant,
+        runner_for=lambda tenant, scope: SimpleNamespace(
+            run_once=lambda _: events.append(("run",)) or "new-job"
+        ),
+        result_projection=SimpleNamespace(run_once=project),
+    )
+    result = worker.run_once()
+    assert events == [("project", "tenant", 1), ("run",), ("project", "tenant", 1)]
+    assert result["job_ids"] == ["new-job"]
+    assert result["projected_cases"] == ["old-case", "new-case"]
+    assert result["projection_held"] == ["held-case"]
+    assert result["projection_errors"] == ["bad-case"]
+    assert result["errors"] == ["tenant"]

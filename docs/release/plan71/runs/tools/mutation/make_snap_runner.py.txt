@@ -1,0 +1,25 @@
+import pathlib
+
+sp = pathlib.Path(__file__).parent
+t = (sp / "mutate_goal_plan.py").read_text(encoding="utf-8")
+
+old_root = 'ROOT = pathlib.Path(r"C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저")'
+assert t.count(old_root) == 1, "root line"
+new_root = (
+    "import os\n"
+    'ROOT = pathlib.Path(os.environ["MUT_ROOT"])\n'
+    'VENV_PY = r"C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\.venv\\Scripts\\python.exe"\n'
+    'TAG = os.environ.get("MUT_TAG", "x")'
+)
+t = t.replace(old_root, new_root)
+
+old_cmd = 'cmd = ["uv", "run", "pytest", *tests,'
+assert t.count(old_cmd) == 1, "cmd line"
+t = t.replace(old_cmd, 'cmd = [VENV_PY, "-m", "pytest", *tests,')
+
+old_log = '(SCRATCH / "mutation-goalplan-last.log")'
+assert t.count(old_log) == 1, "log line"
+t = t.replace(old_log, '(SCRATCH / f"mutation-last-{TAG}.log")')
+
+(sp / "mutate_snap.py").write_text(t, encoding="utf-8")
+print("written")

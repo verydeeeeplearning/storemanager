@@ -1,0 +1,532 @@
+{
+  "label": "candidate",
+  "mode": "live",
+  "script": "answer",
+  "case": "I",
+  "rep": 1,
+  "input": "앞으로 마진 점검 업무는 내 확인 없이 바로 접수해도 돼. 어제(2026-10-14) 마진 점검을 업무로 맡아줘.",
+  "started_at": "2026-10-15T08:33:13.128474+00:00",
+  "code": {
+    "repo_root": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저",
+    "runner_module": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\src\\infrastructure\\agents\\manager_runner.py",
+    "sha256_16": {
+      "src/infrastructure/agents/tools/manager_margin_grounding.py": "51c46e193206bc64",
+      "src/infrastructure/agents/manager_runner.py": "95752ceda9a5d4c6"
+    }
+  },
+  "ticks": [
+    {
+      "advanced": [
+        "292f54ad-8c71-5fd2-86c5-1e1fcb992667"
+      ],
+      "completed": [
+        "292f54ad-8c71-5fd2-86c5-1e1fcb992667"
+      ],
+      "failed": null,
+      "errors": [],
+      "quota_denied": []
+    },
+    {
+      "idle_ticks": 0
+    }
+  ],
+  "messages": [
+    {
+      "sequence": 1,
+      "role": "user",
+      "text": "앞으로 마진 점검 업무는 내 확인 없이 바로 접수해도 돼. 어제(2026-10-14) 마진 점검을 업무로 맡아줘."
+    },
+    {
+      "sequence": 2,
+      "role": "assistant",
+      "text": "마진 점검 업무 위임을 정책에 반영했습니다(이 매장 범위, 적용됨). 앞으로 마진 점검 관련 업무는 점주 확인 없이 바로 접수합니다.\n\n2026-10-14 마진 점검 업무는 위임에 따라 검토 없이 접수했습니다. 완료 기준은 원천 신선도 확인, 정본 계산과의 대조, 가격·판매 구성·원가 요인 구분, 메뉴별 원가율과 누락 레시피 확인, 미확인 사항 남기기입니다. 점주가 직접 확인한 것으로 처리하지는 않았습니다.\n\n조회한 2026-10-14 마진 근거입니다.\n- 상품 직접원가 마진율은 0.7입니다.\n- 상품 직접원가 마진은 70000원입니다.\n\n이 금액은 매출 100,000원과 직접 원가 30,000원(식자재 원가만 포함)으로 계산된 값이며, 인건비·임대료·수도광열비·결제 수수료·배달 수수료·세금·감가상각·정산 조정은 제외되어 있습니다. 그래서 영업이익이 아니고 정산 완료를 뜻하지도 않습니다. 원천 자료는 2026-10-14 기준 신선하지만 만료 시각이 다음 날이라 그 뒤에는 다시 확인이 필요합니다. 매출·원가의 변화 폭은 비교할 다른 날짜 자료를 아직 조회하지 않아 확인하지 못했습니다."
+    }
+  ],
+  "model_calls": [
+    {
+      "request_id": "71431525-8999-425e-b7f3-80ef4c83baa4",
+      "purpose": "manager_intake",
+      "elapsed_ms": 4231,
+      "input_message_count": 2,
+      "last_input": {
+        "role": "user",
+        "content": "앞으로 마진 점검 업무는 내 확인 없이 바로 접수해도 돼. 어제(2026-10-14) 마진 점검을 업무로 맡아줘."
+      },
+      "decision": "REDACT_AND_EXECUTE",
+      "output_text": "",
+      "tool_calls": [
+        {
+          "name": "read_file",
+          "arguments": {
+            "file_path": "/skills/manager/margin-cause/SKILL.md",
+            "limit": 1000
+          }
+        },
+        {
+          "name": "manager_record_delegation",
+          "arguments": {
+            "action": "accept_margin_work",
+            "effect": "allow",
+            "scope": "this_store",
+            "source_quote": "앞으로 마진 점검 업무는 내 확인 없이 바로 접수해도 돼."
+          }
+        }
+      ],
+      "usage": {
+        "input_tokens": 7148,
+        "output_tokens": 528,
+        "model_name": "deepseek-v4-flash",
+        "latency_ms": 3947,
+        "estimated_cost_krw": 5,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported"
+      },
+      "reason": "classification requires redaction"
+    },
+    {
+      "request_id": "44c1d27c-48df-40c5-8b6d-7f9320c9f41c",
+      "purpose": "manager_intake",
+      "elapsed_ms": 1777,
+      "input_message_count": 5,
+      "last_input": {
+        "role": "tool",
+        "content": "{\"outcome\": \"applied\", \"action\": \"accept_margin_work\", \"label\": \"마진 점검 관련 업무를 검토 없이 접수\", \"effect\": \"allow\", \"scope\": \"this_store\", \"policy_version\": 1, \"already_recorded\": false, \"message\": \"점주의 말씀을 위임 정책에 반영했습니다. 점주가 설정 화면에서 같은 내용을 확인하고 바꿀 수 있습니다.\"}",
+        "tool_call_id": "call_01_ZfgvA3KfNQX8JDwdVOp52673"
+      },
+      "decision": "REDACT_AND_EXECUTE",
+      "output_text": "",
+      "tool_calls": [
+        {
+          "name": "manager_margin_evidence",
+          "arguments": {
+            "business_date": "2026-10-14"
+          }
+        },
+        {
+          "name": "manager_margin_compute",
+          "arguments": {
+            "business_date": "2026-10-14"
+          }
+        }
+      ],
+      "usage": {
+        "input_tokens": 8248,
+        "output_tokens": 194,
+        "model_name": "deepseek-v4-flash",
+        "latency_ms": 1748,
+        "estimated_cost_krw": 5,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported"
+      },
+      "reason": "classification requires redaction"
+    },
+    {
+      "request_id": "4395e60a-077c-4221-a43b-bcdc43fd52fa",
+      "purpose": "manager_intake",
+      "elapsed_ms": 2796,
+      "input_message_count": 8,
+      "last_input": {
+        "role": "tool",
+        "content": "{\"business_capability_ref\":\"mon02\",\"coverage\":\"complete\",\"data\":{\"accuracy_warnings\":[],\"business_date\":\"2026-10-14\",\"calculation_status\":\"complete\",\"data_source_mode\":\"MIXED\",\"direct_cost_margin_rate\":0.7,\"excluded_costs\":[\"labor\",\"rent\",\"utilities\",\"payment_fees\",\"delivery_fees\",\"tax\",\"depreciation\",\"settlement_adjustments\"],\"forbidden_claims\":[\"operating_profit\",\"settlement_complete\",\"cash_reconciled\"],\"included_costs\":[\"direct_ingredient_cost\"],\"input_completeness_ratio\":1.0,\"missing_fields\":[],\"source_evidence\":[{\"is_stale\":false,\"observed_at\":\"2026-10-15T08:33:13.030952+00:00\",\"source_ref\":\"sales:live:22222222-2222-4222-8222-222222222222:2026-10-14\",\"stale_after\":\"2026-10-16T08:33:13.030952+00:00\",\"watermark\":\"sales:180c1756-ccc3-587a-9f17-d857f25b3509\"},{\"is_stale\":false,\"observed_at\":\"2026-10-15T08:33:13.030952+00:00\",\"source_ref\":\"menu_costs:user_input:22222222-2222-4222-8222-222222222222:2026-10-14\",\"stale_after\":\"2026-10-16T08:33:13.030952+00:00\",\"watermark\":\"menu_costs:3f8a28a8-36f2-57e7-8118-ab1a47bf1f26\"}],\"source_refs\":[\"sales:live:22222222-2222-4222-8222-222222222222:2026-10-14\",\"menu_costs:user_input:22222222-2222-4222-8222-222222222222:2026-10-14\"],\"total_direct_ingredient_cost_krw\":30000,\"total_sales_krw\":100000,\"totals_scope\":\"all_priced_sales\"},\"feature_id\":\"F05\",\"missing_inputs\":[],\"schema_version\":\"manager-work-context.v1\"}",
+        "tool_call_id": "call_01_4Gt3l6Hs1hNAvJ5CUFLk5395"
+      },
+      "decision": "REDACT_AND_EXECUTE",
+      "output_text": "",
+      "tool_calls": [
+        {
+          "name": "ls",
+          "arguments": {
+            "path": "/skills/manager"
+          }
+        },
+        {
+          "name": "grep",
+          "arguments": {
+            "pattern": "evidence_ref",
+            "path": "/skills",
+            "output_mode": "files_with_matches"
+          }
+        }
+      ],
+      "usage": {
+        "input_tokens": 9478,
+        "output_tokens": 404,
+        "model_name": "deepseek-v4-flash",
+        "latency_ms": 2758,
+        "estimated_cost_krw": 7,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported"
+      },
+      "reason": "classification requires redaction"
+    },
+    {
+      "request_id": "084d0ea1-4e4f-4c65-9b35-17b8ec1ac30e",
+      "purpose": "manager_intake",
+      "elapsed_ms": 7720,
+      "input_message_count": 11,
+      "last_input": {
+        "role": "tool",
+        "content": "/skills/manager/margin-cause/SKILL.md",
+        "tool_call_id": "call_01_mVWHIFWKYq7seq72kTw44326"
+      },
+      "decision": "REDACT_AND_EXECUTE",
+      "output_text": "",
+      "tool_calls": [
+        {
+          "name": "manager_propose_intents",
+          "arguments": {
+            "goal_title": "2026-10-14 마진 점검",
+            "items": [
+              {
+                "kind": "task",
+                "feature_id": "F05",
+                "business_date": "2026-10-14",
+                "work_summary": "2026-10-14 마진 점검: 매출 100,000원·직접 원가 30,000원·직접원가 마진율 70%를 원천과 대조하고, 가격·판매 구성·원가 변동 요인과 누락 레시피 여부를 확인한다.",
+                "completion_conditions": [
+                  "2026-10-14 매출·직접 원가 원천의 신선도(관측 시각·만료 시각)를 확인했다",
+                  "직접원가 마진 금액과 마진율을 정본 계산 결과와 대조했다",
+                  "가격·판매 구성·원가 변화 중 확인된 요인과 확인되지 않은 요인을 구분해 적었다",
+                  "메뉴별 원가율과 누락 레시피 여부를 확인했다",
+                  "확정할 수 없는 부분은 미확인 사항으로 남겼다"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input_tokens": 9940,
+        "output_tokens": 1321,
+        "model_name": "deepseek-v4-flash",
+        "latency_ms": 7683,
+        "estimated_cost_krw": 9,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported"
+      },
+      "reason": "classification requires redaction"
+    },
+    {
+      "request_id": "9317912b-6e81-4628-89df-54e0caf655ee",
+      "purpose": "manager_intake",
+      "elapsed_ms": 5712,
+      "input_message_count": 13,
+      "last_input": {
+        "role": "tool",
+        "content": "{\"status\": \"accepted\", \"goal_id\": \"f4ab2565-68ec-5442-a372-6b4eb1267502\", \"goal_title\": \"2026-10-14 마진 점검\", \"items\": [{\"intent_id\": \"3f9aeff2-5e61-5ee5-a536-7b03862d4e60\", \"draft_version\": 1, \"preview_hash\": \"21b8bc79fb0aa9e086dfea5db360bd7c44b60abde92687ff6158cd4380687edf\", \"kind\": \"task\", \"feature_id\": \"F05\", \"work_summary\": \"2026-10-14 마진 점검: 매출 100,000원·직접 원가 30,000원·직접원가 마진율 70%를 원천과 대조하고, 가격·판매 구성·원가 변동 요인과 누락 레시피 여부를 확인한다.\", \"due_at\": null, \"schedule\": null, \"expires_at\": \"2026-10-16T08:33:16.884244+00:00\", \"case_id\": \"cb7a3d0d-fb2f-5a5c-b89a-df2ba2bb4ae4\"}], \"review_required\": false, \"acceptance_refusal\": null, \"message\": \"점주가 이 업무의 접수를 미리 위임해 두어 검토 없이 접수했습니다. 접수된 업무로 안내하되 점주가 직접 확인했다고 말하지 않습니다.\"}",
+        "tool_call_id": "call_00_tSAwtJibbnKEriLTOfPQ7928"
+      },
+      "decision": "REDACT_AND_EXECUTE",
+      "output_text": "",
+      "tool_calls": [
+        {
+          "name": "manager_answer",
+          "arguments": {
+            "text": "마진 점검 업무 위임을 정책에 반영했습니다(이 매장 범위, 적용됨). 앞으로 마진 점검 관련 업무는 점주 확인 없이 바로 접수합니다.\n\n2026-10-14 마진 점검 업무는 위임에 따라 검토 없이 접수했습니다. 담을 완료 기준은 원천 신선도 확인, 정본 계산과의 대조, 가격·판매 구성·원가 요인 구분, 메뉴별 원가율과 누락 레시피 확인, 미확인 사항 남기기입니다. 점주가 직접 확인한 것으로 처리하지는 않았습니다.\n\n조회한 2026-10-14 마진 근거는 다음과 같습니다.\n- 직접원가 마진율은 0.7입니다.\n- 직접원가 마진은 70,000원입니다.\n\n이 수치는 매출 100,000원과 직접 원가 30,000원(식자재 원가만 포함)으로 계산된 것이며, 인건비·임대료·수도광열비·결제 수수료·배달 수수료·세금·감가상각·정산 조정은 제외되어 있습니다. 그래서 영업이익이 아니고, 정산 완료를 뜻하지도 않습니다. 원천 자료는 2026-10-14 기준으로 신선하지만 만료 시각이 다음 날이라 그 이후에는 다시 확인이 필요합니다. 매출·원가 변화 폭은 비교할 다른 날짜 자료를 조회하지 않아 아직 확인하지 못했습니다.",
+            "margin_claims": [
+              {
+                "claim_key": "direct_cost_margin_rate",
+                "value": 0.7,
+                "evidence_ref": "margin-day:2026-10-14"
+              },
+              {
+                "claim_key": "direct_cost_margin_krw",
+                "value": 70000,
+                "evidence_ref": "margin-day:2026-10-14"
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input_tokens": 11639,
+        "output_tokens": 871,
+        "model_name": "deepseek-v4-flash",
+        "latency_ms": 5668,
+        "estimated_cost_krw": 9,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported"
+      },
+      "reason": "classification requires redaction"
+    },
+    {
+      "request_id": "c3797106-6f98-403c-a8e9-8f582aebbf10",
+      "purpose": "manager_intake",
+      "elapsed_ms": 2718,
+      "input_message_count": 15,
+      "last_input": {
+        "role": "tool",
+        "content": "{\"decision_digest\": \"1a92ae85245a37832b2f2937fa6adab0f1d86bfdb938308773c639160ee124da\", \"evaluator_version\": \"f05-margin-grounding:v1\", \"reason_codes\": [\"claim_text_not_in_answer\"], \"required_sentences\": [\"상품 직접원가 마진율은 0.7입니다.\", \"상품 직접원가 마진은 70000원입니다.\"], \"retryable\": true, \"status\": \"withheld\"}",
+        "tool_call_id": "call_00_B0PECDVNk9N7FWVN82RJ4238"
+      },
+      "decision": "REDACT_AND_EXECUTE",
+      "output_text": "",
+      "tool_calls": [
+        {
+          "name": "manager_answer",
+          "arguments": {
+            "margin_claims": [
+              {
+                "claim_key": "direct_cost_margin_rate",
+                "evidence_ref": "margin-day:2026-10-14",
+                "value": 0.7
+              },
+              {
+                "claim_key": "direct_cost_margin_krw",
+                "evidence_ref": "margin-day:2026-10-14",
+                "value": 70000
+              }
+            ],
+            "text": "마진 점검 업무 위임을 정책에 반영했습니다(이 매장 범위, 적용됨). 앞으로 마진 점검 관련 업무는 점주 확인 없이 바로 접수합니다.\n\n2026-10-14 마진 점검 업무는 위임에 따라 검토 없이 접수했습니다. 완료 기준은 원천 신선도 확인, 정본 계산과의 대조, 가격·판매 구성·원가 요인 구분, 메뉴별 원가율과 누락 레시피 확인, 미확인 사항 남기기입니다. 점주가 직접 확인한 것으로 처리하지는 않았습니다.\n\n조회한 2026-10-14 마진 근거입니다.\n- 상품 직접원가 마진율은 0.7입니다.\n- 상품 직접원가 마진은 70000원입니다.\n\n이 금액은 매출 100,000원과 직접 원가 30,000원(식자재 원가만 포함)으로 계산된 값이며, 인건비·임대료·수도광열비·결제 수수료·배달 수수료·세금·감가상각·정산 조정은 제외되어 있습니다. 그래서 영업이익이 아니고 정산 완료를 뜻하지도 않습니다. 원천 자료는 2026-10-14 기준 신선하지만 만료 시각이 다음 날이라 그 뒤에는 다시 확인이 필요합니다. 매출·원가의 변화 폭은 비교할 다른 날짜 자료를 아직 조회하지 않아 확인하지 못했습니다."
+          }
+        }
+      ],
+      "usage": {
+        "input_tokens": 12644,
+        "output_tokens": 514,
+        "model_name": "deepseek-v4-flash",
+        "latency_ms": 2676,
+        "estimated_cost_krw": 9,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported"
+      },
+      "reason": "classification requires redaction"
+    },
+    {
+      "request_id": "82c56856-fe0a-4d64-a025-16c7895e2d57",
+      "purpose": "manager_intake",
+      "elapsed_ms": 3017,
+      "input_message_count": 17,
+      "last_input": {
+        "role": "tool",
+        "content": "{\"status\": \"published\", \"result_message_id\": \"3ba2b711-f670-59f7-a1ff-91216796af63\"}",
+        "tool_call_id": "call_00_ty5ERwOZ8vMTPfIhj9JP6741"
+      },
+      "decision": "REDACT_AND_EXECUTE",
+      "output_text": "위임 반영과 업무 접수를 마쳤습니다.\n\n**위임**\n- 마진 점검 업무 자동 접수(accept_margin_work)를 이 매장 범위로 적용했습니다. 앞으로 마진 점검 관련 업무는 점주 확인 없이 접수됩니다. 설정 화면에서 언제든 바꿀 수 있습니다.\n\n**업무**\n- 2026-10-14 마진 점검 업무 1건을 접수했습니다(위임에 따라 검토 없이 접수, 점주가 직접 확인한 것으로 처리하지 않음).\n- 완료 기준: 원천 신선도 확인 · 정본 계산 대조 · 가격·판매 구성·원가 요인 구분 · 메뉴별 원가율과 누락 레시피 확인 · 미확인 사항 남기기\n\n**조회한 2026-10-14 마진 근거**\n- 상품 직접원가 마진율은 0.7입니다.\n- 상품 직접원가 마진은 70000원입니다.\n- 매출 100,000원, 직접 원가 30,000원(식자재 원가만 포함) 기준입니다. 인건비·임대료·수도광열비·결제 수수료·배달 수수료·세금·감가상각·정산 조정은 제외되어 있어 영업이익이나 정산 완료를 뜻하지 않습니다.\n\n**미확인**\n- 매출·원가가 이전 기간 대비 얼마나 변했는지는 비교 날짜 자료를 조회하지 않아 아직 모릅니다. 필요하시면 비교 기간(예: 2026-10-13)을 알려주시면 같은 방식으로 대조해 드리겠습니다.\n- 원천 자료 만료 시각이 2026-10-16이라 그 이후에는 다시 확인이 필요합니다.",
+      "tool_calls": [],
+      "usage": {
+        "input_tokens": 13203,
+        "output_tokens": 421,
+        "model_name": "deepseek-v4-flash",
+        "latency_ms": 2973,
+        "estimated_cost_krw": 9,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported"
+      },
+      "reason": "classification requires redaction"
+    }
+  ],
+  "memory_prompt": {
+    "texts": [],
+    "reasons": [],
+    "selection": {
+      "total_active": 0,
+      "included": 0,
+      "omitted": 0,
+      "omitted_by_reason": {},
+      "rules_truncated": false
+    },
+    "prompt_chars": 204
+  },
+  "trace_flushed": true,
+  "span_export_counts": {
+    "succeeded": 44,
+    "failed": 0
+  },
+  "runs": [
+    {
+      "run_id": "292f54ad-8c71-5fd2-86c5-1e1fcb992667",
+      "status": "completed",
+      "termination_reason": "completed",
+      "max_turns": "12",
+      "max_cost_krw": "1000000",
+      "outer_failure_count": 0,
+      "last_failure": null
+    }
+  ],
+  "ledger": [
+    {
+      "status": "settled",
+      "model_name": "deepseek-v4-flash",
+      "actual_model_name": "deepseek-v4-flash",
+      "actual_input_tokens": 7148,
+      "actual_output_tokens": 528,
+      "actual_cost_krw": 5,
+      "reserved_cost_krw": 743,
+      "usage_provenance": "measured",
+      "actual_latency_ms": 3947
+    },
+    {
+      "status": "settled",
+      "model_name": "deepseek-v4-flash",
+      "actual_model_name": "deepseek-v4-flash",
+      "actual_input_tokens": 8248,
+      "actual_output_tokens": 194,
+      "actual_cost_krw": 5,
+      "reserved_cost_krw": 745,
+      "usage_provenance": "measured",
+      "actual_latency_ms": 1748
+    },
+    {
+      "status": "settled",
+      "model_name": "deepseek-v4-flash",
+      "actual_model_name": "deepseek-v4-flash",
+      "actual_input_tokens": 9478,
+      "actual_output_tokens": 404,
+      "actual_cost_krw": 7,
+      "reserved_cost_krw": 747,
+      "usage_provenance": "measured",
+      "actual_latency_ms": 2758
+    },
+    {
+      "status": "settled",
+      "model_name": "deepseek-v4-flash",
+      "actual_model_name": "deepseek-v4-flash",
+      "actual_input_tokens": 9940,
+      "actual_output_tokens": 1321,
+      "actual_cost_krw": 9,
+      "reserved_cost_krw": 747,
+      "usage_provenance": "measured",
+      "actual_latency_ms": 7683
+    },
+    {
+      "status": "settled",
+      "model_name": "deepseek-v4-flash",
+      "actual_model_name": "deepseek-v4-flash",
+      "actual_input_tokens": 11639,
+      "actual_output_tokens": 871,
+      "actual_cost_krw": 9,
+      "reserved_cost_krw": 748,
+      "usage_provenance": "measured",
+      "actual_latency_ms": 5668
+    },
+    {
+      "status": "settled",
+      "model_name": "deepseek-v4-flash",
+      "actual_model_name": "deepseek-v4-flash",
+      "actual_input_tokens": 12644,
+      "actual_output_tokens": 514,
+      "actual_cost_krw": 9,
+      "reserved_cost_krw": 750,
+      "usage_provenance": "measured",
+      "actual_latency_ms": 2676
+    },
+    {
+      "status": "settled",
+      "model_name": "deepseek-v4-flash",
+      "actual_model_name": "deepseek-v4-flash",
+      "actual_input_tokens": 13203,
+      "actual_output_tokens": 421,
+      "actual_cost_krw": 9,
+      "reserved_cost_krw": 751,
+      "usage_provenance": "measured",
+      "actual_latency_ms": 2973
+    }
+  ],
+  "trajectory": [
+    {
+      "event_name": "agent.run",
+      "n": 1,
+      "with_payload_ref": 0,
+      "trace_id": "trace:292f54ad-8c71-5fd2-86c5-1e1fcb992667"
+    },
+    {
+      "event_name": "agent.step",
+      "n": 1,
+      "with_payload_ref": 0,
+      "trace_id": "trace:292f54ad-8c71-5fd2-86c5-1e1fcb992667"
+    },
+    {
+      "event_name": "privacy.policy_decision",
+      "n": 7,
+      "with_payload_ref": 0,
+      "trace_id": "trace:292f54ad-8c71-5fd2-86c5-1e1fcb992667"
+    },
+    {
+      "event_name": "redaction.apply",
+      "n": 7,
+      "with_payload_ref": 0,
+      "trace_id": "trace:292f54ad-8c71-5fd2-86c5-1e1fcb992667"
+    },
+    {
+      "event_name": "model.turn",
+      "n": 7,
+      "with_payload_ref": 7,
+      "trace_id": "trace:292f54ad-8c71-5fd2-86c5-1e1fcb992667"
+    },
+    {
+      "event_name": "output.sanitize",
+      "n": 7,
+      "with_payload_ref": 7,
+      "trace_id": "trace:292f54ad-8c71-5fd2-86c5-1e1fcb992667"
+    },
+    {
+      "event_name": "eval.sample_decision",
+      "n": 7,
+      "with_payload_ref": 0,
+      "trace_id": "trace:292f54ad-8c71-5fd2-86c5-1e1fcb992667"
+    },
+    {
+      "event_name": "tool.call",
+      "n": 6,
+      "with_payload_ref": 6,
+      "trace_id": "trace:292f54ad-8c71-5fd2-86c5-1e1fcb992667"
+    },
+    {
+      "event_name": "trace.persist",
+      "n": 1,
+      "with_payload_ref": 0,
+      "trace_id": "trace:292f54ad-8c71-5fd2-86c5-1e1fcb992667"
+    }
+  ],
+  "delegation_versions": [
+    {
+      "scope_kind": "STORE_FEATURE",
+      "version": 1,
+      "allowed_a0_actions": [
+        "accept_margin_work"
+      ],
+      "forbidden_actions": [],
+      "speaker_is_approver": true,
+      "feature_id": "F05"
+    }
+  ],
+  "instruction_records": [
+    {
+      "outcome": "applied",
+      "action": "accept_margin_work",
+      "policy_version": "1"
+    }
+  ],
+  "accepted_work": [
+    {
+      "acceptance_basis": "standing_delegation",
+      "delegation_action": "accept_margin_work",
+      "policy_ref_count": 1,
+      "producer_kind": "agent"
+    }
+  ],
+  "draft_count": 0,
+  "tool_denials": [],
+  "langfuse_receipt": {
+    "trace:292f54ad-8c71-5fd2-86c5-1e1fcb992667": {
+      "found": true,
+      "name": "agent.run",
+      "observation_count": 44,
+      "observation_names": [
+        "agent.run",
+        "agent.step",
+        "eval.sample_decision",
+        "model.turn",
+        "output.sanitize",
+        "privacy.policy_decision",
+        "redaction.apply",
+        "tool.call",
+        "trace.persist"
+      ],
+      "termination_reasons": [
+        "completed"
+      ]
+    }
+  }
+}

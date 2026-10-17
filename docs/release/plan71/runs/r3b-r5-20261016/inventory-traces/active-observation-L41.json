@@ -1,0 +1,58 @@
+{
+  "rep": 41,
+  "observed_at": "2026-10-16T21:49:09.242676+00:00",
+  "runs": [
+    {
+      "run_id": "eb635b52-768b-5cbd-90cf-e81ab364b454",
+      "status": "created",
+      "events": [
+        {
+          "event_name": "agent.run",
+          "count": 1
+        },
+        {
+          "event_name": "agent.step",
+          "count": 1
+        },
+        {
+          "event_name": "eval.sample_decision",
+          "count": 2
+        },
+        {
+          "event_name": "model.turn",
+          "count": 2
+        },
+        {
+          "event_name": "output.sanitize",
+          "count": 2
+        },
+        {
+          "event_name": "privacy.policy_decision",
+          "count": 2
+        },
+        {
+          "event_name": "redaction.apply",
+          "count": 2
+        },
+        {
+          "event_name": "tool.call",
+          "count": 3
+        }
+      ],
+      "usage": [
+        {
+          "status": "settled",
+          "count": 2,
+          "cost": "27"
+        }
+      ],
+      "sink_receipts": [
+        {
+          "trace_id": "trace:eb635b52-768b-5cbd-90cf-e81ab364b454",
+          "http_status": 200,
+          "received_observations": 11
+        }
+      ]
+    }
+  ]
+}

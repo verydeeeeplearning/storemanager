@@ -126,6 +126,10 @@ class TestOnlyCredentialsCross:
             "LANGFUSE_PUBLIC_KEY",
             "LANGFUSE_SECRET_KEY",
             "LANGFUSE_HOST",
+            "LANGSMITH_API_KEY",
+            "LANGSMITH_PROJECT",
+            "LANGSMITH_ENDPOINT",
+            "LANGSMITH_WORKSPACE_ID",
         }, "allowlist를 넓힐 때는 그 이름이 런타임 파서로 들어가는지 먼저 확인하세요."
 
 

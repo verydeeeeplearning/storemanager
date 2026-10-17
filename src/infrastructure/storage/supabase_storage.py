@@ -60,12 +60,12 @@ class SupabaseStorageAdapter:
             resp.raise_for_status()
 
     def put(self, key: str, data: bytes, *, content_type: str) -> str:
-        """오브젝트 업로드(upsert). 반환=key. tenant prefix 키는 호출자가 부여."""
+        """새 오브젝트를 추가합니다. 기존 키는 덮어쓰지 않습니다."""
         safe_key = _normalize_storage_key(key)
         resp = self._http().post(
             self._object_path(safe_key),
             content=data,
-            headers=self._headers({"Content-Type": content_type, "x-upsert": "true"}),
+            headers=self._headers({"Content-Type": content_type, "x-upsert": "false"}),
         )
         resp.raise_for_status()
         return safe_key

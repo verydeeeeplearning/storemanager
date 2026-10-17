@@ -130,7 +130,7 @@ def test_tool_arguments_cannot_select_another_store_or_override_owner():
     calls = []
 
     class Service:
-        def context(self, access, *, store_id):
+        def context(self, access, *, store_id, **_selection):
             calls.append((access, store_id))
             return '{"trust":"untrusted","memories":[]}'
 
@@ -238,3 +238,24 @@ def test_framework_injects_the_actual_tool_call_id_and_the_model_cannot_pick_the
     assert calls[0]["idempotency_key"] != calls[2]["idempotency_key"]
     assert calls[0]["idempotency_key"] != calls[3]["idempotency_key"]
     assert calls[0]["idempotency_key"].startswith(f"manager-memory:{ACTOR}:")
+
+
+def test_memory_query_takes_only_a_search_phrase_and_asks_for_the_wider_lookup_budget():
+    from src.infrastructure.agents.tools.manager_memory import MEMORY_QUERY_BUDGET_BYTES
+
+    seen = []
+
+    class Service:
+        def context(self, access, *, store_id, query=None, budget_bytes=0):
+            seen.append((access, store_id, query, budget_bytes))
+            return "{}"
+
+    tools = build_manager_memory_tools(Service(), access=ACCESS, store_id=STORE, run_id=ACTOR)
+    query_tool = next(item for item in tools if item.name == "memory_query")
+    assert set(query_tool.tool_call_schema.model_json_schema()["properties"]) == {"query"}
+    query_tool.invoke({"query": "라떼 원가"})
+    query_tool.invoke({})
+    assert seen == [
+        (ACCESS, STORE, "라떼 원가", MEMORY_QUERY_BUDGET_BYTES),
+        (ACCESS, STORE, None, MEMORY_QUERY_BUDGET_BYTES),
+    ]

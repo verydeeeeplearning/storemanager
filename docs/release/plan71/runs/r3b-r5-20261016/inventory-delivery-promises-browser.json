@@ -1,0 +1,29 @@
+{
+  "boundary": "actual_browser_BFF_API_PG_with_synthetic_model_gateway",
+  "log": "tmp/r3b-delivery-promises-browser.log",
+  "tests_passed_including_seed": 4,
+  "source_hashes": {
+    "src/infrastructure/api/internal_operations.py": "5d4e0098848ea1da368e2a66b76ed47cb55d893187f165f917e44f3180e3ef72",
+    "src/infrastructure/persistence/inventory_delivery_promises.py": "e912dfb998a90a7df0c925a577e3413c37bf57d1df4f6dacb5d8f5e23e7b2f72",
+    "src/infrastructure/persistence/inventory_demands.py": "14af17cb46310da7434f2b795260e2082be6f35ad403fbdbc59b435640963885",
+    "src/infrastructure/persistence/migrations/0333_p71_inventory_delivery_promises.sql": "1cb0bb4e8805b6d1b7f6c2adfb09199b74073e1b07251284f82ddb9feda21778",
+    "web/components/InventoryDeliveryPromiseForm.tsx": "50a1763f7f7dcf31996be0bb39286589586d6772a83882aa90a667bcb3a6d6c0",
+    "web/components/InventoryDemandSection.tsx": "c4566e7febd588d7069ebbe539dc6ae14d46bc6b67850d7afc540c3924d6495e",
+    "web/lib/inventory-demand.ts": "af238d0727befb31287e446df023dee612f8dd8d97cd14dba4a9dc2bbacb1287",
+    "web/lib/manager-bff.ts": "faeca2aba1a32970bf917ea6219df52673b1fb2094d4e114bfd0497a9ce0036f",
+    "web/app/api/inventory/allocations/[allocationId]/delivery-promises/route.ts": "9a36e6baea9e1046bb5ae3f71bf470d12ff32f917cee9df6b00bff265a2f63d0",
+    "e2e/manager/tests/inventory-demand.spec.ts": "a7b6615e9e0cf8b259c53a2443ad92fe5686b65339f314740cba2fe56403cd34"
+  },
+  "checks": [
+    "later ETA7 then explicit unknown7; order quantity held7 and partialACK3 unchanged",
+    "original manual ETA and latest unknown shown separately; history2",
+    "supplier fullACK7 partialReceipt2 cancellation5 lateReceipt5 oneApportionment physical7",
+    "movement reservation refresh 320px overflow and quantity single-line regression"
+  ],
+  "actual_model_evidence": "inventory-traces/native-content-review-L25.json (failed privacy admission, separate actual-model evaluation)",
+  "visual_review": {
+    "screenshot": "tmp/r3b-r5-20261016/inventory-delivery-promises-mobile-after.png",
+    "inspected": true,
+    "result": "320px labels and quantities readable; global fixed toolbar overlaps a stitched tall capture as before"
+  }
+}

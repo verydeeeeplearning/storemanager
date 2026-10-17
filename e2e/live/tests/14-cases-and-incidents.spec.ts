@@ -127,3 +127,54 @@ test('직원이 접수한 사고가 점주 목록을 거쳐 상세로 열린다'
     '사고 상세가 저하 상태다 — 상류 `/v1/incidents/{id}` 를 확인하라',
   ).toHaveCount(0);
 });
+
+/**
+ * 점주가 사고 상세에서 사실을 더하고 직접 인수한다 (P71-F017 후보 2).
+ *
+ * 작성만 했고 실행하지 않았다. 통합 담당이 W 에서 실행한다. 앞 시험이 직원 접수로 만든
+ * 사고를 쓰므로 파일 안의 순서에 의존한다.
+ *
+ * 확인하는 것은 화면의 문구가 아니라 새로 고친 뒤 서버가 돌려주는 사고 기록(타임라인)이다.
+ * 두 조치 모두 외부로 연락하지 않으므로 외부 호출 대역은 필요 없다.
+ */
+test('점주가 사고 상세에서 사실을 추가하고 직접 인수한다', async ({ page }) => {
+  await page.goto('/store/incidents');
+  const link = await firstDetailLink(page, '/store/incidents');
+  await expect(link, '앞 시험이 접수한 사고가 점주 목록에 없다').toBeVisible({ timeout: 20_000 });
+  await link.click();
+  await expect(page).toHaveTitle(/사고 상세/, { timeout: 20_000 });
+
+  // 접수 직후에는 인수 칸이 없고 확인이 그 일을 한다. 이미 확인된 사고면 건너뛴다.
+  const acknowledge = page.getByRole('button', { name: '확인하고 맡기' });
+  if (await acknowledge.isVisible().catch(() => false)) {
+    await expect(page.getByRole('button', { name: '직접 인수하기' })).toHaveCount(0);
+    await acknowledge.click();
+    await expect(page.getByText('확인했습니다. 이제 종결할 수 있습니다.')).toBeVisible({
+      timeout: 20_000,
+    });
+  }
+
+  // ── 사실 추가 ────────────────────────────────────────────────────────────
+  await page.locator('#incident-fact-status').selectOption('known');
+  await page
+    .locator('#incident-fact-text')
+    .fill(`라이브 스위트 사실 ${Date.now().toString(36)} 홀 담당자가 현장을 직접 확인했습니다.`);
+  await page.getByRole('button', { name: '사실 추가하기' }).click();
+  await expect(
+    page.getByText('사실을 추가했습니다.'),
+    '사실 추가가 실 백엔드에 닿지 않았다',
+  ).toBeVisible({ timeout: 20_000 });
+
+  // ── 직접 인수 ────────────────────────────────────────────────────────────
+  await page.locator('#incident-takeover-reason').fill('담당자가 현장에 없어 직접 맡습니다.');
+  await page.getByRole('button', { name: '직접 인수하기' }).click();
+  await expect(
+    page.getByText('이 사고를 직접 맡았습니다.'),
+    '인수가 실 백엔드에 닿지 않았다',
+  ).toBeVisible({ timeout: 20_000 });
+
+  // 새로 고친 뒤 서버가 기록한 타임라인에 두 사건이 모두 있다.
+  await page.reload();
+  await expect(page.getByText('사실이 추가됨').first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('사람이 직접 맡음').first()).toBeVisible({ timeout: 20_000 });
+});

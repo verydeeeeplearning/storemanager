@@ -1,0 +1,26 @@
+{
+  "layouts": [
+    {
+      "width": 1440,
+      "overflow": 0,
+      "minValueWidth": 146.5
+    },
+    {
+      "width": 390,
+      "overflow": 0,
+      "minValueWidth": 284
+    },
+    {
+      "width": 320,
+      "overflow": 0,
+      "minValueWidth": 214
+    }
+  ],
+  "text_resize": {
+    "elements": 34,
+    "allFontsDoubled": true,
+    "overflow": 0,
+    "minValueWidth": 214
+  },
+  "scope": "prepared dossier facts; shell navigation text reflow not fully verified"
+}

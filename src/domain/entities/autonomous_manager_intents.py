@@ -1,4 +1,4 @@
-"""매니저가 제안하는 검토 묶음. 권한과 실행 리소스는 사람이 접수한 뒤 생깁니다."""
+"""매니저의 업무 선언과 접수 결과. 실행은 현재 위임과 업무 범위로 제한합니다."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from datetime import date, datetime
 from enum import StrEnum
 
 from src.domain.entities.manager_intent import ManagerIntentDraft
+from src.domain.entities.manager_intent_acceptance import ManagerIntentCommandReceipt
 from src.domain.entities.manager_recurring_intent import ManagerResponsibilitySchedule
 from src.domain.entities.manager_responsibility import ManagerContractConflict, _aware, _uuid
 from src.domain.entities.redacted_summary import normalize_summary_body
@@ -30,6 +31,7 @@ class AutonomousIntentDeclaration:
     schedule: ManagerResponsibilitySchedule | None = None
     completion_conditions: tuple[str, ...] = ()
     business_date: date | None = None
+    inventory_demand_id: str | None = None
 
     def __post_init__(self) -> None:
         if (
@@ -68,9 +70,17 @@ class AutonomousIntentDeclaration:
         ):
             raise InvalidValue("completion conditions must be a bounded immutable tuple")
         if self.business_date is not None and (
-            type(self.business_date) is not date or self.feature_id == "F06"
+            type(self.business_date) is not date or self.feature_id not in {"F03", "F05"}
         ):
             raise InvalidValue("business date is a canonical read condition for staffing or margin")
+        if self.inventory_demand_id is not None:
+            _uuid(self.inventory_demand_id, "inventory demand objective")
+            if (
+                self.kind is not AutonomousIntentKind.TASK
+                or self.feature_id != "F07"
+                or self.completion_conditions
+            ):
+                raise InvalidValue("inventory target requires an F07 task with ledger completion")
         object.__setattr__(
             self,
             "completion_conditions",
@@ -83,9 +93,13 @@ class AutonomousIntentDeclaration:
 
 @dataclass(frozen=True, slots=True)
 class ManagerGoalProposal:
+    """제안한 초안 묶음. 위임 근거로 접수했으면 영수증이, 아니면 접수하지 않은 이유가 붙는다."""
+
     goal_id: str | None
     title: str | None
     drafts: tuple[ManagerIntentDraft, ...]
+    acceptance: ManagerIntentCommandReceipt | None = None
+    acceptance_refusal: str | None = None
 
     def __post_init__(self) -> None:
         if self.goal_id is not None:

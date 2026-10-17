@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# 사용: rerun_list.sh <a|b|c> <라벨 파일>
+SP="C:/Users/aquap/AppData/Local/Temp/claude/C--Users-aquap-Desktop---------/fd618a15-bbec-4cb1-8ef2-a54f19acffb9/scratchpad"
+x="$1"; file="$2"
+mapfile -t LABELS < <(sed 's/\r$//' "$file")
+bash "$SP/run_slice.sh" "$x" 0/1 "${LABELS[@]}"

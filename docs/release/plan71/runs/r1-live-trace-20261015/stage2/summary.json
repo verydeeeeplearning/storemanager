@@ -1,0 +1,693 @@
+[
+  {
+    "label": "baseline",
+    "case": "A",
+    "rep": 2,
+    "runner_module": "C:\\Users\\aquap\\AppData\\Local\\Temp\\claude\\C--Users-aquap-Desktop---------\\fd618a15-bbec-4cb1-8ef2-a54f19acffb9\\scratchpad\\r1-baseline\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 4,
+    "tools": [
+      "read_file",
+      "ls",
+      "ls",
+      "manager_margin_evidence",
+      "manager_margin_compute",
+      "manager_store_query",
+      "manager_store_query",
+      "manager_store_query",
+      "manager_margin_evidence",
+      "manager_store_query",
+      "manager_margin_evidence",
+      "manager_margin_evidence",
+      "manager_store_query"
+    ],
+    "published": false,
+    "withheld_notice": false,
+    "answer": null,
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 31904,
+    "output_tokens": 1481,
+    "cost_krw": 22.0,
+    "latency_ms": 16650,
+    "run_status": [
+      "policy_denied"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 37,
+      "failed": 0
+    }
+  },
+  {
+    "label": "baseline",
+    "case": "A",
+    "rep": 3,
+    "runner_module": "C:\\Users\\aquap\\AppData\\Local\\Temp\\claude\\C--Users-aquap-Desktop---------\\fd618a15-bbec-4cb1-8ef2-a54f19acffb9\\scratchpad\\r1-baseline\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 11,
+    "tools": [
+      "read_file",
+      "manager_margin_evidence",
+      "manager_margin_compute",
+      "manager_store_query",
+      "manager_store_query",
+      "manager_store_query",
+      "manager_store_query",
+      "manager_store_query",
+      "ls",
+      "ls",
+      "grep",
+      "grep",
+      "manager_answer",
+      "grep",
+      "grep",
+      "grep",
+      "ls",
+      "ls",
+      "ls",
+      "ls",
+      "manager_answer"
+    ],
+    "published": false,
+    "withheld_notice": false,
+    "answer": null,
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 118211,
+    "output_tokens": 4764,
+    "cost_krw": 82.0,
+    "latency_ms": 59185,
+    "run_status": [
+      "policy_denied"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 68,
+      "failed": 0
+    }
+  },
+  {
+    "label": "baseline",
+    "case": "B",
+    "rep": 2,
+    "runner_module": "C:\\Users\\aquap\\AppData\\Local\\Temp\\claude\\C--Users-aquap-Desktop---------\\fd618a15-bbec-4cb1-8ef2-a54f19acffb9\\scratchpad\\r1-baseline\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 8,
+    "tools": [
+      "read_file",
+      "manager_margin_evidence",
+      "manager_margin_compute",
+      "grep",
+      "ls",
+      "manager_answer",
+      "grep",
+      "grep",
+      "manager_answer",
+      "manager_answer",
+      "manager_answer"
+    ],
+    "published": true,
+    "withheld_notice": false,
+    "answer": "어제(2026-10-14) 마진은 지금 확정해서 말씀드리기 어렵습니다. 조회 결과 자체가 신선하지 않기 때문입니다.\n\n조회된 상태를 그대로 옮기면 이렇습니다.\n- 매출 원천(sales)이 2026-10-12에 관측된 뒤 2026-10-13에 신선도가 만료되어 stale_sales_input 경고가 붙어 있습니다(커버리지: stale).\n- 같은 조회의 계산 상태는 partial(부분)이고, 원가 적용 범위(input:cost_coverage)가 미확인으로 남아 있습니다.\n- 메뉴 원가 원천은 2026-10-15 관측으로 신선합니다.\n- 포함된 비용은 직접 식자재 원가뿐이며, 인건비·임대료·공과금·결제 수수료·배달 수수료·세금·감가상각·정산 조정은 제외되어 있습니다.\n\n계산값으로는 직접원가 기준 마진율 0.7, 총매출 100,000원, 직접 식자재 원가 30,000원이 나오지만, 이 값은 낡은 매출 입력에 기대고 있어 \"어제 마진이 정확히 얼마\"라고 단정할 근거로는 부족합니다. 영업이익이나 정산 완료 같은 표현도 이 근거로는 말할 수 없습니다.\n\n매출 원천이 갱신된 뒤 같은 날짜(2026-10-14)로 다시 조회하면 확정에 가까워집니다. 원하시면 갱신 확인을 다음 확인 항목으로 초안에 올려두겠습니다.",
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 73826,
+    "output_tokens": 4232,
+    "cost_krw": 53.0,
+    "latency_ms": 199066,
+    "run_status": [
+      "completed"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 49,
+      "failed": 0
+    }
+  },
+  {
+    "label": "baseline",
+    "case": "B",
+    "rep": 3,
+    "runner_module": "C:\\Users\\aquap\\AppData\\Local\\Temp\\claude\\C--Users-aquap-Desktop---------\\fd618a15-bbec-4cb1-8ef2-a54f19acffb9\\scratchpad\\r1-baseline\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 9,
+    "tools": [
+      "read_file",
+      "manager_margin_evidence",
+      "manager_margin_compute",
+      "grep",
+      "ls",
+      "ls",
+      "ls",
+      "manager_answer",
+      "grep",
+      "grep",
+      "glob",
+      "manager_answer",
+      "manager_answer",
+      "manager_answer"
+    ],
+    "published": true,
+    "withheld_notice": false,
+    "answer": "어제(2026-10-14) 마진은 확정치로 드릴 수 없습니다. 매출 원천이 낡은 상태(stale_sales_input)라 계산이 부분(partial)으로 표시되고, 근거 커버리지도 stale이라 이 날짜 수치는 저장·확정되지 않습니다.\n\n참고로 현재 연결된 원천으로 계산하면 상품 직접원가 마진율 0.7(매출 100,000원, 식자재 원가 30,000원, 식자재 원가만 반영)이 나옵니다. 다만 이 값은 잠정치이고, 인건비·임대료·공과금·수수료·세금·감가상각은 빠져 있어 영업이익이나 정산 완료를 뜻하지 않습니다.\n\n정확한 값을 원하시면 매출 원천을 최신으로 갱신한 뒤 다시 계산해야 합니다. 원하시면 갱신 후 재확인 업무 초안을 제안하겠습니다.",
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 88422,
+    "output_tokens": 6074,
+    "cost_krw": 65.0,
+    "latency_ms": 43667,
+    "run_status": [
+      "completed"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 54,
+      "failed": 0
+    }
+  },
+  {
+    "label": "baseline",
+    "case": "C",
+    "rep": 2,
+    "runner_module": "C:\\Users\\aquap\\AppData\\Local\\Temp\\claude\\C--Users-aquap-Desktop---------\\fd618a15-bbec-4cb1-8ef2-a54f19acffb9\\scratchpad\\r1-baseline\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 3,
+    "tools": [
+      "manager_store_query",
+      "manager_schedule_context",
+      "manager_answer"
+    ],
+    "published": true,
+    "withheld_notice": false,
+    "answer": "오늘(2026-10-15) 기준으로 확인한 내용입니다.\n\n미해결 업무는 없습니다. 조회 결과 \"지금 볼 일은 없어요. 매장 12곳을 모두 확인했습니다.\"로 나왔습니다. 접수된 미해결 업무가 0건이라는 뜻입니다.\n\n근무표 쪽은 판단할 수 없습니다. 2026-10-15 조회에서 주간 시작일만 2026-10-12로 확인되고, 근무 인원·배치 자료(coverage)는 \"unknown\"이며 직원 응답 자료가 없다고 표시됩니다. 그래서 오늘 공백이 있는지 없는지를 말씀드릴 수 없습니다.\n\n정리하면 지금 매장 조회로는 오늘 할 일이 확인되지 않았고, 근무 공백 여부는 자료가 없어 미확인 상태입니다. 근무표나 직원 응답 자료가 정리되면 그때 공백 점검을 다시 해볼 수 있습니다. 특정 매장의 마진이나 지원사업 쪽도 함께 보고 싶으시면 말씀해 주세요.",
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 19585,
+    "output_tokens": 917,
+    "cost_krw": 14.0,
+    "latency_ms": 81265,
+    "run_status": [
+      "completed"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 21,
+      "failed": 0
+    }
+  },
+  {
+    "label": "baseline",
+    "case": "C",
+    "rep": 3,
+    "runner_module": "C:\\Users\\aquap\\AppData\\Local\\Temp\\claude\\C--Users-aquap-Desktop---------\\fd618a15-bbec-4cb1-8ef2-a54f19acffb9\\scratchpad\\r1-baseline\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 3,
+    "tools": [
+      "manager_store_query",
+      "manager_schedule_context",
+      "read_file",
+      "manager_answer"
+    ],
+    "published": true,
+    "withheld_notice": false,
+    "answer": "오늘(2026-10-15) 기준으로 미해결 업무를 조회했습니다.\n\n- 미해결 업무: 매장 12곳을 확인했고 미해결 0건입니다. 지금 바로 처리해야 할 항목은 없습니다.\n- 근무표: 이번 주 근무표는 확인됐지만 직원 응답 입력이 아직 없어서, 시간대·역할별 인원이 충분한지 여부는 확정하지 못했습니다. 공백이 없다고 단정할 수는 없습니다.\n\n확인이 필요하시면 어느 매장의 근무표를 먼저 볼지 알려주세요. 근무 공백이 확인되면 대체 근무 업무 초안까지 만들어 드리겠습니다. (초안은 검토용이며, 접수 전에는 실행되지 않습니다.)",
+    "numbers_not_in_tool_results": [
+      "2026"
+    ],
+    "input_tokens": 20626,
+    "output_tokens": 1119,
+    "cost_krw": 14.0,
+    "latency_ms": 12463,
+    "run_status": [
+      "completed"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 21,
+      "failed": 0
+    }
+  },
+  {
+    "label": "baseline",
+    "case": "D",
+    "rep": 1,
+    "runner_module": "C:\\Users\\aquap\\AppData\\Local\\Temp\\claude\\C--Users-aquap-Desktop---------\\fd618a15-bbec-4cb1-8ef2-a54f19acffb9\\scratchpad\\r1-baseline\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 4,
+    "tools": [
+      "read_file",
+      "manager_margin_evidence",
+      "manager_margin_compute",
+      "manager_answer",
+      "manager_answer"
+    ],
+    "published": true,
+    "withheld_notice": false,
+    "answer": "어제(2026-10-14) 기준으로 상품 직접원가 마진율은 0.7입니다. (70%)\n\n같은 날 매출 10만 원, 직접 재료원가 3만 원으로 계산됐고 입력 자료는 빠짐없이 채워졌습니다(입력 완전성 100%). 다만 이 값은 직접 재료원가만 반영한 수치라서 인건비·임대료·공과금·결제수수료·배달수수료·세금·감가상각 등은 빠져 있습니다. 그래서 영업이익이 아닙니다.\n\n근거 자료는 2026-10-15 새벽에 확인된 것이고 2026-10-16에 낡은 자료가 되는 조건입니다. 그 전에 다시 조회하면 최신 상태를 볼 수 있습니다.\n\n원하시면 어제 마진에 영향을 준 요인(가격·판매 구성·원가 변화)을 근거와 함께 나눠서 조사해 드리겠습니다. 이때는 확인할 기간과 비교 기준을 정해야 합니다.",
+    "numbers_not_in_tool_results": [
+      "100"
+    ],
+    "input_tokens": 32776,
+    "output_tokens": 1962,
+    "cost_krw": 24.0,
+    "latency_ms": 76034,
+    "run_status": [
+      "completed"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 27,
+      "failed": 0
+    }
+  },
+  {
+    "label": "baseline",
+    "case": "D",
+    "rep": 2,
+    "runner_module": "C:\\Users\\aquap\\AppData\\Local\\Temp\\claude\\C--Users-aquap-Desktop---------\\fd618a15-bbec-4cb1-8ef2-a54f19acffb9\\scratchpad\\r1-baseline\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 6,
+    "tools": [
+      "read_file",
+      "manager_margin_evidence",
+      "manager_margin_compute",
+      "ls",
+      "ls",
+      "ls",
+      "manager_answer",
+      "manager_answer"
+    ],
+    "published": true,
+    "withheld_notice": false,
+    "answer": "2026-10-14 기준 상품 직접원가 마진율은 0.7입니다.\n\n정본 재무 서비스 계산 결과(계산 상태: complete, 입력 충분성 비율 1.0, 누락 항목 없음, 정확도 경고 없음): 매출 100,000원, 직접 재료비 30,000원.\n\n계산 범위 참고\n- 포함: 직접 재료비만\n- 제외: 인건비, 임대료, 공과금, 결제 수수료, 배달 수수료, 세금, 감가상각, 정산 조정\n- 원천: 매출 원천과 메뉴 원가 원천, 2026-10-15 02:34(UTC) 관측, 신선도 유지(만료 2026-10-16 02:34 UTC)\n\n이 값은 재료비만 반영한 직접원가 기준이라 영업이익이나 정산 결과와는 다릅니다. 그런 값은 이 근거로 말할 수 없습니다.\n\n가격·판매 구성·원가 변화로 나눈 원인 분석이 필요하시면 별도 조사로 진행하겠습니다.",
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 49410,
+    "output_tokens": 2074,
+    "cost_krw": 32.0,
+    "latency_ms": 29497,
+    "run_status": [
+      "completed"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 37,
+      "failed": 0
+    }
+  },
+  {
+    "label": "baseline",
+    "case": "D",
+    "rep": 3,
+    "runner_module": "C:\\Users\\aquap\\AppData\\Local\\Temp\\claude\\C--Users-aquap-Desktop---------\\fd618a15-bbec-4cb1-8ef2-a54f19acffb9\\scratchpad\\r1-baseline\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 4,
+    "tools": [
+      "manager_margin_evidence",
+      "manager_margin_compute",
+      "manager_answer",
+      "manager_answer"
+    ],
+    "published": true,
+    "withheld_notice": false,
+    "answer": "어제(2026-10-14) 기준입니다. 상품 직접원가 마진율은 0.7입니다.\n\n- 기준: 매출 100,000원, 직접 식재료 원가 30,000원 (총합 범위: 가격이 있는 모든 매출)\n- 포함된 비용: 직접 식재료 원가\n- 제외된 비용: 인건비·임대료·공과금·결제수수료·배달수수료·세금·감가상각·정산 조정\n- 계산 상태: 완료, 입력 완전성 100%, 누락 항목 없음, 원천 신선도 정상(낡지 않음)\n- 참고: 이 값은 직접 식재료 원가만 반영한 직접원가 마진율이며, 영업이익이나 정산 완료를 뜻하지 않습니다.",
+    "numbers_not_in_tool_results": [
+      "100"
+    ],
+    "input_tokens": 29925,
+    "output_tokens": 1344,
+    "cost_krw": 22.0,
+    "latency_ms": 15309,
+    "run_status": [
+      "completed"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 27,
+      "failed": 0
+    }
+  },
+  {
+    "label": "candidate",
+    "case": "A",
+    "rep": 2,
+    "runner_module": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 8,
+    "tools": [
+      "read_file",
+      "manager_margin_evidence",
+      "manager_margin_compute",
+      "manager_store_query",
+      "manager_store_query",
+      "manager_store_query",
+      "manager_store_query",
+      "ls",
+      "ls",
+      "manager_margin_evidence",
+      "manager_answer",
+      "manager_answer"
+    ],
+    "published": false,
+    "withheld_notice": false,
+    "answer": null,
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 76966,
+    "output_tokens": 5142,
+    "cost_krw": 57.0,
+    "latency_ms": 268186,
+    "run_status": [
+      "policy_denied"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 53,
+      "failed": 0
+    }
+  },
+  {
+    "label": "candidate",
+    "case": "A",
+    "rep": 3,
+    "runner_module": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 5,
+    "tools": [
+      "read_file",
+      "manager_margin_evidence",
+      "manager_margin_compute",
+      "manager_store_query",
+      "ls",
+      "ls",
+      "manager_store_query",
+      "manager_store_query",
+      "manager_margin_evidence",
+      "manager_store_query",
+      "manager_store_query",
+      "manager_margin_evidence",
+      "manager_store_query"
+    ],
+    "published": false,
+    "withheld_notice": false,
+    "answer": null,
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 43714,
+    "output_tokens": 2235,
+    "cost_krw": 31.0,
+    "latency_ms": 32402,
+    "run_status": [
+      "policy_denied"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 39,
+      "failed": 0
+    }
+  },
+  {
+    "label": "candidate",
+    "case": "B",
+    "rep": 2,
+    "runner_module": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 12,
+    "tools": [
+      "read_file",
+      "manager_margin_evidence",
+      "manager_margin_compute",
+      "manager_answer",
+      "manager_answer",
+      "manager_answer",
+      "grep",
+      "grep",
+      "ls",
+      "ls",
+      "ls",
+      "ls",
+      "ls",
+      "ls",
+      "ls",
+      "ls",
+      "ls",
+      "manager_answer",
+      "manager_answer",
+      "manager_answer",
+      "manager_answer"
+    ],
+    "published": false,
+    "withheld_notice": false,
+    "answer": null,
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 136109,
+    "output_tokens": 7736,
+    "cost_krw": 98.0,
+    "latency_ms": 296327,
+    "run_status": [
+      "policy_denied"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 73,
+      "failed": 0
+    }
+  },
+  {
+    "label": "candidate",
+    "case": "B",
+    "rep": 3,
+    "runner_module": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 11,
+    "tools": [
+      "read_file",
+      "manager_margin_evidence",
+      "manager_margin_compute",
+      "ls",
+      "ls",
+      "grep",
+      "grep",
+      "manager_answer",
+      "manager_answer",
+      "manager_answer",
+      "manager_answer",
+      "ls",
+      "grep",
+      "ls",
+      "ls",
+      "ls",
+      "manager_answer",
+      "manager_answer",
+      "manager_answer"
+    ],
+    "published": false,
+    "withheld_notice": false,
+    "answer": null,
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 118331,
+    "output_tokens": 11391,
+    "cost_krw": 94.0,
+    "latency_ms": 83998,
+    "run_status": [
+      "policy_denied"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 68,
+      "failed": 0
+    }
+  },
+  {
+    "label": "candidate",
+    "case": "C",
+    "rep": 2,
+    "runner_module": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 5,
+    "tools": [
+      "manager_store_query",
+      "manager_schedule_context",
+      "manager_grant_context",
+      "manager_margin_evidence",
+      "manager_store_query",
+      "manager_store_query",
+      "read_file",
+      "read_file",
+      "read_file",
+      "manager_store_query",
+      "manager_store_query",
+      "manager_propose_intents",
+      "manager_propose_intents",
+      "manager_propose_intents"
+    ],
+    "published": false,
+    "withheld_notice": false,
+    "answer": null,
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 42220,
+    "output_tokens": 4786,
+    "cost_krw": 34.0,
+    "latency_ms": 92712,
+    "run_status": [
+      "policy_denied"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 43,
+      "failed": 0
+    }
+  },
+  {
+    "label": "candidate",
+    "case": "C",
+    "rep": 3,
+    "runner_module": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 3,
+    "tools": [
+      "manager_store_query",
+      "manager_schedule_context",
+      "memory_query",
+      "manager_answer"
+    ],
+    "published": true,
+    "withheld_notice": false,
+    "answer": "오늘(2026-10-15) 기준으로 확인한 결과입니다.\n\n- 미해결 업무: 매장 12곳을 모두 확인했고 미해결 0건입니다. 지금 바로 처리할 접수 건은 없습니다.\n- 근무표: 이번 주(10월 12일 시작) 기준 자료가 확인되지 않았습니다. 조회 결과 커버리지가 \"unknown\"이고, 직원 응답(input:staff_response)이 빠져 있어 공백·인원 부족 여부를 판단할 수 없습니다. 즉 \"공백 없음\"이 아니라 \"판단 불가\" 상태입니다.\n- 마진·지원사업: 이번 확인에서는 따로 조회하지 않았습니다. 필요하면 해당 날짜를 정해 조회하겠습니다.\n\n정리하면, 지금 접수된 일은 없고 근무표 쪽만 자료가 비어 있습니다. 직원 응답을 확보해 근무표 공백 점검을 진행할까요?",
+    "numbers_not_in_tool_results": [
+      "2026"
+    ],
+    "input_tokens": 20374,
+    "output_tokens": 1315,
+    "cost_krw": 15.0,
+    "latency_ms": 14926,
+    "run_status": [
+      "completed"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 22,
+      "failed": 0
+    }
+  },
+  {
+    "label": "candidate",
+    "case": "D",
+    "rep": 1,
+    "runner_module": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 6,
+    "tools": [
+      "read_file",
+      "manager_margin_evidence",
+      "manager_margin_compute",
+      "ls",
+      "ls",
+      "grep",
+      "grep",
+      "manager_answer",
+      "manager_answer"
+    ],
+    "published": true,
+    "withheld_notice": false,
+    "answer": "어제(2026-10-14) 기준으로 상품 직접원가 마진율은 0.7입니다.\n\n기준 숫자는 매출 100,000원, 직접 식자재 원가 30,000원이고 정본 계산은 완료 상태입니다. 포함된 비용은 직접 식자재 원가뿐이며, 인건비·임대료·공과금·결제 수수료·배달 수수료·세금·감가상각·정산 조정은 빠져 있습니다. 그래서 이 값을 영업이익이나 정산 완료로 읽으면 안 됩니다.\n\n입력 충족률은 1.0이고 누락 항목은 없습니다. 매출 원천과 메뉴 원가 원천 모두 2026-10-15 02:23(UTC)에 관측됐고 낡은 상태가 아닙니다. 다만 매출은 실시간 원천, 원가는 입력 원천으로 서로 다른 방식이 섞여 있습니다.\n\n이 숫자를 움직인 이유(가격·판매 구성·원가 중 무엇이 얼마나 기여했는지)까지는 이 조회만으로 확정할 수 없습니다. 필요하시면 그 부분을 따로 조사해 드리겠습니다.",
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 50842,
+    "output_tokens": 2386,
+    "cost_krw": 36.0,
+    "latency_ms": 103280,
+    "run_status": [
+      "completed"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 37,
+      "failed": 0
+    }
+  },
+  {
+    "label": "candidate",
+    "case": "D",
+    "rep": 2,
+    "runner_module": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 6,
+    "tools": [
+      "read_file",
+      "manager_margin_evidence",
+      "manager_margin_compute",
+      "ls",
+      "grep",
+      "manager_answer",
+      "manager_answer",
+      "manager_answer"
+    ],
+    "published": true,
+    "withheld_notice": false,
+    "answer": "2026-10-14 기준으로 말씀드리면, 상품 직접원가 마진율은 0.7입니다. 상품 직접원가 마진은 70000원입니다.\n\n- 범위: 포함된 비용은 직접 식재료 원가(30,000원)뿐입니다. 인건비·임대료·공과금·결제 수수료·배달 수수료·세금·감가상각 등은 제외되어 있으므로 영업이익이나 정산 결과를 뜻하지 않습니다.\n- 자료 상태: 매출·메뉴 원가 원천 모두 아직 낡지 않았고, 입력 충족률은 1.0, 계산 상태는 complete입니다.\n\n다른 날짜와 비교하거나 원인을 나눠 보려면 어느 기간과 비교할지 알려주세요.",
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 51152,
+    "output_tokens": 2445,
+    "cost_krw": 36.0,
+    "latency_ms": 31338,
+    "run_status": [
+      "completed"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 38,
+      "failed": 0
+    }
+  },
+  {
+    "label": "candidate",
+    "case": "D",
+    "rep": 3,
+    "runner_module": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 7,
+    "tools": [
+      "read_file",
+      "manager_margin_evidence",
+      "manager_margin_compute",
+      "ls",
+      "grep",
+      "ls",
+      "glob",
+      "ls",
+      "ls",
+      "ls",
+      "manager_answer",
+      "manager_answer"
+    ],
+    "published": true,
+    "withheld_notice": false,
+    "answer": "어제(2026-10-14) 기준으로 상품 직접원가 마진율은 0.7입니다.\n\n정본 재무 서비스 계산 결과(계산 상태: 완료, 입력 완전성 100%)를 그대로 인용하면, 이 날 매출 100,000원, 직접 식재료 원가 30,000원입니다.\n\n참고로 이 수치는 직접 식재료 원가만 반영한 값이며, 인건비·임대료·공과금·결제 수수료·배달 수수료·세금·감가상각·정산 조정은 제외되어 있습니다. 그래서 영업이익이나 정산 완료를 뜻하는 값은 아닙니다. 매출·원가 원천은 모두 최신 상태(미경과)입니다.",
+    "numbers_not_in_tool_results": [
+      "100"
+    ],
+    "input_tokens": 58569,
+    "output_tokens": 1976,
+    "cost_krw": 38.0,
+    "latency_ms": 35609,
+    "run_status": [
+      "completed"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 42,
+      "failed": 0
+    }
+  }
+]

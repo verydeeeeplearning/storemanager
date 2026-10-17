@@ -1,0 +1,70 @@
+{
+  "candidate": "p71-finish-20261014-f031-attachment-download-r2",
+  "manifest_digest": "4f15c28b1f691032e9691ef54c36f00a24477bd8dca3549f6268f9ca836bc98e",
+  "status": "failed_web_loading_accessibility",
+  "goal_status": "active",
+  "full_objective_achieved": false,
+  "changed_from_first_candidate": [
+    "test/harness/test_legacy_inventory.py"
+  ],
+  "full_gate": {
+    "status": "failed",
+    "command": "pnpm run verify:full",
+    "exit_code": 1,
+    "session_id": 87542,
+    "log_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r2/full-gate.log",
+    "backend": {
+      "passed": 11055,
+      "skipped": 3870,
+      "xfailed": 1,
+      "warnings": 342,
+      "seconds": 1030.07
+    },
+    "web": {
+      "passed": 4003,
+      "failed": 1,
+      "skipped": 6
+    },
+    "source_changes": [],
+    "post_manifest_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r2/post-failure-manifest.json",
+    "failures": [
+      "lib/live-region.test.ts: loading phrase aria-busy missing"
+    ],
+    "build_security": "not_executed",
+    "reproduction_log_ref": "tmp/f031-attachment-loading-red.log"
+  },
+  "actual_pg": {
+    "status": "passed_on_byte_identical_product_and_pg_tests",
+    "passed": 315,
+    "skipped": 0,
+    "exit_code": 0,
+    "evidence_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/validation.json",
+    "same_product_sql_pg_test_and_TESTING_bytes": true,
+    "same_candidate_pg_rerun": false,
+    "difference": "legacy dependency classification harness only"
+  },
+  "web_evidence": {
+    "web_passed": 29,
+    "e2e_passed": 12,
+    "evidence_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/validation.json",
+    "same_web_e2e_bytes": true,
+    "same_candidate_rerun": false
+  },
+  "reviews": {
+    "code": "APPROVE including dependency classification",
+    "architecture": "CLEAR including dependency classification"
+  },
+  "preserved_failed_candidate_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/validation.json",
+  "previous_full_verified_candidate_ref": "docs/release/plan71/runs/finish-20261014-f031-rejected-results/validation.json",
+  "design_assessment": {
+    "A_score": 24,
+    "A_max": 40,
+    "target_P1": [
+      "A01 download preparation/primary action",
+      "A02 current list recovery after failure"
+    ],
+    "B_detector_findings": 0,
+    "formal_controller_verdict": false,
+    "live_independent_reinspection": false
+  }
+}

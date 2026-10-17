@@ -1,0 +1,561 @@
+"""목표 기준과 계획 수정의 변이 점검. 규칙을 하나씩 깨뜨리고 시험이 실패하는지 본다.
+
+사용: python mutate_goal_plan.py [--check] [라벨 일부...]
+--check 는 앵커가 정확히 1개인지만 센다(파일을 쓰지 않는다). 끝나면 원본 바이트를 복원한다.
+도메인 변이는 먼저 단위 시험으로 보고, 살아남으면 PG 시험으로 한 번 더 본다.
+"""
+
+import pathlib
+import subprocess
+import sys
+
+ROOT = pathlib.Path(r"C:\Users\aquap\.codex\worktrees\plan70-phase6\내 가게 매니저")
+SCRATCH = pathlib.Path(
+    r"C:\Users\aquap\AppData\Local\Temp\claude\C--Users-aquap-Desktop---------"
+    r"\fd618a15-bbec-4cb1-8ef2-a54f19acffb9\scratchpad"
+)
+LF, CRLF = chr(10), chr(13) + chr(10)
+
+C_DOM = "src/domain/entities/manager_goal_criteria.py"
+C_PER = "src/infrastructure/persistence/manager_goal_criteria.py"
+C_SQL = "src/infrastructure/persistence/migrations/0310_p71_goal_outcome_criteria.sql"
+P_DOM = "src/domain/entities/manager_plan_revision.py"
+P_PER = "src/infrastructure/persistence/manager_goal_plan.py"
+P_SQL = "src/infrastructure/persistence/migrations/0312_p71_goal_plan_revisions.sql"
+
+T_C_DOM = "test/unit/domain/test_manager_goal_criteria.py"
+T_C_TOOL = "test/unit/agents/test_manager_goal_outcome_tools.py"
+T_C_PG = "test/integration/test_manager_goal_criteria_pg.py"
+T_P_DOM = "test/unit/domain/test_manager_plan_revision.py"
+T_P_TOOL = "test/unit/agents/test_manager_plan_tools.py"
+T_P_PG = "test/integration/test_manager_goal_plan_pg.py"
+T_C_CLOSURE = "test/unit/domain/test_manager_goal_criteria_closure.py"
+
+CD = ([T_C_DOM, T_C_CLOSURE, T_C_TOOL], [])  # 도메인: 단위 시험만. PG 시험은 SQL 변이가 맡는다.
+CP = ([T_C_PG, T_C_TOOL], [])
+PD = ([T_P_DOM, T_P_TOOL], [])
+PP = ([T_P_PG], [])
+
+
+def m(label, rel, old, new, kind):
+    return (label, rel, [(old, new)], kind[0], kind[1])
+
+
+MUTATIONS = [
+    # ── 목표 기준: 도메인 ──────────────────────────────────────────────────────────────
+    m("기준 도메인: 감소 기준을 이하로", C_DOM,
+      "MetricDirection.DECREASE_FROM_BASELINE: value < reference,",
+      "MetricDirection.DECREASE_FROM_BASELINE: value <= reference,", CD),
+    m("기준 도메인: 증가 금지를 미만으로", C_DOM,
+      "MetricDirection.NOT_INCREASE_FROM_BASELINE: value <= reference,",
+      "MetricDirection.NOT_INCREASE_FROM_BASELINE: value < reference,", CD),
+    m("기준 도메인: 이상을 초과로", C_DOM,
+      "MetricDirection.AT_LEAST: value >= reference,",
+      "MetricDirection.AT_LEAST: value > reference,", CD),
+    m("기준 도메인: 이하를 미만으로", C_DOM,
+      "MetricDirection.AT_MOST: value <= reference,",
+      "MetricDirection.AT_MOST: value < reference,", CD),
+    m("기준 도메인: 늦은 정정 무시", C_DOM,
+      "if held is None or item.recorded_at > held.recorded_at:",
+      "if held is None:", CD),
+    m("기준 도메인: 가장 오래된 값 사용", C_DOM,
+      "if held is None or item.recorded_at > held.recorded_at:",
+      "if held is None or item.recorded_at < held.recorded_at:", CD),
+    m("기준 도메인: 기간 밖 관측 허용", C_DOM,
+      "if metric is None or not criteria.window.contains(item.observed_on):",
+      "if metric is None:", CD),
+    m("기준 도메인: 모르는 지표 관측 허용", C_DOM,
+      "if metric is None or not criteria.window.contains(item.observed_on):",
+      "if not criteria.window.contains(item.observed_on):", CD),
+    m("기준 도메인: 보조 지표도 성공을 정함", C_DOM,
+      "return tuple(m for m in self.metrics if m.role is not MetricRole.AUXILIARY)",
+      "return self.metrics", CD),
+    m("기준 도메인: 관측 없어도 판정 진행", C_DOM,
+      "    if unobserved:\n        return OutcomeEvaluation(OutcomeVerdict.NOT_OBSERVED",
+      "    if False and unobserved:\n        return OutcomeEvaluation(OutcomeVerdict.NOT_OBSERVED", CD),
+    m("기준 도메인: 미달을 달성으로", C_DOM,
+      "    if failed:\n        return OutcomeEvaluation(OutcomeVerdict.NOT_ACHIEVED",
+      "    if False:\n        return OutcomeEvaluation(OutcomeVerdict.NOT_ACHIEVED", CD),
+    m("기준 도메인: 이전 실패 확인 제거", C_DOM,
+      "        OutcomeVerdict.NOT_ACHIEVED in earlier_verdicts\n",
+      "        True\n", CD),
+    m("기준 도메인: 측정 방법 변경 확인 제거", C_DOM,
+      "        and RevisionKind.MEASUREMENT_DEFINITION in kinds\n",
+      "        and bool(kinds)\n", CD),
+    m("기준 도메인: 점주 확인 무시", C_DOM,
+      "        and not owner_confirmed_measurement\n", "", CD),
+    m("기준 도메인: 실패 뒤 개정 종류 기본값 제거", C_DOM,
+      "        else (criteria.revision_kind,)", "        else ()", CD),
+    m("개정 도메인: 오래된 판 허용", C_DOM,
+      "    if proposed.goal_id != current.goal_id or proposed.version != current.version + 1:",
+      "    if proposed.goal_id != current.goal_id:", CD),
+    m("개정 도메인: 다른 목표 허용", C_DOM,
+      "    if proposed.goal_id != current.goal_id or proposed.version != current.version + 1:",
+      "    if proposed.version != current.version + 1:", CD),
+    m("개정 도메인: 에이전트의 점주 정정 허용", C_DOM,
+      "    if proposer is Proposer.AGENT and proposal.kind is RevisionKind.OWNER_GOAL_CORRECTION:",
+      "    if False:", CD),
+    m("개정 도메인: 변화 없는 개정 허용", C_DOM,
+      "    if not (frame or altered or edge):", "    if False:", CD),
+    m("개정 도메인: 점주 개정의 효력 시점과 종류 미적용", C_DOM,
+      "        applied = replace(proposed, effective_from=now, revision_kind=proposal.kind)",
+      "        applied = proposed", CD),
+    m("개정 도메인: 기간 변화를 변화로 안 봄", C_DOM,
+      "    frame = proposed.statement != current.statement or proposed.window != current.window",
+      "    frame = proposed.statement != current.statement", CD),
+    m("개정 도메인: 문장 변화를 변화로 안 봄", C_DOM,
+      "    frame = proposed.statement != current.statement or proposed.window != current.window",
+      "    frame = proposed.window != current.window", CD),
+    m("개정 도메인: 성공 지표 삭제를 안 봄", C_DOM,
+      "for key in altered | (edge & kept.keys())", "for key in altered", CD),
+    m("개정 도메인: 문장 변경을 에이전트에 허용", C_DOM,
+      "    if frame or deciding_touched:", "    if deciding_touched:", CD),
+    m("개정 도메인: 성공 지표 변경을 에이전트에 허용", C_DOM,
+      "    if frame or deciding_touched:", "    if frame:", CD),
+    m("개정 도메인: 종류 확인 없이 서술 변경 통과", C_DOM,
+      "        if not (proposal.kind is RevisionKind.MEASUREMENT_DEFINITION and only_definition_text):",
+      "        if not only_definition_text:", CD),
+    m("개정 도메인: 서술 변경 조건에서 추가·삭제 무시", C_DOM,
+      "            and not edge\n            and all(", "            and all(", CD),
+    m("개정 도메인: 서술 변경에 기준값 완화 허용", C_DOM,
+      "    return replace(before, definition=after.definition, label=after.label) == after",
+      "    return replace(before, definition=after.definition, label=after.label,\n"
+      "                   reference=after.reference) == after", CD),
+    m("개정 도메인: 서술 변경에 방향 변경 허용", C_DOM,
+      "    return replace(before, definition=after.definition, label=after.label) == after",
+      "    return replace(before, definition=after.definition, label=after.label,\n"
+      "                   direction=after.direction) == after", CD),
+    m("개정 도메인: 서술 변경에 역할 변경 허용", C_DOM,
+      "    return replace(before, definition=after.definition, label=after.label) == after",
+      "    return replace(before, definition=after.definition, label=after.label,\n"
+      "                   role=after.role, origin=after.origin) == after", CD),
+    m("개정 도메인: 서술 변경 종류에서 지표 추가 허용", C_DOM,
+      "        wrong = bool(edge) or any(not _same_but_definition(kept[k], after[k]) for k in altered)",
+      "        wrong = any(not _same_but_definition(kept[k], after[k]) for k in altered)", CD),
+    m("개정 도메인: 보조 목표 종류에서 변경 허용", C_DOM,
+      "            bool(altered)\n            or bool(edge - added)",
+      "            False\n            or bool(edge - added)", CD),
+    m("개정 도메인: 보조 목표 종류에서 삭제 허용", C_DOM,
+      "            or bool(edge - added)\n", "            or False\n", CD),
+    m("개정 도메인: 보조 목표 종류에서 새 주 지표 추가 허용", C_DOM,
+      "            or any(after[key].role is not MetricRole.AUXILIARY for key in added)",
+      "            or False", CD),
+    # ── 목표 기준: 영속 계층 ───────────────────────────────────────────────────────────
+    m("기준 저장: 점주 역할 확인 제거", C_PER,
+      '        if access.role not in {"owner", "hq_admin"}:', "        if False:", CP),
+    m("기준 저장: 매장 권한 확인 제거", C_PER,
+      "        if not store_id or store_id not in access.authorized_store_ids:",
+      "        if not store_id:", CP),
+    m("기준 저장: 에이전트가 만든 주 지표 허용", C_PER,
+      "        if any(metric.origin is not CriterionOrigin.OWNER_STATED for metric in metrics):",
+      "        if False:", CP),
+    m("기준 저장: 점주 발화 인용 확인 제거", C_PER,
+      "            if not quote_in_source(statement_quote, owner_message_body(cur, context, access)):",
+      "            if False:", CP),
+    m("기준 저장: 만료된 점주 메시지 허용", C_PER,
+      '    if row is None or row["expires_at"] <= db_now(cur):', "    if row is None:", CP),
+    m("기준 저장: 같은 호출의 다른 내용 충돌 검사 제거", C_PER,
+      "        if not same:", "        if False:", CP),
+    m("기준 저장: 기대 판 확인 제거", C_PER,
+      "            if (current is None) != (expected_version is None) or (\n"
+      "                current is not None and expected_version != current.version\n"
+      "            ):",
+      "            if False:", CP),
+    m("기준 저장: 점주가 받은 목표인지 확인 제거", C_PER,
+      '            if all(row["goal_id"] != goal_id for row in rows):', "            if False:", CP),
+    m("기준 저장: 목표 여럿일 때 선택 요구 제거", C_PER,
+      "        if len(rows) > 1:", "        if False:", CP),
+    m("기준 저장: 에이전트 개정을 점주로 판단", C_PER,
+      "                    proposer=Proposer.AGENT,\n", "                    proposer=Proposer.OWNER,\n", CP),
+    m("기준 저장: 에이전트 run 식별 대조 제거", C_PER,
+      '                if row["runtime_identity"] != asdict(context.identity):', "                if False:", CP),
+    m("기준 저장: 내부 정책 확인 제거", C_PER,
+      "        if context.policy.delegation_policy_ref != _INTERNAL_POLICY_REF:", "        if False:", CP),
+    m("기준 저장: 같은 출처 다른 값 충돌 검사 제거", C_PER,
+      '            if held["value"] != observation.value:', "            if False:", CP),
+    m("기준 저장: 이전 판정 이력 미전달", C_PER,
+      "                earlier_verdicts=earlier,", "                earlier_verdicts=(),", CP),
+    m("기준 저장: 실패 뒤 개정 종류 미전달", C_PER,
+      "                revision_kinds_since_failure=kinds,", "                revision_kinds_since_failure=None,", CP),
+    m("기준 저장: 마지막 실패 대신 첫 실패 기준", C_PER,
+      "(tenant_id, goal_id, max(failures)),", "(tenant_id, goal_id, min(failures)),", CP),
+    m("기준 저장: 실패 아닌 판정도 실패로 셈", C_PER,
+      '        failures = [row["evaluated_at"] for row in rows if row["verdict"] == "not_achieved"]',
+      '        failures = [row["evaluated_at"] for row in rows]', CP),
+    # ── 목표 기준: 도구 ────────────────────────────────────────────────────────────────
+    m("기준 도구: 설정 도구의 매장 대조 제거", "src/infrastructure/agents/tools/manager_set_goal_outcome.py",
+      "        if resolve_store_id(runtime).value != context.identity.store_id:", "        if False:", CP),
+    m("기준 도구: 설정 도구의 재전송 표시 제거", "src/infrastructure/agents/tools/manager_set_goal_outcome.py",
+      "            already_recorded=change.replayed,", "            already_recorded=False,", CP),
+    m("기준 도구: 지표 안의 알 수 없는 필드 허용", "src/infrastructure/agents/tools/manager_set_goal_outcome.py",
+      '    model_config = ConfigDict(extra="forbid")\n    key: str = Field(',
+      '    model_config = ConfigDict(extra="ignore")\n    key: str = Field(', CP),
+    m("기준 도구: 점주 도구가 보조 역할 허용", "src/infrastructure/agents/tools/manager_set_goal_outcome.py",
+      '    role: Literal["primary", "guard"] = Field(',
+      '    role: Literal["primary", "guard", "auxiliary"] = Field(', CP),
+    m("기준 도구: 개정 도구의 매장 대조 제거", "src/infrastructure/agents/tools/manager_refine_goal_outcome.py",
+      "        if resolve_store_id(runtime).value != context.identity.store_id:", "        if False:", CP),
+    m("기준 도구: 개정 도구의 재전송 표시 제거", "src/infrastructure/agents/tools/manager_refine_goal_outcome.py",
+      "            already_recorded=change.replayed,", "            already_recorded=False,", CP),
+    m("기준 도구: 모르는 지표 키 서술 수정 허용", "src/infrastructure/agents/tools/manager_refine_goal_outcome.py",
+      "        if unknown:", "        if False:", CP),
+    m("기준 도구: 서술 수정에 보조 지표 동봉 허용", "src/infrastructure/agents/tools/manager_refine_goal_outcome.py",
+      "            if not definition_updates or auxiliary_metrics:", "            if not definition_updates:", CP),
+    m("기준 도구: 보조 목표에 서술 수정 동봉 허용", "src/infrastructure/agents/tools/manager_refine_goal_outcome.py",
+      "            if not auxiliary_metrics or definition_updates:", "            if not auxiliary_metrics:", CP),
+    m("기준 도구: 서술 수정에서 이름 갱신 제거", "src/infrastructure/agents/tools/manager_refine_goal_outcome.py",
+      "                    label=(wanted[metric.key].label or metric.label).strip(),",
+      "                    label=metric.label,", CP),
+    # ── 목표 기준: SQL 0310 ───────────────────────────────────────────────────────────
+    m("기준 SQL: 핵심에서 방어 지표 제외", C_SQL,
+      "WHERE m->>'role' IN ('primary','guard')", "WHERE m->>'role' IN ('primary')", CP),
+    m("기준 SQL: 핵심에서 측정 서술 미제외", C_SQL,
+      "jsonb_agg(m - 'label' - 'definition' ORDER BY", "jsonb_agg(m - 'label' ORDER BY", CP),
+    m("기준 SQL: 감소 기준을 이하로", C_SQL,
+      "WHEN 'decrease_from_baseline' THEN p_value < p_reference",
+      "WHEN 'decrease_from_baseline' THEN p_value <= p_reference", CP),
+    m("기준 SQL: 증가 금지를 미만으로", C_SQL,
+      "WHEN 'not_increase_from_baseline' THEN p_value <= p_reference",
+      "WHEN 'not_increase_from_baseline' THEN p_value < p_reference", CP),
+    m("기준 SQL: 이상을 초과로", C_SQL,
+      "WHEN 'at_least' THEN p_value >= p_reference", "WHEN 'at_least' THEN p_value > p_reference", CP),
+    m("기준 SQL: 이하를 미만으로", C_SQL,
+      "WHEN 'at_most' THEN p_value <= p_reference", "WHEN 'at_most' THEN p_value < p_reference", CP),
+    m("기준 SQL: 점주 세션 대조 제거", C_SQL,
+      "    OR NEW.acting_for_actor_id::text IS DISTINCT FROM app.current_actor_id()\n", "", CP),
+    m("기준 SQL: 받아들인 점주 대조 제거", C_SQL,
+      "    OR goal.accepted_by<>NEW.acting_for_actor_id OR goal.expires_at<=clock_timestamp() THEN",
+      "    OR goal.expires_at<=clock_timestamp() THEN", CP),
+    m("기준 SQL: 목표 만료 확인 제거", C_SQL,
+      "    OR goal.accepted_by<>NEW.acting_for_actor_id OR goal.expires_at<=clock_timestamp() THEN",
+      "    OR goal.accepted_by<>NEW.acting_for_actor_id THEN", CP),
+    m("기준 SQL: 판 번호 순서 확인 제거", C_SQL,
+      "  IF NEW.version IS DISTINCT FROM COALESCE(prev.version,0)+1 THEN", "  IF false THEN", CP),
+    m("기준 SQL: 에이전트 판정 대상 구분 제거", C_SQL,
+      "AND NEW.proposer='agent' AND (", "AND false AND (", CP),
+    m("기준 SQL: 에이전트의 문장 변경 허용", C_SQL,
+      "      prev.statement IS DISTINCT FROM NEW.statement\n", "      false\n", CP),
+    m("기준 SQL: 에이전트의 기간 시작 변경 허용", C_SQL,
+      "      OR prev.window_start IS DISTINCT FROM NEW.window_start\n", "      OR false\n", CP),
+    m("기준 SQL: 에이전트의 기간 종료 변경 허용", C_SQL,
+      "      OR prev.window_end IS DISTINCT FROM NEW.window_end\n", "      OR false\n", CP),
+    m("기준 SQL: 에이전트의 성공 지표 변경 허용", C_SQL,
+      "      OR app.goal_deciding_core(prev.metrics) IS DISTINCT FROM app.goal_deciding_core(NEW.metrics)) THEN",
+      "      OR false) THEN", CP),
+    m("기준 SQL: 관측이 목표 지표인지 확인 제거", C_SQL,
+      "        AND EXISTS(SELECT 1 FROM jsonb_array_elements(c.metrics) m WHERE m->>'key'=NEW.metric_key)) THEN",
+      "        ) THEN", CP),
+    m("기준 SQL: 만료된 목표의 관측 허용", C_SQL,
+      "        AND g.expires_at>clock_timestamp()\n        AND EXISTS(SELECT 1 FROM jsonb_array_elements",
+      "        AND EXISTS(SELECT 1 FROM jsonb_array_elements", CP),
+    m("기준 SQL: 다른 매장의 관측 허용", C_SQL,
+      "WHERE g.tenant_id=NEW.tenant_id AND g.goal_id=NEW.goal_id AND g.store_id=NEW.store_id\n",
+      "WHERE g.tenant_id=NEW.tenant_id AND g.goal_id=NEW.goal_id\n", CP),
+    m("기준 SQL: 현재 판이 아닌 기준에 판정 허용", C_SQL,
+      "    OR crit.version<>(SELECT max(version) FROM manager_goal_criteria_versions\n"
+      "      WHERE tenant_id=NEW.tenant_id AND goal_id=NEW.goal_id) THEN",
+      "    THEN", CP),
+    m("기준 SQL: 다른 매장 기준에 판정 허용", C_SQL,
+      "  IF crit.goal_id IS NULL OR crit.store_id<>NEW.store_id\n", "  IF crit.goal_id IS NULL\n", CP),
+    m("기준 SQL: 점주 아닌 확인 허용", C_SQL,
+      "    AND app.current_actor_role() NOT IN ('owner','hq_admin') THEN", "    AND false THEN", CP),
+    m("기준 SQL: 달성에서 보조 지표도 요구", C_SQL,
+      "      CONTINUE WHEN m->>'role'='auxiliary';\n", "", CP),
+    m("기준 SQL: 관측 없는 달성 허용", C_SQL,
+      "      IF NOT FOUND OR NOT (obs.observation_id=ANY(NEW.used_observation_ids))",
+      "      IF NOT (obs.observation_id=ANY(NEW.used_observation_ids))", CP),
+    m("기준 SQL: 사용한 관측 대조 제거", C_SQL,
+      "      IF NOT FOUND OR NOT (obs.observation_id=ANY(NEW.used_observation_ids))\n"
+      "        OR NOT app.goal_metric_satisfied(",
+      "      IF NOT FOUND\n        OR NOT app.goal_metric_satisfied(", CP),
+    m("기준 SQL: 기준 충족 확인 제거", C_SQL,
+      "\n        OR NOT app.goal_metric_satisfied(m->>'direction',(m->>'reference')::numeric,obs.value) THEN",
+      " THEN", CP),
+    m("기준 SQL: 가장 오래된 관측으로 판정", C_SQL,
+      "ORDER BY o.recorded_at DESC,o.observation_id DESC LIMIT 1;",
+      "ORDER BY o.recorded_at ASC,o.observation_id ASC LIMIT 1;", CP),
+    m("기준 SQL: 기간 밖 관측으로 판정", C_SQL,
+      "          AND o.observed_on BETWEEN crit.window_start AND crit.window_end\n", "", CP),
+    m("기준 SQL: 실패 뒤 측정 변경 확인 전체 제거", C_SQL,
+      "IF last_failure IS NOT NULL AND NOT NEW.owner_confirmed_measurement AND EXISTS(",
+      "IF false AND NOT NEW.owner_confirmed_measurement AND EXISTS(", CP),
+    m("기준 SQL: 점주 확인 있어도 거절", C_SQL,
+      "IF last_failure IS NOT NULL AND NOT NEW.owner_confirmed_measurement AND EXISTS(",
+      "IF last_failure IS NOT NULL AND EXISTS(", CP),
+    m("기준 SQL: 측정 변경 종류 확인 제거", C_SQL,
+      "AND c.revision_kind='measurement_definition' AND c.recorded_at>last_failure) THEN",
+      "AND c.recorded_at>last_failure) THEN", CP),
+    m("기준 SQL: 실패 이후 시점 확인 제거", C_SQL,
+      "AND c.revision_kind='measurement_definition' AND c.recorded_at>last_failure) THEN",
+      "AND c.revision_kind='measurement_definition') THEN", CP),
+    m("기준 SQL: 판 변경 불가 trigger 제거", C_SQL,
+      "CREATE TRIGGER goal_criteria_immutable BEFORE UPDATE OR DELETE ON manager_goal_criteria_versions\n"
+      "  FOR EACH ROW EXECUTE FUNCTION app.reject_manager_event_mutation();", "SELECT 1;", CP),
+    m("기준 SQL: 관측 변경 불가 trigger 제거", C_SQL,
+      "CREATE TRIGGER goal_observation_immutable BEFORE UPDATE OR DELETE ON manager_goal_outcome_observations\n"
+      "  FOR EACH ROW EXECUTE FUNCTION app.reject_manager_event_mutation();", "SELECT 1;", CP),
+    m("기준 SQL: 판정 변경 불가 trigger 제거", C_SQL,
+      "CREATE TRIGGER goal_evaluation_immutable BEFORE UPDATE OR DELETE ON manager_goal_outcome_evaluations\n"
+      "  FOR EACH ROW EXECUTE FUNCTION app.reject_manager_event_mutation();", "SELECT 1;", CP),
+    m("기준 SQL: 에이전트 개정 종류 제약 제거", C_SQL,
+      "CHECK(proposer='owner' OR revision_kind IN", "CHECK(true OR revision_kind IN", CP),
+    m("기준 SQL: 지표 역할과 출처 일치 확인 제거", C_SQL,
+      "      OR (m->>'role'='auxiliary')<>(m->>'origin'='agent_defined')\n", "", CP),
+    m("기준 SQL: 판 번호와 직전 판 제약 제거", C_SQL,
+      "  CHECK((version=1 AND supersedes_version IS NULL AND revision_kind IS NULL)\n"
+      "    OR (version>1 AND supersedes_version=version-1 AND revision_kind IS NOT NULL)),",
+      "  CHECK(true),", CP),
+    m("기준 SQL: 기간 길이 제약 제거", C_SQL,
+      "  CHECK(window_end>=window_start AND window_end-window_start<366),", "  CHECK(true),", CP),
+    m("기준 SQL: 관측 중복 고유 제약 제거", C_SQL,
+      "  UNIQUE(tenant_id,goal_id,metric_key,observed_on,source_ref),\n", "", CP),
+    m("기준 SQL: 판정 미관측 일치 제약 제거", C_SQL,
+      "  CHECK((verdict='not_observed')=(cardinality(unobserved)>0)),\n", "", CP),
+    m("기준 SQL: 판정 미달 일치 제약 제거", C_SQL,
+      "(cardinality(unobserved)>0)),\n  CHECK((verdict='not_achieved')=(cardinality(failed)>0))\n);",
+      "(cardinality(unobserved)>0))\n);", CP),
+    # ── 계획: 도메인 ──────────────────────────────────────────────────────────────────
+    m("계획 도메인: 오래된 계획 허용", P_DOM,
+      "    if expected_revision != state.head_revision:", "    if False:", PD),
+    m("계획 도메인: 변화 없는 수정 허용", P_DOM,
+      "    if not change.add and not change.cancel:", "    if False:", PD),
+    m("계획 도메인: 추가 상한 제거", P_DOM,
+      "    if len(change.add) > MAX_STEPS_ADDED:", "    if False:", PD),
+    m("계획 도메인: 추가 상한 경계", P_DOM,
+      "    if len(change.add) > MAX_STEPS_ADDED:", "    if len(change.add) > MAX_STEPS_ADDED + 1:", PD),
+    m("계획 도메인: 이미 취소된 단계 취소 허용", P_DOM,
+      "        if step.state is not StepState.ACTIVE:", "        if False:", PD),
+    m("계획 도메인: 활성 단계와 같은 의미 추가 허용", P_DOM,
+      "        if digest in held or digest in added:", "        if digest in added:", PD),
+    m("계획 도메인: 한 수정 안의 같은 의미 중복 허용", P_DOM,
+      "        if digest in held or digest in added:", "        if digest in held:", PD),
+    m("계획 도메인: 활성 단계 상한 제거", P_DOM,
+      "    if len(retained) + len(change.add) > MAX_ACTIVE_STEPS:", "    if False:", PD),
+    m("계획 도메인: 활성 단계 상한 경계", P_DOM,
+      "    if len(retained) + len(change.add) > MAX_ACTIVE_STEPS:",
+      "    if len(retained) + len(change.add) >= MAX_ACTIVE_STEPS:", PD),
+    m("계획 도메인: 취소한 단계도 유지", P_DOM,
+      "    retained = tuple(step.step_id for step in state.active if step.step_id not in change.cancel)",
+      "    retained = tuple(step.step_id for step in state.active)", PD),
+    m("계획 도메인: 다음 revision 건너뜀", P_DOM,
+      "        state.head_revision + 1,", "        state.head_revision + 2,", PD),
+    m("계획 도메인: 취소된 단계의 늦은 판단 허용", P_DOM,
+      "        and step.state is StepState.ACTIVE\n", "", PD),
+    m("계획 도메인: 옛 generation의 늦은 판단 허용", P_DOM,
+      "        and step.generation == generation\n", "", PD),
+    m("계획 도메인: 다른 digest의 늦은 판단 허용", P_DOM,
+      "        and step.digest == digest\n", "", PD),
+    m("계획 도메인: digest에서 업무 요약 제외", P_DOM,
+      '            "work_summary": request.work_summary,\n', "", PD),
+    m("계획 도메인: digest에서 완료 조건 제외", P_DOM,
+      '            "completion_conditions": list(request.completion_conditions),\n', "", PD),
+    m("계획 도메인: digest에서 기능 제외", P_DOM,
+      '            "feature_id": request.feature_id,\n', "", PD),
+    m("계획 도메인: 취소 상태와 취소 revision 일치 확인 제거", P_DOM,
+      "        if (self.state is StepState.CANCELLED) != (self.cancelled_in is not None):",
+      "        if False:", PD),
+    m("계획 도메인: 같은 단계 중복 취소 허용", P_DOM,
+      "        if len(set(self.cancel)) != len(self.cancel):", "        if False:", PD),
+    m("계획 도메인: 단계 ID 중복 허용", P_DOM,
+      "        if len({step.step_id for step in self.steps}) != len(self.steps):", "        if False:", PD),
+    # ── 계획: 영속 계층 ───────────────────────────────────────────────────────────────
+    m("계획 저장: 같은 호출 재전송 검사 제거", P_PER,
+      "        if held is not None:", "        if False:", PP),
+    m("계획 저장: 같은 호출의 다른 수정 충돌 검사 제거", P_PER,
+      '            if held["change_digest"] != digest:', "            if False:", PP),
+    m("계획 저장: head 잠금 제거", P_PER,
+      '            "WHERE tenant_id=%s AND goal_id=%s FOR UPDATE",',
+      '            "WHERE tenant_id=%s AND goal_id=%s",', PP),
+    m("계획 저장: 취소 행 갱신 확인 제거", P_PER,
+      "        if cur.rowcount != 1:", "        if False:", PP),
+    m("계획 저장: 늦은 판단을 항상 현재로", P_PER,
+      "            return step_is_current(state, step_id=step_id, generation=generation, digest=digest)",
+      "            return True", PP),
+    m("계획 저장: 취소된 단계도 읽기에 노출", P_PER,
+      '            if row["state"] == "active"\n', "            if True\n", PP),
+    m("계획 저장: 단계마다 같은 열기 키", P_PER,
+      '    return f"plan:{sha256(adoption_key.encode()).hexdigest()[:48]}:{index}"',
+      '    return f"plan:{sha256(adoption_key.encode()).hexdigest()[:48]}:0"', PP),
+    m("계획 저장: 취소 단계 미처리", P_PER,
+      "        for step_id in decision.cancelled:", "        for step_id in ():", PP),
+    # ── 계획: SQL 0312 ────────────────────────────────────────────────────────────────
+    m("계획 SQL: 같은 부모 수정 고유 제약 제거", P_SQL,
+      "  UNIQUE(tenant_id,goal_id,parent_revision),\n", "", PP),
+    m("계획 SQL: 채택 키 고유 제약 제거", P_SQL,
+      "  UNIQUE(tenant_id,adoption_key),\n", "", PP),
+    m("계획 SQL: 부모 revision 제약 제거", P_SQL,
+      "  CHECK(parent_revision=revision-1),\n", "", PP),
+    m("계획 SQL: 활성 digest 고유 인덱스 제거", P_SQL,
+      "CREATE UNIQUE INDEX goal_plan_active_digest ON manager_goal_plan_steps(tenant_id,goal_id,digest)\n"
+      "  WHERE state='active';", "SELECT 1;", PP),
+    m("계획 SQL: head 한 칸 이동 확인 제거", P_SQL,
+      "    OR NEW.head_revision IS DISTINCT FROM OLD.head_revision+1\n", "", PP),
+    m("계획 SQL: head 이동에 채택된 revision 대조 제거", P_SQL,
+      "    OR NOT EXISTS(SELECT 1 FROM manager_goal_plan_revisions r WHERE r.tenant_id=NEW.tenant_id\n"
+      "      AND r.goal_id=NEW.goal_id AND r.revision=NEW.head_revision\n"
+      "      AND r.parent_revision=OLD.head_revision) THEN",
+      "    THEN", PP),
+    m("계획 SQL: head 시작값 확인 제거", P_SQL,
+      "    IF NEW.head_revision<>0 THEN", "    IF false THEN", PP),
+    m("계획 SQL: 수정 점주 세션 대조 제거", P_SQL,
+      "    OR NEW.acting_for_actor_id::text IS DISTINCT FROM app.current_actor_id()\n", "", PP),
+    m("계획 SQL: 목표 받아들인 점주 대조 제거", P_SQL,
+      "      AND g.accepted_by=NEW.acting_for_actor_id AND g.expires_at>clock_timestamp()) THEN",
+      "      AND g.expires_at>clock_timestamp()) THEN", PP),
+    m("계획 SQL: 목표 만료 확인 제거", P_SQL,
+      "      AND g.accepted_by=NEW.acting_for_actor_id AND g.expires_at>clock_timestamp()) THEN",
+      "      AND g.accepted_by=NEW.acting_for_actor_id) THEN", PP),
+    m("계획 SQL: run 상태 확인 제거", P_SQL,
+      "        AND r.status IN ('created','context_loading','planning','running','resuming','dispatching')\n",
+      "", PP),
+    m("계획 SQL: run 임대 확인 제거", P_SQL,
+      "        AND r.lease_expires_at>clock_timestamp() AND r.stop_requested_at IS NULL",
+      "        AND r.stop_requested_at IS NULL", PP),
+    m("계획 SQL: run 정지 요청 확인 제거", P_SQL,
+      "        AND r.lease_expires_at>clock_timestamp() AND r.stop_requested_at IS NULL",
+      "        AND r.lease_expires_at>clock_timestamp()", PP),
+    m("계획 SQL: 운영 단계 확인 제거", P_SQL,
+      "        AND r.runtime_identity->'authority_context'->>'manager_stage'='agent'\n", "", PP),
+    m("계획 SQL: run의 Case 대조 제거", P_SQL,
+      "        AND r.runtime_identity->'authority_context'->>'manager_case_id'=w.subject_id::text\n",
+      "", PP),
+    m("계획 SQL: run의 점주 대조 제거", P_SQL,
+      "        AND r.runtime_identity->'authority_context'->>'acting_for_actor_id'\n"
+      "          =NEW.acting_for_actor_id::text\n", "", PP),
+    m("계획 SQL: wake 종류 확인 제거", P_SQL,
+      "        AND w.kind IN ('scheduled','source_receipt','responsibility_round','morning_check')\n",
+      "", PP),
+    m("계획 SQL: wake 만료 확인 제거", P_SQL,
+      "        AND w.expires_at>clock_timestamp()\n", "", PP),
+    m("계획 SQL: Case의 목표 대조 제거", P_SQL,
+      "        AND c.goal_ref='manager-goal:'||NEW.goal_id::text\n", "", PP),
+    m("계획 SQL: Case 소유 주체 확인 제거", P_SQL,
+      "        AND c.store_id=NEW.store_id AND c.owner_kind='agent'\n",
+      "        AND c.store_id=NEW.store_id\n", PP),
+    m("계획 SQL: Case 진행 상태 확인 제거", P_SQL,
+      "\n        AND c.lifecycle IN ('detected','assessing','planned','executing','monitoring')) THEN",
+      ") THEN", PP),
+    m("계획 SQL: 수정이 현재 head 위인지 확인 제거", P_SQL,
+      "  IF head.goal_id IS NULL OR head.head_revision<>NEW.parent_revision THEN",
+      "  IF head.goal_id IS NULL THEN", PP),
+    m("계획 SQL: 단계가 방금 채택한 revision인지 확인 제거", P_SQL,
+      "    IF rev.goal_id IS NULL OR NEW.added_in_revision IS DISTINCT FROM latest",
+      "    IF rev.goal_id IS NULL", PP),
+    m("계획 SQL: 새 단계 generation 확인 제거", P_SQL,
+      "OR NEW.state<>'active' OR NEW.generation<>1 OR NEW.cancelled_in_revision IS NOT NULL",
+      "OR NEW.state<>'active' OR NEW.cancelled_in_revision IS NOT NULL", PP),
+    m("계획 SQL: 새 단계의 부모 run 대조 제거", P_SQL,
+      "AND t.feature_id=NEW.feature_id AND t.parent_run_id=rev.adopted_run_id)",
+      "AND t.feature_id=NEW.feature_id)", PP),
+    m("계획 SQL: 새 단계의 기능 대조 제거", P_SQL,
+      "AND t.feature_id=NEW.feature_id AND t.parent_run_id=rev.adopted_run_id)",
+      "AND t.parent_run_id=rev.adopted_run_id)", PP),
+    m("계획 SQL: 활성이 아닌 단계 변경 허용", P_SQL,
+      "  IF OLD.state<>'active' OR NEW.state<>'cancelled' OR NEW.generation IS DISTINCT FROM OLD.generation+1",
+      "  IF NEW.state<>'cancelled' OR NEW.generation IS DISTINCT FROM OLD.generation+1", PP),
+    m("계획 SQL: 취소의 generation 증가 확인 제거", P_SQL,
+      " OR NEW.generation IS DISTINCT FROM OLD.generation+1\n    OR NEW.cancelled_in_revision IS DISTINCT FROM latest",
+      "\n    OR NEW.cancelled_in_revision IS DISTINCT FROM latest", PP),
+    m("계획 SQL: 취소 revision 확인 제거", P_SQL,
+      "    OR NEW.cancelled_in_revision IS DISTINCT FROM latest\n", "", PP),
+    m("계획 SQL: 단계 digest 변경 허용", P_SQL,
+      "    OR NEW.digest IS DISTINCT FROM OLD.digest\n", "", PP),
+    m("계획 SQL: 취소에 Case 취소 대조 제거", P_SQL,
+      "    OR NOT EXISTS(SELECT 1 FROM manager_cases c WHERE c.tenant_id=NEW.tenant_id\n"
+      "      AND c.case_id=NEW.child_case_id AND c.lifecycle='cancelled') THEN",
+      "    THEN", PP),
+    m("계획 SQL: 묶음에서 추가 수 대조 제거", P_SQL,
+      "OR added_n<>NEW.added OR cancelled_n<>NEW.cancelled OR active_n>8",
+      "OR cancelled_n<>NEW.cancelled OR active_n>8", PP),
+    m("계획 SQL: 묶음에서 취소 수 대조 제거", P_SQL,
+      "OR added_n<>NEW.added OR cancelled_n<>NEW.cancelled OR active_n>8",
+      "OR added_n<>NEW.added OR active_n>8", PP),
+    m("계획 SQL: 묶음에서 활성 상한 제거", P_SQL,
+      "OR added_n<>NEW.added OR cancelled_n<>NEW.cancelled OR active_n>8",
+      "OR added_n<>NEW.added OR cancelled_n<>NEW.cancelled", PP),
+    m("계획 SQL: 묶음에서 head 이동 대조 제거", P_SQL,
+      "  IF head.goal_id IS NULL OR head.head_revision<NEW.revision",
+      "  IF head.goal_id IS NULL", PP),
+    m("계획 SQL: 묶음에서 Case 취소 대조 제거", P_SQL,
+      "AND s.cancelled_in_revision=NEW.revision AND c.lifecycle<>'cancelled') THEN",
+      "AND s.cancelled_in_revision=NEW.revision) THEN", PP),
+    m("계획 SQL: head 삭제 금지 trigger 제거", P_SQL,
+      "CREATE TRIGGER goal_plan_head_no_delete BEFORE DELETE ON manager_goal_plan_heads\n"
+      "  FOR EACH ROW EXECUTE FUNCTION app.reject_goal_plan_delete();", "SELECT 1;", PP),
+    m("계획 SQL: 단계 삭제 금지 trigger 제거", P_SQL,
+      "CREATE TRIGGER goal_plan_step_no_delete BEFORE DELETE ON manager_goal_plan_steps\n"
+      "  FOR EACH ROW EXECUTE FUNCTION app.reject_goal_plan_delete();", "SELECT 1;", PP),
+    m("계획 SQL: 수정 변경 불가 trigger 제거", P_SQL,
+      "CREATE TRIGGER goal_plan_revision_immutable BEFORE UPDATE OR DELETE ON manager_goal_plan_revisions\n"
+      "  FOR EACH ROW EXECUTE FUNCTION app.reject_manager_event_mutation();", "SELECT 1;", PP),
+]
+
+
+def _retarget():
+    out = []
+    for label, rel, edits, tests, extra in MUTATIONS:
+        if label.startswith("기준 도구:"):
+            tests, extra = [T_C_TOOL], [T_C_PG]
+        elif label.startswith(("기준 저장:", "기준 SQL:")):
+            tests, extra = [T_C_PG], []
+        out.append((label, rel, edits, tests, extra))
+    return out
+
+
+MUTATIONS = _retarget()
+
+
+def pytest(tests):
+    cmd = ["uv", "run", "pytest", *tests, "-p", "no:cacheprovider", "-q", "--no-header", "-x"]
+    run = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    (SCRATCH / "mutation-goalplan-last.log").write_text(run.stdout[-6000:], encoding="utf-8")
+    failed = [ln for ln in run.stdout.splitlines() if ln.startswith(("FAILED", "ERROR"))]
+    return run.returncode != 0, failed[:1]
+
+
+def apply(text, edits, crlf):
+    mutated = text
+    for old, new in edits:
+        if crlf:
+            old, new = old.replace(LF, CRLF), new.replace(LF, CRLF)
+        count = mutated.count(old)
+        if count != 1:
+            return None, count
+        mutated = mutated.replace(old, new)
+    return mutated, 1
+
+
+def run_one(label, rel, edits, tests, extra, check):
+    path = ROOT / rel
+    raw = path.read_bytes()
+    text = raw.decode("utf-8")
+    mutated, count = apply(text, edits, CRLF in text)
+    if mutated is None:
+        print(f"앵커 {count}개:", label, flush=True)
+        return "anchor"
+    if check:
+        return "ok"
+    path.write_bytes(mutated.encode("utf-8"))
+    try:
+        killed, failed = pytest(tests)
+        where = "단위/통합"
+        if not killed and extra:
+            killed, failed = pytest(extra)
+            where = "PG(2차)"
+    finally:
+        path.write_bytes(raw)
+    print(("죽음 " + where) if killed else "생존", label, failed, flush=True)
+    return "killed" if killed else "survived"
+
+
+args = [a for a in sys.argv[1:] if a != "--check"]
+check = "--check" in sys.argv[1:]
+bad = []
+for label, rel, edits, tests, extra in MUTATIONS:
+    if args and not any(token in label for token in args):
+        continue
+    outcome = run_one(label, rel, edits, tests, extra, check)
+    if outcome not in ("killed", "ok"):
+        bad.append((label, outcome))
+print("총", len(MUTATIONS), "| 생존/앵커 실패:", bad, flush=True)
+sys.exit(1 if bad else 0)

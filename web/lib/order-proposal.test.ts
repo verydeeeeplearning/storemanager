@@ -106,6 +106,52 @@ const DETAIL = {
 };
 
 describe('발주안 상세', () => {
+  it('저장된 발주안의 계산 기간과 납기 가정을 그대로 표시한다', () => {
+    const current = structuredClone(DETAIL);
+    Object.assign(current.item.versions[0].item_lines[0], { supply_timing: {
+      period_start: '2026-10-16', period_end_exclusive: '2026-10-23',
+      confirmed_in_period_quantity: '0', scheduled_after_period_quantity: '5',
+      arrival_unknown_quantity: '0', overdue_quantity: '0',
+      uncovered_within_period_quantity: '7', delivery_guaranteed: false,
+    } });
+    const view = parseOrderProposalDetail(current);
+    expect(view?.facts).toContainEqual({ label: '이번 기간 뒤에 올 예정인 물량', value: '5 kg' });
+    expect(view?.facts).toContainEqual({ label: '이번 기간에 아직 확보하지 못한 양', value: '7 kg' });
+    expect(view?.facts.some(fact => fact.label === '발주 계산 기간')).toBe(true);
+    expect(view?.facts.some(fact => fact.value.includes('도착 보장'))).toBe(true);
+  });
+
+  it('저장한 발주안도 다른 기간 배분량과 이번 계산의 점유를 구별한다', () => {
+    const current = structuredClone(DETAIL);
+    Object.assign(current.item.versions[0].item_lines[0].formula_inputs, {
+      supplier_confirmed_inbound: 1, potential_inbound: 4, recorded_order_balance_quantity: 5,
+      other_period_inbound_quantity: 5, period_occupied_inbound_quantity: 0,
+      period_confirmed_inbound_quantity: 0, period_potential_inbound_quantity: 0,
+      uncovered_without_potential_inbound: 5,
+    });
+    const view = parseOrderProposalDetail(current);
+    expect(view?.facts).toContainEqual({ label: '다른 기간 수요에 배분한 미입고 물량', value: '5 kg' });
+    expect(view?.facts).toContainEqual({ label: '이번 계산의 새 발주를 막는 미입고 물량', value: '0 kg' });
+    expect(view?.facts).toContainEqual({ label: '이번 기간의 가용 재고·수락 미입고로 부족한 양', value: '5 kg' });
+  });
+
+  it('수락·확인 전 잔량의 소수를 보존하고 옛 합계 필드는 중복 표시하지 않는다', () => {
+    const current = structuredClone(DETAIL);
+    const version = current.item.versions[0];
+    version.expected_cost_krw = 0;
+    version.item_lines[0].quantity = 0;
+    Object.assign(version.item_lines[0].formula_inputs, {
+      target_period_demand: 7, safety_stock: 0, usable_on_hand: 2, confirmed_inbound: 5,
+      supplier_confirmed_inbound: '1.000000001', potential_inbound: '3.999999999',
+      recorded_order_balance_quantity: 5, uncovered_without_potential_inbound: '3.999999999',
+    });
+    Object.assign(version.item_lines[0], { warnings: ['supplier_delivery_discrepancy'] });
+    const view = parseOrderProposalDetail(current);
+    expect(view?.facts).toContainEqual({ label: '수락한 미입고 물량', value: '1.000000001 kg' });
+    expect(view?.facts).toContainEqual({ label: '확인 전 미입고 물량', value: '3.999999999 kg' });
+    expect(view?.facts.some(fact => fact.label === '기록된 주문의 남은 물량')).toBe(false);
+    expect(view?.facts.some(fact => fact.label === '주의' && fact.value.includes('입고 수량에 차이'))).toBe(true);
+  });
   it('🔴 봉투를 벗긴다 — 상세는 `item` 하나로 감싸 온다', () => {
     expect(parseOrderProposalDetail(DETAIL)?.id).toBe(DETAIL.item.proposal_id);
     // 감싸지 않은 것을 넘기면 못 읽는다(사고·문의 상세와 봉투가 다르다).

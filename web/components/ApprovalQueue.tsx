@@ -600,6 +600,7 @@ export function ApprovalQueue({ initialMessage = '' }: Props) {
           ) : null}
           <DataTable
             caption="검토 대기 항목"
+            mobileStacked
             columns={[
               { key: 'pick', header: '선택', align: 'center', width: '64px' },
               { key: 'what', header: '항목' },
@@ -634,6 +635,7 @@ export function ApprovalQueue({ initialMessage = '' }: Props) {
                   // 🔒 결정할 수 없는 항목에는 체크박스를 **만들지 않는다.** 눌러도 422 인
                   //    것을 일괄에 넣으면 "N건 승인" 이 조용히 N-1건이 된다.
                   pick: verdict.ok && !entry.managerContact && !entry.contactUnavailable ? (
+                    <label className="approval-pick">
                     <input
                       type="checkbox"
                       checked={checked}
@@ -646,6 +648,7 @@ export function ApprovalQueue({ initialMessage = '' }: Props) {
                         )
                       }
                     />
+                    </label>
                   ) : null,
                   what: (
                     <>

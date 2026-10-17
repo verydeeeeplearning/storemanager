@@ -61,9 +61,10 @@ def dossier_client(pg_admin, app_conn_factory):
     pg_admin.execute(
         "INSERT INTO grants_catalog(id,tenant_id,external_id,title,source,source_url,"
         "source_type,trust_level,injection_policy,confidence,ttl_days,extracted_at,"
-        "biz_type,region,apply_end) VALUES (%s,NULL,'dossier-fresh','지원 공고',"
+        "biz_type,region,apply_end,requirement_axes_extracted) VALUES "
+        "(%s,NULL,'dossier-fresh','지원 공고',"
         "'bizinfo','https://official.example/dossier-fresh','official_api','official',"
-        "'allow',0.95,30,%s,'음식점','서울','20260730')",
+        "'allow',0.95,30,%s,'음식점','서울','20260730',jsonb_build_array('biz_type','region','annual_revenue_krw','employee_count'))",
         (_OPPORTUNITY, _NOW),
     )
     identities = {
@@ -292,14 +293,19 @@ def test_only_cases_with_every_fact_answered_are_research_ready(dossier_client):
     )
     assert resp.status_code == 200 and resp.json()["data"]["state"] == "matched_candidate"
 
-    ready = PostgresResearchReadyCases(conn_factory)(DB_STORE_A, GucTenantScope(DB_TENANT_A))
+    ready = PostgresResearchReadyCases(conn_factory, clock=lambda: _NOW)(
+        DB_STORE_A, GucTenantScope(DB_TENANT_A)
+    )
 
     ids = [case.case_id for case in ready]
     assert answered_case in ids
     assert pending_case not in ids  # 아직 답을 기다리는 케이스는 대상이 아니다
 
     picked = next(case for case in ready if case.case_id == answered_case)
-    assert [fact.fact_ref for fact in picked.facts] == ["safe-fact:employee-count:sha256"]
+    # Legacy ref-only answers cannot invent a value. The real profile is the fallback.
+    assert all(fact.fact_ref.startswith("safe-fact:store-profile:") for fact in picked.facts)
+    assert any(fact.text == '{"employee_count":4}' for fact in picked.facts)
+    assert not any(fact.fact_ref == "safe-fact:employee-count:sha256" for fact in picked.facts)
     assert picked.store_id == DB_STORE_A
 
 
@@ -330,7 +336,9 @@ def test_research_ready_selection_stays_within_the_tenant(dossier_client):
         },
     )
 
-    other = PostgresResearchReadyCases(conn_factory)(DB_STORE_A, GucTenantScope(DB_TENANT_B))
+    other = PostgresResearchReadyCases(conn_factory, clock=lambda: _NOW)(
+        DB_STORE_A, GucTenantScope(DB_TENANT_B)
+    )
 
     assert other == ()
 
@@ -366,7 +374,7 @@ def test_a_cancelled_case_is_never_research_ready(dossier_client):
             ],
         },
     )
-    select = PostgresResearchReadyCases(conn_factory)
+    select = PostgresResearchReadyCases(conn_factory, clock=lambda: _NOW)
     assert case_id in [c.case_id for c in select(DB_STORE_A, GucTenantScope(DB_TENANT_A))]
 
     cancelled = client.post(
@@ -751,3 +759,59 @@ def test_concurrent_cancel_and_complete_leave_exactly_one_terminal_job_state(
         assert _result_count(admin, research.job_id) == 1
         assert names == ["queued", "claimed", "completed"]
     assert _case_row(admin, research.case_id)["state"] == "cancelled"
+
+
+def test_a_dossier_cannot_be_opened_for_a_notice_whose_requirements_were_never_read(
+    dossier_client,
+):
+    """🔴 F030 -> F031: 요건 정보가 없는 공고가 `pass` 라서 서류 준비가 열렸다.
+
+    매장 정보가 충분해도 공고 쪽 자격 요건을 읽지 못했다면 '자격 있음' 이라 말할 근거가 없다.
+    """
+    client, admin, _ = dossier_client
+    unread = "62000000-0000-0000-0000-0000000000f0"
+    admin.execute(
+        "INSERT INTO grants_catalog(id,tenant_id,external_id,title,source,source_url,"
+        "source_type,trust_level,injection_policy,confidence,ttl_days,extracted_at,"
+        "apply_end) VALUES (%s,NULL,'dossier-unread','요건 미확인 공고','bizinfo',"
+        "'https://official.example/dossier-unread','official_api','official','allow',"
+        "0.95,30,%s,'20260730')",
+        (unread, _NOW),
+    )
+    detail = client.get(
+        f"/v1/grants/opportunities/{unread}", headers=_auth(), params={"storeId": DB_STORE_A}
+    ).json()["data"]
+    assert detail["preparation_allowed"] is False
+    assert "grant_requirements_unconfirmed" in detail["preparation_block_reasons"]
+
+    created = client.post(
+        f"/v1/grants/{unread}/dossiers",
+        headers=_auth(),
+        json=_create_payload(detail["source_version"]),
+    )
+
+    assert created.status_code == 422, created.text
+    assert admin.execute("SELECT count(*) AS n FROM grant_dossier_cases").fetchone()["n"] == 0
+    assert (
+        admin.execute(
+            "SELECT count(*) AS n FROM manager_cases WHERE source_ref LIKE 'grant-dossier:%%'"
+        ).fetchone()["n"]
+        == 0
+    )
+
+
+def test_a_dossier_opens_once_the_notice_requirements_are_declared_read(dossier_client):
+    """🔒 양성 대조 - 요건을 읽어 제한이 없다고 확인된 공고는 열린다."""
+    client, _admin, _ = dossier_client
+    detail = client.get(
+        f"/v1/grants/opportunities/{_OPPORTUNITY}",
+        headers=_auth(),
+        params={"storeId": DB_STORE_A},
+    ).json()["data"]
+    assert detail["preparation_allowed"] is True, detail["preparation_block_reasons"]
+    created = client.post(
+        f"/v1/grants/{_OPPORTUNITY}/dossiers",
+        headers=_auth(),
+        json=_create_payload(detail["source_version"]),
+    )
+    assert created.status_code == 201, created.text

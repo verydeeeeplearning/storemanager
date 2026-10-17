@@ -19,7 +19,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 from uuid import uuid4
 
@@ -42,15 +42,56 @@ def _order_key(row: Row) -> tuple[Any, str]:
     return (row["judged_at"], str(row["id"]))
 
 
+def latest_manual_check_judgment(judgments: Sequence[Row]) -> Row | None:
+    """가장 최근 판정 행. 판정이 없으면 `None`.
+
+    🔒 최신을 고르는 규칙은 이 함수 하나가 가진다. 봉투가 판정 사유(`note`)를 읽을 때도
+       상태와 같은 행을 읽어야 한다. 사유만 따로 고르면 상태는 `PASS` 인데 사유는 이전
+       `INVALID` 의 것이 나오는 식으로 갈린다.
+    """
+    return max(judgments, key=_order_key) if judgments else None
+
+
 def effective_manual_check_status(evidence: Row, judgments: Sequence[Row]) -> str:
     """증빙의 **지금 상태** — 판정이 있으면 최신 판정, 없으면 제출 상태.
 
     ⚠️ 제출 상태가 비어 있으면 `received` 로 본다. 증빙은 있는데 상태가 없는 것은
        *"아직 아무 말도 없다"* 이지 오류가 아니다.
     """
-    if judgments:
-        return str(max(judgments, key=_order_key)["judgment"])
+    latest = latest_manual_check_judgment(judgments)
+    if latest is not None:
+        return str(latest["judgment"])
     return str(evidence.get("status") or ManualCheckStatus.RECEIVED.value)
+
+
+def overlay_manual_check_judgments(
+    evidence_rows: Sequence[Row],
+    *,
+    repo: StateRepository,
+    scope: TenantScope,
+    judgment_filters: Mapping[str, Any],
+) -> list[Row]:
+    """증빙 행들의 `status` 를 **지금 판정**으로 바꾼 사본을 돌려준다.
+
+    에이전트 센서와 읽기 도구는 `StateRepository` 로 증빙을 읽는다. 증빙 행의 `status` 는
+    언제나 제출 상태(`received`)라 그대로 싣으면 점주가 FAIL 로 판정한 점검도 미판정으로
+    보인다. 일일 봉투와 같은 규칙(`effective_manual_check_status`)을 쓰도록 여기서 합친다.
+
+    원본 행은 바꾸지 않는다(append-only 증빙). `judgment_filters` 는 판정 로그를 좁히는
+       조건이며, 로그에서 읽은 판정은 읽은 증빙 id 에 속한 것만 쓴다.
+    """
+    if not evidence_rows:
+        return []
+    evidence_ids = {str(row["id"]) for row in evidence_rows}
+    history: dict[str, list[Row]] = {}
+    for judgment in repo.query(JUDGMENT_ENTITY, dict(judgment_filters), scope):
+        check_id = str(judgment["manual_check_id"])
+        if check_id in evidence_ids:
+            history.setdefault(check_id, []).append(judgment)
+    return [
+        {**row, "status": effective_manual_check_status(row, history.get(str(row["id"]), []))}
+        for row in evidence_rows
+    ]
 
 
 def judge_manual_check_evidence(

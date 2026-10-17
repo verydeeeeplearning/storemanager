@@ -24,6 +24,7 @@ from src.domain.errors import (
     CrossTenantAccess,
     InvalidValue,
     PermissionDenied,
+    ToolPolicyDenied,
 )
 from src.domain.interfaces.ports import FailureEnvelope
 from src.domain.services.async_handoff import VersionUnavailable
@@ -39,6 +40,9 @@ def _safe_failure_detail(exc: Exception) -> str:
         return "AgentRuntimeUnavailable (PLAN_45)"
     if isinstance(exc, InvalidValue) and str(exc).startswith("no agent instruction mapped"):
         return str(exc)
+    if isinstance(exc, ToolPolicyDenied):
+        # 코드는 닫힌 어휘의 상수다. 메시지는 도구 이름 같은 값을 담을 수 있어 싣지 않는다.
+        return f"{type(exc).__name__}:{exc.reason_code}"
     return type(exc).__name__
 
 
@@ -185,8 +189,14 @@ def run_tick(
     deadline_monotonic: float | None = None,
     required_run_window_seconds: float = 0.0,
     on_drive_started: Callable[[str], None] | None = None,
+    on_run_failed: Callable[[str, Any], None] | None = None,
 ) -> TickReport:
-    """자율 루프 한 패스. 멱등(lease claim + outbox UNIQUE)."""
+    """자율 루프 한 패스. 멱등(lease claim + outbox UNIQUE).
+
+    `on_run_failed(run_id, scope)` 는 실패가 **종결**로 확정된 run 마다 한 번 불린다
+    (`record_failure` 의 `terminal`). 재시도 예정인 실패에서는 부르지 않는다. 관측 전용 훅이라
+    예외는 삼킨다. 이 훅은 업무를 다시 실행하거나 run 상태를 바꾸지 않는다.
+    """
     if type(limit) is not int or not 0 <= limit <= 100:
         raise ValueError("limit must be an integer between zero and 100")
     if lease_heartbeat_seconds <= 0:
@@ -328,9 +338,13 @@ def run_tick(
             elif disposition.terminal:
                 failed.append(run.run_id)
                 completed.append(run.run_id)
+                _notify_run_failed(on_run_failed, run.run_id, scope)
             else:
                 retry_scheduled.append(run.run_id)
             continue
+    if quota_denied:
+        # 거부된 run 은 닫히지 않고 다음 날짜에 구동된다. 이유를 로그에 한 회차 한 줄로 남긴다.
+        _log.warning("tick daily run cap held runs=%d first=%s", len(quota_denied), quota_denied[0])
     dispatched = outbox.dispatch(scope, dispatcher, include_failed=True)
     return TickReport(
         advanced=tuple(advanced),
@@ -345,6 +359,16 @@ def run_tick(
         failed=tuple(failed),
         failure_recording_errors=tuple(failure_recording_errors),
     )
+
+
+def _notify_run_failed(hook: Callable[[str, Any], None] | None, run_id: str, scope: Any) -> None:
+    """종결 실패를 관측 훅에 알린다. 훅의 실패는 tick 을 막지 않는다."""
+    if hook is None:
+        return
+    try:
+        hook(run_id, scope)
+    except Exception as exc:  # noqa: BLE001 -- 관측 훅이 tick 정산을 막지 않는다
+        _log.warning("tick failed-run hook raised run=%s (%s)", run_id, type(exc).__name__)
 
 
 def _settle_outcome(

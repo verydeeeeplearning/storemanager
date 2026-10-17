@@ -1,0 +1,10 @@
+{
+  "storeos_dev": [
+    "0340_p71_increased_order_pending_reallocation.sql",
+    "4a24871b1d6cabfd9e94d891b9ccd6a499dcd11cdf6f901633ccf61820a020d9"
+  ],
+  "storeos_dev_plan70_e2e": [
+    "0340_p71_increased_order_pending_reallocation.sql",
+    "4a24871b1d6cabfd9e94d891b9ccd6a499dcd11cdf6f901633ccf61820a020d9"
+  ]
+}

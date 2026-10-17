@@ -344,10 +344,11 @@ def test_every_limit_kind_has_a_termination_reason() -> None:
 
     kinds = {cls.limit_kind for cls in _subclasses(RunLimitReachedError)}
 
-    assert kinds == {"model_calls", "repeated_tool_calls", "no_progress_turns"}
+    assert kinds == {"model_calls", "repeated_tool_calls", "no_progress_turns", "subagent_calls"}
     assert set(tick_driver._LIMIT_TERMINATION) == kinds
     assert set(tick_driver._LIMIT_TERMINATION.values()) <= {"budget_exhausted", "failed"}
     assert tick_driver._LIMIT_TERMINATION["model_calls"] == "budget_exhausted"
+    assert tick_driver._LIMIT_TERMINATION["subagent_calls"] == "budget_exhausted"
 
 
 # ---------------------------------------------------------------------------

@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Literal, get_args
 
 from src.domain.errors import InvalidValue
+from src.domain.services.campaign_audience import MAXIMUM_OPT_OUT_RATE
+from src.domain.value_objects.approval import canonical_payload_hash
 
 CampaignOutcome = Literal[
     "recommend_campaign",
@@ -87,7 +90,7 @@ def compose_campaign_opportunity(
     minimum_forecast_quality: float = 0.6,
     minimum_demand_gap_units: int = 10,
     maximum_complaint_rate: float = 0.05,
-    maximum_opt_out_rate: float = 0.05,
+    maximum_opt_out_rate: float = MAXIMUM_OPT_OUT_RATE,
 ) -> CampaignOpportunityDecision:
     """Return a conservative campaign/no-campaign decision from frozen numeric facts."""
 
@@ -162,3 +165,124 @@ def compose_campaign_opportunity(
         gap,
         inputs.forecast_quality,
     )
+
+
+@dataclass(frozen=True)
+class StockLine:
+    """재고 한 줄. `unit_verified` 는 F032 단위 규칙을 통과했는지 나타낸다.
+
+    F032(재고·발주)의 규칙은 재고 줄의 단위가 발주 정책의 단위와 정확히 같아야 한다는
+    것이다. 서버에는 환산 규칙이 없으므로 같지 않으면 그 줄은 환산할 수 없다. 이 값은
+    그 판단 결과(`unit_conversion_unavailable` 경고가 없는가)를 그대로 받는다.
+    """
+
+    sku: str
+    unit: str
+    quantity: int
+    unit_verified: bool
+
+
+#: 단위 구성의 한 줄. (품목, 단위, 단위 검증 통과 여부). 수량은 넣지 않는다.
+UnitCompositionLine = tuple[str, str, bool]
+
+
+@dataclass(frozen=True)
+class StockUnitSummary:
+    """단위별 재고 합계. 총량은 모든 줄이 단위 하나로 검증될 때만 존재한다."""
+
+    totals_by_unit: dict[str, int]
+    unsummable_skus: tuple[str, ...]
+    #: 단위를 무시하고 모든 줄을 더한 값. F040 이전의 합계와 같고, 단위가 섞였을 때
+    #: 점주가 확인한 뒤 쿠폰 상한과 비교하는 **참고값**으로만 쓴다. 정확한 총량이 아니다.
+    reference_total_units: int = 0
+    #: 품목과 단위의 구성(품목 순). 수량이 바뀌어도 같고, 단위나 품목이 바뀌면 달라진다.
+    composition: tuple[UnitCompositionLine, ...] = ()
+
+    @property
+    def summable(self) -> bool:
+        return not self.unsummable_skus and len(self.totals_by_unit) <= 1
+
+    @property
+    def unit(self) -> str | None:
+        if self.summable and self.totals_by_unit:
+            return next(iter(self.totals_by_unit))
+        return None
+
+    @property
+    def total_units(self) -> int | None:
+        if not self.summable:
+            return None
+        return sum(self.totals_by_unit.values())
+
+
+def summarize_stock_by_unit(lines: Iterable[StockLine]) -> StockUnitSummary:
+    """단위가 다른 재고를 한 숫자로 더하지 않고 단위별로 모은다.
+
+    단위 검증을 통과하지 못한 줄은 합계에서 빼되 `unsummable_skus` 에 남긴다. 조용히
+    빠지면 총량이 실제보다 작아 보이는데도 이유를 알 수 없다.
+    """
+
+    materialized = list(lines)
+    totals: dict[str, int] = {}
+    unsummable: list[str] = []
+    for line in materialized:
+        if not line.unit_verified:
+            unsummable.append(line.sku)
+            continue
+        totals[line.unit] = totals.get(line.unit, 0) + max(line.quantity, 0)
+    return StockUnitSummary(
+        dict(sorted(totals.items())),
+        tuple(unsummable),
+        reference_total_units=sum(max(line.quantity, 0) for line in materialized),
+        composition=tuple(
+            sorted((line.sku, line.unit, line.unit_verified) for line in materialized)
+        ),
+    )
+
+
+# --- 단위가 섞인 재고의 점주 확인 (P71-F040b) ---------------------------------------------
+#
+# 사용자 결정(2026-10-10): 단위가 섞인 매장은 점주가 '재고 비교가 정확하지 않을 수 있음'을
+# 확인한 기록이 있을 때만 캠페인 계획을 허용한다. 확인은 재고 단위 구성에 묶이고, 구성이
+# 바뀌면 쓰지 않는다. 쿠폰 상한과 재고 수량을 비교하는 규칙의 의미는 바꾸지 않는다.
+
+#: 점주가 확인하는 문장의 코드. 화면 문구는 이 코드를 표시용으로 옮긴 것이다.
+MIXED_UNIT_ACK_STATEMENT = "mixed_unit_inventory_reference_only"
+
+#: 확인을 남길 수 있는 역할. 직원, 점장, 감사 역할은 이 결정을 내리지 않는다.
+MIXED_UNIT_ACK_ROLES: frozenset[str] = frozenset({"owner", "hq_admin"})
+
+INVENTORY_BASIS_EXACT_UNIT = "exact_unit"
+INVENTORY_BASIS_REFERENCE_ONLY = "reference_only_mixed_units"
+INVENTORY_BASIS_ACKNOWLEDGEMENT_REQUIRED = "acknowledgement_required"
+INVENTORY_BASIS_NOT_ACKNOWLEDGEABLE = "not_acknowledgeable"
+
+
+def unit_composition_fingerprint(composition: Iterable[UnitCompositionLine]) -> str:
+    """단위 구성의 지문. 순서와 수량에는 영향받지 않고, 품목과 단위가 바뀌면 달라진다."""
+
+    return canonical_payload_hash(
+        {
+            "lines": [
+                {"sku": sku, "unit": unit, "unit_verified": verified}
+                for sku, unit, verified in sorted(composition)
+            ]
+        }
+    )
+
+
+def decide_inventory_basis(summary: StockUnitSummary, *, acknowledged: bool) -> str:
+    """재고 비교를 어떤 근거로 할 수 있는지 정한다.
+
+    - 단위가 하나이면 정확한 비교이고 확인이 필요 없다.
+    - 단위 검증에 실패한 줄이 있으면 환산 규칙이 없으므로 확인으로 열 수 없다.
+    - 검증된 단위가 둘 이상이면 확인이 있을 때만 참고용 비교를 허용한다.
+    """
+
+    if summary.summable:
+        return INVENTORY_BASIS_EXACT_UNIT
+    if summary.unsummable_skus:
+        return INVENTORY_BASIS_NOT_ACKNOWLEDGEABLE
+    if not acknowledged:
+        return INVENTORY_BASIS_ACKNOWLEDGEMENT_REQUIRED
+    return INVENTORY_BASIS_REFERENCE_ONLY

@@ -31,6 +31,11 @@ export type AttendanceExceptionItem = {
   factLine: string;
   payrollImpact: boolean;
   correction: { id: string; state: string; version: number; approvalContract: 'A2' } | null;
+  /**
+   * 확정 근무는 끝났는데 출퇴근 기록이 전혀 없는 날의 후보이면 그 근거 코드(P71-F020).
+   * 기록 행이 있는 예외는 `null` 이다. 후보는 원본 기록 행이 없어 정정 요청이 이어지지 않는다.
+   */
+  candidateBasis?: string | null;
 };
 
 export type AttendanceExceptionsView = {
@@ -39,11 +44,19 @@ export type AttendanceExceptionsView = {
 };
 
 /** deterministic_basis → 사실 서술 + 확인 요청 (확정·과실 표현 금지, PLAN_40C §4.4). */
-function factLine(type: string, basis: Record<string, unknown>): string {
+function factLine(
+  type: string,
+  basis: Record<string, unknown>,
+  candidateBasis: string | null = null,
+): string {
   const late = integer(basis.late_minutes) ?? 0;
   const early = integer(basis.early_minutes) ?? 0;
   if (type === 'late' && late > 0) return `예정보다 ${late}분 늦게 기록됐어요 · 확인이 필요해요`;
   if (type === 'early' && early > 0) return `예정보다 ${early}분 일찍 종료로 기록됐어요 · 확인이 필요해요`;
+  if (type === 'missing_in_or_record' && candidateBasis === 'committed_shift_without_record') {
+    // 결근이라고 쓰지 않는다. 근무 일정만 있고 기록이 없다는 사실과 확인 요청이다.
+    return '확정 근무가 있었는데 출퇴근 기록이 없어요 · 사실 확인이 필요해요';
+  }
   if (type === 'missing_in_or_record') return '출퇴근 기록이 없어요 · 사실 확인이 필요해요';
   if (type === 'confirmed_absence') return '사람 확인을 거친 결근 기록이에요';
   if (type === 'sick_leave') return '병가로 기록돼 있어요';
@@ -76,14 +89,20 @@ export function parseAttendanceExceptions(value: unknown): AttendanceExceptionsV
       if (!id || !state || version === null || row.correction.approval_contract !== 'A2') return null;
       correction = { id, state, version, approvalContract: 'A2' };
     }
+    const candidateBasis = string(row.candidate_basis);
     exceptions.push({
       recordRef,
       workDate,
       staffId,
       type,
-      factLine: factLine(type, record(row.deterministic_basis) ? row.deterministic_basis : {}),
+      factLine: factLine(
+        type,
+        record(row.deterministic_basis) ? row.deterministic_basis : {},
+        candidateBasis,
+      ),
       payrollImpact: row.payroll_impact === true,
       correction,
+      candidateBasis,
     });
   }
   return { exceptions, normalHiddenCount: hidden };

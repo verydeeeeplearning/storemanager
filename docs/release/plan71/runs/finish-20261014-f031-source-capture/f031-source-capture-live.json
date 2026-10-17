@@ -1,0 +1,14 @@
+{
+  "started_at": "2026-10-14T10:46:43.974901+00:00",
+  "scope": "read_only_live_reader_with_synthetic_policy_no_product_db",
+  "government_url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000117819",
+  "requirements_extracted": false,
+  "form_completed": false,
+  "database_written": false,
+  "status": "captured",
+  "content_type": "text/html",
+  "size_bytes": 98537,
+  "content_sha256": "5101ce8f728dd612843cf7917663df91aa50b690f97ce9fa2489072a051813ed",
+  "observed_at": "2026-10-14T10:46:44.216918+00:00",
+  "completed_at": "2026-10-14T10:46:44.217391+00:00"
+}

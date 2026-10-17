@@ -25,6 +25,12 @@ import { displayDate, displayDateTime } from './display-date';
 import type { CaseDetail, DetailFact } from '@/lib/case-detail';
 import type { DossierStartContext } from '@/lib/dossier-actions';
 import {
+  CONFIRM_ACTION,
+  confirmationSummary,
+  parseRecordedConfirmation,
+  type RequirementConfirmContext,
+} from '@/lib/grant-requirement-confirmation';
+import {
   grantBlockReasonLabel,
   grantSourceLabel,
   grantSourceTypeLabel,
@@ -44,6 +50,12 @@ function text(value: unknown): string | null {
 function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
 }
+
+/** 공고에서 읽지 못한 조건에 붙이는 말 - '제한 없음' 과 구별한다. */
+const UNREAD_REQUIREMENT = '확인하지 못함 (공고 원문에서 직접 확인)';
+
+/** 공고에서 읽지 못했지만 점주가 원문으로 확인한 조건 - '제한 없음' 과 구별한다. */
+const OWNER_CONFIRMED_REQUIREMENT = '점주가 공고 원문으로 확인함';
 
 /** 날짜 — 서울 기준. ⚠️ 마감은 **연도까지** 적는다(내년 공고와 섞이면 구별되지 않는다). */
 function day(value: unknown): string | null {
@@ -114,15 +126,57 @@ export function parseGrantOpportunity(payload: unknown): CaseDetail | null {
 
   // 🔒 **공고가 요구하는 조건**이지 매장 사실이 아니다 — `eligibility_facts` 는
   //    `{biz_type, region}` 이고 값이 `null` 이면 *"공고가 제한하지 않는다"* 는 뜻이다.
+  //
+  // 🔴 null 은 두 가지일 수 있다 - 공고가 제한하지 않는다, 또는 **우리가 읽지 못했다**(P71-F030).
+  //    `unconfirmed_requirement_fields` 가 구별한다. 그 목록을 받지 못했으면 읽었는지 알 수
+  //    없으므로 '제한 없음' 이라 말하지 않는다.
+  const unconfirmed = Array.isArray(data.unconfirmed_requirement_fields)
+    ? strings(data.unconfirmed_requirement_fields)
+    : null;
+  // 🔴 점주가 원문으로 확인한 조건은 `unconfirmed` 에서 빠지므로, 값이 null 이어도
+  //    '제한 없음' 이 아니다. 확인은 '이 매장이 충족한다' 또는 '해당 없다' 는 점주의
+  //    판단이고, 공고가 제한하지 않는다는 뜻이 아니다. 지금 공고 개정에 쓰이는 확인만 센다.
+  const recorded = parseRecordedConfirmation(data.requirement_confirmation);
+  const ownerConfirmed = new Set(recorded?.applies ? recorded.coveredAxes : []);
   const eligibility = record(data.eligibility_facts);
+  const shown = new Set<string>();
   if (eligibility) {
     for (const [field, value] of Object.entries(eligibility)) {
+      shown.add(field);
+      const unread = unconfirmed === null || unconfirmed.includes(field);
       facts.push({
         label: `공고 조건 — ${storeFactLabel(field)}`,
-        value: text(value) ?? '제한 없음',
+        value:
+          text(value) ??
+          (ownerConfirmed.has(field)
+            ? OWNER_CONFIRMED_REQUIREMENT
+            : unread
+              ? UNREAD_REQUIREMENT
+              : '제한 없음'),
       });
     }
   }
+  for (const field of unconfirmed ?? []) {
+    if (shown.has(field)) continue;
+    facts.push({ label: `공고 조건 — ${storeFactLabel(field)}`, value: UNREAD_REQUIREMENT });
+  }
+  for (const field of ownerConfirmed) {
+    if (shown.has(field)) continue;
+    facts.push({
+      label: `공고 조건 — ${storeFactLabel(field)}`,
+      value: OWNER_CONFIRMED_REQUIREMENT,
+    });
+  }
+  // 확인 기록과 공고 개정은 판정의 근거이므로 항상 보인다. 개정 번호를 모르면 '모름' 이라 말한다.
+  const revision =
+    typeof data.revision === 'number' && Number.isInteger(data.revision) && data.revision >= 1
+      ? data.revision
+      : null;
+  if (revision !== null) facts.push({ label: '공고 개정', value: `${revision}` });
+  facts.push({
+    label: '요건 확인',
+    value: confirmationSummary({ revision: revision ?? 0 }, recorded),
+  });
 
   if (typeof data.confidence === 'number' && Number.isFinite(data.confidence)) {
     facts.push({ label: '공고 해석 신뢰도', value: `${Math.round(data.confidence * 100)}%` });
@@ -161,6 +215,33 @@ export function parseGrantOpportunity(payload: unknown): CaseDetail | null {
     limits: limits(data),
     sourceLink: sourceLink(data) ?? (citations[0] ? { label: '근거 문서 보기', href: citations[0] } : null),
     grantStart: start(data, id),
+    grantConfirm: confirm(data, id, revision, recorded, payload),
+  };
+}
+
+/**
+ * 요건 확인 재료.
+ *
+ * 🔒 버튼을 열지는 **봉투가 정한다.** 역할, 마감, 읽지 못한 요건이 남았는지는 백엔드가
+ *    `available_actions` 에 실어 준다. 화면이 역할을 짐작하면 정상 사용자가 막히거나,
+ *    눌러 봐야 403 인 버튼이 생긴다.
+ */
+function confirm(
+  data: Record<string, unknown>,
+  opportunityId: string,
+  revision: number | null,
+  current: RequirementConfirmContext['current'],
+  payload: unknown,
+): RequirementConfirmContext | null {
+  const sourceVersion = text(data.source_version);
+  if (!sourceVersion || revision === null) return null;
+  const actions = strings(record(payload)?.available_actions);
+  return {
+    opportunityId,
+    sourceVersion,
+    revision,
+    canConfirm: actions.includes(CONFIRM_ACTION),
+    current,
   };
 }
 

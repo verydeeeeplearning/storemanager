@@ -1,0 +1,33 @@
+{
+  "captured_at_kst": "20261010T063042+0900",
+  "backup_root": "C:\\Users\\aquap\\Desktop\\내 가게 매니저\\tmp\\plan71-user-stop-20261010T063042+0900",
+  "roots": [
+    {
+      "label": "M",
+      "root": "C:\\Users\\aquap\\Desktop\\내 가게 매니저",
+      "head": "e052d86d79e3e9a11e1865c28fadbac18c81d1ec",
+      "file_count": 27,
+      "manifest_sha256": "bce948439516bb0e8c9167e5f79ac5a5a04e18edda2e9750399e8961536cade7"
+    },
+    {
+      "label": "W",
+      "root": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저",
+      "head": "e036b9b1575cd2786ac126712387906d92522945",
+      "file_count": 227,
+      "manifest_sha256": "e3fc58241790964c2e4c0d1567e1c42cb7f7a11ea0409014f22d671bb1243ed4"
+    },
+    {
+      "label": "F",
+      "root": "C:\\Users\\aquap\\.codex\\worktrees\\plan71-adlc-foundation\\내 가게 매니저",
+      "head": "e036b9b1575cd2786ac126712387906d92522945",
+      "file_count": 22,
+      "manifest_sha256": "d6a14a04fc25dcc8abb804e99bf8699f804e138296f11abbfde5143a4c153229"
+    }
+  ],
+  "resume1_existing_files_changed": [],
+  "sources_added_after_resume1": [
+    "test/unit/api/test_manager_deadline_briefing.py"
+  ],
+  "pending_deadline_helper_exists": false,
+  "environment_files_and_dependencies_included": false
+}

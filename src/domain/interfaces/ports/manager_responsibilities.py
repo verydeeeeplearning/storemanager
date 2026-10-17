@@ -1,18 +1,20 @@
-"""Persistence boundaries for manager contracts; no new execution engine (PLAN_68 K01)."""
+"""The verified repository principal shared by the manager persistence owners.
+
+The Decision, event, and responsibility repository ports that lived here were removed in
+PLAN_70 8.4 with their only adapters; native owners take this actor as lookup context.
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Literal
 from uuid import UUID
 
 from src.domain.errors import CrossTenantAccess, InvalidValue
 
 if TYPE_CHECKING:
-    from src.domain.entities.manager_events import ManagerEvent
-    from src.domain.entities.manager_next_action import ManagerNextAction, NextActionSubjectKind
-    from src.domain.entities.manager_responsibility import ManagerResponsibility, ManagerWorkScope
+    from src.domain.entities.manager_responsibility import ManagerWorkScope
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,108 +73,3 @@ class ManagerRepositoryActor:
         """Tenant consistency only; the adapter still checks current store/role access."""
         if self.tenant_id != scope.tenant_id:
             raise CrossTenantAccess("repository actor and resource tenant differ")
-
-
-@runtime_checkable
-class ManagerResponsibilityRepositoryPort(Protocol):
-    """Implementations enforce current access, composite scope keys and atomic audit.
-
-    A replay with the same key returns the original value; a different payload or
-    stale version raises ManagerContractConflict. No provider/model call belongs
-    inside these transactions. References are checked against canonical owners.
-    Every call revalidates actor's current membership/credential/revocation before
-    data access, including idempotent replay. scope and event.actor_ref are not auth.
-    """
-
-    def get(
-        self, responsibility_id: str, *, scope: ManagerWorkScope, actor: ManagerRepositoryActor
-    ) -> ManagerResponsibility | None: ...
-
-    def create(
-        self,
-        responsibility: ManagerResponsibility,
-        *,
-        actor: ManagerRepositoryActor,
-        event: ManagerEvent,
-        idempotency_key: str,
-    ) -> ManagerResponsibility: ...
-
-    def compare_and_set(
-        self,
-        responsibility: ManagerResponsibility,
-        *,
-        actor: ManagerRepositoryActor,
-        expected_version: int,
-        expected_stop_epoch: int,
-        event: ManagerEvent,
-        idempotency_key: str,
-    ) -> ManagerResponsibility: ...
-
-
-@runtime_checkable
-class ManagerDecisionRepositoryPort(Protocol):
-    """Immutable decisions, with selection fenced by current subject and head versions.
-
-    append does not select or dispatch. Selection rechecks current policy, facts
-    and stop state before its transaction and fences those versions in the CAS.
-    Intent-draft decisions cannot become executable work without confirmed links.
-    Every method revalidates current actor access; select also fences canonical
-    lifecycle admission and basis metadata, not only model-provided version values.
-    Selection binds runtime_artifact_ref/model/prompt/executable to the actual
-    deployment manifest and tool registry; proposal labels cannot supply authority.
-    """
-
-    def get(
-        self, decision_id: str, *, scope: ManagerWorkScope, actor: ManagerRepositoryActor
-    ) -> ManagerNextAction | None: ...
-
-    def append(
-        self, decision: ManagerNextAction, *, actor: ManagerRepositoryActor, event: ManagerEvent
-    ) -> ManagerNextAction: ...
-
-    def selected(
-        self,
-        *,
-        scope: ManagerWorkScope,
-        actor: ManagerRepositoryActor,
-        subject_kind: NextActionSubjectKind,
-        subject_id: str,
-    ) -> tuple[int, ManagerNextAction] | None:
-        """Return (head version, decision); no head is represented by None."""
-        ...
-
-    def select(
-        self,
-        decision: ManagerNextAction,
-        *,
-        actor: ManagerRepositoryActor,
-        expected_head_version: int,
-        expected_subject_version: int,
-        expected_stop_epoch: int,
-        event: ManagerEvent,
-    ) -> int:
-        """Atomically select and append audit; return head version (initial expected=0)."""
-        ...
-
-
-@runtime_checkable
-class ManagerEventRepositoryPort(Protocol):
-    """Normalized inbox/audit boundary; delivery is at least once.
-
-    Check actor's current membership or service credential/revocation on every call.
-    event.actor_ref describes the originating audit actor and cannot authorize the
-    caller, even for an identical source replay. Enforce actor/resource tenant scope.
-    """
-
-    def append(self, event: ManagerEvent, *, actor: ManagerRepositoryActor) -> ManagerEvent:
-        """Return original for identical source replay; reject conflicting content."""
-        ...
-
-    def find_source(
-        self,
-        source: str,
-        source_event_id: str,
-        *,
-        scope: ManagerWorkScope,
-        actor: ManagerRepositoryActor,
-    ) -> ManagerEvent | None: ...

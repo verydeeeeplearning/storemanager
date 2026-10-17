@@ -4,6 +4,7 @@ import { BackLink } from '@/components/BackLink';
 
 import { KeyValue, Timeline } from '@/components/ui/primitives';
 import type { CaseDetail } from '@/lib/case-detail';
+import { GrantDossierAttachments } from './GrantDossierAttachments';
 
 /**
  * 사고·문의 **상세** 본문 (PLAN_54 C7 Phase 2 · PLAN_55 Phase C9).
@@ -29,7 +30,7 @@ import type { CaseDetail } from '@/lib/case-detail';
 export function CaseDetailPanel({ detail, back }: { detail: CaseDetail; back: string }) {
   return (
     <>
-      <section className="pending-wiring">
+      <section className={`pending-wiring${detail.dossier ? ' dossier-summary' : ''}`}>
         <p className="pending-wiring-what">
           {detail.kind} · {detail.state}
         </p>
@@ -41,6 +42,41 @@ export function CaseDetailPanel({ detail, back }: { detail: CaseDetail; back: st
           ))}
         </div>
       </section>
+
+      {detail.dossierDrafts?.map((draft) => (
+        <section className="pending-wiring dossier-draft" key={draft.version}
+          aria-labelledby={`dossier-draft-${draft.version}`}>
+          <h2 className="pending-wiring-what" id={`dossier-draft-${draft.version}`}>
+            검토할 초안 · {draft.version}판
+          </h2>
+          <p className="pending-wiring-owner">항목별 내용과 출처를 확인해 주세요. 문서 발췌는 원문 일부입니다.</p>
+          {draft.fields.length === 0 ? (
+            <p>이 초안의 항목별 내용을 확인할 수 없습니다. 새 준비실에서 다시 준비해 주세요.</p>
+          ) : (
+            <dl className="dossier-draft-fields">
+              {draft.fields.map((field, index) => (
+                <div key={`${field.label}-${index}`}>
+                  <dt>{field.label}</dt>
+                  <dd>
+                    <p data-confirm={field.label}>{field.value ?? '내용을 표시할 수 없습니다'}</p>
+                    <p className="dossier-draft-source">{field.source}</p>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {draft.conflictCount > 0 && <p>확인이 필요한 항목 {draft.conflictCount}개가 있습니다. 제출 전에 근거를 확인해 주세요.</p>}
+          {draft.citations.length > 0 && <ul className="dossier-draft-citations">
+            {draft.citations.map((url, index) => <li key={`${url}-${index}`}>
+              <a href={url} target="_blank" rel="noopener noreferrer"
+                aria-label={`공고 출처 ${index + 1} (새 창)`}>공고 출처 {index + 1}</a>
+            </li>)}
+          </ul>}
+        </section>
+      ))}
+
+      {detail.dossier && detail.version !== null && !!detail.dossierDrafts?.length
+        && <GrantDossierAttachments key={`${detail.id}:${detail.version}`} caseId={detail.id} version={detail.version} />}
 
       {detail.timeline.length > 0 && (
         <section className="pending-wiring">

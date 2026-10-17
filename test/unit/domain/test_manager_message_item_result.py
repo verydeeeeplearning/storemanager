@@ -153,27 +153,3 @@ def test_owner_not_wired_cannot_hide_other_outcomes(change):
 
 STORE_REF = f"store:{UUID}"
 CASE_REF = f"case:{EVIDENCE}"
-
-
-@pytest.mark.parametrize(
-    ("kind", "targets", "needs_target"),
-    [
-        (ManagerIntentKind.TASK, (STORE_REF,), False),
-        (ManagerIntentKind.QUESTION, (STORE_REF,), False),
-        (ManagerIntentKind.TASK, (), True),
-        (ManagerIntentKind.TASK, (STORE_REF, f"store:{EVIDENCE}"), True),
-        # '그거 취소/변경': a stop or change must name the existing case it acts on.
-        (ManagerIntentKind.STOP, (), True),
-        (ManagerIntentKind.STOP, (STORE_REF,), True),
-        (ManagerIntentKind.CHANGE, (STORE_REF,), True),
-        (ManagerIntentKind.STOP, (CASE_REF,), False),
-        (ManagerIntentKind.CHANGE, (CASE_REF,), False),
-    ],
-)
-def test_stop_and_change_without_case_target_need_target(kind, targets, needs_target):
-    """The adapter rule mirrors app.require_manager_message_item_result() (0143)."""
-    from src.domain.entities.manager_intelligence import ManagerInterpretationItem
-    from src.infrastructure.persistence.manager_message_item_results import _target_required
-
-    item = ManagerInterpretationItem(kind, "margin", "그거 처리해 줘.", targets, (), None)
-    assert _target_required(item) is needs_target

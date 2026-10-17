@@ -1,0 +1,141 @@
+{
+  "candidate": "p71-f031-actual-form-drafts-r2",
+  "implementation_root": "C:\\Users\\aquap\\.codex\\worktrees\\plan71-final-packet\\내 가게 매니저",
+  "manifest_digest": "1328081fc473742e67ea3159efc2f7132a4f63439e30f8b5847602b1b6b9b5b6",
+  "file_count": 3805,
+  "changed_from_prior_full": [
+    "TESTING.md",
+    "src/domain/interfaces/ports/__init__.py",
+    "src/domain/interfaces/ports/application_forms.py",
+    "src/domain/services/governance.py",
+    "src/infrastructure/api/application_forms.py",
+    "src/infrastructure/api/grants.py",
+    "src/infrastructure/composition/parts.py",
+    "src/infrastructure/documents/application_form_worker.py",
+    "src/infrastructure/documents/application_forms.py",
+    "src/infrastructure/governance/return_artifact.py",
+    "src/infrastructure/governance/store.py",
+    "src/infrastructure/persistence/migrations/0311_p71_application_form_drafts.sql",
+    "test/integration/test_application_form_drafts_pg.py",
+    "test/unit/domain/test_runtime_contracts.py",
+    "test/unit/mon/test_application_form_writer.py",
+    "web/lib/api/generated.ts"
+  ],
+  "recorded_at": "2026-10-14T21:10:40.202798+00:00",
+  "status": "user_stopped_incomplete",
+  "related": {
+    "passed": 105,
+    "exit": 0,
+    "session_id": 54575,
+    "log": "f031-form-related-final.log"
+  },
+  "actual_pg": {
+    "passed": 48,
+    "skipped": 0,
+    "exit": 0,
+    "session_id": 61346,
+    "log": "f031-form-pg-final.log",
+    "database": "loopback55469/storeos_plan71_eval_resume_c07",
+    "semantics": "Synthetic official root/template transport; real parser/filled bytes/PG/API/RLS/governance, not official-document semantic accuracy."
+  },
+  "static": {
+    "exit": 0,
+    "formatted_files": 2404,
+    "mypy_files": 898,
+    "log": "f031-form-static-r2.log"
+  },
+  "full_gate": {
+    "session_id": 73600,
+    "exit": 1,
+    "status": "terminal_failed",
+    "backend_failed": 1,
+    "backend_passed": 11309,
+    "backend_skipped": 4001,
+    "backend_xfailed": 1,
+    "source_changes": 0,
+    "web_build_security_after_backend": "not_executed"
+  },
+  "actual_red": {
+    "missing_writer": {
+      "collection_error": 1,
+      "exit": 2
+    },
+    "tenant_only_draft_purge_active_field": {
+      "failed": 3,
+      "exit": 1
+    },
+    "governance_kind": {
+      "failed": 1,
+      "exit": 1
+    },
+    "source_only_purge": {
+      "failed": 1,
+      "passed": 1,
+      "exit": 1
+    }
+  },
+  "historical_failures": [
+    "FOR SHARE on SELECT-only app draft table:2fail/18pass; no UPDATE grant added; final current SELECT used",
+    "Incorrect offboarding fixture method:1fail/24pass; corrected using actual request_store_offboarding API",
+    "Import ordering static failures; fixed without excluding files"
+  ],
+  "review": {
+    "code": "APPROVE narrow patch",
+    "architecture": "WATCH",
+    "synthesis": "COMMENT",
+    "native_review": "unavailable: fixed GPT-5.5 roles unsupported HTTP400",
+    "substitution": "Two independently inspected supported-default lanes; no formal native-role or merge/ship approval",
+    "resolved": [
+      "Private generated-value RLS boundary",
+      "Governance allowlists",
+      "Derived/source-only purge after current read",
+      "Active Word fields/embeddings",
+      "Product FeatureEnvelope shape"
+    ],
+    "watch": [
+      "READY generated-file access boundary",
+      "Whole-form meaning and coverage admission",
+      "Durable final review/packet and BFF/UI"
+    ]
+  },
+  "new_migration": "0311_p71_application_form_drafts.sql",
+  "applied_only_owned_database": true,
+  "new_browser": false,
+  "docx_visual_render_qa": false,
+  "merged_to_W": false,
+  "whole_goal_complete": false,
+  "accepted_product_features": 0,
+  "remaining": [
+    "Whole combined-source semantic/form coverage review; complete field/target specification",
+    "Per-field provenance, reuse/missing questions/user corrections, final file/attachment packet",
+    "Trusted durable admission/final review and atomic Case/API/DB transition; READY downloads",
+    "BFF/UX/browser path, other supported form writing, terminal retry policy",
+    "Legacy proof/W integration and whole64+7/76tasks/142scenarios/165sources/37connectors acceptance"
+  ],
+  "next_action": "User stopped work. Do not resume automatically. Preserve source/logs; latest full failed1 and whole implementation remains incomplete.",
+  "changed_from_first_frozen": [
+    "web/lib/data-return.ts"
+  ],
+  "first_full_gate": {
+    "session_id": 4188,
+    "exit": -1,
+    "status": "terminated_after_reproduced_failure",
+    "source_changes": 0
+  },
+  "return_label": {
+    "red_failed": 1,
+    "red_exit": 1,
+    "green_passed": 39,
+    "green_exit": 0
+  },
+  "unchanged_backend_evidence": {
+    "actual_pg_passed": 48,
+    "related_passed": 105,
+    "reason": "r2 changes only web/lib/data-return.ts; all API/SQL/worker/domain/tests/TESTING match first frozen candidate"
+  },
+  "user_stop": {
+    "explicit": true,
+    "resume_only_on_new_user_instruction": true,
+    "app_goal_after_stop": null
+  }
+}

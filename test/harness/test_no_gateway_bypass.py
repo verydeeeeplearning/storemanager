@@ -242,6 +242,15 @@ _ALLOWED: Final[dict[tuple[str, str], Allowed]] = {
         "위와 같다.",
         "make_openai_embedder",
     ),
+    ("src/infrastructure/model/decision_provider.py", "import:openai"): Allowed(
+        "Decisions API 전송 계층이다. DecisionModelGateway 의 provider 로만 들어가며, 호출 전 "
+        "privacy 판정, 비식별화, 예산 입장은 게이트웨이가 끝낸다. 예외 타입 분류에도 쓴다.",
+        "make_openai_decision_provider",
+    ),
+    ("src/infrastructure/model/decision_provider.py", "call:OpenAI"): Allowed(
+        "위와 같다. 클라이언트는 SDK 재시도를 끈 채 지연 생성한다.",
+        "make_openai_decision_provider",
+    ),
     ("src/infrastructure/model/resilient_provider.py", "import:openai"): Allowed(
         "재시도 대상 예외 타입을 분류하기 위해 import만 한다. 클라이언트를 만들지 않는다.",
         "make_resilient_provider",

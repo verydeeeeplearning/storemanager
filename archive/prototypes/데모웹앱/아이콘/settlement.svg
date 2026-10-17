@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" role="img" aria-label="정산 · 입금 비교">
+  <g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 3.5h14v17l-3-1.5-4 1.5-4-1.5-3 1.5z"/>
+    <path d="M8.5 7.5h7M8.5 11h4M8.5 15h7"/>
+  </g>
+</svg>

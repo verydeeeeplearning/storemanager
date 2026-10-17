@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { isUuid } from '@/lib/bff-input';
 import { displayDateTime } from '@/lib/display-date';
 import { parseDocument, parseDocumentReviews, parseDocuments, parseRevisionRequest, parseRevisionRequests,
-  parseSuccessor, type DocumentDetail, type DocumentReview, type DocumentSummary, type RevisionRequest } from '@/lib/document-revisions';
+  parseSuccessor, parseWithdrawnSources, type DocumentDetail, type DocumentReview, type DocumentSummary, type RevisionRequest, type WithdrawnSource } from '@/lib/document-revisions';
 import { parseDraft, parseStandardHead, parseStandardSource, requestStandard, type StandardSource } from '@/lib/operation-standards';
 import styles from './OperationStandardsAuthor.module.css';
 
@@ -23,12 +23,13 @@ async function read<T>(path: string, parse: (value: unknown) => T | null, body?:
 }
 const label = (doc: DocumentSummary) => `${doc.title} · ${displayDateTime(doc.uploadedAt, { year: 'always' }) ?? ''}`;
 async function loadWorkspace(signal?: AbortSignal) {
-  const [documents, reviews, requests] = await Promise.all([
+  const [documents, reviews, requests, withdrawals] = await Promise.all([
     read(`${API}/documents`, parseDocuments, undefined, signal),
     read(`${API}/reviews`, parseDocumentReviews, undefined, signal),
     read(`${API}/requests`, parseRevisionRequests, undefined, signal),
+    read(`${API}/withdrawn-sources`, parseWithdrawnSources, undefined, signal),
   ]);
-  return { documents, reviews, requests };
+  return { documents, reviews, requests, withdrawals };
 }
 
 function DocumentReviewCard({ review, refresh }: { review: DocumentReview; refresh: () => Promise<void> }) {
@@ -73,7 +74,8 @@ function DocumentReviewCard({ review, refresh }: { review: DocumentReview; refre
       <details open><summary>이전 문서 · {review.oldPageIndex + 1}쪽</summary><p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{review.oldText}</p></details>
       <details open><summary>개정 문서 · {review.newPageIndex + 1}쪽</summary><p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{review.newText}</p></details>
     </div>
-    {review.decision ? <p>판단 이유: {review.decision.reason} · {displayDateTime(review.decision.decidedAt, { year: 'always' })}</p> : <>
+    {review.sourceDeleted && <p role="note"><strong>출처 삭제됨</strong> 원본 문서가 삭제되어 이전 내용과 비교할 수 없습니다. 이 기준의 근거를 다른 문서로 다시 연결해 주세요.</p>}
+    {review.decision ? <p>판단 이유: {review.decision.reason} · {displayDateTime(review.decision.decidedAt, { year: 'always' })}</p> : review.sourceDeleted ? null : <>
       <label className={styles.field}>판단 이유<textarea value={reason} maxLength={2000} disabled={busy} onChange={(event) => { setReason(event.target.value); ids.current.decision = crypto.randomUUID(); }} /></label>
       <div className={styles.actions}>
         <button className="button secondary" disabled={busy || !reason.trim()} onClick={() => void act(() => decide('keep'))}>기존 기준 유지 기록</button>
@@ -88,10 +90,11 @@ function DocumentReviewCard({ review, refresh }: { review: DocumentReview; refre
 }
 
 export function DocumentRevisionWorkspace({ canAuthor, stores }: { canAuthor: boolean; stores: readonly Store[] }) {
-  const [snapshot, setSnapshot] = useState<{ documents: DocumentSummary[]; reviews: DocumentReview[]; requests: RevisionRequest[] } | null>(null);
+  const [snapshot, setSnapshot] = useState<{ documents: DocumentSummary[]; reviews: DocumentReview[]; requests: RevisionRequest[]; withdrawals: WithdrawnSource[] } | null>(null);
   const documents = snapshot?.documents ?? [];
   const reviews = snapshot?.reviews ?? [];
   const requests = snapshot?.requests ?? [];
+  const withdrawals = snapshot?.withdrawals ?? [];
   const loaded = snapshot !== null;
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -219,6 +222,18 @@ export function DocumentRevisionWorkspace({ canAuthor, stores }: { canAuthor: bo
     <section aria-label="문서 개정 재검토"><h2>3. 영향받은 기준 재검토</h2>
       {loaded && reviews.length === 0 && <p>대기 중인 재검토가 없습니다.</p>}
       {reviews.map((review) => <DocumentReviewCard key={`${review.reviewId}:${review.state}`} review={review} refresh={() => refresh()} />)}
+    </section>
+    <section aria-label="삭제된 문서의 출처 기록"><h2>삭제된 문서의 출처 기록</h2>
+      <p>최근 100건입니다. 문서를 삭제해도 기준 항목은 남습니다. 매장·테넌트 자료 파기에서는 승인한 범위의 기록을 함께 지울 수 있습니다.</p>
+      {!loaded && !error && <p className="surface-state--busy" role="status" aria-busy="true">출처 기록을 불러오는 중입니다.</p>}
+      {loaded && withdrawals.length === 0 && <p>삭제된 문서를 인용한 기준 항목이 없습니다.</p>}
+      {withdrawals.map((source) => <article className="staff-card" key={`${source.templateId}:${source.templateVersion}:${source.itemId}:${source.trackId}:${source.pageIndex}`}>
+        <h3>{source.itemLabel} · 기준 {source.templateVersion}판</h3>
+        <p>{source.storeId ? (stores.find((store) => store.id === source.storeId)?.name ?? '매장 기준') : '본사 공통 기준'} · 원본 {source.pageIndex + 1}쪽</p>
+        <p>{source.stillGrounded ? '다른 문서의 근거가 남아 있습니다.' : '근거를 다시 연결해 주세요.'}</p>
+        <p>출처 삭제: {displayDateTime(source.withdrawnAt, { year: 'always' })}</p>
+        <details><summary>문서 식별 정보</summary><p style={{ overflowWrap: 'anywhere' }}>{source.docId}</p></details>
+      </article>)}
     </section>
   </div>;
 }

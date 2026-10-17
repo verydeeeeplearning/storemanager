@@ -9,6 +9,10 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any, Literal
 
+from src.application.use_cases.judge_manual_check import (
+    EVIDENCE_ENTITY,
+    overlay_manual_check_judgments,
+)
 from src.domain.interfaces.ports import (
     ContextFact,
     Observation,
@@ -255,6 +259,11 @@ class _RepositorySensor:
         definition = require_agent_run_capability(self._capability)
         table, filters, project = _SPECS[definition.projector_key]
         rows = self._repo.query(table, filters(identity), scope) if self._repo else []
+        if self._repo is not None and table == EVIDENCE_ENTITY:
+            # 점검 증빙의 `status` 는 제출 상태(`received`)다. 사실로 싣는 값은 지금 판정이다.
+            rows = overlay_manual_check_judgments(
+                rows, repo=self._repo, scope=scope, judgment_filters=filters(identity)
+            )
         signals = {"source": f"state:{table}", "row_count": str(len(rows))}
         assert not _FORBIDDEN_SIGNALS.intersection(signals)
         return Observation(

@@ -213,28 +213,11 @@ describe('partial response and minimal owner coordination BFF', () => {
   });
 });
 
-describe('approved APP contact preparation BFF', () => {
-  const body = { case_id: vacancyId, recipient_ids: [actorId], message: '근무 가능 시간을 응답해 주세요.',
-    window_start: '2026-10-06T08:00:00.000001+09:00', window_end: '2026-10-06T12:00:00+09:00',
-    followup_count: 1, followup_at: '2026-10-06T08:00:00.000002+09:00', idempotency_key: 'contact:owned-preparation' };
-  const asOwner = () => identity.mockResolvedValue({ actorId, tenantId: vacancyId, role: 'owner', accessToken: 'owner-token' });
-  it('forwards only the exact reviewed body and verified human token without rounding its times', async () => {
-    asOwner(); const fetch = upstream(); vi.stubGlobal('fetch', fetch);
-    expect((await write([vacancyId, 'contact-preparations'], body)).status).toBe(201);
-    expect(String(fetch.mock.calls[0][0])).toBe(`http://backend.test/v1/vacancies/${vacancyId}/contact-preparations`);
-    expect(fetch.mock.calls[0][1].headers.authorization).toBe('Bearer owner-token');
-    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual(body);
-  });
-  it('refuses a staff sender before transport', async () => {
+describe('retired contact preparation route', () => {
+  it('no longer forwards an old inquiry preparation to the backend', async () => {
+    identity.mockResolvedValue({ actorId, tenantId: vacancyId, role: 'owner', accessToken: 'owner-token' });
     const fetch = vi.fn(); vi.stubGlobal('fetch', fetch);
-    expect((await write([vacancyId, 'contact-preparations'], body)).status).toBe(403);
-    expect(fetch).not.toHaveBeenCalled();
-  });
-  it.each([{ sender: { kind: 'human', principal_id: actorId } }, { actor_id: actorId }, { tenant_id: vacancyId },
-    { recipient_ids: [actorId, actorId] }, { recipient_ids: [] }, { recipient_ids: Array(11).fill(actorId) },
-    { followup_at: null }, { followup_count: 0 }, { window_start: '2026-10-06T08:00:00' }])('refuses changed authority or invalid bounds %j', async (changed) => {
-    asOwner(); const fetch = vi.fn(); vi.stubGlobal('fetch', fetch);
-    expect((await write([vacancyId, 'contact-preparations'], { ...body, ...changed })).status).toBe(400);
+    expect((await write([vacancyId, 'contact-preparations'], { case_id: vacancyId })).status).toBe(404);
     expect(fetch).not.toHaveBeenCalled();
   });
 });

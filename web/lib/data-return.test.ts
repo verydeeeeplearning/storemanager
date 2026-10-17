@@ -17,3 +17,10 @@ it('binds the downloadable artifact reference to its actual id and digest', () =
   expect(parseReturnArtifact({ status: 'prepared', item })).toEqual(item);
   expect(parseReturnArtifact({ status: 'prepared', item: { ...item, artifactRef: 'https://unverified.invalid/file' } })).toBeNull();
 });
+it('accepts the manager record kinds as a return scope', () => {
+  const body = { storeId: id, effectiveAt: '2026-09-11T00:00:00Z', returnCutoffAt: '2026-09-10T00:00:00Z',
+    returnKinds: ['manager_conversations', 'manager_intents', 'manager_cases', 'manager_memory', 'agent_workspace'],
+    authorityRef: 'contract:synthetic' };
+  expect(offboardingCommand(body)).toEqual(body);
+  expect(offboardingCommand({ ...body, returnKinds: ['manager_conversation'] })).toBeNull();
+});

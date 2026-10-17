@@ -79,9 +79,10 @@ def paid_grants(pg_admin, app_conn_factory, admin_conn_factory):
     pg_admin.execute(
         "INSERT INTO grants_catalog(id,tenant_id,external_id,title,source,source_url,"
         "source_type,trust_level,injection_policy,confidence,ttl_days,extracted_at,"
-        "biz_type,region,apply_end) VALUES (%s,NULL,'bil01-grant','Official grant',"
+        "biz_type,region,apply_end,requirement_axes_extracted) VALUES "
+        "(%s,NULL,'bil01-grant','Official grant',"
         "'bizinfo','https://official.example/bil01','official_api','official',"
-        "'allow',0.95,30,%s,'food','Seoul',%s)",
+        "'allow',0.95,30,%s,'food','Seoul',%s,jsonb_build_array('biz_type','region','annual_revenue_krw','employee_count'))",
         (_OPPORTUNITY, now, (now + timedelta(days=30)).strftime("%Y%m%d")),
     )
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)

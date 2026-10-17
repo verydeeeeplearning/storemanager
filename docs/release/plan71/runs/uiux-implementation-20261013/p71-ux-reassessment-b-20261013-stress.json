@@ -1,0 +1,2895 @@
+{
+  "evidence": [
+    {
+      "id": "approvals-stress-1440-text1",
+      "kind": "GET response fixture only; selected checkbox; no decision click",
+      "snapshot": "- link \"본문으로 건너뛰기\":\n  - /url: \"#pos-content\"\n- navigation \"주요 메뉴\":\n  - link \"마이파이소 MY PIE, MY BUSINESS\":\n    - /url: /today\n  - list:\n    - listitem:\n      - link \"오늘\":\n        - /url: /today\n    - listitem:\n      - link \"알림함\":\n        - /url: /notifications\n    - listitem:\n      - link \"운영\":\n        - /url: /ops\n    - listitem:\n      - link \"매장\":\n        - /url: /store\n    - listitem:\n      - link \"등록 진행\":\n        - /url: /onboarding\n    - listitem:\n      - link \"설정\":\n        - /url: /settings\n  - text: 본사 관리자\n- banner:\n  - heading \"승인 검토함\" [level=1]\n  - paragraph: 제안 채택·반려 · 실행 승인\n  - button \"성수점 사용 중\"\n- main:\n  - paragraph:\n    - link \"← 알림함\":\n      - /url: /notifications\n  - region \"검토 대기 3\":\n    - heading \"검토 대기 3\" [level=2]\n    - button \"최신 요청 확인\"\n    - paragraph: 각 항목의 근거와 적용 매장을 확인한 뒤 결정합니다.\n  - text: 1건 선택됨\n  - button \"선택 1건 승인\"\n  - button \"선택 1건 반려\"\n  - table \"검토 대기 항목\":\n    - caption: 검토 대기 항목\n    - rowgroup:\n      - row \"선택 항목 매장 대상 종류 등급 결정\":\n        - columnheader \"선택\"\n        - columnheader \"항목\"\n        - columnheader \"매장\"\n        - columnheader \"대상\"\n        - columnheader \"종류\"\n        - columnheader \"등급\"\n        - columnheader \"결정\"\n    - rowgroup:\n      - row \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 선택 봄 시즌 메뉴 원두 발주안 확인 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 올린 주체 에이전트가 실행 중 올림 결정 권한 본사 관리자 접수 12일째 대기 · 10월 1일 08:00 근거 지문 aaaaaaaa 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 서울 성수동 수제 디저트·커피 공동 작업 매장 매장 운영 실행 승인 금전·계약 · 별도 검토 봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 승인 (재개 대기) 봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 반려\":\n        - cell \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 선택\":\n          - checkbox \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 선택\" [checked]\n        - cell \"봄 시즌 메뉴 원두 발주안 확인 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 올린 주체 에이전트가 실행 중 올림 결정 권한 본사 관리자 접수 12일째 대기 · 10월 1일 08:00 근거 지문 aaaaaaaa 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다.\":\n          - text: 봄 시즌 메뉴 원두 발주안 확인 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved\n          - term: 올린 주체\n          - definition: 에이전트가 실행 중 올림\n          - term: 결정 권한\n          - definition: 본사 관리자\n          - term: 접수\n          - definition: 12일째 대기 · 10월 1일 08:00\n          - term: 근거 지문\n          - definition: aaaaaaaa\n          - term: 안 하면\n          - definition: 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다\n          - text: 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다.\n        - cell \"서울 성수동 수제 디저트·커피 공동 작업 매장\"\n        - cell \"매장 운영\"\n        - cell \"실행 승인\"\n        - cell \"금전·계약 · 별도 검토\"\n        - cell \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 승인 (재개 대기) 봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 반려\":\n          - button \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 승인 (재개 대기)\": 실행 승인 (재개 대기)\n          - button \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 반려\": 실행 반려\n      - row \"원두 발주안 검토 선택 원두 발주안 검토 올린 주체 사람이 화면에서 올림 결정 권한 본사 관리자 접수 11시간째 대기 · 10월 13일 08:00 근거 지문 bbbbbbbb 안 하면 아무 일도 일어나지 않습니다 — 제안은 그대로 남습니다 채택과 반려는 제안 상태만 바꾸며 실제 실행은 하지 않습니다. J 재고·발주 추천 실행 없는 제안 민감 정보 조회 원두 발주안 검토 — 제안 채택 (실행 없음) 원두 발주안 검토 — 제안 반려 (실행 없음)\":\n        - cell \"원두 발주안 검토 선택\":\n          - checkbox \"원두 발주안 검토 선택\"\n        - cell \"원두 발주안 검토 올린 주체 사람이 화면에서 올림 결정 권한 본사 관리자 접수 11시간째 대기 · 10월 13일 08:00 근거 지문 bbbbbbbb 안 하면 아무 일도 일어나지 않습니다 — 제안은 그대로 남습니다 채택과 반려는 제안 상태만 바꾸며 실제 실행은 하지 않습니다.\":\n          - text: 원두 발주안 검토\n          - term: 올린 주체\n          - definition: 사람이 화면에서 올림\n          - term: 결정 권한\n          - definition: 본사 관리자\n          - term: 접수\n          - definition: 11시간째 대기 · 10월 13일 08:00\n          - term: 근거 지문\n          - definition: bbbbbbbb\n          - term: 안 하면\n          - definition: 아무 일도 일어나지 않습니다 — 제안은 그대로 남습니다\n          - text: 채택과 반려는 제안 상태만 바꾸며 실제 실행은 하지 않습니다.\n        - cell \"J\"\n        - cell \"재고·발주 추천\"\n        - cell \"실행 없는 제안\"\n        - cell \"민감 정보 조회\"\n        - cell \"원두 발주안 검토 — 제안 채택 (실행 없음) 원두 발주안 검토 — 제안 반려 (실행 없음)\":\n          - button \"원두 발주안 검토 — 제안 채택 (실행 없음)\": 제안 채택 (실행 없음)\n          - button \"원두 발주안 검토 — 제안 반려 (실행 없음)\": 제안 반려 (실행 없음)\n      - row \"— 근거가 아직 확정되지 않은 발주안 올린 주체 에이전트가 실행 중 올림 결정 권한 본사 관리자 접수 11시간째 대기 · 10월 13일 08:00 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 서버가 이 항목의 근거를 아직 확정하지 않아 지금은 결정할 수 없습니다. 성수점 매장 운영 실행 승인 금전·계약 · 별도 검토 근거가 아직 확정되지 않은 발주안 — 실행 승인 (재개 대기) 근거가 아직 확정되지 않은 발주안 — 실행 반려\":\n        - cell \"—\"\n        - cell \"근거가 아직 확정되지 않은 발주안 올린 주체 에이전트가 실행 중 올림 결정 권한 본사 관리자 접수 11시간째 대기 · 10월 13일 08:00 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 서버가 이 항목의 근거를 아직 확정하지 않아 지금은 결정할 수 없습니다.\":\n          - text: 근거가 아직 확정되지 않은 발주안\n          - term: 올린 주체\n          - definition: 에이전트가 실행 중 올림\n          - term: 결정 권한\n          - definition: 본사 관리자\n          - term: 접수\n          - definition: 11시간째 대기 · 10월 13일 08:00\n          - term: 안 하면\n          - definition: 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다\n          - text: 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 서버가 이 항목의 근거를 아직 확정하지 않아 지금은 결정할 수 없습니다.\n        - cell \"성수점\"\n        - cell \"매장 운영\"\n        - cell \"실행 승인\"\n        - cell \"금전·계약 · 별도 검토\"\n        - cell \"근거가 아직 확정되지 않은 발주안 — 실행 승인 (재개 대기) 근거가 아직 확정되지 않은 발주안 — 실행 반려\":\n          - button \"근거가 아직 확정되지 않은 발주안 — 실행 승인 (재개 대기)\" [disabled]: 실행 승인 (재개 대기)\n          - button \"근거가 아직 확정되지 않은 발주안 — 실행 반려\" [disabled]: 실행 반려\n- link \"매니저에게 물어보기\":\n  - /url: /manager\n- alert",
+      "data": {
+        "body": {
+          "client": 1440,
+          "scroll": 1440
+        },
+        "controls": [
+          {
+            "name": "본문으로 건너뛰기",
+            "type": "",
+            "rect": {
+              "x": 12,
+              "y": -200,
+              "width": 124.890625,
+              "height": 48,
+              "right": 136.890625,
+              "bottom": -152
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "13px"
+          },
+          {
+            "name": "마이파이소\nMY PIE, MY BUSINESS",
+            "type": "",
+            "rect": {
+              "x": 10,
+              "y": 12,
+              "width": 175,
+              "height": 48,
+              "right": 185,
+              "bottom": 60
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "15px"
+          },
+          {
+            "name": "오늘",
+            "type": "",
+            "rect": {
+              "x": 10,
+              "y": 76,
+              "width": 175,
+              "height": 48,
+              "right": 185,
+              "bottom": 124
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "14px"
+          },
+          {
+            "name": "알림함",
+            "type": "",
+            "rect": {
+              "x": 10,
+              "y": 132,
+              "width": 175,
+              "height": 48,
+              "right": 185,
+              "bottom": 180
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "14px"
+          },
+          {
+            "name": "운영",
+            "type": "",
+            "rect": {
+              "x": 10,
+              "y": 188,
+              "width": 175,
+              "height": 48,
+              "right": 185,
+              "bottom": 236
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "14px"
+          },
+          {
+            "name": "매장",
+            "type": "",
+            "rect": {
+              "x": 10,
+              "y": 244,
+              "width": 175,
+              "height": 48,
+              "right": 185,
+              "bottom": 292
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "14px"
+          },
+          {
+            "name": "등록 진행",
+            "type": "",
+            "rect": {
+              "x": 10,
+              "y": 300,
+              "width": 175,
+              "height": 48,
+              "right": 185,
+              "bottom": 348
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "14px"
+          },
+          {
+            "name": "설정",
+            "type": "",
+            "rect": {
+              "x": 10,
+              "y": 356,
+              "width": 175,
+              "height": 48,
+              "right": 185,
+              "bottom": 404
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "14px"
+          },
+          {
+            "name": "성수점\n사용 중",
+            "type": "button",
+            "disabled": false,
+            "rect": {
+              "x": 1299.796875,
+              "y": 7.5,
+              "width": 120.203125,
+              "height": 48,
+              "right": 1420,
+              "bottom": 55.5
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "14px"
+          },
+          {
+            "name": "← 알림함",
+            "type": "",
+            "rect": {
+              "x": 216,
+              "y": 80,
+              "width": 48.859375,
+              "height": 48,
+              "right": 264.859375,
+              "bottom": 128
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "13px"
+          },
+          {
+            "name": "최신 요청 확인",
+            "type": "button",
+            "disabled": false,
+            "rect": {
+              "x": 233,
+              "y": 203,
+              "width": 118.71875,
+              "height": 48,
+              "right": 351.71875,
+              "bottom": 251
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "15px"
+          },
+          {
+            "name": "선택 1건 승인",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 1169.40625,
+              "y": 311,
+              "width": 112.796875,
+              "height": 48,
+              "right": 1282.203125,
+              "bottom": 359
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "15px"
+          },
+          {
+            "name": "선택 1건 반려",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 1294.203125,
+              "y": 311,
+              "width": 112.796875,
+              "height": 48,
+              "right": 1407,
+              "bottom": 359
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "15px"
+          },
+          {
+            "name": "봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 선택",
+            "type": "checkbox",
+            "checked": true,
+            "disabled": false,
+            "rect": {
+              "x": 240,
+              "y": 455,
+              "width": 24,
+              "height": 24,
+              "right": 264,
+              "bottom": 479
+            },
+            "labelRect": {
+              "x": 228,
+              "y": 443,
+              "width": 48,
+              "height": 48,
+              "right": 276,
+              "bottom": 491
+            },
+            "hit": true,
+            "font": "13px"
+          },
+          {
+            "name": "봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 승인 (재개 대기)",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 1281.34375,
+              "y": 443,
+              "width": 126.65625,
+              "height": 48,
+              "right": 1408,
+              "bottom": 491
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 반려",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 1337.734375,
+              "y": 499,
+              "width": 70.265625,
+              "height": 48,
+              "right": 1408,
+              "bottom": 547
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "원두 발주안 검토 선택",
+            "type": "checkbox",
+            "checked": false,
+            "disabled": false,
+            "rect": {
+              "x": 240,
+              "y": 669.5,
+              "width": 24,
+              "height": 24,
+              "right": 264,
+              "bottom": 693.5
+            },
+            "labelRect": {
+              "x": 228,
+              "y": 657.5,
+              "width": 48,
+              "height": 48,
+              "right": 276,
+              "bottom": 705.5
+            },
+            "hit": true,
+            "font": "13px"
+          },
+          {
+            "name": "원두 발주안 검토 — 제안 채택 (실행 없음)",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 1281.34375,
+              "y": 657.5,
+              "width": 126.65625,
+              "height": 48,
+              "right": 1408,
+              "bottom": 705.5
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "원두 발주안 검토 — 제안 반려 (실행 없음)",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 1281.34375,
+              "y": 713.5,
+              "width": 126.65625,
+              "height": 48,
+              "right": 1408,
+              "bottom": 761.5
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "근거가 아직 확정되지 않은 발주안 — 실행 승인 (재개 대기)",
+            "type": "submit",
+            "disabled": true,
+            "rect": {
+              "x": 1281.34375,
+              "y": 834,
+              "width": 126.65625,
+              "height": 48,
+              "right": 1408,
+              "bottom": 882
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "근거가 아직 확정되지 않은 발주안 — 실행 반려",
+            "type": "submit",
+            "disabled": true,
+            "rect": {
+              "x": 1337.734375,
+              "y": 890,
+              "width": 70.265625,
+              "height": 48,
+              "right": 1408,
+              "bottom": 938
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "매니저에게 물어보기",
+            "type": "",
+            "rect": {
+              "x": 1235.875,
+              "y": 928,
+              "width": 180.125,
+              "height": 48,
+              "right": 1416,
+              "bottom": 976
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "13px"
+          }
+        ],
+        "overflow": []
+      }
+    },
+    {
+      "id": "approvals-stress-1440-text2",
+      "kind": "GET response fixture only; selected checkbox; no decision click",
+      "snapshot": "- link \"본문으로 건너뛰기\":\n  - /url: \"#pos-content\"\n- navigation \"주요 메뉴\":\n  - link \"마이파이소 MY PIE, MY BUSINESS\":\n    - /url: /today\n  - list:\n    - listitem:\n      - link \"오늘\":\n        - /url: /today\n    - listitem:\n      - link \"알림함\":\n        - /url: /notifications\n    - listitem:\n      - link \"운영\":\n        - /url: /ops\n    - listitem:\n      - link \"매장\":\n        - /url: /store\n    - listitem:\n      - link \"등록 진행\":\n        - /url: /onboarding\n    - listitem:\n      - link \"설정\":\n        - /url: /settings\n  - text: 본사 관리자\n- banner:\n  - heading \"승인 검토함\" [level=1]\n  - paragraph: 제안 채택·반려 · 실행 승인\n  - button \"성수점 사용 중\"\n- main:\n  - paragraph:\n    - link \"← 알림함\":\n      - /url: /notifications\n  - region \"검토 대기 3\":\n    - heading \"검토 대기 3\" [level=2]\n    - button \"최신 요청 확인\"\n    - paragraph: 각 항목의 근거와 적용 매장을 확인한 뒤 결정합니다.\n  - text: 1건 선택됨\n  - button \"선택 1건 승인\"\n  - button \"선택 1건 반려\"\n  - table \"검토 대기 항목\":\n    - caption: 검토 대기 항목\n    - rowgroup:\n      - row \"선택 항목 매장 대상 종류 등급 결정\":\n        - columnheader \"선택\"\n        - columnheader \"항목\"\n        - columnheader \"매장\"\n        - columnheader \"대상\"\n        - columnheader \"종류\"\n        - columnheader \"등급\"\n        - columnheader \"결정\"\n    - rowgroup:\n      - row \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 선택 봄 시즌 메뉴 원두 발주안 확인 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 올린 주체 에이전트가 실행 중 올림 결정 권한 본사 관리자 접수 12일째 대기 · 10월 1일 08:00 근거 지문 aaaaaaaa 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 서울 성수동 수제 디저트·커피 공동 작업 매장 매장 운영 실행 승인 금전·계약 · 별도 검토 봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 승인 (재개 대기) 봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 반려\":\n        - cell \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 선택\":\n          - checkbox \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 선택\" [checked]\n        - cell \"봄 시즌 메뉴 원두 발주안 확인 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 올린 주체 에이전트가 실행 중 올림 결정 권한 본사 관리자 접수 12일째 대기 · 10월 1일 08:00 근거 지문 aaaaaaaa 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다.\":\n          - text: 봄 시즌 메뉴 원두 발주안 확인 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved\n          - term: 올린 주체\n          - definition: 에이전트가 실행 중 올림\n          - term: 결정 권한\n          - definition: 본사 관리자\n          - term: 접수\n          - definition: 12일째 대기 · 10월 1일 08:00\n          - term: 근거 지문\n          - definition: aaaaaaaa\n          - term: 안 하면\n          - definition: 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다\n          - text: 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다.\n        - cell \"서울 성수동 수제 디저트·커피 공동 작업 매장\"\n        - cell \"매장 운영\"\n        - cell \"실행 승인\"\n        - cell \"금전·계약 · 별도 검토\"\n        - cell \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 승인 (재개 대기) 봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 반려\":\n          - button \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 승인 (재개 대기)\": 실행 승인 (재개 대기)\n          - button \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 반려\": 실행 반려\n      - row \"원두 발주안 검토 선택 원두 발주안 검토 올린 주체 사람이 화면에서 올림 결정 권한 본사 관리자 접수 11시간째 대기 · 10월 13일 08:00 근거 지문 bbbbbbbb 안 하면 아무 일도 일어나지 않습니다 — 제안은 그대로 남습니다 채택과 반려는 제안 상태만 바꾸며 실제 실행은 하지 않습니다. J 재고·발주 추천 실행 없는 제안 민감 정보 조회 원두 발주안 검토 — 제안 채택 (실행 없음) 원두 발주안 검토 — 제안 반려 (실행 없음)\":\n        - cell \"원두 발주안 검토 선택\":\n          - checkbox \"원두 발주안 검토 선택\"\n        - cell \"원두 발주안 검토 올린 주체 사람이 화면에서 올림 결정 권한 본사 관리자 접수 11시간째 대기 · 10월 13일 08:00 근거 지문 bbbbbbbb 안 하면 아무 일도 일어나지 않습니다 — 제안은 그대로 남습니다 채택과 반려는 제안 상태만 바꾸며 실제 실행은 하지 않습니다.\":\n          - text: 원두 발주안 검토\n          - term: 올린 주체\n          - definition: 사람이 화면에서 올림\n          - term: 결정 권한\n          - definition: 본사 관리자\n          - term: 접수\n          - definition: 11시간째 대기 · 10월 13일 08:00\n          - term: 근거 지문\n          - definition: bbbbbbbb\n          - term: 안 하면\n          - definition: 아무 일도 일어나지 않습니다 — 제안은 그대로 남습니다\n          - text: 채택과 반려는 제안 상태만 바꾸며 실제 실행은 하지 않습니다.\n        - cell \"J\"\n        - cell \"재고·발주 추천\"\n        - cell \"실행 없는 제안\"\n        - cell \"민감 정보 조회\"\n        - cell \"원두 발주안 검토 — 제안 채택 (실행 없음) 원두 발주안 검토 — 제안 반려 (실행 없음)\":\n          - button \"원두 발주안 검토 — 제안 채택 (실행 없음)\": 제안 채택 (실행 없음)\n          - button \"원두 발주안 검토 — 제안 반려 (실행 없음)\": 제안 반려 (실행 없음)\n      - row \"— 근거가 아직 확정되지 않은 발주안 올린 주체 에이전트가 실행 중 올림 결정 권한 본사 관리자 접수 11시간째 대기 · 10월 13일 08:00 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 서버가 이 항목의 근거를 아직 확정하지 않아 지금은 결정할 수 없습니다. 성수점 매장 운영 실행 승인 금전·계약 · 별도 검토 근거가 아직 확정되지 않은 발주안 — 실행 승인 (재개 대기) 근거가 아직 확정되지 않은 발주안 — 실행 반려\":\n        - cell \"—\"\n        - cell \"근거가 아직 확정되지 않은 발주안 올린 주체 에이전트가 실행 중 올림 결정 권한 본사 관리자 접수 11시간째 대기 · 10월 13일 08:00 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 서버가 이 항목의 근거를 아직 확정하지 않아 지금은 결정할 수 없습니다.\":\n          - text: 근거가 아직 확정되지 않은 발주안\n          - term: 올린 주체\n          - definition: 에이전트가 실행 중 올림\n          - term: 결정 권한\n          - definition: 본사 관리자\n          - term: 접수\n          - definition: 11시간째 대기 · 10월 13일 08:00\n          - term: 안 하면\n          - definition: 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다\n          - text: 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 서버가 이 항목의 근거를 아직 확정하지 않아 지금은 결정할 수 없습니다.\n        - cell \"성수점\"\n        - cell \"매장 운영\"\n        - cell \"실행 승인\"\n        - cell \"금전·계약 · 별도 검토\"\n        - cell \"근거가 아직 확정되지 않은 발주안 — 실행 승인 (재개 대기) 근거가 아직 확정되지 않은 발주안 — 실행 반려\":\n          - button \"근거가 아직 확정되지 않은 발주안 — 실행 승인 (재개 대기)\" [disabled]: 실행 승인 (재개 대기)\n          - button \"근거가 아직 확정되지 않은 발주안 — 실행 반려\" [disabled]: 실행 반려\n- link \"매니저에게 물어보기\":\n  - /url: /manager\n- alert",
+      "data": {
+        "body": {
+          "client": 1440,
+          "scroll": 1440
+        },
+        "controls": [
+          {
+            "name": "본문으로 건너뛰기",
+            "type": "",
+            "rect": {
+              "x": 12,
+              "y": -200,
+              "width": 217.78125,
+              "height": 48,
+              "right": 229.78125,
+              "bottom": -152
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "26px"
+          },
+          {
+            "name": "마이파이소\nMY PIE, MY BUSINESS",
+            "type": "",
+            "rect": {
+              "x": 10,
+              "y": 12,
+              "width": 175,
+              "height": 92,
+              "right": 185,
+              "bottom": 104
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "30px"
+          },
+          {
+            "name": "오늘",
+            "type": "",
+            "rect": {
+              "x": 10,
+              "y": 120,
+              "width": 175,
+              "height": 48,
+              "right": 185,
+              "bottom": 168
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "28px"
+          },
+          {
+            "name": "알림함",
+            "type": "",
+            "rect": {
+              "x": 10,
+              "y": 176,
+              "width": 175,
+              "height": 48,
+              "right": 185,
+              "bottom": 224
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "28px"
+          },
+          {
+            "name": "운영",
+            "type": "",
+            "rect": {
+              "x": 10,
+              "y": 232,
+              "width": 175,
+              "height": 48,
+              "right": 185,
+              "bottom": 280
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "28px"
+          },
+          {
+            "name": "매장",
+            "type": "",
+            "rect": {
+              "x": 10,
+              "y": 288,
+              "width": 175,
+              "height": 48,
+              "right": 185,
+              "bottom": 336
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "28px"
+          },
+          {
+            "name": "등록 진행",
+            "type": "",
+            "rect": {
+              "x": 10,
+              "y": 344,
+              "width": 175,
+              "height": 48,
+              "right": 185,
+              "bottom": 392
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "28px"
+          },
+          {
+            "name": "설정",
+            "type": "",
+            "rect": {
+              "x": 10,
+              "y": 400,
+              "width": 175,
+              "height": 48,
+              "right": 185,
+              "bottom": 448
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "28px"
+          },
+          {
+            "name": "성수점\n사용 중",
+            "type": "button",
+            "disabled": false,
+            "rect": {
+              "x": 1229.609375,
+              "y": 9.375,
+              "width": 190.390625,
+              "height": 58,
+              "right": 1420,
+              "bottom": 67.375
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "28px"
+          },
+          {
+            "name": "← 알림함",
+            "type": "",
+            "rect": {
+              "x": 216,
+              "y": 93.75,
+              "width": 97.6875,
+              "height": 48,
+              "right": 313.6875,
+              "bottom": 141.75
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "26px"
+          },
+          {
+            "name": "최신 요청 확인",
+            "type": "button",
+            "disabled": false,
+            "rect": {
+              "x": 233,
+              "y": 235.75,
+              "width": 203.4375,
+              "height": 67,
+              "right": 436.4375,
+              "bottom": 302.75
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "30px"
+          },
+          {
+            "name": "선택 1건 승인",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 1011.84375,
+              "y": 380.75,
+              "width": 191.578125,
+              "height": 67,
+              "right": 1203.421875,
+              "bottom": 447.75
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "30px"
+          },
+          {
+            "name": "선택 1건 반려",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 1215.421875,
+              "y": 380.75,
+              "width": 191.578125,
+              "height": 67,
+              "right": 1407,
+              "bottom": 447.75
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "30px"
+          },
+          {
+            "name": "봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 선택",
+            "type": "checkbox",
+            "checked": true,
+            "disabled": false,
+            "rect": {
+              "x": 240,
+              "y": 561.75,
+              "width": 24,
+              "height": 24,
+              "right": 264,
+              "bottom": 585.75
+            },
+            "labelRect": {
+              "x": 228,
+              "y": 549.75,
+              "width": 48,
+              "height": 48,
+              "right": 276,
+              "bottom": 597.75
+            },
+            "hit": true,
+            "font": "26px"
+          },
+          {
+            "name": "봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 승인 (재개 대기)",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 1274.28125,
+              "y": 549.75,
+              "width": 133.71875,
+              "height": 90,
+              "right": 1408,
+              "bottom": 639.75
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "24px"
+          },
+          {
+            "name": "봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 반려",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 1293.484375,
+              "y": 647.75,
+              "width": 114.515625,
+              "height": 54,
+              "right": 1408,
+              "bottom": 701.75
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "24px"
+          },
+          {
+            "name": "원두 발주안 검토 선택",
+            "type": "checkbox",
+            "checked": false,
+            "disabled": false,
+            "rect": {
+              "x": 240,
+              "y": 1191.75,
+              "width": 24,
+              "height": 24,
+              "right": 264,
+              "bottom": 1215.75
+            },
+            "labelRect": {
+              "x": 228,
+              "y": 1179.75,
+              "width": 48,
+              "height": 48,
+              "right": 276,
+              "bottom": 1227.75
+            },
+            "hit": false,
+            "font": "26px"
+          },
+          {
+            "name": "원두 발주안 검토 — 제안 채택 (실행 없음)",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 1274.28125,
+              "y": 1179.75,
+              "width": 133.71875,
+              "height": 90,
+              "right": 1408,
+              "bottom": 1269.75
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "24px"
+          },
+          {
+            "name": "원두 발주안 검토 — 제안 반려 (실행 없음)",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 1274.28125,
+              "y": 1277.75,
+              "width": 133.71875,
+              "height": 90,
+              "right": 1408,
+              "bottom": 1367.75
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "24px"
+          },
+          {
+            "name": "근거가 아직 확정되지 않은 발주안 — 실행 승인 (재개 대기)",
+            "type": "submit",
+            "disabled": true,
+            "rect": {
+              "x": 1274.28125,
+              "y": 1663.75,
+              "width": 133.71875,
+              "height": 90,
+              "right": 1408,
+              "bottom": 1753.75
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "24px"
+          },
+          {
+            "name": "근거가 아직 확정되지 않은 발주안 — 실행 반려",
+            "type": "submit",
+            "disabled": true,
+            "rect": {
+              "x": 1293.484375,
+              "y": 1761.75,
+              "width": 114.515625,
+              "height": 54,
+              "right": 1408,
+              "bottom": 1815.75
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "24px"
+          },
+          {
+            "name": "매니저에게 물어보기",
+            "type": "",
+            "rect": {
+              "x": 1131.75,
+              "y": 928,
+              "width": 284.25,
+              "height": 48,
+              "right": 1416,
+              "bottom": 976
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "26px"
+          }
+        ],
+        "overflow": []
+      }
+    },
+    {
+      "id": "approvals-stress-375-text1",
+      "kind": "GET response fixture only; selected checkbox; no decision click",
+      "snapshot": "- link \"본문으로 건너뛰기\":\n  - /url: \"#pos-content\"\n- navigation \"주요 메뉴\":\n  - list:\n    - listitem:\n      - link \"오늘\":\n        - /url: /today\n    - listitem:\n      - link \"알림함\":\n        - /url: /notifications\n    - listitem:\n      - link \"운영\":\n        - /url: /ops\n    - listitem:\n      - link \"매장\":\n        - /url: /store\n    - listitem:\n      - link \"등록 진행\":\n        - /url: /onboarding\n    - listitem:\n      - link \"설정\":\n        - /url: /settings\n- banner:\n  - heading \"승인 검토함\" [level=1]\n  - paragraph: 제안 채택·반려 · 실행 승인\n  - button \"성수점 사용 중\"\n- main:\n  - paragraph:\n    - link \"← 알림함\":\n      - /url: /notifications\n  - region \"검토 대기 3\":\n    - heading \"검토 대기 3\" [level=2]\n    - button \"최신 요청 확인\"\n    - paragraph: 각 항목의 근거와 적용 매장을 확인한 뒤 결정합니다.\n  - text: 1건 선택됨\n  - button \"선택 1건 승인\"\n  - button \"선택 1건 반려\"\n  - table \"검토 대기 항목\":\n    - caption: 검토 대기 항목\n    - rowgroup:\n      - row \"선택 항목 매장 대상 종류 등급 결정\":\n        - columnheader \"선택\"\n        - columnheader \"항목\"\n        - columnheader \"매장\"\n        - columnheader \"대상\"\n        - columnheader \"종류\"\n        - columnheader \"등급\"\n        - columnheader \"결정\"\n    - rowgroup:\n      - row \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 선택 봄 시즌 메뉴 원두 발주안 확인 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 올린 주체 에이전트가 실행 중 올림 결정 권한 본사 관리자 접수 12일째 대기 · 10월 1일 08:00 근거 지문 aaaaaaaa 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 서울 성수동 수제 디저트·커피 공동 작업 매장 매장 운영 실행 승인 금전·계약 · 별도 검토 봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 승인 (재개 대기) 봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 반려\":\n        - cell \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 선택\":\n          - checkbox \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 선택\" [checked]\n        - cell \"봄 시즌 메뉴 원두 발주안 확인 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 올린 주체 에이전트가 실행 중 올림 결정 권한 본사 관리자 접수 12일째 대기 · 10월 1일 08:00 근거 지문 aaaaaaaa 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다.\":\n          - text: 봄 시즌 메뉴 원두 발주안 확인 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved\n          - term: 올린 주체\n          - definition: 에이전트가 실행 중 올림\n          - term: 결정 권한\n          - definition: 본사 관리자\n          - term: 접수\n          - definition: 12일째 대기 · 10월 1일 08:00\n          - term: 근거 지문\n          - definition: aaaaaaaa\n          - term: 안 하면\n          - definition: 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다\n          - text: 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다.\n        - cell \"서울 성수동 수제 디저트·커피 공동 작업 매장\"\n        - cell \"매장 운영\"\n        - cell \"실행 승인\"\n        - cell \"금전·계약 · 별도 검토\"\n        - cell \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 승인 (재개 대기) 봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 반려\":\n          - button \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 승인 (재개 대기)\": 실행 승인 (재개 대기)\n          - button \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 반려\": 실행 반려\n      - row \"원두 발주안 검토 선택 원두 발주안 검토 올린 주체 사람이 화면에서 올림 결정 권한 본사 관리자 접수 11시간째 대기 · 10월 13일 08:00 근거 지문 bbbbbbbb 안 하면 아무 일도 일어나지 않습니다 — 제안은 그대로 남습니다 채택과 반려는 제안 상태만 바꾸며 실제 실행은 하지 않습니다. J 재고·발주 추천 실행 없는 제안 민감 정보 조회 원두 발주안 검토 — 제안 채택 (실행 없음) 원두 발주안 검토 — 제안 반려 (실행 없음)\":\n        - cell \"원두 발주안 검토 선택\":\n          - checkbox \"원두 발주안 검토 선택\"\n        - cell \"원두 발주안 검토 올린 주체 사람이 화면에서 올림 결정 권한 본사 관리자 접수 11시간째 대기 · 10월 13일 08:00 근거 지문 bbbbbbbb 안 하면 아무 일도 일어나지 않습니다 — 제안은 그대로 남습니다 채택과 반려는 제안 상태만 바꾸며 실제 실행은 하지 않습니다.\":\n          - text: 원두 발주안 검토\n          - term: 올린 주체\n          - definition: 사람이 화면에서 올림\n          - term: 결정 권한\n          - definition: 본사 관리자\n          - term: 접수\n          - definition: 11시간째 대기 · 10월 13일 08:00\n          - term: 근거 지문\n          - definition: bbbbbbbb\n          - term: 안 하면\n          - definition: 아무 일도 일어나지 않습니다 — 제안은 그대로 남습니다\n          - text: 채택과 반려는 제안 상태만 바꾸며 실제 실행은 하지 않습니다.\n        - cell \"J\"\n        - cell \"재고·발주 추천\"\n        - cell \"실행 없는 제안\"\n        - cell \"민감 정보 조회\"\n        - cell \"원두 발주안 검토 — 제안 채택 (실행 없음) 원두 발주안 검토 — 제안 반려 (실행 없음)\":\n          - button \"원두 발주안 검토 — 제안 채택 (실행 없음)\": 제안 채택 (실행 없음)\n          - button \"원두 발주안 검토 — 제안 반려 (실행 없음)\": 제안 반려 (실행 없음)\n      - row \"— 근거가 아직 확정되지 않은 발주안 올린 주체 에이전트가 실행 중 올림 결정 권한 본사 관리자 접수 11시간째 대기 · 10월 13일 08:00 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 서버가 이 항목의 근거를 아직 확정하지 않아 지금은 결정할 수 없습니다. 성수점 매장 운영 실행 승인 금전·계약 · 별도 검토 근거가 아직 확정되지 않은 발주안 — 실행 승인 (재개 대기) 근거가 아직 확정되지 않은 발주안 — 실행 반려\":\n        - cell \"—\"\n        - cell \"근거가 아직 확정되지 않은 발주안 올린 주체 에이전트가 실행 중 올림 결정 권한 본사 관리자 접수 11시간째 대기 · 10월 13일 08:00 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 서버가 이 항목의 근거를 아직 확정하지 않아 지금은 결정할 수 없습니다.\":\n          - text: 근거가 아직 확정되지 않은 발주안\n          - term: 올린 주체\n          - definition: 에이전트가 실행 중 올림\n          - term: 결정 권한\n          - definition: 본사 관리자\n          - term: 접수\n          - definition: 11시간째 대기 · 10월 13일 08:00\n          - term: 안 하면\n          - definition: 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다\n          - text: 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 서버가 이 항목의 근거를 아직 확정하지 않아 지금은 결정할 수 없습니다.\n        - cell \"성수점\"\n        - cell \"매장 운영\"\n        - cell \"실행 승인\"\n        - cell \"금전·계약 · 별도 검토\"\n        - cell \"근거가 아직 확정되지 않은 발주안 — 실행 승인 (재개 대기) 근거가 아직 확정되지 않은 발주안 — 실행 반려\":\n          - button \"근거가 아직 확정되지 않은 발주안 — 실행 승인 (재개 대기)\" [disabled]: 실행 승인 (재개 대기)\n          - button \"근거가 아직 확정되지 않은 발주안 — 실행 반려\" [disabled]: 실행 반려\n- link \"매니저에게 물어보기\":\n  - /url: /manager\n- alert",
+      "data": {
+        "body": {
+          "client": 375,
+          "scroll": 375
+        },
+        "controls": [
+          {
+            "name": "본문으로 건너뛰기",
+            "type": "",
+            "rect": {
+              "x": 12,
+              "y": -200,
+              "width": 124.890625,
+              "height": 48,
+              "right": 136.890625,
+              "bottom": -152
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "13px"
+          },
+          {
+            "name": "오늘",
+            "type": "",
+            "rect": {
+              "x": 0,
+              "y": 752,
+              "width": 62.5,
+              "height": 60,
+              "right": 62.5,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "알림함",
+            "type": "",
+            "rect": {
+              "x": 62.5,
+              "y": 752,
+              "width": 62.5,
+              "height": 60,
+              "right": 125,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "운영",
+            "type": "",
+            "rect": {
+              "x": 125,
+              "y": 752,
+              "width": 62.5,
+              "height": 60,
+              "right": 187.5,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "매장",
+            "type": "",
+            "rect": {
+              "x": 187.5,
+              "y": 752,
+              "width": 62.5,
+              "height": 60,
+              "right": 250,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "등록 진행",
+            "type": "",
+            "rect": {
+              "x": 250,
+              "y": 752,
+              "width": 62.5,
+              "height": 60,
+              "right": 312.5,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "설정",
+            "type": "",
+            "rect": {
+              "x": 312.5,
+              "y": 752,
+              "width": 62.5,
+              "height": 60,
+              "right": 375,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "성수점\n사용 중",
+            "type": "button",
+            "disabled": false,
+            "rect": {
+              "x": 234.796875,
+              "y": 7.5,
+              "width": 120.203125,
+              "height": 48,
+              "right": 355,
+              "bottom": 55.5
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "14px"
+          },
+          {
+            "name": "← 알림함",
+            "type": "",
+            "rect": {
+              "x": 20,
+              "y": 80,
+              "width": 48.859375,
+              "height": 48,
+              "right": 68.859375,
+              "bottom": 128
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "13px"
+          },
+          {
+            "name": "최신 요청 확인",
+            "type": "button",
+            "disabled": false,
+            "rect": {
+              "x": 37,
+              "y": 203,
+              "width": 118.71875,
+              "height": 48,
+              "right": 155.71875,
+              "bottom": 251
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "15px"
+          },
+          {
+            "name": "선택 1건 승인",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 229.203125,
+              "y": 311,
+              "width": 112.796875,
+              "height": 48,
+              "right": 342,
+              "bottom": 359
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "15px"
+          },
+          {
+            "name": "선택 1건 반려",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 33,
+              "y": 371,
+              "width": 112.796875,
+              "height": 48,
+              "right": 145.796875,
+              "bottom": 419
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "15px"
+          },
+          {
+            "name": "봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 선택",
+            "type": "checkbox",
+            "checked": true,
+            "disabled": false,
+            "rect": {
+              "x": 44,
+              "y": 515,
+              "width": 24,
+              "height": 24,
+              "right": 68,
+              "bottom": 539
+            },
+            "labelRect": {
+              "x": 32,
+              "y": 503,
+              "width": 48,
+              "height": 48,
+              "right": 80,
+              "bottom": 551
+            },
+            "hit": true,
+            "font": "13px"
+          },
+          {
+            "name": "봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 승인 (재개 대기)",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 216.359375,
+              "y": 503,
+              "width": 126.640625,
+              "height": 48,
+              "right": 343,
+              "bottom": 551
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 반려",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 272.734375,
+              "y": 559,
+              "width": 70.265625,
+              "height": 48,
+              "right": 343,
+              "bottom": 607
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "원두 발주안 검토 선택",
+            "type": "checkbox",
+            "checked": false,
+            "disabled": false,
+            "rect": {
+              "x": 44,
+              "y": 801.5,
+              "width": 24,
+              "height": 24,
+              "right": 68,
+              "bottom": 825.5
+            },
+            "labelRect": {
+              "x": 32,
+              "y": 789.5,
+              "width": 48,
+              "height": 48,
+              "right": 80,
+              "bottom": 837.5
+            },
+            "hit": false,
+            "font": "13px"
+          },
+          {
+            "name": "원두 발주안 검토 — 제안 채택 (실행 없음)",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 216.359375,
+              "y": 789.5,
+              "width": 126.640625,
+              "height": 48,
+              "right": 343,
+              "bottom": 837.5
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "12px"
+          },
+          {
+            "name": "원두 발주안 검토 — 제안 반려 (실행 없음)",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 216.359375,
+              "y": 845.5,
+              "width": 126.640625,
+              "height": 48,
+              "right": 343,
+              "bottom": 893.5
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "12px"
+          },
+          {
+            "name": "근거가 아직 확정되지 않은 발주안 — 실행 승인 (재개 대기)",
+            "type": "submit",
+            "disabled": true,
+            "rect": {
+              "x": 216.359375,
+              "y": 1002,
+              "width": 126.640625,
+              "height": 48,
+              "right": 343,
+              "bottom": 1050
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "12px"
+          },
+          {
+            "name": "근거가 아직 확정되지 않은 발주안 — 실행 반려",
+            "type": "submit",
+            "disabled": true,
+            "rect": {
+              "x": 272.734375,
+              "y": 1058,
+              "width": 70.265625,
+              "height": 48,
+              "right": 343,
+              "bottom": 1106
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "12px"
+          },
+          {
+            "name": "매니저에게 물어보기",
+            "type": "",
+            "rect": {
+              "x": 194.875,
+              "y": 692,
+              "width": 168.125,
+              "height": 48,
+              "right": 363,
+              "bottom": 740
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "13px"
+          }
+        ],
+        "overflow": [
+          {
+            "tag": "DIV",
+            "class": "tbl-wrap",
+            "client": 335,
+            "scroll": 888,
+            "overflow": "auto"
+          }
+        ]
+      }
+    },
+    {
+      "id": "approvals-stress-375-text2",
+      "kind": "GET response fixture only; selected checkbox; no decision click",
+      "snapshot": "- link \"본문으로 건너뛰기\":\n  - /url: \"#pos-content\"\n- navigation \"주요 메뉴\":\n  - list:\n    - listitem:\n      - link \"오늘\":\n        - /url: /today\n    - listitem:\n      - link \"알림함\":\n        - /url: /notifications\n    - listitem:\n      - link \"운영\":\n        - /url: /ops\n    - listitem:\n      - link \"매장\":\n        - /url: /store\n    - listitem:\n      - link \"등록 진행\":\n        - /url: /onboarding\n    - listitem:\n      - link \"설정\":\n        - /url: /settings\n- banner:\n  - heading \"승인 검토함\" [level=1]\n  - paragraph: 제안 채택·반려 · 실행 승인\n  - button \"성수점 사용 중\"\n- main:\n  - paragraph:\n    - link \"← 알림함\":\n      - /url: /notifications\n  - region \"검토 대기 3\":\n    - heading \"검토 대기 3\" [level=2]\n    - button \"최신 요청 확인\"\n    - paragraph: 각 항목의 근거와 적용 매장을 확인한 뒤 결정합니다.\n  - text: 1건 선택됨\n  - button \"선택 1건 승인\"\n  - button \"선택 1건 반려\"\n  - table \"검토 대기 항목\":\n    - caption: 검토 대기 항목\n    - rowgroup:\n      - row \"선택 항목 매장 대상 종류 등급 결정\":\n        - columnheader \"선택\"\n        - columnheader \"항목\"\n        - columnheader \"매장\"\n        - columnheader \"대상\"\n        - columnheader \"종류\"\n        - columnheader \"등급\"\n        - columnheader \"결정\"\n    - rowgroup:\n      - row \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 선택 봄 시즌 메뉴 원두 발주안 확인 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 올린 주체 에이전트가 실행 중 올림 결정 권한 본사 관리자 접수 12일째 대기 · 10월 1일 08:00 근거 지문 aaaaaaaa 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 서울 성수동 수제 디저트·커피 공동 작업 매장 매장 운영 실행 승인 금전·계약 · 별도 검토 봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 승인 (재개 대기) 봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 반려\":\n        - cell \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 선택\":\n          - checkbox \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 선택\" [checked]\n        - cell \"봄 시즌 메뉴 원두 발주안 확인 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 올린 주체 에이전트가 실행 중 올림 결정 권한 본사 관리자 접수 12일째 대기 · 10월 1일 08:00 근거 지문 aaaaaaaa 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다.\":\n          - text: 봄 시즌 메뉴 원두 발주안 확인 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved\n          - term: 올린 주체\n          - definition: 에이전트가 실행 중 올림\n          - term: 결정 권한\n          - definition: 본사 관리자\n          - term: 접수\n          - definition: 12일째 대기 · 10월 1일 08:00\n          - term: 근거 지문\n          - definition: aaaaaaaa\n          - term: 안 하면\n          - definition: 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다\n          - text: 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다.\n        - cell \"서울 성수동 수제 디저트·커피 공동 작업 매장\"\n        - cell \"매장 운영\"\n        - cell \"실행 승인\"\n        - cell \"금전·계약 · 별도 검토\"\n        - cell \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 승인 (재개 대기) 봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 반려\":\n          - button \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 승인 (재개 대기)\": 실행 승인 (재개 대기)\n          - button \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 반려\": 실행 반려\n      - row \"원두 발주안 검토 선택 원두 발주안 검토 올린 주체 사람이 화면에서 올림 결정 권한 본사 관리자 접수 11시간째 대기 · 10월 13일 08:00 근거 지문 bbbbbbbb 안 하면 아무 일도 일어나지 않습니다 — 제안은 그대로 남습니다 채택과 반려는 제안 상태만 바꾸며 실제 실행은 하지 않습니다. J 재고·발주 추천 실행 없는 제안 민감 정보 조회 원두 발주안 검토 — 제안 채택 (실행 없음) 원두 발주안 검토 — 제안 반려 (실행 없음)\":\n        - cell \"원두 발주안 검토 선택\":\n          - checkbox \"원두 발주안 검토 선택\"\n        - cell \"원두 발주안 검토 올린 주체 사람이 화면에서 올림 결정 권한 본사 관리자 접수 11시간째 대기 · 10월 13일 08:00 근거 지문 bbbbbbbb 안 하면 아무 일도 일어나지 않습니다 — 제안은 그대로 남습니다 채택과 반려는 제안 상태만 바꾸며 실제 실행은 하지 않습니다.\":\n          - text: 원두 발주안 검토\n          - term: 올린 주체\n          - definition: 사람이 화면에서 올림\n          - term: 결정 권한\n          - definition: 본사 관리자\n          - term: 접수\n          - definition: 11시간째 대기 · 10월 13일 08:00\n          - term: 근거 지문\n          - definition: bbbbbbbb\n          - term: 안 하면\n          - definition: 아무 일도 일어나지 않습니다 — 제안은 그대로 남습니다\n          - text: 채택과 반려는 제안 상태만 바꾸며 실제 실행은 하지 않습니다.\n        - cell \"J\"\n        - cell \"재고·발주 추천\"\n        - cell \"실행 없는 제안\"\n        - cell \"민감 정보 조회\"\n        - cell \"원두 발주안 검토 — 제안 채택 (실행 없음) 원두 발주안 검토 — 제안 반려 (실행 없음)\":\n          - button \"원두 발주안 검토 — 제안 채택 (실행 없음)\": 제안 채택 (실행 없음)\n          - button \"원두 발주안 검토 — 제안 반려 (실행 없음)\": 제안 반려 (실행 없음)\n      - row \"— 근거가 아직 확정되지 않은 발주안 올린 주체 에이전트가 실행 중 올림 결정 권한 본사 관리자 접수 11시간째 대기 · 10월 13일 08:00 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 서버가 이 항목의 근거를 아직 확정하지 않아 지금은 결정할 수 없습니다. 성수점 매장 운영 실행 승인 금전·계약 · 별도 검토 근거가 아직 확정되지 않은 발주안 — 실행 승인 (재개 대기) 근거가 아직 확정되지 않은 발주안 — 실행 반려\":\n        - cell \"—\"\n        - cell \"근거가 아직 확정되지 않은 발주안 올린 주체 에이전트가 실행 중 올림 결정 권한 본사 관리자 접수 11시간째 대기 · 10월 13일 08:00 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 서버가 이 항목의 근거를 아직 확정하지 않아 지금은 결정할 수 없습니다.\":\n          - text: 근거가 아직 확정되지 않은 발주안\n          - term: 올린 주체\n          - definition: 에이전트가 실행 중 올림\n          - term: 결정 권한\n          - definition: 본사 관리자\n          - term: 접수\n          - definition: 11시간째 대기 · 10월 13일 08:00\n          - term: 안 하면\n          - definition: 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다\n          - text: 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 서버가 이 항목의 근거를 아직 확정하지 않아 지금은 결정할 수 없습니다.\n        - cell \"성수점\"\n        - cell \"매장 운영\"\n        - cell \"실행 승인\"\n        - cell \"금전·계약 · 별도 검토\"\n        - cell \"근거가 아직 확정되지 않은 발주안 — 실행 승인 (재개 대기) 근거가 아직 확정되지 않은 발주안 — 실행 반려\":\n          - button \"근거가 아직 확정되지 않은 발주안 — 실행 승인 (재개 대기)\" [disabled]: 실행 승인 (재개 대기)\n          - button \"근거가 아직 확정되지 않은 발주안 — 실행 반려\" [disabled]: 실행 반려\n- link \"매니저에게 물어보기\":\n  - /url: /manager\n- alert",
+      "data": {
+        "body": {
+          "client": 375,
+          "scroll": 375
+        },
+        "controls": [
+          {
+            "name": "본문으로 건너뛰기",
+            "type": "",
+            "rect": {
+              "x": 12,
+              "y": -200,
+              "width": 217.78125,
+              "height": 48,
+              "right": 229.78125,
+              "bottom": -152
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "26px"
+          },
+          {
+            "name": "오늘",
+            "type": "",
+            "rect": {
+              "x": 0,
+              "y": 736,
+              "width": 62.5,
+              "height": 76,
+              "right": 62.5,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "24px"
+          },
+          {
+            "name": "알림함",
+            "type": "",
+            "rect": {
+              "x": 62.5,
+              "y": 736,
+              "width": 62.5,
+              "height": 76,
+              "right": 125,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "24px"
+          },
+          {
+            "name": "운영",
+            "type": "",
+            "rect": {
+              "x": 125,
+              "y": 736,
+              "width": 62.5,
+              "height": 76,
+              "right": 187.5,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "24px"
+          },
+          {
+            "name": "매장",
+            "type": "",
+            "rect": {
+              "x": 187.5,
+              "y": 736,
+              "width": 62.5,
+              "height": 76,
+              "right": 250,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "24px"
+          },
+          {
+            "name": "등록 진행",
+            "type": "",
+            "rect": {
+              "x": 250,
+              "y": 736,
+              "width": 62.5,
+              "height": 76,
+              "right": 312.5,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "24px"
+          },
+          {
+            "name": "설정",
+            "type": "",
+            "rect": {
+              "x": 312.5,
+              "y": 736,
+              "width": 62.5,
+              "height": 76,
+              "right": 375,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "24px"
+          },
+          {
+            "name": "성수점\n사용 중",
+            "type": "button",
+            "disabled": false,
+            "rect": {
+              "x": 164.609375,
+              "y": 62.71875,
+              "width": 190.390625,
+              "height": 58,
+              "right": 355,
+              "bottom": 120.71875
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "28px"
+          },
+          {
+            "name": "← 알림함",
+            "type": "",
+            "rect": {
+              "x": 20,
+              "y": 200.4375,
+              "width": 97.6875,
+              "height": 48,
+              "right": 117.6875,
+              "bottom": 248.4375
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "26px"
+          },
+          {
+            "name": "최신 요청 확인",
+            "type": "button",
+            "disabled": false,
+            "rect": {
+              "x": 37,
+              "y": 342.4375,
+              "width": 203.4375,
+              "height": 67,
+              "right": 240.4375,
+              "bottom": 409.4375
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "30px"
+          },
+          {
+            "name": "선택 1건 승인",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 33,
+              "y": 574.4375,
+              "width": 191.578125,
+              "height": 67,
+              "right": 224.578125,
+              "bottom": 641.4375
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "30px"
+          },
+          {
+            "name": "선택 1건 반려",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 33,
+              "y": 653.4375,
+              "width": 191.578125,
+              "height": 67,
+              "right": 224.578125,
+              "bottom": 720.4375
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "30px"
+          },
+          {
+            "name": "봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 선택",
+            "type": "checkbox",
+            "checked": true,
+            "disabled": false,
+            "rect": {
+              "x": 44,
+              "y": 834.4375,
+              "width": 24,
+              "height": 24,
+              "right": 68,
+              "bottom": 858.4375
+            },
+            "labelRect": {
+              "x": 32,
+              "y": 822.4375,
+              "width": 48,
+              "height": 48,
+              "right": 80,
+              "bottom": 870.4375
+            },
+            "hit": false,
+            "font": "26px"
+          },
+          {
+            "name": "봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 승인 (재개 대기)",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 266.15625,
+              "y": 822.4375,
+              "width": 76.84375,
+              "height": 162,
+              "right": 343,
+              "bottom": 984.4375
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "24px"
+          },
+          {
+            "name": "봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 반려",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 266.15625,
+              "y": 992.4375,
+              "width": 76.84375,
+              "height": 90,
+              "right": 343,
+              "bottom": 1082.4375
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "24px"
+          },
+          {
+            "name": "원두 발주안 검토 선택",
+            "type": "checkbox",
+            "checked": false,
+            "disabled": false,
+            "rect": {
+              "x": 44,
+              "y": 1464.4375,
+              "width": 24,
+              "height": 24,
+              "right": 68,
+              "bottom": 1488.4375
+            },
+            "labelRect": {
+              "x": 32,
+              "y": 1452.4375,
+              "width": 48,
+              "height": 48,
+              "right": 80,
+              "bottom": 1500.4375
+            },
+            "hit": false,
+            "font": "26px"
+          },
+          {
+            "name": "원두 발주안 검토 — 제안 채택 (실행 없음)",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 266.15625,
+              "y": 1452.4375,
+              "width": 76.84375,
+              "height": 162,
+              "right": 343,
+              "bottom": 1614.4375
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "24px"
+          },
+          {
+            "name": "원두 발주안 검토 — 제안 반려 (실행 없음)",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 266.15625,
+              "y": 1622.4375,
+              "width": 76.84375,
+              "height": 162,
+              "right": 343,
+              "bottom": 1784.4375
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "24px"
+          },
+          {
+            "name": "근거가 아직 확정되지 않은 발주안 — 실행 승인 (재개 대기)",
+            "type": "submit",
+            "disabled": true,
+            "rect": {
+              "x": 266.15625,
+              "y": 1936.4375,
+              "width": 76.84375,
+              "height": 162,
+              "right": 343,
+              "bottom": 2098.4375
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "24px"
+          },
+          {
+            "name": "근거가 아직 확정되지 않은 발주안 — 실행 반려",
+            "type": "submit",
+            "disabled": true,
+            "rect": {
+              "x": 266.15625,
+              "y": 2106.4375,
+              "width": 76.84375,
+              "height": 90,
+              "right": 343,
+              "bottom": 2196.4375
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "24px"
+          },
+          {
+            "name": "매니저에게 물어보기",
+            "type": "",
+            "rect": {
+              "x": 151,
+              "y": 692,
+              "width": 212,
+              "height": 48,
+              "right": 363,
+              "bottom": 740
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "26px"
+          }
+        ],
+        "overflow": [
+          {
+            "tag": "DIV",
+            "class": "tbl-wrap",
+            "client": 335,
+            "scroll": 1069,
+            "overflow": "auto"
+          }
+        ]
+      }
+    },
+    {
+      "id": "approvals-stress-320-text1",
+      "kind": "GET response fixture only; selected checkbox; no decision click",
+      "snapshot": "- link \"본문으로 건너뛰기\":\n  - /url: \"#pos-content\"\n- navigation \"주요 메뉴\":\n  - list:\n    - listitem:\n      - link \"오늘\":\n        - /url: /today\n    - listitem:\n      - link \"알림함\":\n        - /url: /notifications\n    - listitem:\n      - link \"운영\":\n        - /url: /ops\n    - listitem:\n      - link \"매장\":\n        - /url: /store\n    - listitem:\n      - link \"등록 진행\":\n        - /url: /onboarding\n    - listitem:\n      - link \"설정\":\n        - /url: /settings\n- banner:\n  - heading \"승인 검토함\" [level=1]\n  - paragraph: 제안 채택·반려 · 실행 승인\n  - button \"성수점 사용 중\"\n- main:\n  - paragraph:\n    - link \"← 알림함\":\n      - /url: /notifications\n  - region \"검토 대기 3\":\n    - heading \"검토 대기 3\" [level=2]\n    - button \"최신 요청 확인\"\n    - paragraph: 각 항목의 근거와 적용 매장을 확인한 뒤 결정합니다.\n  - text: 1건 선택됨\n  - button \"선택 1건 승인\"\n  - button \"선택 1건 반려\"\n  - table \"검토 대기 항목\":\n    - caption: 검토 대기 항목\n    - rowgroup:\n      - row \"선택 항목 매장 대상 종류 등급 결정\":\n        - columnheader \"선택\"\n        - columnheader \"항목\"\n        - columnheader \"매장\"\n        - columnheader \"대상\"\n        - columnheader \"종류\"\n        - columnheader \"등급\"\n        - columnheader \"결정\"\n    - rowgroup:\n      - row \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 선택 봄 시즌 메뉴 원두 발주안 확인 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 올린 주체 에이전트가 실행 중 올림 결정 권한 본사 관리자 접수 12일째 대기 · 10월 1일 08:00 근거 지문 aaaaaaaa 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 서울 성수동 수제 디저트·커피 공동 작업 매장 매장 운영 실행 승인 금전·계약 · 별도 검토 봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 승인 (재개 대기) 봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 반려\":\n        - cell \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 선택\":\n          - checkbox \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 선택\" [checked]\n        - cell \"봄 시즌 메뉴 원두 발주안 확인 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 올린 주체 에이전트가 실행 중 올림 결정 권한 본사 관리자 접수 12일째 대기 · 10월 1일 08:00 근거 지문 aaaaaaaa 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다.\":\n          - text: 봄 시즌 메뉴 원두 발주안 확인 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved\n          - term: 올린 주체\n          - definition: 에이전트가 실행 중 올림\n          - term: 결정 권한\n          - definition: 본사 관리자\n          - term: 접수\n          - definition: 12일째 대기 · 10월 1일 08:00\n          - term: 근거 지문\n          - definition: aaaaaaaa\n          - term: 안 하면\n          - definition: 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다\n          - text: 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다.\n        - cell \"서울 성수동 수제 디저트·커피 공동 작업 매장\"\n        - cell \"매장 운영\"\n        - cell \"실행 승인\"\n        - cell \"금전·계약 · 별도 검토\"\n        - cell \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 승인 (재개 대기) 봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 반려\":\n          - button \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 승인 (재개 대기)\": 실행 승인 (재개 대기)\n          - button \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 반려\": 실행 반려\n      - row \"원두 발주안 검토 선택 원두 발주안 검토 올린 주체 사람이 화면에서 올림 결정 권한 본사 관리자 접수 11시간째 대기 · 10월 13일 08:00 근거 지문 bbbbbbbb 안 하면 아무 일도 일어나지 않습니다 — 제안은 그대로 남습니다 채택과 반려는 제안 상태만 바꾸며 실제 실행은 하지 않습니다. J 재고·발주 추천 실행 없는 제안 민감 정보 조회 원두 발주안 검토 — 제안 채택 (실행 없음) 원두 발주안 검토 — 제안 반려 (실행 없음)\":\n        - cell \"원두 발주안 검토 선택\":\n          - checkbox \"원두 발주안 검토 선택\"\n        - cell \"원두 발주안 검토 올린 주체 사람이 화면에서 올림 결정 권한 본사 관리자 접수 11시간째 대기 · 10월 13일 08:00 근거 지문 bbbbbbbb 안 하면 아무 일도 일어나지 않습니다 — 제안은 그대로 남습니다 채택과 반려는 제안 상태만 바꾸며 실제 실행은 하지 않습니다.\":\n          - text: 원두 발주안 검토\n          - term: 올린 주체\n          - definition: 사람이 화면에서 올림\n          - term: 결정 권한\n          - definition: 본사 관리자\n          - term: 접수\n          - definition: 11시간째 대기 · 10월 13일 08:00\n          - term: 근거 지문\n          - definition: bbbbbbbb\n          - term: 안 하면\n          - definition: 아무 일도 일어나지 않습니다 — 제안은 그대로 남습니다\n          - text: 채택과 반려는 제안 상태만 바꾸며 실제 실행은 하지 않습니다.\n        - cell \"J\"\n        - cell \"재고·발주 추천\"\n        - cell \"실행 없는 제안\"\n        - cell \"민감 정보 조회\"\n        - cell \"원두 발주안 검토 — 제안 채택 (실행 없음) 원두 발주안 검토 — 제안 반려 (실행 없음)\":\n          - button \"원두 발주안 검토 — 제안 채택 (실행 없음)\": 제안 채택 (실행 없음)\n          - button \"원두 발주안 검토 — 제안 반려 (실행 없음)\": 제안 반려 (실행 없음)\n      - row \"— 근거가 아직 확정되지 않은 발주안 올린 주체 에이전트가 실행 중 올림 결정 권한 본사 관리자 접수 11시간째 대기 · 10월 13일 08:00 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 서버가 이 항목의 근거를 아직 확정하지 않아 지금은 결정할 수 없습니다. 성수점 매장 운영 실행 승인 금전·계약 · 별도 검토 근거가 아직 확정되지 않은 발주안 — 실행 승인 (재개 대기) 근거가 아직 확정되지 않은 발주안 — 실행 반려\":\n        - cell \"—\"\n        - cell \"근거가 아직 확정되지 않은 발주안 올린 주체 에이전트가 실행 중 올림 결정 권한 본사 관리자 접수 11시간째 대기 · 10월 13일 08:00 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 서버가 이 항목의 근거를 아직 확정하지 않아 지금은 결정할 수 없습니다.\":\n          - text: 근거가 아직 확정되지 않은 발주안\n          - term: 올린 주체\n          - definition: 에이전트가 실행 중 올림\n          - term: 결정 권한\n          - definition: 본사 관리자\n          - term: 접수\n          - definition: 11시간째 대기 · 10월 13일 08:00\n          - term: 안 하면\n          - definition: 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다\n          - text: 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 서버가 이 항목의 근거를 아직 확정하지 않아 지금은 결정할 수 없습니다.\n        - cell \"성수점\"\n        - cell \"매장 운영\"\n        - cell \"실행 승인\"\n        - cell \"금전·계약 · 별도 검토\"\n        - cell \"근거가 아직 확정되지 않은 발주안 — 실행 승인 (재개 대기) 근거가 아직 확정되지 않은 발주안 — 실행 반려\":\n          - button \"근거가 아직 확정되지 않은 발주안 — 실행 승인 (재개 대기)\" [disabled]: 실행 승인 (재개 대기)\n          - button \"근거가 아직 확정되지 않은 발주안 — 실행 반려\" [disabled]: 실행 반려\n- link \"매니저에게 물어보기\":\n  - /url: /manager\n- alert",
+      "data": {
+        "body": {
+          "client": 320,
+          "scroll": 320
+        },
+        "controls": [
+          {
+            "name": "본문으로 건너뛰기",
+            "type": "",
+            "rect": {
+              "x": 12,
+              "y": -200,
+              "width": 124.890625,
+              "height": 48,
+              "right": 136.890625,
+              "bottom": -152
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "13px"
+          },
+          {
+            "name": "오늘",
+            "type": "",
+            "rect": {
+              "x": 0,
+              "y": 752,
+              "width": 53.328125,
+              "height": 60,
+              "right": 53.328125,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "알림함",
+            "type": "",
+            "rect": {
+              "x": 53.328125,
+              "y": 752,
+              "width": 53.34375,
+              "height": 60,
+              "right": 106.671875,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "운영",
+            "type": "",
+            "rect": {
+              "x": 106.671875,
+              "y": 752,
+              "width": 53.328125,
+              "height": 60,
+              "right": 160,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "매장",
+            "type": "",
+            "rect": {
+              "x": 160,
+              "y": 752,
+              "width": 53.34375,
+              "height": 60,
+              "right": 213.34375,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "등록 진행",
+            "type": "",
+            "rect": {
+              "x": 213.34375,
+              "y": 752,
+              "width": 53.328125,
+              "height": 60,
+              "right": 266.671875,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "설정",
+            "type": "",
+            "rect": {
+              "x": 266.671875,
+              "y": 752,
+              "width": 53.328125,
+              "height": 60,
+              "right": 320,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "성수점\n사용 중",
+            "type": "button",
+            "disabled": false,
+            "rect": {
+              "x": 179.796875,
+              "y": 7.5,
+              "width": 120.203125,
+              "height": 48,
+              "right": 300,
+              "bottom": 55.5
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "14px"
+          },
+          {
+            "name": "← 알림함",
+            "type": "",
+            "rect": {
+              "x": 20,
+              "y": 80,
+              "width": 48.859375,
+              "height": 48,
+              "right": 68.859375,
+              "bottom": 128
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "13px"
+          },
+          {
+            "name": "최신 요청 확인",
+            "type": "button",
+            "disabled": false,
+            "rect": {
+              "x": 37,
+              "y": 203,
+              "width": 118.71875,
+              "height": 48,
+              "right": 155.71875,
+              "bottom": 251
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "15px"
+          },
+          {
+            "name": "선택 1건 승인",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 174.203125,
+              "y": 311,
+              "width": 112.796875,
+              "height": 48,
+              "right": 287,
+              "bottom": 359
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "15px"
+          },
+          {
+            "name": "선택 1건 반려",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 33,
+              "y": 371,
+              "width": 112.796875,
+              "height": 48,
+              "right": 145.796875,
+              "bottom": 419
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "15px"
+          },
+          {
+            "name": "봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 선택",
+            "type": "checkbox",
+            "checked": true,
+            "disabled": false,
+            "rect": {
+              "x": 44,
+              "y": 515,
+              "width": 24,
+              "height": 24,
+              "right": 68,
+              "bottom": 539
+            },
+            "labelRect": {
+              "x": 32,
+              "y": 503,
+              "width": 48,
+              "height": 48,
+              "right": 80,
+              "bottom": 551
+            },
+            "hit": true,
+            "font": "13px"
+          },
+          {
+            "name": "봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 승인 (재개 대기)",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 161.359375,
+              "y": 503,
+              "width": 126.640625,
+              "height": 48,
+              "right": 288,
+              "bottom": 551
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 반려",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 217.734375,
+              "y": 559,
+              "width": 70.265625,
+              "height": 48,
+              "right": 288,
+              "bottom": 607
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "원두 발주안 검토 선택",
+            "type": "checkbox",
+            "checked": false,
+            "disabled": false,
+            "rect": {
+              "x": 44,
+              "y": 801.5,
+              "width": 24,
+              "height": 24,
+              "right": 68,
+              "bottom": 825.5
+            },
+            "labelRect": {
+              "x": 32,
+              "y": 789.5,
+              "width": 48,
+              "height": 48,
+              "right": 80,
+              "bottom": 837.5
+            },
+            "hit": false,
+            "font": "13px"
+          },
+          {
+            "name": "원두 발주안 검토 — 제안 채택 (실행 없음)",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 161.359375,
+              "y": 789.5,
+              "width": 126.640625,
+              "height": 48,
+              "right": 288,
+              "bottom": 837.5
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "12px"
+          },
+          {
+            "name": "원두 발주안 검토 — 제안 반려 (실행 없음)",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 161.359375,
+              "y": 845.5,
+              "width": 126.640625,
+              "height": 48,
+              "right": 288,
+              "bottom": 893.5
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "12px"
+          },
+          {
+            "name": "근거가 아직 확정되지 않은 발주안 — 실행 승인 (재개 대기)",
+            "type": "submit",
+            "disabled": true,
+            "rect": {
+              "x": 161.359375,
+              "y": 1002,
+              "width": 126.640625,
+              "height": 48,
+              "right": 288,
+              "bottom": 1050
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "12px"
+          },
+          {
+            "name": "근거가 아직 확정되지 않은 발주안 — 실행 반려",
+            "type": "submit",
+            "disabled": true,
+            "rect": {
+              "x": 217.734375,
+              "y": 1058,
+              "width": 70.265625,
+              "height": 48,
+              "right": 288,
+              "bottom": 1106
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "12px"
+          },
+          {
+            "name": "매니저에게 물어보기",
+            "type": "",
+            "rect": {
+              "x": 139.875,
+              "y": 692,
+              "width": 168.125,
+              "height": 48,
+              "right": 308,
+              "bottom": 740
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "13px"
+          }
+        ],
+        "overflow": [
+          {
+            "tag": "DIV",
+            "class": "tbl-wrap",
+            "client": 280,
+            "scroll": 888,
+            "overflow": "auto"
+          }
+        ]
+      }
+    },
+    {
+      "id": "approvals-stress-320-text2",
+      "kind": "GET response fixture only; selected checkbox; no decision click",
+      "snapshot": "- link \"본문으로 건너뛰기\":\n  - /url: \"#pos-content\"\n- navigation \"주요 메뉴\":\n  - list:\n    - listitem:\n      - link \"오늘\":\n        - /url: /today\n    - listitem:\n      - link \"알림함\":\n        - /url: /notifications\n    - listitem:\n      - link \"운영\":\n        - /url: /ops\n    - listitem:\n      - link \"매장\":\n        - /url: /store\n    - listitem:\n      - link \"등록 진행\":\n        - /url: /onboarding\n    - listitem:\n      - link \"설정\":\n        - /url: /settings\n- banner:\n  - heading \"승인 검토함\" [level=1]\n  - paragraph: 제안 채택·반려 · 실행 승인\n  - button \"성수점 사용 중\"\n- main:\n  - paragraph:\n    - link \"← 알림함\":\n      - /url: /notifications\n  - region \"검토 대기 3\":\n    - heading \"검토 대기 3\" [level=2]\n    - button \"최신 요청 확인\"\n    - paragraph: 각 항목의 근거와 적용 매장을 확인한 뒤 결정합니다.\n  - text: 1건 선택됨\n  - button \"선택 1건 승인\"\n  - button \"선택 1건 반려\"\n  - table \"검토 대기 항목\":\n    - caption: 검토 대기 항목\n    - rowgroup:\n      - row \"선택 항목 매장 대상 종류 등급 결정\":\n        - columnheader \"선택\"\n        - columnheader \"항목\"\n        - columnheader \"매장\"\n        - columnheader \"대상\"\n        - columnheader \"종류\"\n        - columnheader \"등급\"\n        - columnheader \"결정\"\n    - rowgroup:\n      - row \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 선택 봄 시즌 메뉴 원두 발주안 확인 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 올린 주체 에이전트가 실행 중 올림 결정 권한 본사 관리자 접수 12일째 대기 · 10월 1일 08:00 근거 지문 aaaaaaaa 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 서울 성수동 수제 디저트·커피 공동 작업 매장 매장 운영 실행 승인 금전·계약 · 별도 검토 봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 승인 (재개 대기) 봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 반려\":\n        - cell \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 선택\":\n          - checkbox \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 선택\" [checked]\n        - cell \"봄 시즌 메뉴 원두 발주안 확인 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 올린 주체 에이전트가 실행 중 올림 결정 권한 본사 관리자 접수 12일째 대기 · 10월 1일 08:00 근거 지문 aaaaaaaa 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다.\":\n          - text: 봄 시즌 메뉴 원두 발주안 확인 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved\n          - term: 올린 주체\n          - definition: 에이전트가 실행 중 올림\n          - term: 결정 권한\n          - definition: 본사 관리자\n          - term: 접수\n          - definition: 12일째 대기 · 10월 1일 08:00\n          - term: 근거 지문\n          - definition: aaaaaaaa\n          - term: 안 하면\n          - definition: 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다\n          - text: 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다.\n        - cell \"서울 성수동 수제 디저트·커피 공동 작업 매장\"\n        - cell \"매장 운영\"\n        - cell \"실행 승인\"\n        - cell \"금전·계약 · 별도 검토\"\n        - cell \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 승인 (재개 대기) 봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 반려\":\n          - button \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 승인 (재개 대기)\": 실행 승인 (재개 대기)\n          - button \"봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 반려\": 실행 반려\n      - row \"원두 발주안 검토 선택 원두 발주안 검토 올린 주체 사람이 화면에서 올림 결정 권한 본사 관리자 접수 11시간째 대기 · 10월 13일 08:00 근거 지문 bbbbbbbb 안 하면 아무 일도 일어나지 않습니다 — 제안은 그대로 남습니다 채택과 반려는 제안 상태만 바꾸며 실제 실행은 하지 않습니다. J 재고·발주 추천 실행 없는 제안 민감 정보 조회 원두 발주안 검토 — 제안 채택 (실행 없음) 원두 발주안 검토 — 제안 반려 (실행 없음)\":\n        - cell \"원두 발주안 검토 선택\":\n          - checkbox \"원두 발주안 검토 선택\"\n        - cell \"원두 발주안 검토 올린 주체 사람이 화면에서 올림 결정 권한 본사 관리자 접수 11시간째 대기 · 10월 13일 08:00 근거 지문 bbbbbbbb 안 하면 아무 일도 일어나지 않습니다 — 제안은 그대로 남습니다 채택과 반려는 제안 상태만 바꾸며 실제 실행은 하지 않습니다.\":\n          - text: 원두 발주안 검토\n          - term: 올린 주체\n          - definition: 사람이 화면에서 올림\n          - term: 결정 권한\n          - definition: 본사 관리자\n          - term: 접수\n          - definition: 11시간째 대기 · 10월 13일 08:00\n          - term: 근거 지문\n          - definition: bbbbbbbb\n          - term: 안 하면\n          - definition: 아무 일도 일어나지 않습니다 — 제안은 그대로 남습니다\n          - text: 채택과 반려는 제안 상태만 바꾸며 실제 실행은 하지 않습니다.\n        - cell \"J\"\n        - cell \"재고·발주 추천\"\n        - cell \"실행 없는 제안\"\n        - cell \"민감 정보 조회\"\n        - cell \"원두 발주안 검토 — 제안 채택 (실행 없음) 원두 발주안 검토 — 제안 반려 (실행 없음)\":\n          - button \"원두 발주안 검토 — 제안 채택 (실행 없음)\": 제안 채택 (실행 없음)\n          - button \"원두 발주안 검토 — 제안 반려 (실행 없음)\": 제안 반려 (실행 없음)\n      - row \"— 근거가 아직 확정되지 않은 발주안 올린 주체 에이전트가 실행 중 올림 결정 권한 본사 관리자 접수 11시간째 대기 · 10월 13일 08:00 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 서버가 이 항목의 근거를 아직 확정하지 않아 지금은 결정할 수 없습니다. 성수점 매장 운영 실행 승인 금전·계약 · 별도 검토 근거가 아직 확정되지 않은 발주안 — 실행 승인 (재개 대기) 근거가 아직 확정되지 않은 발주안 — 실행 반려\":\n        - cell \"—\"\n        - cell \"근거가 아직 확정되지 않은 발주안 올린 주체 에이전트가 실행 중 올림 결정 권한 본사 관리자 접수 11시간째 대기 · 10월 13일 08:00 안 하면 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 서버가 이 항목의 근거를 아직 확정하지 않아 지금은 결정할 수 없습니다.\":\n          - text: 근거가 아직 확정되지 않은 발주안\n          - term: 올린 주체\n          - definition: 에이전트가 실행 중 올림\n          - term: 결정 권한\n          - definition: 본사 관리자\n          - term: 접수\n          - definition: 11시간째 대기 · 10월 13일 08:00\n          - term: 안 하면\n          - definition: 실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다\n          - text: 승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다. 서버가 이 항목의 근거를 아직 확정하지 않아 지금은 결정할 수 없습니다.\n        - cell \"성수점\"\n        - cell \"매장 운영\"\n        - cell \"실행 승인\"\n        - cell \"금전·계약 · 별도 검토\"\n        - cell \"근거가 아직 확정되지 않은 발주안 — 실행 승인 (재개 대기) 근거가 아직 확정되지 않은 발주안 — 실행 반려\":\n          - button \"근거가 아직 확정되지 않은 발주안 — 실행 승인 (재개 대기)\" [disabled]: 실행 승인 (재개 대기)\n          - button \"근거가 아직 확정되지 않은 발주안 — 실행 반려\" [disabled]: 실행 반려\n- link \"매니저에게 물어보기\":\n  - /url: /manager\n- alert",
+      "data": {
+        "body": {
+          "client": 320,
+          "scroll": 320
+        },
+        "controls": [
+          {
+            "name": "본문으로 건너뛰기",
+            "type": "",
+            "rect": {
+              "x": 12,
+              "y": -200,
+              "width": 217.78125,
+              "height": 48,
+              "right": 229.78125,
+              "bottom": -152
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "26px"
+          },
+          {
+            "name": "오늘",
+            "type": "",
+            "rect": {
+              "x": 0,
+              "y": 736,
+              "width": 58.484375,
+              "height": 76,
+              "right": 58.484375,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "24px"
+          },
+          {
+            "name": "알림함",
+            "type": "",
+            "rect": {
+              "x": 58.484375,
+              "y": 736,
+              "width": 58.5,
+              "height": 76,
+              "right": 116.984375,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "24px"
+          },
+          {
+            "name": "운영",
+            "type": "",
+            "rect": {
+              "x": 116.984375,
+              "y": 736,
+              "width": 58.484375,
+              "height": 76,
+              "right": 175.46875,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "24px"
+          },
+          {
+            "name": "매장",
+            "type": "",
+            "rect": {
+              "x": 175.46875,
+              "y": 736,
+              "width": 58.484375,
+              "height": 76,
+              "right": 233.953125,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "24px"
+          },
+          {
+            "name": "등록 진행",
+            "type": "",
+            "rect": {
+              "x": 233.953125,
+              "y": 736,
+              "width": 58.484375,
+              "height": 76,
+              "right": 292.4375,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "24px"
+          },
+          {
+            "name": "설정",
+            "type": "",
+            "rect": {
+              "x": 292.4375,
+              "y": 736,
+              "width": 58.484375,
+              "height": 76,
+              "right": 350.921875,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "24px"
+          },
+          {
+            "name": "성수점\n사용 중",
+            "type": "button",
+            "disabled": false,
+            "rect": {
+              "x": 132,
+              "y": 62.71875,
+              "width": 168,
+              "height": 58,
+              "right": 300,
+              "bottom": 120.71875
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "28px"
+          },
+          {
+            "name": "← 알림함",
+            "type": "",
+            "rect": {
+              "x": 20,
+              "y": 200.4375,
+              "width": 97.6875,
+              "height": 48,
+              "right": 117.6875,
+              "bottom": 248.4375
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "26px"
+          },
+          {
+            "name": "최신 요청 확인",
+            "type": "button",
+            "disabled": false,
+            "rect": {
+              "x": 37,
+              "y": 342.4375,
+              "width": 203.4375,
+              "height": 67,
+              "right": 240.4375,
+              "bottom": 409.4375
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "30px"
+          },
+          {
+            "name": "선택 1건 승인",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 33,
+              "y": 610.4375,
+              "width": 191.578125,
+              "height": 67,
+              "right": 224.578125,
+              "bottom": 677.4375
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "30px"
+          },
+          {
+            "name": "선택 1건 반려",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 33,
+              "y": 689.4375,
+              "width": 191.578125,
+              "height": 67,
+              "right": 224.578125,
+              "bottom": 756.4375
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "30px"
+          },
+          {
+            "name": "봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 선택",
+            "type": "checkbox",
+            "checked": true,
+            "disabled": false,
+            "rect": {
+              "x": 44,
+              "y": 870.4375,
+              "width": 24,
+              "height": 24,
+              "right": 68,
+              "bottom": 894.4375
+            },
+            "labelRect": {
+              "x": 32,
+              "y": 858.4375,
+              "width": 48,
+              "height": 48,
+              "right": 80,
+              "bottom": 906.4375
+            },
+            "hit": false,
+            "font": "26px"
+          },
+          {
+            "name": "봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 승인 (재개 대기)",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 211.15625,
+              "y": 858.4375,
+              "width": 76.84375,
+              "height": 162,
+              "right": 288,
+              "bottom": 1020.4375
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "24px"
+          },
+          {
+            "name": "봄 시즌 메뉴 원두 발주안 확인 — 예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved — 실행 반려",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 211.15625,
+              "y": 1028.4375,
+              "width": 76.84375,
+              "height": 90,
+              "right": 288,
+              "bottom": 1118.4375
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "24px"
+          },
+          {
+            "name": "원두 발주안 검토 선택",
+            "type": "checkbox",
+            "checked": false,
+            "disabled": false,
+            "rect": {
+              "x": 44,
+              "y": 1500.4375,
+              "width": 24,
+              "height": 24,
+              "right": 68,
+              "bottom": 1524.4375
+            },
+            "labelRect": {
+              "x": 32,
+              "y": 1488.4375,
+              "width": 48,
+              "height": 48,
+              "right": 80,
+              "bottom": 1536.4375
+            },
+            "hit": false,
+            "font": "26px"
+          },
+          {
+            "name": "원두 발주안 검토 — 제안 채택 (실행 없음)",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 211.15625,
+              "y": 1488.4375,
+              "width": 76.84375,
+              "height": 162,
+              "right": 288,
+              "bottom": 1650.4375
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "24px"
+          },
+          {
+            "name": "원두 발주안 검토 — 제안 반려 (실행 없음)",
+            "type": "submit",
+            "disabled": false,
+            "rect": {
+              "x": 211.15625,
+              "y": 1658.4375,
+              "width": 76.84375,
+              "height": 162,
+              "right": 288,
+              "bottom": 1820.4375
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "24px"
+          },
+          {
+            "name": "근거가 아직 확정되지 않은 발주안 — 실행 승인 (재개 대기)",
+            "type": "submit",
+            "disabled": true,
+            "rect": {
+              "x": 211.15625,
+              "y": 1972.4375,
+              "width": 76.84375,
+              "height": 162,
+              "right": 288,
+              "bottom": 2134.4375
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "24px"
+          },
+          {
+            "name": "근거가 아직 확정되지 않은 발주안 — 실행 반려",
+            "type": "submit",
+            "disabled": true,
+            "rect": {
+              "x": 211.15625,
+              "y": 2142.4375,
+              "width": 76.84375,
+              "height": 90,
+              "right": 288,
+              "bottom": 2232.4375
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "24px"
+          },
+          {
+            "name": "매니저에게 물어보기",
+            "type": "",
+            "rect": {
+              "x": 96,
+              "y": 692,
+              "width": 212,
+              "height": 48,
+              "right": 308,
+              "bottom": 740
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "26px"
+          }
+        ],
+        "overflow": [
+          {
+            "tag": "DIV",
+            "class": "tbl-wrap",
+            "client": 280,
+            "scroll": 1069,
+            "overflow": "auto"
+          }
+        ]
+      }
+    },
+    {
+      "id": "question-stress-320-text1",
+      "kind": "GET fixture at real API boundary; no markup edits",
+      "snapshot": "- link \"본문으로 건너뛰기\":\n  - /url: \"#pos-content\"\n- navigation \"매니저 메뉴\":\n  - list:\n    - listitem:\n      - link \"매니저\":\n        - /url: /manager\n    - listitem:\n      - link \"맡긴 일\":\n        - /url: /manager/work\n    - listitem:\n      - link \"우리 가게\":\n        - /url: /manager/context\n- banner:\n  - heading \"매니저\" [level=1]\n  - paragraph: 맡길 일을 적으면 매니저가 확인할 내용을 정리해요\n  - paragraph:\n    - text: 본사 관리자 성수점\n    - link \"오늘 화면\":\n      - /url: /today\n  - button \"성수점 사용 중\"\n- main:\n  - region \"성수점 매니저 대화\":\n    - heading \"성수점 매니저 대화\" [level=2]\n    - link \"메시지 쓰기\":\n      - /url: \"#mgr-input\"\n    - region \"현재 점주 질문\":\n      - heading \"성수점 점주 질문\" [level=3]\n      - button \"점주 질문 다시 확인하기\"\n      - paragraph: 아래 질문에 답하면 같은 업무를 다시 확인합니다.\n      - paragraph: 새 대화는 별도 요청으로 접수됩니다.\n      - list:\n        - listitem:\n          - paragraph: 이 업무는 점주님의 판단을 기다리고 있습니다.\n          - note:\n            - strong: 지시가 서로 달라 확인이 필요합니다.\n          - paragraph: 이번 원두 발주 기준과 새 예산 지시가 서로 다릅니다. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 를 확인한 뒤 어떤 기준으로 진행할지 알려 주세요.\n          - paragraph: 질문 시각 · 10월 13일 08:00\n          - form \"질문에 답하기\":\n            - text: 이 질문에 대한 답변\n            - textbox \"이 질문에 대한 답변\"\n            - paragraph: 연락처·비밀번호를 빼고 판단 기준만 적어 주세요.\n            - paragraph: 답변은 질문이 나온 업무에 기록됩니다. 화면을 벗어나면 작성 중인 내용은 사라집니다.\n            - button \"답변 보내고 다시 확인하기\" [disabled]\n          - link \"질문이 있는 업무 보기\":\n            - /url: /cases/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb?from=work\n    - text: 매니저에게 보낼 메시지\n    - textbox \"매니저에게 보낼 메시지\":\n      - /placeholder: \"예: 오늘 상품별 마진 확인해 줘\"\n    - button \"보내기\" [disabled]\n    - button \"이전 대화 8개 보기\"\n    - list:\n      - listitem:\n        - paragraph: 오늘 매장 정보를 알려 주세요. [separate-request mv49qxeq6807]\n        - paragraph: 10월 12일 05:30\n        - paragraph: 메시지 처리가 끝났어요.\n      - listitem:\n        - paragraph: 매시간 지원사업 준비 상태를 확인해 주세요. [responsibility mv49qxeq6807]\n        - paragraph: 10월 12일 05:30\n        - paragraph: 메시지 처리가 끝났어요.\n      - listitem:\n        - paragraph: 결원 대체 근무를 직원에게 앱으로 연락해 주세요. [contact nmv49qxeq6807 vacancy=3e76c172-52b2-40dc-baae-4bc01d9bf270 to=0ea88314-6948-44ef-a785-eccca1af10c2,5b8959e8-0726-435f-b7f1-12296ac20824 day=2026-10-15]\n        - paragraph: 10월 12일 05:31\n        - paragraph: 메시지 처리가 끝났어요.\n      - listitem:\n        - paragraph: 결원 대체 근무를 직원에게 앱으로 연락해 주세요. [contact dmv49qxeq6807 vacancy=dff09f3f-8697-41d4-87d6-e56f47cf056e to=32460ff2-056c-4a8a-9c7c-db738c6b7321,c9b89639-cf8f-45f2-8385-af2551cc0907 day=2026-10-15]\n        - paragraph: 10월 12일 05:32\n        - paragraph: 메시지 처리가 끝났어요.\n      - listitem:\n        - paragraph: 지원사업을 확인으로 맡겨 주세요. [owner-question native-stop-mv49qxeq6807]\n        - paragraph: 10월 12일 05:34\n        - paragraph: 메시지 처리가 끝났어요.\n      - listitem:\n        - paragraph: 지원사업을 확인으로 맡겨 주세요. [owner-question native-takeover-mv49qxeq6807]\n        - paragraph: 10월 12일 05:35\n        - paragraph: 메시지 처리가 끝났어요.\n  - region \"매장 기억\":\n    - heading \"매장 기억\" [level=2]\n    - paragraph: 매니저가 기억한 매장 정보와 사장님 선호를 확인하고 고칠 수 있습니다.\n    - button \"매장 기억 보기\"\n- alert",
+      "data": {
+        "body": {
+          "client": 320,
+          "scroll": 320
+        },
+        "controls": [
+          {
+            "name": "본문으로 건너뛰기",
+            "type": "",
+            "rect": {
+              "x": 12,
+              "y": -200,
+              "width": 124.890625,
+              "height": 48,
+              "right": 136.890625,
+              "bottom": -152
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "13px"
+          },
+          {
+            "name": "매니저",
+            "type": "",
+            "rect": {
+              "x": 0,
+              "y": 752,
+              "width": 106.65625,
+              "height": 60,
+              "right": 106.65625,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "맡긴 일",
+            "type": "",
+            "rect": {
+              "x": 106.65625,
+              "y": 752,
+              "width": 106.671875,
+              "height": 60,
+              "right": 213.328125,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "우리 가게",
+            "type": "",
+            "rect": {
+              "x": 213.328125,
+              "y": 752,
+              "width": 106.671875,
+              "height": 60,
+              "right": 320,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "오늘 화면",
+            "type": "",
+            "rect": {
+              "x": 137,
+              "y": -1.640625,
+              "width": 48.21875,
+              "height": 48,
+              "right": 185.21875,
+              "bottom": 46.359375
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "13px"
+          },
+          {
+            "name": "성수점\n사용 중",
+            "type": "button",
+            "disabled": false,
+            "rect": {
+              "x": 179.796875,
+              "y": -61.828125,
+              "width": 120.203125,
+              "height": 48,
+              "right": 300,
+              "bottom": -13.828125
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "14px"
+          },
+          {
+            "name": "메시지 쓰기",
+            "type": "",
+            "rect": {
+              "x": 20,
+              "y": 146.453125,
+              "width": 280,
+              "height": 48,
+              "right": 300,
+              "bottom": 194.453125
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "15px"
+          },
+          {
+            "name": "점주 질문 다시 확인하기",
+            "type": "button",
+            "disabled": false,
+            "rect": {
+              "x": 20,
+              "y": 279.859375,
+              "width": 280,
+              "height": 48,
+              "right": 300,
+              "bottom": 327.859375
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "15px"
+          },
+          {
+            "name": "reply-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "type": "textarea",
+            "disabled": false,
+            "rect": {
+              "x": 33,
+              "y": 739.859375,
+              "width": 181,
+              "height": 73.5,
+              "right": 214,
+              "bottom": 813.359375
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "15px"
+          },
+          {
+            "name": "답변 보내고 다시 확인하기",
+            "type": "submit",
+            "disabled": true,
+            "rect": {
+              "x": 33,
+              "y": 873.859375,
+              "width": 187,
+              "height": 48,
+              "right": 220,
+              "bottom": 921.859375
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "15px"
+          },
+          {
+            "name": "질문이 있는 업무 보기",
+            "type": "",
+            "rect": {
+              "x": 33,
+              "y": 925.859375,
+              "width": 254,
+              "height": 48,
+              "right": 287,
+              "bottom": 973.859375
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "15px"
+          },
+          {
+            "name": "mgr-input",
+            "type": "textarea",
+            "disabled": false,
+            "rect": {
+              "x": 20,
+              "y": 1049.359375,
+              "width": 280,
+              "height": 98,
+              "right": 300,
+              "bottom": 1147.359375
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "16px"
+          },
+          {
+            "name": "보내기",
+            "type": "submit",
+            "disabled": true,
+            "rect": {
+              "x": 20,
+              "y": 1155.359375,
+              "width": 72.90625,
+              "height": 48,
+              "right": 92.90625,
+              "bottom": 1203.359375
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "15px"
+          },
+          {
+            "name": "이전 대화 8개 보기",
+            "type": "button",
+            "disabled": false,
+            "rect": {
+              "x": 20,
+              "y": 1215.359375,
+              "width": 280,
+              "height": 48,
+              "right": 300,
+              "bottom": 1263.359375
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "15px"
+          },
+          {
+            "name": "매장 기억 보기",
+            "type": "button",
+            "disabled": false,
+            "rect": {
+              "x": 20,
+              "y": 2554.953125,
+              "width": 280,
+              "height": 48,
+              "right": 300,
+              "bottom": 2602.953125
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "15px"
+          }
+        ],
+        "overflow": []
+      }
+    },
+    {
+      "id": "question-stress-320-text2",
+      "kind": "GET fixture at real API boundary; no markup edits",
+      "snapshot": "- link \"본문으로 건너뛰기\":\n  - /url: \"#pos-content\"\n- navigation \"매니저 메뉴\":\n  - list:\n    - listitem:\n      - link \"매니저\":\n        - /url: /manager\n    - listitem:\n      - link \"맡긴 일\":\n        - /url: /manager/work\n    - listitem:\n      - link \"우리 가게\":\n        - /url: /manager/context\n- banner:\n  - heading \"매니저\" [level=1]\n  - paragraph: 맡길 일을 적으면 매니저가 확인할 내용을 정리해요\n  - paragraph:\n    - text: 본사 관리자 성수점\n    - link \"오늘 화면\":\n      - /url: /today\n  - button \"성수점 사용 중\"\n- main:\n  - region \"성수점 매니저 대화\":\n    - heading \"성수점 매니저 대화\" [level=2]\n    - link \"메시지 쓰기\":\n      - /url: \"#mgr-input\"\n    - region \"현재 점주 질문\":\n      - heading \"성수점 점주 질문\" [level=3]\n      - button \"점주 질문 다시 확인하기\"\n      - paragraph: 아래 질문에 답하면 같은 업무를 다시 확인합니다.\n      - paragraph: 새 대화는 별도 요청으로 접수됩니다.\n      - list:\n        - listitem:\n          - paragraph: 이 업무는 점주님의 판단을 기다리고 있습니다.\n          - note:\n            - strong: 지시가 서로 달라 확인이 필요합니다.\n          - paragraph: 이번 원두 발주 기준과 새 예산 지시가 서로 다릅니다. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved 를 확인한 뒤 어떤 기준으로 진행할지 알려 주세요.\n          - paragraph: 질문 시각 · 10월 13일 08:00\n          - form \"질문에 답하기\":\n            - text: 이 질문에 대한 답변\n            - textbox \"이 질문에 대한 답변\"\n            - paragraph: 연락처·비밀번호를 빼고 판단 기준만 적어 주세요.\n            - paragraph: 답변은 질문이 나온 업무에 기록됩니다. 화면을 벗어나면 작성 중인 내용은 사라집니다.\n            - button \"답변 보내고 다시 확인하기\" [disabled]\n          - link \"질문이 있는 업무 보기\":\n            - /url: /cases/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb?from=work\n    - text: 매니저에게 보낼 메시지\n    - textbox \"매니저에게 보낼 메시지\":\n      - /placeholder: \"예: 오늘 상품별 마진 확인해 줘\"\n    - button \"보내기\" [disabled]\n    - button \"이전 대화 8개 보기\"\n    - list:\n      - listitem:\n        - paragraph: 오늘 매장 정보를 알려 주세요. [separate-request mv49qxeq6807]\n        - paragraph: 10월 12일 05:30\n        - paragraph: 메시지 처리가 끝났어요.\n      - listitem:\n        - paragraph: 매시간 지원사업 준비 상태를 확인해 주세요. [responsibility mv49qxeq6807]\n        - paragraph: 10월 12일 05:30\n        - paragraph: 메시지 처리가 끝났어요.\n      - listitem:\n        - paragraph: 결원 대체 근무를 직원에게 앱으로 연락해 주세요. [contact nmv49qxeq6807 vacancy=3e76c172-52b2-40dc-baae-4bc01d9bf270 to=0ea88314-6948-44ef-a785-eccca1af10c2,5b8959e8-0726-435f-b7f1-12296ac20824 day=2026-10-15]\n        - paragraph: 10월 12일 05:31\n        - paragraph: 메시지 처리가 끝났어요.\n      - listitem:\n        - paragraph: 결원 대체 근무를 직원에게 앱으로 연락해 주세요. [contact dmv49qxeq6807 vacancy=dff09f3f-8697-41d4-87d6-e56f47cf056e to=32460ff2-056c-4a8a-9c7c-db738c6b7321,c9b89639-cf8f-45f2-8385-af2551cc0907 day=2026-10-15]\n        - paragraph: 10월 12일 05:32\n        - paragraph: 메시지 처리가 끝났어요.\n      - listitem:\n        - paragraph: 지원사업을 확인으로 맡겨 주세요. [owner-question native-stop-mv49qxeq6807]\n        - paragraph: 10월 12일 05:34\n        - paragraph: 메시지 처리가 끝났어요.\n      - listitem:\n        - paragraph: 지원사업을 확인으로 맡겨 주세요. [owner-question native-takeover-mv49qxeq6807]\n        - paragraph: 10월 12일 05:35\n        - paragraph: 메시지 처리가 끝났어요.\n  - region \"매장 기억\":\n    - heading \"매장 기억\" [level=2]\n    - paragraph: 매니저가 기억한 매장 정보와 사장님 선호를 확인하고 고칠 수 있습니다.\n    - button \"매장 기억 보기\"\n- alert",
+      "data": {
+        "body": {
+          "client": 320,
+          "scroll": 320
+        },
+        "controls": [
+          {
+            "name": "본문으로 건너뛰기",
+            "type": "",
+            "rect": {
+              "x": 12,
+              "y": -200,
+              "width": 217.78125,
+              "height": 48,
+              "right": 229.78125,
+              "bottom": -152
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "26px"
+          },
+          {
+            "name": "매니저",
+            "type": "",
+            "rect": {
+              "x": 0,
+              "y": 736,
+              "width": 106.65625,
+              "height": 76,
+              "right": 106.65625,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "24px"
+          },
+          {
+            "name": "맡긴 일",
+            "type": "",
+            "rect": {
+              "x": 106.65625,
+              "y": 736,
+              "width": 106.671875,
+              "height": 76,
+              "right": 213.328125,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "24px"
+          },
+          {
+            "name": "우리 가게",
+            "type": "",
+            "rect": {
+              "x": 213.328125,
+              "y": 736,
+              "width": 106.671875,
+              "height": 76,
+              "right": 320,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "24px"
+          },
+          {
+            "name": "오늘 화면",
+            "type": "",
+            "rect": {
+              "x": 20,
+              "y": -1152.5625,
+              "width": 96.421875,
+              "height": 48,
+              "right": 116.421875,
+              "bottom": -1104.5625
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "26px"
+          },
+          {
+            "name": "성수점\n사용 중",
+            "type": "button",
+            "disabled": false,
+            "rect": {
+              "x": 109.609375,
+              "y": -1432.28125,
+              "width": 190.390625,
+              "height": 58,
+              "right": 300,
+              "bottom": -1374.28125
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "28px"
+          },
+          {
+            "name": "메시지 쓰기",
+            "type": "",
+            "rect": {
+              "x": -14,
+              "y": -933.375,
+              "width": 355,
+              "height": 67,
+              "right": 341,
+              "bottom": -866.375
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "30px"
+          },
+          {
+            "name": "점주 질문 다시 확인하기",
+            "type": "button",
+            "disabled": false,
+            "rect": {
+              "x": -14,
+              "y": -719.546875,
+              "width": 355,
+              "height": 67,
+              "right": 341,
+              "bottom": -652.546875
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "30px"
+          },
+          {
+            "name": "reply-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "type": "textarea",
+            "disabled": false,
+            "rect": {
+              "x": -1,
+              "y": 335.453125,
+              "width": 329,
+              "height": 141,
+              "right": 328,
+              "bottom": 476.453125
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "30px"
+          },
+          {
+            "name": "답변 보내고 다시 확인하기",
+            "type": "submit",
+            "disabled": true,
+            "rect": {
+              "x": -1,
+              "y": 668.453125,
+              "width": 329,
+              "height": 112,
+              "right": 328,
+              "bottom": 780.453125
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "30px"
+          },
+          {
+            "name": "질문이 있는 업무 보기",
+            "type": "",
+            "rect": {
+              "x": -1,
+              "y": 784.453125,
+              "width": 329,
+              "height": 48,
+              "right": 328,
+              "bottom": 832.453125
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "30px"
+          },
+          {
+            "name": "mgr-input",
+            "type": "textarea",
+            "disabled": false,
+            "rect": {
+              "x": -14,
+              "y": 930.453125,
+              "width": 355,
+              "height": 170,
+              "right": 341,
+              "bottom": 1100.453125
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "32px"
+          },
+          {
+            "name": "보내기",
+            "type": "submit",
+            "disabled": true,
+            "rect": {
+              "x": -14,
+              "y": 1108.453125,
+              "width": 111.796875,
+              "height": 67,
+              "right": 97.796875,
+              "bottom": 1175.453125
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "30px"
+          },
+          {
+            "name": "이전 대화 8개 보기",
+            "type": "button",
+            "disabled": false,
+            "rect": {
+              "x": -14,
+              "y": 1187.453125,
+              "width": 355,
+              "height": 67,
+              "right": 341,
+              "bottom": 1254.453125
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "30px"
+          },
+          {
+            "name": "매장 기억 보기",
+            "type": "button",
+            "disabled": false,
+            "rect": {
+              "x": -14,
+              "y": 4196.640625,
+              "width": 280,
+              "height": 67,
+              "right": 266,
+              "bottom": 4263.640625
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "30px"
+          }
+        ],
+        "overflow": [
+          {
+            "tag": "SECTION",
+            "class": "mgr-panel",
+            "client": 280,
+            "scroll": 355,
+            "overflow": "visible"
+          }
+        ]
+      }
+    },
+    {
+      "id": "memory-open-320",
+      "kind": "real GET only",
+      "snapshot": "- link \"본문으로 건너뛰기\":\n  - /url: \"#pos-content\"\n- navigation \"매니저 메뉴\":\n  - list:\n    - listitem:\n      - link \"매니저\":\n        - /url: /manager\n    - listitem:\n      - link \"맡긴 일\":\n        - /url: /manager/work\n    - listitem:\n      - link \"우리 가게\":\n        - /url: /manager/context\n- banner:\n  - heading \"우리 가게\" [level=1]\n  - paragraph: 매니저가 참고하는 매장 범위를 확인해요\n  - paragraph:\n    - text: 본사 관리자 성수점\n    - link \"오늘 화면\":\n      - /url: /today\n  - button \"성수점 사용 중\"\n- main:\n  - region \"지금 보고 있는 매장\":\n    - heading \"지금 보고 있는 매장\" [level=2]\n    - paragraph: 성수점\n    - paragraph: 기억한 매장 정보와 선호는 아래에서 확인할 수 있어요. 연결과 자동 처리 권한은 기존 화면에서 확인해 주세요.\n    - paragraph:\n      - link \"매장 화면\":\n        - /url: /store\n      - link \"자동 처리 권한\":\n        - /url: /settings/policy\n  - region \"매장 기억\":\n    - heading \"매장 기억\" [level=2]\n    - paragraph: 매니저가 기억한 매장 정보와 사장님 선호를 확인하고 고칠 수 있습니다.\n    - button \"매장 기억 닫기\" [expanded]\n    - paragraph: 성수점의 기억입니다. 행동 규칙은 승인 후 적용됩니다.\n    - button \"기억 새로고침\"\n    - paragraph: 아직 저장된 기억이 없습니다.\n    - list\n- alert",
+      "data": {
+        "body": {
+          "client": 320,
+          "scroll": 320
+        },
+        "controls": [
+          {
+            "name": "본문으로 건너뛰기",
+            "type": "",
+            "rect": {
+              "x": 12,
+              "y": -200,
+              "width": 124.890625,
+              "height": 48,
+              "right": 136.890625,
+              "bottom": -152
+            },
+            "labelRect": null,
+            "hit": false,
+            "font": "13px"
+          },
+          {
+            "name": "매니저",
+            "type": "",
+            "rect": {
+              "x": 0,
+              "y": 752,
+              "width": 106.65625,
+              "height": 60,
+              "right": 106.65625,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "맡긴 일",
+            "type": "",
+            "rect": {
+              "x": 106.65625,
+              "y": 752,
+              "width": 106.671875,
+              "height": 60,
+              "right": 213.328125,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "우리 가게",
+            "type": "",
+            "rect": {
+              "x": 213.328125,
+              "y": 752,
+              "width": 106.671875,
+              "height": 60,
+              "right": 320,
+              "bottom": 812
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "12px"
+          },
+          {
+            "name": "오늘 화면",
+            "type": "",
+            "rect": {
+              "x": 137,
+              "y": 64.359375,
+              "width": 48.21875,
+              "height": 48,
+              "right": 185.21875,
+              "bottom": 112.359375
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "13px"
+          },
+          {
+            "name": "성수점\n사용 중",
+            "type": "button",
+            "disabled": false,
+            "rect": {
+              "x": 179.796875,
+              "y": 4.171875,
+              "width": 120.203125,
+              "height": 48,
+              "right": 300,
+              "bottom": 52.171875
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "14px"
+          },
+          {
+            "name": "매장 화면",
+            "type": "",
+            "rect": {
+              "x": 20,
+              "y": 253.859375,
+              "width": 89.328125,
+              "height": 48,
+              "right": 109.328125,
+              "bottom": 301.859375
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "15px"
+          },
+          {
+            "name": "자동 처리 권한",
+            "type": "",
+            "rect": {
+              "x": 117.328125,
+              "y": 253.859375,
+              "width": 118.71875,
+              "height": 48,
+              "right": 236.046875,
+              "bottom": 301.859375
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "15px"
+          },
+          {
+            "name": "매장 기억 닫기",
+            "type": "button",
+            "disabled": false,
+            "rect": {
+              "x": 20,
+              "y": 472.953125,
+              "width": 280,
+              "height": 48,
+              "right": 300,
+              "bottom": 520.953125
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "15px"
+          },
+          {
+            "name": "기억 새로고침",
+            "type": "button",
+            "disabled": false,
+            "rect": {
+              "x": 20,
+              "y": 619.953125,
+              "width": 280,
+              "height": 48,
+              "right": 300,
+              "bottom": 667.953125
+            },
+            "labelRect": null,
+            "hit": true,
+            "font": "15px"
+          }
+        ],
+        "overflow": []
+      }
+    }
+  ],
+  "motion": [
+    {
+      "class": "",
+      "transition": "color 1e-05s, background-color 1e-05s, border-color 1e-05s",
+      "animation": "none"
+    },
+    {
+      "class": "",
+      "transition": "color 1e-05s, background-color 1e-05s, border-color 1e-05s",
+      "animation": "none"
+    },
+    {
+      "class": "",
+      "transition": "color 1e-05s, background-color 1e-05s, border-color 1e-05s",
+      "animation": "none"
+    }
+  ],
+  "noDecisionsSubmitted": true
+}

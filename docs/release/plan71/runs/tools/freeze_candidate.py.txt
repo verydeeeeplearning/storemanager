@@ -1,0 +1,44 @@
+"""Freeze a W candidate: sha256 of every changed/untracked file vs HEAD (excluding tmp/ and docs/).
+
+usage: python freeze_candidate.py <repo> <candidate> <base-candidate-manifest or -> <out>
+digest = sha256 over sorted lines "path\\0sha256\\n".
+"""
+
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+repo, name, base, out = Path(sys.argv[1]), sys.argv[2], sys.argv[3], Path(sys.argv[4])
+
+
+def git(*args: str) -> list[str]:
+    raw = subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True).stdout
+    return [p.decode("utf-8") for p in raw.split(b"\0") if p]
+
+
+paths = set(git("diff", "--name-only", "-z", "HEAD")) | set(
+    git("ls-files", "-z", "--others", "--exclude-standard")
+)
+files = {}
+for p in sorted(paths):
+    if p.startswith(("tmp/", "docs/")):
+        continue
+    f = repo / p
+    files[p] = hashlib.sha256(f.read_bytes()).hexdigest() if f.exists() else "deleted"
+digest = hashlib.sha256("".join(f"{p}\0{h}\n" for p, h in files.items()).encode()).hexdigest()
+head = subprocess.run(
+    ["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True
+).stdout.strip()
+doc = {"candidate": name, "head": head, "file_count": len(files), "manifest_digest": digest}
+if base != "-":
+    prev = json.loads(Path(base).read_text(encoding="utf-8"))
+    doc["base"] = prev["candidate"]
+    doc["changed_from_base"] = sorted(
+        p for p in set(files) | set(prev["files"]) if files.get(p) != prev["files"].get(p)
+    )
+doc["digest_rule"] = "sha256 over sorted 'path\\0sha256\\n'; excludes tmp/ and docs/"
+doc["files"] = files
+out.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
+print(name, len(files), digest, doc.get("changed_from_base"))

@@ -1,0 +1,51 @@
+{
+  "candidate": "p71-finish-20261014-f031-authority",
+  "manifest_digest": "1bfd8405fda81a78c40fce56b95b7259eebaa467efb02dd37258e35163f1e38c",
+  "manifest_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-authority\\manifest.json",
+  "created_utc": "2026-10-13T17:05:37.047372+00:00",
+  "status": "verification_in_progress",
+  "scope": "F031 current Case purpose authority before each model-port call; preserves F031 entry projection, strict citations, C04 parent executable digest and tracing",
+  "pg": {
+    "status": "passed",
+    "session_id": 62916,
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-authority\\pg.log",
+    "junit_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-authority\\pg.xml",
+    "database": "owned loopback storeos_plan71_eval_resume_c07",
+    "exit_code": 0,
+    "passed": 110,
+    "skipped": 0,
+    "source_changed": [],
+    "log_sha256": "9f332040e5073691923ba7dbe7fc99d0074a2b3ebff9c76519299208f64bd111"
+  },
+  "full_gate": {
+    "status": "running",
+    "session_id": 98664,
+    "command": "pnpm run verify:full",
+    "test_dsn": "closed loopback port 1",
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-authority\\full-gate.log"
+  },
+  "review": {
+    "code": "APPROVE (authority scope)",
+    "architecture": "CLEAR (production authority scope)",
+    "full_plan71": "not_complete"
+  },
+  "scope_checks": {
+    "entry_pg": 7,
+    "expanded_pg_before_added_trace_case": 37,
+    "added_withdrawal_trace_pg": 2,
+    "unit_and_authority": 69
+  },
+  "limitations": [
+    "provider and file storage are synthetic; actual DB and SDK transport boundary",
+    "no new browser run or operating provider receipt",
+    "supplement linked child Case and admitted document content remain unresolved",
+    "in-flight network cancellation not verified"
+  ],
+  "previous_failed_verification_ref": "docs/release/plan71/runs/finish-20261014-f031-entry/validation.json",
+  "previous_terminated_verification_ref": "docs/release/plan71/runs/finish-20261014-f031-entry/r2/validation.json",
+  "full_objective_achieved": false,
+  "document_check": {
+    "passed": 28,
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-authority\\document-check.log"
+  }
+}

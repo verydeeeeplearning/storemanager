@@ -1,4 +1,8 @@
-"""Non-mock PLAN_40B BFF proof: route handler -> Uvicorn HTTP -> real PG.
+"""Non-mock PLAN_40B BFF proof: web server loader -> Uvicorn HTTP -> real PG.
+
+p8e2(2026-10-11): BFF route `GET /api/manager/briefing` was removed by user decision, so the two
+vitest specs now drive the server loader `loadManagerBriefing` (and the shared `proxyManagerGet`
+that raises the three degraded signals) instead of the route handler.
 
 Set STOREOS_REQUIRE_PG=1 and STOREOS_REQUIRE_BFF_PG=1 for a fail-loud gate.
 """

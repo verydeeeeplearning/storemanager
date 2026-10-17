@@ -363,6 +363,63 @@ def test_build_tick_runtime_enforces_global_golden_job_cap(
     assert report["errors"] == [f"golden:{calls[0]}"]
 
 
+def test_tenant_without_a_queued_golden_job_does_not_use_up_the_global_cap(
+    _seed, app_conn_factory, admin_conn_factory, monkeypatch
+):
+    """빈 테넌트가 먼저 돌아도 작업이 있는 테넌트가 같은 tick에서 처리된다(2026-10-11 결함)."""
+    import src.infrastructure.composition as composition
+
+    tenant_b = "22222222-2222-2222-2222-222222222222"
+    calls: list[str] = []
+
+    class GoldenRuntime:
+        def __init__(self, tenant_id: str) -> None:
+            self.tenant_id = tenant_id
+
+        def run_next(self, **_kwargs):
+            calls.append(self.tenant_id)
+            if self.tenant_id == tenant_b:
+                return None
+            return SimpleNamespace(
+                job_id="00000000-0000-4000-8000-000000000002",
+                status="completed",
+                eval_run=None,
+                error_code=None,
+            )
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(
+        composition.config, "_list_tenant_ids", lambda _factory: [tenant_b, DB_TENANT_A]
+    )
+    # 공정성 회전은 현재 시각으로 순서를 바꾼다. 빈 테넌트가 먼저 오는 순서를 고정한다.
+    import src.infrastructure.composition.runtime as runtime_module
+
+    monkeypatch.setattr(
+        runtime_module, "rotate_tenants_for_fairness", lambda tenants, **_kw: list(tenants)
+    )
+    runner = composition.build_tick_runtime(
+        app_factory=app_conn_factory,
+        admin_factory=admin_conn_factory,
+        driver=lambda _claimed, _scope: DriveOutcome(True, "done"),
+        dispatcher=lambda ref: ref,
+        artifact_resolver=object(),  # type: ignore[arg-type]
+        golden_eval_runtime_factory=GoldenRuntime,
+        golden_eval_limit=3,
+        golden_eval_global_limit=1,
+        golden_eval_drain_seconds=120,
+    )
+
+    assert runner is not None
+    report = runner()
+    assert calls == [tenant_b, DB_TENANT_A]
+    assert [(o["tenant_id"], o["status"]) for o in report["golden_eval_outcomes"]] == [
+        (DB_TENANT_A, "completed")
+    ]
+    assert report["golden_eval_attempts"] == 1
+
+
 def test_build_tick_runtime_counts_failed_golden_runtime_construction_against_global_cap(
     _seed, app_conn_factory, admin_conn_factory, monkeypatch
 ):
@@ -833,3 +890,66 @@ def test_build_tick_runtime_logs_where_a_golden_runtime_failure_came_from(
     assert report["golden_eval_errors"] == [f"{DB_TENANT_A}:RuntimeError"]
     assert "in failing_golden_factory" in caplog.text
     assert "provider unavailable" not in caplog.text
+
+
+def test_tick_reports_only_terminal_failures_to_the_observability_hook(
+    _seed, pg_admin, app_conn_factory, scope_a
+):
+    """종결 실패만 훅에 알린다. 재시도 예정인 실패와 성공은 알리지 않는다 (P71-C04)."""
+    from src.domain.errors import PermissionDenied
+
+    denied = _seed_run(pg_admin)
+    queue, run_store, outbox = _rt(app_conn_factory)
+    seen: list[str] = []
+
+    def driver(claimed, _scope):
+        if claimed.run_id == denied:
+            raise PermissionDenied("not allowed")
+        return DriveOutcome(done=True, event_name="ok")
+
+    healthy = _seed_run(pg_admin)
+    report = run_tick(
+        queue=queue,
+        run_store=run_store,
+        outbox=outbox,
+        driver=driver,
+        dispatcher=lambda ref: ref,
+        scope=scope_a,
+        worker_id="tick-hook",
+        on_run_failed=lambda run_id, _scope: seen.append(run_id),
+    )
+
+    assert denied in report.failed and healthy in report.completed
+    assert seen == [denied]
+
+
+def test_a_failing_observability_hook_does_not_block_tick_settlement(
+    _seed, pg_admin, app_conn_factory, scope_a
+):
+    from src.domain.errors import PermissionDenied
+
+    run_id = _seed_run(pg_admin)
+    queue, run_store, outbox = _rt(app_conn_factory)
+
+    def driver(_claimed, _scope):
+        raise PermissionDenied("not allowed")
+
+    def broken(_run_id, _scope):
+        raise RuntimeError("trace sink down")
+
+    report = run_tick(
+        queue=queue,
+        run_store=run_store,
+        outbox=outbox,
+        driver=driver,
+        dispatcher=lambda ref: ref,
+        scope=scope_a,
+        worker_id="tick-hook-broken",
+        on_run_failed=broken,
+    )
+
+    assert report.failed == (run_id,)
+    row = pg_admin.execute(
+        "SELECT status, termination_reason FROM graph_runs WHERE run_id = %s", (run_id,)
+    ).fetchone()
+    assert row["termination_reason"] == "policy_denied"

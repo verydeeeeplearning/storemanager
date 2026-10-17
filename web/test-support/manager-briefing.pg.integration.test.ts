@@ -1,16 +1,23 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { getVerifiedIdentity } from '@/lib/auth';
+import { loadManagerBriefing } from '@/lib/manager-server';
 
-import { GET } from '@/app/api/manager/briefing/route';
+/**
+ * 서버 로더 `loadManagerBriefing` -> FastAPI HTTP -> PostgreSQL 관통 시험.
+ *
+ * p8e2(2026-10-11, 사용자 결정): 브라우저가 부르지 않는 브리핑 BFF route 를 제거했다.
+ * 화면은 서버 로더가 백엔드 `/v1/manager/briefings/today` 를 직접 부르므로, 이 시험도 같은 로더를 부른다.
+ */
 
+vi.mock('server-only', () => ({}));
 vi.mock('@/lib/auth', () => ({ getVerifiedIdentity: vi.fn() }));
+// `E2E_MOCK` 고정 fixture 훅은 요청 쿠키를 읽는다. 이 시험은 실제 FastAPI 응답을 보므로 훅을 끈다.
+vi.mock('@/lib/manager-briefing-e2e', () => ({ e2eManagerBriefing: async () => undefined }));
 
-const identity = vi.mocked(getVerifiedIdentity);
 const originalApiUrl = process.env.STOREOS_API_URL;
 
 describe.skipIf(process.env.STOREOS_BFF_PG_INTEGRATION !== '1')(
-  'Next BFF -> FastAPI HTTP -> PostgreSQL',
+  'Server loader -> FastAPI HTTP -> PostgreSQL',
   () => {
     afterEach(() => {
       if (originalApiUrl === undefined) delete process.env.STOREOS_API_URL;
@@ -19,28 +26,21 @@ describe.skipIf(process.env.STOREOS_BFF_PG_INTEGRATION !== '1')(
 
     it('returns the exact durable ManagerCase seeded by the pytest PG fixture', async () => {
       const apiUrl = process.env.STOREOS_BFF_LIVE_API_URL;
-      const storeId = process.env.STOREOS_BFF_LIVE_STORE_ID;
       const caseId = process.env.STOREOS_BFF_LIVE_CASE_ID;
-      if (!apiUrl || !storeId || !caseId) throw new Error('live BFF integration inputs missing');
+      if (!apiUrl || !caseId) throw new Error('live loader integration inputs missing');
 
       process.env.STOREOS_API_URL = apiUrl;
-      identity.mockResolvedValue({
+      expect(vi.isMockFunction(globalThis.fetch)).toBe(false);
+      const briefing = await loadManagerBriefing({
         actorId: 'bff-live-owner',
         tenantId: '11111111-1111-1111-1111-111111111111',
         role: 'owner',
         accessToken: 'bff-owner-token',
       });
 
-      expect(vi.isMockFunction(globalThis.fetch)).toBe(false);
-      const response = await GET(
-        new Request(`http://next.local/api/manager/briefing?storeId=${storeId}`),
-      );
-
-      expect(response.status).toBe(200);
-      expect(response.headers.get('cache-control')).toBe('no-store');
-      const body = await response.json();
-      const items = [...body.decision_items, ...body.in_progress_items];
-      const projected = items.filter((item: { case_id: string }) => item.case_id === caseId);
+      expect(briefing).not.toBeNull();
+      const items = [...(briefing?.decision_items ?? []), ...(briefing?.in_progress_items ?? [])];
+      const projected = items.filter((item) => item.case_id === caseId);
       expect(projected).toHaveLength(1);
       expect(projected[0]).toMatchObject({
         case_id: caseId,

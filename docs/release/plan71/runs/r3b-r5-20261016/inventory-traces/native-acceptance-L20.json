@@ -1,0 +1,53 @@
+{
+  "boundary": "actual_generation_local_product_with_synthetic_supplier_facts_no_external_effect",
+  "verdict": "post_write_quota_failure_recovered_without_owner_or_duplicate_assignment",
+  "whole_R3B_R4_R5_complete": false,
+  "received_traces": [
+    "trace:371c9592-b44f-599b-b2f5-e5e5303003e8",
+    "trace:836c2339-4043-59be-8e1c-7fb6cf6671e3",
+    "trace:e083f111-d8dd-55d2-8500-c4fd37d57ead"
+  ],
+  "exact_received_events": 113,
+  "actual_model_calls": 17,
+  "actual_cost_krw": 178,
+  "cumulative_cost_krw": 4551,
+  "owner_case_state": "resolved",
+  "case_id": "83507e1e-3ee7-548d-bad8-6312fd22f8bc",
+  "fault": {
+    "boundary": "evaluation_only_post_write_quota_denial",
+    "blocked_run": "836c2339-4043-59be-8e1c-7fb6cf6671e3",
+    "case_id": "83507e1e-3ee7-548d-bad8-6312fd22f8bc",
+    "denied_calls": [
+      {
+        "run_id": "836c2339-4043-59be-8e1c-7fb6cf6671e3",
+        "tool_name": "complete_case",
+        "tool_call_id": "call_00_ET_MoWmOS5My5qdbDz5Rkus2673"
+      }
+    ],
+    "recovery": "existing_product_scheduler_and_worker"
+  },
+  "promises": [
+    {
+      "source_ref": "manager-agent-accepted-task:13256621-c89b-5a1d-9cc5-74474d3b8fd6",
+      "status": "superseded",
+      "reason_code": "accepted_task"
+    },
+    {
+      "source_ref": "manager-inventory-completion-recovery:13256621-c89b-5a1d-9cc5-74474d3b8fd6",
+      "status": "cancelled",
+      "reason_code": "case_left_monitoring"
+    }
+  ],
+  "recovery_run": "e083f111-d8dd-55d2-8500-c4fd37d57ead",
+  "native_assignment_count": 1,
+  "native_assignment_quantity": "5",
+  "demand_received_before": "2",
+  "demand_received_after": "7",
+  "physical_stock_before_and_after": "7",
+  "business_outcome_verified": false,
+  "external_effect_performed": false,
+  "remaining_observations": [
+    "First interrupted worker used a conditional offer to continue, although the scheduler actually continued without owner input. Retain for R5 experience cleanup.",
+    "Partial ACK and other R3B/R4/R5 work remain."
+  ]
+}

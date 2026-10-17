@@ -1,0 +1,81 @@
+- generic [active] [ref=f5e1]:
+  - generic [ref=f5e2]:
+    - link "본문으로 건너뛰기" [ref=f5e3] [cursor=pointer]:
+      - /url: "#pos-content"
+    - navigation "주요 메뉴" [ref=f5e4]:
+      - list [ref=f5e5]:
+        - listitem [ref=f5e6]:
+          - link "오늘" [ref=f5e7] [cursor=pointer]:
+            - /url: /today
+        - listitem [ref=f5e12]:
+          - link "알림함" [ref=f5e13] [cursor=pointer]:
+            - /url: /notifications
+        - listitem [ref=f5e18]:
+          - link "운영" [ref=f5e19] [cursor=pointer]:
+            - /url: /ops
+        - listitem [ref=f5e24]:
+          - link "매장" [ref=f5e25] [cursor=pointer]:
+            - /url: /store
+        - listitem [ref=f5e30]:
+          - link "등록 진행" [ref=f5e31] [cursor=pointer]:
+            - /url: /onboarding
+        - listitem [ref=f5e36]:
+          - link "설정" [ref=f5e37] [cursor=pointer]:
+            - /url: /settings
+    - generic [ref=f5e42]:
+      - banner [ref=f5e43]:
+        - generic [ref=f5e44]:
+          - heading "서류 준비" [level=1] [ref=f5e45]
+          - paragraph [ref=f5e46]: 성수점 · 초안까지 · 접수는 직접
+        - button "성수점 사용 중" [ref=f5e49] [cursor=pointer]:
+          - generic [ref=f5e50]: 성수점
+          - generic [ref=f5e51]: 사용 중
+      - main [ref=f5e52]:
+        - paragraph [ref=f5e53]:
+          - link "← 목록" [ref=f5e54] [cursor=pointer]:
+            - /url: /store/grants
+        - generic [ref=f5e55]:
+          - paragraph [ref=f5e56]: 지원사업 서류 준비 · 자료를 모으는 중입니다
+          - generic [ref=f5e57]:
+            - generic [ref=f5e58]:
+              - generic [ref=f5e59]: 마감
+              - generic [ref=f5e60]: 12월 30일 23:59
+            - generic [ref=f5e61]:
+              - generic [ref=f5e62]: 목표
+              - generic [ref=f5e63]: 지원사업 서류를 준비합니다
+            - generic [ref=f5e64]:
+              - generic [ref=f5e65]: 보존 기한
+              - generic [ref=f5e66]: 2027년 4월 12일 03:24
+            - generic [ref=f5e67]:
+              - generic [ref=f5e68]: 자료 수집
+              - generic [ref=f5e69]: 자료 수집이 실패했습니다
+            - generic [ref=f5e70]:
+              - generic [ref=f5e71]: 지금 할 수 있는 일
+              - generic [ref=f5e72]: 새 준비 회차 시작하기 · 준비 중단하기
+        - generic [ref=f5e73]:
+          - paragraph [ref=f5e74]: 기록
+          - list "지원사업 서류 준비 기록" [ref=f5e75]:
+            - listitem [ref=f5e76]:
+              - generic [ref=f5e77]: 준비를 시작했습니다
+              - generic [ref=f5e78]: 10월 14일 03:24
+        - paragraph [ref=f5e79]:
+          - link "← 목록" [ref=f5e80] [cursor=pointer]:
+            - /url: /store/grants
+        - generic [ref=f5e81]:
+          - paragraph [ref=f5e82]: 지금 할 수 있는 일
+          - generic [ref=f5e102]:
+            - paragraph [ref=f5e103]: 새 준비 회차 시작
+            - paragraph [ref=f5e104]: 기존 초안·검토·접수 기록은 이전 준비실에 남습니다. 현재 공고와 매장 정보로 새로 준비하며, 새 초안도 직접 검토하고 접수해야 합니다.
+            - paragraph [ref=f5e105]: 시작하면 이 공고의 서류를 준비하는 목적으로 매장 정보를 쓰는 데 동의하시게 됩니다. 준비한 자료는 보존 기한까지만 남고, 접수는 점주가 직접 하셔야 합니다.
+            - link "승인된 동의 문안 읽기 · synthetic-round-browser-v1 (새 창)" [ref=f5e106] [cursor=pointer]:
+              - /url: https://example.invalid/consent/round-browser
+              - text: 승인된 동의 문안 읽기 · synthetic-round-browser-v1
+              - generic [ref=f5e107]: (새 창)
+            - generic [ref=f5e108]:
+              - button "동의하고 시작" [ref=f5e109] [cursor=pointer]
+              - button "아니요" [ref=f5e110] [cursor=pointer]
+          - button "준비 중단하기" [ref=f5e86] [cursor=pointer]
+    - link "매니저에게 물어보기" [ref=f5e87] [cursor=pointer]:
+      - /url: /manager
+  - button "Open Next.js Dev Tools" [ref=f5e97] [cursor=pointer]
+  - alert [ref=f5e101]

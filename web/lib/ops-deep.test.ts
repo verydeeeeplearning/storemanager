@@ -433,3 +433,33 @@ it('현재 직원 응답 밖의 배정은 알아볼 수 있는 수정 이유로 
   expect(board?.drafts[0].blockers[0].detail).toContain('직원이 현재 응답한 가능 시간');
   expect(board?.drafts[0].blockers[0].detail).not.toContain('state:schedule_vacancy_artifacts:');
 });
+
+describe('parseChecklistBoard - 사진 열람과 판정 사유 (P71-F016)', () => {
+  it('봉투의 has_photo 와 judgment_note 를 그대로 옮긴다', () => {
+    const board = parseChecklistBoard(
+      dailyEnvelope({
+        manual_checks: [
+          {
+            id: 'm-1',
+            manual_id: '마감 사진',
+            status: 'INVALID',
+            submitted_by: 'staff-1',
+            available_judgments: ['PASS', 'FAIL'],
+            has_photo: true,
+            judgment_note: '흐립니다',
+          },
+        ],
+      }),
+    );
+    expect(board?.checks[0]).toMatchObject({ hasPhoto: true, judgmentNote: '흐립니다' });
+  });
+
+  it('필드가 없는 봉투는 사진 없음과 사유 없음으로 읽는다', () => {
+    const board = parseChecklistBoard(
+      dailyEnvelope({
+        manual_checks: [{ id: 'm-1', manual_id: '마감 사진', status: 'received' }],
+      }),
+    );
+    expect(board?.checks[0]).toMatchObject({ hasPhoto: false, judgmentNote: null });
+  });
+});

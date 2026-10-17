@@ -27,6 +27,17 @@ class PermissionDenied(DomainError):
     """RBAC/role 위반 — 권한 없는 승인·커밋 시도 (SPEC §5.4)."""
 
 
+class ToolPolicyDenied(PermissionDenied):
+    """도구 정책이 호출을 거부했다. `reason_code`는 닫힌 어휘의 거부 사유 코드다 (PLAN71 R0 S1).
+
+    메시지는 도구 이름 같은 값을 담을 수 있어 로그에 싣지 않는다. 로그와 trace에는 코드만 쓴다.
+    """
+
+    def __init__(self, message: str, *, reason_code: str) -> None:
+        super().__init__(message)
+        self.reason_code = reason_code
+
+
 class CrossTenantAccess(DomainError):
     """테넌트 격리 위반 (SPEC §7.2)."""
 
@@ -98,6 +109,20 @@ class RunStopRequested(DomainError):
     """The durable runtime authority forbids starting another graph step."""
 
 
+class FollowupLoopStopped(DomainError):
+    """진척 없는 후속 확인 고리를 끊고 업무를 사람에게 넘겼다 (P71 loop · D2-4).
+
+    실패가 아니라 정상 종결 경로다. 다음 확인 예약은 만들어지지 않았고, 인계는 이미 커밋됐다.
+    `reason_code` 는 한도 이유(`repeated_followup` 또는 `followup_rate`)이고 `case_version` 은 인계
+    뒤의 Case 버전이다.
+    """
+
+    def __init__(self, reason_code: str, case_version: int) -> None:
+        super().__init__(f"followup loop stopped: {reason_code}")
+        self.reason_code = reason_code
+        self.case_version = case_version
+
+
 __all__ = [
     "DomainError",
     "InvalidValue",
@@ -114,4 +139,5 @@ __all__ = [
     "ThirdPartyDataRejected",
     "AgentRuntimeUnavailable",
     "RunStopRequested",
+    "FollowupLoopStopped",
 ]

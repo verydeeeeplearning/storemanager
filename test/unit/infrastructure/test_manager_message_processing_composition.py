@@ -1,37 +1,24 @@
-"""Processing storage composition does not imply a running model/intent consumer."""
+"""Processing storage composition does not imply a running model/intent consumer.
+
+옛 처리 저장소 빌더(`build_manager_message_processing_repository`)는 PLAN70 8.4에서 지웠다.
+native 조립이 쓰는 유지보수 연결(`manager_maintenance_connector`)의 설정 검사와 좁은 역할 선택만
+같은 계약으로 남겨 확인한다.
+"""
 
 from contextlib import contextmanager
 
 import pytest
 from src.infrastructure.composition import parts
-from src.infrastructure.persistence.manager_message_processing import (
-    PostgresManagerMessageProcessingRepository,
-)
 
 
-def test_default_processing_does_not_open_any_connection(monkeypatch):
-    monkeypatch.delenv("MANAGER_MESSAGE_PROCESSING_ENABLED", raising=False)
-    monkeypatch.setattr(
-        parts.config, "state_db_dsn", lambda: (_ for _ in ()).throw(AssertionError())
-    )
-    assert parts.build_manager_message_processing_repository() is None
-
-
-def test_processing_requires_separate_maintenance_configuration(monkeypatch):
-    monkeypatch.setenv("MANAGER_MESSAGE_PROCESSING_ENABLED", "1")
+def test_the_maintenance_connector_requires_a_separate_maintenance_dsn(monkeypatch):
     monkeypatch.delenv("MANAGER_MESSAGE_MAINTENANCE_DSN", raising=False)
     monkeypatch.setattr(parts.config, "state_db_dsn", lambda: "postgresql://unopened-app")
     with pytest.raises(RuntimeError, match="maintenance"):
-        parts.build_manager_message_processing_repository()
+        parts.manager_maintenance_connector()
 
 
-def test_processing_has_no_state_database_fallback(monkeypatch):
-    monkeypatch.setenv("MANAGER_MESSAGE_PROCESSING_ENABLED", "1")
-    monkeypatch.setattr(parts.config, "state_db_dsn", lambda: None)
-    assert parts.build_manager_message_processing_repository() is None
-
-
-def test_configured_repository_selects_narrow_maintenance_role(monkeypatch):
+def test_the_maintenance_connector_selects_the_narrow_maintenance_role(monkeypatch):
     class Connection:
         def __init__(self):
             self.statements = []
@@ -56,14 +43,12 @@ def test_configured_repository_selects_narrow_maintenance_role(monkeypatch):
 
         return factory
 
-    monkeypatch.setenv("MANAGER_MESSAGE_PROCESSING_ENABLED", "1")
     monkeypatch.setenv("MANAGER_MESSAGE_MAINTENANCE_DSN", "postgresql://unopened-maintenance")
     monkeypatch.setattr(parts.config, "state_db_dsn", lambda: "postgresql://unopened-app")
     monkeypatch.setattr(parts.config, "_conn_factory", connect)
-    repository = parts.build_manager_message_processing_repository()
-    assert isinstance(repository, PostgresManagerMessageProcessingRepository)
+    connector = parts.manager_maintenance_connector()
     assert connections == []
-    with repository._maintenance_connect():
+    with connector():
         assert connections[0][1].committed is False
     dsn, conn = connections[0]
     assert dsn == "postgresql://unopened-maintenance"

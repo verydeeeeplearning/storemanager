@@ -60,7 +60,18 @@ const STORE_FACT_LABEL: Record<string, string> = {
 const GRANT_ELIGIBILITY_LABEL: Record<string, string> = {
   pass: '걸리는 조건 없음',
   fail: '조건에 맞지 않음',
-  unknown: '판정 불가 — 매장 정보 부족',
+  unknown: '확인 필요 — 공고 조건 또는 매장 정보 부족',
+};
+
+/**
+ * `grant.RequirementOutcome` - 점주가 공고 원문을 읽고 고른 **요건 확인 결과** (P71-F030 후보 3).
+ *
+ * 🔒 세 값이 계약의 전부다. '판단할 수 없다' 는 값은 없다 - 기록이 없는 상태가 곧 그 뜻이다.
+ */
+const GRANT_REQUIREMENT_OUTCOME_LABEL: Record<string, string> = {
+  met: '충족',
+  not_met: '충족하지 못함',
+  not_applicable: '해당 없음',
 };
 
 /**
@@ -79,7 +90,9 @@ const GRANT_ELIGIBILITY_LABEL: Record<string, string> = {
  */
 const GRANT_BLOCK_REASON_LABEL: Record<string, string> = {
   eligibility_fail: '매장 조건이 공고 조건과 다릅니다',
-  eligibility_unknown: '매장 정보가 부족해 판정하지 못했습니다',
+  eligibility_unknown: '공고 조건 또는 매장 정보가 부족해 판정하지 못했습니다',
+  grant_requirements_unconfirmed:
+    '공고에서 자격 조건을 확인하지 못했습니다. 공고 원문에서 직접 확인해 주세요',
   deadline_missing_or_invalid: '마감일을 읽지 못했습니다',
   source_stale_or_unversioned: '공고 정보가 오래됐습니다',
   confidence_below_draft_threshold: '공고 해석의 신뢰도가 낮습니다',
@@ -113,6 +126,7 @@ const DOSSIER_STATE_LABEL: Record<string, string> = {
  *    이 레포가 동의 철회에서 이미 겪은 모양이다(점주에게만 보이는 실패).
  */
 const DOSSIER_ACTION_LABEL: Record<string, string> = {
+  prepare_next_round: '새 준비 회차 시작하기',
   answer_safe_facts: '매장 정보 채우기',
   select_approved_document: '제출할 서류 고르기',
   review_for_manual_submission: '초안 검토하고 접수 준비 끝내기',
@@ -144,6 +158,15 @@ const DOSSIER_JOB_STATUS_LABEL: Record<string, string> = {
   cancelled: '자료 수집을 중단했습니다',
   timed_out: '자료 수집이 시간 안에 끝나지 않았습니다',
   budget_exhausted: '이번 달 처리 한도를 다 썼습니다',
+};
+
+const DOSSIER_REJECTION_REASON_LABEL: Record<string, string> = {
+  case_binding_mismatch: '조사 결과가 이 준비실과 맞지 않습니다',
+  schema_mismatch: '조사 결과의 서식이 맞지 않습니다',
+  storage_binding_mismatch: '조사 결과의 저장 위치를 확인할 수 없습니다',
+  content_digest_mismatch: '저장된 초안이 조사 결과 기록과 맞지 않습니다',
+  draft_schema_invalid: '초안의 필수 항목이나 서식이 맞지 않습니다',
+  evidence_binding_mismatch: '초안의 항목과 승인한 근거가 맞지 않습니다',
 };
 
 
@@ -522,6 +545,12 @@ export function campaignWindowLabel(window: string): string {
  */
 const POLICY_ACTION_LABEL: Record<string, string> = {
   staff_task_auto_assign: '근무 중인 사람에게 업무 자동 배정',
+  accept_schedule_work: '근무표·결원 업무 자동 접수',
+  accept_margin_work: '마진 점검 업무 자동 접수',
+  accept_grant_work: '지원사업 업무 자동 접수',
+  accept_inventory_work: '재고·입고 업무 자동 접수',
+  inventory_received_stock_apportion: '기록된 여유 입고의 수요 자동 배정',
+  inventory_pending_stock_reallocate: '늦은 주문 미입고 잔량의 다른 기간 수요 자동 배분',
 };
 
 export function policyActionLabel(action: string): string {
@@ -556,8 +585,16 @@ export function dossierJobStatusLabel(status: string): string {
   return DOSSIER_JOB_STATUS_LABEL[status] ?? unknown(status);
 }
 
+export function dossierRejectionReasonLabel(reason: string): string {
+  return DOSSIER_REJECTION_REASON_LABEL[reason] ?? '초안을 준비실에 연결하지 못했습니다';
+}
+
 export function grantEligibilityLabel(status: string): string {
   return GRANT_ELIGIBILITY_LABEL[status] ?? unknown(status);
+}
+
+export function grantRequirementOutcomeLabel(outcome: string): string {
+  return GRANT_REQUIREMENT_OUTCOME_LABEL[outcome] ?? unknown(outcome);
 }
 
 export function grantBlockReasonLabel(reason: string): string {
@@ -681,6 +718,17 @@ const INVENTORY_WARNING_LABEL: Record<string, string> = {
   policy_missing: '발주 정책이 없어 판단하지 못했습니다',
   unit_conversion_unavailable: '재고 단위가 발주 정책의 단위와 달라 환산할 수 없습니다',
   inventory_stale: '재고 기록이 오래돼 지금 값으로 보기 어렵습니다',
+  supplier_confirmation_pending: '수락을 아직 확인하지 못한 주문 물량이 있습니다. 같은 물량을 다시 주문하기 전에 공급 상태를 확인합니다',
+  supply_unit_conversion_unavailable: '남은 주문 물량을 현재 품목 단위로 환산할 근거가 없습니다. 이 물량을 빼고 새 주문을 계산하지 않습니다',
+  supplier_delivery_discrepancy: '입고 수량에 차이가 있습니다. 남은 주문을 취소로 보지 않고 공급 상태를 다시 확인해야 합니다',
+  supplier_delivery_timing_unverified: '계산 기간과 맞지 않거나 예정일을 모르거나 지연된 물량이 있습니다. 주문 점유는 유지하지만 이번 기간에 쓸 물량으로 확정하지 않습니다',
+  forecast_horizon_unavailable: '발주 계산 기간을 날짜로 정할 수 없습니다. 발주 정책의 기간을 확인합니다',
+  inclusion_unknown: '늦게 기록된 입고·사용량이 실사에 포함됐는지 확인되지 않았습니다. 재고를 다시 세어 기록해 주세요',
+  negative_balance: '입출고 기록의 잔량이 음수입니다. 누락된 기록을 확인해 주세요',
+  over_reserved: '예약된 수량이 재고보다 많습니다. 재고와 예약을 확인해 주세요',
+  reservation_unit_unknown: '예약 단위가 재고 단위와 맞지 않아 가용량을 확인하지 못했습니다',
+  future_snapshot: '재고 기준 시각이 현재보다 늦습니다',
+  movement_window_exceeded: '재고 기준 이후의 입출고 기록이 많습니다. 재고를 다시 세어 기록해 주세요',
 };
 
 export function inventoryWarningLabel(warning: string): string {
@@ -688,17 +736,22 @@ export function inventoryWarningLabel(warning: string): string {
 }
 
 /**
- * 발주 수량을 만든 **계산 입력** (`InventoryOrderProjection.formula_inputs`, 4종).
- *
- * 🔒 이 제품은 발주를 대신 넣지 않는다 — 숫자를 **제안**할 뿐이다. 그러면 점주가
- *    그 숫자를 받아들일지 판단할 근거가 있어야 하는데, 근거는 영문 키로만 내려오고
- *    있었다. `target_period_demand` 를 그대로 보여 주는 것은 근거를 준 것이 아니다.
+ * 발주 계산의 근거. 과거 confirmed_inbound는 주문 잔량 합계이며, 새 응답은
+ * 수락한 물량·확인 전 물량과 실재고를 구분한다. 새 표시에서는 옛 합계 항목을 생략한다.
  */
 const FORMULA_INPUT_LABEL: Record<string, string> = {
   target_period_demand: '주문해서 받고 버틸 기간 동안 팔릴 양',
   safety_stock: '안전 재고 — 예상보다 더 팔릴 때를 위한 여유',
   usable_on_hand: '지금 남아 있는 양',
-  confirmed_inbound: '이미 들어오기로 한 양',
+  confirmed_inbound: '기록된 주문의 남은 물량',
+  supplier_confirmed_inbound: '수락한 미입고 물량',
+  potential_inbound: '확인 전 미입고 물량',
+  recorded_order_balance_quantity: '기록된 주문의 남은 물량 — 수락·확인 전 합계',
+  uncovered_without_potential_inbound: '실재고·수락 미입고를 합해도 부족한 물량',
+  other_period_inbound_quantity: '다른 기간 수요에 배분한 미입고 물량',
+  period_occupied_inbound_quantity: '이번 계산의 새 발주를 막는 미입고 물량',
+  period_confirmed_inbound_quantity: '이번 계산에 배분된 수락 미입고',
+  period_potential_inbound_quantity: '이번 계산에 배분된 확인 전 미입고',
 };
 
 export function formulaInputLabel(key: string): string {
@@ -787,10 +840,11 @@ export function arrivalEventLabel(eventType: string): string {
   return ARRIVAL_EVENT_LABEL[eventType] ?? unknown(eventType);
 }
 
-/** 내보낸 발주서의 형식 (`order_proposal_exports.format`, 2종). */
+/** 내보낸 발주서의 형식 (`order_proposal_exports.format`, 3종). */
 const EXPORT_FORMAT_LABEL: Record<string, string> = {
   csv: '표 파일 (CSV)',
   text: '글 (텍스트)',
+  ecount_csv: '이카운트 입력용 표 파일 (열 이름 추정)',
 };
 
 export function exportFormatLabel(format: string): string {
@@ -839,6 +893,7 @@ export const VOCAB_FOR_TEST = {
   excludedCosts: EXCLUDED_COST_LABEL,
   storeFacts: STORE_FACT_LABEL,
   grantEligibility: GRANT_ELIGIBILITY_LABEL,
+  grantRequirementOutcomes: GRANT_REQUIREMENT_OUTCOME_LABEL,
   grantBlockReasons: GRANT_BLOCK_REASON_LABEL,
   dossierStates: DOSSIER_STATE_LABEL,
   dossierActions: DOSSIER_ACTION_LABEL,

@@ -1,0 +1,260 @@
+{
+  "candidate": "p71-ux-20261013-c6",
+  "manifest_digest": "395df091d2815e9f1d071d2374f5aa33e7a870a05354e33c5886c8039ec5e211",
+  "head": "e036b9b1575cd2786ac126712387906d92522945",
+  "dirty_manifest_file_count": 1302,
+  "full_gate": {
+    "status": "passed",
+    "command": "pnpm run verify:full",
+    "exit_code": 0,
+    "log": "uiux-implementation-20261013/p71-ux-c6-full-20261013.log",
+    "pg_profile": "STOREOS_TEST_ADMIN_DSN/APP_DSN/SANDBOX_CONTROL_DSN closed loopback port 1; REQUIRE_PG removed",
+    "uv_profile": "UV_NO_SYNC=1, UV_FROZEN=1; standalone uv lock --check without UV_FROZEN also passed",
+    "backend": {
+      "passed": 10993,
+      "skipped": 3723,
+      "xfailed": 1,
+      "warnings": 342,
+      "seconds": 754.53
+    },
+    "web": {
+      "passed": 3986,
+      "skipped": 6,
+      "test_files_passed": 326,
+      "test_files_skipped": 3,
+      "seconds": 42.07
+    },
+    "security": {
+      "passed": 1026,
+      "skipped": 768,
+      "deselected": 12923,
+      "warnings": 1,
+      "seconds": 59.96
+    },
+    "build": {
+      "status": "passed",
+      "next_version": "16.2.10",
+      "compile_seconds": 7.1,
+      "typescript_seconds": 11.3,
+      "static_pages": 75
+    },
+    "completed_utc": "2026-10-13T11:59:44.5731935Z",
+    "static": {
+      "status": "passed",
+      "ruff_formatted_files": 2319,
+      "mypy_source_files": 859
+    },
+    "lint": {
+      "errors": 0,
+      "warnings": 33
+    },
+    "node_mock_tests": {
+      "passed": 6,
+      "failed": 0
+    },
+    "mobile_regression": {
+      "passed": 61,
+      "failed": 0
+    },
+    "api_schema": "current",
+    "post_pytest_cleanup_logs": "psycopg_pool shutdown closed-stream/thread warnings observed and preserved; did not change exit 0"
+  },
+  "focused_pg": {
+    "status": "passed",
+    "source_candidate": "p71-ux-20261013-c3",
+    "passed": 122,
+    "skipped": 0,
+    "failures": 0,
+    "exit_code": 0,
+    "seconds": 594.91,
+    "kind": "real_owned_loopback_pg_forced_REQUIRE_PG",
+    "database": "storeos_plan71_eval_resume_c07",
+    "log": "uiux-implementation-20261013/p71-ux-c3-pg-20261013.log",
+    "junit": "uiux-implementation-20261013/p71-ux-c3-pg-20261013.xml",
+    "source_parity": "c3 to c6-start only existing briefing E2E and confirmation unit fixture changed; runtime, SQL and PG tests are byte-identical. Post-build generated Next type import does not alter those files.",
+    "source_parity_ref": "uiux-implementation-20261013/p71-ux-c6-scope-source-parity-20261013.json",
+    "files": [
+      "test/integration/test_manager_question_reply_pg.py",
+      "test/integration/test_manager_agent_followups_pg.py",
+      "test/integration/test_manager_agent_case_tool_commit_pg.py",
+      "test/integration/test_manager_agent_pending_questions_pg.py",
+      "test/integration/test_governance_manager_scope_pg.py",
+      "test/integration/test_governance_return_artifact_pg.py",
+      "test/integration/test_governance_purge_effects_pg.py",
+      "test/integration/test_settlement_ledger_pg.py",
+      "test/integration/test_settlement_settings_pg.py",
+      "test/integration/test_document_withdrawal_governance_pg.py"
+    ]
+  },
+  "browser": {
+    "status": "passed",
+    "passed": 19,
+    "setup": 1,
+    "customer_flows": 18,
+    "seconds": 30.7,
+    "exit_code": 0,
+    "kind": "actual_chromium_synthetic_fixture_API",
+    "command": "pnpm exec playwright test e2e/tests/plan71-uiux-regressions.spec.ts e2e/tests/plan71-settlement-withdrawals.spec.ts e2e/tests/owner-briefing.spec.ts e2e/tests/owner-approval-shell.spec.ts --project=chromium --workers=1 --retries=0 --reporter=line",
+    "log": "uiux-implementation-20261013/p71-ux-c5-browser-20261013.log",
+    "source_candidate": "p71-ux-20261013-c5",
+    "source_parity": "c5 to c6-start only confirmation unit fixture changed; runtime web and E2E files are byte-identical. Passing Next build then generated the explicit production type-declaration import.",
+    "source_parity_ref": "uiux-implementation-20261013/p71-ux-c6-scope-source-parity-20261013.json"
+  },
+  "native_ui_reply": {
+    "status": "passed",
+    "kind": "actual_UI_BFF_API_PG_synthetic_owned_database",
+    "database": "storeos_dev_plan68_e2e",
+    "log_ref": "uiux-implementation-20261013/p71-ux-question-browser-20261013.json",
+    "oracle_ref": "uiux-implementation-20261013/p71-ux-question-browser-pg-oracle-20261013.json",
+    "http_response": "lost first response after server write, original-body/key retry, HTTP 200 twice with identical receipt",
+    "case_version": "3 to 4 once",
+    "private_replies": 1,
+    "exact_native_promises": 1,
+    "model_and_worker": "not_run",
+    "candidate_limit": "pre-final-layout evidence; separate final fixture regression and c3/c6 production source-parity PG"
+  },
+  "review": {
+    "initial_A_score": "23/40",
+    "A_reinspection_scores": [
+      "26/40",
+      "29/40",
+      "30/40"
+    ],
+    "final_score_method": "same A post-repair narrow reinspection combined with prior representative-screen assessment",
+    "mandatory_remaining_in_tested_scope": 0,
+    "A_last_nav_hit_tests": "48/48 center and icon hits",
+    "B_last_selected_generated_label_contrast": "5.80:1 for seven labels",
+    "formal_design_autopilot_finalize": "not_available_controller_snapshot_limit",
+    "refs": [
+      "uiux-implementation-20261013/p71-ux-reassessment-a-20261013.md",
+      "uiux-implementation-20261013/p71-ux-reassessment-b-20261013.md",
+      "uiux-implementation-20261013/p71-ux-final-a-20261013.md",
+      "uiux-implementation-20261013/p71-ux-final-b-20261013.md",
+      "uiux-implementation-20261013/p71-ux-last-a-20261013.md",
+      "uiux-implementation-20261013/p71-ux-last-b-20261013.md"
+    ],
+    "limitations": [
+      "Mandatory handoff exposed previous score; fresh A/B did not read each other's results",
+      "Same A followup knows its own previous findings; no new unanchored full score claim",
+      "Intermediate browser CSS HMR measurements are not a single frozen fingerprint",
+      "200 percent font simulation, no actual phone/OS text scaling/onscreen keyboard/safe-area/screen-reader acceptance",
+      "Synthetic data/GET fixture; review agents did not submit answers or approvals",
+      "CLI detector JSON[] and eight low-impact browser observations are supplementary, not product acceptance"
+    ]
+  },
+  "lock_check": {
+    "status": "passed",
+    "command": "uv lock --check",
+    "UV_FROZEN": "removed_for_this_standalone_check",
+    "exit_code": 0,
+    "log": "uiux-implementation-20261013/p71-ux-c4-lock-check-20261013.log"
+  },
+  "history": [
+    {
+      "stage": "initial_web",
+      "failed": 2,
+      "passed": 3982,
+      "skipped": 6,
+      "log": "p71-ux-web-all-first-20261013.log"
+    },
+    {
+      "stage": "round2_web",
+      "failed": 5,
+      "passed": 3980,
+      "skipped": 6,
+      "log": "p71-ux-round2-web-all-20261013.log"
+    },
+    {
+      "candidate": "c2",
+      "full_gate": "interrupted_for_selected_label_contrast_repair_at_3_percent; no completed result",
+      "log": "p71-ux-c2-full-20261013.log"
+    },
+    {
+      "stage": "c2_pg_path_error",
+      "exit_code": 4,
+      "test_execution": "none; invalid test file argument",
+      "log": "p71-ux-c2-pg-20261013.log"
+    },
+    {
+      "candidate": "c3",
+      "browser": "1 failed, 18 passed; old not_executed auto-count expectation",
+      "full_gate": "interrupted_at_47_percent_to_update_the_e2e_candidate",
+      "log": "p71-ux-c3-browser-20261013.log"
+    },
+    {
+      "candidate": "c4",
+      "browser": "1 failed, 18 passed; newly added title locator matched detail link too",
+      "full_gate": "interrupted_at_0_percent_to_scope_locator_to_name_cell",
+      "log": "p71-ux-c4-browser-20261013.log"
+    },
+    {
+      "stage": "c4_env_restart",
+      "full_gate": "interrupted_before_completed_tests_to_set_the_exact_three_fixture_DSN_names",
+      "log": "p71-ux-c4-full-env-restart-20261013.log"
+    },
+    {
+      "candidate": "c5",
+      "full_gate": "failed",
+      "exit_code": 1,
+      "backend": {
+        "failed": 1,
+        "passed": 10992,
+        "skipped": 3723,
+        "xfailed": 1,
+        "warnings": 342,
+        "seconds": 905.41
+      },
+      "failure": "test_model_input_describes_the_verified_current_confirmation_without_actor_authority; old unit double omitted current_case",
+      "repair": "bind the same producer fixture Case; assert no owner_response in confirmation-only input; related 26 passed",
+      "log": "p71-ux-c5-full-20261013.log",
+      "post_pytest_pool_shutdown_logging_errors": "preserved"
+    }
+  ],
+  "migration": {
+    "new": [
+      "0297",
+      "0298",
+      "0299"
+    ],
+    "applied_to": [
+      "storeos_plan71_eval_resume_c07",
+      "storeos_dev_plan68_e2e"
+    ],
+    "0294_to_0296": "unchanged",
+    "production": "not_applied",
+    "ui_clone_history": "prior 0294-0296 manual application not matched to tracker; full runner duplicate-definition error preserved, new 0297-0299 selectively applied; no fabricated old receipts"
+  },
+  "cleanup": {
+    "owned_ports": [
+      3000,
+      8120,
+      8416
+    ],
+    "status": "owned ports 3000/8120/8416 not listening after final gate; contexts closed, databases preserved",
+    "review_contexts": "closed_by_agents",
+    "databases": "preserved"
+  },
+  "counts_added_together": false,
+  "release_claim_allowed": false,
+  "plan71_status": "in_progress",
+  "accepted_product_features": 0,
+  "product_features": 64,
+  "total_tasks": 76,
+  "external_rollout": "not_executed",
+  "validation_start_manifest_digest": "2afc8c47a4c057dd18669cb8ebbbbe1512373d3710ac6d5c08658e73f1a5a99f",
+  "validation_start_manifest_file_count": 1301,
+  "postbuild_source_delta": {
+    "files": [
+      "web/next-env.d.ts"
+    ],
+    "change": "Next automatic dev route-type import to production route-type import only",
+    "runtime_source_changed": false,
+    "validated_by": "Next build TypeScript stage and exact declaration comparison to HEAD"
+  },
+  "documentation_metadata_check": {
+    "report_matches_final_manifest_digest": true,
+    "report_links": "all_resolve",
+    "prior_C01_accepted_preserved": true,
+    "counts": "64 features, 76 tasks, 0 fully accepted features"
+  }
+}

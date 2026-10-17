@@ -1,0 +1,19 @@
+{
+  "case": {
+    "state": "matched_candidate",
+    "version": 2
+  },
+  "values": [
+    {
+      "annual_revenue_krw": 50000000
+    },
+    {
+      "employee_count": 4
+    }
+  ],
+  "value_rows": 2,
+  "request_keys": 1,
+  "common_card_action": "REVIEW",
+  "master_profile_unchanged": true,
+  "operating_provider_calls": 0
+}

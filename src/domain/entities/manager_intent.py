@@ -84,7 +84,11 @@ class ManagerIntentPayload:
                 raise InvalidValue("reviewed tool arguments must be a structured JSON object")
             try:
                 encoded = json.dumps(
-                    self.tool_arguments, sort_keys=True, separators=(",", ":"), allow_nan=False
+                    self.tool_arguments,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                    allow_nan=False,
+                    ensure_ascii=False,
                 )
             except (TypeError, ValueError) as exc:
                 raise InvalidValue("reviewed tool arguments must be finite JSON values") from exc

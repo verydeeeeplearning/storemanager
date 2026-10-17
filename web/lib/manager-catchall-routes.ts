@@ -47,6 +47,7 @@ function safeTarget(path: string, kind: FeatureMutationKind): MutationTarget | n
 // ── 준비실(dossier) ──────────────────────────────────────────────────────────
 
 const DOSSIER_ACTIONS = {
+  preparations: 'dossier-preparation',
   answers: 'dossier-answers',
   cancel: 'dossier-version',
   review: 'dossier-review',
@@ -59,6 +60,10 @@ const DOCUMENT_REF = /^document:approved:[A-Za-z0-9._:/-]+$/;
 const DOCUMENT_REF_MAX = 500;
 
 export function dossierGetTarget(parts: readonly string[]): string | null {
+  if (parts.length === 2 && parts[1] === 'attachments') {
+    const caseId = managerCaseId(parts[0]);
+    return caseId ? safePath(`/v1/grants/dossiers/${caseId}/attachments`) : null;
+  }
   if (parts.length !== 1) return null;
   const caseId = managerCaseId(parts[0]);
   return caseId ? safePath(`/v1/grants/dossiers/${caseId}`) : null;

@@ -95,6 +95,16 @@ def _document(cur: Any, identity: AuthoringIdentity, track_id: str) -> dict[str,
     return row
 
 
+def _is_deleted(cur: Any, identity: AuthoringIdentity, track_id: str) -> bool:
+    """문서 job 행이 없거나 파기 중이면 삭제된 문서다. 읽을 수 없는 다른 사유와 구분한다."""
+    cur.execute(
+        "SELECT status FROM okf_ingest_jobs WHERE tenant_id=%s AND track_id=%s",
+        (identity.tenant_id, str(UUID(track_id))),
+    )
+    row = cur.fetchone()
+    return row is None or row["status"] in {"purge_pending", "purging"}
+
+
 def _parent(cur: Any, identity: AuthoringIdentity, template: str, version: int) -> dict[str, Any]:
     cur.execute(
         "SELECT store_id::text,operation_kind FROM operation_templates "
@@ -344,8 +354,19 @@ class PostgresDocumentRevisions:
     @staticmethod
     def _review(cur: Any, identity: AuthoringIdentity, row: dict[str, Any]) -> dict[str, Any]:
         parent = _parent(cur, identity, str(row["template_id"]), row["template_version"])
-        old = _document(cur, identity, str(row["old_track_id"]))
-        new = _document(cur, identity, str(row["new_track_id"]))
+        old_gone = _is_deleted(cur, identity, str(row["old_track_id"]))
+        new_gone = _is_deleted(cur, identity, str(row["new_track_id"]))
+        # 삭제된 쪽은 본문을 읽을 수 없다. 목록에서 사라지게 두지 않고 표시만 남긴다.
+        old = None if old_gone else _document(cur, identity, str(row["old_track_id"]))
+        new = None if new_gone else _document(cur, identity, str(row["new_track_id"]))
+        cur.execute(
+            "SELECT old_digest,new_digest FROM document_revision_requests "
+            "WHERE tenant_id=%s AND revision_id=%s",
+            (identity.tenant_id, row["document_revision_id"]),
+        )
+        request = cur.fetchone()
+        if request is None:
+            raise KeyError("document revision request")
         cur.execute(
             "SELECT * FROM standard_document_review_decisions WHERE tenant_id=%s AND review_id=%s",
             (identity.tenant_id, row["review_id"]),
@@ -366,14 +387,16 @@ class PostgresDocumentRevisions:
             "itemLabel": item["label"] if item else row["item_id"],
             "operationKind": parent["operation_kind"],
             "storeId": parent["store_id"],
-            "oldTrackId": old["track_id"],
-            "newTrackId": new["track_id"],
+            "oldTrackId": str(row["old_track_id"]),
+            "newTrackId": str(row["new_track_id"]),
             "oldPageIndex": row["page_idx"],
             "newPageIndex": row["new_page_idx"],
-            "oldDigest": old["digest"],
-            "newDigest": new["digest"],
-            "oldText": old["manifest"]["pages"][row["page_idx"]]["text"],
-            "newText": new["manifest"]["pages"][row["new_page_idx"]]["text"],
+            "oldDigest": request["old_digest"],
+            "newDigest": request["new_digest"],
+            # 삭제된 쪽의 본문은 빈 문자열이다. 화면 계약(문자열)을 유지하고 sourceDeleted로 알린다.
+            "oldText": "" if old is None else old["manifest"]["pages"][row["page_idx"]]["text"],
+            "newText": "" if new is None else new["manifest"]["pages"][row["new_page_idx"]]["text"],
+            "sourceDeleted": old_gone or new_gone,
             "decision": None
             if decision is None
             else {
@@ -403,6 +426,44 @@ class PostgresDocumentRevisions:
             )
             return tuple(self._review(cur, identity, row) for row in cur.fetchall())
 
+    def withdrawn_sources(self, identity: AuthoringIdentity) -> tuple[dict[str, Any], ...]:
+        """삭제된 문서를 근거로 삼았던 기준 항목. 남은 다른 출처가 있는지도 함께 준다."""
+        with self._cursor(identity) as cur:
+            cur.execute(
+                "SELECT w.*,p.operation_kind,p.store_id::text AS store_id,i.label,"
+                "EXISTS(SELECT 1 FROM standard_document_sources s "
+                "WHERE s.tenant_id=w.tenant_id AND s.template_id=w.template_id "
+                "AND s.template_version=w.template_version AND s.item_id=w.item_id) AS grounded "
+                "FROM standard_source_withdrawals w "
+                "JOIN operation_templates p ON p.tenant_id=w.tenant_id "
+                "AND p.template_id=w.template_id AND p.version=w.template_version "
+                "LEFT JOIN operation_template_items i ON i.tenant_id=w.tenant_id "
+                "AND i.template_id=w.template_id AND i.template_version=w.template_version "
+                "AND i.item_id=w.item_id "
+                "WHERE w.tenant_id=%s AND (%s::uuid IS NULL OR p.store_id=%s::uuid) "
+                "ORDER BY w.withdrawn_at DESC,w.template_id,w.item_id,w.page_idx LIMIT 100",
+                (identity.tenant_id, identity.store_id, identity.store_id),
+            )
+            return tuple(
+                {
+                    "templateId": str(row["template_id"]),
+                    "templateVersion": row["template_version"],
+                    "itemId": row["item_id"],
+                    "itemLabel": row["label"] or row["item_id"],
+                    "operationKind": row["operation_kind"],
+                    "storeId": row["store_id"],
+                    "docId": row["doc_id"],
+                    "trackId": str(row["track_id"]),
+                    "pageIndex": row["page_idx"],
+                    "manifestDigest": row["manifest_digest"],
+                    "excerptHash": row["excerpt_hash"],
+                    "reason": row["reason"],
+                    "withdrawnAt": row["withdrawn_at"].isoformat(),
+                    "stillGrounded": row["grounded"],
+                }
+                for row in cur.fetchall()
+            )
+
     def decide(
         self,
         identity: AuthoringIdentity,
@@ -427,7 +488,7 @@ class PostgresDocumentRevisions:
             row = cur.fetchone()
             if row is None:
                 raise KeyError("document review")
-            self._review(cur, identity, row)  # recheck both sources and exact parent on replay
+            view = self._review(cur, identity, row)  # recheck both sources and exact parent
             cur.execute(
                 "SELECT command_digest FROM standard_document_review_decisions "
                 "WHERE tenant_id=%s AND review_id=%s",
@@ -437,7 +498,9 @@ class PostgresDocumentRevisions:
             if previous is not None:
                 if previous["command_digest"] != command:
                     raise DocumentRevisionConflict("review was already decided differently")
-                return self._review(cur, identity, row)
+                return view
+            if view["sourceDeleted"]:
+                raise DocumentRevisionConflict("a deleted source document cannot be decided on")
             if row["state"] != "pending":
                 raise DocumentRevisionConflict("review is no longer pending")
             cur.execute(

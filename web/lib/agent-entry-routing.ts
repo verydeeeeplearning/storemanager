@@ -63,6 +63,18 @@ export function showManagerEntry(
 }
 
 /**
+ * 모든 점주 화면 우하단의 '매니저에게 물어보기' 입구를 보일 역할인가 (PLAN70 Phase 8 8.7).
+ *
+ * 🔒 매니저 대화를 쓸 수 있는 역할(`OWNER_ROLES`: owner, hq_admin, store_manager)에게만 보인다.
+ *    열림 여부는 여기서 묻지 않는다. 모든 화면이 대화 목록을 읽게 되므로, 닫힘 안내는 `/manager`
+ *    진입 판정(`managerShellGate`)이 맡는다. staff 의 매장 조회는 없앴고 대체 경로를 만들지 않는다
+ *    (사용자 결정 2026-10-12).
+ */
+export function showManagerAskEntry(role: string | null | undefined): boolean {
+  return !!role && OWNER_ROLES.has(role);
+}
+
+/**
  * 셸 상단의 매장 범위 문구.
  * 🔒 매장 목록을 못 읽은 경우와 등록 매장이 없는 경우를 '선택하지 않음' 으로 접지 않는다.
  *    그 상태에서는 매장 선택기에 고를 매장이 없기 때문이다.

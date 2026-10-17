@@ -1,0 +1,32 @@
+{
+  "database": "storeos_dev_plan70_e2e",
+  "samples": [
+    {
+      "full_seconds": 3.3579624999983935,
+      "preview_seconds": 0.9533923999988474,
+      "full_count": 70,
+      "preview_count": 20,
+      "truncated": true,
+      "prefix_sha256": "c9c356e1602b64ef279f2ac35855f89278b9b4b6a151f81f6278212e22a4d76e"
+    },
+    {
+      "full_seconds": 3.2976288000063505,
+      "preview_seconds": 0.9947377999924356,
+      "full_count": 70,
+      "preview_count": 20,
+      "truncated": true,
+      "prefix_sha256": "c9c356e1602b64ef279f2ac35855f89278b9b4b6a151f81f6278212e22a4d76e"
+    },
+    {
+      "full_seconds": 3.622803999998723,
+      "preview_seconds": 1.1358480000053532,
+      "full_count": 70,
+      "preview_count": 20,
+      "truncated": true,
+      "prefix_sha256": "c9c356e1602b64ef279f2ac35855f89278b9b4b6a151f81f6278212e22a4d76e"
+    }
+  ],
+  "older_item_lookup_matches_full_read": true,
+  "full_median_seconds": 3.3579624999983935,
+  "preview_median_seconds": 0.9947377999924356
+}

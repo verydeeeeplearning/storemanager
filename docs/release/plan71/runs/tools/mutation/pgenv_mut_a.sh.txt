@@ -1,0 +1,5 @@
+export STOREOS_TEST_ADMIN_DSN=postgresql://postgres:postgres@127.0.0.1:55470/storeos_mut_a
+export STOREOS_TEST_APP_DSN=postgresql://app:app@127.0.0.1:55470/storeos_mut_a
+export STOREOS_TEST_SANDBOX_CONTROL_DSN=postgresql://sandbox_control:sandbox_control@127.0.0.1:55470/storeos_mut_a
+export STOREOS_REQUIRE_PG=1
+export PYTHONIOENCODING=utf-8

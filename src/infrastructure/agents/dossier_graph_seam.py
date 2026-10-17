@@ -38,14 +38,15 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from langchain.agents.middleware import AgentMiddleware
 
 from src.domain.errors import InvalidValue
 from src.domain.services.async_handoff import VersionUnavailable
-from src.infrastructure.agents.deep_agent_jobs import DeepAgentSpecialist
+from src.domain.services.loop_limits import WorkKind, run_limits
+from src.infrastructure.agents.deep_agent_jobs import DOSSIER_JOB_OUTPUT_SCHEMA, DeepAgentSpecialist
 from src.infrastructure.agents.dossier_producer import DOSSIER_OUTPUT_SCHEMA, dossier_specialist
 from src.infrastructure.agents.dossier_schema import DOSSIER_DRAFT_SCHEMA
 from src.infrastructure.agents.middleware.guardrails import ModelCallBudget
@@ -59,8 +60,9 @@ _PARENT_PINS: tuple[tuple[str, str], ...] = (
     ("tool_registry_version", "tool_registry_version"),
     ("model_policy_version", "model_policy_version"),
     ("policy_version", "policy_version"),
+    ("executable_digest", "executable_digest"),
 )
-"""(job 컬럼, `RuntimeIdentity` 속성). `0033` 트리거의 identity 대조와 **같은 집합**이다.
+"""(job 컬럼, `RuntimeIdentity` 속성). `0033`과 `0048` 트리거가 대조하는 집합입니다.
 
 🔒 트리거가 하나 더 늘면 여기도 늘어야 한다 —
 `test_dossier_worker.py::test_the_pin_list_matches_the_database_trigger` 가 SQL 을
@@ -82,7 +84,7 @@ _SCHEMAS: Mapping[str, Mapping[str, Any]] = {DOSSIER_OUTPUT_SCHEMA: DOSSIER_DRAF
 모르는 채로 돌려서는 안 된다 — 그 job 은 이 배포판의 것이 아니다.
 """
 
-DOSSIER_MAX_MODEL_CALLS = 40
+DOSSIER_MAX_MODEL_CALLS = run_limits(WorkKind.DOSSIER).model_calls
 """초안 하나가 쓰는 모델 호출 상한.
 
 ⚠️ 온라인 에이전트의 400 보다 훨씬 작다 — 조사 specialist 는 **도구가 없어서** 관측·집행
@@ -193,7 +195,10 @@ def _response_format(job: Mapping[str, Any]) -> Any:
     """
     from langchain.agents.structured_output import ToolStrategy
 
-    ref = str(job["output_schema_ref"])
+    if job["output_schema_ref"] != DOSSIER_JOB_OUTPUT_SCHEMA:
+        raise VersionUnavailable("this deployment does not carry the dossier job output schema")
+    # The job result contract describes artifact refs; the frozen specialist owns draft content.
+    ref = str(_manifest_entry(job)["output_schema_ref"])
     schema = _SCHEMAS.get(ref)
     if schema is None:
         raise VersionUnavailable(
@@ -220,6 +225,8 @@ class FrozenPinDossierGraphs:
     """`PostgresDeepAgentJobStore` — 리스 하트비트가 쓴다."""
     worker_id: str
     max_model_calls: int = DOSSIER_MAX_MODEL_CALLS
+    tracer: Any | None = None
+    model_authority: Callable[[Mapping[str, Any], Any, Any], None] | None = None
 
     def __call__(self, job: Mapping[str, Any]) -> Any:
         from langchain.agents import create_agent
@@ -232,9 +239,34 @@ class FrozenPinDossierGraphs:
         #    job 때문에 게이트웨이 모델을 세우게 되고 그 조립의 실패가 스키마 문제를 가린다
         #    (실측: 이 순서를 뒤집었더니 `AttributeError` 가 `VersionUnavailable` 을 삼켰다).
         response_format = _response_format(job)
+        ctx = replace(
+            ctx,
+            lease_owner=f"deep-agent:{job['job_id']}:{self.worker_id}",
+            run_version=job["parent_run_version"],
+        )
+        gateway = self.gateway
+        authority = self.model_authority
+        if authority is not None:
+            from src.infrastructure.agents.dossier_model_authority import (
+                DossierAuthorityModelGateway,
+            )
+
+            gateway = DossierAuthorityModelGateway(
+                inner=gateway,
+                assert_allowed=lambda request: authority(job, self.scope, request),
+            )
+        if self.tracer is not None:
+            from src.infrastructure.observability.dossier_trace import DossierAttemptTracer
+            from src.infrastructure.observability.tracing_gateway import TracingModelGateway
+
+            gateway = TracingModelGateway(
+                inner=gateway,
+                tracer=DossierAttemptTracer(self.tracer, str(job["job_id"]), job["attempts"]),
+                context_for=lambda _request: ctx,
+            )
         model = GatewayBoundModelFactory(
             ctx=ctx,
-            gateway=self.gateway,
+            gateway=gateway,
             purpose="store_monitor",
             data_class="internal",
             # 판정 모델 슬롯이다 — 근거 대조(review)와 다른 슬롯이어야 한다.

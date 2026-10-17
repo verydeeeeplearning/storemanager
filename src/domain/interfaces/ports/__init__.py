@@ -25,6 +25,12 @@ from src.domain.interfaces.ports.adapters import (
     NotifyPort,
     StoragePort,
 )
+from src.domain.interfaces.ports.application_source import (
+    APPLICATION_SOURCE_MAX_BYTES,
+    ApplicationSourceCapturePort,
+    ApplicationSourceRequest,
+    FetchedApplicationSource,
+)
 from src.domain.interfaces.ports.assistant import (
     AnswerPhrasingPort,
     CaseRef,
@@ -57,6 +63,12 @@ from src.domain.interfaces.ports.common import (
     Row,
     UserRef,
 )
+from src.domain.interfaces.ports.decision_model import (
+    DecisionModelPort,
+    DecisionRequest,
+    DecisionResult,
+    DecisionStatus,
+)
 from src.domain.interfaces.ports.declaration_inbox import DeclarationInboxPort
 from src.domain.interfaces.ports.document_revision import DocumentRevisionPort
 from src.domain.interfaces.ports.eval_automation import (
@@ -69,10 +81,47 @@ from src.domain.interfaces.ports.eval_automation import (
     TriggerKind,
     TriggerSpec,
 )
+from src.domain.interfaces.ports.feature_evaluation import (
+    EvalCandidateManifestV1,
+    FeatureEvalCaseV1,
+    FeatureEvalObservationV1,
+    OracleResult,
+)
+from src.domain.interfaces.ports.feature_evaluation import (
+    EvaluationScope as FeatureEvaluationScope,
+)
+from src.domain.interfaces.ports.feature_evaluation import (
+    OracleStatus as FeatureOracleStatus,
+)
+from src.domain.interfaces.ports.feature_evaluation import (
+    require_digest as require_feature_eval_digest,
+)
+from src.domain.interfaces.ports.feature_evaluation import (
+    require_ref as require_feature_eval_ref,
+)
+from src.domain.interfaces.ports.feature_evaluation import (
+    require_tuple as require_feature_eval_tuple,
+)
 from src.domain.interfaces.ports.knowledge import (
     KnowledgeIngestionPort,
     OKFPort,
     OKFSearchResult,
+)
+from src.domain.interfaces.ports.manager_activity import ManagerActivityReadPort
+from src.domain.interfaces.ports.manager_agent_action_choices import ManagerAgentActionChoicesPort
+from src.domain.interfaces.ports.manager_agent_attestations import ManagerCompletionConfirmationPort
+from src.domain.interfaces.ports.manager_agent_followup import (
+    ManagerAgentCaseNotesPort,
+    ManagerAgentCaseToolsPort,
+    ManagerAgentCaseWakeupsPort,
+    ManagerAgentHumanAttestationReaderPort,
+)
+from src.domain.interfaces.ports.manager_agent_operational_output import (
+    ManagerAgentOperationalOutputPort,
+)
+from src.domain.interfaces.ports.manager_agent_operational_sources import (
+    ManagerAgentDueAttentionPort,
+    ManagerAgentOperationalSourcesPort,
 )
 from src.domain.interfaces.ports.manager_agent_wakeups import (
     ManagerAgentMessageProcessingPort,
@@ -86,63 +135,24 @@ from src.domain.interfaces.ports.manager_conversations import (
     ManagerConversationStorePort,
     ManagerMessageProcessingPort,
 )
-from src.domain.interfaces.ports.manager_instruction_conflicts import (
-    REASSIGN_ACTION,
-    CaseReassignCommand,
-    CaseReassignRequest,
-    ManagerInstructionConflictPort,
-    ReassignHead,
-    ReassignHeadState,
-)
-from src.domain.interfaces.ports.manager_intelligence import ManagerIntelligencePort
-from src.domain.interfaces.ports.manager_intent_acceptance import (
-    ManagerIntentAcceptancePort,
-)
-from src.domain.interfaces.ports.manager_intent_families import (
-    ManagerIntentFamilyRepositoryPort,
-)
-from src.domain.interfaces.ports.manager_intents import ManagerIntentRepositoryPort
-from src.domain.interfaces.ports.manager_interpretations import (
-    ManagerInterpretationRepositoryPort,
+from src.domain.interfaces.ports.manager_goal_progress import (
+    ManagerGoalProgressReadPort,
+    ManagerGoalRoundReadPort,
 )
 from src.domain.interfaces.ports.manager_memory import ManagerMemoryRepositoryPort
 from src.domain.interfaces.ports.manager_message_input import (
     ManagerMessageInputSourcePort,
 )
-from src.domain.interfaces.ports.manager_message_item_results import (
-    ManagerMessageItemResultsPort,
-)
-from src.domain.interfaces.ports.manager_message_run_handoff import (
-    ManagerMessageRunHandoffPort,
-)
 from src.domain.interfaces.ports.manager_message_run_read import ManagerMessageRunReadPort
-from src.domain.interfaces.ports.manager_message_settlement import (
-    ManagerMessageSettlementPort,
-)
-from src.domain.interfaces.ports.manager_plan_results import ManagerPlanResultsPort
-from src.domain.interfaces.ports.manager_plan_source import ManagerPlanSourcePort
-from src.domain.interfaces.ports.manager_reassessment import ManagerReassessmentSourcePort
-from src.domain.interfaces.ports.manager_responsibilities import (
-    ManagerDecisionRepositoryPort,
-    ManagerEventRepositoryPort,
-    ManagerRepositoryActor,
-    ManagerResponsibilityRepositoryPort,
-)
+from src.domain.interfaces.ports.manager_operational_results import ManagerOperationalResultReadPort
+from src.domain.interfaces.ports.manager_responsibilities import ManagerRepositoryActor
 from src.domain.interfaces.ports.manager_wakeups import (
     MAX_ATTENTION_RECOVERY_ATTEMPTS,
     MAX_ATTENTION_RECOVERY_BACKOFF_SECONDS,
     AttentionRecoveryPolicy,
     DueWakeup,
-    ManagerRecheckHandoverPort,
-    ManagerRecheckRunPort,
-    ManagerRecheckTargetPort,
     ManagerWakeupClaimsPort,
-    ManagerWakeupRunPort,
-    ManagerWakeupTargetPort,
-    RecheckTarget,
-    ResponsibilityRoundTarget,
 )
-from src.domain.interfaces.ports.manager_work_evidence import ManagerWorkEvidencePort
 from src.domain.interfaces.ports.model_gateway import (
     AgentContextProjection,
     AgentDecision,
@@ -167,6 +177,7 @@ from src.domain.interfaces.ports.onboarding import (
     PaymentRegistration,
     PaymentSetup,
 )
+from src.domain.interfaces.ports.operating_instructions import OperatingInstructionRecorderPort
 from src.domain.interfaces.ports.policy import (
     PolicySnapshot,
     PolicySnapshotRef,
@@ -193,6 +204,12 @@ from src.domain.interfaces.ports.schedule_acknowledgements import (
     ScheduleAcknowledgementPort,
 )
 from src.domain.interfaces.ports.sense import Observation, RunContext, SensorPort
+from src.domain.interfaces.ports.settlement_ledger import (
+    LedgerSlice,
+    RecordedEntry,
+    SettlementActor,
+    SettlementLedgerStore,
+)
 from src.domain.interfaces.ports.state_runtime import (
     ApprovalDecisionReader,
     FailureEnvelope,
@@ -220,6 +237,12 @@ from src.domain.interfaces.ports.tool_execution import (
     ToolRegistryPort,
     ToolResult,
     ToolSpec,
+)
+from src.domain.interfaces.ports.uploaded_document import (
+    DocumentFileMetadata,
+    DocumentFilePin,
+    DocumentFileReaderPort,
+    DocumentReadAccess,
 )
 from src.domain.interfaces.ports.work_plan import (
     ConfirmationCandidatesPort,
@@ -252,52 +275,63 @@ from src.domain.value_objects.knowledge import (
 from src.domain.value_objects.model import ModelPurpose
 
 __all__ = [
+    "APPLICATION_SOURCE_MAX_BYTES",
+    "ApplicationSourceCapturePort",
+    "ApplicationSourceRequest",
+    "FetchedApplicationSource",
+    "DocumentReadAccess",
+    "DocumentFileMetadata",
+    "DocumentFilePin",
+    "DocumentFileReaderPort",
+    "LedgerSlice",
+    "RecordedEntry",
+    "SettlementActor",
+    "SettlementLedgerStore",
+    "DecisionModelPort",
+    "DecisionRequest",
+    "DecisionResult",
+    "DecisionStatus",
+    "EvalCandidateManifestV1",
+    "FeatureEvalCaseV1",
+    "FeatureEvalObservationV1",
+    "OracleResult",
+    "FeatureEvaluationScope",
+    "FeatureOracleStatus",
+    "require_feature_eval_digest",
+    "require_feature_eval_ref",
+    "require_feature_eval_tuple",
+    "ManagerActivityReadPort",
+    "ManagerCompletionConfirmationPort",
+    "ManagerAgentCaseToolsPort",
+    "ManagerAgentCaseNotesPort",
+    "ManagerAgentCaseWakeupsPort",
+    "ManagerAgentHumanAttestationReaderPort",
+    "ManagerAgentDueAttentionPort",
+    "ManagerAgentOperationalSourcesPort",
+    "ManagerAgentOperationalOutputPort",
+    "ManagerAgentActionChoicesPort",
     "ManagerAgentMessageProcessingPort",
     "ManagerAgentMessagesPort",
     "ManagerAgentWakeupResult",
     "ManagerAgentWakeupsPort",
+    "ManagerGoalProgressReadPort",
+    "ManagerGoalRoundReadPort",
     "ManagerMemoryRepositoryPort",
+    "ManagerOperationalResultReadPort",
     "ManagerMessageRunReadPort",
     "ApprovedOutboxRef",
     "AttentionRecoveryPolicy",
     "MAX_ATTENTION_RECOVERY_ATTEMPTS",
     "MAX_ATTENTION_RECOVERY_BACKOFF_SECONDS",
     "DueWakeup",
-    "ManagerRecheckHandoverPort",
-    "ManagerRecheckRunPort",
-    "ManagerRecheckTargetPort",
     "ManagerWakeupClaimsPort",
-    "ManagerWakeupRunPort",
-    "ManagerWakeupTargetPort",
-    "RecheckTarget",
-    "ResponsibilityRoundTarget",
     "ManagerConversationAccessPort",
     "ManagerConversationStorePort",
-    "ManagerIntentRepositoryPort",
     "AutonomousManagerIntentsPort",
-    "ManagerIntentAcceptancePort",
-    "ManagerIntentFamilyRepositoryPort",
-    "ManagerInstructionConflictPort",
-    "CaseReassignCommand",
-    "CaseReassignRequest",
-    "ReassignHead",
-    "ReassignHeadState",
-    "REASSIGN_ACTION",
-    "ManagerIntelligencePort",
-    "ManagerReassessmentSourcePort",
+    "OperatingInstructionRecorderPort",
     "ManagerMessageInputSourcePort",
-    "ManagerInterpretationRepositoryPort",
-    "ManagerWorkEvidencePort",
-    "ManagerPlanSourcePort",
-    "ManagerPlanResultsPort",
     "ManagerConversationRepositoryPort",
     "ManagerMessageProcessingPort",
-    "ManagerMessageRunHandoffPort",
-    "ManagerMessageSettlementPort",
-    "ManagerMessageItemResultsPort",
-    "ManagerResponsibilityRepositoryPort",
-    "ManagerDecisionRepositoryPort",
-    "ManagerEventRepositoryPort",
     "ManagerRepositoryActor",
     "DocumentRevisionPort",
     "AnswerPhrasingPort",

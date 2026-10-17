@@ -42,7 +42,7 @@ function stubFetch(action: { status: number; body?: unknown }) {
   return calls;
 }
 
-const BASE = { incidentId: 'inc-1', storeId: 'store-1' };
+const BASE = { incidentId: 'inc-1', storeId: 'store-1', role: 'owner' };
 
 describe('IncidentCloseForm — 상태기계가 허락하는 것만 연다', () => {
   it('접수된 사고에는 확인 버튼만 있다', () => {
@@ -66,6 +66,31 @@ describe('IncidentCloseForm — 상태기계가 허락하는 것만 연다', () 
   it('🔒 모르는 상태에서도 열지 않는다', () => {
     render(<IncidentCloseForm {...BASE} version={2} stateCode="mitigating" />);
     expect(screen.queryByRole('button')).toBeNull();
+  });
+});
+
+describe('IncidentCloseForm — 역할이 없으면 실패할 버튼을 그리지 않는다 (P71-F017)', () => {
+  it('🔒 직원·감사·신원 없음에는 확인·종결·재개 어느 단계에서도 버튼이 없고 이유를 말한다', () => {
+    for (const role of ['staff', 'auditor', null]) {
+      for (const stateCode of ['reported', 'active', 'resolved']) {
+        const { unmount } = render(
+          <IncidentCloseForm {...BASE} role={role} version={2} stateCode={stateCode} />,
+        );
+        expect(screen.queryByRole('button')).toBeNull();
+        expect(screen.getByText(/사고를 변경할 수 있는 역할이 아닙니다/)).toBeTruthy();
+        unmount();
+      }
+    }
+  });
+
+  it('점주 계열 셋에는 기존대로 버튼이 있다', () => {
+    for (const role of ['owner', 'hq_admin', 'store_manager']) {
+      const { unmount } = render(
+        <IncidentCloseForm {...BASE} role={role} version={1} stateCode="reported" />,
+      );
+      expect(screen.getByRole('button', { name: /확인하고 맡기/ })).toBeTruthy();
+      unmount();
+    }
   });
 });
 
@@ -131,6 +156,20 @@ describe('IncidentCloseForm — 종결 제출', () => {
     expect(calls).toHaveLength(1);
     expect(calls.some((call) => call.url.includes('/manual-attestations'))).toBe(false);
     // 🔒 입력은 그대로 남는다 — 사고 대응 중에 쓰던 글이 사라지면 안 된다.
+    expect((screen.getByLabelText('무엇을 하셨나요') as HTMLTextAreaElement).value).toContain(
+      '배수구',
+    );
+  });
+
+  it('🔴 기록 저장 단계의 네트워크 실패도 안내한다 — 눌렀는데 아무 일도 없으면 안 된다', async () => {
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    render(<IncidentCloseForm {...BASE} version={2} stateCode="active" />);
+    fillClosure();
+    fireEvent.click(screen.getByRole('button', { name: /종결하기/ }));
+
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('잠시 후'));
     expect((screen.getByLabelText('무엇을 하셨나요') as HTMLTextAreaElement).value).toContain(
       '배수구',
     );

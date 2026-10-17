@@ -1,0 +1,570 @@
+{
+  "label": "candidate",
+  "mode": "live",
+  "case": "C",
+  "rep": 2,
+  "input": "오늘 할 일을 알려줘",
+  "started_at": "2026-10-15T03:47:24.933941+00:00",
+  "code": {
+    "repo_root": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저",
+    "runner_module": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\src\\infrastructure\\agents\\manager_runner.py",
+    "sha256_16": {
+      "src/infrastructure/agents/tools/manager_margin_grounding.py": "4e224c6b791cc45b",
+      "src/infrastructure/agents/manager_runner.py": "95752ceda9a5d4c6"
+    }
+  },
+  "ticks": [
+    {
+      "advanced": [],
+      "completed": [
+        "c247b518-3673-513d-95de-6fa98dcfcab7"
+      ],
+      "failed": null,
+      "errors": [
+        "11111111-1111-1111-1111-111111111111"
+      ],
+      "quota_denied": []
+    },
+    {
+      "idle_ticks": 0
+    }
+  ],
+  "messages": [
+    {
+      "sequence": 1,
+      "role": "user",
+      "text": "오늘 할 일을 알려줘"
+    },
+    {
+      "sequence": 2,
+      "role": "assistant",
+      "text": "오늘(2026-10-15) 기준 확인 결과입니다. 매장 12곳을 확인했고 미해결 업무는 0건입니다.\n\n다만 세 가지 자료 공백이 있어 확인이 필요합니다.\n- 근무표: 직원 응답이 없어 근무 공백 여부를 판단하지 못했습니다(주간 시작일 2026-10-12).\n- 마진: 매출 자료가 없어 계산이 막혀 있습니다. 포함된 비용은 직접 식재료 원가뿐이고 인건비·임대료·공과금·결제 수수료 등은 제외되어 있어 마진 수치를 말할 수 없습니다.\n- 지원사업: 등록된 공고 원천이 0건이라 자격·마감을 평가하지 못했습니다.\n\n정리하면 등록된 할 일은 없지만, 위 세 자료가 비어 있어 채워진 뒤 다시 판단해야 합니다."
+    }
+  ],
+  "model_calls": [
+    {
+      "request_id": "3d21149d-04fd-46d7-ac99-6e81fc5efe6d",
+      "purpose": "manager_intake",
+      "elapsed_ms": 4463,
+      "input_message_count": 2,
+      "last_input": {
+        "role": "user",
+        "content": "오늘 할 일을 알려줘"
+      },
+      "decision": "REDACT_AND_EXECUTE",
+      "output_text": "오늘 기준으로 확인할 수 있는 근거를 먼저 읽어보겠습니다.",
+      "tool_calls": [
+        {
+          "name": "manager_store_query",
+          "arguments": {
+            "kind": "open_cases"
+          }
+        },
+        {
+          "name": "manager_schedule_context",
+          "arguments": {
+            "business_date": "2026-10-15"
+          }
+        },
+        {
+          "name": "manager_margin_evidence",
+          "arguments": {
+            "business_date": "2026-10-15"
+          }
+        },
+        {
+          "name": "manager_grant_context",
+          "arguments": {}
+        }
+      ],
+      "usage": {
+        "input_tokens": 6210,
+        "output_tokens": 297,
+        "model_name": "deepseek-v4-flash",
+        "latency_ms": 4318,
+        "estimated_cost_krw": 4,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported"
+      },
+      "reason": "classification requires redaction"
+    },
+    {
+      "request_id": "2bd0e1f7-1039-4fe2-a6dc-4fb9afca38ae",
+      "purpose": "manager_intake",
+      "elapsed_ms": 8991,
+      "input_message_count": 7,
+      "last_input": {
+        "role": "tool",
+        "content": "{\"business_capability_ref\":\"mon03\",\"coverage\":\"unknown\",\"data\":{\"catalog_count\":0,\"eligibility_status\":\"not_evaluated\",\"retained_dossier_states\":{},\"source_health\":{\"bizinfo\":null}},\"feature_id\":\"F06\",\"missing_inputs\":[\"input:grant_source\"],\"schema_version\":\"manager-work-context.v1\"}",
+        "tool_call_id": "call_03_du7YUq89k9G4zOgVbLqL0433"
+      },
+      "decision": "REDACT_AND_EXECUTE",
+      "output_text": "",
+      "tool_calls": [
+        {
+          "name": "ls",
+          "arguments": {
+            "path": "/skills/manager"
+          }
+        },
+        {
+          "name": "read_file",
+          "arguments": {
+            "file_path": "/skills/manager/margin-cause/SKILL.md",
+            "limit": 1000
+          }
+        }
+      ],
+      "usage": {
+        "input_tokens": 7170,
+        "output_tokens": 1383,
+        "model_name": "deepseek-v4-flash",
+        "latency_ms": 8960,
+        "estimated_cost_krw": 7,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported"
+      },
+      "reason": "classification requires redaction"
+    },
+    {
+      "request_id": "6c87c0b6-5f07-4a0c-bd5e-cf91005b18d5",
+      "purpose": "manager_intake",
+      "elapsed_ms": 2960,
+      "input_message_count": 10,
+      "last_input": {
+        "role": "tool",
+        "content": " 1  ---\n 2  name: margin-cause\n 3  description: 매출·원가·인건비의 변화로 마진 원인을 조사하고 근거와 불확실성을 설명합니다. 마진 하락, 비용 이상, 수익성 질문에 사용합니다.\n 4  ---\n 5  \n 6  # 마진 원인 조사\n 7  \n 8  1. 비교할 기간과 매출·원가·인건비 원천을 확인합니다. 결산 기간, 환불, 세금 포함 기준과 자료의 신선도를 함께 확인합니다.\n 9  2. 매출과 비용을 같은 기간·단위로 비교합니다. 자료가 부족하면 계산 가능한 범위와 빠진 자료를 알립니다.\n10  3. 마진 변동을 가격·판매 구성·원가·인건비 변화로 나눕니다. 관측된 상관관계를 확정된 원인으로 말하지 않습니다.\n11  4. 범위가 넓으면 margin-research 하위 에이전트에 조회만 맡깁니다. 읽은 원천, 비교 수치, 미확인 사항을 포함한 보고를 받습니다.\n12  5. 마진 수치를 설명하기 전에 manager_margin_evidence로 해당 날짜의 근거를 직접 조회합니다. 하위 에이전트가 읽은 결과는 이 대화의 근거로 쓰이지 않습니다. 답변은 manager_answer의 margin_claims로 주장(claim_key·value·evidence_ref)을 선언하고, 각 주장의 정해진 문장을 본문에 그대로 넣습니다. 근거와 다르면 저장되지 않고 보류 사유 코드가 돌아옵니다.\n13  6. 질문에는 근거를 담아 답변합니다. 업무를 요청받으면 확인할 내용과 완료 기준을 담은 초안을 제안합니다. 가격 변경·지출·게시를 실행하지 않습니다.",
+        "tool_call_id": "call_01_cp0DwxLqOoCN75HWDbYz2358"
+      },
+      "decision": "REDACT_AND_EXECUTE",
+      "output_text": "",
+      "tool_calls": [
+        {
+          "name": "grep",
+          "arguments": {
+            "pattern": "margin-day:",
+            "path": "/",
+            "output_mode": "files_with_matches"
+          }
+        },
+        {
+          "name": "ls",
+          "arguments": {
+            "path": "/"
+          }
+        }
+      ],
+      "usage": {
+        "input_tokens": 9052,
+        "output_tokens": 171,
+        "model_name": "deepseek-v4-flash",
+        "latency_ms": 2921,
+        "estimated_cost_krw": 6,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported"
+      },
+      "reason": "classification requires redaction"
+    },
+    {
+      "request_id": "7665f38d-b8ee-47d3-82e6-0e518cf917e9",
+      "purpose": "manager_intake",
+      "elapsed_ms": 2734,
+      "input_message_count": 13,
+      "last_input": {
+        "role": "tool",
+        "content": "['/ledger/', '/shared/', '/skills/', '/store/']",
+        "tool_call_id": "call_01_iJ62h1fmnR1TpkTSldAS8591"
+      },
+      "decision": "REDACT_AND_EXECUTE",
+      "output_text": "",
+      "tool_calls": [
+        {
+          "name": "ls",
+          "arguments": {
+            "path": "/store"
+          }
+        },
+        {
+          "name": "ls",
+          "arguments": {
+            "path": "/shared"
+          }
+        },
+        {
+          "name": "ls",
+          "arguments": {
+            "path": "/ledger"
+          }
+        }
+      ],
+      "usage": {
+        "input_tokens": 9261,
+        "output_tokens": 109,
+        "model_name": "deepseek-v4-flash",
+        "latency_ms": 2687,
+        "estimated_cost_krw": 6,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported"
+      },
+      "reason": "classification requires redaction"
+    },
+    {
+      "request_id": "ed820f35-6ccd-4f1f-9dad-cb7e7d7668e9",
+      "purpose": "manager_intake",
+      "elapsed_ms": 12646,
+      "input_message_count": 17,
+      "last_input": {
+        "role": "tool",
+        "content": "No files found",
+        "tool_call_id": "call_02_JUnZLB0SWQralIV7CRuB4837"
+      },
+      "decision": "REDACT_AND_EXECUTE",
+      "output_text": "",
+      "tool_calls": [
+        {
+          "name": "manager_answer",
+          "arguments": {
+            "text": "오늘(2026-10-15) 기준으로 확인한 내용입니다.\n\n1) 미해결 업무: 매장 12곳을 확인했고 미해결 업무는 0건입니다. 지금 등록된 처리할 일은 없습니다.\n\n2) 다만 세 가지 자료 공백은 오늘 확인이 필요합니다.\n- 근무표: 직원 응답(input:staff_response)이 없어 근무 공백 여부를 판단하지 못했습니다. 주간 시작일은 2026-10-12입니다.\n- 마진: 매출(sales) 자료가 없어 계산이 막혀(계산 상태 blocked) 있습니다. 포함된 비용은 직접 식재료 원가뿐이고 인건비·임대료·공과금·결제 수수료 등은 제외되어 있어, 지금은 마진 수치를 말할 수 없습니다. 판매가는 10,000원으로 확인됩니다.\n- 지원사업: 등록된 공고 원천이 0건이라 자격·마감을 평가하지 못했습니다(eligibility_status: not_evaluated).\n\n정리하면, 등록된 할 일은 없지만 근무표·매출·지원사업 원천이 비어 있어 이 세 가지는 확인 후 다시 판단해야 합니다. 원하시면 매출 자료 입력이나 원천 연결을 전제로 한 확인 초안을 제안해 드리겠습니다. 어느 매장부터 볼까요?",
+            "margin_claims": [
+              {
+                "claim_key": "sell_price_krw",
+                "value": 10000,
+                "evidence_ref": "margin-day:2026-10-15"
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input_tokens": 9407,
+        "output_tokens": 1953,
+        "model_name": "deepseek-v4-flash",
+        "latency_ms": 12597,
+        "estimated_cost_krw": 9,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported"
+      },
+      "reason": "classification requires redaction"
+    },
+    {
+      "request_id": "b0b39794-2ae4-4812-a26c-5b18759d53d7",
+      "purpose": "manager_intake",
+      "elapsed_ms": 4884,
+      "input_message_count": 19,
+      "last_input": {
+        "role": "tool",
+        "content": "{\"decision_digest\": \"f7da45338ee10d6eef510ee577c7e1a1c527002201b2fb8400ab70ea76ba391d\", \"evaluator_version\": \"f05-margin-grounding:v1\", \"reason_codes\": [\"claim_text_not_in_answer\", \"unknown_evidence\"], \"required_sentences\": [\"입력된 판매가는 10000원입니다.\"], \"retryable\": true, \"status\": \"withheld\"}",
+        "tool_call_id": "call_00_9nKSL89eBnyhDiRh1mOw9264"
+      },
+      "decision": "REDACT_AND_EXECUTE",
+      "output_text": "",
+      "tool_calls": [
+        {
+          "name": "manager_answer",
+          "arguments": {
+            "margin_claims": [
+              {
+                "claim_key": "sell_price_krw",
+                "value": 10000,
+                "evidence_ref": "margin-day:2026-10-15"
+              }
+            ],
+            "text": "오늘(2026-10-15) 기준으로 확인한 내용입니다.\n\n1) 미해결 업무: 매장 12곳을 확인했고 미해결 업무는 0건입니다. 지금 등록된 처리할 일은 없습니다.\n\n2) 다만 세 가지 자료 공백은 확인이 필요합니다.\n- 근무표: 직원 응답(input:staff_response)이 없어 근무 공백 여부를 판단하지 못했습니다. 주간 시작일은 2026-10-12입니다.\n- 마진: 매출(sales) 자료가 없어 계산이 막혀(계산 상태 blocked) 있습니다. 포함된 비용은 직접 식재료 원가뿐이고 인건비·임대료·공과금·결제 수수료 등은 제외되어 있어 지금은 마진 수치를 말할 수 없습니다. 입력된 판매가는 10000원입니다.\n- 지원사업: 등록된 공고 원천이 0건이라 자격·마감을 평가하지 못했습니다.\n\n정리하면 등록된 할 일은 없지만 근무표·매출·지원사업 원천이 비어 있어 이 세 가지는 확인 후 다시 판단해야 합니다. 원하시면 매출 자료 입력이나 원천 연결을 전제로 한 확인 초안을 제안해 드리겠습니다. 어느 매장부터 볼까요?"
+          }
+        }
+      ],
+      "usage": {
+        "input_tokens": 11483,
+        "output_tokens": 797,
+        "model_name": "deepseek-v4-flash",
+        "latency_ms": 4850,
+        "estimated_cost_krw": 9,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported"
+      },
+      "reason": "classification requires redaction"
+    },
+    {
+      "request_id": "4fc245f9-c288-4243-a683-022d9e20ce7d",
+      "purpose": "manager_intake",
+      "elapsed_ms": 8866,
+      "input_message_count": 21,
+      "last_input": {
+        "role": "tool",
+        "content": "{\"decision_digest\": \"2b5d71c82708f417e636f0a4a8696ab5c486a518de877118d68321a05f7ddc47\", \"evaluator_version\": \"f05-margin-grounding:v1\", \"reason_codes\": [\"unknown_evidence\"], \"retryable\": true, \"status\": \"withheld\"}",
+        "tool_call_id": "call_00_7MItEjR84syFpoPVP8ub7508"
+      },
+      "decision": "REDACT_AND_EXECUTE",
+      "output_text": "",
+      "tool_calls": [
+        {
+          "name": "manager_answer",
+          "arguments": {
+            "text": "오늘(2026-10-15) 기준 확인 결과입니다. 매장 12곳을 확인했고 미해결 업무는 0건입니다.\n\n다만 세 가지 자료 공백이 있어 확인이 필요합니다.\n- 근무표: 직원 응답이 없어 근무 공백 여부를 판단하지 못했습니다(주간 시작일 2026-10-12).\n- 마진: 매출 자료가 없어 계산이 막혀 있습니다. 포함된 비용은 직접 식재료 원가뿐이고 인건비·임대료·공과금·결제 수수료 등은 제외되어 있어 마진 수치를 말할 수 없습니다.\n- 지원사업: 등록된 공고 원천이 0건이라 자격·마감을 평가하지 못했습니다.\n\n정리하면 등록된 할 일은 없지만, 위 세 자료가 비어 있어 채워진 뒤 다시 판단해야 합니다."
+          }
+        }
+      ],
+      "usage": {
+        "input_tokens": 12378,
+        "output_tokens": 1342,
+        "model_name": "deepseek-v4-flash",
+        "latency_ms": 8820,
+        "estimated_cost_krw": 10,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported"
+      },
+      "reason": "classification requires redaction"
+    },
+    {
+      "request_id": "dcdb5434-345c-4963-a536-3f3b3246b9bf",
+      "purpose": "manager_intake",
+      "elapsed_ms": 10396,
+      "input_message_count": 23,
+      "last_input": {
+        "role": "tool",
+        "content": "{\"status\": \"published\", \"result_message_id\": \"3af778a0-95c6-5679-9804-79cb967852d7\"}",
+        "tool_call_id": "call_00_zt7hToVgqvY9g76H83916375"
+      },
+      "decision": "REDACT_AND_EXECUTE",
+      "output_text": "",
+      "tool_calls": [
+        {
+          "name": "manager_propose_intents",
+          "arguments": {
+            "goal_title": "자료 공백 해소 후 매장 상태 재확인 (2026-10-15)",
+            "items": [
+              {
+                "kind": "task",
+                "feature_id": "F05",
+                "business_date": "2026-10-15",
+                "work_summary": "2026-10-15 매출(sales) 자료를 채워 마진 계산이 막힌 상태를 풀고, 입력 후 마진 근거를 다시 조회해 계산 상태와 수치를 확인한다.",
+                "completion_conditions": [
+                  "매출 자료 입력 완료",
+                  "마진 계산 상태가 blocked에서 벗어남",
+                  "계산 결과 수치와 근거를 확인해 기록"
+                ]
+              },
+              {
+                "kind": "task",
+                "feature_id": "F03",
+                "business_date": "2026-10-15",
+                "work_summary": "2026-10-12 시작 주간 근무표의 직원 응답을 확보해 근무 공백과 역할별 인원 부족 여부를 확인한다.",
+                "completion_conditions": [
+                  "직원 응답 확보",
+                  "공백·인원 부족 목록 확인"
+                ]
+              },
+              {
+                "kind": "task",
+                "feature_id": "F06",
+                "business_date": "2026-10-15",
+                "work_summary": "지원사업 공고 원천을 연결해 자격·마감·준비 서류를 조사할 수 있는 상태로 만든다.",
+                "completion_conditions": [
+                  "공고 원천 연결",
+                  "자격·마감 조사 결과 확인"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "input_tokens": 13767,
+        "output_tokens": 1644,
+        "model_name": "deepseek-v4-flash",
+        "latency_ms": 10351,
+        "estimated_cost_krw": 12,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported"
+      },
+      "reason": "classification requires redaction"
+    }
+  ],
+  "trace_flushed": true,
+  "span_export_counts": {
+    "succeeded": 53,
+    "failed": 0
+  },
+  "runs": [
+    {
+      "run_id": "c247b518-3673-513d-95de-6fa98dcfcab7",
+      "status": "failed",
+      "termination_reason": "failed",
+      "max_turns": "12",
+      "max_cost_krw": "1000000",
+      "outer_failure_count": 1,
+      "last_failure": "{\"retryable\": false, \"retry_count\": 1, \"child_run_id\": null, \"degraded_mode\": false, \"failure_class\": \"tool_error\", \"termination_candidate\": \"failed\"}"
+    }
+  ],
+  "ledger": [
+    {
+      "status": "settled",
+      "model_name": "deepseek-v4-flash",
+      "actual_model_name": "deepseek-v4-flash",
+      "actual_input_tokens": 6210,
+      "actual_output_tokens": 297,
+      "actual_cost_krw": 4,
+      "reserved_cost_krw": 741,
+      "usage_provenance": "measured",
+      "actual_latency_ms": 4318
+    },
+    {
+      "status": "settled",
+      "model_name": "deepseek-v4-flash",
+      "actual_model_name": "deepseek-v4-flash",
+      "actual_input_tokens": 7170,
+      "actual_output_tokens": 1383,
+      "actual_cost_krw": 7,
+      "reserved_cost_krw": 743,
+      "usage_provenance": "measured",
+      "actual_latency_ms": 8960
+    },
+    {
+      "status": "settled",
+      "model_name": "deepseek-v4-flash",
+      "actual_model_name": "deepseek-v4-flash",
+      "actual_input_tokens": 9052,
+      "actual_output_tokens": 171,
+      "actual_cost_krw": 6,
+      "reserved_cost_krw": 744,
+      "usage_provenance": "measured",
+      "actual_latency_ms": 2921
+    },
+    {
+      "status": "settled",
+      "model_name": "deepseek-v4-flash",
+      "actual_model_name": "deepseek-v4-flash",
+      "actual_input_tokens": 9261,
+      "actual_output_tokens": 109,
+      "actual_cost_krw": 6,
+      "reserved_cost_krw": 744,
+      "usage_provenance": "measured",
+      "actual_latency_ms": 2687
+    },
+    {
+      "status": "settled",
+      "model_name": "deepseek-v4-flash",
+      "actual_model_name": "deepseek-v4-flash",
+      "actual_input_tokens": 9407,
+      "actual_output_tokens": 1953,
+      "actual_cost_krw": 9,
+      "reserved_cost_krw": 745,
+      "usage_provenance": "measured",
+      "actual_latency_ms": 12597
+    },
+    {
+      "status": "settled",
+      "model_name": "deepseek-v4-flash",
+      "actual_model_name": "deepseek-v4-flash",
+      "actual_input_tokens": 11483,
+      "actual_output_tokens": 797,
+      "actual_cost_krw": 9,
+      "reserved_cost_krw": 746,
+      "usage_provenance": "measured",
+      "actual_latency_ms": 4850
+    },
+    {
+      "status": "settled",
+      "model_name": "deepseek-v4-flash",
+      "actual_model_name": "deepseek-v4-flash",
+      "actual_input_tokens": 12378,
+      "actual_output_tokens": 1342,
+      "actual_cost_krw": 10,
+      "reserved_cost_krw": 747,
+      "usage_provenance": "measured",
+      "actual_latency_ms": 8820
+    },
+    {
+      "status": "settled",
+      "model_name": "deepseek-v4-flash",
+      "actual_model_name": "deepseek-v4-flash",
+      "actual_input_tokens": 13767,
+      "actual_output_tokens": 1644,
+      "actual_cost_krw": 12,
+      "reserved_cost_krw": 748,
+      "usage_provenance": "measured",
+      "actual_latency_ms": 10351
+    }
+  ],
+  "trajectory": [
+    {
+      "event_name": "agent.run",
+      "n": 1,
+      "with_payload_ref": 0,
+      "trace_id": "trace:c247b518-3673-513d-95de-6fa98dcfcab7"
+    },
+    {
+      "event_name": "agent.step",
+      "n": 1,
+      "with_payload_ref": 0,
+      "trace_id": "trace:c247b518-3673-513d-95de-6fa98dcfcab7"
+    },
+    {
+      "event_name": "privacy.policy_decision",
+      "n": 8,
+      "with_payload_ref": 0,
+      "trace_id": "trace:c247b518-3673-513d-95de-6fa98dcfcab7"
+    },
+    {
+      "event_name": "redaction.apply",
+      "n": 8,
+      "with_payload_ref": 0,
+      "trace_id": "trace:c247b518-3673-513d-95de-6fa98dcfcab7"
+    },
+    {
+      "event_name": "model.turn",
+      "n": 8,
+      "with_payload_ref": 8,
+      "trace_id": "trace:c247b518-3673-513d-95de-6fa98dcfcab7"
+    },
+    {
+      "event_name": "output.sanitize",
+      "n": 8,
+      "with_payload_ref": 8,
+      "trace_id": "trace:c247b518-3673-513d-95de-6fa98dcfcab7"
+    },
+    {
+      "event_name": "eval.sample_decision",
+      "n": 8,
+      "with_payload_ref": 0,
+      "trace_id": "trace:c247b518-3673-513d-95de-6fa98dcfcab7"
+    },
+    {
+      "event_name": "tool.call",
+      "n": 8,
+      "with_payload_ref": 7,
+      "trace_id": "trace:c247b518-3673-513d-95de-6fa98dcfcab7"
+    },
+    {
+      "event_name": "guardrail.block",
+      "n": 2,
+      "with_payload_ref": 0,
+      "trace_id": "trace:c247b518-3673-513d-95de-6fa98dcfcab7"
+    },
+    {
+      "event_name": "trace.persist",
+      "n": 1,
+      "with_payload_ref": 0,
+      "trace_id": "trace:c247b518-3673-513d-95de-6fa98dcfcab7"
+    }
+  ],
+  "langfuse_receipt": {
+    "trace:c247b518-3673-513d-95de-6fa98dcfcab7": {
+      "found": true,
+      "name": "agent.run",
+      "observation_count": 53,
+      "observation_names": [
+        "agent.run",
+        "agent.step",
+        "eval.sample_decision",
+        "guardrail.block",
+        "model.turn",
+        "output.sanitize",
+        "privacy.policy_decision",
+        "redaction.apply",
+        "tool.call",
+        "trace.persist"
+      ]
+    }
+  }
+}

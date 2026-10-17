@@ -42,6 +42,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph.state import CompiledStateGraph
 
 from src.domain.agents.interfaces.executor import ExecutorPort
+from src.domain.services.loop_limits import WorkKind, run_limits
 from src.infrastructure.agents.config.container import Container
 from src.infrastructure.agents.context import StoreOsContext
 from src.infrastructure.agents.deep_agent_assembly import (
@@ -55,7 +56,7 @@ from src.infrastructure.agents.middleware.guardrails import (
 from src.infrastructure.agents.tools.draft import build_draft_tool
 from src.infrastructure.agents.tools.execute import EXECUTE_TOOL, build_execute_tool
 
-DEFAULT_MAX_MODEL_CALLS = 400
+DEFAULT_MAX_MODEL_CALLS = run_limits(WorkKind.ONLINE_AGENT).model_calls
 """한 실행에서 허용하는 모델 호출 수. ReAct가 이 안에 수렴하지 못하면 끊는다.
 
 사용자 결정 2026-08-19(비용 상한 해제)로 24 → 400. 24는 비용을 아끼려고 고른 값이라
@@ -65,7 +66,7 @@ DEFAULT_MAX_MODEL_CALLS = 400
    폭주 제동이 연결된 것은 PLAN_70 Phase 4 · 4.15부터다. 그 전에는 이 값들을 읽는 코드가 없었다."""
 
 
-SUBAGENT_MAX_MODEL_CALLS = 20
+SUBAGENT_MAX_MODEL_CALLS = run_limits(WorkKind.ONLINE_AGENT).subagent_model_calls
 """하위 에이전트(analyst, searcher) 한 번의 `task` 호출에서 허용하는 모델 호출 수.
 
 사용자 결정 2026-10-08: 100에서 20으로 낮췄다. 하위 에이전트 작업 한 번이 tick 하나 안에 들게

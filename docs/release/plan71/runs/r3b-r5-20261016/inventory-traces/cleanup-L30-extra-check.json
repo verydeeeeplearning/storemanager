@@ -1,0 +1,113 @@
+{
+  "case_id": "eacb1e25-d8e5-50a1-b1b2-b7750809da50",
+  "verification": "Read-only recovery after successful owner stop API call; original cleanup script wrongly expected cancelled Case lifecycle. Stop retains needs_takeover and cancels wakeup. No second stop was sent.",
+  "after": {
+    "case": {
+      "case_id": "eacb1e25-d8e5-50a1-b1b2-b7750809da50",
+      "store_id": "22222222-2222-4222-8222-222222222222",
+      "feature_id": "F07",
+      "primary_capability_id": "exe02",
+      "kind": "task",
+      "title": "맡긴 업무",
+      "lifecycle": "needs_takeover",
+      "severity": "info",
+      "user_attention": "none",
+      "confidence": 1.0,
+      "freshness": {
+        "source_mode": "USER_INPUT",
+        "observed_at": "2026-10-16T17:01:22.926466Z",
+        "watermark": "accepted-intent:2603f680-864b-5931-af10-85096957012b",
+        "stale_after": "2026-10-23T17:01:22.926466Z",
+        "is_stale": false,
+        "missing_fields": [],
+        "completeness_ratio": 1.0
+      },
+      "delivery_evidence_level": "LOCAL_INTEGRATED",
+      "data_source_mode": "USER_INPUT",
+      "effect_capability": "PROPOSAL_ONLY",
+      "execution_status": "failed_takeover",
+      "status_basis": "INTERNAL_STATE",
+      "retry_state": "MANUAL_REQUIRED",
+      "cancel_outcome": "NONE",
+      "available_actions": [
+        "assign",
+        "revise-plan",
+        "resume-monitoring"
+      ],
+      "evidence_count": 5,
+      "version": 3,
+      "updated_at": "2026-10-16T17:12:47.366134Z"
+    },
+    "summary": "맡긴 업무",
+    "goal": "manager-goal:01af2ca3-5199-57c5-92ec-4d6e73d84953",
+    "reviewed_goal": "재배분 뒤 두 수요와 실재고를 다시 읽어, 원래 수요의 실제 입고가 다 채워졌는지 확인한다. 부족분이 남아 있으면 완료로 닫지 않고 남은 물량과 다음 확인 시각을 기록한다.",
+    "operational_result": null,
+    "state": "needs_takeover",
+    "state_reason": "",
+    "plan_steps": [],
+    "canonical_facts": [
+      {
+        "ref": "accepted-intent:2603f680-864b-5931-af10-85096957012b"
+      }
+    ],
+    "evidence": [
+      {
+        "ref": "accepted-intent:2603f680-864b-5931-af10-85096957012b"
+      },
+      {
+        "ref": "intent-command:b1ceb1a1-ca91-515a-981b-c2d119800182"
+      },
+      {
+        "ref": "actor-intent-sha256:a247fdf9fd5e68a8ae8b1c06ccb361d84753ddcf94f04ba9eb02be8996156fba"
+      },
+      {
+        "ref": "manager-control:stop"
+      },
+      {
+        "ref": "manager-case-version:3"
+      }
+    ],
+    "policy_snapshot_summary": {
+      "refs": []
+    },
+    "approvals": [],
+    "execution_receipts": [],
+    "execution_status": "failed_takeover",
+    "retry_state": "MANUAL_REQUIRED",
+    "execution_next_check_at": "2026-10-16T17:10:42Z",
+    "next_check_state": "unregistered",
+    "next_check_commitment_id": null,
+    "next_check_display": "unregistered",
+    "stop_progress": {
+      "state": "stopped",
+      "delivery": "none"
+    },
+    "due_at": "2026-10-16T17:10:42Z",
+    "waiting_for": null,
+    "reassessment_pending": false,
+    "cancel_outcome": "NONE",
+    "status_basis": "INTERNAL_STATE",
+    "last_receipt_at": null,
+    "timeline_cursor": "47198c0d-3e3c-56b2-ac82-125119306f3f",
+    "available_actions": [
+      "assign",
+      "revise-plan",
+      "resume-monitoring"
+    ],
+    "privacy_notice": null,
+    "completion_status": "not_satisfied",
+    "forbidden_claims": [
+      "provider_delivery_without_normalized_receipt",
+      "business_completion_without_completion_predicate"
+    ],
+    "limitations": []
+  },
+  "commitments": [
+    [
+      "cancelled",
+      "2026-10-16 17:10:42+00:00"
+    ]
+  ],
+  "original_stop_log": "tmp/r3b-stop-L30-extra-check.log",
+  "failed_task_not_reopened": "9269f041-3ca7-5cd6-9123-4023a12e1418"
+}

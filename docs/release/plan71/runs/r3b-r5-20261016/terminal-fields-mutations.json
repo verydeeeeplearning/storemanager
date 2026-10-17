@@ -1,0 +1,38 @@
+[
+  {
+    "mutation": "omit_owned_terminal_verifier",
+    "killed_by_regression": true,
+    "xml": "tmp\\r5-terminal-fields-mutant-omit_owned_terminal_verifier.xml",
+    "restored_sha256": "78f3ec7192f92cfa826110c57226dfcfc75ae3a7253a2e3702411d6ece88f50d"
+  },
+  {
+    "mutation": "trust_unverified_terminal_message",
+    "killed_by_regression": true,
+    "xml": "tmp\\r5-terminal-fields-mutant-trust_unverified_terminal_message.xml",
+    "restored_sha256": "49d2d57f39142f55ce60a142e4f5cc976edfbff56dfa09b82b3d21cec218195e"
+  },
+  {
+    "mutation": "demand_accepts_pre_hydration_input",
+    "killed_by_regression": true,
+    "xml": "tmp\\r5-terminal-fields-mutant-demand_accepts_pre_hydration_input.xml",
+    "restored_sha256": "1b5bac299372a9259fdc630be3ac6f94fa53c6779675ea1ae578d2ca01a4bb34"
+  },
+  {
+    "mutation": "movement_accepts_pre_hydration_input",
+    "killed_by_regression": true,
+    "xml": "tmp\\r5-terminal-fields-mutant-movement_accepts_pre_hydration_input.xml",
+    "restored_sha256": "a51a1fe1002f96eac3a0686268c89901049da0402b81fe9b5e17fd34914a6ea6"
+  },
+  {
+    "mutation": "reservation_accepts_pre_hydration_input",
+    "killed_by_regression": true,
+    "xml": "tmp\\r5-terminal-fields-mutant-reservation_accepts_pre_hydration_input.xml",
+    "restored_sha256": "8976af61b75fbc9046c3ea39999f1b079c54e27f0baedfb8de1f54f84a3bdd57"
+  },
+  {
+    "mutation": "omit_initial_open_reservation_read",
+    "killed_by_regression": true,
+    "xml": "tmp\\r5-terminal-fields-mutant-omit_initial_open_reservation_read.xml",
+    "restored_sha256": "8976af61b75fbc9046c3ea39999f1b079c54e27f0baedfb8de1f54f84a3bdd57"
+  }
+]

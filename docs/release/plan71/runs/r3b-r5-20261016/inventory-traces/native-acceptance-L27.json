@@ -1,0 +1,42 @@
+{
+  "boundary": "actual_generation_local_product_with_synthetic_supplier_facts_no_external_effect",
+  "verdict": "two_period_demand_reallocation_receipt_and_physical_hold_observed_and_reported",
+  "whole_R3B_R4_R5_complete": false,
+  "trace_ids": [
+    "trace:4eb4c2b5-cd10-5ed9-8d28-9200e40c0bb7"
+  ],
+  "exact_received_events": 28,
+  "model_calls": 4,
+  "actual_cost_krw": 62,
+  "cumulative_cost_krw": 4837.0,
+  "expected_and_actual": {
+    "original_received": "2",
+    "original_occupied": "2",
+    "original_room": "5",
+    "target_received": "2",
+    "target_occupied": "5",
+    "target_confirmed_pending": "0",
+    "target_unknown_pending": "3",
+    "target_room": "2",
+    "physical": "4",
+    "reserved": "2",
+    "available": "2",
+    "both_fulfilled": false
+  },
+  "synthetic_setup": {
+    "owner_API_reallocation_count": 1,
+    "subsequent_actual_receipt_count": 1,
+    "physical_reservation_count": 1
+  },
+  "evaluated_agent_write_count": 0,
+  "production_GET_matches_published_answer": true,
+  "source_identity": "reallocation-L27-code-witness.json",
+  "external_supplier_contact_order_payment": false,
+  "business_outcome_verified": false,
+  "reviewed_limitations": [
+    "Extra unfiltered demand-list read before the explicit IDs.",
+    "A second unpublished final generation remains; L27 facts agree but R5 terminal behavior is still pending.",
+    "Manual order ETA is reported correctly; wording should distinguish absence of an additional delivery confirmation from an unknown recorded ETA.",
+    "Stock proposal2 still includes3 held for the later period; original demand room5 requires the next period-aware calculation change."
+  ]
+}

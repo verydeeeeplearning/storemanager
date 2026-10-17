@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { autoClosedCount, isUrgent, triage } from '@/lib/briefing-triage';
+import { autoClosedCount, briefingSections, isUrgent, triage } from '@/lib/briefing-triage';
 import type { ManagerBriefing, ManagerBriefingItem } from '@/lib/manager-types';
 import { normalSummary, type NormalSummary } from '@/lib/normal-summary';
 
@@ -56,11 +56,35 @@ function briefingOf(
     source_freshness: 'fresh',
     decision_items: decision,
     in_progress_items: inProgress,
+    deadline_notices: [],
     normal_summary: normalSummary(summary),
     connection_warnings: [],
     next_refresh_at: '2026-08-16T10:00:00+09:00',
   };
 }
+
+describe('briefingSections', () => {
+  it('moves human takeover into decisions and keeps unexecuted work out of automatic progress', () => {
+    const takeover = item({ id: 'failed', execution_status: 'failed_takeover', retry_state: 'MANUAL_REQUIRED', user_attention: 'immediate' });
+    const queued = item({ id: 'queued', execution_status: 'approved_queued', user_attention: 'none' });
+    const notExecuted = item({ id: 'waiting', execution_status: 'not_executed', user_attention: 'digest' });
+    const projected = briefingSections(briefingOf([], [takeover, queued, notExecuted]));
+    expect(projected.decisions.map((row) => row.id)).toEqual(['failed']);
+    expect(projected.inProgress.map((row) => row.id)).toEqual(['queued']);
+    expect(projected.waiting.map((row) => row.id)).toEqual(['waiting']);
+  });
+  it('counts an automatic retry only when it is actually scheduled', () => {
+    const scheduled = item({ id: 'retry', execution_status: 'failed_retryable', retry_state: 'SCHEDULED', user_attention: 'digest' });
+    const unscheduled = item({ id: 'unknown', execution_status: 'failed_retryable', retry_state: 'NONE', user_attention: 'digest' });
+    expect(briefingSections(briefingOf([], [scheduled, unscheduled])).inProgress.map((row) => row.id)).toEqual(['retry']);
+  });
+  it('keeps one row when the same item is returned in both sections', () => {
+    const shared = item({ id: 'same' });
+    const result = briefingSections(briefingOf([shared], [shared]));
+    expect(result.decisions).toHaveLength(1);
+    expect(result.waiting).toHaveLength(0);
+  });
+});
 
 describe('isUrgent', () => {
   it('🔒 공허한 통과 방지 — 평범한 항목은 긴급이 아니다', () => {

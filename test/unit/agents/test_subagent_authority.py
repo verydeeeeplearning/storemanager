@@ -145,9 +145,11 @@ _DELEGABLE_TOOLS = frozenset(
     {
         "check_manual_submission",
         "grant_api_fetch",
+        "manager_document_search",  # P71-F053: 읽기 전용. 조립은 하위 에이전트에 주지 않는다.
         "manager_grant_context",
         "manager_margin_evidence",
         "manager_schedule_context",
+        "manager_store_query",  # P71-Q87: 읽기 전용. 조립은 하위 에이전트에 주지 않는다.
         "memory_query",
         "mcp_search",
         "okf_search",

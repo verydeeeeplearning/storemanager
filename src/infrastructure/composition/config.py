@@ -40,6 +40,12 @@ PROVIDER_CREDENTIAL_ENV: Final = (
     "LANGFUSE_PUBLIC_KEY",
     "LANGFUSE_SECRET_KEY",
     "LANGFUSE_HOST",
+    # LangSmith 운영 sink 설정(PLAN_71 C08). 표준 이름 그대로 `.env` 에 적는다.
+    # 값이 비어 있으면 올리지 않는다.
+    "LANGSMITH_API_KEY",
+    "LANGSMITH_PROJECT",
+    "LANGSMITH_ENDPOINT",
+    "LANGSMITH_WORKSPACE_ID",
 )
 
 

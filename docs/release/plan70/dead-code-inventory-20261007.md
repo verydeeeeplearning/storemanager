@@ -2,6 +2,31 @@
 
 > 상태: 작성 완료. 조사 보고서 7개(dc-a1, dc-a2, dc-b, dc-c, dc-d, dc-e, dc-g)를 모두 반영했습니다. 조사일 2026-10-07, 브랜치 `codex/plan68-u05`.
 
+## 처리 결과 (2026-10-11 갱신)
+
+이 문서는 2026-10-07 조사 시점의 목록이며, 아래 표만 PLAN_70 Phase 8 진행 결과를 반영합니다. 본문의 줄 번호와 `src/` 위치는 조사 당시 값이라 지금과 다릅니다. 항목별 근거는 [제거 manifest](../plan71/c09/c09-removal-manifest-m19.md), 사용자 결정은 [C09 결정 기록](../plan71/c09/c09-user-decisions-20261010.md), 현재 상태는 [공통 인계](../plan71/HANDOFF_next_agent_20261011.md)입니다.
+
+| 영역 | 이 문서의 항목 | 처리 결과 | 흐름 |
+|---|---|---|---|
+| 코드 | 등급 5 단계 파이프라인 모듈(해석, 계획, 게시, 정산, 재확인, 원천 사건, 재판단, 회차 consumer와 저장소) | 제거. 모듈 40개(p8c)와 호출자가 없어진 조건부 모듈을 포함한 src 21개(p8c2)를 지웠고 존재 금지 센서가 지킴 | p8c, p8c2 |
+| 코드 | 지시 충돌·의도 family·재할당 | 제거. 짝 모듈 6개(p8a)와 마지막 저장소(p8c2) | p8a, p8c2 |
+| 코드 | 옛 직원 연락 준비 경로(`/v1/vacancies/{id}/contact-preparations`) | 제거. 직원 연락은 native 경로만 남김(사용자 결정 A안) | p8c2 |
+| 엔드포인트 | `/v1/manager/*`의 TEST_ONLY 7개 | 제거(재할당 요청 2개, family 3개, 단건 초안 조회·확정 2개). 사용자 승인 2026-10-10 | p8a |
+| 엔드포인트 | 정책 버전 이력 `GET /v1/manager/policies/{feature_id}/versions`와 BFF | 제거. 버전 이력은 `GET /v1/manager/policies`로 읽음 | p8a |
+| 엔드포인트 | `GET /v1/manager/action-receipts/{receipt_id}`와 BFF | 제거. 사용자 결정 2026-10-11 | p8e2 |
+| 엔드포인트 | `GET /v1/manager/connections` | 유지. `/settings/connections` 화면이 호출 | |
+| 웹 BFF | 매니저 BFF 16개 | 5개 제거(`policies/[featureId]/versions`, `action-receipts/[receiptId]`, `briefing`, `cases` 목록, `cases/[caseId]/events`), 11개 유지. `cases/[caseId]` 단건은 e2e helper가 호출해 유지 | p8a, p8e2 |
+| 웹 심볼 | 호출처가 없는 타입·함수 13개와 죽은 분기 `intent_dismissed` | 제거 | p8e |
+| 화면 키 | `[surface]` 키 `owner` | 제거. `hq`는 유지(남은 키 7개) | p8e2 |
+| 플래그 | M-03 `MANAGER_DECISIONS_ENABLED`, M-04 `MANAGER_INSTRUCTION_CONFLICTS_ENABLED`, M-06 `MANAGER_INTENT_FAMILIES_ENABLED`, M-07 `MANAGER_RESPONSIBILITIES_ENABLED`, M-08 `MANAGER_SOURCE_EVENTS_ENABLED`, M-09 `MANAGER_WAKEUPS_ENABLED`, M-10 `MANAGER_REASSESSMENT_ENABLED`와 보조 설정 | 삭제 | p8a, p8c, p8c2 |
+| 플래그 | M-01 `MANAGER_CONVERSATIONS_ENABLED`, M-02 `MANAGER_MESSAGE_PROCESSING_ENABLED`, M-05 `MANAGER_INTENTS_ENABLED`, M-11 `MANAGER_RUN_ADMISSION` | 유지 (native 경로가 사용) | |
+| 플래그 | `MANAGER_AGENT_ENABLED` | 끄기 스위치로 유지(기본 켜짐, 끄면 매니저 runtime을 조립하지 않음). 사용자 결정 2026-10-11 | p8c |
+| DB | 옛 단계 중간 산출물 표 | 17개 DROP(migration 0275~0279): `agent_manager_message_run_requests`, `agent_manager_message_item_results`, `agent_message_interpretations`, `agent_manager_plan_results`, `agent_intent_publications`, `agent_intent_publication_items`, `agent_intent_families`, `agent_intent_correction_reservations`, `agent_intent_family_candidates`, `agent_intent_family_adoptions`, `agent_accepted_intent_family_provenance`, `agent_manager_recheck_results`, `agent_manager_reassessment_results`, `agent_responsibility_rounds`, `manager_reassign_heads`, `manager_reassign_requests`, `manager_reassign_audit`. 함수 31개와 트리거도 함께 지움. 행이 있으면 거부 | p8d |
+| DB | 보류 5개 표: `agent_manager_work_evidence`, `agent_action_decisions`, `agent_action_heads`, `agent_decision_selections`, `manager_decision_signing_keys` | 남김. 대체 경로 뒤에 제거. 사용처는 [p8d 보고서](../plan71/stream-reports/stream-p8d-20261011.md)의 '보류 5개 표' 절 | |
+| DB | `agent_wakeup_claims` | native 공유 표로 인정해 제거 목록에서 뺌 (사용자 결정) | |
+| 질문 패널 | `/v1/assistant/*`, `web/components/assistant/`, `ASSISTANT_CONVERSATION` | 남김. 8.7 질문 패널 흡수 뒤 제거 | |
+| QA 인벤토리 | `docs/qa/*.json`의 지운 route 항목 | 고치지 않음. D-26 정책과 PLAN68 동결 증거 해시 때문이며 필요하면 날짜가 붙은 새 측정 파일로 대체 | |
+
 ## 0. 머리말
 
 이 문서는 [PLAN_70](../../plans/PLAN_70_autonomous_manager_agent.md) 의 입력 문서입니다. 쓸모없는 코드를 정리하는 계획을 세울 때 근거로 쓰도록, 영역별로 따로 쓴 조사 보고서 7개를 하나의 목록으로 합쳤습니다. 이 문서를 만들면서 새로 조사하지 않았습니다. 보고서에 적힌 사실과 분류만 옮겼고, 보고서끼리 판단이 다르면 두 판단을 모두 적었습니다. 보고서에 없는 값은 '보고서에 없음' 또는 '미기재'로 적었습니다. 코드, 시험, DB, 서버, git 에는 아무 변경도 하지 않았습니다.

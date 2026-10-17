@@ -51,6 +51,8 @@ gitignore 대상이라 CI 에는 없으니 **같은 커밋이 기계에 따라 �
 그것이 `.env.local` 을 들고 있으므로 **89건 중 72건이 제품 결함처럼 실패**한다.
 셸을 죽여도 Next 자식은 안 죽으니 포트로 확인해라 — 있으면 PID 로 종료한다.
 
+**포인터가 `<nextjs-portal>`에 가로막히는 경우:** 2026-10-14 PLAN71의 320px 직원 메뉴 회귀 검사에서 Next 개발 표시기가 실제 누름 영역을 덮었습니다. `web/next.config.ts`에 이미 있는 캡처용 설정 `STOREOS_HIDE_DEV_INDICATOR=1`을 시험 서버 환경에 넣어 같은 소스로 다시 확인합니다. 제품 요소를 숨기거나 시험의 `elementFromPoint`·trial click 검사를 제거하지 않습니다. 첫 환경 실패와 재검사 결과는 별도로 남깁니다. 일반 개발 서버에서는 이 설정을 기본으로 켜지 않습니다.
+
 ```bash
 netstat -ano | grep ":3000.*LISTENING"
 ```

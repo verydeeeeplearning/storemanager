@@ -1,0 +1,28 @@
+{
+  "rep": 30,
+  "verdict": "native_reallocation_persisted_but_required_followup_failed",
+  "root_trace_id": "d7a7e0ce-f8a0-5f3f-9edf-62fc3404aa7e",
+  "operational_trace_id": "069aa2df-8d00-5612-be78-9ef0562e415f",
+  "exact_received_events": 106,
+  "actual_model_calls": 16,
+  "actual_cost_krw": 249,
+  "cumulative_cost_krw": 5252,
+  "native_pending_moves": 1,
+  "source_received_quantity": "2",
+  "target_pending_quantity": "5",
+  "physical_stock": "2",
+  "case_state": "needs_takeover",
+  "operational_record_result_count": 0,
+  "operational_schedule_count": 0,
+  "first_divergence": "Root TASK work_summary omitted the known target demand UUID and the full SKU suffix. Operational run paged through unrelated SKUs before using its exact SKU filter. It exhausted the existing internal-write tool quota after the move, before recording the result and scheduling the same task.",
+  "separate_check": "Root also accepted a separate CHECK. It does not repair the interrupted TASK lifecycle.",
+  "no_external_order_contact_or_payment": true,
+  "source_hashes_and_owner_api_match": true,
+  "do_not_reopen_case": "9269f041-3ca7-5cd6-9123-4023a12e1418",
+  "next_repair": [
+    "preserve known demand IDs and full SKU in business handoff",
+    "provide canonical scoped SKU lookup in native input",
+    "filter candidate catalog before paging",
+    "keep existing quota unchanged"
+  ]
+}

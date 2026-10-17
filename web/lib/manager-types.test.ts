@@ -25,6 +25,7 @@ function briefing(dataSourceMode: string) {
       },
     ],
     in_progress_items: [],
+    deadline_notices: [],
     normal_summary: {},
     connection_warnings: [],
     next_refresh_at: '2026-07-14T08:05:00+09:00',

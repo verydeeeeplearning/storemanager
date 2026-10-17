@@ -1,0 +1,14 @@
+### Result
+{
+  "visibleValues": [
+    "4명",
+    "내용을 표시할 수 없습니다"
+  ],
+  "manualSubmissionForm": false,
+  "documentWidth": 320,
+  "width": 320
+}
+### Ran Playwright code
+```js
+await page.evaluate('() => ({visibleValues:Array.from(document.querySelectorAll(\'.dossier-draft-fields dd p:first-child\')).map(e=>e.textContent),manualSubmissionForm:!!document.querySelector(\'#dossier-portal\'),documentWidth:document.documentElement.scrollWidth,width:innerWidth})');
+```

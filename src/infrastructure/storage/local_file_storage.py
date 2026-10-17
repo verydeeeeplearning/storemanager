@@ -45,12 +45,9 @@ class LocalFileStorage:
 
     def put(self, key: str, data: bytes, *, content_type: str) -> str:
         target = self._path(key)
-        if target.exists():
-            # 🔒 실물(Supabase)도 append-only 다. 여기서 덮어쓰게 두면 로컬에서만 통과하는
-            #    코드가 생긴다.
-            raise FileExistsError(f"append-only storage cannot overwrite: {key}")
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(data)
+        with target.open("xb") as created:
+            created.write(data)
         return key
 
     def exists(self, key: str) -> bool:

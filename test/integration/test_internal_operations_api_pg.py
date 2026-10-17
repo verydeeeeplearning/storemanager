@@ -33,6 +33,11 @@ def _seed(pg_admin):
         "INSERT INTO stores(id, tenant_id, name) VALUES (%s,%s,'A1'), (%s,%s,'A2'), (%s,%s,'B1')",
         (DB_STORE_A, DB_TENANT_A, _STORE_A2, DB_TENANT_A, DB_STORE_B, DB_TENANT_B),
     )
+    # P71-F056: F07 서버 가드가 요구하는 정당한 유료 자격(구독 PAYMENT_ACTIVE).
+    pg_admin.execute(
+        "INSERT INTO billing_subscriptions(id,tenant_id,state) VALUES (%s,%s,'PAYMENT_ACTIVE')",
+        (str(uuid4()), DB_TENANT_A),
+    )
     memberships = (
         (DB_TENANT_A, _OWNER, DB_STORE_A, "owner"),
         (DB_TENANT_A, _MANAGER, DB_STORE_A, "store_manager"),

@@ -41,6 +41,20 @@ const base: CaseDetail = {
 };
 
 describe('CaseDetailPanel — 사실은 표가 된다', () => {
+  it('검토할 초안의 값과 출처를 함께 읽고 철회된 본문을 노출하지 않는다', () => {
+    render(<CaseDetailPanel detail={{ ...base, dossierDrafts: [{ version: 1, conflictCount: 1,
+      fields: [{ label: '직원 수', value: '4명', source: '준비 당시 매장 정보' },
+        { label: '연매출', value: null, source: '근거를 확인할 수 없습니다' }],
+      citations: ['https://example.com/notice'],
+    }] }} back="/store/grants" />);
+    expect(screen.getByRole('heading', { name: '검토할 초안 · 1판' })).toBeTruthy();
+    expect(screen.getByText('4명')).toBeTruthy();
+    expect(screen.getByText('준비 당시 매장 정보')).toBeTruthy();
+    expect(screen.getByText('내용을 표시할 수 없습니다')).toBeTruthy();
+    expect(screen.getByText(/확인이 필요한 항목 1개/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: '공고 출처 1 (새 창)' }).getAttribute('rel'))
+      .toBe('noopener noreferrer');
+  });
   it('🔴 사실이 라벨·값 쌍으로 그려진다 — 문단 8줄이 아니다', () => {
     const { container } = render(<CaseDetailPanel detail={base} back="/ops" />);
     const kv = container.querySelectorAll('.kv');

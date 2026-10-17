@@ -102,6 +102,24 @@ def triage_customer_case(
     )
 
 
+def await_customer_response(
+    case: CustomerCase,
+    *,
+    tenant_id: str,
+    store_id: str,
+    occurred_at: datetime,
+) -> CustomerCase:
+    """응답을 기록한 사건을 고객 확인 대기 상태로 옮긴다. 외부 발송은 하지 않는다."""
+
+    return transition_customer_case(
+        case,
+        expected_tenant_id=tenant_id,
+        expected_store_id=store_id,
+        target=CustomerCaseState.WAITING_CUSTOMER,
+        occurred_at=occurred_at,
+    )
+
+
 def request_customer_case_facts(
     case: CustomerCase,
     *,
@@ -255,7 +273,6 @@ def record_customer_response(
     redacted_body_ref: str,
     source_ref: str,
     occurred_at: datetime,
-    reopen_signal_ref: str,
     completion_contract: CompletionContract,
     external_message_id: str | None = None,
 ) -> CustomerCase:
@@ -272,13 +289,13 @@ def record_customer_response(
             source_ref=source_ref,
             external_message_id=external_message_id,
         ),
-        reopen_signal_ref=reopen_signal_ref,
         completion_contract=completion_contract,
     )
 
 
 __all__ = [
     "attest_manual_case_response",
+    "await_customer_response",
     "close_customer_case",
     "customer_fact_response_ref",
     "intake_manual_customer_case",

@@ -36,8 +36,10 @@ _ENTRY_POINTS = (
     "src.domain.entities",
     "src.domain.entities.assistant",
     "src.domain.interfaces.ports.assistant",
-    # 라우터 조립 — 실제로 죽었던 경로다.
-    "src.infrastructure.api.assistant",
+    # 구 질문 패널 라우터(`src.infrastructure.api.assistant`)가 실제로 죽었던 경로다. 그 라우터를
+    # 지운 뒤에는 같은 entities/ports 를 소비하는 매니저 매장 조회가 그 경로를 대신 지난다.
+    "src.application.use_cases.manager_store_query",
+    "src.infrastructure.assistant.manager_store_query",
 )
 
 

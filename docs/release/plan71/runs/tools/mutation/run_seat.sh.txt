@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+SP="C:/Users/aquap/AppData/Local/Temp/claude/C--Users-aquap-Desktop---------/fd618a15-bbec-4cb1-8ef2-a54f19acffb9/scratchpad"
+source "$SP/pgenv_mut_s.sh"
+export PYTHONIOENCODING=utf-8 MUT_ROOT="$(cygpath -w "$SP/snap_s")" MUT_TAG=s
+python "$SP/mutate_seat.py" "$@" > "$SP/mutation-seat.log" 2>&1
+echo "exit=$?" >> "$SP/mutation-seat.log"

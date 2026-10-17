@@ -1,7 +1,10 @@
 import { loadStoreScopedRead } from '@/lib/feature-server';
+import { seoulToday } from '@/lib/business-date';
+import { ForecastActualsForm } from './ForecastActualsForm';
 import {
   FORECAST_SCOPE_NOTE,
   forecastFacts,
+  forecastTargetDays,
   latestForecast,
   type LatestForecast,
 } from '@/lib/demand-forecast';
@@ -24,6 +27,7 @@ export async function DemandForecastSection({ storeId }: { storeId: string }) {
   // 🔒 3상태를 여기서 펼치지 않는다 — 곁들이가 저하 화면을 띄우면 본문보다 커진다.
   if (load.kind !== 'ok') return null;
   const forecast = load.data.forecast;
+  const days = forecast ? forecastTargetDays(forecast) : [];
 
   return (
     <section className="pending-wiring">
@@ -37,7 +41,7 @@ export async function DemandForecastSection({ storeId }: { storeId: string }) {
           {forecast.degraded && (
             // 🔴 저하를 숨기면 "품질이 충분할 때만 예측한다" 는 전제가 깨진다.
             <p className="shell-warn">
-              이 예측은 품질이 낮습니다. {forecast.degradedReason}
+              입력 자료가 충분하지 않습니다. {forecast.degradedReason}
             </p>
           )}
           <dl className="reg-hint feature-item-lines">
@@ -50,6 +54,9 @@ export async function DemandForecastSection({ storeId }: { storeId: string }) {
           </dl>
           {/* 🔒 나란히 두기 전에 반드시 하는 말. */}
           <p className="reg-hint">{FORECAST_SCOPE_NOTE}</p>
+          {forecast.dateCoverage === 'all' && days.length > 0 && days[days.length - 1] < seoulToday() && (
+            <ForecastActualsForm key={forecast.id} forecastId={forecast.id} days={days} />
+          )}
         </>
       )}
     </section>

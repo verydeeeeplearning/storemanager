@@ -1,0 +1,30 @@
+{
+  "boundary": "actual_generation_local_product_with_synthetic_supplier_facts_no_external_effect",
+  "verdict": "typed_f07_intake_assignment_verification_and_completion_verified",
+  "whole_R3B_R4_R5_complete": false,
+  "received_traces": [
+    "trace:34b18c7d-d707-56a3-ab9b-0d40b0a59281",
+    "trace:758e23e9-461b-5e2c-be62-6747ec30d1a8"
+  ],
+  "exact_received_events": 86,
+  "actual_model_calls": 13,
+  "actual_cost_krw": 139,
+  "cumulative_cost_krw": 4373,
+  "owner_case_state": "resolved",
+  "case_id": "67869420-997f-54f7-8f03-ce625ce39ea4",
+  "inventory": {
+    "received_before": "2",
+    "received_after": "7",
+    "missing_before": "5",
+    "missing_after": "0",
+    "stock_before_and_after": "7",
+    "native_assignment_quantity": "5",
+    "native_assignment_count": 1
+  },
+  "business_outcome_verified": false,
+  "external_effect_performed": false,
+  "remaining_observations": [
+    "Chat made redundant post-intake reads; it correctly reported pending at its observation time.",
+    "Stockout/waste, external supplier, partial ACK and settlement are outside this slice."
+  ]
+}

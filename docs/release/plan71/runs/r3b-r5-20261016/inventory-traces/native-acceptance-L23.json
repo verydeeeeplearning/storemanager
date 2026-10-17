@@ -1,0 +1,33 @@
+{
+  "boundary": "actual_generation_local_product_with_synthetic_supplier_facts_no_external_effect",
+  "verdict": "period_quantity_breakdown_verified_exact_schedule_date_not_exposed_to_native_reader",
+  "whole_R3B_R4_R5_complete": false,
+  "trace_ids": [
+    "trace:30c8226e-9422-525b-a5a8-eba5778dccf5"
+  ],
+  "exact_received_events": 26,
+  "model_calls": 4,
+  "actual_cost_krw": 46,
+  "cumulative_cost_krw": 4666,
+  "expected_and_actual": {
+    "physical_stock": "2",
+    "confirmed_pending": "1",
+    "unknown_pending": "4",
+    "recorded_pending": "5",
+    "after_period": "5",
+    "confirmed_in_period": "0",
+    "uncovered_within_period": "5",
+    "recommended": "0",
+    "fulfilled": false
+  },
+  "source_hashes_match_after_execution": true,
+  "additional_source_witness": "supply-timing-L23-code-witness.json",
+  "operational_intake_count": 0,
+  "native_assignment_count": 0,
+  "external_effects": false,
+  "limitations": [
+    "Native demand reader exposes original planned allocation time but omits manual order expected_arrival (10 days later). Stock reader exposes aggregate after-period quantity only. Add the exact recorded schedule to the same authorized source projection.",
+    "Published response says the needed time has passed without distinguishing start from deadline; actual started=true and expired=false. Clarify these fields and repeat actual generation with exact schedule visible."
+  ],
+  "business_outcome_verified": false
+}

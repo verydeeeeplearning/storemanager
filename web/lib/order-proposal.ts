@@ -17,6 +17,7 @@
  */
 
 import { displayDate } from './display-date';
+import { inventorySupplyTimingLines } from './inventory-supply-timing';
 import type { CaseDetail, DetailFact } from '@/lib/case-detail';
 import { moment } from '@/lib/case-detail';
 import {
@@ -241,12 +242,18 @@ function itemLineFacts(version: Record<string, unknown> | null): DetailFact[] {
   const rounding = text(line.rounding_reason);
   if (rounding) facts.push({ label: '수량을 올린 기준', value: roundingReasonLabel(rounding) });
   const inputs = record(line.formula_inputs);
+  facts.push(...inventorySupplyTimingLines(line.supply_timing, unit));
+  for (const warning of Array.isArray(line.warnings) ? line.warnings : []) {
+    if (typeof warning === 'string') facts.push({ label: '주의', value: inventoryWarningLabel(warning) });
+  }
   for (const [key, value] of Object.entries(inputs ?? {})) {
+    if (key === 'confirmed_inbound' && inputs && Object.hasOwn(inputs, 'supplier_confirmed_inbound')) continue;
     // 🔒 0 도 싣는다 — 넷이 서로 더하고 빼서 수량이 되는 산식이다.
-    if (typeof value === 'number') {
+    if (typeof value === 'number' || (typeof value === 'string' && /^\d+(?:\.\d{1,21})?$/.test(value))) {
       facts.push({
-        label: formulaInputLabel(key),
-        value: `${value.toLocaleString('ko-KR')}${unit ? ` ${unit}` : ''}`,
+        label: key === 'uncovered_without_potential_inbound' && inputs && Object.hasOwn(inputs, 'other_period_inbound_quantity')
+          ? '이번 기간의 가용 재고·수락 미입고로 부족한 양' : formulaInputLabel(key),
+        value: `${typeof value === 'number' ? value.toLocaleString('ko-KR') : value}${unit ? ` ${unit}` : ''}`,
       });
     }
   }

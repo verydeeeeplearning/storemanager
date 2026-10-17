@@ -5,6 +5,7 @@ import { cache } from 'react';
 import { getVerifiedIdentity } from '@/lib/auth';
 import { parseEntitlements, type Entitlement } from '@/lib/entitlements';
 import { e2eOnboardingStatus } from '@/lib/onboarding-status-e2e';
+import { parseIndustryOptions, type IndustryOption } from '@/lib/onboarding-industries';
 import { parseOnboardingStatus, type OnboardingStatus } from '@/lib/onboarding-status';
 import { parseStoreHistory, type StoreHistoryEntry } from '@/lib/store-history';
 
@@ -107,3 +108,31 @@ export const loadStoreHistory = cache(
     return parseStoreHistory(await response.json().catch(() => null));
   },
 );
+
+/**
+ * 매장 등록 폼의 업종 선택지 (P71-F052 · `GET /v1/onboarding/industries`).
+ *
+ * 🔒 **BFF 를 거치지 않는다.** 서버 컴포넌트가 직접 읽으므로(`loadStoreHistory` 와 같은 이유)
+ *    아무도 부르지 않는 프록시 경로를 늘리지 않는다.
+ *
+ * 🔒 **실패하면 빈 배열이다.** 업종 칸이 없어도 매장 등록은 되어야 한다 - 업종은 선택 입력이고,
+ *    고르지 않은 매장의 동작은 이전과 같다. 오류로 올려 보드 전체를 막는 쪽이 더 나쁘다.
+ */
+export const loadIndustryOptions = cache(async (): Promise<IndustryOption[]> => {
+  const identity = await getVerifiedIdentity();
+  const apiUrl = process.env.STOREOS_API_URL;
+  if (!identity?.accessToken || !apiUrl) return [];
+
+  let response: Response;
+  try {
+    response = await fetch(`${apiUrl.replace(/\/$/, '')}/v1/onboarding/industries`, {
+      headers: { authorization: `Bearer ${identity.accessToken}` },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    return [];
+  }
+  if (!response.ok) return [];
+  return parseIndustryOptions(await response.json().catch(() => null)) ?? [];
+});

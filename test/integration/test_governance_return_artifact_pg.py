@@ -13,8 +13,13 @@ from src.domain.errors import PermissionDenied
 from src.infrastructure.governance.store import GovernanceConflict
 
 from test.conftest import DB_STORE_A, DB_STORE_B, DB_TENANT_A, DB_TENANT_B
+from test.integration.test_autonomous_manager_intents_pg import proposed_env as proposed_env
 from test.integration.test_governance_lifecycle_pg import _identity
 from test.integration.test_governance_lifecycle_pg import governance as governance
+from test.integration.test_manager_agent_followups_pg import ask_owner
+from test.integration.test_manager_agent_followups_pg import followup_env as followup_env
+from test.integration.test_manager_agent_wakeup_pg import env as env
+from test.integration.test_manager_agent_wakeup_pg import wakeups as wakeups
 
 pytestmark = pytest.mark.integration
 
@@ -295,3 +300,305 @@ def test_uploaded_original_is_returned_only_from_its_verified_store_key(
     assert base64.b64decode(original["contentBase64"]) == raw
     assert original["contentSha256"] == digest
     assert "storage_key" not in json.dumps(data)
+
+
+# ── Manager records (PLAN_68 R68-16): conversation, memory, workspace and case records ─────────
+
+
+def _prepare_return(service, identity, store, cutoff, kinds, *, key="manager-return"):
+    item = service.request_store_offboarding(
+        identity,
+        store_id=store,
+        effective_at=cutoff,
+        return_cutoff_at=cutoff,
+        return_kinds=kinds,
+        authority_ref="synthetic://return-contract",
+    )
+    service.approve_store_offboarding(identity, item["requestId"])
+    service.activate_store_offboarding(identity, item["requestId"])
+    artifact = service.prepare_return_artifact(identity, item["requestId"], idempotency_key=key)
+    data = service.download_return_artifact(identity, item["requestId"], artifact["artifactId"])
+    return item, artifact, data, json.loads(data)
+
+
+def _prepare_manager_return(service, records, kinds, *, key="manager-return"):
+    return _prepare_return(service, records.identity(), DB_STORE_A, records.cutoff, kinds, key=key)
+
+
+def _rows_by_table(resource):
+    grouped: dict[str, list[dict]] = {}
+    for row in resource["rows"]:
+        grouped.setdefault(row["sourceTable"], []).append(row)
+    return grouped
+
+
+def test_manager_conversation_memory_and_workspace_are_returned_for_this_store_only(
+    governance, pg_admin, app_conn_factory
+):
+    from test.integration.governance_manager_data import seed_manager_records
+
+    records = seed_manager_records(pg_admin, app_conn_factory)
+    kinds = ("manager_conversations", "manager_memory", "agent_workspace")
+    item, artifact, data, payload = _prepare_manager_return(governance, records, kinds)
+    text = data.decode()
+    assert hashlib.sha256(data).hexdigest() == artifact["contentSha256"]
+    manifest = {value["resourceKind"]: value for value in item["items"]}
+    for kind in kinds:
+        rows = payload["resources"][kind]["rows"]
+        assert manifest[kind]["included"] is True
+        assert manifest[kind]["rowCount"] == len(rows) == artifact["rowCounts"][kind] > 0
+    conversations = _rows_by_table(payload["resources"]["manager_conversations"])
+    assert [row["conversation_id"] for row in conversations["agent_conversations"]] == [
+        records.conversation_a
+    ]
+    assert len(conversations["agent_conversation_messages"]) == 1
+    assert [row["body"] for row in conversations["agent_conversation_contents"]] == [
+        "A 매장 오늘 원가를 확인해 주세요."
+    ]
+    memory = _rows_by_table(payload["resources"]["manager_memory"])
+    assert {row["key"] for row in memory["agent_store"]} == {
+        records.memory_a,
+        records.memory_a_rule,
+    }
+    assert len(memory["pending_writes"]) == 1
+    workspace = _rows_by_table(payload["resources"]["agent_workspace"])
+    assert [row["key"] for row in workspace["agent_store"]] == ["profile.json"]
+    # Other stores, other owners' private conversations, multi-store conversations and
+    # another tenant never enter this store's file.
+    for foreign in (
+        records.conversation_a2,
+        records.conversation_multi,
+        records.conversation_other_owner_a,
+        records.conversation_foreign,
+        records.memory_a2,
+        records.memory_foreign,
+    ):
+        assert foreign not in text
+    assert "cccc 프로필" not in text
+    exported = governance.mark_offboarding_exported(
+        records.identity(), item["requestId"], artifact_ref=artifact["artifactRef"]
+    )
+    assert exported["status"] == "exported"
+
+
+def _native_identity(value):
+    from src.application.use_cases.product_actions import ProductIdentity
+
+    access = value["env"]["access"]
+    return ProductIdentity(
+        access.tenant_id, access.actor_id, access.role, value["context"].identity.store_id
+    )
+
+
+def _count(pg_admin, query, *params):
+    return pg_admin.execute(query, params).fetchone()["n"]
+
+
+_SINGLE_STORE_CONVERSATIONS = (
+    "SELECT conversation_id FROM agent_conversation_stores s WHERE s.tenant_id=%s "
+    "AND s.store_id=%s AND NOT EXISTS(SELECT 1 FROM agent_conversation_stores o "
+    "WHERE o.tenant_id=s.tenant_id AND o.conversation_id=s.conversation_id AND o.store_id<>%s)"
+)
+
+
+def test_native_case_question_intent_and_goal_records_match_database_truth(
+    followup_env, governance, pg_admin
+):
+    value = followup_env
+    ask_owner(value)
+    from src.infrastructure.persistence.manager_agent_case_notes import (
+        PostgresManagerAgentCaseNotes,
+    )
+
+    access = value["env"]["access"]
+    note_id = value["tools"].terminal_receipt(value["context"]).result_ref.rsplit(":", 1)[-1]
+    pg_admin.execute(
+        "UPDATE graph_runs SET status='cancelled' WHERE run_id=%s",
+        (value["context"].identity.run_id,),
+    )
+    PostgresManagerAgentCaseNotes(value["env"]["app"]).reply(
+        note_id,
+        access,
+        store_id=value["context"].identity.store_id,
+        body="기존 기준을 적용해 주세요.",
+        idempotency_key="return-question-answer",
+    )
+    identity, store = _native_identity(value), value["context"].identity.store_id
+    tenant = identity.tenant_id
+    kinds = ("manager_conversations", "manager_intents", "manager_cases")
+    item, artifact, _, payload = _prepare_return(
+        governance, identity, store, datetime.now(UTC), kinds, key="native-cases"
+    )
+    tables = {kind: _rows_by_table(payload["resources"][kind]) for kind in kinds}
+    scope = _SINGLE_STORE_CONVERSATIONS
+    truth = {
+        ("manager_cases", "manager_cases"): _count(
+            pg_admin,
+            "SELECT count(*) AS n FROM manager_cases WHERE tenant_id=%s AND store_id=%s",
+            tenant,
+            store,
+        ),
+        ("manager_cases", "agent_manager_case_notes"): _count(
+            pg_admin,
+            "SELECT count(*) AS n FROM agent_manager_case_notes WHERE tenant_id=%s AND store_id=%s",
+            tenant,
+            store,
+        ),
+        ("manager_intents", "agent_accepted_intent_snapshots"): _count(
+            pg_admin,
+            "SELECT count(*) AS n FROM agent_accepted_intent_snapshots "
+            "WHERE tenant_id=%s AND store_id=%s",
+            tenant,
+            store,
+        ),
+        ("manager_intents", "agent_intent_drafts"): _count(
+            pg_admin,
+            "SELECT count(*) AS n FROM agent_intent_drafts WHERE tenant_id=%s "
+            f"AND conversation_id IN ({scope})",
+            tenant,
+            tenant,
+            store,
+            store,
+        ),
+        ("manager_intents", "agent_intent_revisions"): _count(
+            pg_admin,
+            "SELECT count(*) AS n FROM agent_intent_revisions r WHERE r.tenant_id=%s "
+            "AND r.intent_id IN (SELECT intent_id FROM agent_intent_drafts WHERE tenant_id=%s "
+            f"AND conversation_id IN ({scope}))",
+            tenant,
+            tenant,
+            tenant,
+            store,
+            store,
+        ),
+        ("manager_conversations", "agent_conversations"): _count(
+            pg_admin,
+            "SELECT count(*) AS n FROM agent_conversations WHERE tenant_id=%s "
+            f"AND conversation_id IN ({scope})",
+            tenant,
+            tenant,
+            store,
+            store,
+        ),
+    }
+    for (kind, table), expected in truth.items():
+        assert len(tables[kind].get(table, [])) == expected, (kind, table)
+    # The native path really produced these rows, so the equalities above are not 0 == 0.
+    for key in (
+        ("manager_cases", "manager_cases"),
+        ("manager_cases", "agent_manager_case_notes"),
+        ("manager_intents", "agent_accepted_intent_snapshots"),
+        ("manager_intents", "agent_intent_drafts"),
+        ("manager_intents", "agent_intent_revisions"),
+        ("manager_conversations", "agent_conversations"),
+    ):
+        assert truth[key] > 0, key
+    [question] = tables["manager_cases"]["agent_manager_case_notes"]
+    assert question["kind"] == "question" and "어느 지시를 먼저" in question["body"]
+    [reply] = tables["manager_cases"]["agent_manager_question_replies"]
+    assert reply["note_id"] == question["note_id"] and reply["body"] == "기존 기준을 적용해 주세요."
+    assert "idempotency_key" not in reply
+    for kind in kinds:
+        assert (
+            {i["resourceKind"]: i for i in item["items"]}[kind]["rowCount"]
+            == artifact["rowCounts"][kind]
+            == len(payload["resources"][kind]["rows"])
+        )
+
+
+def test_native_operational_output_is_returned_with_its_case(followup_env, governance, pg_admin):
+    from src.infrastructure.persistence.manager_agent_operational_output import (
+        PostgresManagerAgentOperationalOutput,
+    )
+
+    value = followup_env
+    PostgresManagerAgentOperationalOutput(
+        value["env"]["app"], sources=value["sources"]
+    ).publish_final(value["context"], "기록된 첫 결과입니다.", "return-output")
+    identity, store = _native_identity(value), value["context"].identity.store_id
+    _, _, _, payload = _prepare_return(
+        governance, identity, store, datetime.now(UTC), ("manager_cases",), key="native-output"
+    )
+    outputs = _rows_by_table(payload["resources"]["manager_cases"])[
+        "agent_manager_operational_outputs"
+    ]
+    assert [row["body"] for row in outputs] == ["기록된 첫 결과입니다."]
+    assert _count(
+        pg_admin,
+        "SELECT count(*) AS n FROM agent_manager_operational_outputs WHERE store_id=%s",
+        store,
+    ) == len(outputs)
+
+
+def test_native_responsibility_parent_is_returned_and_listed_as_held_for_purge(
+    proposed_env, governance, pg_admin
+):
+    """PLAN_70 Phase 7 parents are accepted work: return them, and keep them out of deletion."""
+    from src.application.use_cases.product_actions import ProductIdentity
+    from src.infrastructure.governance.manager_data import enumerate_refs
+
+    from test.integration.test_manager_native_responsibilities_pg import (
+        accept_responsibility,
+        adapters,
+        install_hook,
+    )
+
+    _, responsibilities = adapters(proposed_env)
+    install_hook(proposed_env, responsibilities)
+    accept_responsibility(proposed_env, key="governance-native-parent")
+    parents = pg_admin.execute(
+        "SELECT responsibility_id::text AS id,tenant_id::text AS tenant,store_id::text AS store "
+        "FROM agent_manager_native_responsibilities"
+    ).fetchall()
+    # The real acceptance hook produced the parent, so the comparisons below are not 0 == 0.
+    assert len(parents) == 1
+    parent = parents[0]
+    access = proposed_env[2]["access"]
+    identity = ProductIdentity(access.tenant_id, access.actor_id, access.role, parent["store"])
+    _, _, _, payload = _prepare_return(
+        governance,
+        identity,
+        parent["store"],
+        datetime.now(UTC),
+        ("manager_intents",),
+        key="native-parent",
+    )
+    returned = _rows_by_table(payload["resources"]["manager_intents"]).get(
+        "agent_manager_native_responsibilities", []
+    )
+    assert [row["responsibility_id"] for row in returned] == [parent["id"]]
+    with pg_admin.cursor() as cur:
+        refs = enumerate_refs(
+            cur, "manager_intent", tenant_id=parent["tenant"], store_id=parent["store"]
+        )
+    assert f"native_responsibility/{parent['id']}" in refs
+
+
+def test_another_administrator_cannot_prepare_a_file_from_someone_elses_private_selection(
+    governance, pg_admin, app_conn_factory
+):
+    from src.application.use_cases.product_actions import ProductIdentity
+
+    from test.integration.governance_manager_data import seed_manager_records
+
+    records = seed_manager_records(pg_admin, app_conn_factory)
+    owner = records.identity()
+    item = governance.request_store_offboarding(
+        owner,
+        store_id=DB_STORE_A,
+        effective_at=records.cutoff,
+        return_cutoff_at=records.cutoff,
+        return_kinds=("manager_conversations",),
+        authority_ref="synthetic://return-contract",
+    )
+    governance.approve_store_offboarding(owner, item["requestId"])
+    governance.activate_store_offboarding(owner, item["requestId"])
+    other = ProductIdentity(DB_TENANT_A, records.other_owner, "owner", DB_STORE_A)
+    # The other administrator reads a different private selection, so the approved digest no
+    # longer matches. The request fails closed instead of handing over the first owner's text.
+    with pytest.raises(GovernanceConflict, match="approved return selection"):
+        governance.prepare_return_artifact(other, item["requestId"], idempotency_key="other-admin")
+    prepared = governance.prepare_return_artifact(
+        owner, item["requestId"], idempotency_key="owner-admin"
+    )
+    assert prepared["rowCounts"]["manager_conversations"] == 3

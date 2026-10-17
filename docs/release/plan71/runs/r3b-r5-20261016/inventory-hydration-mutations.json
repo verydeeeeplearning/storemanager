@@ -1,0 +1,26 @@
+[
+  {
+    "mutation": "enable_before_react_is_ready",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r5-hydration-mutant-enable_before_react_is_ready.xml",
+    "restored_sha256": "79bd167055b62373cd26c4ca1ebe693f3731f783063807dc82861abc319198e4"
+  },
+  {
+    "mutation": "enable_inventory_policy_early",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r5-hydration-mutant-enable_inventory_policy_early.xml",
+    "restored_sha256": "df067f99992e1823221b851f9aea7a80a9cf8e246dc5876226384edce64b07f1"
+  },
+  {
+    "mutation": "enable_order_start_early",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r5-hydration-mutant-enable_order_start_early.xml",
+    "restored_sha256": "ff4d2396110586cc5eed4eed4be7692bc84d8939b8ee80bfa9053aea694c545e"
+  },
+  {
+    "mutation": "enable_manual_order_early",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r5-hydration-mutant-enable_manual_order_early.xml",
+    "restored_sha256": "242f995d4e9400b302ef8c3b7ff69fcfc075de1b7f0fb1c78fa9928de4de0e5f"
+  }
+]

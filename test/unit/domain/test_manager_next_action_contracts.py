@@ -74,15 +74,6 @@ def test_manager_planning_runtime_is_distinct_from_its_business_owner():
         _action(capability_ref="mon03", business_capability_ref="mon02")
 
 
-def test_legacy_decision_metadata_and_digest_do_not_gain_a_null_business_field():
-    from src.infrastructure.persistence.manager_decision_repository import _decode, _payload
-
-    action = _action(capability_ref="mon03", business_capability_ref=None)
-    payload = _payload(action)
-    assert "business_capability_ref" not in payload
-    assert _decode(payload) == action and action.business_capability == "mon03"
-
-
 def _select(action, **changes):
     args = dict(
         action=action,

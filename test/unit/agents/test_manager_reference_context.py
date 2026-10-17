@@ -30,7 +30,7 @@ def test_reference_context_uses_source_korean_date_and_fresh_approved_memory():
     layer = ManagerReferenceContextMiddleware(
         prepared_at=datetime(2026, 10, 8, 16, tzinfo=UTC),
         assert_runnable=lambda: calls.append("guard"),
-        memory_loader=lambda: calls.append("memory") or memory[0],
+        memory_loader=lambda _query: calls.append("memory") or memory[0],
     )
     seen = []
     layer.wrap_model_call(request(), lambda value: seen.append(value))
@@ -56,8 +56,89 @@ def test_revoked_run_reads_no_memory_and_calls_no_model():
     layer = ManagerReferenceContextMiddleware(
         prepared_at=datetime.now(UTC),
         assert_runnable=denied,
-        memory_loader=lambda: calls.append("memory") or "",
+        memory_loader=lambda _query: calls.append("memory") or "",
     )
     with pytest.raises(PermissionDenied):
         layer.wrap_model_call(request(), lambda value: calls.append("model"))
     assert calls == []
+
+
+def test_current_delegations_are_read_fresh_on_every_model_call():
+    """새 worker나 재접속에서도 같은 현재 규칙이 모델 문맥에 들어간다(AUTO-05)."""
+    from src.infrastructure.agents.middleware.manager_reference_context import (
+        ManagerReferenceContextMiddleware,
+    )
+
+    state = ['{"delegations":[{"state":"not_delegated"}]}']
+    calls = []
+    layer = ManagerReferenceContextMiddleware(
+        prepared_at=datetime(2026, 10, 8, 16, tzinfo=UTC),
+        assert_runnable=lambda: calls.append("guard"),
+        delegation_loader=lambda: calls.append("delegation") or state[0],
+    )
+    seen = []
+    layer.wrap_model_call(request(), lambda value: seen.append(value))
+    assert calls == ["guard", "delegation"]
+    assert "<operating_delegations>" in seen[-1].system_message.text
+    assert "not_delegated" in seen[-1].system_message.text
+    state[0] = '{"delegations":[{"state":"delegated"}]}'
+    layer.wrap_model_call(request(), lambda value: seen.append(value))
+    assert '"state":"delegated"' in seen[-1].system_message.text
+    assert "not_delegated" not in seen[-1].system_message.text
+
+
+def test_the_context_says_unlisted_actions_are_not_delegated_and_memory_is_not_authority():
+    from src.infrastructure.agents.middleware.manager_reference_context import (
+        ManagerReferenceContextMiddleware,
+    )
+
+    layer = ManagerReferenceContextMiddleware(
+        prepared_at=datetime(2026, 10, 8, 16, tzinfo=UTC),
+        assert_runnable=lambda: None,
+        delegation_loader=lambda: "{}",
+    )
+    seen = []
+    layer.wrap_model_call(request(), lambda value: seen.append(value))
+    text = seen[-1].system_message.text
+    assert "위임됨으로 표시되지 않은 행동은 위임되지 않았습니다" in text
+
+
+def test_without_a_delegation_loader_the_block_is_omitted():
+    from src.infrastructure.agents.middleware.manager_reference_context import (
+        ManagerReferenceContextMiddleware,
+    )
+
+    layer = ManagerReferenceContextMiddleware(
+        prepared_at=datetime(2026, 10, 8, 16, tzinfo=UTC), assert_runnable=lambda: None
+    )
+    seen = []
+    layer.wrap_model_call(request(), lambda value: seen.append(value))
+    assert "operating_delegations" not in seen[-1].system_message.text
+
+
+def test_the_memory_loader_receives_the_owners_latest_message_as_the_question():
+    """기억 선택은 점주의 현재 질문으로 한다. 도구 결과나 모델 문장으로 하지 않는다."""
+    from langchain_core.messages import AIMessage, ToolMessage
+    from src.infrastructure.agents.middleware.manager_reference_context import (
+        ManagerReferenceContextMiddleware,
+    )
+
+    asked = []
+    layer = ManagerReferenceContextMiddleware(
+        prepared_at=datetime(2026, 10, 8, 16, tzinfo=UTC),
+        assert_runnable=lambda: None,
+        memory_loader=lambda query: asked.append(query) or "",
+    )
+    plain = request()
+    layer.wrap_model_call(plain, lambda value: None)
+    later = plain.override(
+        messages=[
+            HumanMessage(content="라떼 원가 알려줘"),
+            AIMessage(content="", tool_calls=[{"name": "x", "args": {}, "id": "c1"}]),
+            ToolMessage(content="도구가 돌려준 긴 결과", tool_call_id="c1"),
+        ]
+    )
+    layer.wrap_model_call(later, lambda value: None)
+    nobody = plain.override(messages=[AIMessage(content="혼잣말")])
+    layer.wrap_model_call(nobody, lambda value: None)
+    assert asked == ["오늘 자료를 확인해 주세요.", "라떼 원가 알려줘", None]

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { displayDateTime } from '@/lib/display-date';
 import { DataTable, Stat, StatGrid } from '@/components/ui/primitives';
 import { briefingScope, foldedSentence, scopeSentence } from '@/lib/briefing-scope';
+import { briefingSections } from '@/lib/briefing-triage';
 import {
   ATTENTION_LABEL,
   EXECUTION_LABEL,
@@ -43,9 +44,11 @@ export function displayMoment(value: string): string {
 export function BriefingRows({
   items,
   empty,
+  caption = '결정이 필요한 항목',
 }: {
   items: ManagerBriefingItem[];
   empty: string;
+  caption?: string;
 }) {
   if (items.length === 0) return <p className="briefing-empty">{empty}</p>;
 
@@ -60,7 +63,8 @@ export function BriefingRows({
   */
   return (
     <DataTable
-      caption="결정이 필요한 항목"
+      caption={caption}
+      mobileStacked
       empty={empty}
       columns={[
         { key: 'what', header: '항목' },
@@ -185,6 +189,7 @@ export function BriefingBoard({ briefing }: { briefing: ManagerBriefing | null }
    */
   const scope = briefingScope(briefing);
   if (!scope) return null;
+  const sections = briefingSections(briefing);
 
   return (
     <section className="briefing-board" aria-labelledby="briefing-title">
@@ -216,13 +221,13 @@ export function BriefingBoard({ briefing }: { briefing: ManagerBriefing | null }
         <StatGrid>
           <Stat
             label="지금 볼 일"
-            value={briefing.decision_items.length}
+            value={sections.decisions.length}
             detail={scope.suppressedCount > 0 ? `덜 급한 ${scope.suppressedCount}건은 접어 뒀어요` : undefined}
           />
           <Stat
             label="자동 처리 중"
-            value={briefing.in_progress_items.length}
-            detail="사람 확인 없이 진행 중"
+            value={sections.inProgress.length}
+            detail="실행·전송·예약한 재시도를 확인 중"
           />
           <Stat
             label="관리 매장"
@@ -245,12 +250,17 @@ export function BriefingBoard({ briefing }: { briefing: ManagerBriefing | null }
       </p>
       <section className="briefing-section" aria-labelledby="decision-title">
         <h3 id="decision-title">내 결정이 필요한 일</h3>
-        <BriefingRows items={briefing.decision_items} empty="지금 결정할 일은 없습니다." />
+        <BriefingRows items={sections.decisions} empty="지금 결정할 일은 없습니다." />
       </section>
       <section className="briefing-section" aria-labelledby="progress-title">
         <h3 id="progress-title">자동으로 처리 중</h3>
-        <BriefingRows items={briefing.in_progress_items} empty="지금 처리 중인 일은 없습니다." />
+        <BriefingRows items={sections.inProgress} caption="자동 처리 중인 항목" empty="지금 처리 중인 일은 없습니다." />
       </section>
+      {sections.waiting.length > 0 && <section className="briefing-section" aria-labelledby="waiting-title">
+        <h3 id="waiting-title">준비·응답·결과 확인</h3>
+        <p className="reg-hint">아래 일은 실제 실행·완료 여부를 개별 상태에서 확인해 주세요.</p>
+        <BriefingRows items={sections.waiting} caption="다음 단계 확인이 필요한 항목" empty="" />
+      </section>}
     </section>
   );
 }

@@ -1,0 +1,69 @@
+[
+  {
+    "mutation": "late_success_does_not_occupy_capacity",
+    "test": "test/integration/test_inventory_demands_pg.py::test_late_acceptance_is_kept_and_blocks_an_alternative_of_the_same_need",
+    "outcome": "killed",
+    "returncode": 1,
+    "source_sha256_before": {
+      "src/infrastructure/persistence/inventory_demands.py": "016037af8da4d89a9255b298583c97464e18e8c594e74f39418f12c755765165",
+      "src/infrastructure/persistence/migrations/0323_p71_inventory_supplier_events.sql": "df1125057eeca562ce8e11acfc351f700738e91ee0f80bf79166f5f7d3d031b5"
+    },
+    "source_sha256_restored": {
+      "src/infrastructure/persistence/inventory_demands.py": "016037af8da4d89a9255b298583c97464e18e8c594e74f39418f12c755765165",
+      "src/infrastructure/persistence/migrations/0323_p71_inventory_supplier_events.sql": "df1125057eeca562ce8e11acfc351f700738e91ee0f80bf79166f5f7d3d031b5"
+    },
+    "log": "tmp\\r3b-r5-20261016\\supply-mutation-late_success_does_not_occupy_capacity.log"
+  },
+  {
+    "mutation": "confirmation_without_supplier_proof",
+    "test": "test/integration/test_inventory_demands_pg.py::test_confirmed_pending_cannot_be_forged_without_supplier_source",
+    "outcome": "killed",
+    "returncode": 1,
+    "source_sha256_before": {
+      "src/infrastructure/persistence/migrations/0323_p71_inventory_supplier_events.sql": "df1125057eeca562ce8e11acfc351f700738e91ee0f80bf79166f5f7d3d031b5"
+    },
+    "source_sha256_restored": {
+      "src/infrastructure/persistence/migrations/0323_p71_inventory_supplier_events.sql": "df1125057eeca562ce8e11acfc351f700738e91ee0f80bf79166f5f7d3d031b5"
+    },
+    "log": "tmp\\r3b-r5-20261016\\supply-mutation-confirmation_without_supplier_proof.log"
+  },
+  {
+    "mutation": "order_writer_context_lost",
+    "test": "test/integration/test_inventory_demands_pg.py::test_actual_manual_order_quantity_reconciles_the_shared_demand[3-3-0]",
+    "outcome": "killed",
+    "returncode": 1,
+    "source_sha256_before": {
+      "src/infrastructure/api/internal_operations.py": "7f207d096f4b13cced3ada27b594c3c3407002c55eeda9142bf2e7d33e4b6ed6"
+    },
+    "source_sha256_restored": {
+      "src/infrastructure/api/internal_operations.py": "7f207d096f4b13cced3ada27b594c3c3407002c55eeda9142bf2e7d33e4b6ed6"
+    },
+    "log": "tmp\\r3b-r5-20261016\\supply-mutation-order_writer_context_lost.log"
+  },
+  {
+    "mutation": "cancelled_supply_still_in_stock_forecast",
+    "test": "test/integration/test_inventory_demands_pg.py::test_cancelled_supply_leaves_the_stock_calculation_and_changes_its_read_basis",
+    "outcome": "killed",
+    "returncode": 1,
+    "source_sha256_before": {
+      "src/infrastructure/api/internal_operations.py": "7f207d096f4b13cced3ada27b594c3c3407002c55eeda9142bf2e7d33e4b6ed6"
+    },
+    "source_sha256_restored": {
+      "src/infrastructure/api/internal_operations.py": "7f207d096f4b13cced3ada27b594c3c3407002c55eeda9142bf2e7d33e4b6ed6"
+    },
+    "log": "tmp\\r3b-r5-20261016\\supply-mutation-cancelled_supply_still_in_stock_forecast.log"
+  },
+  {
+    "mutation": "historical_arrivals_not_attached",
+    "test": "test/integration/test_inventory_demands_pg.py::test_linking_a_previously_received_order_reconciles_its_existing_source_once",
+    "outcome": "killed",
+    "returncode": 1,
+    "source_sha256_before": {
+      "src/infrastructure/persistence/inventory_demands.py": "016037af8da4d89a9255b298583c97464e18e8c594e74f39418f12c755765165"
+    },
+    "source_sha256_restored": {
+      "src/infrastructure/persistence/inventory_demands.py": "016037af8da4d89a9255b298583c97464e18e8c594e74f39418f12c755765165"
+    },
+    "log": "tmp\\r3b-r5-20261016\\supply-mutation-historical_arrivals_not_attached.log"
+  }
+]

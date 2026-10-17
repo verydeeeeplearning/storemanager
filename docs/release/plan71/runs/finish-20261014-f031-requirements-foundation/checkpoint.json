@@ -1,0 +1,107 @@
+{
+  "status": "partial_implementation_not_integrated",
+  "goal_status": "active",
+  "work_root": "C:/Users/aquap/.codex/worktrees/plan71-final-packet/내 가게 매니저",
+  "product_root": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저",
+  "base_candidate": "p71-finish-20261014-f031-source-capture-r2",
+  "manifest_digest": "1c3957a4672ee012fd2a76a099dffc28314de97d7b78445b915269935e12dc10",
+  "manifest_ref": "docs/release/plan71/runs/finish-20261014-f031-requirements-foundation/manifest.json",
+  "changed_from_base": [
+    "TESTING.md",
+    "src/domain/entities/grant_dossier.py",
+    "src/domain/interfaces/ports/__init__.py",
+    "src/domain/interfaces/ports/application_requirements.py",
+    "src/domain/services/governance.py",
+    "src/infrastructure/api/grants.py",
+    "src/infrastructure/composition/parts.py",
+    "src/infrastructure/governance/return_artifact.py",
+    "src/infrastructure/governance/store.py",
+    "src/infrastructure/persistence/application_requirements.py",
+    "src/infrastructure/persistence/migrations/0306_p71_application_requirement_snapshots.sql",
+    "test/conftest.py",
+    "test/e2e/test_plan40_local_feature_loops.py",
+    "test/final_packet_builders.py",
+    "test/integration/test_application_requirements_snapshots_pg.py",
+    "test/unit/domain/test_runtime_contracts.py",
+    "test/unit/mon/test_dossier_case.py",
+    "test/unit/mon/test_dossier_final_packet_gate.py",
+    "test/unit/mon/test_submission_requirements_snapshot.py",
+    "web/lib/api/generated.ts",
+    "web/lib/data-return.ts"
+  ],
+  "scope": "Source-bound immutable requirements snapshot, trusted persistence, readonly API, governance registration; semantic source admission is unfinished.",
+  "checks": {
+    "contracts": {
+      "exit": 0,
+      "log": "f031-requirements-snapshot-contracts.log",
+      "passed": 93
+    },
+    "actual_pg": {
+      "exit": 0,
+      "log": "f031-requirements-snapshot-pg-expanded.log",
+      "passed": 4,
+      "skipped": 0,
+      "session_id": 87764,
+      "http": "MockTransport",
+      "scope": "roundtrip/tenant isolation/immutability/app privileges/readonly HTTP/approved purge/privileged restore fence"
+    },
+    "composition_and_envelope": {
+      "exit": 0,
+      "log": "f031-requirements-api-contract-check.log",
+      "passed": 15
+    },
+    "static": {
+      "exit": 0,
+      "log": "f031-requirements-static-r3.log",
+      "formatted_files": 2363,
+      "mypy_files": 877,
+      "lock_check": "Validity only under UV_FROZEN; not a freshness claim."
+    },
+    "openapi_generation": {
+      "exit": 0,
+      "log": "f031-requirements-api-types.log"
+    }
+  },
+  "logs_sha256": {
+    "f031-requirements-api-contract-check.exit": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354",
+    "f031-requirements-api-contract-check.log": "80464d34a79c07c3beca1d35e7d6033256e6dc7db8014aad3792b5f3da5bfb27",
+    "f031-requirements-api-green.exit": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354",
+    "f031-requirements-api-green.log": "2b37746297caa59fb745f8820bcd16a9c706b122c5f37f969644a14c46bd1d78",
+    "f031-requirements-api-red.exit": "f1b2f662800122bed0ff255693df89c4487fbdcf453d3524a42d4ec20c3d9c04",
+    "f031-requirements-api-red.log": "d0d9712586cb9e3f9db2135dec7010ebce97a5aeff31a9ea8dc601ca87b93bb9",
+    "f031-requirements-api-types.exit": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354",
+    "f031-requirements-api-types.log": "5bdd9974558847f0ebb0b779306798dc729002700ee5502182f8700cd2c09d24",
+    "f031-requirements-snapshot-contracts.exit": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354",
+    "f031-requirements-snapshot-contracts.log": "5b869da2afacd7272c0dc5b573b497f46cf5b8f632365f1933cc372a88464d1b",
+    "f031-requirements-snapshot-green.exit": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354",
+    "f031-requirements-snapshot-green.log": "726c95a52c056123f00babbc4fb5588340fbbef5b322275dbc58001e9f4f81f1",
+    "f031-requirements-snapshot-pg-expanded.exit": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354",
+    "f031-requirements-snapshot-pg-expanded.log": "10abbe69aa7972e6260be5517aa0b261b16796437f5eb42983df2f36fcd6a49c",
+    "f031-requirements-snapshot-pg-green-r2.exit": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354",
+    "f031-requirements-snapshot-pg-green-r2.log": "bb3e7059a21fdc60c36ac9e97b0b75a60c0cd056d02f9310a14216896d30f001",
+    "f031-requirements-snapshot-pg-green.exit": "f1b2f662800122bed0ff255693df89c4487fbdcf453d3524a42d4ec20c3d9c04",
+    "f031-requirements-snapshot-pg-green.log": "3ba507035b03c9ede3b58fec93e2835e102dbe9fe7783cbd45150da9ffd18b8d",
+    "f031-requirements-snapshot-pg-red-r2.exit": "f1b2f662800122bed0ff255693df89c4487fbdcf453d3524a42d4ec20c3d9c04",
+    "f031-requirements-snapshot-pg-red-r2.log": "5f81f2c7cb84018a33ecf5d8a64b85e192d976670f773db992dfa500cdfeaab1",
+    "f031-requirements-snapshot-pg-red.exit": "df4e26a04a444901b95afef44e4a96cfae34690fff2ad2c66389c70079cdff2b",
+    "f031-requirements-snapshot-pg-red.log": "9529a7d0d552f44409d290b1e1e6678eefdb543377c861c2f95a9eef70f1c1bc",
+    "f031-requirements-snapshot-red.exit": "f1b2f662800122bed0ff255693df89c4487fbdcf453d3524a42d4ec20c3d9c04",
+    "f031-requirements-snapshot-red.log": "4f8b3a5f39d8360671172644f7dd87546f6addef45ad921b751b59d0303baaa2",
+    "f031-requirements-static-r2.exit": "f1b2f662800122bed0ff255693df89c4487fbdcf453d3524a42d4ec20c3d9c04",
+    "f031-requirements-static-r2.log": "801d189e232c3b58a2c9f01380721e82ef1ad218c624c2c85b5846f556042681",
+    "f031-requirements-static-r3.exit": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354",
+    "f031-requirements-static-r3.log": "9eaff34b2ddee848709d8316502d360ee57ee6c18f13a517b54114e1de2d9b27",
+    "f031-requirements-static.exit": "f1b2f662800122bed0ff255693df89c4487fbdcf453d3524a42d4ec20c3d9c04",
+    "f031-requirements-static.log": "51cd2f4c927e6eaf72109e9c39fbb55c4c9453075656c231849c9c660afa7c78"
+  },
+  "prior_domain_checkpoint": "../finish-20261014-f031-final-packet-domain/checkpoint.json",
+  "remaining": [
+    "Official attachment capture and source-backed semantic requirements admission",
+    "Revalidate captured source existence/currentness and permissions after reading",
+    "Packet values and attachments persistence/API and server-created final review",
+    "DB readiness guard and BFF/UI connection",
+    "Fresh browser, applicable PG and full bundle gates, whole F031 and PLAN71 acceptance"
+  ],
+  "whole_plan_complete": false,
+  "warning": "Do not integrate the domain guard alone: legacy review API does not yet provide a packet review. New whole-web/browser/full gates have not run for this isolated source. Test counts are separate runs and must not be added together."
+}

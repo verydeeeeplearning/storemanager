@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  INCIDENT_FACT_STATUS_LABEL,
+  INCIDENT_MANAGE_ROLES,
   RESOLUTION_CODES,
   acknowledgeBody,
+  canManageIncident,
   closureBody,
+  factBody,
+  factSourceRef,
+  incidentSideActions,
   incidentStage,
   nextCheckAt,
   reopenBody,
+  takeoverBody,
 } from './incident-closure';
 import { featureMutation } from './manager-bff';
 
@@ -106,3 +113,87 @@ describe('nextCheckAt', () => {
  *    자기 함수만 봤고, 그래서 나중에 생긴 문장 4벌은 아무도 확인하지 않았다. 함수 자체도
  *    없앴다(잘못된 문은 표시하지 않고 **없앤다**).
  */
+
+/**
+ * 점주 화면의 사실 추가·인수 (P71-F017 후보 2).
+ *
+ * 🔴 여기서 가장 중요한 것도 **만드는 본문이 BFF 검증을 통과하는가** 다. 두 경로는
+ *    BFF 허용목록과 `featureMutation` 검증이 이미 있었지만 본문을 만드는 코드가 없었다.
+ */
+describe('canManageIncident — 백엔드 쓰기 권한과 같은 판정', () => {
+  it('점주 계열 셋만 쓸 수 있다', () => {
+    expect([...INCIDENT_MANAGE_ROLES].sort()).toEqual(['hq_admin', 'owner', 'store_manager']);
+    for (const role of ['owner', 'hq_admin', 'store_manager']) {
+      expect(canManageIncident(role)).toBe(true);
+    }
+  });
+
+  it('🔒 직원·감사·모르는 역할·신원 없음에는 쓰기 버튼을 열지 않는다', () => {
+    for (const role of ['staff', 'auditor', 'intern', '', null, undefined]) {
+      expect(canManageIncident(role)).toBe(false);
+    }
+  });
+});
+
+describe('incidentSideActions — 상태기계가 허락하는 곁가지 조치', () => {
+  it('사실은 종결 전 어느 상태에서나 더할 수 있다', () => {
+    for (const state of ['reported', 'acknowledged', 'active', 'needs_takeover', 'reopened']) {
+      expect(incidentSideActions(state).fact).toBe(true);
+    }
+  });
+
+  it('인수는 이미 담당이 있는 상태에서만 연다 — 접수 직후에는 확인이 그 일이다', () => {
+    for (const state of ['acknowledged', 'active', 'needs_takeover', 'reopened']) {
+      expect(incidentSideActions(state).takeOver).toBe(true);
+    }
+    expect(incidentSideActions('reported').takeOver).toBe(false);
+  });
+
+  it('🔒 종결된 사고와 모르는 상태에는 아무것도 열지 않는다 — 눌러 봐야 422 다', () => {
+    for (const state of ['resolved', 'mitigating', undefined, null, 3]) {
+      expect(incidentSideActions(state)).toEqual({ fact: false, takeOver: false });
+    }
+  });
+});
+
+describe('사실 추가·인수 본문이 BFF 검증을 통과한다', () => {
+  it('🔴 사실 본문 — 상태마다 확신도가 정해지고 참조는 같은 기록을 가리킨다', () => {
+    for (const status of Object.keys(INCIDENT_FACT_STATUS_LABEL)) {
+      const body = factBody({ version: 3, now: NOW, valueRef: REF, status });
+      expect(featureMutation('incident-fact', body)).not.toBeNull();
+      expect(body.expectedVersion).toBe(3);
+      expect(body.status).toBe(status);
+      expect(body.valueRef).toBe(REF);
+      expect(body.sourceRef).toBe(factSourceRef(REF));
+      expect(body.observedAt).toBe(NOW.toISOString());
+    }
+    expect(factBody({ version: 1, now: NOW, valueRef: REF, status: 'known' }).confidence).toBe(1);
+    expect(factBody({ version: 1, now: NOW, valueRef: REF, status: 'unknown' }).confidence).toBe(0);
+  });
+
+  it('🔒 출처 참조는 요약 참조에서 파생한다 — 같은 입력의 재시도가 같은 값을 만든다', () => {
+    expect(factSourceRef(REF)).toBe(factSourceRef(REF));
+    expect(factSourceRef(REF)).toMatch(/^manager_report:/);
+    expect(factSourceRef('redacted:a')).not.toBe(factSourceRef('redacted:b'));
+  });
+
+  it('🔴 인수 본문 — 사유 참조와 다음 확인 시각을 싣는다', () => {
+    const body = takeoverBody({ version: 6, now: NOW, reasonRef: REF });
+    expect(featureMutation('incident-takeover', body)).not.toBeNull();
+    expect(body.expectedVersion).toBe(6);
+    expect(body.reasonRef).toBe(REF);
+    expect(new Date(String(body.nextCheckAt)).getTime()).toBeGreaterThan(NOW.getTime());
+  });
+
+  it('🔒 양성 대조 — 모르는 사실 상태나 사유 없는 인수는 검증기가 거절한다', () => {
+    expect(featureMutation('incident-fact', { ...factBody({ version: 1, now: NOW, valueRef: REF, status: 'known' }), status: 'confirmed' })).toBeNull();
+    expect(featureMutation('incident-takeover', { expectedVersion: 1 })).toBeNull();
+  });
+});
+
+describe('사실 상태 라벨', () => {
+  it('네 상태 모두 한글 설명이 있다', () => {
+    expect(Object.keys(INCIDENT_FACT_STATUS_LABEL).sort()).toEqual(['disputed', 'known', 'reported', 'unknown']);
+    expect(Object.values(INCIDENT_FACT_STATUS_LABEL).every((label) => /[가-힣]/.test(label))).toBe(true);
+  });
+});

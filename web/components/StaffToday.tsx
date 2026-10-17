@@ -14,6 +14,7 @@ import { parseLiveFeature, type LiveFeatureView } from '@/lib/live-feature-types
 import { pickDefaultStore } from '@/lib/staff-store';
 
 import { ManualCheckSubmit } from './ManualCheckSubmit';
+import { StaffManualCheckResults } from './StaffManualCheckResults';
 
 /**
  * 직원 "오늘" — 출퇴근 + 오늘 체크리스트 (PLAN_49 직원 웹 표면 · 첫 슬라이스).
@@ -36,8 +37,13 @@ export function StaffToday({ role }: { role: string | null }) {
   const [tasks, setTasks] = useState<Load<LiveFeatureView>>({ kind: 'loading' });
   const [message, setMessage] = useState('');
   const [pending, startTransition] = useTransition();
+  const [completing, setCompleting] = useState<ReadonlySet<string>>(() => new Set());
+  const [taskError, setTaskError] = useState('');
 
   const allowed = canUseClock(role);
+  // 🔒 완료 버튼은 직원 계정에만 준다. 점주 계정이 보는 카드는 여러 직원의 것이라
+  //    누르면 '대신 완료' 가 되는데, 그것은 점주 화면(업무 지시)의 일이다.
+  const isStaff = role === 'staff';
 
   useEffect(() => {
     const controller = new AbortController();
@@ -80,24 +86,83 @@ export function StaffToday({ role }: { role: string | null }) {
     return () => controller.abort();
   }, [loadClock, storeId]);
 
+  /**
+   * 오늘 할 일을 서버에서 읽는다.
+   *
+   * 🔒 완료를 누른 뒤의 재조회(`keepOnFail`)가 실패해도 이미 그려 둔 목록을 지우지 않는다.
+   *    완료는 서버에 기록됐는데 목록이 '불러오지 못했습니다' 로 바뀌면 직원은 방금 한 일이
+   *    사라졌다고 읽는다. 반환값은 읽기 성공 여부다.
+   */
+  const loadTasks = useCallback(async (store: string, signal?: AbortSignal, keepOnFail = false) => {
+    try {
+      const response = await fetch(
+        `/api/operations/daily-status?storeId=${encodeURIComponent(store)}&date=${seoulToday()}`,
+        { cache: 'no-store', signal },
+      );
+      const payload: unknown = response.ok ? await response.json().catch(() => null) : null;
+      if (signal?.aborted) return false;
+      const parsed = payload === null ? null : parseLiveFeature('staff', payload);
+      if (parsed) {
+        setTasks({ kind: 'ok', data: parsed });
+        return true;
+      }
+    } catch {
+      if (signal?.aborted) return false;
+    }
+    if (!keepOnFail) setTasks({ kind: 'failed' });
+    return false;
+  }, []);
+
   useEffect(() => {
     if (!storeId) return;
     const controller = new AbortController();
-    const date = seoulToday();
-    fetch(`/api/operations/daily-status?storeId=${encodeURIComponent(storeId)}&date=${date}`, {
-      cache: 'no-store', signal: controller.signal,
-    })
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('daily'))))
-      .then((payload: unknown) => {
-        if (controller.signal.aborted) return;
-        const parsed = parseLiveFeature('staff', payload);
-        setTasks(parsed ? { kind: 'ok', data: parsed } : { kind: 'failed' });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setTasks({ kind: 'failed' });
-      });
+    void loadTasks(storeId, controller.signal);
     return () => controller.abort();
-  }, [storeId]);
+  }, [loadTasks, storeId]);
+
+  /**
+   * 본인 업무를 완료로 기록한다 (P71-F022).
+   *
+   * 🔒 낙관적으로 바꾸지 않는다. 서버가 인정한 뒤 서버가 적은 완료 시각을 다시 읽어 그린다.
+   *    같은 카드를 보내는 동안에는 한 번 더 보내지 않는다(`completing`).
+   */
+  async function completeTask(taskId: string) {
+    if (!storeId || !isStaff || completing.has(taskId)) return;
+    setCompleting((current) => new Set(current).add(taskId));
+    setTaskError('');
+    try {
+      const response = await fetch(`/api/staff-tasks/${encodeURIComponent(taskId)}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ status: 'done' }),
+      });
+      if (!response.ok) {
+        const payload: unknown = await response.json().catch(() => null);
+        const detail =
+          typeof payload === 'object' && payload !== null && 'message' in payload
+            ? (payload as { message: unknown }).message
+            : null;
+        setTaskError(
+          typeof detail === 'string' && detail
+            ? detail
+            : '완료로 기록하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+        );
+        return;
+      }
+      const refreshed = await loadTasks(storeId, undefined, true);
+      if (!refreshed) {
+        setTaskError('완료는 기록되었지만 목록을 다시 읽지 못했습니다. 새로 고침해 확인해 주세요.');
+      }
+    } catch {
+      setTaskError('완료로 기록하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.');
+    } finally {
+      setCompleting((current) => {
+        const next = new Set(current);
+        next.delete(taskId);
+        return next;
+      });
+    }
+  }
 
   function punch(kind: 'clock-in' | 'clock-out') {
     if (!storeId || !allowed) return;
@@ -231,10 +296,22 @@ export function StaffToday({ role }: { role: string | null }) {
                   <span className="reg-hint">{card.body}</span>
                 </div>
                 <span className="state-badge state-badge--wait">{card.status}</span>
+                {isStaff && (card.taskStatus === 'todo' || card.taskStatus === 'in_progress') ? (
+                  <button
+                    className="button secondary"
+                    disabled={completing.has(card.id)}
+                    onClick={() => void completeTask(card.id)}
+                    type="button"
+                  >
+                    <span aria-hidden="true">완료 표시</span>
+                    <span className="sr-only">{`${card.title} 완료 표시`}</span>
+                  </button>
+                ) : null}
               </li>
             ))}
           </ul>
         )}
+        {taskError ? <p className="shell-warn" role="alert">{taskError}</p> : null}
       </section>
 
       {/*
@@ -248,6 +325,7 @@ export function StaffToday({ role }: { role: string | null }) {
            구별하는 것이 이 화면의 규칙이고, 어느 쪽이든 보낼 곳이 없다.
       */}
       {storeId ? <ManualCheckSubmit storeId={storeId} /> : null}
+      {storeId ? <StaffManualCheckResults storeId={storeId} /> : null}
     </>
   );
 }

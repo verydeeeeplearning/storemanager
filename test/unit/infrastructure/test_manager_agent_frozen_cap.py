@@ -93,6 +93,11 @@ def composition(monkeypatch, responses, *, frozen_cap):
         ),
         memory=SimpleNamespace(context=lambda *_args, **_kwargs: ""),
         intents=object(),
+        # 운영 코드가 읽는 선택 서비스다. 이 시험은 위임 도구를 쓰지 않으므로 없다고 둔다.
+        operating_instructions=None,
+        current_delegations=None,
+        goal_criteria=None,
+        goal_plan=None,
     )
     monkeypatch.setattr(
         checkpointer, "build_graph_checkpointer", lambda *_args, **_kwargs: InMemorySaver()
@@ -119,6 +124,7 @@ def composition(monkeypatch, responses, *, frozen_cap):
     tracer = SimpleNamespace(
         record_guarded=noop,
         record_many_guarded=noop,
+        check_terminal_coverage=noop,
         model_cost_ref=lambda *_args: "ref:cost:cap-test",
     )
 
@@ -132,6 +138,7 @@ def composition(monkeypatch, responses, *, frozen_cap):
                 resolver=SimpleNamespace(resolve=lambda *_args, **_kwargs: context),
                 gateway=gateway,
                 tracer=tracer,
+                initial_context=context,
             )
 
     return drive, calls

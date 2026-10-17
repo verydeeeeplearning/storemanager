@@ -26,7 +26,7 @@ import type { SurfaceKey } from '@/lib/surfaces';
  *    가 `surfaces` 레지스트리 전 키에 대해 전수성을 강제한다.
  */
 const SURFACES_BY_HUB: Record<NavKey, readonly string[]> = {
-  today: ['owner', 'hq'],
+  today: ['hq'],
   notifications: [],
   ops: [],
   store: [],
@@ -34,7 +34,7 @@ const SURFACES_BY_HUB: Record<NavKey, readonly string[]> = {
   //    있어 내 열거 정규식이 놓쳤고, **전수성 센서가 그 자리에서 잡았다**
   //    (`[[grep-shaped-conclusions]]`).
   // ⚠️ 2026-10-07 (PLAN_70 Phase 2 GS): 구 표면 16개 키를 걷어낸 뒤 이 표에 남은 것은 `today` 의
-  //    `owner`·`hq` 뿐이다. 나머지 탭의 빈 배열은 실수가 아니라 *이 탭에 사는 `[surface]` 화면이
+  //    `owner`·`hq` 뿐이었고, 2026-10-11(p8e2)에 `owner` 도 걷어내 `hq` 하나가 남았다. 나머지 탭의 빈 배열은 실수가 아니라 *이 탭에 사는 `[surface]` 화면이
   //    표 항목으로는 없다* 는 뜻이다 — 라이브 화면 여섯은 아래 `DEEP_SURFACES` 가 탭을 정한다.
   //    (`NavKey` 전수라 키는 남긴다.)
   onboarding: [],

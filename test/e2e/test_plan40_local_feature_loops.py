@@ -8,6 +8,7 @@ from uuid import UUID
 import pytest
 from src.application.use_cases.customer_cases import (
     attest_manual_case_response,
+    await_customer_response,
     close_customer_case,
     intake_manual_customer_case,
     record_customer_response,
@@ -16,6 +17,7 @@ from src.application.use_cases.customer_cases import (
 from src.application.use_cases.incidents import intake_manual_incident
 from src.application.use_cases.phase2_operations import recommend_order_with_policy
 from src.domain.entities.customer_case import (
+    CUSTOMER_REPLY_SIGNAL,
     CustomerCaseState,
     CustomerCaseType,
     CustomerResolutionCode,
@@ -627,13 +629,16 @@ def test_f08_manual_customer_case_draft_attestation_close_and_reopen() -> None:
     contract = CompletionContract(
         required_facts=frozenset({"response_draft_saved", "manual_response_attested"}),
         human_attestation_required=True,
-        reopen_signals=frozenset({"customer-response:2"}),
+        reopen_signals=frozenset({CUSTOMER_REPLY_SIGNAL}),
+    )
+    case = await_customer_response(
+        case, tenant_id=TENANT, store_id=STORE, occurred_at=NOW + timedelta(minutes=3)
     )
     case = close_customer_case(
         case,
         tenant_id=TENANT,
         store_id=STORE,
-        code=CustomerResolutionCode.ANSWERED,
+        code=CustomerResolutionCode.NO_RESPONSE,
         actor_ref="actor:manager-1",
         human_attestation_ref="attestation:closure:1",
         occurred_at=NOW + timedelta(minutes=4),
@@ -648,7 +653,6 @@ def test_f08_manual_customer_case_draft_attestation_close_and_reopen() -> None:
         redacted_body_ref="redacted:customer-response-2",
         source_ref="signed-inquiry:response-2",
         occurred_at=NOW + timedelta(minutes=5),
-        reopen_signal_ref="customer-response:2",
         completion_contract=contract,
         external_message_id="manual-message-2",
     )

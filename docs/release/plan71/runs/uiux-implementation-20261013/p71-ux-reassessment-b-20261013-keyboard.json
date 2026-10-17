@@ -1,0 +1,106 @@
+{
+  "results": [
+    {
+      "route": "/manager",
+      "names": [
+        {
+          "name": "마이파이소MY PIE, MY BUSINESS",
+          "current": null,
+          "href": "/manager"
+        },
+        {
+          "name": "매니저",
+          "current": "page",
+          "href": "/manager"
+        },
+        {
+          "name": "맡긴 일",
+          "current": null,
+          "href": "/manager/work"
+        },
+        {
+          "name": "우리 가게",
+          "current": null,
+          "href": "/manager/context"
+        }
+      ],
+      "focus": {
+        "tag": "A",
+        "href": "#pos-content",
+        "name": "본문으로 건너뛰기",
+        "outline": "rgb(255, 255, 255) solid 3px"
+      }
+    },
+    {
+      "route": "/manager/work",
+      "names": [
+        {
+          "name": "마이파이소MY PIE, MY BUSINESS",
+          "current": null,
+          "href": "/manager"
+        },
+        {
+          "name": "매니저",
+          "current": null,
+          "href": "/manager"
+        },
+        {
+          "name": "맡긴 일",
+          "current": "page",
+          "href": "/manager/work"
+        },
+        {
+          "name": "우리 가게",
+          "current": null,
+          "href": "/manager/context"
+        }
+      ],
+      "focus": {
+        "tag": "A",
+        "href": "#pos-content",
+        "name": "본문으로 건너뛰기",
+        "outline": "rgb(255, 255, 255) solid 3px"
+      }
+    },
+    {
+      "route": "/manager/context",
+      "names": [
+        {
+          "name": "마이파이소MY PIE, MY BUSINESS",
+          "current": null,
+          "href": "/manager"
+        },
+        {
+          "name": "매니저",
+          "current": null,
+          "href": "/manager"
+        },
+        {
+          "name": "맡긴 일",
+          "current": null,
+          "href": "/manager/work"
+        },
+        {
+          "name": "우리 가게",
+          "current": "page",
+          "href": "/manager/context"
+        }
+      ],
+      "focus": {
+        "tag": "A",
+        "href": "#pos-content",
+        "name": "본문으로 건너뛰기",
+        "outline": "rgb(255, 255, 255) solid 3px"
+      }
+    }
+  ],
+  "messageJump": {
+    "active": "mgr-input",
+    "rect": {
+      "x": 20,
+      "y": 336.859375,
+      "width": 335,
+      "height": 98
+    }
+  }
+}

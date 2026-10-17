@@ -52,9 +52,11 @@ def seed_grant_match(cur: Any, store_id: str) -> None:
     cur.execute(
         "INSERT INTO grants_catalog(id,tenant_id,external_id,title,source,source_url,"
         "source_type,trust_level,injection_policy,confidence,ttl_days,extracted_at,"
-        "biz_type,region,apply_end) VALUES (gen_random_uuid(),NULL,%s,"
+        "biz_type,region,apply_end,requirement_axes_extracted) VALUES "
+        "(gen_random_uuid(),NULL,%s,"
         "'라이브 E2E 매칭용 지원사업','bizinfo','https://www.bizinfo.go.kr/e2e',"
-        "'official_api','official','allow',0.95,30,now(),%s,%s,%s) "
+        "'official_api','official','allow',0.95,30,now(),%s,%s,%s,"
+        "jsonb_build_array('biz_type','region','annual_revenue_krw','employee_count')) "
         "ON CONFLICT (external_id) DO NOTHING",
         (_EXTERNAL_ID, _BIZ_TYPE, _REGION, _APPLY_END),
     )

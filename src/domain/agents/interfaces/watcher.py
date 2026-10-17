@@ -7,10 +7,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Protocol
 
-from src.domain.agents.value_objects.detection import DetectedChange, WatchedItem
+from src.domain.agents.value_objects.detection import DetectedChange, QueueHead, WatchedItem
 
 
 class WatchSourcePort(Protocol):
@@ -25,6 +26,10 @@ class DetectionQueuePort(Protocol):
     """감지 큐. 온라인 에이전트를 부르지 않고 여기 신규만 쌓는다."""
 
     def known_item_ids(self, source_id: str) -> frozenset[str]: ...
+
+    def latest_heads(self, source_id: str) -> Mapping[str, QueueHead]:
+        """항목별 가장 최근 이벤트. 감지는 이것과 소스가 준 내용 지문을 비교해 개정을 알아본다."""
+        ...
 
     def enqueue(self, change: DetectedChange) -> None: ...
 

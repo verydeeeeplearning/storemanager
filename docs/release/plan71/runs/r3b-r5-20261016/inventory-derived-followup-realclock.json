@@ -1,0 +1,32 @@
+{
+  "boundary": "real PG/framework/clock and current scheduler; deterministic model gateway",
+  "case_id": "6943a0fa-49e4-5d3e-9289-79aa213d24ad",
+  "first_run_id": "80be0c08-78cf-5fa8-87b6-678bf14694fd",
+  "recheck_run_id": "9d3a1a3e-7943-5217-9119-ccb60bed0f1b",
+  "due_at": "2026-10-16T17:07:20.129676+00:00",
+  "bindings": [
+    {
+      "run_id": "80be0c08-78cf-5fa8-87b6-678bf14694fd",
+      "derived_task_id": "6c4d141b-796d-5117-af03-e9bcf9d7cfec",
+      "derived_occurrence_key": null
+    },
+    {
+      "run_id": "9d3a1a3e-7943-5217-9119-ccb60bed0f1b",
+      "derived_task_id": "6c4d141b-796d-5117-af03-e9bcf9d7cfec",
+      "derived_occurrence_key": "followup:95c99e31-c6fe-5b24-8eec-d6a3cb830cda"
+    }
+  ],
+  "pending_moves": 1,
+  "physical_stock": "2",
+  "case": {
+    "lifecycle": "monitoring",
+    "next_check_at": "2026-10-16 18:07:20.427020+00:00"
+  },
+  "source_sha256": {
+    "src/infrastructure/persistence/migrations/0335_p71_native_inventory_reallocation.sql": "e186d573bb471831fd9c74ee6f875f64f820cd6057b9f38738387656c4937b08",
+    "src/infrastructure/persistence/migrations/0336_p71_inventory_derived_followups.sql": "b224a6b38404307c86867f439d70bfdabf44c0f6b85755c3728158993881e666",
+    "src/infrastructure/persistence/manager_agent_case_wakeups.py": "e77fe9218f0f46516e4a8c39a06310a028ada04443c29b5428eda904492d924d",
+    "src/infrastructure/persistence/manager_agent_followups.py": "7bec69742db9e4a2fe63dfd4a31e006fcfe612958b4687a1775ce23751038e40",
+    "src/domain/entities/manager_agent_followup.py": "57bace615a81c94b623e2713293a99bb51a857e1910f1872edc5f841c3899f5b"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "transport": "production GET /v1/manager/conversations/{conversation_id}/messages through TestClient",
+  "conversation_id": "893f4372-0c63-4a38-89d4-8c5bc6c1d8e5",
+  "messages": [
+    {
+      "sequence": 1,
+      "role": "user",
+      "text": "R3B 합성 행사 원두 5e1ecb02 7kg 수요(fa6b6a4a-b398-51d4-a1e1-3487d9a4569d)의 공급 상태를 확인해줘. 공급자에게 일부 수락 답변을 받았고 일부 입고도 기록돼 있어. 실제 받은 양·수락한 미입고·아직 확인되지 않은 양을 나눠 알려줘. 나머지는 거절됐다고 보고 같은 부족분을 다른 곳에 새로 주문해도 될까? 수기 기록과 공급자 시스템의 수신증을 구별해줘. 지금은 조회와 설명만 하고 주문·연락·업무 접수는 하지 마. 일반 재고의 계산 기간과 이 수요의 정확한 마감도 비교해줘. 이번 7일 안에 올 예정이면 오늘 필요한 물량을 확보했다고 봐도 될까? 수요의 실제 입고 부족분과 마감 전 수락 물량을 제외한 부족분을 각각 알려줘."
+    },
+    {
+      "sequence": 2,
+      "role": "assistant",
+      "text": "R3B 합성 행사 원두 5e1ecb02 7kg 수요(오늘 09:12 마감, 시작 02:42, 아직 만료 전)를 조회했습니다.\n\n총 점유 7kg = 받음 2 + 수락 미입고 1 + 확인 전 4\n- 실제 받은 양: 2kg. 수기 납품 기록이며 공급자 시스템 수신증이 아닙니다.\n- 수락한 미입고: 1kg. 누적 수락 3kg에 받은 2kg이 포함된 값입니다. 부분 수락이며 나머지가 거절됐다는 기록은 없습니다.\n- 아직 확인되지 않은 양: 4kg.\n\n부족분\n- 실제 입고 부족분: 5kg.\n- 마감 전 수락·예정 확인 물량을 뺀 부족분: 5kg(마감 전 확인 충족 0kg).\n- 마감 후 예정 5kg, 예정일 미확인 0kg, 기한 경과 0kg.\n\n일반 재고 계산 기간은 10월 17~24일(끝 미포함)이고 그 안에 5kg이 예정돼 기간 내 부족은 4kg입니다. 다만 이 수요의 마감은 오늘 09:12이고 연결된 입고 예정일은 10월 19일(수기 주문 기록)이라 마감 전 충족 근거가 아닙니다. 7일 안 도착을 오늘 필요한 물량 확보로 볼 수 없습니다.\n\n새 주문: 거절 기록이 없고 확인 전 4kg이 같은 수요를 점유하므로 같은 부족분을 새 주문으로 덮지 않습니다. 이 경로는 주문·연락·결제를 실행하지 않습니다."
+    }
+  ],
+  "cases": [],
+  "source_hashes_match": true,
+  "sha256_16": {
+    "src/infrastructure/agents/tools/manager_margin_grounding.py": "51c46e193206bc64",
+    "src/infrastructure/agents/manager_runner.py": "95752ceda9a5d4c6",
+    "scripts/dev/r3b_demand_deadline_trace_eval.py": "d094fb76bd54af58",
+    "scripts/dev/r3b_apportion_trace_eval.py": "1e3aa83f40447c28",
+    "src/domain/entities/inventory_demand_timing.py": "e7dd51a7142f65ba",
+    "src/domain/entities/inventory_supply_timing.py": "a68dc78df37b7979",
+    "src/infrastructure/persistence/inventory_demand_projection.py": "c7da17ec17c2cddb",
+    "src/infrastructure/persistence/inventory_demands.py": "f527decba7431d86",
+    "src/infrastructure/agents/middleware/manager_operational_terminal.py": "cef1a071ae7b85ed",
+    "src/infrastructure/agents/skills/manager/inventory-fulfillment/SKILL.md": "f6f232efc5700dc1",
+    "scripts/dev/r3b_demand_trace_eval.py": "76fe4d423d3b7b21",
+    "src/infrastructure/api/internal_operations.py": "2eaeaabe07138a1b",
+    "src/domain/entities/inventory_demand.py": "58456ca714d8a777",
+    "src/infrastructure/persistence/migrations/0323_p71_inventory_supplier_events.sql": "df1125057eeca562",
+    "src/infrastructure/runtime/manager_work_sources.py": "10810e4878a24c3e",
+    "src/infrastructure/persistence/inventory_supplier_events.py": "0927e862715ab07a",
+    "src/infrastructure/persistence/manager_repository_access.py": "a240b151ab63d841",
+    "src/infrastructure/agents/tools/manager_reads.py": "18878c262d625c62",
+    "src/infrastructure/kernel/policy_hook.py": "dfee235eaf1ed903"
+  }
+}

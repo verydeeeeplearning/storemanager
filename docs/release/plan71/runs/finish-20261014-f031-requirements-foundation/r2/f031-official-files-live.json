@@ -1,0 +1,32 @@
+{
+  "started_at": "2026-10-14T12:53:04.374744+00:00",
+  "scope": "read_only_live_files_driver_with_synthetic_policy_no_product_db",
+  "notice_url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000117819",
+  "form_completed": false,
+  "requirements_admitted": false,
+  "database_written": false,
+  "status": "captured",
+  "parent_content_sha256": "2811a2e4d2133558a0ee487ff020e7027ad4be8e486c2978c8d70947b62f943c",
+  "file_count": 2,
+  "files": [
+    {
+      "key": "FILE_000000000741742:0",
+      "url": "https://www.bizinfo.go.kr/cmm/fms/fileDown.do?atchFileId=FILE_000000000741742&fileSn=0",
+      "size_bytes": 15080826,
+      "content_type": "application/octet-stream",
+      "content_sha256": "fe6e74761831f8b0be26af6a2baefa253d91d71377a811f923cbf6e67f0b8630",
+      "parent_content_sha256": "2811a2e4d2133558a0ee487ff020e7027ad4be8e486c2978c8d70947b62f943c",
+      "observed_at": "2026-10-14T12:53:06.137839+00:00"
+    },
+    {
+      "key": "FILE_000000000741741:0",
+      "url": "https://www.bizinfo.go.kr/cmm/fms/fileDown.do?atchFileId=FILE_000000000741741&fileSn=0",
+      "size_bytes": 178176,
+      "content_type": "application/octet-stream",
+      "content_sha256": "63830ca9c5d2a4c8f578610a9894e68ea1c7d441cfa9e2234488763ef56e2632",
+      "parent_content_sha256": "2811a2e4d2133558a0ee487ff020e7027ad4be8e486c2978c8d70947b62f943c",
+      "observed_at": "2026-10-14T12:53:06.190100+00:00"
+    }
+  ],
+  "completed_at": "2026-10-14T12:53:06.197788+00:00"
+}

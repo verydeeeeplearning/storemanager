@@ -1,0 +1,58 @@
+{
+  "purpose": "development_checkpoint_for_other_pc_not_feature_acceptance",
+  "checks": {
+    "r3b-split-green2.xml": {
+      "tests": 44,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "r3b-split-direct-sql.xml": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "plan71-handoff-sensors.xml": {
+      "tests": 24,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "web_tests": 15,
+  "mypy_source_files": 869,
+  "web_types": "passed",
+  "e2e_types": "passed",
+  "openapi_generate": "passed",
+  "openapi_check": "passed",
+  "selected_ruff": "passed",
+  "selected_eslint": "passed",
+  "candidate_migration": "0342_not_applied_to_dev_or_e2e",
+  "last_actual_model_rep": 42,
+  "actual_cost_krw": 7044,
+  "actual_cost_cap_krw": 10000,
+  "pending": [
+    "split_candidate_mutations",
+    "restored_affected_regression",
+    "dev_e2e_migration_application",
+    "split_actual_model_trace",
+    "split_browser",
+    "full_bundle_gates"
+  ],
+  "source_sha256": {
+    "src/domain/entities/manager_inventory.py": "04647dfa36f3e824291255653a3d02b9f317d3fac5d96d1b7f4cda8a305399a5",
+    "src/infrastructure/api/internal_operations.py": "f5a7ccf8f9caf8ca9fa9ca951a787eb9d179af2855fbec752ce545bf09baf859",
+    "src/infrastructure/persistence/inventory_pending_reallocations.py": "f620b815a56e37b28cfc8b8509e856e7135bc7a2f0393dfbec36dc9bd124dc23",
+    "src/infrastructure/persistence/manager_inventory.py": "50359325fc10747549169dc25572626787fc9d2135b76f5bd94415cb2957b09a",
+    "src/infrastructure/persistence/inventory_demands.py": "1a9c4012f9adcfc4f1accb4bca84dd819fd904a5b15f2226d7866aa5bbfd5780",
+    "src/infrastructure/persistence/inventory_demand_projection.py": "0d1e9da28f82b702d2c0d2c948c89dc58ac14ca6c30bbb47f25c8fa0f1ef0412",
+    "src/infrastructure/agents/tools/manager_inventory.py": "27d66b127719266fcb153f235a66e0150ec71163983488dfc63433b65b5f2122",
+    "src/infrastructure/agents/skills/manager/inventory-fulfillment/SKILL.md": "75fde56577879c765f492b2e0d0c99f6351406c674567e19b298d47714266e1e",
+    "src/infrastructure/persistence/migrations/0342_p71_split_pending_inventory.sql": "1081fab0ca8ef3dbaf376a667efcd206f953c58dfefbbc6b285bd74a8ddf526f",
+    "web/components/InventoryPendingReallocationForm.tsx": "a5e9e427c63de47a3fd529df1a16109a98d4cee39ca0e9f664ff1456c1ccdc62",
+    "web/lib/api/generated.ts": "34c1e05dceaee024f15e697ff32224a09c5c24c2b07d974c6ca4f2b6487081c8",
+    "scripts/dev/r3b_split_reallocation_trace_eval.py": "c7cd4c3b80718caac738761cc52549f2b88ed2568520195570d0be4867394c64",
+    "e2e/manager/tests/inventory-demand.spec.ts": "e74da64ba76d1ab144e7035b677aa5b10a6e3b514cbc9278cccc4a7e3b88eaa2"
+  }
+}

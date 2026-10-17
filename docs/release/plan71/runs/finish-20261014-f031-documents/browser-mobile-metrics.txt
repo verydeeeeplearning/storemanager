@@ -1,0 +1,39 @@
+### Result
+{
+  "width": 390,
+  "documentWidth": 390,
+  "fields": [
+    {
+      "text": "4명",
+      "font": "15px",
+      "color": "rgb(26, 29, 33)"
+    },
+    {
+      "text": "준비 당시 매장 정보",
+      "font": "13px",
+      "color": "rgb(107, 114, 128)"
+    },
+    {
+      "text": "연매출 매출은 5000만원입니다. 이 자료는 합성 매장 문서입니다. 긴 문서 설명도 휴대폰에서 읽을 수 있어야 합니다. 이 자료는 합성 매장 문서입니다. 긴 문서 설명도 휴대폰에서 읽을 수 있어야 합니다. 이 자료는 합성 매장 문서입니다. 긴 문서 설명도 휴대폰에서 읽을 수 있어야 합니다. 이 자료는 합성 매장 문서입니다. 긴 문서 설명도 휴대폰에서 읽을",
+      "font": "15px",
+      "color": "rgb(26, 29, 33)"
+    },
+    {
+      "text": "승인된 매장 문서 · 1쪽 발췌",
+      "font": "13px",
+      "color": "rgb(107, 114, 128)"
+    }
+  ],
+  "links": [
+    {
+      "height": 48,
+      "rel": "noopener noreferrer"
+    }
+  ],
+  "sourceColor": "rgb(107, 114, 128)",
+  "background": "rgb(255, 255, 255)"
+}
+### Ran Playwright code
+```js
+await page.evaluate('() => ({ width:innerWidth, documentWidth:document.documentElement.scrollWidth, fields:Array.from(document.querySelectorAll(\'.dossier-draft-fields p\')).map(e=>({text:e.textContent,font:getComputedStyle(e).fontSize,color:getComputedStyle(e).color})), links:Array.from(document.querySelectorAll(\'.dossier-draft-citations a\')).map(e=>({height:e.getBoundingClientRect().height,rel:e.rel})), sourceColor:getComputedStyle(document.querySelector(\'.dossier-draft-source\')).color, background:getComputedStyle(document.querySelector(\'.dossier-draft\')).backgroundColor })');
+```

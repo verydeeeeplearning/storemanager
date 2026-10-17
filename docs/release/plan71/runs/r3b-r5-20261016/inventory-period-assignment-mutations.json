@@ -1,0 +1,51 @@
+[
+  {
+    "mutation": "later_assignment_uses_utc_day",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-period-mutant-later_assignment_uses_utc_day.xml",
+    "restored_sha256": "a68dc78df37b7979ad93ff93587019bc7c124f3eec518e5a6b7cd3aa452f83a0"
+  },
+  {
+    "mutation": "later_assignment_excludes_the_end_boundary",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-period-mutant-later_assignment_excludes_the_end_boundary.xml",
+    "restored_sha256": "a68dc78df37b7979ad93ff93587019bc7c124f3eec518e5a6b7cd3aa452f83a0"
+  },
+  {
+    "mutation": "future_unknown_blocks_current_need",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-period-mutant-future_unknown_blocks_current_need.xml",
+    "restored_sha256": "10978bc767e1872b5a55b87da0f55ac2a5cccfb125c38694c49e73c85225a35f"
+  },
+  {
+    "mutation": "future_confirmation_covers_current_need",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-period-mutant-future_confirmation_covers_current_need.xml",
+    "restored_sha256": "10978bc767e1872b5a55b87da0f55ac2a5cccfb125c38694c49e73c85225a35f"
+  },
+  {
+    "mutation": "period_assignment_lost_in_unit_conversion",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-period-mutant-period_assignment_lost_in_unit_conversion.xml",
+    "restored_sha256": "2eaeaabe07138a1bc9cb74350266cd31cd2c026e6b0abd601c76c9ecb6751b79"
+  },
+  {
+    "mutation": "server_ignores_explicit_assignment",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-period-mutant-server_ignores_explicit_assignment.xml",
+    "restored_sha256": "2eaeaabe07138a1bc9cb74350266cd31cd2c026e6b0abd601c76c9ecb6751b79"
+  },
+  {
+    "mutation": "native_hides_period_calculation_basis",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-period-mutant-native_hides_period_calculation_basis.xml",
+    "restored_sha256": "10810e4878a24c3e3dec9835af8bb8a024fc44ad8bb0f866feb9fdf05d73c4f4"
+  }
+]

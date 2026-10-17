@@ -37,6 +37,7 @@ _RUNTIME_CONTROL = _ROOT / "src" / "domain" / "interfaces" / "ports" / "runtime_
 _MANAGER_CONTRACTS = _ROOT / "src" / "infrastructure" / "api" / "manager_contracts.py"
 _MANAGER_STOP_PROGRESS = _ROOT / "src/domain/services/manager_case_stop_progress.py"
 _MANAGER_NEXT_CHECK_DISPLAY = _ROOT / "src/domain/services/manager_next_check_display.py"
+_DELIVERY_STAGE = _ROOT / "src/domain/value_objects/delivery_stage.py"
 _MANAGER_WORK_STATE = _ROOT / "web/lib/manager-work-state.ts"
 
 _CASE_LABELS = _ROOT / "web" / "lib" / "case-labels.ts"
@@ -46,6 +47,7 @@ _MANAGER_CONVERSATION_PY = _ROOT / "src" / "domain" / "entities" / "manager_conv
 _MANAGER_INTENT_PY = _ROOT / "src" / "domain" / "entities" / "manager_intent.py"
 _FEATURE_VIEWS = _ROOT / "web" / "lib" / "feature-views.ts"
 _FEATURE_VOCAB = _ROOT / "web" / "lib" / "feature-vocab.ts"
+_INCIDENT_CLOSURE_TS = _ROOT / "web" / "lib" / "incident-closure.ts"
 _OPERATION_SESSION_TS = _ROOT / "web" / "lib" / "operation-session.ts"
 _OPERATION_SESSION_PY = _ROOT / "src" / "domain" / "entities" / "operation_session.py"
 _FINANCE = _ROOT / "src" / "infrastructure" / "api" / "finance.py"
@@ -82,6 +84,14 @@ _INTERNAL_OPS_PY = _ROOT / "src" / "infrastructure" / "api" / "internal_operatio
 _PHASE2_OPS_PY = _ROOT / "src" / "application" / "use_cases" / "phase2_operations.py"
 _WEB_COMPONENTS = _ROOT / "web" / "components"
 _PHASE2_GROWTH = _ROOT / "src" / "domain" / "entities" / "phase2_growth.py"
+_ECOUNT_EXPORT_MIGRATION = (
+    _ROOT
+    / "src"
+    / "infrastructure"
+    / "persistence"
+    / "migrations"
+    / "0273_p71_order_export_ecount_format.sql"
+)
 _F07_MIGRATION = (
     _ROOT
     / "src"
@@ -105,6 +115,7 @@ _INCIDENTS_MODULE = "src.infrastructure.api.incidents"
 # 돈 — 지원사업 (PLAN_54 C9 Phase 2)
 _GRANTS_PY = _ROOT / "src" / "infrastructure" / "api" / "grants.py"
 _GRANT_MATCH_PY = _ROOT / "src" / "domain" / "services" / "grant_match.py"
+_GRANT_ENTITY_PY = _ROOT / "src" / "domain" / "entities" / "grant.py"
 _GRANT_DOSSIER_PY = _ROOT / "src" / "domain" / "entities" / "grant_dossier.py"
 _DEEP_AGENT_JOBS_SQL = (
     _ROOT / "src" / "infrastructure" / "persistence" / "migrations" / "0033_deep_agent_jobs.sql"
@@ -331,6 +342,18 @@ def test_work_stop_labels_cover_every_current_stop_and_delivery_claim() -> None:
     )
 
 
+def test_delivery_stage_labels_cover_every_stage_the_briefing_can_send() -> None:
+    """알림 전달 단계(P71-F014, migration 0282)의 모든 값에 사람 말 라벨이 있습니다.
+
+    라벨이 빠진 단계가 오면 알림함 카드에 `provider_accepted` 같은 원문이 그대로 보입니다.
+    """
+    stages = _enum_values(_DELIVERY_STAGE, "DeliveryStage")
+    labels = _label_map(_CASE_LABELS, "DELIVERY_STAGE_LABEL")
+    assert len(stages) == 6
+    assert set(labels) == stages
+    assert all(re.search("[가-힣]", value) for value in labels.values())
+
+
 def test_next_check_labels_cover_the_ledger_and_consumer_display_contract() -> None:
     states = _enum_values(_MANAGER_NEXT_CHECK_DISPLAY, "NextCheckDisplay")
     labels = _label_map(_CASE_LABELS, "NEXT_CHECK_LABEL")
@@ -338,6 +361,65 @@ def test_next_check_labels_cover_the_ledger_and_consumer_display_contract() -> N
     assert set(labels) == states
     assert labels.pop("none") == ""  # 약속 없음은 안내 문장을 표시하지 않는다.
     assert all(re.search("[가-힣]", value) for value in labels.values())
+
+
+def _activity_web_labels() -> dict[str, dict[str, str]]:
+    """`ACTIVITY_LABELS` 는 종류 -> 상태 -> 문장의 두 단계 표라 `Pair` 로 읽지 못한다."""
+    source = _strip_ts_comments((_ROOT / "web/lib/manager-activity.ts").read_text(encoding="utf-8"))
+    # `_record_body` 는 한 단계 `Record<…>` 타입만 읽는다. 중첩 Record 는 여기서 직접 연다.
+    match = re.search(r"const\s+ACTIVITY_LABELS\s*:[^=]*=\s*\{(.*?)\n\};", source, re.S)
+    assert match is not None, "ACTIVITY_LABELS 를 읽지 못했다"
+    body = match.group(1)
+    tables: dict[str, dict[str, str]] = {}
+    for kind, inner in re.findall(r"(\w+):\s*\{([^{}]*)\}", body):
+        tables[kind] = dict(re.findall(r"(\w+):\s*'([^']*)'", inner))
+    return tables
+
+
+def test_activity_labels_match_every_backend_activity_kind_and_status() -> None:
+    """웹 활동 문장은 백엔드 `ActivityEntry.label` 과 종류·상태별로 같아야 한다."""
+    from datetime import UTC, datetime, timedelta
+
+    from src.domain.entities.manager_activity import ActivityEntry, ActivityKind
+    from src.domain.value_objects.run_state import TERMINAL_STATES
+
+    uid = "11111111-1111-4111-8111-111111111111"
+    now = datetime(2026, 10, 10, tzinfo=UTC)
+    candidates = (
+        {"recorded", "active", "pending"}
+        | {str(s) for s in TERMINAL_STATES}
+        | {
+            "detected",
+            "assessing",
+            "planned",
+            "awaiting_approval",
+            "executing",
+            "monitoring",
+            "needs_takeover",
+        }
+    )
+    backend: dict[str, dict[str, str]] = {}
+    for kind in ActivityKind:
+        later = now + timedelta(hours=1) if kind is ActivityKind.FOLLOWUP_SCHEDULED else None
+        approval = f"approval:{uid}" if kind is ActivityKind.APPROVAL_PENDING else None
+        for status in sorted(candidates):
+            try:
+                entry = ActivityEntry(
+                    entry_id=f"{kind.value}:{uid}",
+                    kind=kind,
+                    store_id=uid,
+                    occurred_at=now,
+                    status=status,
+                    scheduled_for=later,
+                    case_id=uid,
+                    approval_id=approval,
+                )
+            except Exception:  # noqa: BLE001 - 이 종류의 실제 수명주기 밖 상태다.
+                continue
+            backend.setdefault(kind.value, {})[status] = entry.label
+    web = _activity_web_labels()
+    assert len(backend) == len(ActivityKind) and sum(map(len, backend.values())) >= 18
+    assert web == backend
 
 
 def test_return_kind_labels_match_only_verified_return_adapters() -> None:
@@ -708,6 +790,14 @@ _PAIRS: tuple[Pair, ...] = (
         required=((_INCIDENT, "IncidentEventType", 7),),
     ),
     Pair(
+        # P71-F017: 점주가 사실을 더할 때 고르는 상태. 네 값 모두 화면의 선택지다.
+        label="사고 사실 상태 (IncidentFactStatus)",
+        web_file=_INCIDENT_CLOSURE_TS,
+        web_map="INCIDENT_FACT_STATUS_LABEL",
+        web_size=4,
+        required=((_INCIDENT, "IncidentFactStatus", 4),),
+    ),
+    Pair(
         # 🔒 정본이 **두 곳**이다 — API 의 `MatchStatus` 와 도메인의
         #    `EligibilityRuleStatus`. 둘은 같은 값이어야 하고, 갈리면 여기서 터진다
         #    (합집합이 3개를 넘으면 `web_size` 와 안 맞는다).
@@ -718,6 +808,19 @@ _PAIRS: tuple[Pair, ...] = (
         required=(
             (_GRANTS_PY, "literal:MatchStatus", 3),
             (_GRANT_MATCH_PY, "literal:EligibilityRuleStatus", 3),
+        ),
+    ),
+    Pair(
+        # P71-F030 후보 3: 점주가 공고 원문을 읽고 고르는 결과. 세 값 모두 화면의 선택지다.
+        # 정본이 두 곳이다 - 도메인 enum 과 API 별칭(본문과 응답 DTO 가 같은 별칭을 쓴다).
+        # 어느 한쪽이 늘면 여기서 터진다.
+        label="공고 요건 확인 결과 (RequirementOutcome)",
+        web_file=_FEATURE_VOCAB,
+        web_map="GRANT_REQUIREMENT_OUTCOME_LABEL",
+        web_size=3,
+        required=(
+            (_GRANT_ENTITY_PY, "RequirementOutcome", 3),
+            (_GRANTS_PY, "literal:ConfirmationOutcome", 3),
         ),
     ),
     Pair(
@@ -743,11 +846,18 @@ _PAIRS: tuple[Pair, ...] = (
         required=((_MANAGER_CONVERSATION_PY, "MessageProcessingStatus", 4),),
     ),
     Pair(
-        label="매니저 의도 종류 (ManagerIntentKind)",
+        label="매니저 검토 종류 (ManagerIntentKind + AutonomousIntentKind)",
         web_file=_MANAGER_CONVERSATION_VIEW_TS,
         web_map="INTENT_KIND_LABELS",
-        web_size=5,
-        required=((_MANAGER_INTENT_PY, "ManagerIntentKind", 5),),
+        web_size=6,
+        required=(
+            (_MANAGER_INTENT_PY, "ManagerIntentKind", 5),
+            (
+                _ROOT / "src/domain/entities/autonomous_manager_intents.py",
+                "AutonomousIntentKind",
+                3,
+            ),
+        ),
     ),
     Pair(
         label="매장 기억 종류 (MemoryCategory)",
@@ -755,6 +865,104 @@ _PAIRS: tuple[Pair, ...] = (
         web_map="MEMORY_CATEGORY_LABELS",
         web_size=3,
         required=((_ROOT / "src/domain/entities/manager_memory.py", "MemoryCategory", 3),),
+    ),
+    Pair(
+        label="연결 공급자 (PosProvider)",
+        web_file=_ROOT / "web" / "lib" / "manager-connections.ts",
+        web_map="PROVIDER_LABEL",
+        web_size=3,
+        required=((_ROOT / "src/domain/entities/phase2_foundations.py", "literal:PosProvider", 3),),
+    ),
+    # P71-F049 L2: 연결 설정 화면의 상태, 리뷰 플랫폼, 종류, 다음 행동 라벨.
+    Pair(
+        label="연결 상태 (ConnectionStatus)",
+        web_file=_ROOT / "web" / "lib" / "manager-connections.ts",
+        web_map="CONNECTION_STATUS_LABEL",
+        web_size=4,
+        required=(
+            (_ROOT / "src/domain/entities/provider_connection.py", "literal:ConnectionStatus", 4),
+        ),
+    ),
+    Pair(
+        label="리뷰 연결 플랫폼 (ReviewPlatform)",
+        web_file=_ROOT / "web" / "lib" / "manager-connections.ts",
+        web_map="REVIEW_PLATFORM_LABEL",
+        web_size=4,
+        required=((_PHASE2_GROWTH, "literal:ReviewPlatform", 4),),
+    ),
+    Pair(
+        label="연결 종류 (ConnectorKind)",
+        web_file=_ROOT / "web" / "lib" / "manager-connections.ts",
+        web_map="CONNECTOR_KIND_LABEL",
+        web_size=2,
+        required=(
+            (_ROOT / "src/domain/entities/provider_connection.py", "literal:ConnectorKind", 2),
+        ),
+    ),
+    Pair(
+        label="연결 상태별 다음 행동 (ConnectionNextAction)",
+        web_file=_ROOT / "web" / "lib" / "manager-connections.ts",
+        web_map="CONNECTION_NEXT_ACTION_LABEL",
+        web_size=4,
+        required=(
+            (
+                _ROOT / "src/domain/entities/provider_connection.py",
+                "literal:ConnectionNextAction",
+                4,
+            ),
+        ),
+    ),
+    # PLAN_70 Phase 7.6 반복 책임 화면.
+    Pair(
+        label="반복 책임 진행 단계 (ManagerResponsibilityDTO.phase)",
+        web_file=_ROOT / "web" / "lib" / "manager-responsibilities.ts",
+        web_map="PHASE_LABELS",
+        web_size=3,
+        required=(
+            (
+                _ROOT / "src/infrastructure/api/manager_responsibilities.py",
+                "ManagerResponsibilityDTO.phase",
+                3,
+            ),
+        ),
+    ),
+    Pair(
+        label="반복 책임 완료 조건 종류 (NativeConditionKind)",
+        web_file=_ROOT / "web" / "lib" / "manager-responsibilities.ts",
+        web_map="CONDITION_LABELS",
+        web_size=4,
+        required=(
+            (
+                _ROOT / "src/domain/interfaces/ports/manager_native_responsibility.py",
+                "literal:NativeConditionKind",
+                4,
+            ),
+        ),
+    ),
+    Pair(
+        # P71-F042: 입지 자료 행 중 기준일이 있는 범위. 서버가 계산해 `freshness.date_coverage`
+        # 로 보내며, 화면은 이 표로만 번역한다(모르는 값은 '기준일 상태 미상').
+        label="입지 자료 기준일 범위 (LocationDateCoverage)",
+        web_file=_ROOT / "web" / "lib" / "location-freshness.ts",
+        web_map="LOCATION_DATE_COVERAGE_LABEL",
+        web_size=3,
+        required=((_PHASE2_GROWTH, "literal:LocationDateCoverage", 3),),
+    ),
+    Pair(
+        # PLAN71 R2: 목표 진행 화면이 저장된 판정을 번역한다. 모르는 판정은 화면을 만들지 않고
+        # 버리지만, 계약에 새 판정이 생기면 이 표와 숫자를 함께 갱신해야 한다.
+        label="목표 성공 판정 (OutcomeVerdict)",
+        web_file=_ROOT / "web" / "lib" / "manager-goal-progress.ts",
+        web_map="VERDICT_LABEL",
+        web_size=4,
+        required=((_ROOT / "src/domain/entities/manager_goal_criteria.py", "OutcomeVerdict", 4),),
+    ),
+    Pair(
+        label="목표 지표 방향 (MetricDirection)",
+        web_file=_ROOT / "web" / "lib" / "manager-goal-progress.ts",
+        web_map="DIRECTION_LABEL",
+        web_size=4,
+        required=((_ROOT / "src/domain/entities/manager_goal_criteria.py", "MetricDirection", 4),),
     ),
 )
 
@@ -880,7 +1088,7 @@ def test_inventory_item_state_labels_match_what_the_endpoint_emits() -> None:
     """재고 품목 상태는 `StrEnum` 이 아니라 응답 조립부에서 인라인으로 만들어진다."""
     backend = _inline_dict_key_values(
         _ROOT / "src" / "infrastructure" / "api" / "internal_operations.py",
-        "inventory_status",
+        "inventory_status_from_cursor",
         "status",
     )
     assert backend == {"blocked", "proposal_ready"}, (
@@ -1247,6 +1455,58 @@ def _rounding_reason_parts(path: Path, function: str) -> tuple[set[str], set[str
     return factors, whole
 
 
+def _inventory_warning_literals() -> set[str]:
+    """Read current warning assignments/appends and the stock-state contract."""
+    tree = ast.parse(_INTERNAL_OPS_PY.read_text(encoding="utf-8"))
+    reader = next(
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef) and node.name == "inventory_status_from_cursor"
+    )
+
+    def strings(value: ast.AST) -> set[str]:
+        if isinstance(value, ast.Constant) and isinstance(value.value, str):
+            return {value.value}
+        return _literals_outside_subscripts(value)
+
+    def warning_target(target: ast.AST) -> bool:
+        return (
+            isinstance(target, ast.Subscript)
+            and isinstance(target.slice, ast.Constant)
+            and target.slice.value == "warnings"
+        )
+
+    values = _literal_alias(_ROOT / "src/domain/entities/inventory_ledger.py", "StockState")
+    for node in ast.walk(reader):
+        if isinstance(node, ast.Dict):
+            for key, value in zip(node.keys, node.values, strict=True):
+                if isinstance(key, ast.Constant) and key.value == "warnings":
+                    values |= strings(value)
+        elif isinstance(node, ast.Assign):
+            for target in node.targets:
+                if warning_target(target) or (
+                    isinstance(target, ast.Name) and target.id in {"state", "calculation_warning"}
+                ):
+                    values |= strings(node.value)
+                elif (
+                    isinstance(target, ast.Tuple)
+                    and target.elts
+                    and isinstance(target.elts[0], ast.Name)
+                    and target.elts[0].id == "state"
+                    and isinstance(node.value, ast.Tuple)
+                ):
+                    values |= strings(node.value.elts[0])
+        elif (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "append"
+            and warning_target(node.func.value)
+        ):
+            for argument in node.args:
+                values |= strings(argument)
+    return values - {"complete"}
+
+
 def test_inventory_warning_vocabulary_covers_what_the_endpoint_emits() -> None:
     """🔴 `blocked` 한 칸이 서로 다른 **세 사정**을 덮고 있었다 (C8 Phase 1).
 
@@ -1255,14 +1515,31 @@ def test_inventory_warning_vocabulary_covers_what_the_endpoint_emits() -> None:
     말하면 점주는 이미 있는 정책을 다시 만들러 간다 — 틀린 안내가 빈 화면보다 나쁘다.
     진짜 사정은 `warnings` 가 처음부터 싣고 있었고 **읽는 곳이 0장**이었다.
     """
-    backend = _inline_dict_key_values(_INTERNAL_OPS_PY, "inventory_status", "warnings")
-    assert backend == {"policy_missing", "unit_conversion_unavailable", "inventory_stale"}, (
+    backend = _inventory_warning_literals()
+    assert backend == {
+        "policy_missing",
+        "unit_conversion_unavailable",
+        "inventory_stale",
+        "supplier_confirmation_pending",
+        "supply_unit_conversion_unavailable",
+        "supplier_delivery_discrepancy",
+        "supplier_delivery_timing_unverified",
+        "forecast_horizon_unavailable",
+        "inclusion_unknown",
+        "negative_balance",
+        "over_reserved",
+        "future_snapshot",
+        "movement_window_exceeded",
+        "reservation_unit_unknown",
+    }, (
         f"`inventory_status()` 가 내는 경고가 {sorted(backend)} 로 바뀌었다. "
         f"`INVENTORY_WARNING_LABEL` 을 함께 갱신하라."
     )
 
     web = _label_map(_FEATURE_VOCAB, "INVENTORY_WARNING_LABEL")
-    assert len(web) == 3, f"`INVENTORY_WARNING_LABEL` 이 3개가 아니라 {len(web)}개다: {sorted(web)}"
+    assert len(web) == 14, (
+        f"`INVENTORY_WARNING_LABEL` 이 14개가 아니라 {len(web)}개다: {sorted(web)}"
+    )
     assert set(web) == backend, (
         f"재고 경고 어휘가 어긋났다 — 웹 {sorted(web)} vs 백엔드 {sorted(backend)}"
     )
@@ -1289,10 +1566,14 @@ def test_order_formula_inputs_have_korean_labels() -> None:
         "safety_stock",
         "usable_on_hand",
         "confirmed_inbound",
+        "supplier_confirmed_inbound",
+        "potential_inbound",
+        "recorded_order_balance_quantity",
+        "uncovered_without_potential_inbound",
     }, f"계산 입력이 {sorted(backend)} 로 바뀌었다 — `FORMULA_INPUT_LABEL` 을 함께 갱신하라."
 
     web = _label_map(_FEATURE_VOCAB, "FORMULA_INPUT_LABEL")
-    assert len(web) == 4, f"`FORMULA_INPUT_LABEL` 이 4개가 아니라 {len(web)}개다: {sorted(web)}"
+    assert len(web) == 8, f"`FORMULA_INPUT_LABEL` 이 8개가 아니라 {len(web)}개다: {sorted(web)}"
     assert set(web) == backend, (
         f"계산 근거 어휘가 어긋났다 — 웹 {sorted(web)} vs 백엔드 {sorted(backend)}"
     )
@@ -1451,11 +1732,18 @@ def test_order_proposal_schema_vocabularies_have_labels() -> None:
 
     arrival = _sql_check_values(_F07_MIGRATION, "event_type")
     export_format = _sql_check_values(_F07_MIGRATION, "format")
+    # P71-F034: 0273이 제약을 넓혔다. 가장 나중 제약이 정본이다.
+    widened = re.search(
+        r"CHECK\s*\(format\s+IN\s*\(([^)]*)\)\)",
+        _ECOUNT_EXPORT_MIGRATION.read_text(encoding="utf-8"),
+    )
+    assert widened is not None, "0273 마이그레이션에서 내보내기 형식 제약을 못 읽었다"
+    export_format = set(re.findall(r"'([^']+)'", widened.group(1)))
     source_mode = _sql_check_values(_F07_MIGRATION, "data_source_mode")
     assert arrival == {"received", "partial", "discrepancy"}, (
         f"도착 사건 종류가 {sorted(arrival)} 로 바뀌었다 — `ARRIVAL_EVENT_LABEL` 갱신."
     )
-    assert export_format == {"csv", "text"}, (
+    assert export_format == {"csv", "text", "ecount_csv"}, (
         f"내보내기 형식이 {sorted(export_format)} 로 바뀌었다 — `EXPORT_FORMAT_LABEL` 갱신."
     )
     assert source_mode == {"USER_INPUT", "CSV", "MIXED"}, (
@@ -1740,6 +2028,31 @@ def test_dossier_job_status_labels_match_the_schema() -> None:
     )
     hard = {labels[key] for key in ("failed", "timed_out", "budget_exhausted")}
     assert len(hard) == 3, f"세 가지 실패를 같은 말로 접었다: {sorted(hard)}"
+
+
+def test_dossier_fact_input_labels_match_the_admitted_value_fields() -> None:
+    fields = _imported_values("src.domain.services.grant_answer_facts:GRANT_FACT_FIELDS")
+    labels = _label_map(_ROOT / "web/lib/dossier-actions.ts", "DOSSIER_FACT_INPUT_LABEL")
+    assert len(fields) == 4
+    assert set(labels) == fields
+    assert all(re.search("[가-힣]", label) for label in labels.values())
+
+
+def test_dossier_rejection_labels_match_the_recorded_reason_contract() -> None:
+    reasons = _literal_alias(
+        _ROOT / "src/domain/services/dossier_result_contract.py", "DossierRejectionReason"
+    )
+    labels = _label_map(_FEATURE_VOCAB, "DOSSIER_REJECTION_REASON_LABEL")
+    assert len(reasons) == 6
+    assert set(labels) == reasons
+    assert all(re.search("[가-힣]", label) for label in labels.values())
+
+
+def test_dossier_attachment_confirmation_labels_match_the_download_contract() -> None:
+    values = _enum_values(_GRANTS_PY, "GrantDossierAttachmentDownloadBody.acknowledgements")
+    labels = _label_map(_ROOT / "web/lib/dossier-attachments.ts", "ATTACHMENT_ACK_LABELS")
+    assert len(values) == len(labels) == 4
+    assert values == set(labels)
 
 
 def test_dossier_action_labels_match_what_the_envelope_offers() -> None:

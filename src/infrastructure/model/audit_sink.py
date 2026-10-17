@@ -37,6 +37,12 @@ _DURABLE_FIELDS = {
     "reserved_input_tokens",
     "reserved_output_tokens",
     "run_id",
+    # 그림자 모드 관측(P71-DMW). 질문과 근거 원문은 싣지 않고 확률과 판단 이름만 싣는다.
+    "shadow_agree",
+    "shadow_consumer",
+    "shadow_decision",
+    "shadow_existing",
+    "shadow_probability",
     "tenant_id",
     "usage_status",
     "usage_provenance",

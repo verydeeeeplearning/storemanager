@@ -24,7 +24,11 @@ class _FakeBlob:
         self.name = name
         self.signed_with: dict[str, object] | None = None
 
-    def upload_from_string(self, data: bytes, *, content_type: str) -> None:
+    def upload_from_string(
+        self, data: bytes, *, content_type: str, if_generation_match: int | None = None
+    ) -> None:
+        if if_generation_match == 0 and self.name in self._store:
+            raise gcs_errors.PreconditionFailed("live object already exists")
         self._store[self.name] = (data, content_type)
 
     def download_as_bytes(self) -> bytes:
@@ -92,6 +96,13 @@ def adapter(client: _FakeClient) -> GcsStorageAdapter:
 def test_put_then_get_round_trips(adapter: GcsStorageAdapter) -> None:
     assert adapter.put(TENANT_KEY, b"bytes", content_type="image/jpeg") == TENANT_KEY
     assert adapter.get(TENANT_KEY) == b"bytes"
+
+
+def test_existing_result_cannot_be_overwritten(adapter: GcsStorageAdapter) -> None:
+    adapter.put(TENANT_KEY, b"settled result", content_type="application/json")
+    with pytest.raises(FileExistsError):
+        adapter.put(TENANT_KEY, b"replacement", content_type="application/json")
+    assert adapter.get(TENANT_KEY) == b"settled result"
 
 
 def test_get_raises_lookup_error_for_a_missing_object(adapter: GcsStorageAdapter) -> None:

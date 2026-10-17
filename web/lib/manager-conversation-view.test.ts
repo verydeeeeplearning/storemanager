@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   confirmLabel,
+  INTENT_KIND_LABELS,
   conversationTimeline,
   mergeMessagePages,
   messageIsWorking,
@@ -10,7 +11,6 @@ import {
   intentConfirmationItems,
   newPendingMessage,
   sendFailureState,
-  DISMISSED_LABEL,
   intentCardLabel,
   managerSurfaceError,
   type PendingMessage,
@@ -194,24 +194,6 @@ describe('intentCardLabel', () => {
       }),
     ).toBe('업무 접수를 확인하지 못했어요.');
   });
-
-  it('names a dismissed item instead of asking to review it again', () => {
-    expect(
-      intentCardLabel({
-        intent_id: 'i1',
-        draft_version: 1,
-        status: 'needs_review',
-        intent_state: 'draft',
-        reason_code: 'intent_dismissed',
-        command_receipt_id: null,
-        accepted_at: null,
-        case_ids: [],
-        responsibility_ids: [],
-        snapshot_id: null,
-        acceptance_decision_id: null,
-      }),
-    ).toBe(DISMISSED_LABEL);
-  });
 });
 
 describe('send failure states', () => {
@@ -283,6 +265,8 @@ describe('mergeMessagePages', () => {
 describe('confirmLabel', () => {
   it('names what is handed over', () => {
     expect(confirmLabel('task')).toBe('이 업무 맡기기');
+    expect(INTENT_KIND_LABELS.check).toBe('예정 확인');
+    expect(confirmLabel('check')).toBe('이 업무 맡기기');
     expect(confirmLabel('responsibility')).toBe('계속 살피도록 맡기기');
   });
 });

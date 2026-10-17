@@ -1,0 +1,31 @@
+[
+  {
+    "label": "candidate",
+    "case": "A",
+    "rep": 2,
+    "runner_module": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 1,
+    "tools": [
+      "read_file",
+      "ls"
+    ],
+    "published": false,
+    "withheld_notice": false,
+    "answer": null,
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 6219,
+    "output_tokens": 151,
+    "cost_krw": 4.0,
+    "latency_ms": 10712,
+    "run_status": [
+      "created"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 10,
+      "failed": 0
+    }
+  }
+]

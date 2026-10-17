@@ -558,3 +558,261 @@ def test_subject_at_the_frequency_cap_is_excluded(client, pg_admin) -> None:
     snapshot = _audience_snapshot(client, pg_admin, idempotency_key="f10:plan:freq-cap")
     assert snapshot["excluded_counts_by_reason"]["frequency_cap_reached"] == 1
     assert snapshot["eligible_subject_refs"] == [_PROFILE_1]
+
+
+def _manual_result_body(plan_version_id: str, idempotency_key: str) -> dict[str, object]:
+    return {
+        "plan_version_id": plan_version_id,
+        "performed_at": "2026-07-14T18:00:00+09:00",
+        "observation_start": "2026-07-14",
+        "observation_end": "2026-07-14",
+        "sends": 1,
+        "deliveries": 1,
+        "opt_outs": 0,
+        "complaints": 0,
+        "observed_sales_krw": 120000,
+        "measurement_design": "manual_observation",
+        "evidence_refs": ["manual:closing-pos-20260714"],
+        "limitations": ["no_control_group"],
+        "idempotency_key": idempotency_key,
+    }
+
+
+@pytest.mark.parametrize(
+    "state",
+    [None, "PAYMENT_PENDING", "PAYMENT_DECLINED", "PAST_DUE", "CANCELLED"],
+)
+def test_f10_unpaid_tenant_cannot_plan_or_attest_directly(client, pg_admin, state) -> None:
+    """P71-F056 B1: 해지·미결제 테넌트가 F10 쓰기 API를 직접 호출하면 거부된다.
+
+    같은 시험 안에서 자격이 있을 때 계획·결과 기록이 성공함을 먼저 확인한다(대조).
+    기회 조회(`campaign-opportunities`)는 F05 마진 계산을 지나므로 이미 막혀 있었고,
+    계획 생성과 결과 기록은 F10 가드가 없어 열려 있었다. 멱등 재생도 닫혀야 한다.
+    """
+    opportunity = client.get(
+        "/v1/growth/campaign-opportunities",
+        headers=_auth(),
+        params={"store_id": DB_STORE_A, "date": _DAY.isoformat()},
+    )
+    assert opportunity.status_code == 200, opportunity.text
+    opportunity_id = opportunity.json()["data"]["id"]
+    plan_url = f"/v1/growth/campaign-opportunities/{opportunity_id}/plans"
+    result_url = f"/v1/growth/campaigns/{_CAMPAIGN}/manual-result-attestations"
+    plan = client.post(plan_url, headers=_auth(), json=_plan_body("f10:gate:plan:1"))
+    assert plan.status_code == 201, plan.text
+    plan_id = plan.json()["id"]
+    paid_result = client.post(
+        result_url, headers=_auth(), json=_manual_result_body(plan_id, "f10:gate:result:1")
+    )
+    assert paid_result.status_code == 201, paid_result.text
+
+    pg_admin.execute("DELETE FROM billing_subscriptions WHERE tenant_id=%s", (DB_TENANT_A,))
+    if state is not None:
+        pg_admin.execute(
+            "INSERT INTO billing_subscriptions(id,tenant_id,state) VALUES (%s,%s,%s)",
+            (str(uuid4()), DB_TENANT_A, state),
+        )
+    tables = ("campaign_plan_versions", "manual_campaign_result_attestations")
+    before = {
+        table: pg_admin.execute(f"SELECT count(*) AS n FROM {table}").fetchone()["n"]  # noqa: S608
+        for table in tables
+    }
+
+    attempts = {
+        "opportunity_read": client.get(
+            "/v1/growth/campaign-opportunities",
+            headers=_auth(),
+            params={"store_id": DB_STORE_A, "date": _DAY.isoformat()},
+        ),
+        "plan_new": client.post(
+            plan_url,
+            headers=_auth(),
+            json={**_plan_body("f10:gate:plan:2"), "expected_version": 1},
+        ),
+        "plan_replay": client.post(plan_url, headers=_auth(), json=_plan_body("f10:gate:plan:1")),
+        "result_new": client.post(
+            result_url, headers=_auth(), json=_manual_result_body(plan_id, "f10:gate:result:2")
+        ),
+        "result_replay": client.post(
+            result_url, headers=_auth(), json=_manual_result_body(plan_id, "f10:gate:result:1")
+        ),
+    }
+
+    assert {name: r.status_code for name, r in attempts.items()} == {
+        name: 403 for name in attempts
+    }, {name: (r.status_code, r.text) for name, r in attempts.items()}
+    after = {
+        table: pg_admin.execute(f"SELECT count(*) AS n FROM {table}").fetchone()["n"]  # noqa: S608
+        for table in tables
+    }
+    assert after == before
+    # 보관된 관찰 기록은 해지 뒤에도 읽힌다.
+    observations = client.get(f"/v1/growth/campaigns/{_CAMPAIGN}/observations", headers=_auth())
+    assert observations.status_code == 200
+    assert observations.json()["items"][0]["observed_sales_krw"] == 120000
+
+
+# --- P71-F040: 재고 총량은 단위가 같은 품목끼리만 합산한다 --------------------------------
+# fixture 의 기본 재고는 beans 100 kg 한 줄이다. 아래 시험은 더 늦은 스냅샷을 추가해
+# 단위가 섞인 상태를 만든다. 단위 규칙은 F032(재고·발주)와 같다: 재고 줄의 단위가 발주
+# 정책의 단위와 정확히 같아야 하고, 서버에는 환산 규칙이 없다.
+
+
+def _seed_later_inventory(pg_admin, *, key: str, policies, lines) -> None:
+    for sku, unit in policies:
+        pg_admin.execute(
+            "INSERT INTO inventory_policies("
+            "id,tenant_id,store_id,sku,version,unit,target_cover_days,safety_stock_units,"
+            "lead_time_days,pack_size,min_order_qty,supplier_id,freshness_max_hours,"
+            "idempotency_key,created_by,created_at) "
+            "VALUES (%s,%s,%s,%s,1,%s,3,1,2,1,1,'manual',24,%s,'seed',%s)",
+            (str(uuid4()), DB_TENANT_A, DB_STORE_A, sku, unit, f"{key}:policy:{sku}", _NOW),
+        )
+    pg_admin.execute(
+        "INSERT INTO inventory_snapshots("
+        "id,tenant_id,store_id,observed_at,source_mode,source_watermark,lines,"
+        "idempotency_key,created_by,created_at) "
+        "VALUES (%s,%s,%s,%s,'USER_INPUT',%s,%s,%s,'seed',%s)",
+        (
+            str(uuid4()),
+            DB_TENANT_A,
+            DB_STORE_A,
+            _NOW - timedelta(minutes=30),
+            f"{key}-watermark",
+            Jsonb(
+                [
+                    {
+                        "sku": sku,
+                        "quantity": quantity,
+                        "unit": unit,
+                        "daily_usage_units": 2,
+                        "unit_cost_krw": 1000,
+                        "confidence": 0.9,
+                    }
+                    for sku, unit, quantity in lines
+                ]
+            ),
+            f"{key}:snapshot",
+            _NOW - timedelta(minutes=30),
+        ),
+    )
+
+
+def _opportunity_data(client) -> dict[str, object]:
+    opportunity = client.get(
+        "/v1/growth/campaign-opportunities",
+        headers=_auth(),
+        params={"store_id": DB_STORE_A, "date": _DAY.isoformat()},
+    )
+    assert opportunity.status_code == 200, opportunity.text
+    return opportunity.json()["data"]
+
+
+def test_single_unit_inventory_keeps_its_total_and_names_the_unit(client) -> None:
+    facts = _opportunity_data(client)["facts"]
+
+    assert facts["inventory_total_units"] == 100
+    assert facts["inventory_unit"] == "kg"
+    assert facts["inventory_summable"] is True
+    assert facts["inventory_totals_by_unit"] == {"kg": 100}
+    assert facts["inventory_unsummable_skus"] == []
+
+
+def test_mixed_unit_inventory_is_not_added_into_one_total_and_blocks_the_plan_cap(
+    client, pg_admin
+) -> None:
+    _seed_later_inventory(
+        pg_admin,
+        key="f040:mixed",
+        policies=[("cups", "ea")],
+        lines=[("beans", "kg", 100), ("cups", "ea", 500)],
+    )
+
+    data = _opportunity_data(client)
+    facts = data["facts"]
+
+    # 두 줄 모두 정책 단위와 일치하므로 판단은 그대로 추천이다. 합계만 합산 불가다.
+    assert data["outcome"] == "recommend_campaign", data
+    assert facts["inventory_total_units"] is None
+    assert facts["inventory_summable"] is False
+    assert facts["inventory_unit"] is None
+    assert facts["inventory_totals_by_unit"] == {"ea": 500, "kg": 100}
+    assert facts["inventory_unsummable_skus"] == []
+
+    # 합산 불가 재고로는 발행 상한을 검증할 수 없으므로 계획을 거절한다(보수적 처리).
+    plan = client.post(
+        f"/v1/growth/campaign-opportunities/{data['id']}/plans",
+        headers=_auth(),
+        json=_plan_body("f040:mixed:plan"),
+    )
+    assert plan.status_code == 422, plan.text
+    stored = pg_admin.execute(
+        "SELECT count(*) AS n FROM campaign_plan_versions WHERE tenant_id=%s",
+        (DB_TENANT_A,),
+    ).fetchone()["n"]
+    assert stored == 0
+
+
+def test_unit_mismatch_line_is_reported_and_its_quantity_is_not_summed(client, pg_admin) -> None:
+    _seed_later_inventory(
+        pg_admin,
+        key="f040:mismatch",
+        policies=[("cups", "ea")],
+        lines=[("beans", "kg", 100), ("cups", "box", 7)],
+    )
+
+    data = _opportunity_data(client)
+    facts = data["facts"]
+
+    assert data["outcome"] == "do_not_campaign"
+    assert "inventory_constraint" in data["reasons"]
+    assert facts["inventory_available"] is False
+    assert facts["inventory_total_units"] is None
+    assert facts["inventory_summable"] is False
+    assert facts["inventory_unsummable_skus"] == ["cups"]
+    # 단위가 맞지 않는 줄의 수량은 어느 합계에도 들어가지 않는다.
+    assert facts["inventory_totals_by_unit"] == {"kg": 100}
+
+
+def test_opportunity_stored_before_unit_facts_cannot_open_a_plan(client, pg_admin) -> None:
+    """단위 사실이 없는 옛 기회 행은 총량을 믿을 수 없으므로 계획을 열지 못한다.
+
+    기회 행은 추가만 가능(append-only)하므로, 응답에서 새 사실 키를 뺀 사본을 새 행으로 넣는다.
+    """
+    data = _opportunity_data(client)
+    legacy_facts = {
+        key: value
+        for key, value in data["facts"].items()
+        if not key.startswith("inventory_")
+        or key in {"inventory_available", "inventory_total_units"}
+    }
+    legacy_id = str(uuid4())
+    pg_admin.execute(
+        "INSERT INTO campaign_opportunities("
+        "id,tenant_id,store_id,business_date,outcome,reasons,demand_gap_units,"
+        "confidence,facts,excluded_counts_by_reason,source_watermarks,"
+        "source_freshness,projection_hash,created_by) "
+        "VALUES (%s,%s,%s,%s,'recommend_campaign',%s,30,0.9,%s,%s,%s,%s,%s,'seed')",
+        (
+            legacy_id,
+            DB_TENANT_A,
+            DB_STORE_A,
+            _DAY,
+            ["deterministic_gates_passed"],
+            Jsonb(legacy_facts),
+            Jsonb(data["excluded_counts_by_reason"]),
+            Jsonb(data["source_watermarks"]),
+            Jsonb(data["source_freshness"]),
+            "0" * 64,
+        ),
+    )
+
+    plan = client.post(
+        f"/v1/growth/campaign-opportunities/{legacy_id}/plans",
+        headers=_auth(),
+        json=_plan_body("f040:legacy:plan"),
+    )
+
+    assert legacy_facts["inventory_total_units"] == 100
+    assert "inventory_summable" not in legacy_facts
+    assert plan.status_code == 422, plan.text

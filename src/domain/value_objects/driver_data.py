@@ -10,6 +10,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from src.domain.entities.grant import ELIGIBILITY_AXES
+from src.domain.errors import InvalidValue
+
 
 @dataclass(frozen=True)
 class DriverObservation:
@@ -42,6 +45,50 @@ class DriverResult:
 
 
 @dataclass(frozen=True)
+class GrantRequirements:
+    """공고 원문에서 **읽은** 자격 요건 (P71-F030).
+
+    `extracted_axes` 는 요건을 실제로 읽은 축이다. 값이 비어 있는 축은 그 축이 여기 들어 있을 때만
+    '제한 없음'이다. 읽지 못한 축은 값을 비워 두고 목록에도 넣지 않는다 - 그러면 적격 판정이
+    그 축을 `unknown` 으로 남긴다. 없는 정보를 지어내는 것보다 비워 두는 쪽이 정직하다.
+    """
+
+    extracted_axes: tuple[str, ...] = ()
+    biz_type: str | None = None
+    region: str | None = None
+    max_revenue_krw: int | None = None
+    min_employee_count: int | None = None
+    max_employee_count: int | None = None
+
+    def __post_init__(self) -> None:
+        if len(set(self.extracted_axes)) != len(self.extracted_axes):
+            raise InvalidValue("extracted_axes must be unique")
+        unknown = [axis for axis in self.extracted_axes if axis not in ELIGIBILITY_AXES]
+        if unknown:
+            raise InvalidValue(f"unknown eligibility axes: {unknown}")
+        for axis, present in (
+            ("biz_type", self.biz_type is not None),
+            ("region", self.region is not None),
+            ("annual_revenue_krw", self.max_revenue_krw is not None),
+            (
+                "employee_count",
+                self.min_employee_count is not None or self.max_employee_count is not None,
+            ),
+        ):
+            if present and axis not in self.extracted_axes:
+                raise InvalidValue(f"{axis} has a value but was not declared as read")
+        for count in (self.max_revenue_krw, self.min_employee_count, self.max_employee_count):
+            if count is not None and (isinstance(count, bool) or count < 0):
+                raise InvalidValue("requirement counts must not be negative")
+        if (
+            self.min_employee_count is not None
+            and self.max_employee_count is not None
+            and self.min_employee_count > self.max_employee_count
+        ):
+            raise InvalidValue("min_employee_count must not exceed max_employee_count")
+
+
+@dataclass(frozen=True)
 class GrantCatalog:
     """지원사업 공고 정규화(기업마당/ K-Startup). 전역 카탈로그는 tenant_id=None (SPEC §13)."""
 
@@ -57,6 +104,9 @@ class GrantCatalog:
     detail_url: str | None
     source_url: str
     tenant_id: str | None = None
+    # 공고 원문에서 읽은 자격 요건. 현재 드라이버는 읽지 않으므로 None 이고, 그러면 수집 행은
+    # 모든 축을 '읽지 못함'으로 적재된다.
+    requirements: GrantRequirements | None = None
 
 
 @dataclass(frozen=True)

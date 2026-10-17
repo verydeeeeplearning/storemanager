@@ -1,0 +1,80 @@
+[
+  {
+    "mutation": "omit_physical_binding_gate",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-apportion-mutant-omit_physical_binding_gate.xml",
+    "restored_sha256": "2328d7b94776ac668c9603de8aa3da0f30e36658cc53bdc689c43096af0d58c1"
+  },
+  {
+    "mutation": "hold_quantity_not_bound",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-apportion-mutant-hold_quantity_not_bound.xml",
+    "restored_sha256": "2328d7b94776ac668c9603de8aa3da0f30e36658cc53bdc689c43096af0d58c1"
+  },
+  {
+    "mutation": "hold_deadline_not_bound",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-apportion-mutant-hold_deadline_not_bound.xml",
+    "restored_sha256": "2328d7b94776ac668c9603de8aa3da0f30e36658cc53bdc689c43096af0d58c1"
+  },
+  {
+    "mutation": "reuse_another_purpose_hold",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-apportion-mutant-reuse_another_purpose_hold.xml",
+    "restored_sha256": "2328d7b94776ac668c9603de8aa3da0f30e36658cc53bdc689c43096af0d58c1"
+  },
+  {
+    "mutation": "reuse_released_stock",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-apportion-mutant-reuse_released_stock.xml",
+    "restored_sha256": "2328d7b94776ac668c9603de8aa3da0f30e36658cc53bdc689c43096af0d58c1"
+  },
+  {
+    "mutation": "ignore_lost_physical_capacity",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-apportion-mutant-ignore_lost_physical_capacity.xml",
+    "restored_sha256": "2328d7b94776ac668c9603de8aa3da0f30e36658cc53bdc689c43096af0d58c1"
+  },
+  {
+    "mutation": "receipt_limit_ignores_current_stock",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-apportion-mutant-receipt_limit_ignores_current_stock.xml",
+    "restored_sha256": "dadfab3da45c24fb71fdfc14061366f9ecdc82d714aaac42c0e373216bc70f74"
+  },
+  {
+    "mutation": "unknown_capacity_is_zero",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-apportion-mutant-unknown_capacity_is_zero.xml",
+    "restored_sha256": "dadfab3da45c24fb71fdfc14061366f9ecdc82d714aaac42c0e373216bc70f74"
+  },
+  {
+    "mutation": "round_stock_capacity_up",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-apportion-mutant-round_stock_capacity_up.xml",
+    "restored_sha256": "dadfab3da45c24fb71fdfc14061366f9ecdc82d714aaac42c0e373216bc70f74"
+  },
+  {
+    "mutation": "hide_the_saved_hold",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-apportion-mutant-hide_the_saved_hold.xml",
+    "restored_sha256": "dadfab3da45c24fb71fdfc14061366f9ecdc82d714aaac42c0e373216bc70f74"
+  },
+  {
+    "mutation": "select_unverified_stock",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-apportion-mutant-select_unverified_stock.xml",
+    "restored_sha256": "3d15a022cbc8a23edf9ec5b24a41b58cc5307d40f5cde81ca8ce479b0c424be1"
+  },
+  {
+    "mutation": "assign_an_expired_need",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-apportion-mutant-assign_an_expired_need.xml",
+    "restored_sha256": "3d15a022cbc8a23edf9ec5b24a41b58cc5307d40f5cde81ca8ce479b0c424be1"
+  },
+  {
+    "mutation": "claim_an_unsaved_hold",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-apportion-mutant-claim_an_unsaved_hold.xml",
+    "restored_sha256": "3d15a022cbc8a23edf9ec5b24a41b58cc5307d40f5cde81ca8ce479b0c424be1"
+  }
+]

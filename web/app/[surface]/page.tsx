@@ -26,6 +26,9 @@ import { surfaces, type SurfaceKey } from '@/lib/surfaces';
  *    `franchise`·`social`·`location`)과 브리핑 둘(`owner`·`hq`). 렌더러 선택은 `surface-render.ts`
  *    가 소유하고, 마지막 폴백이던 `SurfaceClient` 는 삭제됐다.
  *
+ * ⚠️ 2026-10-11 (p8e2, 사용자 결정): `owner` 키를 걷어냈다. `/today` 와 `/manager` 가 같은 브리핑을
+ *    보여 주기 때문이다. 지금은 **7개 키**(라이브 여섯과 브리핑 하나 `hq`)만 그린다.
+ *
  * 🔒 **제목은 셸이 소유한다.** 본문 컴포넌트 다섯이 각자 `<h1>` 을 그리고 있었으므로
  *    그대로 얹으면 같은 제목이 두 번 뜬다. `shellOwnsHeading` 으로 본문의 `<h1>` 만
  *    빼고 eyebrow·요약은 남긴다 — `· 실시간` 처럼 그 줄에만 있는 신호가 있다.

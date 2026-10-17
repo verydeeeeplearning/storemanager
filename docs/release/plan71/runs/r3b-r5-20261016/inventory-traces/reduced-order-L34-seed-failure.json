@@ -1,0 +1,12 @@
+{
+  "stage": "synthetic_seed_before_model",
+  "log": "tmp/r3b-reduced-order-live34.log",
+  "cause": "seed still expected zero allocation room after a smaller actual order",
+  "expected_room": "2",
+  "old_fixture_expected_room": "0",
+  "product_agent_trace": "not started; no product Agent behavior failure diagnosed",
+  "model_calls_logged": 0,
+  "repair": "derive room from original demand quantity minus actual ordered quantity",
+  "next_log": "tmp/r3b-reduced-order-live34-attempt2.log",
+  "production_sql_changed": false
+}

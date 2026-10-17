@@ -238,3 +238,64 @@ export function campaignDraftPayload(input: {
     idempotencyKey: input.idempotencyKey,
   };
 }
+
+// --- 단위가 섞인 재고의 점주 확인 (P71-F040b) -------------------------------------------
+//
+// 🔴 재고 단위가 섞인 매장(kg 과 ea 등)은 쿠폰 상한과 재고 수량을 정확히 비교할 수 없다.
+//    백엔드는 점주가 그 사실을 확인한 기록이 있어야 발송안을 열고, 없으면 422 와 이유 코드를
+//    준다. BFF 는 아래 허용 목록의 코드만 화면까지 전한다 — 코드가 빠지면 점주는
+//    *"입력을 확인해 주세요"* 한 줄만 보고 고칠 수 없는 입력을 계속 고친다.
+
+/** 점주가 확인하는 문장의 코드. 🔒 백엔드 `MIXED_UNIT_ACK_STATEMENT` 와 같다. */
+export const MIXED_UNIT_STATEMENT = 'mixed_unit_inventory_reference_only';
+
+/** 🔒 백엔드 `_translate` 가 내는 이유 코드. 이 두 개만 BFF 를 통과한다. */
+export const PLAN_REASON_ACKNOWLEDGEMENT_REQUIRED = 'inventory_unit_acknowledgement_required';
+export const PLAN_REASON_COMPOSITION_CHANGED = 'inventory_unit_composition_changed';
+export const CAMPAIGN_PLAN_ERROR_DETAILS: ReadonlySet<string> = new Set([
+  PLAN_REASON_ACKNOWLEDGEMENT_REQUIRED,
+  PLAN_REASON_COMPOSITION_CHANGED,
+]);
+
+/** 🔴 확인 기록 응답도 `CampaignPlanDTO` 처럼 칸이 없는 DTO 다. */
+export const CAMPAIGN_ACK_ENVELOPE: WriteEnvelope = 'bare';
+
+/** 단위가 섞였다고 알려진 기회의 확인 대상. 수량은 안내용이고 지문이 확인의 키다. */
+export type MixedUnits = {
+  readonly fingerprint: string;
+  readonly totalsByUnit: Readonly<Record<string, number>>;
+};
+
+export const REFERENCE_ONLY_TEXT = '단위가 섞여 재고 비교는 참고용입니다.';
+
+export function unitAcknowledgementPayload(fingerprint: string): Record<string, unknown> {
+  return { unit_fingerprint: fingerprint, statement: MIXED_UNIT_STATEMENT };
+}
+
+export type PlanFailureReason = 'acknowledgement_required' | 'composition_changed';
+
+/** 발송안·확인 응답 본문에서 백엔드 이유 코드를 읽는다. 모르는 코드는 이유로 읽지 않는다. */
+export function planFailureReason(payload: unknown): PlanFailureReason | null {
+  if (typeof payload !== 'object' || payload === null) return null;
+  const detail = (payload as Record<string, unknown>).detail;
+  if (detail === PLAN_REASON_ACKNOWLEDGEMENT_REQUIRED) return 'acknowledgement_required';
+  if (detail === PLAN_REASON_COMPOSITION_CHANGED) return 'composition_changed';
+  return null;
+}
+
+/** 단위별 수량을 단위 이름 순서로 한 줄에 적는다. */
+export function mixedUnitSummary(totalsByUnit: Readonly<Record<string, number>>): string {
+  return Object.entries(totalsByUnit)
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([unit, quantity]) => `${unit} ${quantity.toLocaleString('ko-KR')}`)
+    .join(' · ');
+}
+
+/** 만들어진 발송안이 참고용 재고 비교로 열렸는지. 🔒 참이라고 명시한 응답만 참으로 읽는다. */
+export function referenceOnlyOf(payload: unknown): boolean {
+  return (
+    typeof payload === 'object' &&
+    payload !== null &&
+    (payload as Record<string, unknown>).inventory_reference_only === true
+  );
+}

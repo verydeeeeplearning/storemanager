@@ -1,0 +1,56 @@
+[
+  {
+    "mutation": "omit_complete_source_guard",
+    "killed_by_regression": true,
+    "xml": "tmp\\r3b-increased-verified-mutant-omit_complete_source_guard.xml",
+    "restored_sha256": "4a24871b1d6cabfd9e94d891b9ccd6a499dcd11cdf6f901633ccf61820a020d9"
+  },
+  {
+    "mutation": "release_extra_as_original_seat",
+    "killed_by_regression": true,
+    "xml": "tmp\\r3b-increased-verified-mutant-release_extra_as_original_seat.xml",
+    "restored_sha256": "4a24871b1d6cabfd9e94d891b9ccd6a499dcd11cdf6f901633ccf61820a020d9"
+  },
+  {
+    "mutation": "count_extra_twice_in_source_evidence",
+    "killed_by_regression": true,
+    "xml": "tmp\\r3b-increased-verified-mutant-count_extra_twice_in_source_evidence.xml",
+    "restored_sha256": "4a24871b1d6cabfd9e94d891b9ccd6a499dcd11cdf6f901633ccf61820a020d9"
+  },
+  {
+    "mutation": "discard_the_order_increase",
+    "killed_by_regression": true,
+    "xml": "tmp\\r3b-increased-verified-mutant-discard_the_order_increase.xml",
+    "restored_sha256": "c9c69ffdeef033a93dcdc83ac680fc1e8a0bba6ba6b6f1e7992b2a3dafa58e6e"
+  },
+  {
+    "mutation": "hide_saved_unallocated_source",
+    "killed_by_regression": true,
+    "xml": "tmp\\r3b-increased-verified-mutant-hide_saved_unallocated_source.xml",
+    "restored_sha256": "c9c69ffdeef033a93dcdc83ac680fc1e8a0bba6ba6b6f1e7992b2a3dafa58e6e"
+  },
+  {
+    "mutation": "label_all_moved_as_occupied",
+    "killed_by_regression": true,
+    "xml": "tmp\\r3b-increased-verified-mutant-label_all_moved_as_occupied.xml",
+    "restored_sha256": "d158d22e07349d034465284631e9e472168626d1f43e38ad4b4ceac3b89ef247"
+  },
+  {
+    "mutation": "use_proposal_quantity_for_actual_pending",
+    "killed_by_regression": true,
+    "xml": "tmp\\r3b-increased-verified-mutant-use_proposal_quantity_for_actual_pending.xml",
+    "restored_sha256": "082e6be0b18745f13609fe8b982f593a55a8dae01fae828462298c5e19485498"
+  },
+  {
+    "mutation": "show_already_moved_source_as_available",
+    "killed_by_regression": true,
+    "xml": "tmp\\r3b-increased-verified-mutant-show_already_moved_source_as_available.xml",
+    "restored_sha256": "082e6be0b18745f13609fe8b982f593a55a8dae01fae828462298c5e19485498"
+  },
+  {
+    "mutation": "send_only_the_old_seat_from_ui",
+    "killed_by_regression": true,
+    "xml": "tmp\\r3b-increased-verified-mutant-send_only_the_old_seat_from_ui.xml",
+    "restored_sha256": "1fda6dfd7bb317bd315c3b39614732a8ddf74774c385ba97af3a348f3a56df93"
+  }
+]

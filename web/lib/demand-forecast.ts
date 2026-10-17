@@ -28,11 +28,20 @@ import { forecastReasonLabel, forecastSourceLabel } from '@/lib/feature-vocab';
 export type LatestForecast = {
   readonly id: string;
   readonly horizon: string | null;
+  readonly targetStart: string | null;
+  readonly targetEnd: string | null;
+  readonly trainingCutoff: string | null;
+  readonly dateCoverage: string | null;
+  readonly evaluationMode: string | null;
   readonly expectedUnits: number | null;
   readonly peakUnits: number | null;
   readonly orderUnits: number | null;
   readonly staffingHeadcount: number | null;
-  readonly confidence: number | null;
+  readonly dataQuality: number | null;
+  readonly qualityBasis: string | null;
+  readonly forecastError: number | null;
+  readonly absoluteErrorUnits: number | null;
+  readonly actualUnits: number | null;
   readonly degraded: boolean;
   /** 사람 말로 옮긴 저하 사유. 저하가 아니면 `null`. */
   readonly degradedReason: string | null;
@@ -73,11 +82,20 @@ export function latestForecast(payload: unknown): LatestForecast | null {
     return {
       id,
       horizon: text(row.horizon),
+      targetStart: text(inner.target_start),
+      targetEnd: text(inner.target_end),
+      trainingCutoff: text(inner.training_cutoff),
+      dateCoverage: text(inner.date_coverage),
+      evaluationMode: text(inner.evaluation_mode),
       expectedUnits: count(inner.expected_units),
       peakUnits: count(inner.peak_units),
       orderUnits: count(inner.order_units),
       staffingHeadcount: count(inner.staffing_headcount),
-      confidence: count(inner.confidence),
+      dataQuality: count(inner.data_quality) ?? (count(inner.payload_version) === null ? count(inner.confidence) : null),
+      qualityBasis: text(inner.quality_basis) ?? (count(inner.payload_version) === null ? 'legacy_input_quality' : null),
+      forecastError: count(inner.forecast_error),
+      absoluteErrorUnits: count(inner.absolute_error_units),
+      actualUnits: count(inner.actual_units),
       degraded,
       degradedReason: degraded ? degradationReason(inner) : null,
       source: text(inner.source) ?? text(row.data_source),
@@ -106,7 +124,7 @@ function degradationReason(payload: Record<string, unknown>): string {
     : '품질 근거를 읽지 못했습니다.';
 }
 
-export function confidencePercent(confidence: number | null): string | null {
+export function ratioPercent(confidence: number | null): string | null {
   if (confidence === null) return null;
   return `${Math.round(confidence * 100)}%`;
 }
@@ -127,17 +145,23 @@ export function horizonLabel(value: string): string {
   return value;
 }
 
-/** 예측 한 줄의 표시 항목. 🔒 **차이를 계산하지 않는다**(위 파일 주석 참조). */
+/** 예측과 그 실제값은 대조하되 품목별 발주 수량과는 빼지 않는다. */
 export function forecastFacts(
   forecast: LatestForecast,
 ): readonly { readonly label: string; readonly value: string }[] {
   const facts: { label: string; value: string }[] = [];
   if (forecast.horizon) facts.push({ label: '보는 기간', value: horizonLabel(forecast.horizon) });
+  if (forecast.targetStart && forecast.targetEnd) {
+    facts.push({ label: '예측 대상', value: `${forecast.targetStart} ~ ${forecast.targetEnd}` });
+  }
+  if (forecast.trainingCutoff) facts.push({ label: '학습 자료 마감일', value: forecast.trainingCutoff });
+  if (forecast.evaluationMode) facts.push({ label: '비교 유형', value: forecast.evaluationMode === 'prospective'
+    ? '사전 예측 대조' : '과거 자료 대조' });
   if (forecast.expectedUnits !== null) {
-    facts.push({ label: '하루 예상 판매', value: `${forecast.expectedUnits.toLocaleString('ko-KR')}개` });
+    facts.push({ label: forecast.dateCoverage === 'all' ? '하루 예상 판매' : '표본 평균 수요', value: `${forecast.expectedUnits.toLocaleString('ko-KR')}개` });
   }
   if (forecast.peakUnits !== null) {
-    facts.push({ label: '가장 많이 팔린 날', value: `${forecast.peakUnits.toLocaleString('ko-KR')}개` });
+    facts.push({ label: forecast.dateCoverage === 'all' ? '가장 많이 팔린 날' : '최대 표본 수요', value: `${forecast.peakUnits.toLocaleString('ko-KR')}개` });
   }
   if (forecast.orderUnits !== null) {
     facts.push({
@@ -147,8 +171,18 @@ export function forecastFacts(
       value: `${forecast.orderUnits.toLocaleString('ko-KR')}개`,
     });
   }
-  const confidence = confidencePercent(forecast.confidence);
-  if (confidence) facts.push({ label: '신뢰도', value: confidence });
+  const quality = ratioPercent(forecast.dataQuality);
+  if (quality) {
+    const label = forecast.qualityBasis === 'assumed_for_user_input'
+      ? '자료 품질(가정)'
+      : forecast.qualityBasis === 'legacy_input_quality' ? '자료 품질(이전 기록)' : '자료 품질';
+    facts.push({ label, value: quality });
+  }
+  facts.push({ label: '실제값 대비 오차', value: ratioPercent(forecast.forecastError)
+    ?? (forecast.actualUnits === 0 ? '실제값이 0이므로 비율을 계산하지 않습니다' : '아직 비교하지 않았습니다') });
+  if (forecast.absoluteErrorUnits !== null) {
+    facts.push({ label: '실제값과 수량 차이', value: `${forecast.absoluteErrorUnits.toLocaleString('ko-KR')}개` });
+  }
   const source = forecastSourceLabel(forecast.source);
   if (source) facts.push({ label: '무엇으로 계산했나', value: source });
   return facts;
@@ -161,3 +195,16 @@ export function forecastFacts(
  */
 export const FORECAST_SCOPE_NOTE =
   '수요 예측은 매장 전체 기준입니다. 위의 품목별 발주 수량과 더하거나 빼지 마세요 — 세는 대상이 다릅니다.';
+
+export function forecastTargetDays(forecast: LatestForecast): readonly string[] {
+  const { targetStart, targetEnd } = forecast;
+  if (!targetStart || !targetEnd) return [];
+  const start = Date.parse(`${targetStart}T00:00:00Z`);
+  const end = Date.parse(`${targetEnd}T00:00:00Z`);
+  if (!Number.isFinite(start) || !Number.isFinite(end)
+    || new Date(start).toISOString().slice(0, 10) !== targetStart
+    || new Date(end).toISOString().slice(0, 10) !== targetEnd) return [];
+  const count = (end - start) / 86400000 + 1;
+  if (!Number.isInteger(count) || count < 1 || count > 366) return [];
+  return Array.from({ length: count }, (_, day) => new Date(start + day * 86400000).toISOString().slice(0, 10));
+}

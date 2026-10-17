@@ -39,6 +39,7 @@ export const ICON_NAMES = [
   'register',
   'schedule',
   'search',
+  'settlement',
   'settings',
   'shield',
   'signal',

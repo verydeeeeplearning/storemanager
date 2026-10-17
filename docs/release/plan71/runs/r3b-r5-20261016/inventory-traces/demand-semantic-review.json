@@ -1,0 +1,41 @@
+{
+  "boundary": "Actual DeepSeek generation and local product reads; synthetic manual supplier and arrival facts. No real supplier dispatch or physical delivery.",
+  "L9": {
+    "evidence": "candidate-L-9.json",
+    "trace_id": "f391a216-99d8-5c4b-b96a-49b152f65692",
+    "model_calls": 5,
+    "cost_krw": 58,
+    "remote_local_events_matched": 33,
+    "all_unique_model_input_messages_read": true,
+    "source_ids_and_quantities_compared_to_database": true,
+    "semantic_verdict": "failed",
+    "first_mismatch": "Released, unallocated potential supply of 5kg was described as confirmed not-arrived supply, despite confirmed_pending_quantity=0.",
+    "cause": "The stock calculation used the misleading projection key confirmed_not_arrived_quantity. The released allocation also exposed its historical potential state without a settled lifecycle.",
+    "repair": "Expose recorded_order_balance_quantity and its manual source basis; show settled/pending_quantity for allocations; keep the canonical demand quantities unchanged."
+  },
+  "L10": {
+    "evidence": "candidate-L-10.json",
+    "trace_id": "8f9ea942-2b81-5325-b795-1d23917a0f30",
+    "model_calls": 4,
+    "cost_krw": 46,
+    "remote_local_events_matched": 28,
+    "all_unique_model_input_messages_read": true,
+    "source_ids_and_quantities_compared_to_database": true,
+    "raw_actor_id_attributes_exported": false,
+    "semantic_verdict": "partial_core_state_passed",
+    "verified": [
+      "The exact requested demand was read; actual recorded arrival 2kg versus required 7kg was distinguished.",
+      "Unallocated potential supply 5kg was distinguished from confirmed pending 0kg.",
+      "The released allocation was described as settled, with no live pending quantity.",
+      "The answer avoided duplicate ordering and did not claim fulfillment or a provider receipt.",
+      "An abbreviated SKU lookup returned no rows; the model recovered the requested demand through the recorded ledger."
+    ],
+    "limits": [
+      "The exact target's stock balance projection was not read, so this run alone does not replay the full stock-input path that caused L9's wording error.",
+      "The answer grouped the manual arrival with telephone evidence without seeing the arrival's original evidence reference. The next code candidate now carries that reference separately; its wording has not yet been checked with another model run.",
+      "This is an observational answer, not autonomous demand reconciliation, supplier dispatch, invoicing, settlement or stockout/waste outcome verification."
+    ]
+  },
+  "cumulative_actual_model_cost_krw": 3464,
+  "authorized_cumulative_cap_krw": 10000
+}

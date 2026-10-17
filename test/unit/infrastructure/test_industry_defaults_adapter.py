@@ -21,6 +21,7 @@ from src.infrastructure.catalog.industry_defaults import (
     JsonIndustryDefaults,
     _alias_index,
     _catalog,
+    _options,
 )
 
 
@@ -31,10 +32,10 @@ def _fresh_cache() -> Any:
     ⚠️ **캐시가 둘이다.** 별칭 색인을 빠뜨리면 `_DATA_DIR` 을 갈아끼운 테스트가 **앞
     테스트의 별칭**으로 조회한다 — 그 오염은 실행 순서에 따라만 보여 플레이크가 된다.
     """
-    for cache in (_catalog, _alias_index):
+    for cache in (_catalog, _alias_index, _options):
         cache.cache_clear()
     yield
-    for cache in (_catalog, _alias_index):
+    for cache in (_catalog, _alias_index, _options):
         cache.cache_clear()
 
 
@@ -157,3 +158,28 @@ def test_two_industries_cannot_claim_the_same_alias(tmp_path: Path, monkeypatch:
 def test_supported_industries_lists_canonical_names_only() -> None:
     """🔒 별칭은 **조회용**이지 이름이 아니다. 목록에 새면 화면이 같은 업종을 넷으로 센다."""
     assert JsonIndustryDefaults().supported_industries() == ("cafe",)
+
+
+# ── P71-F052 — 등록 화면이 고를 수 있는 업종 어휘 ───────────────────────────
+
+
+def test_the_registration_options_come_from_the_catalog_not_from_the_screen() -> None:
+    """🔒 화면이 업종 목록을 따로 들고 있으면 카탈로그에 업종이 늘어도 화면은 모른다.
+
+    값은 카탈로그의 정본 이름(`cafe`)이고, 라벨은 데이터 파일이 소유한 한국어 이름이다.
+    """
+    options = JsonIndustryDefaults().options()
+
+    assert [(option.value, option.label) for option in options] == [("cafe", "카페")]
+
+
+def test_every_option_value_resolves_back_to_its_own_standards() -> None:
+    """🥇 화면이 보내는 값으로 기본 구성을 다시 찾을 수 있어야 한다.
+
+    선택지로는 보이는데 고르면 `load()` 가 빈 튜플을 주는 값이 있으면, 점주는 업종을
+    골랐는데도 기준이 비는 화면을 보게 된다.
+    """
+    catalog = JsonIndustryDefaults()
+
+    for option in catalog.options():
+        assert catalog.load(option.value), f"{option.value} 를 골라도 기본 구성이 비어 있다"

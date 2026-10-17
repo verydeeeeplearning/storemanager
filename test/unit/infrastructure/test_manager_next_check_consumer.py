@@ -63,10 +63,10 @@ def configured_liveness(monkeypatch, last_success_at, host_skew):
         (True, True, False, NextCheckConsumerState.HEALTHY),
     ],
 )
-def test_only_an_assembled_live_worker_makes_a_recheck_promise(
+def test_only_an_assembled_live_native_worker_makes_a_recheck_promise(
     monkeypatch, enabled, configured, delayed, expected
 ):
-    monkeypatch.setenv("MANAGER_WAKEUPS_ENABLED", "1" if enabled else "0")
+    monkeypatch.setenv("MANAGER_AGENT_ENABLED", "1" if enabled else "0")
     monkeypatch.setattr(parts, "manager_message_worker_configured", lambda: configured)
     monkeypatch.setattr(parts, "manager_worker_delayed", lambda: delayed)
     assert parts.manager_next_check_consumer() is expected
@@ -99,12 +99,6 @@ def test_the_adapter_pairs_last_success_and_database_clock_in_one_read(last_succ
     assert observed.last_success_at == last_success_at
     assert observed.observed_at == DB_NOW
     assert len(database.statements) == 1
-
-
-def test_the_legacy_last_success_reader_keeps_its_return_contract():
-    database = HeartbeatRead(DB_NOW)
-    assert heartbeat.manager_worker_last_success(database.connect) == DB_NOW
-    assert database.statements == ["SELECT app.manager_worker_last_success()"]
 
 
 def test_a_disabled_worker_does_not_probe_liveness_or_validate_its_staleness(monkeypatch):

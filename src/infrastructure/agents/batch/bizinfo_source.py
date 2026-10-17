@@ -25,6 +25,7 @@ from datetime import date, datetime
 from src.domain.agents.value_objects.detection import WatchedItem
 from src.domain.errors import DriverError
 from src.domain.services.grant_match import GRANT_DEADLINE_FORMATS
+from src.domain.services.grant_revision import catalog_content, content_fingerprint
 from src.domain.value_objects.driver_data import GrantCatalog
 
 CatalogFetch = Callable[[], Sequence[GrantCatalog]]
@@ -65,7 +66,13 @@ class BizinfoWatchSource:
                 "빈 id는 감지 큐에서 서로 같아 보여 중복 판정을 무너뜨립니다."
             )
             raise DriverError(msg)
-        return WatchedItem(item_id=item_id, deadline=self._deadline(item_id, catalog.apply_end))
+        return WatchedItem(
+            item_id=item_id,
+            deadline=self._deadline(item_id, catalog.apply_end),
+            # 수집이 저장하는 내용과 같은 규칙의 지문이다. 감시가 본 개정과 카탈로그가
+            # 반영한 개정이 어긋나지 않는다(`domain/services/grant_revision`).
+            fingerprint=content_fingerprint(catalog_content(catalog)),
+        )
 
     def _deadline(self, item_id: str, raw: str | None) -> date | None:
         if raw is None or not raw.strip():

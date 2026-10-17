@@ -27,7 +27,9 @@ def test_actual_app_registers_manager_metadata_and_keeps_processing_closed(monke
     blocked = client.post(MESSAGE_PATH, headers=HEADERS, json=message_body())
     assert blocked.status_code == 503
     assert [call[0] for call in service.calls] == ["create"]
-    assert "/v1/assistant/conversations" in app.openapi()["paths"]
+    # 질문 패널 API 는 PLAN70 Phase 8 8.7 2단계에서 지웠다. 조회는 매니저 도구가 맡는다.
+    assert "/v1/assistant/conversations" not in app.openapi()["paths"]
+    assert not [path for path in app.openapi()["paths"] if path.startswith("/v1/assistant")]
 
 
 def test_actual_app_can_bind_an_explicit_controlled_processor_for_local_acceptance(monkeypatch):

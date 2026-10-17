@@ -1,0 +1,41 @@
+{
+  "rep": 29,
+  "root_trace_id": "23144e3c-10d9-558d-be7f-d36827121e10",
+  "exact_received_events": 33,
+  "model_calls": 5,
+  "actual_cost_krw": 84,
+  "cumulative_cost_krw": 5003,
+  "verdict": "receipt_vs_allocation_semantics_verified",
+  "comparison_to_L28": "Actual second receipt adds 2 kg once; allocation adds zero extra stock. Both numeric and semantic facts agree in published and terminal responses.",
+  "expected_and_actual": {
+    "original_received": "2",
+    "original_room": "5",
+    "target_received": "2",
+    "target_confirmed_pending": "0",
+    "target_potential_pending": "3",
+    "target_room": "2",
+    "physical_stock": "4",
+    "reserved_stock": "2",
+    "available_stock": "2",
+    "current_period_order_hold": "0",
+    "other_period_inbound": "3",
+    "proposed_order": "5"
+  },
+  "boundaries": [
+    "real DeepSeek v4 flash",
+    "local API and PG on 55570",
+    "synthetic manually recorded supplier and order facts",
+    "agent read-only; owner setup receipts precede evaluated run",
+    "Decision mode off"
+  ],
+  "remaining": [
+    "redundant initial demand list",
+    "internal field identifiers leak into prose",
+    "unnecessary model generation after published answer",
+    "no business outcome verification"
+  ],
+  "evidence": [
+    "native-content-review-L29.json",
+    "owner-message-read-L29.json"
+  ]
+}

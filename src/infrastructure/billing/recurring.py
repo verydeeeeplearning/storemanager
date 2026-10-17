@@ -52,6 +52,12 @@ _REF_PATTERN = re.compile(r"^[^\x00\r\n]{1,300}$")
 _WORKER_PATTERN = re.compile(r"^[^\x00\r\n]{1,200}$")
 _CODE_PATTERN = re.compile(r"^[A-Za-z0-9_.:-]{1,200}$")
 
+#: Reason a gateway reports when the provider says an approved payment was cancelled
+#: (full or partial). The ledger stays UNKNOWN, because it is neither a new collection
+#: nor proof that no money moved, and records a durable refund/settlement review flag.
+PROVIDER_PAYMENT_CANCELED_REASON = "provider_payment_requires_reconciliation"
+_PROVIDER_PAYMENT_CANCELED_ADJUSTMENT = "provider_payment_canceled"
+
 
 class ChargeLedgerStatus(StrEnum):
     """Durable local state, including local non-send and unresolved states."""
@@ -441,7 +447,7 @@ class PostgresRecurringBillingService:
             try:
                 if subscription is None:
                     raise ChargeNotAdmissible("subscription_not_found")
-                self._validate_subscription(subscription, request)
+                self._validate_subscription(cur, subscription, request)
                 if subscription.get("pg_customer_ref") != claim.customer_ref:
                     raise ChargeNotAdmissible("billing_key_changed")
                 try:
@@ -507,7 +513,7 @@ class PostgresRecurringBillingService:
                 if force_query:
                     raise ChargeNotAdmissible("charge_intent_not_found")
                 try:
-                    current = self._validate_subscription(subscription, request)
+                    current = self._validate_subscription(cur, subscription, request)
                 except ChargeNotAdmissible as exc:
                     # Keep a durable no-send record for a scheduler intent
                     # that raced with cancellation or a revision change.  It
@@ -601,7 +607,7 @@ class PostgresRecurringBillingService:
             # had not yet left our process.
             try:
                 if action == "charge":
-                    current = self._validate_subscription(subscription, request)
+                    current = self._validate_subscription(cur, subscription, request)
             except ChargeNotAdmissible as exc:
                 cur.execute(
                     "UPDATE billing_charges SET status='NOT_SENT', provider_reason=%s, "
@@ -667,12 +673,47 @@ class PostgresRecurringBillingService:
             )
 
     @staticmethod
+    def _only_finished_method_replacements(
+        cur: Any, *, tenant_id: str, approved_revision: int, current_revision: int
+    ) -> bool:
+        """True only when the ledger proves every revision after approval is a finished card change.
+
+        The subscription revision rises on every operation, so a plain equality
+        check also rejects a card replacement that happened after a period was
+        approved. That strands the period: its approval is immutable, so it can
+        never be re-approved at the new revision. A finished card replacement
+        (success or decline) does not change the contract, the plan or the
+        entitlement; the charge uses whichever billing key is current at claim time.
+        Contract operations (register, cancel), an unfinished replacement and a
+        revision increase that the ledger cannot account for stay blocked.
+        """
+        if current_revision <= approved_revision:
+            return False
+        cur.execute(
+            "SELECT count(*) AS n FROM billing_subscription_operations "
+            "WHERE tenant_id=%s AND revision>%s AND revision<=%s "
+            "AND operation_kind='METHOD_REGISTER' AND status IN ('SUCCEEDED','DECLINED')",
+            (tenant_id, approved_revision, current_revision),
+        )
+        row = cur.fetchone()
+        return row is not None and int(row["n"]) == current_revision - approved_revision
+
+    @classmethod
     def _validate_subscription(
-        subscription: Mapping[str, Any], request: RecurringChargeRequest
+        cls, cur: Any, subscription: Mapping[str, Any], request: RecurringChargeRequest
     ) -> Mapping[str, Any]:
         if str(subscription["state"]) != BillingState.ACTIVE.value:
             raise ChargeNotAdmissible("subscription_not_active")
-        if int(subscription["revision"]) != request.billing_revision:
+        current_revision = int(subscription["revision"])
+        if (
+            current_revision != request.billing_revision
+            and not cls._only_finished_method_replacements(
+                cur,
+                tenant_id=request.tenant_id,
+                approved_revision=request.billing_revision,
+                current_revision=current_revision,
+            )
+        ):
             raise ChargeNotAdmissible("billing_revision_changed")
         if (subscription.get("plan_ref") or "").strip() != request.plan_ref:
             raise ChargeNotAdmissible("plan_ref_changed")
@@ -722,15 +763,23 @@ class PostgresRecurringBillingService:
                 try:
                     if subscription is None:
                         raise ChargeNotAdmissible("subscription_not_found")
-                    self._validate_subscription(subscription, request)
+                    self._validate_subscription(cur, subscription, request)
                 except ChargeNotAdmissible:
                     # Preserve the actual collected money; never undo a local
                     # cancellation or silently claim a refund occurred.
                     reason = "late_success_subscription_changed"
             if result.outcome is ChargeOutcome.UNKNOWN:
+                # A provider-side cancellation of an approved payment needs a human
+                # refund/settlement review. Keep the first detection time and reason.
+                provider_cancelled = reason == PROVIDER_PAYMENT_CANCELED_REASON
                 cur.execute(
                     "UPDATE billing_charges SET status=%s, provider_ref=COALESCE(provider_ref,%s), "
                     "provider_reason=%s, retry_not_before=now() + make_interval(secs => %s), "
+                    "adjustment_required=adjustment_required OR %s, "
+                    "adjustment_reason=CASE WHEN %s THEN "
+                    "COALESCE(adjustment_reason,%s) ELSE adjustment_reason END, "
+                    "adjustment_detected_at=CASE WHEN %s THEN "
+                    "COALESCE(adjustment_detected_at,now()) ELSE adjustment_detected_at END, "
                     "lease_owner=NULL, lease_expires_at=NULL, updated_at=now() "
                     "WHERE tenant_id=%s AND charge_id=%s AND status IN ('PENDING','UNKNOWN') "
                     "AND lease_owner=%s AND lease_generation=%s",
@@ -739,6 +788,10 @@ class PostgresRecurringBillingService:
                         provider_ref,
                         reason,
                         self._reconcile_delay_seconds,
+                        provider_cancelled,
+                        provider_cancelled,
+                        _PROVIDER_PAYMENT_CANCELED_ADJUSTMENT,
+                        provider_cancelled,
                         request.tenant_id,
                         charge_id_for(
                             tenant_id=request.tenant_id,

@@ -1,0 +1,34 @@
+"""Run a W module with selected credentials loaded from the main repo .env (values never printed).
+
+usage (from W root): uv run --frozen --no-sync python <this> <module> [args...]
+"""
+
+import os
+import runpy
+import sys
+
+from dotenv import dotenv_values
+
+MAIN_ENV = "C:/Users/aquap/Desktop/내 가게 매니저/.env"
+NAMES = (
+    "LANGSMITH_API_KEY",
+    "LANGSMITH_ENDPOINT",
+    "LANGSMITH_WORKSPACE_ID",
+    "OPENAI_API_KEY",
+    "BIZINFO_CRTFC_KEY",
+    "LAW_OC",
+    "DATA_GO_KR_API_KEY",
+)
+
+values = dotenv_values(MAIN_ENV)
+loaded = []
+for name in NAMES:
+    value = (values.get(name) or "").strip()
+    if value:
+        os.environ[name] = value
+        loaded.append(name)
+print("loaded env names:", ", ".join(loaded))
+sys.path.insert(0, os.getcwd())
+module = sys.argv[1]
+sys.argv = [module, *sys.argv[2:]]
+runpy.run_module(module, run_name="__main__", alter_sys=True)

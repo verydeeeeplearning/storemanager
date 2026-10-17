@@ -1,5 +1,7 @@
 # LangChain 생태계 규약 (계층 2 · 근거와 이력)
 
+**2026-10-15 기술 점검:** [설계·설치본·최신 공식 기능 대조](../design/langchain-ecosystem-audit-20261015.md)를 함께 읽습니다. W 설치본은 최신 안정 배포와 다르며 최신 Skills 도구 로딩·per-call HITL 예제를 그대로 사용할 수 없습니다. Deep Agents 0.7의 Todo는 선택 기능입니다. 공식 기능과 설치 API의 차이, context profile·요약·하위 Agent·checkpoint 전환은 점검 문서의 ECO-01~06을 따릅니다. 해당 항목은 후속 제안이며 이번에 패키지·제품 실행을 변경한 것은 아닙니다. 제품 방향의 정본은 루트 [MEMORY.md](../../MEMORY.md)입니다.
+
 > **이 파일은 자동으로 적재되지 않는다.** 규약의 요약 5개 항목은 `AGENTS.md` 에 남아 있고,
 > 각 항목이 왜 그렇게 정해졌는지의 근거와 이력이 여기 있다.
 >
@@ -37,7 +39,25 @@
    설치본을 직접 만져보는 것(`uv run python -c ...`)이 가장 강한 증거다 — 문서보다 우선한다.
 4. **버전은 실제 설치본과 맞춘다.** `pyproject.toml` 하한 ≠ 설치본이면 조사 결론이 통째로
    틀린다. 확인은 **반드시 `uv run`으로** 한다(맨 `python`은 다른 인터프리터일 수 있다 — 실측).
-5. **평가도 관측도 = self-host Langfuse 하나.** (결정 2026-08-15, 2차 개정)
+5. **평가도 관측도 = 선택된 sink 하나.** (결정 2026-10-10 D2-1이 2026-08-15 결정을 개정한다)
+   - **개정 내용.** 지금은 LangSmith(SaaS)를 운영 관측·평가 목적지로 쓰고, 나중에 self-host로
+     이전한다. 아직 고객 데이터를 쓰지 않으므로 국외 전송은 진행을 막는 사유가 아니다. 규칙은
+     "self-host Langfuse 하나"에서 **"선택된 sink 하나, 이중 전송 0, actor_id 0"** 으로 바뀐다.
+   - **sink 선택.** `STOREOS_TRACE_SINK`가 `langfuse`(기본) 또는 `langsmith` 또는 `none`을 고른다.
+     바꿀 때는 `STOREOS_TRACE_SINK_PREVIOUS`와 `STOREOS_TRACE_SINK_SWITCH_AT`을 함께 둔다. 시작
+     시각이 `SWITCH_AT`보다 이른 run은 기존 sink에서 끝나고, 이후 접수된 run만 새 sink로 간다.
+     복귀도 같은 방식으로 새 접수에만 적용한다. 영속 trajectory의 root 시각으로 판정하므로 재시작과
+     다른 인스턴스에서도 같은 답이 나온다.
+   - **LangSmith 경로.** 설정(`LANGSMITH_API_KEY`, `LANGSMITH_PROJECT`, `LANGSMITH_ENDPOINT`,
+     선택 `LANGSMITH_WORKSPACE_ID`, 운영은 `STOREOS_LANGSMITH_HOSTS` 필수)이 닫혀 있으면 다른
+     sink로 돌아가지 않고 외부 전송 없이 기동하며, 이유 코드만 로그에 남긴다. LangChain 자동 추적
+     (`LANGSMITH_TRACING` 등)이 켜져 있으면 투영과 전선 방어를 지나지 않으므로 이 sink를 열지 않는다.
+     전송은 C03의 명시 Client, 불투명 ref 투영, 전선 방어를 그대로 쓴다.
+   - **유지하는 보호 장치.** `actor_id` 미전송, 본문 가림, 테넌트 opt-out, 불투명 ref만 보내는 운영
+     투영은 바꾸지 않는다. Langfuse 쪽 목적지 규칙(SaaS 도메인 거부, prod allowlist)도 그대로다.
+   - **self-host 이전.** self-host Langfuse 경로는 이전 대상으로 남긴다. 이전 절차(보존 기간, 개별
+     삭제, 자료 이동)는 PLAN71 C08 후속에서 정한다.
+   - 아래 항목은 2026-08-15 결정의 이력이다. 위 개정과 충돌하는 문장(단일화, fan-out 접음)은 개정이 이긴다.
    평가는 기존 `src/domain/interfaces/ports/eval_automation.py` 포트 **뒤의 어댑터**로
    들어간다 — 평가·승격 개념을 복제하지 않는다(승격 게이트 소유자는 PLAN_11).
    - **트레이스 싱크도 Langfuse로 단일화했다.** 처음엔 "관측=LangSmith(hosted),

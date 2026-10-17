@@ -10,13 +10,19 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
+from types import SimpleNamespace
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
-from src.domain.interfaces.ports import ObservabilityEnvelope, PolicySnapshot, RuntimeIdentity
+from src.domain.interfaces.ports import (
+    ModelUsage,
+    ObservabilityEnvelope,
+    PolicySnapshot,
+    RuntimeIdentity,
+)
 from src.domain.services.observability import (
     REQUIRED_SPAN_NAMES,
     TRACE_RETENTION_CLASS_KEY,
@@ -807,12 +813,12 @@ class PostgresTrajectoryStore:
 
 
 class RuntimeTracePublisher:
-    """Persist first, then export the same redacted envelope over OTLP.
+    """Persist first, then export the same redacted envelope to the selected sink.
 
-    싱크는 **하나**다 — self-host Langfuse(AGENTS.md §5, 2026-08-15). 예전에는 OTel과
-    LangSmith 둘로 fan-out 했으나, 싱크가 둘이면 국외이전 표면이 두 배가 되므로 접었다.
-    다시 둘이 되면 이 클래스가 fan-out을 되살릴 자리다 — 그때는 각 다리의 실패가
-    `failures`에 이름으로 남아야 한다(어느 싱크가 죽었는지 구별되지 않으면 진단이 안 된다).
+    run 하나가 가는 sink 는 **하나**다(AGENTS.md §5, 결정 D2-1 2026-10-10). 어느 sink 인지는
+    이 클래스가 아니라 주입된 `otel_exporter` 가 정한다: 선택된 sink 하나(Langfuse OTLP 또는
+    LangSmith) 또는 전환 중에 run 마다 하나로 보내는 `RoutedTraceSink`. 이 클래스가 fan-out 으로
+    둘에 동시에 보내는 경로는 없고, 만들면 안 된다(이중 전송 0 은 센서가 고정한다).
     """
 
     def __init__(
@@ -1031,6 +1037,7 @@ class ActiveRuntimeTracer:
         payload_ref_acl: str | None = None,
         usage: Any | None = None,
         termination_reason: str | None = None,
+        started_at: datetime | None = None,
     ) -> TrajectoryAppendResult:
         return self._record_snapshot(
             identity=ctx.identity,
@@ -1045,6 +1052,7 @@ class ActiveRuntimeTracer:
             payload_ref_acl=payload_ref_acl,
             usage=usage,
             termination_reason=termination_reason,
+            started_at=started_at,
         )
 
     def record_many_guarded(
@@ -1085,6 +1093,7 @@ class ActiveRuntimeTracer:
                     data_class=kwargs.get("data_class", "confidential"),
                     payload_ref_acl=kwargs.get("payload_ref_acl"),
                     usage=usage,
+                    started_at=kwargs.get("started_at"),
                 )
                 published.append((envelope, usage, kwargs.get("termination_reason")))
             self._publisher.publish_many(
@@ -1224,18 +1233,82 @@ class ActiveRuntimeTracer:
 
     def model_cost_ref(self, ctx: Any, request_id: str) -> str | None:
         """Return a cost ref only when the active ledger row actually exists."""
+        return self.model_settlement(ctx, request_id)[0]
+
+    def model_settlement(self, ctx: Any, request_id: str) -> tuple[str | None, ModelUsage | None]:
+        """원장이 확정한 `(cost_ref, 청구 사용량)` 을 한 번의 조회로 돌려준다 (P71-C04).
+
+        청구 사용량은 `model_budget_reservations` 의 `actual_*` 열이다. provider 가 추정
+        사용량을 보고하면 원장은 예약량으로 올려 청구하므로(`budget_ledger._charged_usage`),
+        trace 에 싣는 비용은 보고 값이 아니라 이 값이어야 원장과 같아진다.
+
+        정산 행이 없으면 운영에서는 `(None, None)` 이다. 비운영은 시험이 원장 없이 이 경계를
+        지나므로 기존처럼 ref 만 주고 사용량은 `None` 으로 둔다(호출자가 보고 값을 쓴다).
+        """
         with self._connect() as conn, conn.transaction():
             GucTenantScope(ctx.identity.tenant_id).apply(conn)
-            with conn.cursor() as cur:
+            with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
-                    "SELECT 1 FROM model_budget_reservations "
+                    "SELECT actual_input_tokens,actual_output_tokens,actual_cost_krw,"
+                    "actual_model_name,actual_latency_ms,usage_provenance,"
+                    "usage_estimator_version FROM model_budget_reservations "
                     "WHERE tenant_id=%s AND run_id=%s AND request_id=%s "
                     "AND status='settled' AND actual_cost_krw IS NOT NULL",
                     (ctx.identity.tenant_id, ctx.identity.run_id, request_id),
                 )
-                if cur.fetchone() is not None or not is_prod():
-                    return f"model-budget:{request_id}"
-                return None
+                row = cur.fetchone()
+        ref = f"model-budget:{request_id}"
+        if row is not None:
+            return ref, ModelUsage(
+                input_tokens=int(row["actual_input_tokens"]),
+                output_tokens=int(row["actual_output_tokens"]),
+                model_name=str(row["actual_model_name"]),
+                latency_ms=int(row["actual_latency_ms"]),
+                estimated_cost_krw=int(row["actual_cost_krw"]),
+                usage_provenance=row["usage_provenance"],
+                usage_estimator_version=str(row["usage_estimator_version"]),
+            )
+        return (ref, None) if not is_prod() else (None, None)
+
+    def record_failed_terminal(self, run_id: str, tenant_id: str) -> None:
+        """tick 이 종결로 판정한 실패 run 을 trace 에 닫는다. **절대 raise 하지 않는다** (P71-C04).
+
+        드라이버가 예외로 끝난 run 은 `_record_terminal_events` 를 지나지 못해 `guardrail.block`
+        과 `trace.persist` 가 없다. 이 메서드가 재시도가 소진된 뒤(= tick 이 종결로 확정한 뒤)
+        한 번 닫는다. 모든 이벤트는 run 기준 결정론 키라 재호출과 프로세스 재시작에서도 같은 span
+        이고, 재시도(비종결) 실패에서는 부르지 않으므로 같은 run 의 다음 시도가 이어서 기록한다.
+
+        root(`agent.run`)가 아직 없는 run(첫 발화 전에 죽음)도 여기서 root 가 생겨 자식이 존재하는
+        부모를 가리킨다.
+        """
+        try:
+            state = self._runs.load(run_id, GucTenantScope(tenant_id))
+            if state.policy is None:
+                return
+            ctx = SimpleNamespace(
+                identity=state.identity, policy=state.policy, capability=state.capability
+            )
+            reason = state.termination_reason or "failed"
+            self.record_guarded(ctx, "agent.run", f"agent:run:{run_id}:start")
+            self.record_guarded(
+                ctx,
+                "guardrail.block",
+                f"agent:run:{run_id}:failed",
+                termination_reason=reason,
+            )
+            self.record_guarded(
+                ctx,
+                "trace.persist",
+                f"agent:run:{run_id}:persist",
+                termination_reason=reason,
+            )
+            # 예외로 끝난 run 의 경로는 사유(정책 거부, 한도 등)가 아니라 실제 이벤트가 정한다.
+            self.check_terminal_coverage(ctx, terminal_status="failed")
+        except Exception as exc:  # noqa: BLE001 -- 종결 기록 실패가 tick 을 죽이지 않는다
+            self._dropped += 1
+            _log.warning(
+                "failed-run terminal trace dropped: run=%s kind=%s", run_id, type(exc).__name__
+            )
 
     def validate_terminal(
         self, run_id: str, tenant_id: str, terminal_status: str
@@ -1265,6 +1338,7 @@ class ActiveRuntimeTracer:
         data_class: str,
         payload_ref_acl: str | None,
         usage: Any | None = None,
+        started_at: datetime | None = None,
     ) -> tuple[str, ObservabilityEnvelope]:
         """봉투 1건을 만든다(발행은 하지 않는다).
 
@@ -1285,8 +1359,15 @@ class ActiveRuntimeTracer:
             )
             self._registered.add(key)
         root_span = self._span_id(identity, "run:start")
-        span_id = self._span_id(identity, logical_key)
-        started = datetime.now(UTC)
+        # 🔑 `agent.run` 의 span id 는 **logical key 와 무관하게 root span id** 다. 자식은 이 값을
+        #    부모로 가리키는데, 운영 호출은 `agent:run:{run_id}:start` 같은 다른 key 를 써서
+        #    `agent.run` 의 span id 가 root 와 달랐다. 그러면 모든 운영 trace 의 부모가 존재하지
+        #    않는 span 이 된다(P71-C04). key 가 달라도 같은 run 의 `agent.run` 은 하나의 span 이다.
+        span_id = root_span if event_name == "agent.run" else self._span_id(identity, logical_key)
+        started = started_at or datetime.now(UTC)
+        if started.tzinfo is None or started.utcoffset() is None:
+            raise ValueError("trace start must be timezone-aware")
+        started = started.astimezone(UTC)
         now = started.isoformat()
         # 🔑 지연을 알면 span 이 그만큼의 폭을 갖는다(C-6). 모르면 `started_at` 을 그대로 둔다 —
         #    폭을 지어내지 않는다. exporter 가 이 두 값을 OTel start/end 로 옮긴다.
@@ -1357,6 +1438,7 @@ class ActiveRuntimeTracer:
         payload_ref_acl: str | None,
         usage: Any | None = None,
         termination_reason: str | None = None,
+        started_at: datetime | None = None,
     ) -> TrajectoryAppendResult:
         """이벤트 1건을 기록·발행한다 — 배치의 특수 케이스가 아니라 **즉시 기록 경로**다.
 
@@ -1375,6 +1457,7 @@ class ActiveRuntimeTracer:
             data_class=data_class,
             payload_ref_acl=payload_ref_acl,
             usage=usage,
+            started_at=started_at,
         )
         return self._publisher.publish_next(
             envelope,

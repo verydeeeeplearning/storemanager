@@ -10,6 +10,8 @@ from typing import Any
 from psycopg import Connection
 from psycopg.rows import dict_row
 
+from src.domain.services.loop_limits import effective_daily_run_cap
+
 ConnFactory = Callable[[], Connection]
 
 
@@ -21,7 +23,10 @@ class RunQuotaReservation:
     already_charged: bool
     usage_date: date
     max_runs_per_day: int
+    """실제로 적용한 하루 run 수 상한. 정책이 비어 있으면 시스템 천장이다."""
     runs_started: int
+    system_ceiling: bool = False
+    """상한이 정책이 아니라 시스템 천장(정책 0)에서 왔는가."""
 
 
 @dataclass(frozen=True)
@@ -68,7 +73,9 @@ def reserve_run_quota_from_cursor(cur: Any, *, tenant_id: str, run_id: str) -> R
     """Reserve the existing daily run ledger inside a caller-owned transaction."""
 
     usage_date = _today(cur)
-    max_runs = _max_runs_per_day(cur, tenant_id)
+    policy_cap = _max_runs_per_day(cur, tenant_id)
+    # 정책 0 은 '제한 없음'이 아니라 '정하지 않음'이다. 비어 있어도 시스템 천장이 있다(P71 loop).
+    max_runs = effective_daily_run_cap(policy_cap)
     cur.execute(
         "INSERT INTO tenant_run_quota_charges(tenant_id, run_id, usage_date) "
         "VALUES (%s,%s,%s) ON CONFLICT (tenant_id, run_id) DO NOTHING "
@@ -90,25 +97,17 @@ def reserve_run_quota_from_cursor(cur: Any, *, tenant_id: str, run_id: str) -> R
             usage_date=charged_day,
             max_runs_per_day=max_runs,
             runs_started=_runs_started(cur, tenant_id, charged_day),
+            system_ceiling=policy_cap == 0,
         )
 
-    if max_runs == 0:
-        cur.execute(
-            "INSERT INTO tenant_daily_run_usage(tenant_id, usage_date, runs_started) "
-            "VALUES (%s,%s,1) ON CONFLICT (tenant_id, usage_date) DO UPDATE "
-            "SET runs_started=tenant_daily_run_usage.runs_started+1, updated_at=now() "
-            "RETURNING runs_started",
-            (tenant_id, usage_date),
-        )
-    else:
-        cur.execute(
-            "INSERT INTO tenant_daily_run_usage(tenant_id, usage_date, runs_started) "
-            "VALUES (%s,%s,1) ON CONFLICT (tenant_id, usage_date) DO UPDATE "
-            "SET runs_started=tenant_daily_run_usage.runs_started+1, updated_at=now() "
-            "WHERE tenant_daily_run_usage.runs_started < %s "
-            "RETURNING runs_started",
-            (tenant_id, usage_date, max_runs),
-        )
+    cur.execute(
+        "INSERT INTO tenant_daily_run_usage(tenant_id, usage_date, runs_started) "
+        "VALUES (%s,%s,1) ON CONFLICT (tenant_id, usage_date) DO UPDATE "
+        "SET runs_started=tenant_daily_run_usage.runs_started+1, updated_at=now() "
+        "WHERE tenant_daily_run_usage.runs_started < %s "
+        "RETURNING runs_started",
+        (tenant_id, usage_date, max_runs),
+    )
     usage = cur.fetchone()
     if usage is None:
         cur.execute(
@@ -121,6 +120,7 @@ def reserve_run_quota_from_cursor(cur: Any, *, tenant_id: str, run_id: str) -> R
             usage_date=usage_date,
             max_runs_per_day=max_runs,
             runs_started=_runs_started(cur, tenant_id, usage_date),
+            system_ceiling=policy_cap == 0,
         )
     return RunQuotaReservation(
         allowed=True,
@@ -128,15 +128,17 @@ def reserve_run_quota_from_cursor(cur: Any, *, tenant_id: str, run_id: str) -> R
         usage_date=usage_date,
         max_runs_per_day=max_runs,
         runs_started=int(usage["runs_started"]),
+        system_ceiling=policy_cap == 0,
     )
 
 
 class PostgresTenantRunQuota:
     """Atomic once-per-run charge before `/tick` invokes a driver.
 
-    A zero cap preserves the existing policy default: no daily limit.  It still
-    records the first execution of each run, so changing a policy later has an
-    honest current-day baseline.  The charge key is `(tenant_id, run_id)`, not
+    A zero cap means the tenant has not chosen a limit; the system ceiling in
+    ``loop_limits`` applies instead of "unlimited" (P71 loop).  The first execution
+    of each run is still recorded, so changing a policy later has an honest
+    current-day baseline.  The charge key is `(tenant_id, run_id)`, not
     the calendar day, so a retry or durable resume is never charged twice.
     """
 

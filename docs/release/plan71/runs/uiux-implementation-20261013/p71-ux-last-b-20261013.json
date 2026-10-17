@@ -1,0 +1,988 @@
+{
+  "provenance": "Narrow addendum after own final B report; verifies last ManagerAskEntry ResizeObserver and selected pseudo-label contrast fixes for parent candidate c3",
+  "supersedesPendingFindingsIn": "tmp/p71-ux-final-b-20261013.md",
+  "latestSource": {
+    "ManagerAskEntryHash": "4903D3099B04A0F97FE9D16BC2F2F2AF0CA367720EE7504905AECAA34F054B53",
+    "CSSHash": "278FAF0D5408416B761360A431432C07AF879202BC08142B48B413884E2AC684"
+  },
+  "navigation": [
+    {
+      "id": "today-320-text1",
+      "route": "/today",
+      "width": 320,
+      "scale": 1,
+      "nav": [
+        {
+          "name": "오늘",
+          "rect": {
+            "x": 0,
+            "y": 752,
+            "width": 53.328125,
+            "height": 60,
+            "right": 53.328125,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-icon"
+        },
+        {
+          "name": "알림함",
+          "rect": {
+            "x": 53.328125,
+            "y": 752,
+            "width": 53.34375,
+            "height": 60,
+            "right": 106.671875,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-icon"
+        },
+        {
+          "name": "운영",
+          "rect": {
+            "x": 106.671875,
+            "y": 752,
+            "width": 53.328125,
+            "height": 60,
+            "right": 160,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-icon"
+        },
+        {
+          "name": "매장",
+          "rect": {
+            "x": 160,
+            "y": 752,
+            "width": 53.34375,
+            "height": 60,
+            "right": 213.34375,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-icon"
+        },
+        {
+          "name": "등록 진행",
+          "rect": {
+            "x": 213.34375,
+            "y": 752,
+            "width": 53.328125,
+            "height": 60,
+            "right": 266.671875,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-icon"
+        },
+        {
+          "name": "설정",
+          "rect": {
+            "x": 266.671875,
+            "y": 752,
+            "width": 53.328125,
+            "height": 60,
+            "right": 320,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-icon"
+        }
+      ],
+      "rail": {
+        "x": 0,
+        "y": 751,
+        "width": 320,
+        "height": 61,
+        "right": 320,
+        "bottom": 812
+      },
+      "entry": {
+        "x": 139.875,
+        "y": 691,
+        "width": 168.125,
+        "height": 48,
+        "right": 308,
+        "bottom": 739
+      },
+      "entryStyle": "bottom: calc(61px + var(--s-3));",
+      "computedBottom": "73px",
+      "gap": 12,
+      "body": {
+        "client": 320,
+        "scroll": 320
+      }
+    },
+    {
+      "id": "today-320-text2",
+      "route": "/today",
+      "width": 320,
+      "scale": 2,
+      "nav": [
+        {
+          "name": "오늘",
+          "rect": {
+            "x": 0,
+            "y": 700,
+            "width": 53.328125,
+            "height": 76,
+            "right": 53.328125,
+            "bottom": 776
+          },
+          "centerHit": true,
+          "cover": "pos-nav-label"
+        },
+        {
+          "name": "알림함",
+          "rect": {
+            "x": 53.328125,
+            "y": 700,
+            "width": 53.34375,
+            "height": 112,
+            "right": 106.671875,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-label"
+        },
+        {
+          "name": "운영",
+          "rect": {
+            "x": 106.671875,
+            "y": 700,
+            "width": 53.328125,
+            "height": 76,
+            "right": 160,
+            "bottom": 776
+          },
+          "centerHit": true,
+          "cover": "pos-nav-label"
+        },
+        {
+          "name": "매장",
+          "rect": {
+            "x": 160,
+            "y": 700,
+            "width": 53.34375,
+            "height": 76,
+            "right": 213.34375,
+            "bottom": 776
+          },
+          "centerHit": true,
+          "cover": "pos-nav-label"
+        },
+        {
+          "name": "등록 진행",
+          "rect": {
+            "x": 213.34375,
+            "y": 700,
+            "width": 53.328125,
+            "height": 112,
+            "right": 266.671875,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-label"
+        },
+        {
+          "name": "설정",
+          "rect": {
+            "x": 266.671875,
+            "y": 700,
+            "width": 53.328125,
+            "height": 76,
+            "right": 320,
+            "bottom": 776
+          },
+          "centerHit": true,
+          "cover": "pos-nav-label"
+        }
+      ],
+      "rail": {
+        "x": 0,
+        "y": 699,
+        "width": 320,
+        "height": 113,
+        "right": 320,
+        "bottom": 812
+      },
+      "entry": {
+        "x": 96,
+        "y": 639,
+        "width": 212,
+        "height": 48,
+        "right": 308,
+        "bottom": 687
+      },
+      "entryStyle": "bottom: calc(113px + var(--s-3)); font-size: 26px;",
+      "computedBottom": "125px",
+      "gap": 12,
+      "body": {
+        "client": 320,
+        "scroll": 320
+      }
+    },
+    {
+      "id": "today-375-text1",
+      "route": "/today",
+      "width": 375,
+      "scale": 1,
+      "nav": [
+        {
+          "name": "오늘",
+          "rect": {
+            "x": 0,
+            "y": 752,
+            "width": 62.5,
+            "height": 60,
+            "right": 62.5,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-icon"
+        },
+        {
+          "name": "알림함",
+          "rect": {
+            "x": 62.5,
+            "y": 752,
+            "width": 62.5,
+            "height": 60,
+            "right": 125,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-icon"
+        },
+        {
+          "name": "운영",
+          "rect": {
+            "x": 125,
+            "y": 752,
+            "width": 62.5,
+            "height": 60,
+            "right": 187.5,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-icon"
+        },
+        {
+          "name": "매장",
+          "rect": {
+            "x": 187.5,
+            "y": 752,
+            "width": 62.5,
+            "height": 60,
+            "right": 250,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-icon"
+        },
+        {
+          "name": "등록 진행",
+          "rect": {
+            "x": 250,
+            "y": 752,
+            "width": 62.5,
+            "height": 60,
+            "right": 312.5,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-icon"
+        },
+        {
+          "name": "설정",
+          "rect": {
+            "x": 312.5,
+            "y": 752,
+            "width": 62.5,
+            "height": 60,
+            "right": 375,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-icon"
+        }
+      ],
+      "rail": {
+        "x": 0,
+        "y": 751,
+        "width": 375,
+        "height": 61,
+        "right": 375,
+        "bottom": 812
+      },
+      "entry": {
+        "x": 194.875,
+        "y": 691,
+        "width": 168.125,
+        "height": 48,
+        "right": 363,
+        "bottom": 739
+      },
+      "entryStyle": "bottom: calc(61px + var(--s-3));",
+      "computedBottom": "73px",
+      "gap": 12,
+      "body": {
+        "client": 375,
+        "scroll": 375
+      }
+    },
+    {
+      "id": "today-375-text2",
+      "route": "/today",
+      "width": 375,
+      "scale": 2,
+      "nav": [
+        {
+          "name": "오늘",
+          "rect": {
+            "x": 0,
+            "y": 700,
+            "width": 62.5,
+            "height": 76,
+            "right": 62.5,
+            "bottom": 776
+          },
+          "centerHit": true,
+          "cover": "pos-nav-label"
+        },
+        {
+          "name": "알림함",
+          "rect": {
+            "x": 62.5,
+            "y": 700,
+            "width": 62.5,
+            "height": 112,
+            "right": 125,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-label"
+        },
+        {
+          "name": "운영",
+          "rect": {
+            "x": 125,
+            "y": 700,
+            "width": 62.5,
+            "height": 76,
+            "right": 187.5,
+            "bottom": 776
+          },
+          "centerHit": true,
+          "cover": "pos-nav-label"
+        },
+        {
+          "name": "매장",
+          "rect": {
+            "x": 187.5,
+            "y": 700,
+            "width": 62.5,
+            "height": 76,
+            "right": 250,
+            "bottom": 776
+          },
+          "centerHit": true,
+          "cover": "pos-nav-label"
+        },
+        {
+          "name": "등록 진행",
+          "rect": {
+            "x": 250,
+            "y": 700,
+            "width": 62.5,
+            "height": 112,
+            "right": 312.5,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-label"
+        },
+        {
+          "name": "설정",
+          "rect": {
+            "x": 312.5,
+            "y": 700,
+            "width": 62.5,
+            "height": 76,
+            "right": 375,
+            "bottom": 776
+          },
+          "centerHit": true,
+          "cover": "pos-nav-label"
+        }
+      ],
+      "rail": {
+        "x": 0,
+        "y": 699,
+        "width": 375,
+        "height": 113,
+        "right": 375,
+        "bottom": 812
+      },
+      "entry": {
+        "x": 151,
+        "y": 639,
+        "width": 212,
+        "height": 48,
+        "right": 363,
+        "bottom": 687
+      },
+      "entryStyle": "bottom: calc(113px + var(--s-3)); font-size: 26px;",
+      "computedBottom": "125px",
+      "gap": 12,
+      "body": {
+        "client": 375,
+        "scroll": 375
+      }
+    },
+    {
+      "id": "notifications-approvals-320-text1",
+      "route": "/notifications/approvals",
+      "width": 320,
+      "scale": 1,
+      "nav": [
+        {
+          "name": "오늘",
+          "rect": {
+            "x": 0,
+            "y": 752,
+            "width": 53.328125,
+            "height": 60,
+            "right": 53.328125,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-icon"
+        },
+        {
+          "name": "알림함",
+          "rect": {
+            "x": 53.328125,
+            "y": 752,
+            "width": 53.34375,
+            "height": 60,
+            "right": 106.671875,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-icon"
+        },
+        {
+          "name": "운영",
+          "rect": {
+            "x": 106.671875,
+            "y": 752,
+            "width": 53.328125,
+            "height": 60,
+            "right": 160,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-icon"
+        },
+        {
+          "name": "매장",
+          "rect": {
+            "x": 160,
+            "y": 752,
+            "width": 53.34375,
+            "height": 60,
+            "right": 213.34375,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-icon"
+        },
+        {
+          "name": "등록 진행",
+          "rect": {
+            "x": 213.34375,
+            "y": 752,
+            "width": 53.328125,
+            "height": 60,
+            "right": 266.671875,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-icon"
+        },
+        {
+          "name": "설정",
+          "rect": {
+            "x": 266.671875,
+            "y": 752,
+            "width": 53.328125,
+            "height": 60,
+            "right": 320,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-icon"
+        }
+      ],
+      "rail": {
+        "x": 0,
+        "y": 751,
+        "width": 320,
+        "height": 61,
+        "right": 320,
+        "bottom": 812
+      },
+      "entry": {
+        "x": 139.875,
+        "y": 691,
+        "width": 168.125,
+        "height": 48,
+        "right": 308,
+        "bottom": 739
+      },
+      "entryStyle": "bottom: calc(61px + var(--s-3));",
+      "computedBottom": "73px",
+      "gap": 12,
+      "body": {
+        "client": 320,
+        "scroll": 320
+      }
+    },
+    {
+      "id": "notifications-approvals-320-text2",
+      "route": "/notifications/approvals",
+      "width": 320,
+      "scale": 2,
+      "nav": [
+        {
+          "name": "오늘",
+          "rect": {
+            "x": 0,
+            "y": 700,
+            "width": 53.328125,
+            "height": 76,
+            "right": 53.328125,
+            "bottom": 776
+          },
+          "centerHit": true,
+          "cover": "pos-nav-label"
+        },
+        {
+          "name": "알림함",
+          "rect": {
+            "x": 53.328125,
+            "y": 700,
+            "width": 53.34375,
+            "height": 112,
+            "right": 106.671875,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-label"
+        },
+        {
+          "name": "운영",
+          "rect": {
+            "x": 106.671875,
+            "y": 700,
+            "width": 53.328125,
+            "height": 76,
+            "right": 160,
+            "bottom": 776
+          },
+          "centerHit": true,
+          "cover": "pos-nav-label"
+        },
+        {
+          "name": "매장",
+          "rect": {
+            "x": 160,
+            "y": 700,
+            "width": 53.34375,
+            "height": 76,
+            "right": 213.34375,
+            "bottom": 776
+          },
+          "centerHit": true,
+          "cover": "pos-nav-label"
+        },
+        {
+          "name": "등록 진행",
+          "rect": {
+            "x": 213.34375,
+            "y": 700,
+            "width": 53.328125,
+            "height": 112,
+            "right": 266.671875,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-label"
+        },
+        {
+          "name": "설정",
+          "rect": {
+            "x": 266.671875,
+            "y": 700,
+            "width": 53.328125,
+            "height": 76,
+            "right": 320,
+            "bottom": 776
+          },
+          "centerHit": true,
+          "cover": "pos-nav-label"
+        }
+      ],
+      "rail": {
+        "x": 0,
+        "y": 699,
+        "width": 320,
+        "height": 113,
+        "right": 320,
+        "bottom": 812
+      },
+      "entry": {
+        "x": 96,
+        "y": 639,
+        "width": 212,
+        "height": 48,
+        "right": 308,
+        "bottom": 687
+      },
+      "entryStyle": "bottom: calc(113px + var(--s-3)); font-size: 26px;",
+      "computedBottom": "125px",
+      "gap": 12,
+      "body": {
+        "client": 320,
+        "scroll": 320
+      }
+    },
+    {
+      "id": "notifications-approvals-375-text1",
+      "route": "/notifications/approvals",
+      "width": 375,
+      "scale": 1,
+      "nav": [
+        {
+          "name": "오늘",
+          "rect": {
+            "x": 0,
+            "y": 752,
+            "width": 62.5,
+            "height": 60,
+            "right": 62.5,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-icon"
+        },
+        {
+          "name": "알림함",
+          "rect": {
+            "x": 62.5,
+            "y": 752,
+            "width": 62.5,
+            "height": 60,
+            "right": 125,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-icon"
+        },
+        {
+          "name": "운영",
+          "rect": {
+            "x": 125,
+            "y": 752,
+            "width": 62.5,
+            "height": 60,
+            "right": 187.5,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-icon"
+        },
+        {
+          "name": "매장",
+          "rect": {
+            "x": 187.5,
+            "y": 752,
+            "width": 62.5,
+            "height": 60,
+            "right": 250,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-icon"
+        },
+        {
+          "name": "등록 진행",
+          "rect": {
+            "x": 250,
+            "y": 752,
+            "width": 62.5,
+            "height": 60,
+            "right": 312.5,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-icon"
+        },
+        {
+          "name": "설정",
+          "rect": {
+            "x": 312.5,
+            "y": 752,
+            "width": 62.5,
+            "height": 60,
+            "right": 375,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-icon"
+        }
+      ],
+      "rail": {
+        "x": 0,
+        "y": 751,
+        "width": 375,
+        "height": 61,
+        "right": 375,
+        "bottom": 812
+      },
+      "entry": {
+        "x": 194.875,
+        "y": 691,
+        "width": 168.125,
+        "height": 48,
+        "right": 363,
+        "bottom": 739
+      },
+      "entryStyle": "bottom: calc(61px + var(--s-3));",
+      "computedBottom": "73px",
+      "gap": 12,
+      "body": {
+        "client": 375,
+        "scroll": 375
+      }
+    },
+    {
+      "id": "notifications-approvals-375-text2",
+      "route": "/notifications/approvals",
+      "width": 375,
+      "scale": 2,
+      "nav": [
+        {
+          "name": "오늘",
+          "rect": {
+            "x": 0,
+            "y": 700,
+            "width": 62.5,
+            "height": 76,
+            "right": 62.5,
+            "bottom": 776
+          },
+          "centerHit": true,
+          "cover": "pos-nav-label"
+        },
+        {
+          "name": "알림함",
+          "rect": {
+            "x": 62.5,
+            "y": 700,
+            "width": 62.5,
+            "height": 112,
+            "right": 125,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-label"
+        },
+        {
+          "name": "운영",
+          "rect": {
+            "x": 125,
+            "y": 700,
+            "width": 62.5,
+            "height": 76,
+            "right": 187.5,
+            "bottom": 776
+          },
+          "centerHit": true,
+          "cover": "pos-nav-label"
+        },
+        {
+          "name": "매장",
+          "rect": {
+            "x": 187.5,
+            "y": 700,
+            "width": 62.5,
+            "height": 76,
+            "right": 250,
+            "bottom": 776
+          },
+          "centerHit": true,
+          "cover": "pos-nav-label"
+        },
+        {
+          "name": "등록 진행",
+          "rect": {
+            "x": 250,
+            "y": 700,
+            "width": 62.5,
+            "height": 112,
+            "right": 312.5,
+            "bottom": 812
+          },
+          "centerHit": true,
+          "cover": "pos-nav-label"
+        },
+        {
+          "name": "설정",
+          "rect": {
+            "x": 312.5,
+            "y": 700,
+            "width": 62.5,
+            "height": 76,
+            "right": 375,
+            "bottom": 776
+          },
+          "centerHit": true,
+          "cover": "pos-nav-label"
+        }
+      ],
+      "rail": {
+        "x": 0,
+        "y": 699,
+        "width": 375,
+        "height": 113,
+        "right": 375,
+        "bottom": 812
+      },
+      "entry": {
+        "x": 151,
+        "y": 639,
+        "width": 212,
+        "height": 48,
+        "right": 363,
+        "bottom": 687
+      },
+      "entryStyle": "bottom: calc(113px + var(--s-3)); font-size: 26px;",
+      "computedBottom": "125px",
+      "gap": 12,
+      "body": {
+        "client": 375,
+        "scroll": 375
+      }
+    }
+  ],
+  "desktopReturn": {
+    "width": 1440,
+    "inlineBottom": "",
+    "computedBottom": "24px"
+  },
+  "selectedLabels": {
+    "labels": [
+      {
+        "label": "선택",
+        "text": "\"선택 · \"",
+        "color": "rgb(86, 94, 107)",
+        "fontSize": "12px",
+        "background": "rgb(251, 239, 233)",
+        "ratio": 5.8
+      },
+      {
+        "label": "항목",
+        "text": "\"항목 · \"",
+        "color": "rgb(86, 94, 107)",
+        "fontSize": "12px",
+        "background": "rgb(251, 239, 233)",
+        "ratio": 5.8
+      },
+      {
+        "label": "매장",
+        "text": "\"매장 · \"",
+        "color": "rgb(86, 94, 107)",
+        "fontSize": "12px",
+        "background": "rgb(251, 239, 233)",
+        "ratio": 5.8
+      },
+      {
+        "label": "대상",
+        "text": "\"대상 · \"",
+        "color": "rgb(86, 94, 107)",
+        "fontSize": "12px",
+        "background": "rgb(251, 239, 233)",
+        "ratio": 5.8
+      },
+      {
+        "label": "종류",
+        "text": "\"종류 · \"",
+        "color": "rgb(86, 94, 107)",
+        "fontSize": "12px",
+        "background": "rgb(251, 239, 233)",
+        "ratio": 5.8
+      },
+      {
+        "label": "등급",
+        "text": "\"등급 · \"",
+        "color": "rgb(86, 94, 107)",
+        "fontSize": "12px",
+        "background": "rgb(251, 239, 233)",
+        "ratio": 5.8
+      },
+      {
+        "label": "결정",
+        "text": "\"결정 · \"",
+        "color": "rgb(86, 94, 107)",
+        "fontSize": "12px",
+        "background": "rgb(251, 239, 233)",
+        "ratio": 5.8
+      }
+    ],
+    "min": 5.8,
+    "passes": true,
+    "selectedTintConfirmed": true,
+    "syntheticGETFixture": true,
+    "noDecisionsSubmitted": true
+  },
+  "intermediateMeasurementDiscarded": {
+    "reason": "CSS HMR had not applied selected tint/pseudo color at immediate first read; intermediate white-background4.67 reading does not validate final selected state",
+    "confirmedAfter": "Wait500ms; selected row rgb(251,239,233) and pseudo color rgb(86,94,107); 5.80ratio"
+  },
+  "verdict": "No unresolved mandatory B01-B05 or newly found selected-label contrast defect within inspected scope; not full release acceptance",
+  "parentGateScope": "Parent owns c3 full gate; c2 interruption is not counted as success",
+  "cleanup": {
+    "standardStop": {
+      "exit": 0,
+      "message": "No running live server found."
+    },
+    "verifiedFallback": {
+      "exit": 0,
+      "output": "B_HELPER_8416_STOPPED\r\nB_OWNED_PID_75148_STOPPED\r\n"
+    },
+    "browser": {
+      "closed": [
+        2,
+        1
+      ],
+      "remainingContextCount": 1,
+      "baseContextUntouched": true
+    },
+    "productServersUntouched": [
+      3000,
+      8120
+    ],
+    "artifactsPreserved": true
+  },
+  "limitations": [
+    "Read-only GET fixtures; no real reply/approval submission or DB write",
+    "Text scaling is computed font doubling, not actual phone/browser OS zoom",
+    "No physical phone keyboard/safe area/VoiceOver/TalkBack",
+    "Narrow last checks, not rerun of entire product"
+  ],
+  "otherAssessmentRead": false
+}

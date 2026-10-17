@@ -1,0 +1,23 @@
+[
+  {
+    "mutation": "sql_allows_read_only_member",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-promise-mutant-sql_allows_read_only_member.xml",
+    "restored_sha256": "1cb0bb4e8805b6d1b7f6c2adfb09199b74073e1b07251284f82ddb9feda21778"
+  },
+  {
+    "mutation": "delivery_evidence_can_be_overwritten",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-promise-mutant-delivery_evidence_can_be_overwritten.xml",
+    "restored_sha256": "1cb0bb4e8805b6d1b7f6c2adfb09199b74073e1b07251284f82ddb9feda21778"
+  },
+  {
+    "mutation": "delivery_claims_quantity_acceptance",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-promise-mutant-delivery_claims_quantity_acceptance.xml",
+    "restored_sha256": "14af17cb46310da7434f2b795260e2082be6f35ad403fbdbc59b435640963885"
+  }
+]

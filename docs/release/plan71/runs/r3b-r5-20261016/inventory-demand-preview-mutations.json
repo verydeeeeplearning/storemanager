@@ -1,0 +1,24 @@
+{
+  "mutations": [
+    {
+      "mutation": "hydrate_one_row_beyond_preview",
+      "killed_by_assertion": true,
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-demand-preview-mutant-hydrate_one_row_beyond_preview.xml",
+      "restored_sha256": "0412460515cc29219255c2d4de2b59afb923fda71938b3a3d9158b1cb675d43f"
+    },
+    {
+      "mutation": "ignore_exact_item_selector",
+      "killed_by_assertion": false,
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-demand-preview-mutant-ignore_exact_item_selector.xml",
+      "restored_sha256": "0412460515cc29219255c2d4de2b59afb923fda71938b3a3d9158b1cb675d43f"
+    }
+  ],
+  "source_sha256": {
+    "src\\infrastructure\\persistence\\inventory_demands.py": "0412460515cc29219255c2d4de2b59afb923fda71938b3a3d9158b1cb675d43f",
+    "src\\infrastructure\\api\\internal_operations.py": "7788bdb614265600483a78418aa2f6dd09cf75bc68ee07b54c0c3a31a37dac5c",
+    "web\\components\\InventoryDemandSection.tsx": "2bdffb7ac31e51f91753050c5ebf7bf4d85254be4e91add282dd24ed6612f248",
+    "web\\app\\api\\inventory\\demands\\route.ts": "41d1c0ebe438ad0314ae3d6ce8c40db6851a7386a1b264a4dcda589a8c01c114"
+  }
+}

@@ -76,6 +76,13 @@ export type CustomerReplyContext = {
   readonly attestedReferences: readonly string[];
   readonly hasManualAttestation: boolean;
   readonly hasProviderDelivery: boolean;
+  /**
+   * 마지막 응답 뒤에 고객 채널로 들어온 상호작용이 있는가.
+   *
+   * 🔒 백엔드 `has_customer_reply_since_last_response` 와 같은 규칙이다. 답변류 종결 사유 4종은
+   *    이것이 참일 때만 열린다. 내부 사실 확인 답변(`internal_fact_response…`)은 고객 회신이 아니다.
+   */
+  readonly customerRepliedSinceResponse: boolean;
   /** 아직 답이 오지 않은 사실 확인 요청 (PLAN_54 C7 Phase 5). */
   readonly pendingFacts: readonly PendingFactRequest[];
 };
@@ -98,6 +105,38 @@ function texts(value: unknown): string[] {
   return Array.isArray(value)
     ? value.filter((item): item is string => typeof item === 'string' && item !== '')
     : [];
+}
+
+/** 고객이 아닌 내부 사실 확인 채널 접두사 (`customer_case.py` 의 FACT_* 상수와 같다). */
+const INTERNAL_CHANNEL_PREFIXES = ['internal_fact_request:', 'internal_fact_response'] as const;
+
+function epoch(value: unknown): number | null {
+  if (typeof value !== 'string') return null;
+  const parsed = Date.parse(value);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+function customerRepliedSinceResponse(
+  interactions: Record<string, unknown>[],
+  attestations: Record<string, unknown>[],
+  receipts: Record<string, unknown>[],
+): boolean {
+  const moments = [
+    ...attestations.map((item) => epoch(item.publishedAt)),
+    ...receipts.filter((item) => item.state === 'delivered').map((item) => epoch(item.occurredAt)),
+  ].filter((value): value is number => value !== null);
+  if (moments.length === 0) return false;
+  const lastResponse = Math.max(...moments);
+  return interactions.some((item) => {
+    const at = epoch(item.occurredAt);
+    return (
+      item.direction === 'inbound' &&
+      typeof item.channel === 'string' &&
+      !INTERNAL_CHANNEL_PREFIXES.some((prefix) => (item.channel as string).startsWith(prefix)) &&
+      at !== null &&
+      at > lastResponse
+    );
+  });
 }
 
 export function parseCustomerReplyContext(payload: unknown): CustomerReplyContext | null {
@@ -132,6 +171,11 @@ export function parseCustomerReplyContext(payload: unknown): CustomerReplyContex
     ),
     hasManualAttestation: attestations.length > 0,
     hasProviderDelivery: rows(data.providerReceipts).some((item) => item.state === 'delivered'),
+    customerRepliedSinceResponse: customerRepliedSinceResponse(
+      interactions,
+      attestations,
+      rows(data.providerReceipts),
+    ),
     pendingFacts: pendingFactRequests(payload),
   };
 }
@@ -172,14 +216,20 @@ export function allowedResolutionCodes(context: CustomerReplyContext): readonly 
   return CUSTOMER_RESOLUTION_CODES.filter((code) => {
     if (code.value === 'no_response') return context.state === 'waiting_customer';
     if (code.value === 'invalid') return true;
-    return responded;
+    // 🔒 응답을 기록했다고 끝이 아니다. 고객 회신이 기록돼야 답변류로 닫을 수 있다.
+    return responded && context.customerRepliedSinceResponse;
   }).map((code) => code.value);
 }
 
 /** 왜 종결 사유가 잠겨 있는지. 🔒 잠긴 이유를 말하지 않으면 고장으로 읽힌다. */
 export function resolutionLockReason(context: CustomerReplyContext): string | null {
-  if (context.hasManualAttestation || context.hasProviderDelivery) return null;
-  return '답변했다고 기록하기 전에는 답변류 사유를 고를 수 없습니다 — 근거 없는 종결을 막기 위해서입니다.';
+  if (!context.hasManualAttestation && !context.hasProviderDelivery) {
+    return '답변했다고 기록하기 전에는 답변류 사유를 고를 수 없습니다 — 근거 없는 종결을 막기 위해서입니다.';
+  }
+  if (!context.customerRepliedSinceResponse) {
+    return '고객 회신이 기록되기 전에는 답변류 사유를 고를 수 없습니다. 회신이 오지 않으면 고객 회신 없음으로 마무리합니다.';
+  }
+  return null;
 }
 
 /** 답변을 어디까지 왔나. 🔒 `resolved` 면 여기서 더 할 일이 없다. */

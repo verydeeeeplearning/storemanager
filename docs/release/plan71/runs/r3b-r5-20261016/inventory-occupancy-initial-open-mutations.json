@@ -1,0 +1,32 @@
+[
+  {
+    "mutation": "ambiguous_total_name_returns",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-occupancy-mutant-ambiguous_total_name_returns.xml",
+    "restored_sha256": "013b4941443a10786b645e3e7d40bb2d446438b5fbedef6f9e20e04bf22d1d62"
+  },
+  {
+    "mutation": "received_stock_counted_pending",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-occupancy-mutant-received_stock_counted_pending.xml",
+    "restored_sha256": "013b4941443a10786b645e3e7d40bb2d446438b5fbedef6f9e20e04bf22d1d62"
+  },
+  {
+    "mutation": "wrong_source_pending_before",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-occupancy-mutant-wrong_source_pending_before.xml",
+    "restored_sha256": "cacb8b88b5ae4449bd8b3ac6e59e06ad13db65b26a761408eb05368d53286a45"
+  },
+  {
+    "mutation": "received_stock_counted_pending_after",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-occupancy-mutant-received_stock_counted_pending_after.xml",
+    "restored_sha256": "cacb8b88b5ae4449bd8b3ac6e59e06ad13db65b26a761408eb05368d53286a45"
+  },
+  {
+    "mutation": "forget_initial_open_recovery",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-occupancy-mutant-forget_initial_open_recovery.xml",
+    "restored_sha256": "357a06db2c4cb81b7146bfb8cf19fb8a15d94d81d7469844a4b7b32b848402cf"
+  }
+]

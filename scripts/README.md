@@ -64,7 +64,7 @@ Cloud Run Job 을 만들어도 컨테이너 안에 실행 파일이 없다. 법�
 |---|---|---|
 | `seed_local_dev.py` | `storeos_dev`·`storeos_live`·`storeos_qa` | 로컬 개발 기본 시드 |
 | `seed_franchise_demo.py` | `storeos_dev` | 시연 시드(3,000줄). 제품 서비스 경로로만 쓴다. 지도 후보의 브랜드 이름은 `DEMO_BRAND_NAME` 으로 바꾼다. 화면의 서비스 이름, 로고, 색은 바뀌지 않는다 |
-| `seed_manager_demo.py` | `storeos_dev`·`storeos_live`·`storeos_qa` | PLAN68 M1 매니저 시연 행(mgr01 라우트, 합성 서명 키, 마진 원천, 매니저 도구 정책). 기본 시드와 매장 활성화가 먼저다. ⚠️ 테넌트 정책에 매니저 도구 2개를 추가하므로, 그 DB에서는 일반 `run_local_dev_api.py` 대신 `run_manager_demo.py api`를 써야 다른 capability의 run 생성이 실패하지 않는다. 되돌리려면 `tenant_policies.allowed_tools`에서 `manager_margin_evidence`, `manager_margin_compute`를 지운다. mgr01 run 기록의 `model_name`은 허용 모델 정책 때문에 실 모델 이름으로 남으므로, 고정 모델 실행은 초안 요약의 '고정 모델 시연:' 접두어와 경고 로그로 구분한다 |
+| `seed_manager_demo.py` | `storeos_dev`·`storeos_live`·`storeos_qa` | PLAN68 M1 매니저 시연 행(mgr01 라우트, 마진 원천, 매니저 도구 정책). 옛 합성 서명 키 행은 PLAN_70 Phase 8 8.3 후속(migration 0291)이 키 표와 함께 지웠다. 기본 시드와 매장 활성화가 먼저다. ⚠️ 테넌트 정책에 매니저 도구 2개를 추가하므로, 그 DB에서는 일반 `run_local_dev_api.py` 대신 `run_manager_demo.py api`를 써야 다른 capability의 run 생성이 실패하지 않는다. 되돌리려면 `tenant_policies.allowed_tools`에서 `manager_margin_evidence`, `manager_margin_compute`를 지운다. mgr01 run 기록의 `model_name`은 허용 모델 정책 때문에 실 모델 이름으로 남으므로, 고정 모델 실행은 초안 요약의 '고정 모델 시연:' 접두어와 경고 로그로 구분한다 |
 | `seed_qa_screens.py` | `storeos_qa` | 동적 라우트 ID. **API 를 탄다**(8300 에 dev API 필요) |
 | `seed_qa_foreign_tenant.py` | `storeos_qa` | 교차테넌트 검사용 테넌트 B |
 | `live_e2e_seed_grant.py` | `storeos_live` | 지원사업 매칭 상태 |
@@ -85,6 +85,7 @@ Cloud Run Job 을 만들어도 컨테이너 안에 실행 파일이 없다. 법�
 | `build_demo_backup.mjs` | 시연 캡처를 백업 PDF 한 장으로 |
 | `hq02_distribution_probe.py`, `hq03_execution_probe.py`, `hq04_staff_b_probe.py`, `hq_authoring_probe.py`, `hq_revision_probe.py` | HQ 브라우저 검증 보조. 출발 상태 준비와 읽기 전용 증거 조회(소비자: `e2e/hq/*.spec.ts` 와 `e2e/hq/*-helper.ts`) |
 | `manager_test_profile.py` | 격리 매니저 E2E 프로파일의 접속과 가드(소비자: `e2e/manager/fixtures/*.py`, `test/unit/test_manager_demo_guard.py`) |
+| `manager_native_oracle.py` | native 매니저 브라우저 시험의 읽기 전용 oracle. 원천, run, 영수증, Case를 만들어 내지 않고 DB에 있는 것만 읽는다 |
 | `process_document_revision_fixture.py` | 문서 개정 브라우저 시험의 로컬 공급자 대역(소비자: `e2e/hq/hq-document-revision.spec.ts`, `e2e/SSOT.md`) |
 
 🔒 판정은 화면이 아니라 컬럼으로 한다. 화면의 "등록 완료" 와 `onboarding_state` 가
@@ -106,12 +107,17 @@ Cloud Run Job 을 만들어도 컨테이너 안에 실행 파일이 없다. 법�
 |---|---|
 | `run_local_dev_api.py` | 실 DB 데이터로 제품을 띄우는 개발 API. **인증을 우회한다** |
 | `run_local_dev_worker.py` | 배포와 같은 worker 앱(`worker_main.app`)을 루프백 포트(`LOCAL_DEV_WORKER_PORT`, 기본 8081)에 띄운다. `/tick` 은 api 앱에 없으므로 라이브 e2e(`playwright.live.config.ts`)가 이 서버의 `/tick` 을 고정 토큰으로 부른다. 로컬 개발 DB 밖이면 기동을 거부한다 |
-| `run_manager_demo.py` | PLAN68 M1 시연 실행기. `api`(매니저 환경 dev API), `tick`(고정 모델 tick) |
-| `manager_demo_gateway.py` | 진입점 아님. 고정 응답 모델 Gateway. 실 모델 증거가 아니다 |
+| `local_fake_toss.py` | 반복 청구 worker의 로컬 수동 실행용 토스 승인·조회 모의 서버. 루프백에만 열리고 `APP_ENV=prod`이면 시작하지 않는다. 토스의 실제 동작 증거가 아니다. 절차는 `docs/operations/RECURRING_BILLING_LOCAL_RUN.md` |
+| `run_manager_demo.py` | 매니저 시연 실행기. `api`(매니저 환경 dev API), `tick`(고정 모델 tick). native 매니저 조건으로 `MANAGER_AGENT_ENABLED=1`을 켠다(PLAN_70 Phase 8에서 옛 단계 플래그는 지웠다) |
+| `manager_plan70_demo.py` | 진입점 아님. native 매니저 시연의 합성 모델 Gateway(`Plan70DemoGateway`)와 새 loopback DB 지원. 기존 시연 DB는 건드리지 않는다 |
+| `decision_live_check.py` | OpenAI Decisions API 라이브 확인(PLAN_71 dm1). 합성 문장 하나로 predicate, choice, score를 한 번씩 묻는다. `--dry-run`은 네트워크 없이 확인한다 |
+| `langsmith_live_check.py` | LangSmith 라이브 확인(PLAN_71 C08). 합성 run을 운영과 같은 sink로 격리 project 하나에만 보내고 수신을 읽는다 |
+| `manager_demo_gateway.py` | 진입점 아님. 고정 응답 모델 Gateway. 실 모델 증거가 아니다. 지운 옛 단계(해석, 계획, 재판단)의 출력 스키마에만 답하므로 native 시연에는 쓸 수 없다. 정리 여부는 사용자 결정으로 남아 있다 |
 
 🔒 `run_local_dev_api.py` 는 배포 이미지에 실리지 않고 `APP_ENV=prod` 면 조립 시점에
 죽는다. `test/unit/test_local_dev_api_guard.py` 가 그 셋을 고정한다 — 이 파일을 손볼 때
 그 테스트를 먼저 읽는다. 매니저 시연 파일 3개의 같은 가드는 `test/unit/test_manager_demo_guard.py` 가 고정한다.
+`local_fake_toss.py` 의 가드(이미지에 없음, prod 거부, 루프백 바인딩, `test_sk_` 키만 허용)는 `test/unit/test_local_fake_toss.py` 가 고정한다.
 `run_local_dev_worker.py` 의 가드(이미지에 없음, prod 거부, 로컬 개발 DB 이름 집합, 고정 tick 토큰, 루프백 바인딩)는
 `test/unit/test_local_dev_worker_guard.py` 가 고정하고, 라이브 하네스와의 토큰·포트 일치는
 `test/unit/test_live_e2e_harness_contract.py` 가 고정한다.
@@ -128,6 +134,8 @@ Cloud Run Job 을 만들어도 컨테이너 안에 실행 파일이 없다. 법�
 ## ops/ — 운영 도구
 
 배포, 비밀, 비용 회계처럼 운영자가 실행하거나 워크플로가 부르는 도구다.
+
+`decision_shadow_report.py`는 `STOREOS_SERVICE_DSN`으로 run 없는 Decision 감사 기록을 읽습니다. `uv run --frozen --no-sync python -m scripts.ops.decision_shadow_report --tenant-id <테넌트 UUID> --days 7`로 실행하며 provider를 호출하지 않습니다. 일치율·확률 구간은 보여 주지만 운영 임계값을 대신 정하지 않습니다.
 
 | 파일 | 하는 일 | 소비자 |
 |---|---|---|

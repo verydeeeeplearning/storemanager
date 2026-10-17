@@ -1,0 +1,13 @@
+...............                                                          [100%]
+============================ slowest 10 durations =============================
+7.94s call     test/integration/test_manager_confirmation_wakeup_pg.py::test_expired_positive_source_cannot_allocate_a_run_or_be_restored_by_replay[8-True]
+3.02s setup    test/integration/test_manager_confirmation_wakeup_pg.py::test_confirmation_after_completed_run_creates_one_new_operational_run_and_canonical_completion[owner-True]
+2.89s call     test/integration/test_manager_confirmation_wakeup_pg.py::test_confirmation_after_completed_run_creates_one_new_operational_run_and_canonical_completion[hq_admin-True]
+2.84s call     test/integration/test_manager_confirmation_wakeup_pg.py::test_confirmation_after_completed_run_creates_one_new_operational_run_and_canonical_completion[owner-True]
+2.61s call     test/integration/test_manager_confirmation_wakeup_pg.py::test_confirmation_after_completed_run_creates_one_new_operational_run_and_canonical_completion[store_manager-True]
+1.75s setup    test/integration/test_manager_confirmation_wakeup_pg.py::test_pending_confirmation_cannot_wake_after_its_current_authority_or_case_changes[original_role_revoked-True]
+1.72s setup    test/integration/test_manager_confirmation_wakeup_pg.py::test_confirmation_proof_insert_without_its_atomic_source_receipt_rolls_back[True]
+1.69s setup    test/integration/test_manager_confirmation_wakeup_pg.py::test_store_manager_original_acceptor_can_confirm_only_current_own_store[store_manager-True]
+1.62s setup    test/integration/test_manager_confirmation_wakeup_pg.py::test_pending_confirmation_cannot_wake_after_its_current_authority_or_case_changes[negative-True]
+1.58s setup    test/integration/test_manager_confirmation_wakeup_pg.py::test_confirmation_after_completed_run_creates_one_new_operational_run_and_canonical_completion[hq_admin-True]
+15 passed in 47.98s

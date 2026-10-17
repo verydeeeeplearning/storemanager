@@ -183,7 +183,7 @@ def test_policy_history_and_explicitly_delegated_hq_activation_are_append_only(
         == 201
     )
 
-    history = client.get("/v1/manager/policies/F03/versions", headers=_auth("hq"))
+    history = client.get("/v1/manager/policies", params={"featureId": "F03"}, headers=_auth("hq"))
     activation = {
         "target_version": 2,
         "expected_version": 2,

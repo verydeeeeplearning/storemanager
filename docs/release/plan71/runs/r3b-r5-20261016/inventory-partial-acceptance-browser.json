@@ -1,0 +1,21 @@
+{
+  "boundary": "real_browser_BFF_API_PG_with_synthetic_data_no_generation_model_in_browser",
+  "database": "127.0.0.1:55570/storeos_dev_plan70_e2e",
+  "result": "4_passed_including_seed",
+  "source_log": "tmp/r3b-partial-ack-browser.log",
+  "verified": [
+    "partial_ack3_unknown4_room0",
+    "full_ack7_then_physical_receipt2",
+    "cancel5_then_late_physical_receipt5",
+    "apportion_existing5_once_stock7",
+    "refresh_and_320px_no_horizontal_overflow",
+    "movement_and_reservation_regressions"
+  ],
+  "sha256": {
+    "web/components/InventoryDemandSection.tsx": "23c8ea071d8b8f70dc602388a21962f5dfb1cc005041688b70f21f0c7f5e0c85",
+    "web/lib/inventory-demand.ts": "883cba9049c57922f0174cd2b2d0b00863935cd4e35a99d632370b14132ce070",
+    "web/lib/manager-bff.ts": "a74da3f5ebade870ef8c7c13b4d2598fbd13f06acdd0741ba50d5d8dbbcedb45",
+    "e2e/manager/tests/inventory-demand.spec.ts": "caa054fab5ba50f4e5c7b45f9c3e055e919cddb18f3d2f7e8dee39771e6fa59c",
+    "src/infrastructure/persistence/migrations/0331_p71_inventory_partial_acceptance.sql": "d735ad5aef1a54722c1c4466d50f85a4d04fcdef11a1132af96cb4860d36173c"
+  }
+}

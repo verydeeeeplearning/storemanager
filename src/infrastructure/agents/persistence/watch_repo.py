@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from src.domain.agents.value_objects.detection import DetectedChange
+from src.domain.agents.value_objects.detection import DetectedChange, QueueHead
 
 ConnFactory = Callable[[], Any]
 
@@ -68,12 +68,36 @@ class PostgresDetectionQueue:
             ).fetchall()
         return frozenset(row[0] for row in rows)
 
+    def latest_heads(self, source_id: str) -> dict[str, QueueHead]:
+        """항목별 가장 최근 이벤트(가장 높은 순번). 지문을 몰랐던 옛 행의 지문은 빈 문자열이다."""
+        with self.conn_factory() as conn:
+            rows = conn.execute(
+                "SELECT DISTINCT ON (item_id) item_id, sequence, content_fingerprint "
+                "FROM watch_detection_queue WHERE source_id = %s "
+                "ORDER BY item_id, sequence DESC",
+                (source_id,),
+            ).fetchall()
+        return {row[0]: QueueHead(sequence=row[1], fingerprint=row[2]) for row in rows}
+
     def enqueue(self, change: DetectedChange) -> None:
-        """같은 공고가 두 번 감지돼도 한 번만 쌓인다 — 중복 알림의 뿌리를 여기서 막는다."""
+        """같은 이벤트가 두 번 감지돼도 한 번만 쌓인다 - 중복 알림의 뿌리를 여기서 막는다.
+
+        키는 `(source_id, item_id, sequence)` 다. 같은 공고의 개정은 순번이 올라가 새 이벤트가 되고,
+        두 실행이 같은 개정을 동시에 보면 먼저 쓴 쪽만 남는다.
+        """
         with self.conn_factory() as conn, conn.transaction():
             conn.execute(
                 "INSERT INTO watch_detection_queue"
-                "(source_id, item_id, deadline, promote) VALUES (%s, %s, %s, %s) "
-                "ON CONFLICT (source_id, item_id) DO NOTHING",
-                (change.source_id, change.item_id, change.deadline, change.promote),
+                "(source_id, item_id, deadline, promote, sequence, change_kind, "
+                "content_fingerprint) VALUES (%s, %s, %s, %s, %s, %s, %s) "
+                "ON CONFLICT (source_id, item_id, sequence) DO NOTHING",
+                (
+                    change.source_id,
+                    change.item_id,
+                    change.deadline,
+                    change.promote,
+                    change.sequence,
+                    change.kind,
+                    change.fingerprint,
+                ),
             )

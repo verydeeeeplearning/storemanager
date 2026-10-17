@@ -70,6 +70,7 @@ import {
   closureBody,
   reopenBody,
 } from './incident-closure';
+import { confirmBody as requirementConfirmBody } from './grant-requirement-confirmation';
 import { emptyPolicy, policyBody, snapshotBody } from './inventory-entry';
 import { featureMutation } from './manager-bff';
 import {
@@ -407,6 +408,23 @@ describe('지원사업 준비실 — 생성과 네 조치', () => {
         NOW,
       ),
       '준비 시작',
+    );
+  });
+
+  it('요건 확인 (P71-F030 후보 3)', () => {
+    passes(
+      'grant-requirement-confirmation',
+      requirementConfirmBody(
+        {
+          opportunityId: OPPORTUNITY.opportunityId,
+          sourceVersion: OPPORTUNITY.sourceVersion,
+          revision: 1,
+          canConfirm: true,
+          current: null,
+        },
+        { storeId: STORE, outcome: 'met', idempotencyKey: 'grant-confirm-abc12345' },
+      ),
+      '요건 확인',
     );
   });
 

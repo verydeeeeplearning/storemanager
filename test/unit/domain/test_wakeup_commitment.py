@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 from src.domain.entities.wakeup_commitment import (
+    CASE_AGENT_FOLLOWUP,
     CASE_MONITORING_RECHECK,
     CASE_REASSESSMENT,
     MAX_WAKEUP_HORIZON,
@@ -197,9 +198,11 @@ def test_next_check_state_ignores_a_closed_commitment() -> None:
 
 def test_the_purpose_vocabulary_is_closed_and_owned_by_the_ledger() -> None:
     # PLAN68 K08-A: the model reassessment is scheduled on the same ledger as the recheck.
+    # PLAN70 Phase 6: the native agent's own follow-up check is a ledger promise as well.
     assert set(WAKEUP_PURPOSES) == {
         CASE_MONITORING_RECHECK,
         CASE_REASSESSMENT,
+        CASE_AGENT_FOLLOWUP,
         RESPONSIBILITY_ROUND,
     }
     assert all(owner == "manager_wakeup_ledger" for owner in WAKEUP_PURPOSES.values())

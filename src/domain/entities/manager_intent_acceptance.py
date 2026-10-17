@@ -7,6 +7,7 @@ from datetime import date, datetime
 from enum import StrEnum
 
 from src.domain.entities.manager_intent import ManagerIntentDraft, ManagerIntentPayload
+from src.domain.entities.manager_next_action import _authorization_digest
 from src.domain.entities.manager_responsibility import (
     ManagerWorkScope,
     _aware,
@@ -83,7 +84,7 @@ class ManagerIntentReviewItem:
     draft: ManagerIntentDraft
     state: IntentReviewState
     dismissed_at: datetime | None
-    # The business date of the bound work evidence; None when no evidence names one.
+    # The business date the owner's proposal declared; None when it declared none.
     business_date: date | None = None
 
     def __post_init__(self) -> None:
@@ -233,9 +234,18 @@ class ManagerAcceptedIntentSnapshot:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ManagerAgentAcceptedIntentSnapshot(ManagerAcceptedIntentSnapshot):
-    """Run-backed review without the superseded manager decision pipeline."""
+    """Run-backed acceptance without the superseded manager decision pipeline.
+
+    `acceptance_basis` says what accepted the work. A human review leaves the delegation fields
+    empty. A standing delegation names the action and the policy versions it relied on, so work
+    accepted by delegation is never read as work a person reviewed (PLAN71 RM-01).
+    """
 
     goal_id: str | None = None
+    acceptance_basis: str = "human_review"
+    delegation_action: str | None = None
+    delegation_policy_refs: tuple[str, ...] | None = None
+    delegation_compiled_digest: str | None = None
 
     def _validate_initial_decision(self) -> None:
         if (
@@ -245,6 +255,33 @@ class ManagerAgentAcceptedIntentSnapshot(ManagerAcceptedIntentSnapshot):
             raise InvalidValue("autonomous acceptance requires its internal run-bound policy")
         if self.goal_id is not None:
             _uuid(self.goal_id, "goal_id")
+        self._validate_acceptance_basis()
+
+    def _validate_acceptance_basis(self) -> None:
+        if self.acceptance_basis == "human_review":
+            if (
+                self.delegation_action is not None
+                or self.delegation_policy_refs is not None
+                or self.delegation_compiled_digest is not None
+            ):
+                raise InvalidValue("a human-reviewed acceptance carries no delegation basis")
+            return
+        if self.acceptance_basis != "standing_delegation":
+            raise InvalidValue("acceptance basis must be human_review or standing_delegation")
+        refs = self.delegation_policy_refs
+        if refs is not None and isinstance(refs, list):
+            refs = tuple(refs)
+            object.__setattr__(self, "delegation_policy_refs", refs)
+        if (
+            self.delegation_action is None
+            or not isinstance(refs, tuple)
+            or not 1 <= len(refs) <= 4
+            or self.delegation_compiled_digest is None
+        ):
+            raise InvalidValue("a standing-delegation acceptance names its action and policies")
+        _text(self.delegation_action, "delegation action")
+        _references(refs, "delegation policy refs")
+        _authorization_digest(self.delegation_compiled_digest)
 
 
 @dataclass(frozen=True, slots=True)

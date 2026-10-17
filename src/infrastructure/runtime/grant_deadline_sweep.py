@@ -23,6 +23,7 @@ use case(`notify_deadline.sweep_grant_deadlines`)가 정한 두 포트를 구현
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
@@ -45,7 +46,12 @@ from src.domain.services.grant_match import explain_eligibility
 # 🔒 목록 화면과 같은 함수를 쓴다. 공고 행을 해석하는 코드가 두 벌이면 한쪽만 고쳐지는 날
 #    목록과 알림이 서로 다른 공고를 말한다. 아래 `_grant`, `_source_mode`, 정적 메서드 둘은
 #    `api/grants.py` 안에서 목록과 상세가 함께 쓰는 정본이다.
-from src.infrastructure.api.grants import PostgresGrantService, _grant, _source_mode
+from src.infrastructure.api.grants import (
+    PostgresGrantService,
+    _domain_confirmation,
+    _grant,
+    _source_mode,
+)
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 ConnFactory = Callable[[], Connection]
@@ -78,6 +84,8 @@ class PostgresDeadlineCandidates:
                 )
                 stores = [dict(row) for row in cur.fetchall()]
                 catalog = PostgresGrantService._catalog_rows(cur, tenant_id)
+                # 점주의 요건 확인도 목록과 같은 판정에 들어간다(P71-F030 후보 3).
+                confirmations = PostgresGrantService._latest_confirmations(cur, tenant_id)
 
         entitled = [
             store
@@ -100,7 +108,12 @@ class PostgresDeadlineCandidates:
                 # 공고 하나가 잘못됐다고 모든 매장의 점검을 멈추지 않는다.
                 continue
             for store in entitled:
-                assessment = explain_eligibility(PostgresGrantService._profile(store), grant)
+                confirmation = _domain_confirmation(
+                    row, confirmations.get((store["id"], str(row["id"])))
+                )
+                assessment = explain_eligibility(
+                    PostgresGrantService._profile(store), grant, confirmation
+                )
                 if assessment.status == "fail":
                     continue
                 found.append(
@@ -123,8 +136,14 @@ def _apply_end(row: dict[str, Any]) -> str | None:
 class PostgresDeadlineAlertLog:
     """알림 기록, 알림 행, 점검 표식. 모든 쓰기는 테넌트 GUC 아래에서 한다."""
 
-    def __init__(self, conn_factory: ConnFactory) -> None:
+    def __init__(
+        self,
+        conn_factory: ConnFactory,
+        *,
+        source_publisher: Callable[[Any, str, DeadlineAlert], str] | None = None,
+    ) -> None:
         self._connect = conn_factory
+        self._source_publisher = source_publisher
 
     def sweep_done(self, tenant_id: str, *, sweep_date: date) -> bool:
         scope = GucTenantScope(tenant_id)
@@ -168,6 +187,24 @@ class PostgresDeadlineAlertLog:
                     ),
                 )
                 if cur.fetchone() is None:
+                    if self._source_publisher is not None:
+                        cur.execute(
+                            "SELECT deadline,days_left FROM grant_deadline_alerts "
+                            "WHERE tenant_id=%s AND store_id=%s AND grant_id=%s AND alert_date=%s",
+                            (tenant_id, alert.store_id, alert.grant_id, alert.alert_date),
+                        )
+                        original = cur.fetchone()
+                        if original is not None:
+                            self._source_publisher(
+                                cur,
+                                tenant_id,
+                                replace(
+                                    alert,
+                                    apply_end=original["deadline"],
+                                    days_left=original["days_left"],
+                                    eligibility="unknown",
+                                ),
+                            )
                     return AlertOutcome(recorded=False, recipients=0)
                 title, body = _message(alert)
                 for user_id in recipients:
@@ -190,6 +227,8 @@ class PostgresDeadlineAlertLog:
                             body,
                         ),
                     )
+                if self._source_publisher is not None:
+                    self._source_publisher(cur, tenant_id, alert)
                 return AlertOutcome(recorded=True, recipients=len(recipients))
 
     @staticmethod
@@ -228,10 +267,11 @@ class PostgresGrantDeadlineSweeper:
         conn_factory: ConnFactory,
         *,
         clock: Callable[[], datetime] | None = None,
+        source_publisher: Callable[[Any, str, DeadlineAlert], str] | None = None,
     ) -> None:
         self._clock = clock or (lambda: datetime.now(UTC))
         self._candidates = PostgresDeadlineCandidates(conn_factory)
-        self._log = PostgresDeadlineAlertLog(conn_factory)
+        self._log = PostgresDeadlineAlertLog(conn_factory, source_publisher=source_publisher)
 
     def sweep_tenant(self, tenant_id: str) -> DeadlineSweepResult:
         return sweep_grant_deadlines(

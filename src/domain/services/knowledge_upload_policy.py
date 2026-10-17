@@ -65,6 +65,15 @@ _CT_TO_TYPE: dict[str, str] = {
     "image/webp": "webp",
 }
 
+
+def preferred_document_extension(content_type: str) -> str | None:
+    """Canonical download suffix from the same upload type whitelist."""
+    kind = _CT_TO_TYPE.get(content_type)
+    if kind == "text":
+        return "md" if content_type == "text/markdown" else "txt"
+    return "jpg" if kind == "jpeg" else kind
+
+
 # 키 조각 화이트리스트 — '/'·'.'·'..' 를 **구조적으로** 배제해 경로 탈출을 막는다.
 _KEY_SEGMENT_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _HEX64_RE = re.compile(r"^[0-9a-f]{64}$")

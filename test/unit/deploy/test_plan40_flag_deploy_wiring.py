@@ -118,8 +118,9 @@ def test_the_reviewed_production_posture_round_trips() -> None:
 
 # 운영 자세에 일부러 넣지 않은 이름과 그 이유. 🔒 이유는 코드 쪽에 같은 말이 남아 있어야 한다
 # (아래 `test_the_closed_register_reasons_still_stand`). 사전에 새 이름이 생겨도 운영 목록을
-# 아무도 다시 보지 않던 것이 D-37 의 원인이다: `ASSISTANT_CONVERSATION` 이 사전에 들어간
-# 2026-08-26 이후 한 번도 운영 목록에 오르지 않았고, 질문 버튼만 모든 화면에 올라가 있었다.
+# 아무도 다시 보지 않던 것이 D-37 의 원인이다: 질문 패널 플래그(`ASSISTANT_CONVERSATION`, 지움)가
+# 사전에 들어간 2026-08-26 이후 한 번도 운영 목록에 오르지 않았고, 질문 버튼만 모든 화면에
+# 올라가 있었다.
 _CLOSED_IN_PRODUCTION: dict[str, tuple[str, str]] = {
     # 이름: (이유, 그 이유를 적은 코드 쪽 파일의 표지 문장)
     "AGENT_MANAGER_CONVERSATION": (
@@ -139,10 +140,11 @@ def _unaccounted_flags(
 def test_every_flag_is_on_in_production_or_closed_with_a_reason() -> None:
     """🔴 **이름 사전의 모든 기능은 운영 자세에 있거나, 닫은 이유가 등재돼 있어야 한다** (D-37).
 
-    `ASSISTANT_CONVERSATION` 은 두 곳 모두에 없었다. 꺼진 채 배포되면 `/v1/assistant` 는 인증보다
-    먼저 503 이 되는데 화면의 질문 버튼은 조건 없이 올라가 있어서, 점주는 질문을 입력해 보내야
-    '준비 중' 을 본다. 기존 센서(`test_the_reviewed_production_posture_round_trips`)는 예시가
-    **적은 것**만 왕복하므로 **빠진 이름**은 잡을 수 없었다.
+    질문 패널 플래그(`ASSISTANT_CONVERSATION`, 지움)는 두 곳 모두에 없었다. 꺼진 채 배포되면
+    `/v1/assistant` 는 인증보다 먼저 503 이 되는데 화면의 질문 버튼은 조건 없이 올라가 있어서,
+    점주는 질문을 입력해 보내야 '준비 중' 을 본다. 기존 센서
+    (`test_the_reviewed_production_posture_round_trips`)는 예시가 **적은 것**만 왕복하므로
+    **빠진 이름**은 잡을 수 없었다.
     """
     posture = set(_declared_posture("PLAN40_ENABLED_FEATURE_FLAGS").split(","))
     assert len(posture) >= 10, "운영 자세를 읽지 못했다 — 아래 대조가 공허해진다"
@@ -305,3 +307,17 @@ def test_bootstrap_publishes_the_flag_variables() -> None:
     assert bootstrap.count(name) >= 3, f"{name}: allowlist·검증·발행 셋 다 필요하다"
     assert "PLAN40_ENABLED_CONNECTOR_FLAGS" not in bootstrap
     assert "PLAN40_ENABLED_CONNECTOR_FLAGS" not in example
+
+
+def test_the_removed_assistant_flag_is_not_in_the_vocabulary_or_the_deploy_example() -> None:
+    """질문 패널 플래그는 사전에서 지웠다 (PLAN70 Phase 8 8.7 2단계).
+
+    배포 렌더러는 사전 밖 이름을 거부하므로, GitHub production 변수에 이름이 남아 있으면 배포가
+    실패한다. 사람이 그 변수에서 이름을 지워야 하며, 여기서는 코드 쪽 두 곳(사전, 운영 예시)에
+    이름이 다시 들어오지 않는지만 지킨다.
+    """
+    assert "ASSISTANT_CONVERSATION" not in PLAN40_FEATURE_FLAGS
+    posture = _declared_posture("PLAN40_ENABLED_FEATURE_FLAGS").split(",")
+    assert "ASSISTANT_CONVERSATION" not in posture
+    with pytest.raises(Plan40DeployEnvError, match="ASSISTANT_CONVERSATION"):
+        render_plan40_runtime_env(products="MANAGER_CASES_READ,ASSISTANT_CONVERSATION")

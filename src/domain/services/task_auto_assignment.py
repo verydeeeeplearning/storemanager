@@ -42,6 +42,14 @@ from src.domain.errors import InvalidValue
 #:    *"허용했는데 안 된다"* 가 되고, 그 증상은 **오류 없이** 0건으로만 보인다.
 AUTO_ASSIGN_ACTION = "staff_task_auto_assign"
 
+#: 자동배정이 걸리는 위임 정책의 기능 칸. 화면, 대화, 소비 경로가 같은 값을 읽는다.
+#:
+#: 🔒 **F02 = 마감 점검**이다(`FEATURE_SLI_CATALOG` 의 `manual_close_check_duration_ms`).
+#:    위임 정책은 기능별로 나뉘므로, 점주가 *점검* 에 대해 위임한 것이 *발주* 나
+#:    *홍보* 로 새지 않는다. 여기에 다른 기능을 적으면 점주가 허용한 적 없는 곳에서
+#:    자동배정이 돈다.
+AUTO_ASSIGN_FEATURE_ID = "F02"
+
 
 class TaskAssignmentOrigin(StrEnum):
     """담당자를 **누가 골랐나**.

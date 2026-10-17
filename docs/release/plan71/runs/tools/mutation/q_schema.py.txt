@@ -1,0 +1,11 @@
+import sys
+import psycopg
+dsn = "postgresql://postgres:postgres@127.0.0.1:55470/storeos"
+with psycopg.connect(dsn) as conn:
+    for table in sys.argv[1:]:
+        print("==", table)
+        for name, definition in conn.execute(
+            "SELECT conname, pg_get_constraintdef(oid) FROM pg_constraint "
+            "WHERE conrelid=%s::regclass AND contype='c' ORDER BY conname", (table,)
+        ):
+            print(name, definition[:420])

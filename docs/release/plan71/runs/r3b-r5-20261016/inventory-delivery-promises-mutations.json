@@ -1,0 +1,51 @@
+[
+  {
+    "mutation": "recording_order_overrides_fact_chronology",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-promise-mutant-recording_order_overrides_fact_chronology.xml",
+    "restored_sha256": "1cb0bb4e8805b6d1b7f6c2adfb09199b74073e1b07251284f82ddb9feda21778"
+  },
+  {
+    "mutation": "unknown_delivery_revives_old_order_date",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-promise-mutant-unknown_delivery_revives_old_order_date.xml",
+    "restored_sha256": "5d4e0098848ea1da368e2a66b76ed47cb55d893187f165f917e44f3180e3ef72"
+  },
+  {
+    "mutation": "native_latest_schedule_uses_old_order_date",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-promise-mutant-native_latest_schedule_uses_old_order_date.xml",
+    "restored_sha256": "14af17cb46310da7434f2b795260e2082be6f35ad403fbdbc59b435640963885"
+  },
+  {
+    "mutation": "same_reference_allows_changed_fact",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-promise-mutant-same_reference_allows_changed_fact.xml",
+    "restored_sha256": "e912dfb998a90a7df0c925a577e3413c37bf57d1df4f6dacb5d8f5e23e7b2f72"
+  },
+  {
+    "mutation": "sql_allows_forged_writer",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-promise-mutant-sql_allows_forged_writer.xml",
+    "restored_sha256": "1cb0bb4e8805b6d1b7f6c2adfb09199b74073e1b07251284f82ddb9feda21778"
+  },
+  {
+    "mutation": "sql_allows_future_observation",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-promise-mutant-sql_allows_future_observation.xml",
+    "restored_sha256": "1cb0bb4e8805b6d1b7f6c2adfb09199b74073e1b07251284f82ddb9feda21778"
+  },
+  {
+    "mutation": "sql_allows_nonmember",
+    "killed_by_assertion": false,
+    "returncode": 0,
+    "xml": "tmp\\r3b-promise-mutant-sql_allows_nonmember.xml",
+    "restored_sha256": "1cb0bb4e8805b6d1b7f6c2adfb09199b74073e1b07251284f82ddb9feda21778"
+  }
+]

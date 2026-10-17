@@ -39,8 +39,8 @@ function task(overrides: Partial<ChecklistBoardView['tasks'][number]> = {}) {
 const board: ChecklistBoardView = {
   businessDate: '2026-08-25',
   checks: [
-    { id: 'c-1', manualId: '냉장고 온도', status: 'PASS', submittedBy: 'staff-1', availableJudgments: [] },
-    { id: 'c-2', manualId: '주방 바닥', status: 'INVALID', submittedBy: 'staff-2', availableJudgments: ['PASS', 'FAIL'] },
+    { id: 'c-1', manualId: '냉장고 온도', status: 'PASS', submittedBy: 'staff-1', availableJudgments: [], hasPhoto: true, judgmentNote: null },
+    { id: 'c-2', manualId: '주방 바닥', status: 'INVALID', submittedBy: 'staff-2', availableJudgments: ['PASS', 'FAIL'], hasPhoto: true, judgmentNote: '바닥이 흐립니다' },
   ],
   tasks: [
     task({ id: '1' }),
@@ -321,6 +321,32 @@ describe('🔴 기한 초과 표는 사람이 읽는 말로 쓴다 (PLAN_56 Phas
  * production 에 없었으므로(`judge_manual_check_evidence` 호출자 0건), 화면이 적어 둔
  * `통과`·`재확인` 은 시연 시드가 심어 둔 값이었다([[readers-without-a-writer]]).
  */
+describe('ChecklistJudgmentBoard — 사진 열람과 판정 사유 (P71-F016)', () => {
+  it('판정할 수 있는 화면에서만 사진 보기 버튼이 선다', () => {
+    const { unmount } = render(<ChecklistJudgmentBoard board={board} />);
+    expect(screen.queryByRole('button', { name: /사진 보기/ })).toBeNull();
+    unmount();
+
+    render(<ChecklistJudgmentBoard board={board} judgeable />);
+    expect(screen.getAllByRole('button', { name: /사진 보기/ })).toHaveLength(2);
+  });
+
+  it('사진이 없는 증빙은 열람 버튼 대신 없다고 말한다', () => {
+    const noPhoto: ChecklistBoardView = {
+      ...board,
+      checks: [{ ...board.checks[0], hasPhoto: false }],
+    };
+    render(<ChecklistJudgmentBoard board={noPhoto} judgeable />);
+    expect(screen.queryByRole('button', { name: /사진 보기/ })).toBeNull();
+    expect(screen.getByText('사진이 없습니다.')).toBeTruthy();
+  });
+
+  it('가장 최근 판정 사유를 판정 배지 아래에 보인다', () => {
+    render(<ChecklistJudgmentBoard board={board} />);
+    expect(screen.getByText('사유: 바닥이 흐립니다')).toBeTruthy();
+  });
+});
+
 describe('ChecklistJudgmentBoard — 판정 칸', () => {
   it('🔒 기본은 판정할 수 없다 — 넘기지 않은 화면에 버튼이 조용히 생기지 않는다', () => {
     render(<ChecklistJudgmentBoard board={board} />);
@@ -334,15 +360,16 @@ describe('ChecklistJudgmentBoard — 판정 칸', () => {
     expect(screen.getByRole('columnheader', { name: '판정하기' })).toBeTruthy();
 
     // c-1 은 이미 `PASS` 라 갈 곳이 없다 — 버튼 0개.
+    // 사진 열람 버튼(P71-F016)은 판정 버튼이 아니므로 판정 이름으로만 센다.
+    const judgmentButtons = { name: /^(통과|재확인|미이행)$/ };
     const passed = screen.getByText('냉장고 온도').closest('tr')!;
-    expect(within(passed).queryByRole('button')).toBeNull();
+    expect(within(passed).queryByRole('button', judgmentButtons)).toBeNull();
 
     // c-2 는 `INVALID` 라 `PASS`·`FAIL` 둘 — 화면이 세 번째를 지어내지 않는다.
     const invalid = screen.getByText('주방 바닥').closest('tr')!;
-    expect(within(invalid).getAllByRole('button').map((node) => node.textContent)).toEqual([
-      '통과',
-      '미이행',
-    ]);
+    expect(
+      within(invalid).getAllByRole('button', judgmentButtons).map((node) => node.textContent),
+    ).toEqual(['통과', '미이행']);
   });
 
   /**

@@ -1,0 +1,36 @@
+{
+  "status": "passed",
+  "checked_at_utc": "2026-10-14T23:22:48.794804+00:00",
+  "scope": "documentation and static installed-API audit only",
+  "document_sha256": {
+    "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\MEMORY.md": "380d0aa6bcac65a89dc1356cd53ac9734e3d94a4c520a672958656a1c4d1d5eb",
+    "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\docs\\design\\langchain-ecosystem-audit-20261015.md": "79f7b07750a7b19334387b93933ceef14ebb8404574a8607555cd3ad1824f879",
+    "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\AGENTS.md": "8aaa7747b1e50ee03e5125bac4f52b02ce8a02478c69199754130cfc004e0fa7",
+    "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\docs\\agents\\langchain-ecosystem.md": "8ff5ffa2d57d41af43bfe116303d80f232175d0938344f182e2a4761ddc788eb",
+    "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\docs\\release\\plan71\\HANDOFF_next_agent_20261013.md": "8754a67b08009761405c56118b095e42edb726e200e0f1127c7b7f0bb7c72e61",
+    "C:\\Users\\aquap\\Desktop\\내 가게 매니저\\AGENTS.md": "e3d2b95ad003f10969e5abf98abbb3def38d050244e0853821d003716254abc9",
+    "C:\\Users\\aquap\\.codex\\worktrees\\plan71-final-packet\\내 가게 매니저\\AGENTS.md": "7181108749d93567778a73c735537ff227e264854ae17d0fb0fdb979c86bdbdf",
+    "C:\\Users\\aquap\\.codex\\docs\\store-os-autonomous-operator-memory.md": "8c34915a26f446bd5b60be0830d850a831d2271659da15b2c51b7828063e97fc"
+  },
+  "local_links_checked": 40,
+  "issues": [],
+  "protected_input_unchanged": {
+    "pyproject.toml": true,
+    "uv.lock": true,
+    "docs/design/store-os-autonomous-redesign-20261015.md": true,
+    "docs/design/store-os-autonomous-feature-contracts-20261015.md": true,
+    "docs/release/plan71/AUTONOMOUS_REDESIGN_EXECUTION_20261015.md": true
+  },
+  "python_sources_checked": 811,
+  "python_sources_changed": [],
+  "python_sources_added": [],
+  "product_tests_run": false,
+  "product_execution": false,
+  "actual_agent_trace_reviewed": false,
+  "dependency_updates": false,
+  "review_notes": {
+    "readability": "Root author reviewed the product-philosophy prose and audit conclusions.",
+    "meaning_preservation": "User autonomy, verbal mandate, dynamic Decision, app-specific memory and trace requirements retained. Design proposals and actual behavior are distinguished.",
+    "not_an_independent_review": true
+  }
+}

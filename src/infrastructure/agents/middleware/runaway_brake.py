@@ -17,9 +17,12 @@ PLAN: PLAN_70 Phase 4 (4.15, 4.17) · D-15
 - **진전 없는 차례.** 한 차례는 모델이 낸 도구 호출 묶음과 그 결과다. 같은 호출과 같은 결과가
   `max_no_progress_turns` 번 이어진 뒤에 모델이 같은 호출을 다시 요청하면 멈춘다. 결과가 달라지면
   진전이 있는 것으로 본다. 결과가 같으면 이 제동이 반복 제동(기본 30)보다 먼저 걸린다.
-- 멈춤은 `RepeatedToolCallLimitReachedError` / `NoProgressLimitReachedError` 로 알린다. 둘 다
-  `RunLimitReachedError` 라서 `AgentGraphDriver` 가 일반 실패로 살균하지 않고 한도 종류를 종료
-  사유와 감사 기록에 남긴다.
+- **하위 에이전트 호출 수.** 한 run 이 `task` 를 `max_subagent_calls` 번까지 허용하고 그다음
+  요청에서 멈춘다(정책 `max_subagents`, P71 loop). 설명을 바꿔 가며 부르면 위 두 제동을 피하므로
+  인자와 상관없이 횟수만 센다. 한 메시지 안의 병렬 호출도 각각 센다.
+- 멈춤은 `RepeatedToolCallLimitReachedError` / `NoProgressLimitReachedError` /
+  `SubagentCallLimitReachedError` 로 알린다. 모두 `RunLimitReachedError` 라서 `AgentGraphDriver` 가
+  일반 실패로 살균하지 않고 한도 종류를 종료 사유와 감사 기록에 남긴다.
 
 ## 설계 선택
 
@@ -53,10 +56,15 @@ from langgraph.types import Command
 from src.domain.agents.errors import (
     NoProgressLimitReachedError,
     RepeatedToolCallLimitReachedError,
+    SubagentCallLimitReachedError,
 )
 from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import RuntimeControlKnobs
+from src.domain.services.loop_limits import WorkKind, run_limits
 from src.infrastructure.agents.middleware.tenant_scope import STORE_ID_ARG
+
+SUBAGENT_TOOL = "task"
+"""deepagents 가 하위 에이전트를 부르는 도구 이름."""
 
 
 @dataclass(frozen=True)
@@ -122,7 +130,13 @@ def _turns(messages: Sequence[BaseMessage]) -> list[_Turn]:
 class RunawayBrakeMiddleware(AgentMiddleware[Any, Any]):
     """같은 도구 호출의 되풀이와 진전 없는 차례를 정책 값에서 멈춘다 (`wrap_tool_call`)."""
 
-    def __init__(self, *, max_repeated_tool_calls: int, max_no_progress_turns: int) -> None:
+    def __init__(
+        self,
+        *,
+        max_repeated_tool_calls: int,
+        max_no_progress_turns: int,
+        max_subagent_calls: int | None = None,
+    ) -> None:
         super().__init__()
         for name, value in (
             ("max_repeated_tool_calls", max_repeated_tool_calls),
@@ -133,15 +147,31 @@ class RunawayBrakeMiddleware(AgentMiddleware[Any, Any]):
                     f"{name} 는 1 이상의 정수여야 한다 (받은 값: {value!r}) - "
                     "값이 없으면 폭주 제동 없이 구동하지 않는다"
                 )
+        if max_subagent_calls is not None and (
+            type(max_subagent_calls) is not int or max_subagent_calls < 1
+        ):
+            raise InvalidValue(
+                "max_subagent_calls 는 1 이상의 정수이거나 None 이어야 한다 "
+                f"(받은 값: {max_subagent_calls!r})"
+            )
         self._max_repeated = max_repeated_tool_calls
         self._max_no_progress = max_no_progress_turns
+        self._max_subagent_calls = max_subagent_calls
 
     @classmethod
-    def from_control(cls, control: RuntimeControlKnobs) -> RunawayBrakeMiddleware:
-        """run 문맥의 정책 값에서 만든다. 값이 없으면(0) `InvalidValue` 로 조립이 실패한다."""
+    def from_control(
+        cls, control: RuntimeControlKnobs, *, kind: WorkKind = WorkKind.ONLINE_AGENT
+    ) -> RunawayBrakeMiddleware:
+        """run 문맥의 정책 값에서 만든다. 값이 없으면(0) `InvalidValue` 로 조립이 실패한다.
+
+        하위 에이전트 호출 수는 정책의 `max_subagents` 를 따른다. 0 은 '이 스냅샷에 값이 없다'는
+        뜻이지 제한 없음이 아니므로 작업 종류(`loop_limits.RUN_LIMITS`)의 기본값을 쓴다.
+        """
+        default = run_limits(kind).subagent_tasks
         return cls(
             max_repeated_tool_calls=control.max_repeated_tool_calls,
             max_no_progress_turns=control.max_no_progress_turns,
+            max_subagent_calls=control.max_subagents if control.max_subagents > 0 else default,
         )
 
     @property
@@ -151,6 +181,10 @@ class RunawayBrakeMiddleware(AgentMiddleware[Any, Any]):
     @property
     def max_no_progress_turns(self) -> int:
         return self._max_no_progress
+
+    @property
+    def max_subagent_calls(self) -> int | None:
+        return self._max_subagent_calls
 
     def wrap_tool_call(
         self,
@@ -172,6 +206,30 @@ class RunawayBrakeMiddleware(AgentMiddleware[Any, Any]):
         messages = list((request.state or {}).get("messages") or ())
         self._check_repeated(messages, request.tool_call)
         self._check_no_progress(messages, request.tool_call)
+        self._check_subagents(messages, request.tool_call)
+
+    def _check_subagents(self, messages: Sequence[BaseMessage], current: Any) -> None:
+        if self._max_subagent_calls is None or current.get("name") != SUBAGENT_TOOL:
+            return
+        calls = _ordered_calls(messages)
+        current_id = str(current.get("id"))
+        position = next(
+            (i for i in range(len(calls) - 1, -1, -1) if calls[i].call_id == current_id),
+            None,
+        )
+        if position is None:
+            calls.append(_Call(call_id=current_id, signature=_signature(current)))
+            position = len(calls) - 1
+        used = sum(
+            1
+            for call in calls[: position + 1]
+            if call.signature.split("\x00", 1)[0] == SUBAGENT_TOOL
+        )
+        if used > self._max_subagent_calls:
+            raise SubagentCallLimitReachedError(
+                f"하위 에이전트 호출이 {self._max_subagent_calls}번을 넘었습니다. "
+                "조사를 끝없이 맡기는 루프를 막으려고 폭주 제동이 실행을 끊습니다."
+            )
 
     def _check_repeated(self, messages: Sequence[BaseMessage], current: Any) -> None:
         calls = _ordered_calls(messages)

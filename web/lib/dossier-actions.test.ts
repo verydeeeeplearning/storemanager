@@ -109,9 +109,8 @@ describe('준비실 조치', () => {
     const open = openActions(ROOM);
     expect(open).toContain('select_approved_document');
     expect(open).toContain('cancel');
-    // `answer_safe_facts` 는 봉투가 줘도 열지 않는다 — 본문을 만들 수 없다.
-    expect(open).not.toContain('answer_safe_facts');
-    expect([...SUPPORTED_ACTIONS]).not.toContain('answer_safe_facts');
+    expect(open).toContain('answer_safe_facts');
+    expect([...SUPPORTED_ACTIONS]).toContain('answer_safe_facts');
   });
 
   it('🔴 판 번호를 모르면 아무것도 열지 않는다 — 눌러 봐야 422 다', () => {
@@ -127,7 +126,7 @@ describe('준비실 조치', () => {
     expect(actionPath(ROOM, 'review_for_manual_submission')).toContain('/review');
     expect(actionPath(ROOM, 'record_manual_submission')).toContain('/manual-submission');
     expect(actionPath(ROOM, 'record_supplement_request')).toContain('/supplements');
-    expect(actionPath(ROOM, 'answer_safe_facts')).toBeNull();
+    expect(actionPath(ROOM, 'answer_safe_facts')).toContain('/answers');
   });
 
   it('🔴 문서 참조는 인코딩하지 않는다 — BFF 허용목록이 디코드된 모양을 본다', () => {

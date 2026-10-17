@@ -1,0 +1,44 @@
+[
+  {
+    "mutation": "publish_during_parallel_result",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r5-publication-mutant-publish_during_parallel_result.xml",
+    "restored_sha256": "017b50c3ad20d3cbc095bab81536958eceb072ad289e559fec50502b2d09c1c1"
+  },
+  {
+    "mutation": "ignore_sync_publication_end",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r5-publication-mutant-ignore_sync_publication_end.xml",
+    "restored_sha256": "cef1a071ae7b85eddc779a08bed551e8e388f0e83a3a752548020c8a0d43f2c2"
+  },
+  {
+    "mutation": "ignore_async_publication_end",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r5-publication-mutant-ignore_async_publication_end.xml",
+    "restored_sha256": "cef1a071ae7b85eddc779a08bed551e8e388f0e83a3a752548020c8a0d43f2c2"
+  },
+  {
+    "mutation": "finish_without_a_stored_answer",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r5-publication-mutant-finish_without_a_stored_answer.xml",
+    "restored_sha256": "cef1a071ae7b85eddc779a08bed551e8e388f0e83a3a752548020c8a0d43f2c2"
+  },
+  {
+    "mutation": "skip_fulfilled_goal_completion",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r5-publication-mutant-skip_fulfilled_goal_completion.xml",
+    "restored_sha256": "e6002269e71fef8d57b4b3bf97c083f0eaa86f8761bc816178054c4f8da35608"
+  },
+  {
+    "mutation": "stale_output_finishes_new_case_state",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r5-publication-mutant-stale_output_finishes_new_case_state.xml",
+    "restored_sha256": "e6002269e71fef8d57b4b3bf97c083f0eaa86f8761bc816178054c4f8da35608"
+  }
+]

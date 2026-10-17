@@ -1,0 +1,78 @@
+.........................................FFF....F..F......F............. [ 54%]
+.............................................................            [100%]
+================================== FAILURES ===================================
+_ test_confirmation_after_completed_run_creates_one_new_operational_run_and_canonical_completion[owner-True] _
+test\integration\test_manager_confirmation_wakeup_pg.py:161: in test_confirmation_after_completed_run_creates_one_new_operational_run_and_canonical_completion
+    [allocated] = allocate(value, receipt)
+    ^^^^^^^^^^^
+E   ValueError: not enough values to unpack (expected 1, got 0)
+_ test_confirmation_after_completed_run_creates_one_new_operational_run_and_canonical_completion[hq_admin-True] _
+test\integration\test_manager_confirmation_wakeup_pg.py:161: in test_confirmation_after_completed_run_creates_one_new_operational_run_and_canonical_completion
+    [allocated] = allocate(value, receipt)
+    ^^^^^^^^^^^
+E   ValueError: not enough values to unpack (expected 1, got 0)
+_ test_confirmation_after_completed_run_creates_one_new_operational_run_and_canonical_completion[store_manager-True] _
+test\integration\test_manager_confirmation_wakeup_pg.py:161: in test_confirmation_after_completed_run_creates_one_new_operational_run_and_canonical_completion
+    [allocated] = allocate(value, receipt)
+    ^^^^^^^^^^^
+E   ValueError: not enough values to unpack (expected 1, got 0)
+_ test_latest_negative_confirmation_blocks_an_already_created_live_run[True] __
+test\integration\test_manager_confirmation_wakeup_pg.py:255: in test_latest_negative_confirmation_blocks_an_already_created_live_run
+    [allocated] = allocate(value, receipt)
+    ^^^^^^^^^^^
+E   ValueError: not enough values to unpack (expected 1, got 0)
+_ test_store_manager_original_acceptor_can_confirm_only_current_own_store[store_manager-True] _
+test\integration\test_manager_confirmation_wakeup_pg.py:341: in test_store_manager_original_acceptor_can_confirm_only_current_own_store
+    assert (
+E   AssertionError: assert None == ManagerAgentHumanAttestation(attestation_id='338a1bf0-154d-5691-9088-0e9145db4db6', tenant_id='11111111-1111-1111-1111...y='Etc/UTC')), expires_at=datetime.datetime(2026, 10, 23, 16, 18, 20, 383467, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')))
+E    +  where None = read_in_transaction(<psycopg.Cursor [TUPLES_OK] [INTRANS] (host=127.0.0.1 port=55468 user=app database=storeos_plan70_phase6_k05) at 0x1a303496510>, tenant_id='11111111-1111-1111-1111-111111111111', store_id='aaaaaaaa-1111-1111-1111-111111111111', case_id='fef45efb-37e4-5600-b16d-bddc89a9c30c', accepted_snapshot_id='3fbc2412-5686-56d3-a88f-419e7fcbdbb0', contract_hash='b08a24aa193bee4019b4fe421d560d232028234c792d75b4bc97631f3843f1c7', now=datetime.datetime(2026, 10, 9, 16, 18, 20, 830246, tzinfo=datetime.timezone.utc))
+E    +    where read_in_transaction = <src.infrastructure.persistence.manager_agent_attestations.PostgresManagerAgentAttestations object at 0x000001A312E6B9D0>.read_in_transaction
+E    +    and   '11111111-1111-1111-1111-111111111111' = ManagerAgentHumanAttestation(attestation_id='338a1bf0-154d-5691-9088-0e9145db4db6', tenant_id='11111111-1111-1111-1111...y='Etc/UTC')), expires_at=datetime.datetime(2026, 10, 23, 16, 18, 20, 383467, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC'))).tenant_id
+E    +    and   'aaaaaaaa-1111-1111-1111-111111111111' = ManagerAgentHumanAttestation(attestation_id='338a1bf0-154d-5691-9088-0e9145db4db6', tenant_id='11111111-1111-1111-1111...y='Etc/UTC')), expires_at=datetime.datetime(2026, 10, 23, 16, 18, 20, 383467, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC'))).store_id
+E    +    and   'fef45efb-37e4-5600-b16d-bddc89a9c30c' = ManagerAgentHumanAttestation(attestation_id='338a1bf0-154d-5691-9088-0e9145db4db6', tenant_id='11111111-1111-1111-1111...y='Etc/UTC')), expires_at=datetime.datetime(2026, 10, 23, 16, 18, 20, 383467, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC'))).case_id
+E    +    and   '3fbc2412-5686-56d3-a88f-419e7fcbdbb0' = ManagerAgentHumanAttestation(attestation_id='338a1bf0-154d-5691-9088-0e9145db4db6', tenant_id='11111111-1111-1111-1111...y='Etc/UTC')), expires_at=datetime.datetime(2026, 10, 23, 16, 18, 20, 383467, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC'))).accepted_snapshot_id
+E    +    and   'b08a24aa193bee4019b4fe421d560d232028234c792d75b4bc97631f3843f1c7' = ManagerAgentHumanAttestation(attestation_id='338a1bf0-154d-5691-9088-0e9145db4db6', tenant_id='11111111-1111-1111-1111...y='Etc/UTC')), expires_at=datetime.datetime(2026, 10, 23, 16, 18, 20, 383467, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC'))).contract_hash
+E    +    and   datetime.datetime(2026, 10, 9, 16, 18, 20, 830246, tzinfo=datetime.timezone.utc) = <built-in method now of type object at 0x00007FF9EB56D270>(datetime.timezone.utc)
+E    +      where <built-in method now of type object at 0x00007FF9EB56D270> = datetime.now
+__ test_revoked_service_keeps_plain_alert_without_creating_case_event_or_run __
+test\integration\test_manager_agent_deadline_service_pg.py:113: in test_revoked_service_keeps_plain_alert_without_creating_case_event_or_run
+    env["admin"].execute(
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg\connection.py:300: in execute
+    raise ex.with_traceback(None)
+E   psycopg.errors.RaiseException: proactive service principal epoch must advance exactly once
+E   CONTEXT:  PL/pgSQL function app.guard_proactive_service_principal_transition() line 19 at RAISE
+============================== warnings summary ===============================
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+test/integration/test_manager_agent_composition_pg.py::test_production_question_uses_real_read_memory_answer_quota_and_durable_replay
+  C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\pydantic\functional_validators.py:835: UserWarning: Pydantic serializer warnings:
+    PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=StoreOsContext(store_id=S...111-1111-111111111111')), input_type=StoreOsContext])
+    function=lambda v, h: h(v), schema=original_schema
+
+test/integration/test_manager_agent_composition_pg.py::test_production_question_uses_real_read_memory_answer_quota_and_durable_replay
+  C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\pydantic\main.py:475: UserWarning: Pydantic serializer warnings:
+    PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=StoreOsContext(store_id=S...111-1111-111111111111')), input_type=StoreOsContext])
+    return self.__pydantic_serializer__.to_python(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================ slowest 10 durations =============================
+31.93s call     test/integration/test_manager_agent_operational_recovery_pg.py::test_actual_terminal_commit_new_claim_reflects_exact_result_to_pg_end_without_calls[False]
+31.86s call     test/integration/test_manager_agent_operational_recovery_pg.py::test_actual_terminal_commit_new_claim_reflects_exact_result_to_pg_end_without_calls[True]
+30.27s call     test/integration/test_manager_agent_operational_output_lock_pg.py::test_output_replay_expiring_during_actual_graph_row_lock_wait_is_denied[publish_final_replay]
+30.27s call     test/integration/test_manager_private_retention_pg.py::test_expired_outputs_are_erased_in_bounded_tenant_batches_without_agent_or_owner
+30.18s call     test/integration/test_manager_operational_results_pg.py::test_retained_result_remains_readable_after_the_original_short_run_input_expires
+30.18s call     test/integration/test_manager_agent_followups_pg.py::test_actual_current_authority_loss_blocks_the_next_mutation_without_a_receipt[retention]
+30.15s call     test/integration/test_manager_agent_operational_output_lock_pg.py::test_output_replay_expiring_during_actual_graph_row_lock_wait_is_denied[prior_output]
+11.24s call     test/integration/test_manager_agent_action_choice_graph_pg.py::test_full_manager_parent_witnesses_exclude_real_research_child_reads[margin-research-manager_margin_evidence]
+10.37s call     test/integration/test_manager_agent_action_choice_graph_pg.py::test_full_manager_parent_witnesses_exclude_real_research_child_reads[grant-research-manager_grant_context]
+10.21s call     test/integration/test_manager_private_retention_pg.py::test_expired_human_confirmation_is_erased_without_a_configured_message_worker
+=========================== short test summary info ===========================
+FAILED test/integration/test_manager_confirmation_wakeup_pg.py::test_confirmation_after_completed_run_creates_one_new_operational_run_and_canonical_completion[owner-True]
+FAILED test/integration/test_manager_confirmation_wakeup_pg.py::test_confirmation_after_completed_run_creates_one_new_operational_run_and_canonical_completion[hq_admin-True]
+FAILED test/integration/test_manager_confirmation_wakeup_pg.py::test_confirmation_after_completed_run_creates_one_new_operational_run_and_canonical_completion[store_manager-True]
+FAILED test/integration/test_manager_confirmation_wakeup_pg.py::test_latest_negative_confirmation_blocks_an_already_created_live_run[True]
+FAILED test/integration/test_manager_confirmation_wakeup_pg.py::test_store_manager_original_acceptor_can_confirm_only_current_own_store[store_manager-True]
+FAILED test/integration/test_manager_agent_deadline_service_pg.py::test_revoked_service_keeps_plain_alert_without_creating_case_event_or_run
+6 failed, 127 passed, 3 warnings in 739.09s (0:12:19)

@@ -1,0 +1,23 @@
+- generic [active] [ref=e1]:
+  - main [ref=e2]:
+    - generic [ref=e3]:
+      - img "마이파이소, MY PIE, MY BUSINESS" [ref=e5]
+      - generic [ref=e7]:
+        - paragraph [ref=e8]: 가게 운영 시스템
+        - heading "가게 운영의 다음 행동을 한곳에서 관리합니다." [level=1] [ref=e9]: 가게 운영의 다음 행동을한곳에서 관리합니다.
+        - paragraph [ref=e10]: 출퇴근, 매뉴얼, 근무표, 마진, 지원사업과 성장 업무를 한 흐름으로 연결합니다.
+      - generic [ref=e11]: © 2026 마이파이소
+    - generic [ref=e13]:
+      - heading "다시 만나 반가워요" [level=2] [ref=e14]
+      - status [ref=e15]:
+        - generic [ref=e16]: 지금은 로그인할 수 없습니다 — 서버에 로그인 설정이 없습니다.
+        - text: 잠시 뒤 다시 열어 보시고, 계속 같으면 담당자에게 알려 주세요.
+      - paragraph [ref=e17]: 이미 초대받으셨나요? 이메일로 일회용 로그인 링크를 보내드릴게요.
+      - generic [ref=e18]:
+        - generic [ref=e19]:
+          - generic [ref=e20]: 업무 이메일
+          - textbox "업무 이메일" [ref=e21]:
+            - /placeholder: name@store.co.kr
+        - button "매직링크 받기" [ref=e22] [cursor=pointer]
+      - generic [ref=e23]: 링크는 한 번만 사용할 수 있으며 만료되면 새로 요청할 수 있습니다.
+  - alert [ref=e24]

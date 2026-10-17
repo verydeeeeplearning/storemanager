@@ -122,9 +122,7 @@ def test_decisionless_snapshot_requires_autonomous_type_and_internal_policy():
 
 
 def test_retained_snapshot_reader_round_trips_the_actual_autonomous_subtype():
-    from src.infrastructure.persistence.manager_intent_acceptance_repository import (
-        decode_accepted_snapshot,
-    )
+    from src.infrastructure.persistence.manager_accepted_snapshots import decode_accepted_snapshot
 
     values = snapshot_values()
     values["initial_decision_id"] = None

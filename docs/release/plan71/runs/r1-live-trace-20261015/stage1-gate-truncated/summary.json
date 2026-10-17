@@ -1,0 +1,211 @@
+[
+  {
+    "label": "baseline",
+    "case": "A",
+    "rep": 1,
+    "runner_module": "C:\\Users\\aquap\\AppData\\Local\\Temp\\claude\\C--Users-aquap-Desktop---------\\fd618a15-bbec-4cb1-8ef2-a54f19acffb9\\scratchpad\\r1-baseline\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 11,
+    "tools": [
+      "read_file",
+      "manager_store_query",
+      "manager_margin_evidence",
+      "manager_margin_compute",
+      "manager_store_query",
+      "manager_store_query",
+      "ls",
+      "grep",
+      "grep",
+      "ls",
+      "ls",
+      "ls",
+      "ls",
+      "manager_answer",
+      "glob",
+      "grep",
+      "manager_answer",
+      "manager_answer",
+      "manager_answer",
+      "manager_answer"
+    ],
+    "published": false,
+    "withheld_notice": false,
+    "answer": null,
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 116744,
+    "output_tokens": 5444,
+    "cost_krw": 83.0,
+    "latency_ms": 46045,
+    "run_status": [
+      "policy_denied"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 69,
+      "failed": 0
+    }
+  },
+  {
+    "label": "baseline",
+    "case": "B",
+    "rep": 1,
+    "runner_module": "C:\\Users\\aquap\\AppData\\Local\\Temp\\claude\\C--Users-aquap-Desktop---------\\fd618a15-bbec-4cb1-8ef2-a54f19acffb9\\scratchpad\\r1-baseline\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 3,
+    "tools": [
+      "read_file",
+      "manager_margin_evidence",
+      "manager_margin_compute",
+      "manager_answer"
+    ],
+    "published": false,
+    "withheld_notice": false,
+    "answer": null,
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 14067,
+    "output_tokens": 1101,
+    "cost_krw": 10.0,
+    "latency_ms": 8108,
+    "run_status": [
+      "failed"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 20,
+      "failed": 0
+    }
+  },
+  {
+    "label": "baseline",
+    "case": "C",
+    "rep": 1,
+    "runner_module": "C:\\Users\\aquap\\AppData\\Local\\Temp\\claude\\C--Users-aquap-Desktop---------\\fd618a15-bbec-4cb1-8ef2-a54f19acffb9\\scratchpad\\r1-baseline\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 1,
+    "tools": [],
+    "published": false,
+    "withheld_notice": false,
+    "answer": null,
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_krw": 0,
+    "latency_ms": 14,
+    "run_status": [
+      "failed"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 7,
+      "failed": 0
+    }
+  },
+  {
+    "label": "candidate",
+    "case": "A",
+    "rep": 1,
+    "runner_module": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 6,
+    "tools": [
+      "read_file",
+      "manager_margin_evidence",
+      "manager_margin_compute",
+      "manager_store_query",
+      "manager_store_query",
+      "manager_store_query",
+      "manager_store_query",
+      "manager_store_query",
+      "ls",
+      "ls",
+      "manager_store_query",
+      "manager_margin_evidence",
+      "manager_margin_compute"
+    ],
+    "published": false,
+    "withheld_notice": false,
+    "answer": null,
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 54986,
+    "output_tokens": 2430,
+    "cost_krw": 38.0,
+    "latency_ms": 27544,
+    "run_status": [
+      "policy_denied"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 44,
+      "failed": 0
+    }
+  },
+  {
+    "label": "candidate",
+    "case": "B",
+    "rep": 1,
+    "runner_module": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 8,
+    "tools": [
+      "read_file",
+      "manager_margin_evidence",
+      "ls",
+      "manager_margin_compute",
+      "grep",
+      "grep",
+      "manager_answer",
+      "manager_answer",
+      "manager_answer",
+      "grep",
+      "grep",
+      "ls"
+    ],
+    "published": false,
+    "withheld_notice": false,
+    "answer": null,
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 60934,
+    "output_tokens": 3251,
+    "cost_krw": 43.0,
+    "latency_ms": 30842,
+    "run_status": [
+      "failed"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 47,
+      "failed": 0
+    }
+  },
+  {
+    "label": "candidate",
+    "case": "C",
+    "rep": 1,
+    "runner_module": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\src\\infrastructure\\agents\\manager_runner.py",
+    "model_calls": 1,
+    "tools": [],
+    "published": false,
+    "withheld_notice": false,
+    "answer": null,
+    "numbers_not_in_tool_results": [],
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_krw": 0,
+    "latency_ms": 14,
+    "run_status": [
+      "failed"
+    ],
+    "trace_received": [
+      true
+    ],
+    "span_export_counts": {
+      "succeeded": 7,
+      "failed": 0
+    }
+  }
+]

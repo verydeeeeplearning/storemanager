@@ -28,18 +28,11 @@ from test.support.composition_source import composition_source
 _ROOT = Path(__file__).resolve().parents[2]
 _GRANTS_PY = _ROOT / "src" / "infrastructure" / "api" / "grants.py"
 _PRODUCER_PY = _ROOT / "src" / "infrastructure" / "agents" / "dossier_producer.py"
+_PROFILE_PY = _ROOT / "src" / "domain" / "services" / "grant_profile_facts.py"
 _ACTIONS_TS = _ROOT / "web" / "lib" / "dossier-actions.ts"
 
 #: 봉투가 주지만 **화면이 부를 수 없는** 조치와 그 이유.
-_UNSUPPORTED: dict[str, str] = {
-    "answer_safe_facts": (
-        "본문이 `safe-fact:` 참조와 그 원본 해시를 요구하는데, 그 참조를 **만드는 생산자가 "
-        "이 제품에 없다**(전 트리 확인). 지어내 보내면 `0060` 의 안전사실 게이트가 목적·"
-        "동의·보존을 대조하다 거절한다. 그래서 준비실을 만들 때 `missing_fact_fields` 를 "
-        "비워 보내 질문 자체를 만들지 않는다 — 질문을 만들면 점주가 넘을 수 없는 벽이 되고, "
-        "조사 착수 조건이 *미답변 질문 0건* 이라 준비실이 통째로 멈춘다."
-    ),
-}
+_UNSUPPORTED: dict[str, str] = {}
 
 
 def _ts(path: Path) -> str:
@@ -91,7 +84,7 @@ def _supported_actions() -> set[str]:
     return set(re.findall(r"'([a-z_]+)'", match.group(1)))
 
 
-def _builds_a_safe_fact_ref(path: Path) -> bool:
+def _builds_a_safe_fact_ref(path: Path, *, excluded_functions: tuple[str, ...] = ()) -> bool:
     """그 파일이 `safe-fact:...` 문자열을 **만드는가**.
 
     🔴 첫 시도는 `"safe-fact:" in source` 였고 **주석·docstring 에 헛맞았다**(실측):
@@ -104,6 +97,12 @@ def _builds_a_safe_fact_ref(path: Path) -> bool:
        · 정확히 `"safe-fact:"` 인 상수 — 접두사 자체일 뿐 값이 아니다.
     """
     tree = ast.parse(path.read_text(encoding="utf-8"))
+    # 파일 전체를 제외하지 않습니다. 같은 파일에 새 답변 생산자가 추가되면 잡아야 합니다.
+    tree.body = [
+        node
+        for node in tree.body
+        if not (isinstance(node, ast.FunctionDef) and node.name in excluded_functions)
+    ]
     docstrings: set[int] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
@@ -111,6 +110,15 @@ def _builds_a_safe_fact_ref(path: Path) -> bool:
     guarded: set[int] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Call):
+            if isinstance(node.func, ast.Attribute) and node.func.attr == "startswith":
+                guarded.update(id(arg) for arg in node.args if isinstance(arg, ast.Constant))
+                guarded.update(
+                    id(item)
+                    for arg in node.args
+                    if isinstance(arg, ast.Tuple)
+                    for item in arg.elts
+                    if isinstance(item, ast.Constant)
+                )
             for keyword in node.keywords:
                 if keyword.arg in {"prefixes", "pattern"}:
                     guarded.update(id(inner) for inner in ast.walk(keyword.value))
@@ -131,12 +139,22 @@ def _builds_a_safe_fact_ref(path: Path) -> bool:
     return False
 
 
+def test_safe_fact_scan_separates_literal_prefix_readers_from_new_producers(tmp_path) -> None:
+    reader = tmp_path / "reader.py"
+    reader.write_text('known = ref.startswith("safe-fact:store-profile:")', encoding="utf-8")
+    assert not _builds_a_safe_fact_ref(reader)
+    reader.write_text('ref = f"safe-fact:answer:{value}"', encoding="utf-8")
+    assert _builds_a_safe_fact_ref(reader)
+    reader.write_text('ref = "safe-fact:answer:fixed"', encoding="utf-8")
+    assert _builds_a_safe_fact_ref(reader)
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # ① 동의의 모양
 # ─────────────────────────────────────────────────────────────────────────────
 def test_the_consent_the_screen_records_is_the_one_the_backend_looks_up() -> None:
     """🔴 `channel` 하나가 어긋나면 시작 버튼이 **100% 거부**된다."""
-    sql = " ".join(sorted(_sql_literals("create_dossier")))
+    sql = " ".join(sorted(_sql_literals("_create_dossier_with_cursor")))
     assert "consent_records" in sql, "동의 조회 SQL 을 못 읽었다 — 센서가 공허하다."
 
     body = _ts(_ACTIONS_TS)
@@ -155,7 +173,7 @@ def test_the_consent_the_screen_records_is_the_one_the_backend_looks_up() -> Non
 
 def test_the_screen_does_not_reuse_the_generic_web_consent_channel() -> None:
     """🔒 양성 대조 — 기존 동의 화면의 `channel: 'web'` 을 쓰면 이 검사가 잡는다."""
-    sql = " ".join(sorted(_sql_literals("create_dossier")))
+    sql = " ".join(sorted(_sql_literals("_create_dossier_with_cursor")))
     assert "channel='web'" not in sql, (
         "백엔드가 `web` 채널도 받게 됐다면 이 양성 대조를 다른 값으로 바꿔라."
     )
@@ -166,7 +184,7 @@ def test_the_screen_does_not_reuse_the_generic_web_consent_channel() -> None:
 # ─────────────────────────────────────────────────────────────────────────────
 def test_every_offered_action_is_wired_or_registered() -> None:
     offered = _offered_actions()
-    assert len(offered) == 6, (
+    assert len(offered) == 7, (
         f"봉투가 주는 조치가 {sorted(offered)} 로 바뀌었다 — 구현하거나 이유와 함께 등재하라."
     )
     supported = _supported_actions()
@@ -184,23 +202,48 @@ def test_every_offered_action_is_wired_or_registered() -> None:
     assert not both, f"구현했는데 '못 한다' 로도 등재돼 있다: {both}."
 
 
-def test_the_unsupported_action_has_no_producer_for_its_body() -> None:
-    """🔒 *"못 한다"* 를 **사실로** 붙든다 — 근거가 사라지면 등재를 다시 판단해야 한다.
-
-    🔴 `answer_safe_facts` 를 못 부르는 이유는 취향이 아니라 `safe-fact:` 참조를 만드는
-       production 코드가 없다는 사실이다. 생기면 이 검사가 빨개지고, 그때 그 조치를
-       그려야 한다.
-    """
-    assert "answer_safe_facts" in _UNSUPPORTED, "등재가 사라졌다면 이 검사도 다시 판단하라."
+def test_safe_answers_have_one_value_bound_producer_and_a_real_ui_body() -> None:
+    assert "answer_safe_facts" not in _UNSUPPORTED
     producers = sorted(
         path.relative_to(_ROOT).as_posix()
         for path in (_ROOT / "src").rglob("*.py")
-        if _builds_a_safe_fact_ref(path)
+        if _builds_a_safe_fact_ref(
+            path, excluded_functions=("grant_profile_facts",) if path == _PROFILE_PY else ()
+        )
     )
-    assert producers == [], (
-        f"`safe-fact:` 를 만드는 코드가 생겼다: {producers}. 이제 '매장 정보 채우기' 를 "
-        f"그릴 수 있다 — `_UNSUPPORTED` 에서 빼라."
+    assert producers == ["src/domain/services/grant_answer_facts.py"]
+    form = (_ROOT / "web/components/GrantDossierFactAnswers.tsx").read_text("utf-8")
+    assert "factAnswersBody(" in form and "write.send(request)" in form
+    assert "case 'answer_safe_facts':" in _ts(_ACTIONS_TS)
+
+
+def test_the_profile_projection_is_present_and_does_not_construct_an_answer_body() -> None:
+    tree = ast.parse(_PROFILE_PY.read_text(encoding="utf-8"))
+    functions = [
+        node
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "grant_profile_facts"
+    ]
+    assert len(functions) == 1 and _builds_a_safe_fact_ref(_PROFILE_PY)
+    calls = [node for node in ast.walk(functions[0]) if isinstance(node, ast.Call)]
+    names = {node.func.id for node in calls if isinstance(node.func, ast.Name)}
+    assert "ContextFact" in names
+    assert not names.intersection({"SafeFactAnswerBody", "GrantDossierAnswersBody"})
+    assert not any(keyword.arg == "source_sha256" for node in calls for keyword in node.keywords)
+
+
+def test_excluding_profile_projection_still_detects_a_new_builder_in_the_same_file(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "producer.py"
+    profile = "def _profile_facts():\n    return f'safe-fact:store-profile:{1}'\n"
+    path.write_text(profile, encoding="utf-8")
+    assert _builds_a_safe_fact_ref(path)
+    assert not _builds_a_safe_fact_ref(path, excluded_functions=("_profile_facts",))
+    path.write_text(
+        profile + "def answer_fact():\n    return f'safe-fact:answer:{2}'\n", encoding="utf-8"
     )
+    assert _builds_a_safe_fact_ref(path, excluded_functions=("_profile_facts",))
 
 
 # ─────────────────────────────────────────────────────────────────────────────

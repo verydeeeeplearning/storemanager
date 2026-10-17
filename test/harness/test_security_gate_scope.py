@@ -114,8 +114,24 @@ def _contributors() -> dict[str, int]:
 # 2026-10-08 PLAN_70 Phase 4 4.12: `_contributors()` 재실측 237파일/1066함수. 직전 HEAD 실측은
 # 1038함수였고, 하위 에이전트 상속·봉인 시험 28함수(`test_subagent_inheritance.py` 신설 24함수,
 # `test_subagent_authority.py` +4함수)를 더해 10% 표류 한계를 넘겼다. 지운 시험은 없다.
-_BASELINE_FILE_COUNT: Final = 237
-_BASELINE_TEST_COUNT: Final = 1066
+# 2026-10-10 PLAN_71 P71-C03: `_contributors()` 재실측 274파일/1187함수. 직전 후보(W 복사본)의
+# 실측은 1168함수로 이미 허용폭 10% 직전(9.6%)이었고, LangSmith 전송 보안 시험 19함수
+# (`security/test_langsmith_egress.py` 신설)를 더해 한계를 넘겼다. 지운 시험은 없다.
+# 2026-10-10 PLAN_70 Phase 8.4 묶음 C(P71-C09): 옛 매니저 단계(해석, 계획, 게시, 재확인, 재판단,
+# 반복 회차, 원천 사건)와 옛 직원 문의 준비 경로의 보안 표시 시험을 그 코드와 함께 지웠다.
+# 지운 뒤 `_contributors()` 실측은 250파일/1057함수다(지우기 전 274/1187). 지운 시험 목록과
+# 이유는 흐름 p8c 보고서의 삭제 시험 표에 있다. 하한은 실측으로 낮췄다.
+# 2026-10-11 PLAN_70 Phase 8.3 묶음 D(p8d, migration 0275~0279): 옛 재확인 소유자 조회 SQL 함수를
+# 지우면서 그 함수만 시험하던 보안 표시 시험 1함수를 지웠다
+# (`test_manager_wakeup_claims_pg.py`의 owner lookup 시험). 그 파일에는 보안 표시 시험이 이것
+# 하나였으므로 파일 수도 하나 줄었다. 지운 뒤 실측은 249파일/1060함수다.
+# 병렬 흐름이 같은 두 상수를 각자 바꾸므로 통합 때 한 번 더 재실측해 한 값으로 맞춘다.
+# 2026-10-15 PLAN71 R1: 도구 거부 사유 코드 보안 시험 29함수
+# (`security/test_tool_deny_reason_code.py` 신설)와 다른 흐름의 추가분으로 실측이
+# 266파일/1174함수가 되어 허용폭(10%)을 넘었다.
+# 줄어든 시험은 없다. 두 상수를 실측으로 다시 얼렸다.
+_BASELINE_FILE_COUNT: Final = 266
+_BASELINE_TEST_COUNT: Final = 1174
 
 #: 기준선이 실측보다 이 비율 이상 뒤처지면 다시 얼리라고 요구한다.
 #: 🔒 등식을 요구하지 않는 이유는 위 `test_no_file_silently_stops_contributing...` 의

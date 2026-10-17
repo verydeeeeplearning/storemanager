@@ -67,6 +67,7 @@ from src.domain.interfaces.ports.onboarding import (
     PaymentOutcome,
     PaymentRegistration,
 )
+from src.domain.services.billing_policy import BillingStoreEvent, StoreEventKind
 from src.domain.services.feature_gate import AccountRole, entitlements_for
 from src.domain.services.grace_period import GracePolicy, days_remaining, dday
 from src.domain.services.korea_time import KST
@@ -77,6 +78,9 @@ from src.infrastructure.api.auth import (
     resolve_http_product_identity,
     resolve_http_user_scope_identity,
 )
+from src.infrastructure.billing.policy import PostgresBillingPolicyStore
+from src.infrastructure.billing.recurring import PostgresRecurringBillingService
+from src.infrastructure.catalog.industry_defaults import JsonIndustryDefaults
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _log = logging.getLogger("storeos.api.onboarding")
@@ -192,6 +196,17 @@ class StoreCreateDTO(_Model):
 
 class StoreListDTO(_Model):
     items: tuple[StoreDTO, ...]
+
+
+class IndustryOptionDTO(_Model):
+    """등록 화면이 고를 수 있는 업종 하나 (P71-F052). `value` 가 `bizType` 으로 돌아온다."""
+
+    value: str
+    label: str
+
+
+class IndustryOptionsDTO(_Model):
+    items: tuple[IndustryOptionDTO, ...]
 
 
 class StoreHistoryDTO(_Model):
@@ -591,17 +606,22 @@ class PostgresOnboardingService:
 
         normalized = _normalize(body.address)
         store_id = str(uuid4())
+        # 🔴 받은 업종을 **쓴다** (P71-F052). 선언만 있고 읽는 곳이 없어서, 화면이 보내도
+        #    `stores.biz_type` 은 NULL 이었고 업종 기본 구성이 심기지 않았다. 공백뿐인 값은
+        #    *고르지 않음* 으로 본다 - 빈 문자열이 저장되면 두 경우가 구별되지 않는다.
+        biz_type = (body.biz_type or "").strip() or None
         with self._scoped(self._conn, identity) as cur:
             similar = self._similar(cur, normalized)
             cur.execute(
                 "INSERT INTO stores(id, tenant_id, name, address, address_normalized, "
-                "map_state, onboarding_state) VALUES (%s,%s,%s,%s,%s,%s,%s)",
+                "biz_type, map_state, onboarding_state) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
                 (
                     store_id,
                     identity.tenant_id,
                     body.name,
                     body.address,
                     normalized,
+                    biz_type,
                     MapState.PENDING,
                     StoreOnboardingState.DRAFT,
                 ),
@@ -889,12 +909,39 @@ class PostgresOnboardingService:
             )
             billable = self._billable_count(cur)
             committed = self._store_by_id(cur, store_id)
+            # 확정 이력(`store_onboarding_events.occurred_at`)과 같은 트랜잭션 시각이다.
+            cur.execute("SELECT now() AS committed_at")
+            committed_at = cur.fetchone()["committed_at"]
 
         # 🔒 **추가 매장 등록은 구독 변경을 동반한다** (`42` §4). 여기서 갱신하지 않으면
         #    두 번째 매장부터는 과금 대상 수가 영원히 늘지 않는다 — 무료로 쓰이는 매장이
         #    생기고, 그 사실은 청구서에서만 드러난다(그것도 안 늘어난 채로).
         self._sync_billable_stores(identity, billable)
+        self._record_store_opened(identity, store_id=store_id, effective_at=committed_at)
         return committed
+
+    def _record_store_opened(
+        self, identity: ProductIdentity, *, store_id: str, effective_at: datetime
+    ) -> None:
+        """확정한 매장을 청구 정책의 매장 증감 이벤트(`opened`)로 남긴다 (P71-F057 B3).
+
+        청구 주기 스냅샷은 이 이벤트로 활성 매장 구간을 계산한다. 이 기록이 없으면 확정한
+        매장이 운영자 CLI(`record-store-event`)가 따로 입력될 때까지 청구 매장 수에 들어가지
+        않는다. 이 기록은 사실(언제 열렸는가)만 남기며 가격·세금·일할 계산은 정하지 않는다.
+
+        ⚠️ 매장 상태 변경과 다른 연결(서비스 롤)에서 쓰므로 한 트랜잭션이 아니다. 이 호출이
+        실패하면 매장은 확정된 채 이벤트가 없다. 이벤트 참조는 매장마다 하나로 고정돼 있어서
+        운영자 CLI로 같은 사실을 안전하게 다시 입력할 수 있다.
+        """
+        PostgresBillingPolicyStore(self._billing_conn).ensure_store_opened(
+            tenant_id=identity.tenant_id,
+            event=BillingStoreEvent(
+                store_id,
+                StoreEventKind.OPENED,
+                effective_at,
+                f"store-registration:{store_id}",
+            ),
+        )
 
     def _billable_count(self, cur: Any) -> int:
         """과금 대상 매장 수 (`23` §2.5 *"확정된 매장 수"*).
@@ -1415,12 +1462,21 @@ class PostgresOnboardingService:
                 paymentVendor=setup.vendor,
                 paymentCustomerKey=setup.customer_key,
             )
+        next_billing_at = row["next_billing_at"]
+        if (
+            next_billing_at is None
+            and identity.role in _ADMIN_ROLES
+            and str(row["state"]) == BillingState.ACTIVE.value
+        ):
+            next_billing_at = self._scheduled_collection_due_at(
+                identity.tenant_id, int(row["revision"])
+            )
         return CurrentSubscriptionDTO(
             state=row["state"],
             billableStores=row["billable_stores"],
             planRef=row["plan_ref"],
             hasPaymentMethod=bool(row["pg_customer_ref"]),
-            nextBillingAt=row["next_billing_at"],
+            nextBillingAt=next_billing_at,
             paymentVendor=setup.vendor,
             paymentCustomerKey=setup.customer_key,
             billingRevision=row["revision"],
@@ -1430,6 +1486,37 @@ class PostgresOnboardingService:
             adjustmentRequiredCount=adjustment_count,
             recentCharges=charges,
         )
+
+    def _scheduled_collection_due_at(self, tenant_id: str, revision: int) -> datetime | None:
+        """다음 청구 예정일. 🔒 PM/FIN이 승인한 수금 승인의 만기에서만 나온다.
+
+        아직 수금이 끝나지 않은 승인 중 지금 계약(구독 revision)으로 실제 전송될 수 있는
+        가장 이른 만기를 돌려준다. 전송 직전 확인과 같은 판정
+        (`_only_finished_method_replacements`)을 쓰므로, 카드만 바뀐 경우에는 날짜가 남고
+        계약이 바뀐 경우에는 지워진다. 승인이 없으면 `None`이다. 날짜를 추정하거나 주기 규칙으로
+        계산하지 않는다.
+        """
+        with self._billing_conn() as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                "SELECT a.billing_revision, a.due_at FROM billing_collection_authorizations a "
+                "LEFT JOIN billing_charges c USING (tenant_id, billing_period, billing_revision) "
+                "WHERE a.tenant_id=%s "
+                "AND (c.charge_id IS NULL OR c.status IN ('PENDING','UNKNOWN')) "
+                "ORDER BY a.due_at LIMIT 12",
+                (tenant_id,),
+            )
+            for candidate in cur.fetchall():
+                approved = int(candidate["billing_revision"])
+                if approved == revision or (
+                    PostgresRecurringBillingService._only_finished_method_replacements(
+                        cur,
+                        tenant_id=tenant_id,
+                        approved_revision=approved,
+                        current_revision=revision,
+                    )
+                ):
+                    return candidate["due_at"]
+        return None
 
     def cancel_subscription(self, identity: ProductIdentity) -> SubscriptionDTO:
         """구독 해지 (PLAN_54 C4 Phase 5).
@@ -1798,6 +1885,20 @@ def create_onboarding_router(
             return configured().list_stores(identity(request))
         except Exception as exc:
             translate(exc)
+
+    @router.get("/v1/onboarding/industries", response_model=IndustryOptionsDTO)
+    def industries_route(request: Request) -> IndustryOptionsDTO:
+        """등록 화면의 업종 선택지 (P71-F052). 🔒 카탈로그가 어휘의 유일한 출처다.
+
+        로그인한 사용자만 읽는다. 값은 정적이지만 인증 없는 표면을 늘리지 않는다.
+        """
+        identity(request)
+        return IndustryOptionsDTO(
+            items=tuple(
+                IndustryOptionDTO(value=option.value, label=option.label)
+                for option in JsonIndustryDefaults().options()
+            )
+        )
 
     # 🔒 `{store_id}` 앞이 아니라 **정적 경로**다. `/stores/history` 를 `{store_id}` 라우트
     #    뒤에 두면 FastAPI 가 "history" 를 store_id 로 읽어 422 를 준다.

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { Stat, StatGrid } from '@/components/ui/primitives';
+import type { IndustryOption } from '@/lib/onboarding-industries';
 import {
   isMapConfirmed,
   MAP_POLL_INTERVAL_MS,
@@ -38,7 +39,11 @@ import { AlertDialogSection } from '@/components/AlertDialogSection';
  *    사용자는 오지 않을 것을 기다린다.
  */
 
-type Props = { stores: OnboardingStore[]; paid: boolean };
+/**
+ * `industries` 는 서버 카탈로그가 준 업종 선택지다(P71-F052). 비어 있으면 업종 칸을 그리지 않고
+ * 등록은 그대로 된다 - 업종은 선택 입력이다.
+ */
+type Props = { stores: OnboardingStore[]; paid: boolean; industries: readonly IndustryOption[] };
 
 const MAP_LABEL: Record<string, { text: string; tone: string }> = {
   MATCH_PENDING: { text: '위치 확인 전', tone: 'sys' },
@@ -56,11 +61,12 @@ async function call(path: string, body?: unknown) {
   return { ok: response.ok, status: response.status, payload };
 }
 
-export function StoreRegistrationBoard({ stores, paid }: Props) {
+export function StoreRegistrationBoard({ stores, paid, industries }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
+  const [bizType, setBizType] = useState('');
   const [similar, setSimilar] = useState<{ id: string; name: string; address: string | null }[]>([]);
   /* 🥇 버튼의 `disabled` 와 화면에 적는 사유가 **같은 값**에서 나온다. 둘을 따로 적으면
      한쪽만 고치는 날 *"사유는 없는데 잠긴"* 버튼이 된다([[upsert-tests-half-the-code]]). */
@@ -92,6 +98,9 @@ export function StoreRegistrationBoard({ stores, paid }: Props) {
       const result = await call('/api/onboarding/stores', {
         name,
         address,
+        // 🔒 고르지 않으면 키 자체를 보내지 않는다 - 서버는 NULL 로 두고 기존 동작이 그대로다.
+        //    "별도 매장" 재시도도 같은 값을 보낸다. 재시도는 새 매장을 하나 더 만드는 요청이다.
+        ...(bizType ? { bizType } : {}),
         ...(confirmedDistinct ? { confirmedDistinct: true } : {}),
       });
       if (!result.ok) {
@@ -104,6 +113,7 @@ export function StoreRegistrationBoard({ stores, paid }: Props) {
       if (found.length === 0) {
         setName('');
         setAddress('');
+        setBizType('');
       }
       router.refresh();
     });
@@ -149,7 +159,32 @@ export function StoreRegistrationBoard({ stores, paid }: Props) {
               autoComplete="street-address"
             />
           </label>
+          {industries.length > 0 ? (
+            <label>
+              <span>업종 (선택)</span>
+              <select
+                value={bizType}
+                onChange={(event) => setBizType(event.target.value)}
+                aria-describedby="reg-industry-hint"
+              >
+                <option value="">선택 안 함</option>
+                {industries.map((industry) => (
+                  <option key={industry.value} value={industry.value}>
+                    {industry.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
         </div>
+        {/* 🔒 고르지 않았을 때 무슨 일이 생기는지 **사실대로** 적는다. 업종 기본 구성이 없는 매장은
+            점검 기준이 비어 있고, 그 사유가 화면 어디에도 없으면 점주는 이유를 알 수 없다. */}
+        {industries.length > 0 ? (
+          <p className="reg-hint" id="reg-industry-hint">
+            업종을 고르면 그 업종의 기본 점검 기준을 임시 기준으로 만들어 드립니다. 고르지 않아도
+            등록할 수 있습니다. 이 경우 점검 기준은 직접 작성해야 합니다.
+          </p>
+        ) : null}
         {/*
           🔴 **왜 못 누르는지 화면에 없었다** (리뷰 B-09·A-12). 상호·주소가 비어 버튼이
              잠기는데 주변 텍스트에도 사유가 없고 `title`·`aria-describedby` 도 `null`

@@ -89,6 +89,25 @@ describe('재고 적기', () => {
     await waitFor(() => expect(screen.getByRole('status')).toBeTruthy());
     expect(screen.getByRole('status').textContent).not.toContain('사고');
   });
+
+  it('응답 유실 뒤 재시도는 같은 실사 시각·이동 기준·요청 키를 사용한다', async () => {
+    const bodies: unknown[] = [];
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)));
+      if (bodies.length === 1) throw new Error('response lost');
+      return { ok: true, status: 201, json: async () => ({ item: { snapshot_id: 'count' } }) } as Response;
+    });
+    render(<InventoryEntryForm storeId={STORE} inventory={{ ...INVENTORY, ledgerRevision: 3 }} />);
+    fill();
+    fireEvent.change(screen.getByLabelText('지금 남은 수량'), { target: { value: '0.999999999' } });
+    fireEvent.click(screen.getByRole('button', { name: '재고 기록하기' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: '재고 기록하기' }).hasAttribute('disabled')).toBe(false));
+    fireEvent.click(screen.getByRole('button', { name: '재고 기록하기' }));
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    expect(bodies[1]).toEqual(bodies[0]);
+    expect(bodies[0]).toMatchObject({ snapshotBasis: 'physical_count', expectedLedgerRevision: 3,
+      lines: [{ quantity: '0.999999999' }] });
+  });
 });
 
 describe('발주 규칙 정하기', () => {

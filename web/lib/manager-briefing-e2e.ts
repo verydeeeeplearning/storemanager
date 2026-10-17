@@ -126,6 +126,7 @@ const RUN_OUTBOX_FOLDED_ITEM: ManagerBriefingItem = {
 
 function base(storeScope: string[]): Omit<ManagerBriefing, 'decision_items' | 'in_progress_items' | 'normal_summary'> {
   return {
+    deadline_notices: [],
     as_of: '2026-07-16T09:00:00+09:00',
     tenant_id: TENANT_ID,
     store_scope: storeScope,

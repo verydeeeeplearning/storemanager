@@ -1,5 +1,6 @@
 """Real producer -> private review -> one atomic goal/Case acceptance, without decisions."""
 
+import json
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, replace
 from datetime import UTC, datetime, timedelta
@@ -30,17 +31,16 @@ from src.infrastructure.kernel.policy_hook import TOOL_SPECS
 from src.infrastructure.persistence.autonomous_manager_intents import (
     PostgresAutonomousManagerIntents,
 )
+from src.infrastructure.persistence.manager_accepted_snapshots import decode_accepted_snapshot
 from src.infrastructure.persistence.manager_agent_messages import PostgresManagerAgentMessages
 from src.infrastructure.persistence.manager_case_repository import PostgresManagerCaseRepository
-from src.infrastructure.persistence.manager_intent_acceptance_repository import (
-    decode_accepted_snapshot,
-)
 from src.infrastructure.runtime.manager_work_sources import PostgresManagerWorkSources
 
 from test.builders import make_policy
 from test.integration.test_manager_agent_publication_pg import live_context
 from test.integration.test_manager_agent_wakeup_pg import env as env
 from test.integration.test_manager_agent_wakeup_pg import wakeups as wakeups
+from test.support.removed_ledger_objects import assert_decision_ledger_absent
 
 pytestmark = pytest.mark.integration
 
@@ -114,6 +114,48 @@ def reviews(proposal):
     )
 
 
+def test_korean_source_is_stored_once_with_exact_canonical_bytes_and_survives_acceptance(
+    proposed_env, monkeypatch
+):
+    repository, _, env, _, _ = proposed_env
+    original = repository._sources.read_from_cursor
+
+    def observed(*args, **kwargs):
+        projection = original(*args, **kwargs)
+        projection["data"]["synthetic_evidence"] = "원천" * 1300
+        return projection
+
+    monkeypatch.setattr(repository._sources, "read_from_cursor", observed)
+    result = propose(proposed_env)
+    arguments = result.drafts[0].payload.tool_arguments
+    assert "source_projection" not in arguments
+    assert (
+        json.loads(arguments["source_projection_json"])["data"]["synthetic_evidence"]
+        == "원천" * 1300
+    )
+    assert len(json.dumps(arguments, ensure_ascii=False, separators=(",", ":")).encode()) <= 16384
+    receipt = repository.confirm(reviews(result), env["access"], idempotency_key="source-once")
+    assert len(receipt.outcomes) == 1
+
+
+def test_historical_dual_source_representation_still_requires_equal_content(
+    proposed_env, monkeypatch
+):
+    repository, _, env, _, _ = proposed_env
+    original = repository._draft
+
+    def legacy(*args, **kwargs):
+        draft = original(*args, **kwargs)
+        arguments = dict(draft.payload.tool_arguments)
+        arguments["source_projection"] = json.loads(arguments["source_projection_json"])
+        return replace(draft, payload=replace(draft.payload, tool_arguments=arguments))
+
+    monkeypatch.setattr(repository, "_draft", legacy)
+    proposal = propose(proposed_env)
+    receipt = repository.confirm(reviews(proposal), env["access"], idempotency_key="legacy-source")
+    assert len(receipt.outcomes) == 1
+
+
 def count(env, table):
     # Tables are test-owned constant identifiers, never model or request values.
     return env["admin"].execute(f"SELECT count(*) n FROM {table}").fetchone()["n"]
@@ -132,8 +174,11 @@ def test_proposal_replays_exact_source_run_call_and_never_creates_case_or_decisi
         ].draft
         == draft
     )
-    assert draft.payload.tool_arguments["source_projection"]["coverage"] == "complete"
-    assert count(env, "manager_cases") == count(env, "agent_action_decisions") == 0
+    assert (
+        json.loads(draft.payload.tool_arguments["source_projection_json"])["coverage"] == "complete"
+    )
+    assert count(env, "manager_cases") == 0
+    assert_decision_ledger_absent(env["admin"])
     assert count(env, "agent_intent_drafts") == count(env, "agent_manager_intent_proposals") == 1
     with pytest.raises(ManagerContractConflict):
         propose(
@@ -186,7 +231,7 @@ def test_one_human_command_atomically_accepts_all_goal_declarations_and_real_cas
     )
     assert count(env, "manager_cases") == count(env, "agent_accepted_intent_snapshots") == 3
     assert count(env, "manager_goals") == count(env, "agent_intent_commands") == 1
-    assert count(env, "agent_action_decisions") == count(env, "agent_action_heads") == 0
+    assert_decision_ledger_absent(env["admin"])
     rows = (
         env["admin"]
         .execute("SELECT payload FROM agent_accepted_intent_snapshots ORDER BY item_index")
@@ -355,7 +400,9 @@ def test_declaration_beyond_operational_retention_is_not_accepted(proposed_env, 
 
 
 @pytest.mark.security
-@pytest.mark.parametrize("change", ["hash", "projection_json", "schedule", "producer"])
+@pytest.mark.parametrize(
+    "change", ["hash", "projection_json", "projection", "schedule", "producer"]
+)
 def test_database_rejects_poisoned_native_revision_bundle(proposed_env, monkeypatch, change):
     repository, _, env, _, _ = proposed_env
     now = datetime.now(UTC) + timedelta(hours=1)
@@ -374,6 +421,9 @@ def test_database_rejects_poisoned_native_revision_bundle(proposed_env, monkeypa
             arguments["source_hash"] = "0" * 64
         elif change == "projection_json":
             arguments["source_projection_json"] = "{}"
+        elif change == "projection":
+            arguments["source_projection"] = json.loads(arguments["source_projection_json"])
+            arguments["source_projection"]["data"]["tampered"] = True
         elif change == "schedule":
             return replace(
                 draft,

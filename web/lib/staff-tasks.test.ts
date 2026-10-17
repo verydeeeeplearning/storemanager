@@ -6,6 +6,7 @@ import {
   AUTO_ASSIGN_DUE_TIMES,
   AUTO_ASSIGN_REFUSAL_COPY,
   autoAssignRefusalCopy,
+  completionNote,
   staffTaskAutoAssignBody,
   memberLabel,
   nextStatus,
@@ -235,5 +236,32 @@ describe('자동배정 거절 문구', () => {
     // ⚠️ 상류가 새 이유를 만들면 여기로 떨어진다 — 조용히 통과가 아니라 **일반 안내**다.
     expect(autoAssignRefusalCopy('brand_new_reason')).toContain('직접');
     expect(autoAssignRefusalCopy(null)).toContain('직접');
+  });
+});
+
+describe('P71-F022 완료 기록 문장', () => {
+  it('완료자와 시각을 업무 행에서 읽는다', () => {
+    const parsed = parseTaskList({
+      items: [{
+        id: 't-1', title: '마감 청소', status: 'done', assignee_id: 'staff-1',
+        completed_by: 'staff-1', completed_at: '2026-10-10T05:05:00Z',
+      }],
+    });
+
+    expect(parsed?.[0].completedBy).toBe('staff-1');
+    expect(parsed?.[0].completedAt).toBe('2026-10-10T05:05:00Z');
+  });
+
+  it('담당자가 직접 표시한 것과 대신 표시한 것을 구별한다', () => {
+    const at = '2026-10-10T05:05:00Z';
+    expect(completionNote({ completedBy: 's1', completedAt: at, assigneeId: 's1' }))
+      .toBe('담당자가 14:05에 완료 표시');
+    expect(completionNote({ completedBy: 'owner', completedAt: at, assigneeId: 's1' }))
+      .toBe('관리자가 14:05에 대신 완료 표시');
+  });
+
+  it('🔒 기록이 없는 완료에는 문장을 지어내지 않는다', () => {
+    expect(completionNote({ completedBy: null, completedAt: null, assigneeId: 's1' })).toBeNull();
+    expect(completionNote({ completedBy: 's1', completedAt: null, assigneeId: 's1' })).toBeNull();
   });
 });

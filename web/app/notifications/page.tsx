@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
+import { DeadlineNoticeList } from '@/components/DeadlineNoticeList';
 import { GraceBanner } from '@/components/GraceBanner';
 import { InboxInfoPanel } from '@/components/InboxInfoPanel';
 import { InboxItemCard } from '@/components/InboxItemCard';
@@ -121,6 +122,8 @@ export default async function NotificationsPage() {
             🔒 이제 두 화면이 `briefingScope()` **하나**를 부른다. 그 함수를 흔들면
                둘이 함께 빨개진다(`InboxInfoPanel.test.tsx` · `BriefingBoard.test.tsx`).
           */}
+          {/* PLAN_70 6.9 — 매니저 없이 보낸 마감 알림. Case 가 없는 읽기 전용 카드다. */}
+          <DeadlineNoticeList notices={briefing.deadline_notices} />
           <InboxInfoPanel scope={scope} />
           {info.connectionWarnings.length > 0 && (
             <p className="reg-hint">연결 경고 {info.connectionWarnings.length}건</p>

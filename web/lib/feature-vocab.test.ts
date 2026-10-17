@@ -192,11 +192,11 @@ function campaignSafe(source: string, marker: string): string | null {
  *    실제로 무엇을 돌려주는지** 를 본다 — 집합이 맞아도 조각을 못 가르면 무의미하다.
  */
 describe('재고 사정·계산 근거', () => {
-  it('세 사정이 각각 다른 문장이다 — 하나로 뭉치면 틀린 안내가 된다', () => {
+  it('재고 경고는 각각 다른 문장으로 사유를 구별한다', () => {
     const said = Object.keys(VOCAB_FOR_TEST.inventoryWarnings).map(inventoryWarningLabel);
-    expect(new Set(said).size).toBe(3);
+    expect(new Set(said).size).toBe(Object.keys(VOCAB_FOR_TEST.inventoryWarnings).length);
     for (const line of said) expect(line).toMatch(/[가-힣]/);
-    // 🔒 **정책이 없다고 말하는 코드는 하나뿐이다.** 나머지 둘은 정책이 있는데도
+    // 🔒 **정책이 없다고 말하는 코드는 하나뿐이다.** 나머지는 정책이 있는데도
     //    막힌 경우라, 같은 문장을 쓰면 점주가 이미 있는 정책을 다시 만들러 간다.
     for (const [code, line] of Object.entries(VOCAB_FOR_TEST.inventoryWarnings)) {
       if (code === 'policy_missing') continue;

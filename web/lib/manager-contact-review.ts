@@ -1,5 +1,5 @@
 export type ManagerContactReview = {
-  schemaVersion: 1 | 2;
+  schemaVersion: 1 | 2 | 3;
   followupAt: string | null;
   purpose: 'transactional_information' | 'advertisement';
   recipientIds: string[];
@@ -14,12 +14,24 @@ export type ManagerContactReview = {
   storeId: string;
   caseId: string;
   caseVersion: number;
-  decisionId: string;
-  decisionVersion: number;
-  headVersion: number;
-  policyVersion: number;
+  // v1/v2는 Decision 결속이고 v3(native 직원 연락)는 아래 `native`로 결속한다. 한쪽의 필드는 null이다.
+  decisionId: string | null;
+  decisionVersion: number | null;
+  headVersion: number | null;
+  policyVersion: number | null;
+  native: NativeContactBinding | null;
   preparedAt: string;
   reviewExpiresAt: string;
+};
+
+export type NativeContactBinding = {
+  runId: string;
+  acceptedSnapshotId: string;
+  actingForActorId: string;
+  actingForRole: 'owner' | 'hq_admin' | 'store_manager';
+  requesterActorId: string;
+  vacancyId: string;
+  preparedHash: string;
 };
 
 const record = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -36,8 +48,58 @@ function microseconds(value: string): bigint {
   return BigInt(Date.parse(whole)) * 1000n + BigInt(fraction.padEnd(6, '0').slice(0, 6));
 }
 
+const NATIVE_KEYS = ['schema_version', 'contact', 'native_binding', 'prepared_at', 'review_expires_at', 'prepared_hash'];
+const NATIVE_CONTACT_KEYS = ['purpose', 'recipient_ids', 'channel', 'message', 'window_start', 'window_end', 'initial_count', 'followup_count', 'sender'];
+const NATIVE_BINDING_KEYS = ['tenant_id', 'store_id', 'case_id', 'case_version', 'run_id', 'tool_call_ref', 'accepted_snapshot_id', 'acting_for_actor_id', 'acting_for_role', 'requester_actor_id', 'vacancy_id'];
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** v3: native run/Case/준비본 hash 결속. Decision·head 필드를 요구하지 않고, 있으면 거부한다. */
+function parseNativeContactReview(value: Record<string, unknown>): ManagerContactReview | null {
+  if (!exact(value, NATIVE_KEYS) || !digest(value.prepared_hash) || !time(value.prepared_at) || !time(value.review_expires_at)
+    || !record(value.contact) || !record(value.native_binding)) return null;
+  const contact = value.contact;
+  const binding = value.native_binding;
+  if (!exact(contact, NATIVE_CONTACT_KEYS) || !exact(binding, NATIVE_BINDING_KEYS)
+    || contact.purpose !== 'transactional_information' || contact.channel !== 'app'
+    || typeof contact.message !== 'string' || !contact.message.trim() || contact.message.length > 2000
+    || !Array.isArray(contact.recipient_ids) || contact.recipient_ids.length === 0 || contact.recipient_ids.length > 10
+    || !contact.recipient_ids.every(uuid) || new Set(contact.recipient_ids).size !== contact.recipient_ids.length
+    || !time(contact.window_start) || !time(contact.window_end)
+    || Date.parse(contact.window_start) >= Date.parse(contact.window_end)
+    || Date.parse(contact.window_end) - Date.parse(contact.window_start) > WEEK_MS
+    || contact.initial_count !== 1 || contact.followup_count !== 0
+    || !record(contact.sender) || !exact(contact.sender, ['kind', 'principal_id'])
+    || contact.sender.kind !== 'human' || !uuid(contact.sender.principal_id)) return null;
+  if (!uuid(binding.tenant_id) || !uuid(binding.store_id) || !uuid(binding.case_id) || !version(binding.case_version)
+    || !uuid(binding.run_id) || !uuid(binding.tool_call_ref) || !uuid(binding.accepted_snapshot_id)
+    || !uuid(binding.acting_for_actor_id) || !uuid(binding.requester_actor_id) || !uuid(binding.vacancy_id)
+    || (binding.acting_for_role !== 'owner' && binding.acting_for_role !== 'hq_admin' && binding.acting_for_role !== 'store_manager')
+    || binding.requester_actor_id === binding.acting_for_actor_id
+    || contact.sender.principal_id !== binding.acting_for_actor_id
+    || contact.recipient_ids.includes(binding.acting_for_actor_id)) return null;
+  // 검토 기한은 연락 기간의 끝과 같아야 한다. 더 길면 기간이 끝난 뒤에도 승인할 수 있어 보인다.
+  if (microseconds(value.prepared_at) >= microseconds(value.review_expires_at)
+    || microseconds(value.review_expires_at) !== microseconds(contact.window_end)) return null;
+  return {
+    schemaVersion: 3, followupAt: null,
+    purpose: 'transactional_information', recipientIds: [...contact.recipient_ids], channel: 'app',
+    message: contact.message, startAt: contact.window_start, endAt: contact.window_end,
+    initialCount: 1, followupCount: 0,
+    senderKind: 'human', senderId: contact.sender.principal_id,
+    storeId: binding.store_id, caseId: binding.case_id, caseVersion: binding.case_version,
+    decisionId: null, decisionVersion: null, headVersion: null, policyVersion: null,
+    native: {
+      runId: binding.run_id, acceptedSnapshotId: binding.accepted_snapshot_id,
+      actingForActorId: binding.acting_for_actor_id, actingForRole: binding.acting_for_role,
+      requesterActorId: binding.requester_actor_id, vacancyId: binding.vacancy_id, preparedHash: value.prepared_hash,
+    },
+    preparedAt: value.prepared_at, reviewExpiresAt: value.review_expires_at,
+  };
+}
+
 /** Only a current server-authorized approval projection is a review source; this parser grants no authority. */
 export function parseManagerContactReview(value: unknown): ManagerContactReview | null {
+  if (record(value) && value.schema_version === 3) return parseNativeContactReview(value);
   if (!record(value) || !exact(value, ['schema_version', 'contact', 'manager_binding', 'prepared_at', 'review_expires_at', 'private_snapshot_hash'])
     || (value.schema_version !== 1 && value.schema_version !== 2) || !digest(value.private_snapshot_hash)
     || !time(value.prepared_at) || !time(value.review_expires_at)
@@ -73,6 +135,7 @@ export function parseManagerContactReview(value: unknown): ManagerContactReview 
     senderKind: contact.sender.kind, senderId: contact.sender.principal_id,
     storeId: binding.store_id, caseId: binding.subject_id, caseVersion: binding.subject_version,
     decisionId: binding.decision_id, decisionVersion: binding.decision_version, headVersion: binding.head_version,
-    policyVersion: binding.policy_version, preparedAt: value.prepared_at, reviewExpiresAt: value.review_expires_at,
+    policyVersion: binding.policy_version, native: null,
+    preparedAt: value.prepared_at, reviewExpiresAt: value.review_expires_at,
   };
 }

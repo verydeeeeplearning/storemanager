@@ -1,0 +1,20 @@
+[
+  {
+    "mutation": "double_count_moved_source",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-supply-read-mutant-double_count_moved_source.xml",
+    "restored_sha256": "34d7f0e025247fcabc22aabacdd215ce128cfd411c197648a1e5496d0d86f3ab"
+  },
+  {
+    "mutation": "omit_active_target_source",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-supply-read-mutant-omit_active_target_source.xml",
+    "restored_sha256": "34d7f0e025247fcabc22aabacdd215ce128cfd411c197648a1e5496d0d86f3ab"
+  },
+  {
+    "mutation": "forget_existing_stock_apportionment",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-supply-read-mutant-forget_existing_stock_apportionment.xml",
+    "restored_sha256": "34d7f0e025247fcabc22aabacdd215ce128cfd411c197648a1e5496d0d86f3ab"
+  }
+]

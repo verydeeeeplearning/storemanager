@@ -30,6 +30,7 @@ export async function CaseDetailShell({
   back,
   parse,
   footer,
+  requestedStoreId,
 }: {
   caseId: string;
   /** 백엔드 경로의 **앞부분**. `${upstream}/${caseId}` 로 부른다. */
@@ -47,11 +48,40 @@ export async function CaseDetailShell({
    *    셸이 그린 사고와 조치가 향하는 매장이 갈릴 수 있다.
    */
   footer?: (context: { storeId: string; detail: CaseDetail }) => React.ReactNode;
+  /**
+   * 링크가 지정한 매장 (PLAN_70 6.9 마감 알림).
+   *
+   * 🔒 지정했으면 **그 매장만** 쓴다. 접근할 수 있는 매장 목록에 없으면 조회하지 않고
+   *    거절을 그린다 — 지금 고른 매장이나 첫 매장으로 조용히 바꾸면, 다른 매장의 알림이
+   *    엉뚱한 매장 기준으로 보인다.
+   */
+  requestedStoreId?: string | null;
 }) {
-  const [identity, { status, selected: store }] = await Promise.all([
+  const [identity, { status, stores, selected }] = await Promise.all([
     loadShellIdentity(),
     loadStoreContext(),
   ]);
+  const requested = requestedStoreId ?? null;
+  const store = requested === null ? selected : (stores.find((item) => item.id === requested) ?? null);
+  if (requested !== null && store === null) {
+    return (
+      <AppShell
+        active="store"
+        title={title}
+        subtitle={subtitle}
+        identity={identity}
+        banner={<GraceBanner status={status} />}
+      >
+        <BackLink href={back} label="목록" />
+        <section className="pending-wiring" role="alert">
+          <p className="pending-wiring-what">이 매장의 정보를 볼 수 있는 권한이 없습니다.</p>
+          <p className="pending-wiring-owner">
+            알림의 매장이 지금 계정에서 접근할 수 있는 매장 목록에 없습니다. 다른 매장으로 바꾸어 보여 주지 않습니다.
+          </p>
+        </section>
+      </AppShell>
+    );
+  }
   const load = store
     ? await loadStoreScopedRead(`${upstream}/${encodeURIComponent(caseId)}`, store.id, parse)
     : null;

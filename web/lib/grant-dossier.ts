@@ -21,11 +21,13 @@
  */
 
 import { displayDateTime } from './display-date';
-import type { CaseDetail, DetailFact } from '@/lib/case-detail';
+import type { CaseDetail, DetailFact, DossierDraftPreview } from '@/lib/case-detail';
 import type { DossierActionContext } from '@/lib/dossier-actions';
+import { DOSSIER_FACT_FIELDS, type DossierFactField } from '@/lib/dossier-actions';
 import {
   dossierActionLabel,
   dossierJobStatusLabel,
+  dossierRejectionReasonLabel,
   dossierOutcomeLabel,
   dossierStateLabel,
   storeFactLabel,
@@ -105,6 +107,11 @@ export function parseGrantDossier(payload: unknown): CaseDetail | null {
   }
 
   const questions = rows(data.questions);
+  if (data.fact_eligibility_status === 'fail') {
+    facts.push({ label: '준비실 정보로 검토한 조건', value: '기록된 정보가 공고 조건과 맞지 않습니다. 다른 공고를 확인해 주세요.' });
+  } else if (data.fact_eligibility_status === 'unknown') {
+    facts.push({ label: '준비실 정보로 검토한 조건', value: '아직 확인할 정보가 있습니다. 질문과 공고 원문을 확인해 주세요.' });
+  }
   if (questions.length > 0) {
     const pending = questions.filter((question) => question.answered !== true);
     facts.push({
@@ -140,33 +147,67 @@ export function parseGrantDossier(payload: unknown): CaseDetail | null {
   }
 
   const artifacts = rows(data.artifacts);
+  const actions = strings(envelope?.available_actions);
+  const rejected = record(data.rejected_result);
+  if (rejected) {
+    const connection = text(rejected.connection_status);
+    facts.push({ label: '초안 연결', value: connection === 'connected'
+      ? '기존 조사 결과를 준비실에 반영했습니다'
+      : connection === 'valid'
+        ? '기존 결과의 내용을 다시 확인했습니다. 다음 확인에서 공고와 준비 조건을 함께 확인합니다.'
+        : connection === 'unavailable'
+          ? '기존 결과를 확인하지 못했습니다. 다시 확인한 뒤 다음 준비를 결정합니다.'
+          : connection === 'blocked'
+            ? '현재 동의·접근 권한 또는 보존 조건을 확인해야 합니다.'
+            : `${dossierRejectionReasonLabel(String(rejected.reason))}. ${actions.includes('prepare_next_round')
+              ? '새 준비실에서 다시 조사할 수 있습니다.'
+              : '다음 준비 조건을 확인해 주세요.'}` });
+    const at = moment(rejected.observed_at);
+    if (at) facts.push({ label: '연결 확인 시각', value: at });
+  }
   if (artifacts.length > 0) {
     facts.push({ label: '초안', value: `${artifacts.length}판까지 나왔습니다` });
   }
 
-  const actions = strings(envelope?.available_actions);
   facts.push({
     label: '지금 할 수 있는 일',
     // 🔒 비어 있는 것도 **말한다.** 조용히 빼면 "아직 안 그렸다" 와 구별되지 않는다.
     value:
       actions.length === 0
-        ? '지금은 없습니다 (마감·보존 기한·공고 변경 중 하나가 막고 있습니다)'
+        ? rows(data.next_preparations).length > 0
+          ? '새 준비실에서 이어서 진행합니다'
+          : '지금은 없습니다 (마감·보존 기한·공고 변경 중 하나가 막고 있습니다)'
         : actions.map(dossierActionLabel).join(' · '),
   });
 
   return {
     id: caseId,
     kind: '지원사업 서류 준비',
-    state: dossierStateLabel(state),
+    state: rejected && state === 'dossier_researching'
+      ? '초안 연결을 확인해야 합니다'
+      : dossierStateLabel(state),
     stateCode: state,
     version: typeof data.version === 'number' ? data.version : null,
     facts,
     timeline: timeline(data),
     limits: limits(data),
+    dossierDrafts: draftPreviews(artifacts),
     dossier: {
       caseId,
+      storeId: text(data.store_id) ?? undefined,
+      parentPreparationCaseId: text(record(data.parent_preparation)?.case_id),
+      nextPreparationCaseIds: rows(data.next_preparations).map((item) => String(item.case_id)),
+      nextRoundContext: record(data.preparation_context) ? {
+        opportunityId: String(data.opportunity_id),
+        sourceVersion: String(record(data.preparation_context)?.source_version),
+        deadline: text(record(data.preparation_context)?.deadline),
+        preparationAllowed: actions.includes('prepare_next_round'),
+      } : null,
       version: typeof data.version === 'number' ? data.version : null,
       actions,
+      missingFactFields: questions.filter((question) => question.answered !== true)
+        .map((question) => String(question.field))
+        .filter((field): field is DossierFactField => (DOSSIER_FACT_FIELDS as readonly string[]).includes(field)),
       // 🔒 **아직 안 고른 것만** 넘긴다 — 이미 고른 서류에 버튼을 다시 달면
       //    누르는 순간 상태기계가 거절한다.
       unselectedDocuments: documents
@@ -174,6 +215,33 @@ export function parseGrantDossier(payload: unknown): CaseDetail | null {
         .map((item) => String(item.document_ref)),
     },
   };
+}
+
+function draftPreviews(artifacts: Record<string, unknown>[]): DossierDraftPreview[] {
+  return artifacts.filter((artifact) => Number.isInteger(artifact.version) && Number(artifact.version) > 0)
+    .map((artifact) => ({
+      version: Number(artifact.version),
+      fields: rows(artifact.field_previews).map((field) => {
+        const key = String(field.field);
+        let value = field.status === 'available' ? text(field.value) : null;
+        let source = '근거를 확인할 수 없습니다';
+        if (value !== null && ['store_profile', 'answer'].includes(String(field.source_kind))) {
+          source = field.source_kind === 'answer' ? '준비실에서 답한 정보' : '준비 당시 매장 정보';
+          if (key === 'employee_count' && /^\d+$/.test(value)) value = `${BigInt(value).toLocaleString('ko-KR')}명`;
+          if (key === 'annual_revenue_krw' && /^\d+$/.test(value)) value = `${BigInt(value).toLocaleString('ko-KR')}원`;
+        } else if (value !== null && field.source_kind === 'document' && Number.isInteger(field.page_number)
+          && Number(field.page_number) > 0 && Number(field.page_number) <= 10000) {
+          source = `승인된 매장 문서 · ${field.page_number}쪽 발췌`;
+        } else {
+          value = null;
+        }
+        return { label: storeFactLabel(key), value, source };
+      }),
+      conflictCount: strings(artifact.conflict_refs).length,
+      citations: strings(artifact.citations).filter((url) => {
+        try { return ['http:', 'https:'].includes(new URL(url).protocol); } catch { return false; }
+      }),
+    }));
 }
 
 /** 접수·보완·결과 — **사람이 기록한 것**만 여기 온다. */

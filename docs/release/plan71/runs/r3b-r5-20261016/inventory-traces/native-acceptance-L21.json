@@ -1,0 +1,26 @@
+{
+  "boundary": "actual_generation_local_product_with_synthetic_supplier_facts_no_external_effect",
+  "verdict": "partial_ack_received_and_unknown_quantities_correctly_observed_and_explained",
+  "whole_R3B_R4_R5_complete": false,
+  "trace_ids": [
+    "trace:036af0a8-9a8d-559a-ab5b-b8a0c402ccf9"
+  ],
+  "exact_received_events": 20,
+  "model_calls": 3,
+  "actual_cost_krw": 28,
+  "cumulative_cost_krw": 4579,
+  "expected_and_actual": {
+    "received_quantity": "2",
+    "confirmed_pending_quantity": "1",
+    "potential_pending_quantity": "4",
+    "occupied_quantity": "7",
+    "effective_room_quantity": "0",
+    "fulfilled": false,
+    "physical_stock_quantity": "2"
+  },
+  "operational_intake_count": 0,
+  "native_assignment_count": 0,
+  "provider_order_contact_payment_performed": false,
+  "business_outcome_verified": false,
+  "code_hashes_match_after_execution": true
+}

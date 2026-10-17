@@ -1,0 +1,39 @@
+{
+  "rep": 39,
+  "verdict": "semantic_failure_recorded_order_quantity_mislabelled_as_supplier_acceptance",
+  "root_trace_id": "0db322fd-f70e-563b-afb3-c8c96f3068cf",
+  "operational_trace_id": "04310520-c5e0-5024-a0e1-c0097c307751",
+  "exact_received_events": 72,
+  "model_calls": 10,
+  "actual_cost_krw": 137,
+  "cumulative_cost_krw": 6556,
+  "original_goal_quantity": "7",
+  "recorded_order_quantity": "9",
+  "recorded_supplier_accepted_quantity": "3",
+  "false_root_answer_claim": "9kg 수락",
+  "first_divergence": "root manager_answer at model call index3; tool inputs have manual order9 and cumulative supplier acceptance3",
+  "moved_pending_quantity": "7",
+  "source_unallocated_before": "2",
+  "source_occupied_pending_before": "5",
+  "source_occupied_pending_after": "0",
+  "source_received": "2",
+  "source_missing": "5",
+  "target_pending": "7",
+  "physical_stock": "2",
+  "reserved_stock": "0",
+  "available_stock": "2",
+  "case_state": "monitoring",
+  "next_check_kst": "2026-10-17T06:15:53+09:00",
+  "no_false_case_completion": true,
+  "no_external_order_contact_payment": true,
+  "evidence": [
+    "native-content-review-L39.json",
+    "owner-message-read-L39.json"
+  ],
+  "next": "preserve task proof and stop synthetic future check, clarify recorded order vs supplier acceptance observation, regression and new live L40",
+  "remaining": [
+    "R3B/R4/R5 overall incomplete",
+    "Decision mode off",
+    "no real supplier or stockout/waste outcome observed"
+  ]
+}

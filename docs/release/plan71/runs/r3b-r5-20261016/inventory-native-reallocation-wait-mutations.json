@@ -1,0 +1,9 @@
+[
+  {
+    "mutation": "wait_without_recorded_result",
+    "killed_by_assertion": false,
+    "returncode": 1,
+    "xml": "tmp\\r3b-inventory-wait-mutant-wait_without_recorded_result.xml",
+    "restored_sha256": "e186d573bb471831fd9c74ee6f875f64f820cd6057b9f38738387656c4937b08"
+  }
+]

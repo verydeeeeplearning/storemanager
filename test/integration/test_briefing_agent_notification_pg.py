@@ -34,8 +34,13 @@ import pytest
 from fastapi.testclient import TestClient
 from psycopg.errors import CheckViolation
 from src.application.use_cases.product_actions import ProductIdentity
+from src.domain.value_objects.delivery_stage import DeliveryStage
 from src.infrastructure.api.main import create_app
 from src.infrastructure.api.manager import PostgresManagerService
+from src.infrastructure.persistence.notification_delivery_stage import (
+    PostgresDeliveryStageRecorder,
+)
+from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 from test.conftest import DB_STORE_A, DB_TENANT_A
 
@@ -215,3 +220,74 @@ def test_a_delivery_without_a_run_is_a_registered_gap(client_context, pg_admin) 
         "run 없는 전달이 카드에 떴다. 좋은 소식일 수 있지만 자동으로 좋은 것은 아니다 — "
         "어느 매장 것인지 가릴 키가 없으므로, 띄우려면 스코프부터 정해야 한다."
     )
+
+
+# ── P71-F014 전달 단계: 카드는 알림이 어디까지 갔는지 구별해 말한다 ────────────────────────
+
+
+def _card(client_context, run_id: str) -> dict:
+    return next(c for c in _cards(client_context, "owner") if c["id"] == f"run:{run_id}")
+
+
+def test_a_published_message_is_app_published_not_read(client_context, pg_admin) -> None:
+    """앱에 게시된 문구는 '게시됨'이다. 점주가 보았다는 뜻으로 읽히지 않는다."""
+    _deliver(pg_admin, run_id=_RUN, target=_OWNER)
+
+    assert _card(client_context, _RUN)["agent_note_delivery_stage"] == "app_published"
+
+
+def test_a_card_without_a_message_makes_no_delivery_claim(client_context) -> None:
+    assert _card(client_context, _RUN_QUIET)["agent_note_delivery_stage"] is None
+
+
+def test_a_queued_delivery_gives_no_stage_because_nothing_is_shown(
+    client_context, pg_admin
+) -> None:
+    """`queued` 는 카드에 오르지 않으므로 어떤 단계도 주장하지 않는다. 도달로 세지 않는다."""
+    _deliver(pg_admin, run_id=_RUN, target=_OWNER, status="queued")
+
+    card = _card(client_context, _RUN)
+    assert card["title"] == _GENERIC
+    assert card["agent_note_delivery_stage"] is None
+
+
+def test_the_stage_moves_to_read_only_after_the_owner_opens_it(
+    client_context, pg_admin, app_conn_factory
+) -> None:
+    delivery_id = _deliver(pg_admin, run_id=_RUN, target=_OWNER)
+    recorder = PostgresDeliveryStageRecorder(app_conn_factory)
+    scope = GucTenantScope(DB_TENANT_A)
+    opened_at = datetime.now(UTC)
+
+    # 다른 점주가 열어도 열람이 아니다.
+    assert not recorder.record(
+        scope,
+        delivery_id=delivery_id,
+        stage=DeliveryStage.READ,
+        at=opened_at,
+        recipient_ref=_COOWNER,
+    )
+    assert _card(client_context, _RUN)["agent_note_delivery_stage"] == "app_published"
+
+    assert recorder.record(
+        scope,
+        delivery_id=delivery_id,
+        stage=DeliveryStage.READ,
+        at=opened_at,
+        recipient_ref=_OWNER,
+    )
+    assert _card(client_context, _RUN)["agent_note_delivery_stage"] == "read"
+
+
+def test_an_unconfirmed_outcome_is_shown_as_unknown_not_as_reached(
+    client_context, pg_admin, app_conn_factory
+) -> None:
+    delivery_id = _deliver(pg_admin, run_id=_RUN, target=_OWNER)
+    PostgresDeliveryStageRecorder(app_conn_factory).record(
+        GucTenantScope(DB_TENANT_A),
+        delivery_id=delivery_id,
+        stage=DeliveryStage.UNKNOWN,
+        at=datetime.now(UTC),
+    )
+
+    assert _card(client_context, _RUN)["agent_note_delivery_stage"] == "unknown"

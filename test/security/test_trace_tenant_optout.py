@@ -67,7 +67,9 @@ class _Exporter:
         return True
 
 
-def _record(retention_policy: dict[str, str]) -> tuple[_Store, _Exporter]:
+def _record(
+    retention_policy: dict[str, str], trace_policy_ref: str = "trace-redacted-v1"
+) -> tuple[_Store, _Exporter]:
     store, exporter = _Store(), _Exporter()
     tracer = ActiveRuntimeTracer(
         publisher=RuntimeTracePublisher(trajectory_store=store, otel_exporter=exporter),
@@ -86,7 +88,7 @@ def _record(retention_policy: dict[str, str]) -> tuple[_Store, _Exporter]:
             ctx.policy,
             trace_retention_policy=retention_policy,
             redaction_policy_ref="redact-contact-v1",
-            trace_policy_ref="trace-redacted-v1",
+            trace_policy_ref=trace_policy_ref,
         ),
     )
 
@@ -119,3 +121,16 @@ def test_opt_out_predicate_is_explicit_and_case_insensitive() -> None:
     assert tenant_trace_enabled({TRACE_EXTERNAL_EXPORT_KEY: "enabled"}) is True
     assert tenant_trace_enabled({TRACE_EXTERNAL_EXPORT_KEY: "disabled"}) is False
     assert tenant_trace_enabled({TRACE_EXTERNAL_EXPORT_KEY: " DISABLED "}) is False
+
+
+def test_manager_policy_span_exports_by_default_and_not_when_opted_out() -> None:
+    """매니저 정책 ref(`metrics-only-v1`)도 같은 옵트아웃 경로를 탄다.
+
+    ref 가 export 허용 목록에 없으면 두 단언이 모두 '나가지 않음'으로 보이므로, 기본 테넌트는
+    나가야 하고 옵트아웃 테넌트만 나가지 않아야 한다.
+    """
+    _, default_exporter = _record({}, "metrics-only-v1")
+    store, opted_out_exporter = _record({TRACE_EXTERNAL_EXPORT_KEY: "disabled"}, "metrics-only-v1")
+
+    assert len(default_exporter.exported) == 1
+    assert len(store.appended) == 1 and opted_out_exporter.exported == []

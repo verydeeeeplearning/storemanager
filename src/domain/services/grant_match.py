@@ -11,7 +11,12 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Literal
 
-from src.domain.entities.grant import Grant, TenantProfile
+from src.domain.entities.grant import (
+    Grant,
+    RequirementConfirmation,
+    RequirementOutcome,
+    TenantProfile,
+)
 
 GRANT_DEADLINE_FORMATS: tuple[str, ...] = ("%Y-%m-%d", "%Y%m%d")
 """공고 마감일이 실제로 오는 형식들. **관측된 순서**로 둔다.
@@ -63,6 +68,12 @@ class EligibilityRule:
     field: str
     status: EligibilityRuleStatus
     source_value: str
+    requirement_known: bool = True
+    """공고에서 이 축의 요건을 읽었는가. `False` 면 `status` 는 항상 `unknown` 이고,
+    원인이 매장 정보가 아니라 **공고 쪽**이다(P71-F030). 점주가 원문으로 확인한 축은 `True` 다."""
+    owner_confirmed: bool = False
+    """공고에서 읽지 못한 축을 점주의 확인이 해소했는가(P71-F030 후보 3). `status` 는 그 확인의
+    결과다 - 충족과 해당 없음은 `pass`, 불충족은 `fail`."""
 
 
 @dataclass(frozen=True)
@@ -71,12 +82,47 @@ class GrantEligibilityAssessment:
     rules: tuple[EligibilityRule, ...]
 
 
-def explain_eligibility(profile: GrantProfileFacts, grant: Grant) -> GrantEligibilityAssessment:
-    """Return pass/fail/unknown without treating missing profile facts as failure."""
+def _requirement_known(grant: Grant, field: str, *, stated: bool) -> bool:
+    """공고의 이 축 요건을 알고 있는가.
+
+    값이 적혀 있으면 그것이 공고가 말한 제한이다. 값이 비어 있으면 '제한 없음'인지
+    '읽지 못함'인지 값만으로 알 수 없으므로, 읽었다고 표시된 축만 '제한 없음'으로 본다.
+    `extracted_axes is None` 은 호출자가 요건을 완전하게 구성했다는 뜻이다.
+    """
+    return stated or grant.extracted_axes is None or field in grant.extracted_axes
+
+
+def explain_eligibility(
+    profile: GrantProfileFacts,
+    grant: Grant,
+    confirmation: RequirementConfirmation | None = None,
+) -> GrantEligibilityAssessment:
+    """Return pass/fail/unknown without treating missing facts as pass or failure.
+
+    🔴 `pass` 는 **공고의 요건을 알고 있고 매장이 그 안에 든다**는 뜻이다. 공고 쪽 요건을 읽지
+       못한 축은 매장 정보가 충분해도 `unknown` 이다(P71-F030). 예전에는 빈 값을 '제한 없음'으로
+       읽어서, 요건을 하나도 모르는 공고가 4축 모두 `pass` 였다.
+
+    `confirmation` 은 점주가 현재 공고 개정을 원문으로 확인한 기록이다(P71-F030 후보 3). 공고에서
+    **읽지 못한 축**만 이 확인이 해소한다. 읽은 축은 확인이 있어도 공고가 말한 값으로 판정한다.
+    확인을 넘기지 않으면 읽지 못한 축은 `unknown` 이다. 이 기본값이 안전한 쪽이다.
+    """
 
     rules: list[EligibilityRule] = []
 
+    def unconfirmed(field: str, actual: str | None) -> None:
+        if confirmation is not None and field in confirmation.covered_axes:
+            status: EligibilityRuleStatus = (
+                "fail" if confirmation.outcome is RequirementOutcome.NOT_MET else "pass"
+            )
+            rules.append(EligibilityRule(field, status, actual or "missing", True, True))
+            return
+        rules.append(EligibilityRule(field, "unknown", actual or "missing", False))
+
     def categorical(field: str, actual: str | None, allowed: tuple[str, ...]) -> None:
+        if not _requirement_known(grant, field, stated=bool(allowed)):
+            unconfirmed(field, actual)
+            return
         if not allowed:
             status: EligibilityRuleStatus = "pass"
         elif not actual:
@@ -88,44 +134,50 @@ def explain_eligibility(profile: GrantProfileFacts, grant: Grant) -> GrantEligib
     categorical("biz_type", profile.biz_type, grant.eligible_biz_types)
     categorical("region", profile.region, grant.eligible_regions)
 
-    if grant.max_revenue_krw is None:
-        revenue_status: EligibilityRuleStatus = "pass"
-    elif profile.annual_revenue_krw is None:
-        revenue_status = "unknown"
-    else:
-        revenue_status = "pass" if profile.annual_revenue_krw <= grant.max_revenue_krw else "fail"
-    rules.append(
-        EligibilityRule(
-            "annual_revenue_krw",
-            revenue_status,
-            str(profile.annual_revenue_krw)
-            if profile.annual_revenue_krw is not None
-            else "missing",
-        )
+    revenue_value = (
+        str(profile.annual_revenue_krw) if profile.annual_revenue_krw is not None else None
     )
+    if not _requirement_known(
+        grant, "annual_revenue_krw", stated=grant.max_revenue_krw is not None
+    ):
+        unconfirmed("annual_revenue_krw", revenue_value)
+    else:
+        if grant.max_revenue_krw is None:
+            revenue_status: EligibilityRuleStatus = "pass"
+        elif profile.annual_revenue_krw is None:
+            revenue_status = "unknown"
+        else:
+            revenue_status = (
+                "pass" if profile.annual_revenue_krw <= grant.max_revenue_krw else "fail"
+            )
+        rules.append(
+            EligibilityRule("annual_revenue_krw", revenue_status, revenue_value or "missing")
+        )
 
     employee_restricted = (
         grant.min_employee_count is not None or grant.max_employee_count is not None
     )
-    if not employee_restricted:
-        employee_status: EligibilityRuleStatus = "pass"
-    elif profile.employee_count is None:
-        employee_status = "unknown"
-    elif (
-        grant.min_employee_count is not None and profile.employee_count < grant.min_employee_count
-    ) or (
-        grant.max_employee_count is not None and profile.employee_count > grant.max_employee_count
-    ):
-        employee_status = "fail"
+    employee_value = str(profile.employee_count) if profile.employee_count is not None else None
+    if not _requirement_known(grant, "employee_count", stated=employee_restricted):
+        unconfirmed("employee_count", employee_value)
     else:
-        employee_status = "pass"
-    rules.append(
-        EligibilityRule(
-            "employee_count",
-            employee_status,
-            str(profile.employee_count) if profile.employee_count is not None else "missing",
+        if not employee_restricted:
+            employee_status: EligibilityRuleStatus = "pass"
+        elif profile.employee_count is None:
+            employee_status = "unknown"
+        elif (
+            grant.min_employee_count is not None
+            and profile.employee_count < grant.min_employee_count
+        ) or (
+            grant.max_employee_count is not None
+            and profile.employee_count > grant.max_employee_count
+        ):
+            employee_status = "fail"
+        else:
+            employee_status = "pass"
+        rules.append(
+            EligibilityRule("employee_count", employee_status, employee_value or "missing")
         )
-    )
 
     statuses = {rule.status for rule in rules}
     overall: EligibilityRuleStatus = (
@@ -157,6 +209,14 @@ def is_eligible(profile: TenantProfile, grant: Grant) -> bool:
         if grant.max_employee_count is not None and count > grant.max_employee_count:
             return False
     return True
+
+
+def can_prepare_dossier(assessment: GrantEligibilityAssessment) -> bool:
+    """Known notice rules may be prepared while missing store facts are asked."""
+    return assessment.status == "pass" or (
+        assessment.status == "unknown"
+        and all(rule.requirement_known and rule.status != "fail" for rule in assessment.rules)
+    )
 
 
 def days_to_deadline(apply_end: str | None, *, today: date) -> int | None:

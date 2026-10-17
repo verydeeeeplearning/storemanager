@@ -1,0 +1,16 @@
+[
+  {
+    "mutation": "live_worker_recovered",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-completion-mutant-v3-live_worker_recovered.xml",
+    "restored_sha256": "2279a8fa2834cf46a5c3ed5bf9adfb42657919b9e4ddca6e8a77ed51ba7aaaec"
+  },
+  {
+    "mutation": "sql_recovery_proof_removed",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-completion-mutant-v3-sql_recovery_proof_removed.xml",
+    "restored_sha256": "2279a8fa2834cf46a5c3ed5bf9adfb42657919b9e4ddca6e8a77ed51ba7aaaec"
+  }
+]

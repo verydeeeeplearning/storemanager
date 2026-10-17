@@ -1,0 +1,12 @@
+{
+  "kind": "browser GET fixture only",
+  "rows": 1000,
+  "checkboxes": 1000,
+  "navigationMs": 1328,
+  "body": {
+    "height": 230968,
+    "client": 320,
+    "scroll": 320
+  },
+  "pagination": 0
+}

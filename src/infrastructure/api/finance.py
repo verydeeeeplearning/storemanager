@@ -46,6 +46,7 @@ from src.domain.services.margin_observation import (
     MarginExceptionFinding,
     detect_margin_exceptions,
 )
+from src.domain.services.sales_source_reconciliation import select_counted_rows
 from src.domain.value_objects.approval import canonical_payload_hash
 from src.domain.value_objects.manager import (
     CaseSeverity,
@@ -588,7 +589,10 @@ class PostgresFinanceService:
             "timezone('Asia/Seoul', s.sold_at)::date)=%s ORDER BY s.ingested_at, s.id",
             (sorted(_POS_SOURCE_VALUES), identity.tenant_id, store_id, business_date),
         )
-        return costs, [dict(row) for row in cur.fetchall()]
+        # P71-F051: 같은 메뉴가 여러 원천(POS, 파일, 수기)에서 오면 우선순위가 가장 높은 원천의
+        # 행만 집계에 쓴다. 낮은 원천의 행은 지우지 않고 `sales-reconciliation` 대사에 남는다.
+        sales = select_counted_rows([dict(row) for row in cur.fetchall()])
+        return costs, [dict(row) for row in sales]
 
     @staticmethod
     def _read_contribution_inputs(

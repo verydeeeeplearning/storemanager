@@ -73,6 +73,10 @@ FACT_RESPONSE_CHANNEL_PREFIX = "internal_fact_response:"
 FACT_RESPONSE_EVIDENCE_REF_PREFIX = "fact-response-evidence:"
 FACT_RESPONSE_EVIDENCE_CHANNEL = "internal_fact_response_evidence"
 
+CUSTOMER_REPLY_SIGNAL = "customer_reply"
+"""재오픈 신호의 종류. 신호 인스턴스는 요청자가 고르지 않고 서버가 확인한 고객 상호작용에서
+`customer_reply_signal_ref` 로 유도한다. 완료 계약은 이 종류만 등록한다."""
+
 
 def _required(value: str, label: str) -> None:
     if not value or not value.strip():
@@ -336,6 +340,8 @@ class CustomerCase:
                 receipt.state is required_provider_state for receipt in self.provider_receipts
             ):
                 raise InvalidValue("provider state requires its typed provider receipt")
+        if self.state is CustomerCaseState.WAITING_CUSTOMER and _last_response_at(self) is None:
+            raise InvalidValue("waiting_customer requires recorded response evidence")
 
 
 _ALLOWED: dict[CustomerCaseState, frozenset[CustomerCaseState]] = {
@@ -413,6 +419,79 @@ _ALLOWED: dict[CustomerCaseState, frozenset[CustomerCaseState]] = {
 def _scope(case: CustomerCase, tenant_id: str, store_id: str) -> None:
     if case.tenant_id != tenant_id or case.store_id != store_id:
         raise CrossTenantAccess("customer case tenant/store scope mismatch")
+
+
+def _is_customer_channel(channel: str) -> bool:
+    """고객과 오가는 채널인가. 내부 사실 확인 채널은 고객 신호가 될 수 없다."""
+
+    return not (
+        channel.startswith(FACT_REQUEST_CHANNEL_PREFIX)
+        or channel.startswith(FACT_RESPONSE_CHANNEL_PREFIX)
+        or channel == FACT_RESPONSE_EVIDENCE_CHANNEL
+    )
+
+
+def _last_response_at(case: CustomerCase) -> datetime | None:
+    """고객에게 나간 마지막 응답의 시각. 수기 게시 진술과 공급자 전달 영수증만 센다."""
+
+    moments = [item.published_at for item in case.manual_publish_attestations]
+    moments.extend(
+        item.occurred_at
+        for item in case.provider_receipts
+        if item.state is ProviderReceiptState.DELIVERED
+    )
+    return max(moments, default=None)
+
+
+def customer_reply_signal_ref(interaction: CustomerInteraction) -> str:
+    """고객 회신 신호의 서버 유도 참조. 외부 메시지 id 가 없으면 서버가 만든 상호작용 id 를 쓴다."""
+
+    identity = interaction.external_message_id or interaction.interaction_ref
+    return f"{CUSTOMER_REPLY_SIGNAL}:{interaction.channel}:{identity}"
+
+
+def has_customer_reply_since_last_response(case: CustomerCase) -> bool:
+    """마지막 응답 뒤에 고객 채널로 들어온 상호작용이 기록되어 있는가.
+
+    응답을 한 번도 기록하지 않았다면 거짓이다. 내부 사실 확인 답변은 고객 확인이 아니다.
+    """
+
+    last_response = _last_response_at(case)
+    if last_response is None:
+        return False
+    return any(
+        item.direction is InteractionDirection.INBOUND
+        and _is_customer_channel(item.channel)
+        and item.occurred_at > last_response
+        for item in case.interactions
+    )
+
+
+def _assert_new_customer_reply(case: CustomerCase, interaction: CustomerInteraction) -> None:
+    """고객 회신이 이 사건의 기록과 대조해 새 신호인지 확인한다."""
+
+    known_channels = {
+        *case.channel_refs,
+        *(item.channel for item in case.interactions if _is_customer_channel(item.channel)),
+    }
+    if not _is_customer_channel(interaction.channel) or interaction.channel not in known_channels:
+        raise IllegalTransition("customer reply channel is not linked to the case")
+    anchors = [
+        moment
+        for moment in (
+            _last_response_at(case),
+            max((item.resolved_at for item in case.resolutions), default=None),
+        )
+        if moment is not None
+    ]
+    if anchors and interaction.occurred_at <= max(anchors):
+        raise IllegalTransition("customer reply must be newer than the last response or closure")
+    if any(
+        item.redacted_body_ref == interaction.redacted_body_ref
+        or item.source_ref == interaction.source_ref
+        for item in case.interactions
+    ):
+        raise IllegalTransition("customer reply replays an earlier message")
 
 
 def _advance(
@@ -790,6 +869,11 @@ def resolve_customer_case(
     missing = completion_contract.unmet(evidence)
     if missing:
         raise IllegalTransition(f"completion evidence missing: {', '.join(missing)}")
+    if resolution.code in response_codes and not has_customer_reply_since_last_response(case):
+        raise IllegalTransition(
+            "customer confirmation required: no customer reply after the last response, "
+            "close with no_response while waiting_customer"
+        )
     return _advance(
         case,
         CustomerCaseState.RESOLVED,
@@ -804,15 +888,17 @@ def reopen_customer_case(
     expected_tenant_id: str,
     expected_store_id: str,
     interaction: CustomerInteraction,
-    reopen_signal_ref: str,
     completion_contract: CompletionContract,
 ) -> CustomerCase:
+    """고객 회신으로 사건을 다시 연다. 신호는 호출자가 고르지 않고 검증한 회신에서 유도한다."""
+
     _scope(case, expected_tenant_id, expected_store_id)
     if interaction.direction is not InteractionDirection.INBOUND:
         raise IllegalTransition("customer reopen requires an inbound interaction")
-    _required(reopen_signal_ref, "reopen_signal_ref")
-    if reopen_signal_ref not in completion_contract.reopen_signals:
+    if CUSTOMER_REPLY_SIGNAL not in completion_contract.reopen_signals:
         raise IllegalTransition("reopen signal is not registered by the completion contract")
+    _assert_new_customer_reply(case, interaction)
+    reopen_signal_ref = customer_reply_signal_ref(interaction)
     if reopen_signal_ref in case.reopen_signal_refs:
         raise IllegalTransition("reopen signal ref must be unique")
     if any(item.interaction_ref == interaction.interaction_ref for item in case.interactions):
@@ -827,6 +913,7 @@ def reopen_customer_case(
 
 
 __all__ = [
+    "CUSTOMER_REPLY_SIGNAL",
     "CustomerCase",
     "CustomerCaseSensitivity",
     "CustomerCaseState",
@@ -848,6 +935,8 @@ __all__ = [
     "ProviderReceiptState",
     "ResponseDraftVersion",
     "customer_case_completion_evidence",
+    "customer_reply_signal_ref",
+    "has_customer_reply_since_last_response",
     "open_customer_case",
     "record_manual_publish_attestation",
     "record_customer_fact_request",

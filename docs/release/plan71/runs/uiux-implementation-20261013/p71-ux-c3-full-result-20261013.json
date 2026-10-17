@@ -1,0 +1,8 @@
+{
+  "candidate": "p71-ux-20261013-c3",
+  "exit_code": 1,
+  "status": "interrupted_by_controller",
+  "reason": "기존 브리핑 E2E가 미실행 초안을 자동 처리 중 1건으로 기대하여 실패했습니다. 원천 상태와 UX71-I01에 맞춰 E2E를 보강하고 새 후보를 고정하기 위해 전체 검증을 중지했습니다.",
+  "last_backend_progress": "47 percent; no completion summary",
+  "passed_claim": false
+}

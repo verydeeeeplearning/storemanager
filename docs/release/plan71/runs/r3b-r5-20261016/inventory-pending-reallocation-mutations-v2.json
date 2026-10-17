@@ -1,0 +1,100 @@
+[
+  {
+    "mutation": "partial_source_reassignment_double_confirms",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-reallocation-mutant-partial_source_reassignment_double_confirms.xml",
+    "restored_sha256": "c3571d8b8184f5457f08a55f932f5cf1b20fb062597263f7e350ba7b9df16eef"
+  },
+  {
+    "mutation": "overlapping_need_reuses_delayed_supply",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-reallocation-mutant-overlapping_need_reuses_delayed_supply.xml",
+    "restored_sha256": "c3571d8b8184f5457f08a55f932f5cf1b20fb062597263f7e350ba7b9df16eef"
+  },
+  {
+    "mutation": "unknown_schedule_trusts_client_date",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-reallocation-mutant-unknown_schedule_trusts_client_date.xml",
+    "restored_sha256": "c3571d8b8184f5457f08a55f932f5cf1b20fb062597263f7e350ba7b9df16eef"
+  },
+  {
+    "mutation": "target_confirmation_uses_unbound_child_id",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-reallocation-mutant-target_confirmation_uses_unbound_child_id.xml",
+    "restored_sha256": "c3571d8b8184f5457f08a55f932f5cf1b20fb062597263f7e350ba7b9df16eef"
+  },
+  {
+    "mutation": "target_received_without_physical_journal",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-reallocation-mutant-target_received_without_physical_journal.xml",
+    "restored_sha256": "c3571d8b8184f5457f08a55f932f5cf1b20fb062597263f7e350ba7b9df16eef"
+  },
+  {
+    "mutation": "transferred_receipt_becomes_free_again",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-reallocation-mutant-transferred_receipt_becomes_free_again.xml",
+    "restored_sha256": "c3571d8b8184f5457f08a55f932f5cf1b20fb062597263f7e350ba7b9df16eef"
+  },
+  {
+    "mutation": "replay_accepts_changed_content",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-reallocation-mutant-replay_accepts_changed_content.xml",
+    "restored_sha256": "b0f8e602be1d2f23bffa40eec673f26778c1786e39fe910a2e006e61a66275ad"
+  },
+  {
+    "mutation": "target_basis_ignores_source_delivery_change",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-reallocation-mutant-target_basis_ignores_source_delivery_change.xml",
+    "restored_sha256": "c14993d0eff3ab31ceab9967e92d1a5f89fc439a188a6189ce8331a0ad3c5f2a"
+  },
+  {
+    "mutation": "late_ack_risk_follows_old_need",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-reallocation-mutant-late_ack_risk_follows_old_need.xml",
+    "restored_sha256": "c3571d8b8184f5457f08a55f932f5cf1b20fb062597263f7e350ba7b9df16eef"
+  },
+  {
+    "mutation": "physical_hold_quantity_differs",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-reallocation-mutant-physical_hold_quantity_differs.xml",
+    "restored_sha256": "c3571d8b8184f5457f08a55f932f5cf1b20fb062597263f7e350ba7b9df16eef"
+  },
+  {
+    "mutation": "physical_hold_unit_differs",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-reallocation-mutant-physical_hold_unit_differs.xml",
+    "restored_sha256": "c3571d8b8184f5457f08a55f932f5cf1b20fb062597263f7e350ba7b9df16eef"
+  },
+  {
+    "mutation": "physical_hold_deadline_differs",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-reallocation-mutant-physical_hold_deadline_differs.xml",
+    "restored_sha256": "c3571d8b8184f5457f08a55f932f5cf1b20fb062597263f7e350ba7b9df16eef"
+  },
+  {
+    "mutation": "physical_hold_purpose_differs",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-reallocation-mutant-physical_hold_purpose_differs.xml",
+    "restored_sha256": "c3571d8b8184f5457f08a55f932f5cf1b20fb062597263f7e350ba7b9df16eef"
+  },
+  {
+    "mutation": "direct_transfer_exceeds_hold_window",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-reallocation-mutant-direct_transfer_exceeds_hold_window.xml",
+    "restored_sha256": "c3571d8b8184f5457f08a55f932f5cf1b20fb062597263f7e350ba7b9df16eef"
+  }
+]

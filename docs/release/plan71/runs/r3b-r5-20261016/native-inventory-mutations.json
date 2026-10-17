@@ -1,0 +1,42 @@
+[
+  {
+    "mutation": "current_grant_proof_removed",
+    "target": "test/integration/test_manager_inventory_apportion_pg.py::test_database_rejects_forged_policy_proof_and_a_revoked_native_run[policy]",
+    "killed": true,
+    "exit_code": 1,
+    "failures": 1,
+    "errors": 0,
+    "original_sha256": "be5b3d4e238ffbfa06b55999e1ac99171894220b195253f9a3f376e7f7d96be2",
+    "log": "tmp\\r3b-native-mutation-current_grant_proof_removed.log"
+  },
+  {
+    "mutation": "exact_lease_owner_removed",
+    "target": "test/integration/test_manager_inventory_apportion_pg.py::test_database_rejects_forged_policy_proof_and_a_revoked_native_run[lease]",
+    "killed": true,
+    "exit_code": 1,
+    "failures": 1,
+    "errors": 0,
+    "original_sha256": "be5b3d4e238ffbfa06b55999e1ac99171894220b195253f9a3f376e7f7d96be2",
+    "log": "tmp\\r3b-native-mutation-exact_lease_owner_removed.log"
+  },
+  {
+    "mutation": "exact_run_version_removed",
+    "target": "test/integration/test_manager_inventory_apportion_pg.py::test_database_rejects_forged_policy_proof_and_a_revoked_native_run[version]",
+    "killed": true,
+    "exit_code": 1,
+    "failures": 1,
+    "errors": 0,
+    "original_sha256": "be5b3d4e238ffbfa06b55999e1ac99171894220b195253f9a3f376e7f7d96be2",
+    "log": "tmp\\r3b-native-mutation-exact_run_version_removed.log"
+  },
+  {
+    "mutation": "observed_source_progress_removed",
+    "target": "test/unit/infrastructure/test_manager_agent_action_choices.py::test_inventory_page_and_actual_source_change_are_progress_but_repeating_is_not",
+    "killed": true,
+    "exit_code": 1,
+    "failures": 1,
+    "errors": 0,
+    "original_sha256": "9df3e5385cf5263b6f73d88e8e342bb2c59de9f8d9dc8907d4dfcb6d00abc6c2",
+    "log": "tmp\\r3b-native-mutation-observed_source_progress_removed.log"
+  }
+]

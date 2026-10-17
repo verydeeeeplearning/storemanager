@@ -132,6 +132,35 @@ def _web_goal_labels() -> dict[str, str]:
     return dict(re.findall(r"'(goal:[^']+)'\s*:\s*'([^']*)'", body))
 
 
+def _web_goal_prefix_labels() -> dict[str, str]:
+    """원천 ID를 붙여 만드는 목표의 접두어 표(`GOAL_PREFIX_LABEL`).
+
+    🔒 PLAN_70 6.9: native 마감 Case 는 `goal:grant-deadline:<원천 UUID>` 를 세운다. AST 로는
+       f-string 의 조각(`goal:grant-deadline:`)만 보이고, 붙는 값이 enum 이 아니라 ID 이므로
+       `_TEMPLATED` 처럼 펼칠 수 없다. 따라서 조각 자체를 접두어 표와 대조한다.
+    """
+    source = _GOAL_LABELS.read_text(encoding="utf-8")
+    source = re.sub(r"/\*.*?\*/", "", source, flags=re.DOTALL)
+    source = re.sub(r"//[^\n]*", "", source)
+    match = re.search(
+        r"const\s+GOAL_PREFIX_LABEL\s*:\s*Record<string,\s*string>\s*=\s*\{([^}]*)\}", source
+    )
+    assert match, "`GOAL_PREFIX_LABEL` 표를 찾지 못했다 — 센서가 공허하다"
+    return dict(re.findall(r"'(goal:[^']+)'\s*:\s*'([^']*)'", match.group(1)))
+
+
+def _all_web_goal_labels() -> dict[str, str]:
+    return {**_web_goal_labels(), **_web_goal_prefix_labels()}
+
+
+def test_id_suffixed_fragments_and_prefix_labels_match() -> None:
+    """🔒 `:` 로 끝나는 조각은 접두어 표에만, 접두어 표의 키는 조각으로만 있어야 한다."""
+    fragments = {ref for ref in _expanded_goal_refs() if ref.endswith(":")}
+    assert "goal:grant-deadline:" in fragments, "native 마감 목표 조각을 읽지 못했다"
+    assert fragments == set(_web_goal_prefix_labels())
+    assert not {ref for ref in _web_goal_labels() if ref.endswith(":")}
+
+
 def test_the_canon_is_not_empty() -> None:
     """🔒 공허한 통과 방지 — 아래 두 검사는 집합 차집합이다."""
     refs = _expanded_goal_refs()
@@ -141,7 +170,7 @@ def test_the_canon_is_not_empty() -> None:
 
 
 def test_every_goal_the_backend_makes_has_a_korean_label() -> None:
-    untranslated = _expanded_goal_refs() - set(_web_goal_labels())
+    untranslated = _expanded_goal_refs() - set(_all_web_goal_labels())
     assert not untranslated, (
         f"라벨이 없는 목표: {sorted(untranslated)}. 이 케이스를 열면 상세의 **첫 줄**이 "
         f"영문 ref 로 뜬다 — 브리핑에서 눌러 들어온 사람이 가장 먼저 읽는 자리다."
@@ -150,7 +179,7 @@ def test_every_goal_the_backend_makes_has_a_korean_label() -> None:
 
 def test_web_does_not_invent_goals(  # noqa: D103 - 제목이 곧 설명이다
 ) -> None:
-    invented = set(_web_goal_labels()) - _expanded_goal_refs()
+    invented = set(_all_web_goal_labels()) - _expanded_goal_refs()
     assert not invented, (
         f"백엔드가 만들지 않는 목표에 라벨이 달려 있다: {sorted(invented)}. 죽은 분기다."
     )
@@ -158,14 +187,14 @@ def test_web_does_not_invent_goals(  # noqa: D103 - 제목이 곧 설명이다
 
 def test_labels_are_korean_sentences() -> None:
     hangul = re.compile(r"[가-힣]")
-    for ref, label in _web_goal_labels().items():
+    for ref, label in _all_web_goal_labels().items():
         assert hangul.search(label), f"`{ref}` 의 라벨 '{label}' 에 한글이 없다"
 
 
 def test_the_sensor_catches_a_missing_label() -> None:
     """🔒 양성 대조 — 추출이 죽으면 차집합이 조용히 비어 통과한다."""
     refs = _expanded_goal_refs()
-    labels = set(_web_goal_labels())
+    labels = set(_all_web_goal_labels())
     assert refs - (labels - {"goal:daily-store-operations"}) == {"goal:daily-store-operations"}
 
 

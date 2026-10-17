@@ -1,0 +1,17 @@
+[
+  {
+    "Path": "C:\\Users\\aquap\\.codex\\worktrees\\plan71-final-packet\\내 가게 매니저\\node_modules",
+    "Target": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\node_modules",
+    "Backup": "C:\\Users\\aquap\\.codex\\worktrees\\plan71-final-packet\\내 가게 매니저\\tmp\\dependency-links-interpretation\\node_modules"
+  },
+  {
+    "Path": "C:\\Users\\aquap\\.codex\\worktrees\\plan71-final-packet\\내 가게 매니저\\web\\node_modules",
+    "Target": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\web\\node_modules",
+    "Backup": "C:\\Users\\aquap\\.codex\\worktrees\\plan71-final-packet\\내 가게 매니저\\tmp\\dependency-links-interpretation\\web-node_modules"
+  },
+  {
+    "Path": "C:\\Users\\aquap\\.codex\\worktrees\\plan71-final-packet\\내 가게 매니저\\archive\\mobile\\node_modules",
+    "Target": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\archive\\mobile\\node_modules",
+    "Backup": "C:\\Users\\aquap\\.codex\\worktrees\\plan71-final-packet\\내 가게 매니저\\tmp\\dependency-links-interpretation\\archive-mobile-node_modules"
+  }
+]

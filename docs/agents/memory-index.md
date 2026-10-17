@@ -1,7 +1,7 @@
 # 레포 밖 근거 인용 색인 (`[[슬러그]]`)
 
 > `docs/` 와 `src/` 의 주석·계획서가 `[[슬러그]]` 로 인용하는 실측 기록의 **한 줄 색인**이다.
-> 실측 2026-10-08: 고유 슬러그 **75종**, 인용 **858건**. 🔒 이 숫자와 아래 표의 인용 수는
+> 실측 2026-10-12: 고유 슬러그 **75종**, 인용 **850건**. 🔒 이 숫자와 아래 표의 인용 수는
 > `test/harness/test_memory_citations_resolve.py` 가 실물과 대조한다 — 손으로 세지 않는다.
 
 🔴 **이 파일은 색인이지 본문이 아니다.** 인용된 기록의 전문은 이 기계의 에이전트 메모리
@@ -25,11 +25,11 @@
 | `focused-tests-not-full-suite` | 3 | Phase마다 전체 pytest 스위트를 돌리지 말 것 - 영향 반경만 돌리고, 전체는 계약 변경/묶음 마감에만 |
 | `missing-dependency-is-not-a-blocker` | 5 | '테스트 Postgres 없음'을 두 번 차단으로 보고했는데 실제로는 docker run 한 줄이었다 |
 | `demo-data-is-mine-to-author` | 4 | 시연 데이터는 사용자에게 물어보지 말고 내가 만들어서 넣는다 - 운영 정책처럼 보이는 문장(점검 기준 등)도 포함 |
-| `whose-limit-is-this` | 8 | 상한을 볼 때 출처를 물어라 - API가 건 것인가 우리가 고른 것인가. API에게 직접 말하게 하는 방법은 과대값을 보내고 거절 메시지를 읽는 것이다 |
+| `whose-limit-is-this` | 6 | 상한을 볼 때 출처를 물어라 - API가 건 것인가 우리가 고른 것인가. API에게 직접 말하게 하는 방법은 과대값을 보내고 거절 메시지를 읽는 것이다 |
 | `working-tree-is-not-mine-alone` | 5 | 다른 Claude 세션이 같은 작업 트리를 동시에 편집한다 - `git show HEAD:` 는 before 가 아니고, write/restore 하는 내 스크립트는 남의 미커밋 편집을 덮어쓴다 |
 | `checkout-head-destroys-session-work` | 2 | git checkout HEAD -- <path> 로 스타일을 되돌리면 그 파일의 미커밋 세션 작업이 함께 사라진다. 유일한 흔적은 스위트 수. 회수처는 트랜스크립트 jsonl |
 | **도구가 조용히 틀리는 자리** |  | Edit·grep·일괄 치환·파이프·heredoc·파일 쓰기를 쓰기 전에. |
-| `grep-shaped-conclusions` | 58 | 열거 방식이 틀리면 결론이 통째로 틀린다 - '0건'과 '내 패턴이 못 찾음'을 구분하라 |
+| `grep-shaped-conclusions` | 57 | 열거 방식이 틀리면 결론이 통째로 틀린다 - '0건'과 '내 패턴이 못 찾음'을 구분하라 |
 | `blind-bulk-replace` | 2 | 일괄 치환의 검색어·플레이스홀더는 본문에 이미 존재한다고 가정하라 - 한 세션에 같은 사고를 두 번 냈다 |
 | `pipe-eats-the-exit-code` | 3 | `pytest · tail` 은 실패를 exit 0 으로 보고하고 진단까지 버린다 - 파이프라인의 상태값은 마지막 명령의 것이다 |
 | `heredoc-eats-backslashes` | 2 | Bash 도구의 heredoc은 인용 구분자(<<'EOF')에서도 백슬래시를 한 겹 먹는다 - 문자열 안의 \\n 하나면 파이썬이 SyntaxError로 죽는다. 패치는 Write 도구로 쓰거나 chr(10)으로 조립하라. |
@@ -55,16 +55,16 @@
 | `empty-table-hides-a-false-green` | 8 | 비어 있는 표는 결함을 숨긴다 - 채우는 순간 파서와 화면이 다른 어휘로 말하고 있던 것이 드러났고, 그 테스트는 픽스처를 손으로 적어 초록이었다 |
 | `fixture-guarantees-what-the-test-asserts` | 2 | cross-tenant 격리 테스트가 통과했는데, 격리한 것은 코드가 아니라 헬퍼가 만든 id 였다 - 픽스처가 보장하는 성질은 테스트가 아니다 |
 | `graceful-degradation-hides-a-500` | 14 | e2e:live 가 40 passed 인데 서버가 296번 500 이었다 - 정문(/today)을 여는 spec 이 없었고, 화면은 조용히 저하 문구를 그렸다 |
-| `zero-firings-looks-like-idle` | 33 | 주기 Job 이 '0건 처리' 를 보고할 때, 일이 없는 것과 입력을 만드는 코드가 없는 것이 같은 얼굴이다 |
+| `zero-firings-looks-like-idle` | 32 | 주기 Job 이 '0건 처리' 를 보고할 때, 일이 없는 것과 입력을 만드는 코드가 없는 것이 같은 얼굴이다 |
 | **검증이 증명하지 못하는 것** |  | 작업 완료를 선언하기 전에. 무엇을 재야 그 주장이 성립하는가. |
-| `wiring-exists-vs-wiring-runs` | 39 | 웹 BFF 60경로가 백엔드에 전부 실재하고 E2E 31개가 그린인데, 그 배선은 한 번도 실행된 적이 없었다 - 전부 mock 분기로 단락하거나 API_URL 미설정 503에 걸려 저하 경로만 봤다. '테스트 수'가 아니라 '그 코드가 몇 번 실행됐나'를 세라 |
+| `wiring-exists-vs-wiring-runs` | 38 | 웹 BFF 60경로가 백엔드에 전부 실재하고 E2E 31개가 그린인데, 그 배선은 한 번도 실행된 적이 없었다 - 전부 mock 분기로 단락하거나 API_URL 미설정 503에 걸려 저하 경로만 봤다. '테스트 수'가 아니라 '그 코드가 몇 번 실행됐나'를 세라 |
 | `true-return-value-is-not-delivery` | 8 | 성공 반환값이 배달 증거가 아니다 - 비동기 큐 뒤의 실패는 True 뒤에서 일어난다. 계측은 실제 I/O를 하는 층 안쪽에 |
 | `fakes-cannot-say-it-runs` | 13 | 대역만으로 초록인 컴포넌트는 '만들었다'까지고 '돈다'가 아니다 - 실 경로를 태우면 그 자리에서 벽 넷이 나왔고 하나는 내 단언이 틀린 것이었다 |
 | `rendered-output-needs-human-eyes` | 4 | 산출물(캡처·차트·범례)을 눈으로 열어야만 보이는 결함이 있다 - 파일 사실·DOM 사실 센서는 '그림이 말하는 내용'을 검사하지 않는다 |
 | `enumerating-state-cannot-see-the-door` | 1 | '추적 중인 것 전수'는 '들어올 수 있는 것'을 못 본다 - git ls-files 가 0건이라 안전해 보였고, git check-ignore 를 묻자 79MB+JWT 가 열려 있었다 |
 | `same-terminal-value-two-paths` | 1 | 라이브 테스트가 통과했는데 사유가 틀렸다 - 근거 0건(모델 미호출)과 근거 1건(모델 호출)이 같은 종료 사유를 낸다 |
 | `seam-verification-both-sides` | 11 | 접합부(seam)는 계약의 **양쪽**에 붙여봐야 검증된다 - fake·실 게이트웨이를 다 통과하고도 실제 소비자에 못 꽂히는 일이 PLAN_45에서 3층에 걸쳐 반복됐다 |
-| `narrow-test-runs-hide-broken-doubles` | 19 | 호출 지점의 메서드 이름을 바꾸면 다른 디렉터리의 대역(fake)이 깨진다 - 기능별 좁은 실행은 그것을 못 본다 |
+| `narrow-test-runs-hide-broken-doubles` | 17 | 호출 지점의 메서드 이름을 바꾸면 다른 디렉터리의 대역(fake)이 깨진다 - 기능별 좁은 실행은 그것을 못 본다 |
 | `green-without-its-scope-is-not-evidence` | 1 | '전체 게이트'라 이름 붙은 실행이 실제로 무엇을 돌렸는지 말하지 않으면, 통과는 증거가 아니다 - `pnpm run verify` 가 test/harness 와 test/unit/deploy 만 돌아 test/security 의 빨강을 두 번 지나쳤고, 추적 전 파일은 `git ls-files` 기반 센서에 아예 보이지 않는다 |
 | `service-role-fixture-skips-rls` | 2 | 실 DB 를 쓰는 통합테스트도 admin_conn_factory 면 RLS 층이 미실행이다 - 제품은 app 역할로 열리고 GUC 는 트랜잭션 로컬이라, 어댑터가 새 연결을 열면 0행이 오고 그 화면은 정상 상태와 글자 하나 다르지 않다 |
 | `self-reported-progress-slips-one-step` | 13 | 자기신고 진척표는 인접한 사실로 한 칸 미끄러진다 - '게이트 해제'를 '기능 열람'으로, '셸 교체'를 '표면 이관'으로. 앞 절은 참이라 쓰는 사람도 못 느낀다 |
@@ -88,7 +88,7 @@
 | `import-order-decides-the-cycle` | 3 | 순환 import 는 어느 모듈을 먼저 import 하느냐로 터지거나 안 터진다 - 유닛·mypy 둘 다 못 본다. 서브프로세스로 각 진입점을 '첫 import' 로 세워라 |
 | `package-split-misses-the-patch-target` | 1 | 모듈을 패키지로 가르면 monkeypatch.setattr(모듈, '이름', ...) 이 조용히 빗나간다 - 정의가 하위 조각으로 옮겨 갔기 때문이고, 일부는 빨개지지만 일부는 초록인 채로 아무것도 검증하지 않는다 |
 | `parser-discards-what-backend-sends` | 8 | 화면이 얇으면 백엔드를 의심하기 전에 파서를 봐라 - 배정 상세를 다 받아 놓고 length 하나만 남기고 버리고 있었다 |
-| `hard-fail-default-needs-a-supplier` | 44 | 옵션 인자의 기본값이 '불건강/무해한 대역'이면 production이 그걸 조용히 채택한다 - 짝(선언↔공급)을 코드로 강제해야 한다 |
+| `hard-fail-default-needs-a-supplier` | 43 | 옵션 인자의 기본값이 '불건강/무해한 대역'이면 production이 그걸 조용히 채택한다 - 짝(선언↔공급)을 코드로 강제해야 한다 |
 | `dotenv-two-sources` | 1 | Store OS의 .env는 파서가 셋이고 서로 다르게 읽는다 - Settings만 파일을 보고, 빈 값+꼬리주석은 절반이 주석을 값으로 읽는다 |
 | `timezone-boundary-defects` | 32 | 서버 UTC × 매장 서울 - 하루 중 9시간만 틀리는 결함을 이 레포에서 여덟 번 찾았다. 낮에 확인하면 영원히 정상이다 |
 | `clock-dependent-defects` | 3 | 시드는 UTC 날짜, 화면은 서울 날짜 - 하루 중 9시간만 어긋나는 결함. 그리고 verify()가 세는 대상이 화면이 읽는 대상과 달라 ✅가 무의미했다 |

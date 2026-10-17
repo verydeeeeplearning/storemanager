@@ -68,6 +68,8 @@ export type DocumentReview = { reviewId: string; itemLabel?: string; state: 'pen
   templateId: string; templateVersion: number; itemId: string; operationKind: string; storeId: string | null;
   oldTrackId: string; newTrackId: string; oldPageIndex: number; newPageIndex: number;
   oldDigest: string; newDigest: string; oldText: string; newText: string;
+  /** 이전·개정 문서 중 하나가 삭제되면 본문이 비고 true가 된다. 이 검토는 판단할 수 없다. */
+  sourceDeleted?: boolean;
   decision: null | { decisionId: string; action: 'keep' | 'replace'; reason: string;
     decidedBy: string; decidedAt: string; publicationDraftId: string | null } };
 export function parseDocumentReview(value: unknown): DocumentReview | null {
@@ -78,6 +80,7 @@ export function parseDocumentReview(value: unknown): DocumentReview | null {
     || !boundedText(v.itemId, 100) || !boundedText(v.operationKind, 100)
     || (v.storeId !== null && !isUuid(v.storeId)) || !page(v.oldPageIndex) || !page(v.newPageIndex)
     || !digest(v.oldDigest) || !digest(v.newDigest) || typeof v.oldText !== 'string' || typeof v.newText !== 'string'
+    || (v.sourceDeleted !== undefined && typeof v.sourceDeleted !== 'boolean')
     || !['pending', 'accepted', 'rejected'].includes(String(v.state))) return null;
   const d = record(v.decision);
   if (v.state === 'pending' ? v.decision !== null : !d || !isUuid(d.decisionId)
@@ -102,6 +105,24 @@ export function parseRevisionRequests(value: unknown): RevisionRequest[] | null 
   if (!Array.isArray(value)) return null;
   const result = value.map(parseRevisionRequest);
   return result.every((item): item is RevisionRequest => item !== null) ? result : null;
+}
+export type WithdrawnSource = { templateId: string; templateVersion: number; itemId: string;
+  itemLabel: string; operationKind: string; storeId: string | null; docId: string; trackId: string;
+  pageIndex: number; manifestDigest: string; excerptHash: string; reason: 'source_deleted';
+  withdrawnAt: string; stillGrounded: boolean };
+export function parseWithdrawnSources(value: unknown): WithdrawnSource[] | null {
+  if (!Array.isArray(value) || value.length > 100) return null;
+  if (value.some((raw) => {
+    const v = record(raw);
+    return !v || !isUuid(v.templateId) || !page(v.templateVersion) || v.templateVersion < 1
+      || !boundedText(v.itemId, 100) || !boundedText(v.itemLabel, 2000)
+      || !boundedText(v.operationKind, 100) || (v.storeId !== null && !isUuid(v.storeId))
+      || !boundedText(v.docId, 1000) || !isUuid(v.trackId) || !page(v.pageIndex)
+      || !digest(v.manifestDigest) || !digest(v.excerptHash) || v.reason !== 'source_deleted'
+      || typeof v.withdrawnAt !== 'string' || !Number.isFinite(Date.parse(v.withdrawnAt))
+      || typeof v.stillGrounded !== 'boolean';
+  })) return null;
+  return value as WithdrawnSource[];
 }
 export type Successor = { draftId: string; templateId: string; templateVersion: number };
 export function parseSuccessor(value: unknown): { publication: Successor | null } | null {

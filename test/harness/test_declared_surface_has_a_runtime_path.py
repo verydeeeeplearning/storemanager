@@ -62,11 +62,27 @@ _UNWIRED_USE_CASES: dict[str, str] = {
     #       도달 가능한 것처럼 보이지만 실제로는 아닐 수 있다.
     # HQ01 manual authoring review now calls resolve_work_plan through
     # work_plan_authoring.py; real two-store preview/publication is verified.
-    # ── ③ 게이트에 막혀 있다 (1건) ────────────────────────────────────────────────
+    # ── ③ 게이트에 막혀 있다 (2건) ────────────────────────────────────────────────
+    "channel_publishing": (
+        "🔒 방치가 아니라 **공급자 승인 대기**다. Google 사업 프로필 API 접근 승인과 Meta 앱 "
+        "심사 전에는 실제 공급자 어댑터를 만들지 않아 `channel_publishing_stub.py` 의 대역만 "
+        "있다. 라우트나 작업 실행기를 붙이면 대역이 '게시됨'을 기록하는 길이 열려, 점주가 "
+        "올라가지 않은 글을 올라갔다고 믿게 된다. 그래서 승인 뒤에 실제 어댑터와 함께 "
+        "배선한다. 그때까지 대체 경로는 초안 작성과 점주의 직접 게시다"
+    ),
     "run_labor_eligibility": (
         "🔒 방치가 아니라 **거버넌스**다. `lab01_rules.py` 의 `LAB01_REVIEW_PATHS` 에 들어 "
         "있어 노무사 Ed25519 서명 검토를 통과해야 열린다. 형제인 `run_payroll` 은 같은 "
         "목록에 있으면서 이미 배선돼 있으므로, 표면이 없는 것이 아니라 이 판정만 잠겨 있다"
+    ),
+    "tax_invoice": (
+        "🔒 방치가 아니라 **공급자 계약 대기**다. 전자세금계산서 공급자(팝빌)의 계약·요금제·상품별 "
+        "API가 확정되지 않았고(연동 백로그 CONN-KR-09) 실제 어댑터는 만들지 않는다. 호출자는 "
+        "HTTP 라우트가 아니라 **점주 승인 뒤의 전달 작업**이어야 한다. 승인 필드를 요청 본문으로 "
+        "받는 라우트를 열면 호출자가 승인을 위조할 수 있다. `tax_invoice.py` 는 승인 없이 "
+        "보내지 않는 규칙과 같은 승인은 한 번만 보내는 규칙을 고정하고, "
+        "대역 시험이 그것을 확인한다. "
+        "대체 경로는 세무 담당자 전달 파일(F027)과 점주의 직접 발행이다"
     ),
     # ── ④ 소비자가 정해지지 않았다 (0건; 2026-10-08 PLAN_70 Phase 3 D-03 후) ──────
     #    도메인 로직은 있는데 그것을 **언제 누가 부르는가**가 제품에서 정해지지 않았다.
@@ -102,7 +118,7 @@ _UNWIRED_USE_CASES: dict[str, str] = {
 
    ① 제품 API 가 같은 판정을 이미 한다(1) - 배선은 **도는 경로를 갈아 끼우는 것**이다
    ② 제품 표면이 없다(0) - 배선이 아니라 **기능 신설**이다. 항목은 PLAN_70 Phase 2 에서 모두 지웠다
-   ③ 게이트에 막혀 있다(1) - 노무사 서명이 오면 열린다
+   ③ 게이트에 막혀 있다(2) - 노무사 서명이나 공급자 승인이 오면 열린다
    ④ 소비자가 미정이다(0) - 마지막 항목 `notify_deadline` 은 D-03 에서 `/tick` 점검기로 배선했다
 
    ⚠️ 어느 것도 *"부를 곳을 하나 더하면 되는 일"* 이 아니다. 특히 ①을 그대로 배선하면
@@ -240,6 +256,31 @@ _PORTS_WITHOUT_AN_ADAPTER = {
         "infrastructure 구현이 없다. R4 외부 위임 경로라 어댑터가 외부 계약에 달려 있다. "
         "🔒 `PLAN_36`·`PLAN_28` 레지스트리 행이 `gate=Blocking` 이고 차단 사유가 독립 노무 "
         "사인오프다. 계약 없이 어댑터를 쓰면 그 코드가 곧 계약의 추정이 된다."
+    ),
+    "TaxInvoiceProvider": (
+        "전자세금계산서 공급자(팝빌) 계약 전이라 어댑터를 만들지 않았다(연동 백로그 CONN-KR-09). "
+        "계약 없이 어댑터를 쓰면 그 코드가 곧 계약의 추정이 된다. 계약은 발행과 상태 조회 둘뿐이고 "
+        "`test_tax_invoice_issuer.py` 의 고정 응답 대역이 그것을 고정한다. "
+        "홈택스 수집은 계약에 없다"
+    ),
+    "QueryIntentClassifierPort": (
+        "`answer_store_query.py` 가 받는 분류 포트다. 질문 패널의 규칙·모델·Decision 분류기를 "
+        "PLAN70 Phase 8 8.7 2단계에서 지웠고, 지금 소비자 `manager_store_query.py` 는 "
+        "모델이 고른 조회 종류를 그대로 돌려주는 응용 계층의 고정 분류기(`_FixedIntent`)를 넣는다. "
+        "infrastructure 구현은 없다. 포트를 지우면 `AnswerStoreQueryUseCase` 의 시그니처가 "
+        "바뀌므로 이번 단계에서는 남겼다"
+    ),
+    "AnswerPhrasingPort": (
+        "`answer_store_query.py` 의 선택 인자(`phrasing`)다. 질문 패널의 문장 다시 쓰기 어댑터를 "
+        "PLAN70 Phase 8 8.7 2단계에서 지웠고 `manager_store_query.py` 는 이 인자를 넘기지 않아 "
+        "결정론적 문장이 그대로 나간다. 구현과 호출처가 모두 없다. 포트를 지우면 use case 와 "
+        "`test_answer_numbers_stay_computed.py` 의 허용 포트 목록을 함께 고쳐야 하므로 남겼다"
+    ),
+    "TaxInvoiceLedger": (
+        "발행 요청 원장은 공급자 어댑터와 같이 쓰일 때만 의미가 있어 구현을 미뤘다. "
+        "영속 원장은 표, 행 수준 보안, 반환·파기 분류가 함께 필요하며 "
+        "`test_tax_invoice_issuer.py` 의 메모리 원장이 "
+        "같은 점유(claim)와 재점유(reclaim) 계약을 시험한다"
     ),
 }
 """infrastructure 구현·참조가 0인 포트 (2026-09-04 실측 5개 → 2026-09-05 3개 →
@@ -537,7 +578,7 @@ def test_every_unwired_use_case_says_why_it_is_not_wired() -> None:
     🔴 이 목록이 21개의 **이름만** 들고 있던 동안, 그것은 *"배선하면 되는 일 21건"* 으로
        읽혔다. 2026-09-04 실측 당시에는 넷 다 다른 결정을 요구했다 - 도는 경로를 갈아
        끼우는 것(8), 기능 신설(5), 노무사 서명 대기(1), 소비자 미정(7). 현재는 ①1
-       ②0 ③1 ④0 이다. 사유가 있어야 다음 사람이 **재조사 없이** 판단할 수 있다.
+       ②0 ③2 ④0 이다. 사유가 있어야 다음 사람이 **재조사 없이** 판단할 수 있다.
     """
     thin = sorted(name for name, why in _UNWIRED_USE_CASES.items() if len(why.strip()) < 15)
     assert not thin, f"사유가 비었거나 너무 짧은 등재: {thin}. 왜 지금 배선할 수 없는지 적어라."

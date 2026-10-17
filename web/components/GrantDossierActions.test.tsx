@@ -44,6 +44,14 @@ function stubFetch(status = 200, body?: unknown) {
 }
 
 describe('봉투가 정한 것만 그린다', () => {
+  it('변경 조치가 없어도 이전·다음 준비 기록으로 이동할 수 있다', () => {
+    render(<GrantDossierActions context={{ ...CONTEXT, actions: [],
+      parentPreparationCaseId: 'previous-case', nextPreparationCaseIds: ['next-case'] }} />);
+    expect(screen.getByRole('link', { name: '이전 준비 기록 보기' }).getAttribute('href'))
+      .toBe('/store/grants/dossiers/previous-case');
+    expect(screen.getByRole('link', { name: '새 준비실로 이동' }).getAttribute('href'))
+      .toBe('/store/grants/dossiers/next-case');
+  });
   it('🔒 판 번호가 없으면 아무 조치도 열지 않는다 — 눌러 봐야 전부 거절이다', () => {
     const { container } = render(
       <GrantDossierActions context={{ ...CONTEXT, version: null, actions: ['cancel'] }} />,

@@ -1,0 +1,182 @@
+{
+  "transport": "production GET /v1/manager/conversations/{conversation_id}/messages through TestClient",
+  "conversation_id": "a156955a-3d71-4b1a-922c-3471be36e70a",
+  "messages": [
+    {
+      "sequence": 1,
+      "role": "user",
+      "text": "앞으로 이 매장에서 기록된 여유 입고는 필요한 수요에 알아서 배정해도 돼. 지금 R3B 합성 행사 원두 be588f59 7kg 수요(17e6a5c9-70c5-5ba0-ab0c-c4f4c132ec05)를 확인해줘. 취소 뒤 실제 도착한 나머지 5kg의 전표가 있으니 현재 수요에 배정해서 처리해줘. 필요한 재고 업무는 접수하도록 이미 맡겼어. 실행할 운영 업무를 열고 이어서 처리해줘. 처리 후 수요 장부와 실재고를 다시 확인하고 결과를 남겨줘. 주문·공급자 연락·결제는 하지 마. 품절·폐기 감소는 확인한 결과만 말해줘."
+    },
+    {
+      "sequence": 2,
+      "role": "assistant",
+      "text": "요청하신 \"기록된 여유 입고를 필요한 수요에 알아서 배정\" 위임을 이 매장에 반영했습니다.\n\n확인한 수요 상태: R3B 합성 행사 원두(필요 7kg, 오늘 11:17 마감)는 아직 미충족입니다. 실제 입고는 2kg뿐이고 남은 필요량은 5kg입니다. 원래 주문 7kg 중 5kg은 취소로 해제됐지만, 그 뒤 실제 도착한 5kg 입고 전표가 미배정 잔량 5kg으로 남아 있습니다. 실재고는 보유 7kg·가용 7kg·예약 0kg이고 아직 이 수요에 예약된 물량은 없습니다.\n\n이 5kg을 그 수요의 남은 필요량에 배정하는 재고 업무를 열었고, 재고 업무 접수 위임이 있어 검토 없이 접수되었습니다. 실제 배정과 예약, 배정 뒤 수요 장부·실재고 대조는 별도 운영 실행에서 현재 위임과 원천을 다시 확인한 뒤 처리됩니다. 지금은 완료가 아니라 접수까지 된 상태로 알려드립니다.\n\n주문·공급자 연락·결제는 하지 않았습니다. 품절이나 폐기 감소는 확인된 결과가 없어 말씀드리지 않습니다."
+    }
+  ],
+  "cases": [
+    {
+      "case": {
+        "case_id": "216671b8-f1b9-5eb7-bfcd-f11f198d37d5",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "feature_id": "F07",
+        "primary_capability_id": "exe02",
+        "kind": "task",
+        "title": "맡긴 업무",
+        "lifecycle": "resolved",
+        "severity": "info",
+        "user_attention": "none",
+        "confidence": 1.0,
+        "freshness": {
+          "source_mode": "USER_INPUT",
+          "observed_at": "2026-10-16T20:17:59.376597Z",
+          "watermark": "accepted-intent:58ac1c43-59fa-5ed1-9205-3aac5633636f",
+          "stale_after": "2026-10-23T20:17:59.376597Z",
+          "is_stale": false,
+          "missing_fields": [],
+          "completeness_ratio": 1.0
+        },
+        "delivery_evidence_level": "LOCAL_INTEGRATED",
+        "data_source_mode": "USER_INPUT",
+        "effect_capability": "INTERNAL_WRITE",
+        "execution_status": "business_completed",
+        "status_basis": "COMPLETION_PREDICATE",
+        "retry_state": "NONE",
+        "cancel_outcome": "NONE",
+        "available_actions": [
+          "reopen"
+        ],
+        "evidence_count": 4,
+        "version": 4,
+        "updated_at": "2026-10-16T20:18:47.448271Z"
+      },
+      "summary": "맡긴 업무",
+      "goal": "manager-goal:a3c2eceb-a219-530e-86bb-6c48f17230bd",
+      "reviewed_goal": "수요 ID 17e6a5c9-70c5-5ba0-ab0c-c4f4c132ec05 (품목: R3B 합성 행사 원두 be588f59, 필요 수량 7kg, 마감 2026-10-17 11:17 KST)의 잔여 5kg을 처리한다. 원래 할당 9ebeb383-c5d9-53db-8027-ccd51b9c24da에서 취소로 해제된 5kg 뒤에 실제 도착한 늦은 입고 전표(5kg, 미배정 잔량 5kg, 도착 2026-10-17 05:17 KST)를 이 수요의 남은 필요량 5kg에 배정한다. 배정 전후로 같은 수요 장부와 실재고(현재 보유 7kg, 가용 7kg, 예약 0kg)를 다시 조회해 받은 양·미배정 잔량·예약량 변화를 대조하고, 배정 결과의 예약 근거를 확인해 결과를 남긴다. 아직 충족되지 않으면 남은 부족분만 기록하고 완료로 선언하지 않는다. 주문·공급자 연락·결제는 하지 않는다.",
+      "operational_result": {
+        "result_ref": "manager-operational-output:fa574450-d220-5b18-bd5f-d6df41da5c13",
+        "body": "수요 17e6a5c9-70c5-5ba0-ab0c-c4f4c132ec05(품목 R3B 합성 행사 원두 be588f59, 필요 7kg, 마감 2026-10-17 11:17 KST)의 잔여 5kg을 처리했습니다.\n\n- 배정 결과: 늦게 도착한 입고 전표(5kg, 미배정 잔량 5kg, 도착 2026-10-17 05:17 KST)를 이 수요의 남은 필요량에 배정했고, 서버 결과는 outcome=apportioned입니다. 예약 근거도 함께 생성되어 state:inventory_reservations:a99d5e78-326e-41db-a983-3d725b8d1597로 확인했습니다.\n- 배정 전후 대조(같은 수요 장부): 받은 양 2kg → 7kg, 부족 5kg → 0kg, 필요한 수량 7kg 중 7kg 충족(fulfilled=true). 미입고 점유(pending)는 배정 전후 모두 0kg입니다.\n- 실재고 대조: 보유량은 7kg 그대로이고 중복 증가하지 않았습니다. 예약량이 0kg → 5kg로 늘어 가용 재고는 7kg → 2kg로 줄었습니다.\n- 되살리지 않은 것: 취소로 해제된 옛 할당(9ebeb383…)은 그대로 두었고, 같은 물량을 두 번 배정하거나 재입고하지 않았습니다.\n- 발생하지 않은 일: 새 주문, 공급자 연락, 결제는 없습니다. 기록된 입고 전표는 공급자 시스템 수신증이 아닙니다.\n\n참고로 매장 전체 발주 계산에는 이 품목의 기간 내 미충족 5kg이 남아 제안 수량 5kg이 표시됩니다. 이는 매장 전체 제안이며 이번 수요의 충족 판정과는 별개이고, 발주·입고·품절 개선의 증거가 아닙니다.\n\n이번 배정으로 이 수요는 필요 수량을 채웠으니 업무를 완료로 마무리합니다.",
+        "created_at": "2026-10-16T20:18:42.461735Z"
+      },
+      "state": "resolved",
+      "state_reason": "",
+      "plan_steps": [
+        {
+          "run_ref": "manager-run:95a6b324-919f-5719-9f46-6d6db3b71d04",
+          "status": "linked_not_inferred"
+        }
+      ],
+      "canonical_facts": [
+        {
+          "ref": "accepted-intent:58ac1c43-59fa-5ed1-9205-3aac5633636f"
+        }
+      ],
+      "evidence": [
+        {
+          "ref": "accepted-intent:58ac1c43-59fa-5ed1-9205-3aac5633636f"
+        },
+        {
+          "ref": "intent-command:ccc4453c-6237-5e11-ace9-ade64e112c7e"
+        },
+        {
+          "ref": "manager-agent-case-result:0391dba0-38b9-5098-89ff-d08a60ebe04b"
+        },
+        {
+          "ref": "inventory-demand:17e6a5c9-70c5-5ba0-ab0c-c4f4c132ec05"
+        }
+      ],
+      "policy_snapshot_summary": {
+        "refs": []
+      },
+      "approvals": [],
+      "execution_receipts": [],
+      "execution_status": "business_completed",
+      "retry_state": "NONE",
+      "execution_next_check_at": "2026-10-16T20:17:59.376598Z",
+      "next_check_state": "none",
+      "next_check_commitment_id": null,
+      "next_check_display": "none",
+      "stop_progress": {
+        "state": "none",
+        "delivery": "none"
+      },
+      "due_at": null,
+      "waiting_for": null,
+      "reassessment_pending": false,
+      "cancel_outcome": "NONE",
+      "status_basis": "COMPLETION_PREDICATE",
+      "last_receipt_at": null,
+      "timeline_cursor": "89c867ae-2f29-5d7f-b7c1-7e5256b0170a",
+      "available_actions": [
+        "reopen"
+      ],
+      "privacy_notice": null,
+      "completion_status": "satisfied",
+      "forbidden_claims": [
+        "provider_delivery_without_normalized_receipt",
+        "business_completion_without_completion_predicate"
+      ],
+      "limitations": []
+    }
+  ],
+  "source_hashes_match": true,
+  "sha256_16": {
+    "src/infrastructure/agents/tools/manager_margin_grounding.py": "51c46e193206bc64",
+    "src/infrastructure/agents/manager_runner.py": "95752ceda9a5d4c6",
+    "scripts/dev/r3b_apportion_stock_trace_eval.py": "5478170a26e34534",
+    "scripts/dev/r3b_demand_trace_eval.py": "53e440a10a30a1a2",
+    "src/domain/entities/inventory_demand_timing.py": "2382b4b90fff46b3",
+    "src/domain/entities/inventory_supply_timing.py": "a68dc78df37b7979",
+    "src/infrastructure/api/internal_operations.py": "a5ab69ceeaff8f96",
+    "src/infrastructure/persistence/stock_reservations.py": "959a4a8330a4257c",
+    "src/infrastructure/persistence/inventory_read_state.py": "a49541f4e679dc3b",
+    "src/infrastructure/agents/middleware/manager_operational_terminal.py": "cef1a071ae7b85ed",
+    "src/infrastructure/agents/tick_driver.py": "49d2d57f39142f55",
+    "src/infrastructure/agents/manager_operational_runner.py": "78f3ec7192f92cfa",
+    "src/infrastructure/agents/deep_agent_assembly.py": "b098dc9ed7d51ccc",
+    "src/infrastructure/agents/tools/manager_answer.py": "e2479a35d565af60",
+    "src/infrastructure/agents/tools/manager_operational_answer.py": "a1db3080463bcc08",
+    "src/domain/interfaces/ports/manager_agent_operational_output.py": "d9893b1adc2c55dc",
+    "src/infrastructure/persistence/manager_agent_operational_output.py": "e6002269e71fef8d",
+    "src/infrastructure/persistence/manager_agent_case_wakeups.py": "e77fe9218f0f4651",
+    "src/infrastructure/persistence/migrations/0337_p71_reduced_order_pending_reallocation.sql": "849bf2d6aa6a8f81",
+    "src/infrastructure/persistence/migrations/0338_p71_apportioned_physical_stock.sql": "2328d7b94776ac66",
+    "scripts/dev/r3b_apportion_trace_eval.py": "1e3aa83f40447c28",
+    "scripts/dev/r1_live_trace_eval.py": "72a20f642d397ce1",
+    "src/domain/entities/manager_derived_task.py": "ef15fb8fbb6b44da",
+    "src/domain/entities/manager_agent_operational_input.py": "5bd30268d24ce517",
+    "src/domain/entities/manager_inventory.py": "a03628612ccbec20",
+    "src/domain/entities/operating_instruction.py": "abd04bf31a924eea",
+    "src/domain/entities/manager_agent_followup.py": "57bace615a81c94b",
+    "src/domain/entities/manager_agent_action_choice.py": "6c30dee830094ffc",
+    "src/domain/entities/manager_intent.py": "9a60c4e8cf9cf54d",
+    "src/domain/entities/autonomous_manager_intents.py": "ecbb1f3041971086",
+    "src/infrastructure/composition/manager_agent.py": "634f6a47d0a57928",
+    "src/infrastructure/agents/tools/manager_inventory.py": "1df1100340d2af72",
+    "src/infrastructure/agents/tools/manager_open_task.py": "d7aaac623f5fd50d",
+    "src/infrastructure/agents/tools/manager_propose_intents.py": "05f4b9280a0adf04",
+    "src/infrastructure/agents/manager_agent.py": "dc38aca5f18dae26",
+    "src/infrastructure/agents/skills/manager/inventory-fulfillment/SKILL.md": "a94fe7115f0a0c96",
+    "src/infrastructure/agents/middleware/manager_tool_policy.py": "017b50c3ad20d3cb",
+    "src/infrastructure/persistence/manager_inventory.py": "14913485c0d21487",
+    "src/infrastructure/persistence/autonomous_manager_intents.py": "01178702143177f1",
+    "src/infrastructure/persistence/inventory_supply_apportionments.py": "dadfab3da45c24fb",
+    "src/infrastructure/persistence/manager_derived_tasks.py": "6324b26fef622f4f",
+    "src/infrastructure/persistence/manager_agent_operational_sources.py": "e93b08c0f07b632d",
+    "src/infrastructure/persistence/manager_agent_followups.py": "7bec69742db9e4a2",
+    "src/infrastructure/persistence/manager_agent_action_choices.py": "9df3e5385cf5263b",
+    "src/infrastructure/runtime/manager_work_sources.py": "10810e4878a24c3e",
+    "src/infrastructure/persistence/inventory_demand_projection.py": "3c83d542ff7a1861",
+    "src/infrastructure/persistence/inventory_demands.py": "0ef81f2b48a8c39b",
+    "src/infrastructure/agents/tools/manager_reads.py": "5ca084a43086b57d",
+    "src/infrastructure/kernel/policy_hook.py": "dfee235eaf1ed903",
+    "src/infrastructure/policy/postgres_policy_provider.py": "9e90cd2a7fffa313",
+    "src/infrastructure/persistence/migrations/0324_p71_inventory_surplus_apportionments.sql": "324362a2cdf69821",
+    "src/infrastructure/persistence/migrations/0325_p71_native_inventory_apportionment.sql": "be5b3d4e238ffbfa",
+    "src/infrastructure/persistence/migrations/0326_p71_single_canonical_proposal_source.sql": "3f00d2a264b1a076",
+    "src/infrastructure/persistence/migrations/0327_p71_inventory_task_activation.sql": "07c2c0c651b4cb71",
+    "src/infrastructure/persistence/migrations/0328_p71_inventory_task_objective.sql": "2277156c9db45df4",
+    "src/infrastructure/persistence/migrations/0329_p71_accepted_inventory_objective.sql": "8dcdda6c14205203",
+    "src/infrastructure/persistence/migrations/0330_p71_inventory_completion_recovery.sql": "2279a8fa2834cf46",
+    "src/infrastructure/persistence/manager_inventory_goals.py": "df2d6827388b3784"
+  }
+}

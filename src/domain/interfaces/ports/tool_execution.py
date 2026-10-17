@@ -79,6 +79,39 @@ class ToolCallEnvelope:
     evidence_refs: tuple[str, ...] = ()
 
 
+TOOL_DENY_REASON_CODES: frozenset[str] = frozenset(
+    {
+        "missing_authority",
+        "tenant_mismatch",
+        "forbidden_by_delegation",
+        "version_binding_mismatch",
+        "tool_unregistered",
+        "tool_not_allowlisted",
+        "risk_binding_mismatch",
+        "category_mismatch",
+        "high_risk_sync_category",
+        "graph_pin_required",
+        "schema_binding_mismatch",
+        "reserved_authority_arguments",
+        "idempotency_required",
+        "arguments_rejected",
+        "tool_quota_exceeded",
+        "quota_unavailable",
+        "quota_admission_failed",
+        "quota_invalid",
+        "unsupported_category",
+        "audit_unavailable",
+        "policy_violation",
+    }
+)
+"""도구 거부 사유 코드의 닫힌 어휘 (PLAN71 R0 S1).
+
+`ToolDecision.reason`은 사람이 읽는 영어 문장이고 도구 이름 같은 값을 담을 수 있다. 집계와
+경보는 이 코드로 한다. 코드는 정책 게이트웨이가 정한 상수만 쓰며 모델 입력이나 예외 문장에서
+만들지 않는다. `policy_violation`은 사유를 특정하지 못한 거부의 기본값이다.
+"""
+
+
 @dataclass(frozen=True)
 class ToolDecision:
     kind: Literal[
@@ -96,6 +129,7 @@ class ToolDecision:
     sanitizer_policy_ref: str | None = None
     output_schema_hash: str | None = None
     degraded_reason: str | None = None
+    reason_code: str | None = None
 
 
 @dataclass(frozen=True)

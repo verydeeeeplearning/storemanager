@@ -43,6 +43,7 @@ function briefing(overrides: Partial<ManagerBriefing> = {}): ManagerBriefing {
     store_scope: ['s1', 's2', 's3'],
     decision_items: [],
     in_progress_items: [],
+    deadline_notices: [],
     connection_warnings: [],
     normal_summary: normalSummary(),
     ...overrides,

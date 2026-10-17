@@ -1,0 +1,27 @@
+{
+  "case_id": "bc66609b-d9f6-4469-8c22-22ee7890800c",
+  "layouts": [
+    {
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "width": 320,
+      "overflow": 0
+    }
+  ],
+  "text_resize": {
+    "elements": 11,
+    "allFontsDoubled": true,
+    "overflow": 0
+  },
+  "keyboard_selection": true,
+  "incomplete_confirmation_blocked": true,
+  "download_name": "dossier-attachments-bc66609b-d9f6-4469-8c22-22ee7890800c.zip",
+  "download_failure": null,
+  "operating_provider_calls": 0
+}

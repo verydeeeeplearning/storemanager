@@ -249,6 +249,12 @@ def manager_instruction(stage: str, feature_id: object = None) -> ManagerInstruc
 계산은 manager_margin_compute의 정본 결과를 사용하고 모델이 다시 산술하지 않습니다.
 자료 부족은 마진0이 아닙니다. 직접 재료비 마진을 영업이익·정산 완료로 부르지 않습니다."""
         reference = "manager.margin.v1"
+    elif feature_id == "F07":
+        suffix = """실사·입출고·입고 예정량을 정본 계산으로 확인합니다.
+실사에 포함됐는지 모르는 과거 이동, 음수 잔량, 오래된 자료로 새 발주를 확정하지 않습니다.
+예측의 자료 품질과 실제 오차를 구별하고, 주문·입고와 품절·폐기 개선 결과를 구별합니다.
+현재 도구의 점검 완료를 공급자 주문이나 사업 목표 달성으로 보고하지 않습니다."""
+        reference = "manager.inventory.v1"
     else:
         suffix = """지원사업의 source health·공고 coverage·기존 dossier 상태를 확인합니다.
 수집 중단과 공고0을 구분하며 not_evaluated는 적격 판정이 아닙니다.

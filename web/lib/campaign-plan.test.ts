@@ -1,17 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  CAMPAIGN_PLAN_ERROR_DETAILS,
   CAMPAIGN_SEND_END_HOUR,
   CAMPAIGN_SEND_START_HOUR,
   campaignDraftPayload,
   factToken,
   menuRef,
   messageIssues,
+  mixedUnitSummary,
+  planFailureReason,
   planIssues,
   planPayload,
+  referenceOnlyOf,
   scheduleIssues,
   segmentPayload,
   seoulHour,
+  unitAcknowledgementPayload,
   type PlanDraft,
 } from './campaign-plan';
 import { featureMutation } from './manager-bff';
@@ -200,5 +205,72 @@ describe('본문이 BFF 검증을 통과한다', () => {
   it('🔒 양성 대조 — 검증기는 아무 본문이나 받지 않는다', () => {
     expect(featureMutation('customer-segment', { storeId: STORE })).toBeNull();
     expect(featureMutation('campaign-plan', { campaign_id: CAMPAIGN })).toBeNull();
+  });
+});
+
+/**
+ * 단위가 섞인 재고의 점주 확인 (P71-F040b).
+ *
+ * 🔴 백엔드는 확인 없이 만든 계획을 422 로 거절하고 이유 코드(`detail`)를 준다. BFF 는
+ *    허용 목록에 있는 코드만 화면까지 전하고, 화면은 그 코드를 보고 확인 버튼을 보여 준다.
+ *    코드가 목록에서 빠지면 점주는 *"입력을 확인해 주세요"* 한 줄만 보고 무엇을 해야 하는지
+ *    알 수 없다.
+ */
+const FINGERPRINT = 'a'.repeat(64);
+
+describe('단위 확인 요청 본문', () => {
+  it('🔒 구성 지문과 확인 문장 코드만 싣는다 — 검증기가 받는 모양이다', () => {
+    const body = unitAcknowledgementPayload(FINGERPRINT);
+    expect(body).toEqual({
+      unit_fingerprint: FINGERPRINT,
+      statement: 'mixed_unit_inventory_reference_only',
+    });
+    expect(featureMutation('campaign-inventory-unit-acknowledgement', body)).toEqual(body);
+  });
+
+  it('🔒 검증기는 아무 본문이나 받지 않는다', () => {
+    const kind = 'campaign-inventory-unit-acknowledgement';
+    const body = unitAcknowledgementPayload(FINGERPRINT);
+    expect(featureMutation(kind, { ...body, actorId: 'forged' })).toBeNull();
+    expect(featureMutation(kind, { ...body, unit_fingerprint: 'not-a-hash' })).toBeNull();
+    expect(featureMutation(kind, { ...body, statement: 'something_else' })).toBeNull();
+    expect(featureMutation(kind, { statement: body.statement })).toBeNull();
+  });
+});
+
+describe('발송안 거절 이유', () => {
+  it('🔴 이유 코드 둘이 BFF 허용 목록에 있다 — 없으면 화면까지 오지 못한다', () => {
+    expect(CAMPAIGN_PLAN_ERROR_DETAILS.has('inventory_unit_acknowledgement_required')).toBe(true);
+    expect(CAMPAIGN_PLAN_ERROR_DETAILS.has('inventory_unit_composition_changed')).toBe(true);
+  });
+
+  it('확인이 필요하다는 코드와 구성이 바뀌었다는 코드를 구분한다', () => {
+    expect(planFailureReason({ detail: 'inventory_unit_acknowledgement_required' })).toBe(
+      'acknowledgement_required',
+    );
+    expect(planFailureReason({ detail: 'inventory_unit_composition_changed' })).toBe(
+      'composition_changed',
+    );
+  });
+
+  it('🔒 모르는 코드, 본문 없음, 다른 모양은 이유로 읽지 않는다', () => {
+    expect(planFailureReason({ detail: 'invalid_growth_input' })).toBeNull();
+    expect(planFailureReason({ code: 'manager_upstream_422' })).toBeNull();
+    expect(planFailureReason(null)).toBeNull();
+    expect(planFailureReason('inventory_unit_acknowledgement_required')).toBeNull();
+  });
+});
+
+describe('참고용 표시', () => {
+  it('단위별 수량을 단위 순서대로 한 줄로 말한다', () => {
+    expect(mixedUnitSummary({ kg: 100, ea: 500 })).toBe('ea 500 · kg 100');
+  });
+
+  it('🔒 계획 응답이 참고용이라고 할 때만 참고용으로 읽는다', () => {
+    expect(referenceOnlyOf({ inventory_reference_only: true })).toBe(true);
+    expect(referenceOnlyOf({ inventory_reference_only: false })).toBe(false);
+    expect(referenceOnlyOf({})).toBe(false);
+    expect(referenceOnlyOf(null)).toBe(false);
+    expect(referenceOnlyOf({ inventory_reference_only: 'true' })).toBe(false);
   });
 });

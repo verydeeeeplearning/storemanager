@@ -117,3 +117,9 @@ class NoProgressLimitReachedError(RunLimitReachedError):
     """같은 호출과 같은 결과가 정책의 `max_no_progress_turns` 를 넘겨 이어졌다."""
 
     limit_kind = "no_progress_turns"
+
+
+class SubagentCallLimitReachedError(RunLimitReachedError):
+    """한 run 이 하위 에이전트 `task` 를 정책의 `max_subagents` 만큼 넘게 불렀다 (P71 loop)."""
+
+    limit_kind = "subagent_calls"

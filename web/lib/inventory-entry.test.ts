@@ -11,6 +11,7 @@ import {
   policyPath,
   snapshotBody,
   snapshotIssues,
+  stockAmount,
   type InventoryLineDraft,
   type PolicyDraft,
 } from './inventory-entry';
@@ -59,10 +60,13 @@ describe('재고 한 줄', () => {
     expect(lineIssues({ ...LINE, dailyUsageUnits: '0.5' })).toEqual([]);
   });
 
-  it('수량은 정수여야 한다 — 재고를 반 개로 세지 않는다', () => {
-    expect(lineIssues({ ...LINE, quantity: '4.5' }).some((item) => item.includes('정수'))).toBe(
-      true,
-    );
+  it('무게·부피의 소수 수량을 반올림하지 않는다', () => {
+    expect(lineIssues({ ...LINE, quantity: '4.5' })).toEqual([]);
+    expect(stockAmount('0.999999999')).toBe('0.999999999');
+    for (const raw of ['', '-1', '0.0000000001', '1000000000000.1', '1e3', 'Infinity']) {
+      expect(stockAmount(raw)).toBeNull();
+    }
+    expect(stockAmount('1000000000000')).toBe(1_000_000_000_000);
   });
 
   it('🔴 경로를 깨뜨리는 품목 이름은 여기서 막는다', () => {
@@ -110,6 +114,13 @@ describe('스냅샷 전체', () => {
       unitCostKrw: 1000,
       confidence: COUNTED_CONFIDENCE,
     });
+  });
+
+  it('실사에 포함된 이동 기준과 소수 수량을 보존한다', () => {
+    const body = snapshotBody({ storeId: STORE, observedAt: '2026-10-16T00:00:00Z',
+      lines: [{ ...LINE, quantity: '1.000000001' }], idempotencyKey: 'stock-count-new', ledgerRevision: 7 });
+    expect(body).toMatchObject({ snapshotBasis: 'physical_count', expectedLedgerRevision: 7,
+      lines: [{ quantity: '1.000000001' }] });
   });
 
   it('🔒 쉼표를 넣어 적은 원가도 숫자로 나간다', () => {

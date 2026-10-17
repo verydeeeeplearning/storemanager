@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal, NoReturn, cast
 from uuid import UUID, uuid4
 
@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from src.application.use_cases.customer_cases import (
     attest_manual_case_response,
+    await_customer_response,
     close_customer_case,
     customer_fact_response_ref,
     intake_manual_customer_case,
@@ -25,6 +26,7 @@ from src.application.use_cases.customer_cases import (
 )
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.customer_case import (
+    CUSTOMER_REPLY_SIGNAL,
     FACT_REQUEST_CHANNEL_PREFIX,
     FACT_REQUEST_REF_PREFIX,
     FACT_RESPONSE_CHANNEL_PREFIX,
@@ -60,6 +62,7 @@ from src.domain.value_objects.manager import (
 )
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
 from src.infrastructure.api.dashboard import PostgresDashboardService
+from src.infrastructure.api.feature_entitlements import require_store_feature
 from src.infrastructure.persistence.customer_case_repository import (
     CustomerCaseConflict,
     PostgresCustomerCaseRepository,
@@ -69,6 +72,8 @@ from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _log = logging.getLogger("storeos.api.customer_cases")
 _WRITE_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
+_REPLY_CLOCK_SKEW = timedelta(minutes=5)
+"""고객 회신 시각이 서버 시계보다 이만큼 이상 앞서면 신호로 보지 않는다."""
 _FACT_RESPONSE_ROLES = frozenset({"owner", "hq_admin", "store_manager", "staff"})
 
 
@@ -197,7 +202,8 @@ class ReopenBody(_Model):
     )
     source_ref: str = Field(alias="sourceRef", min_length=1, max_length=500)
     occurred_at: datetime = Field(alias="occurredAt")
-    reopen_signal_ref: str = Field(alias="reopenSignalRef", min_length=1, max_length=500)
+    # 🔒 재오픈 신호는 본문에 없다. 서버가 이 상호작용을 사건 기록과 대조한 뒤 유도한다
+    #    (`customer_reply_signal_ref`). 본문이 신호를 고를 수 있으면 완료 계약 검사가 항상 통과한다.
     external_message_id: str | None = Field(
         default=None, alias="externalMessageId", min_length=1, max_length=500
     )
@@ -538,8 +544,14 @@ def _manager_projection(case: CustomerCase) -> FeatureCaseProjection:
 
 
 class PostgresCustomerCaseService:
-    def __init__(self, conn_factory: ConnFactory) -> None:
+    def __init__(
+        self,
+        conn_factory: ConnFactory,
+        *,
+        clock: Callable[[], datetime] | None = None,
+    ) -> None:
         self._connect = conn_factory
+        self._clock = clock or (lambda: datetime.now(UTC))
         self._repo = PostgresCustomerCaseRepository(conn_factory)
         self._case_projector = PostgresFeatureCaseProjector(conn_factory)
 
@@ -555,6 +567,10 @@ class PostgresCustomerCaseService:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 PostgresDashboardService._access(cur, identity, store_id)
+                if write:
+                    # 새 작업은 현재 유료 자격(F08)이 있어야 한다. 이미 저장된 사건의
+                    # 목록·상세 조회는 해지 뒤에도 읽히게 둔다(`write=False`).
+                    require_store_feature(cur, identity, store_id, feature="F08")
         return scope
 
     def _fact_response_scope(self, identity: ProductIdentity, store_id: str) -> GucTenantScope:
@@ -577,12 +593,60 @@ class PostgresCustomerCaseService:
                 )
                 if cur.fetchone() is None:
                     raise PermissionDenied("active staff membership is required")
+                require_store_feature(cur, identity, store_id, feature="F08")
         return scope
 
     @staticmethod
     def _expected(case: CustomerCase, version: int) -> None:
         if case.version != version:
             raise CustomerCaseConflict("customer case version/store conflict")
+
+    def _commit_with_case_transition(
+        self,
+        scope: GucTenantScope,
+        *,
+        store_id: str,
+        desired: CustomerCase,
+        expected_version: int,
+        raw_quarantine_ref: str | None = None,
+        target: CaseLifecycle,
+        actor_ref: str,
+        occurred_at: datetime,
+        evidence_refs: tuple[str, ...],
+        completion_attestation_ref: str | None = None,
+        reopen_signal: str | None = None,
+    ) -> CustomerCase:
+        """사건 원장 저장과 매니저 Case 전이를 한 트랜잭션에서 확정한다(RM-06).
+
+        둘을 따로 확정하면 그 사이에 worker가 죽거나 응답이 유실될 때 사건만 앞서간다.
+        같은 요청을 다시 보내도 사건 버전 충돌이나 '이미 저장됨' 응답으로 끝나 전이를
+        다시 만들지 못하므로 매니저 Case가 영구히 어긋난다.
+        """
+
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                stored = self._repo.compare_and_set_in_transaction(
+                    cur,
+                    desired,
+                    expected_version,
+                    scope,
+                    store_id=store_id,
+                    raw_quarantine_ref=raw_quarantine_ref,
+                )
+                self._case_projector.transition_in_transaction(
+                    cur,
+                    _manager_projection(stored),
+                    scope,
+                    target=target,
+                    actor_type="product_user",
+                    actor_ref=actor_ref,
+                    occurred_at=occurred_at,
+                    evidence_refs=evidence_refs,
+                    completion_attestation_ref=completion_attestation_ref,
+                    reopen_signal=reopen_signal,
+                )
+                return stored
 
     def list(
         self,
@@ -804,12 +868,12 @@ class PostgresCustomerCaseService:
             occurred_at=body.occurred_at,
             idempotency_key=body.idempotency_key,
         )
-        stored = self._repo.compare_and_set(desired, case.version, scope, store_id=store_id)
-        self._case_projector.transition(
-            _manager_projection(stored),
+        stored = self._commit_with_case_transition(
             scope,
+            store_id=store_id,
+            desired=desired,
+            expected_version=case.version,
             target=CaseLifecycle.ASSESSING,
-            actor_type="product_user",
             actor_ref=identity.actor_id,
             occurred_at=body.occurred_at,
             evidence_refs=(response_ref, *body.redacted_evidence_refs),
@@ -839,7 +903,7 @@ class PostgresCustomerCaseService:
         scope = self._scope(identity, store_id, write=True)
         case = self._repo.load(case_id, scope, store_id=store_id)
         self._expected(case, body.expected_version)
-        desired = attest_manual_case_response(
+        attested = attest_manual_case_response(
             case,
             tenant_id=identity.tenant_id,
             store_id=store_id,
@@ -850,11 +914,19 @@ class PostgresCustomerCaseService:
             draft_version=body.draft_version,
             action=body.action,
         )
-        return CustomerCaseMutationDTO(
-            item=_detail(
-                self._repo.compare_and_set(desired, case.version, scope, store_id=store_id)
-            )
+        # 응답을 기록한 사건은 고객 확인 대기로 간다. 고객 확인이나 회신 없음 사유 없이는
+        # 답변류 사유로 종결할 수 없다(`resolve_customer_case`).
+        waiting = await_customer_response(
+            attested,
+            tenant_id=identity.tenant_id,
+            store_id=store_id,
+            occurred_at=body.published_at,
         )
+        # 두 상태는 한 트랜잭션에서 적용한다. 중간 상태에서 멈추면 회신 없음 사유가 닿지 않는다.
+        stored = self._repo.compare_and_set_steps(
+            (attested, waiting), case.version, scope, store_id=store_id
+        )
+        return CustomerCaseMutationDTO(item=_detail(stored))
 
     def reopen(
         self,
@@ -867,6 +939,10 @@ class PostgresCustomerCaseService:
         scope = self._scope(identity, store_id, write=True)
         case = self._repo.load(case_id, scope, store_id=store_id)
         self._expected(case, body.expected_version)
+        if body.occurred_at.utcoffset() is None:
+            raise InvalidValue("customer reply time must be timezone-aware")
+        if body.occurred_at > self._clock() + _REPLY_CLOCK_SKEW:
+            raise InvalidValue("customer reply cannot be dated in the future")
         desired = record_customer_response(
             case,
             tenant_id=identity.tenant_id,
@@ -876,28 +952,22 @@ class PostgresCustomerCaseService:
             redacted_body_ref=body.redacted_body_ref,
             source_ref=body.source_ref,
             occurred_at=body.occurred_at,
-            reopen_signal_ref=body.reopen_signal_ref,
             completion_contract=CompletionContract(
-                reopen_signals=frozenset({body.reopen_signal_ref})
+                reopen_signals=frozenset({CUSTOMER_REPLY_SIGNAL})
             ),
             external_message_id=body.external_message_id,
         )
-        stored = self._repo.compare_and_set(
-            desired,
-            case.version,
+        stored = self._commit_with_case_transition(
             scope,
             store_id=store_id,
+            desired=desired,
+            expected_version=case.version,
             raw_quarantine_ref=body.raw_quarantine_ref,
-        )
-        self._case_projector.transition(
-            _manager_projection(stored),
-            scope,
             target=CaseLifecycle.ASSESSING,
-            actor_type="product_user",
             actor_ref=identity.actor_id,
             occurred_at=body.occurred_at,
-            evidence_refs=(body.reopen_signal_ref,),
-            reopen_signal=body.reopen_signal_ref,
+            evidence_refs=(desired.reopen_signal_refs[-1],),
+            reopen_signal=CUSTOMER_REPLY_SIGNAL,
         )
         return CustomerCaseMutationDTO(item=_detail(stored))
 
@@ -929,12 +999,12 @@ class PostgresCustomerCaseService:
             ),
             facts=frozenset(body.fact_refs),
         )
-        stored = self._repo.compare_and_set(desired, case.version, scope, store_id=store_id)
-        self._case_projector.transition(
-            _manager_projection(stored),
+        stored = self._commit_with_case_transition(
             scope,
+            store_id=store_id,
+            desired=desired,
+            expected_version=case.version,
             target=CaseLifecycle.RESOLVED,
-            actor_type="product_user",
             actor_ref=identity.actor_id,
             occurred_at=body.occurred_at,
             evidence_refs=body.fact_refs,

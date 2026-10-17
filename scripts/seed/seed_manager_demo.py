@@ -1,4 +1,4 @@
-"""PLAN68 M1 로컬 텍스트 시연 시드: mgr01 라우트, 합성 서명 키, 마진 원천, 매니저 도구 정책.
+"""PLAN68 M1 로컬 텍스트 시연 시드: mgr01 라우트, 마진 원천, 매니저 도구 정책.
 
 ## 전제
 
@@ -16,7 +16,6 @@
 | `users` | 점주(`DEV_ACTOR_ID`) 행. 대화 표가 `(tenant_id, owner_actor_id)`로 참조한다 |
 | `tenant_policies.allowed_tools` | F05 매니저 도구 2개를 추가한다(기존 목록 유지) |
 | `model_versions` | `mgr01` 라우트 1행. `refresh_runtime_routes`로 실행 digest를 맞춘다 |
-| `manager_decision_signing_keys` | dev 전용 합성 키 `SYNTHETIC_DECISION_KEY` |
 | `menu_costs`, `sales` | 시연 영업일의 원가 1행, 매출 1행(영업일별 멱등 id) |
 
 기본 영업일과 기존 id는 2026-07-14를 유지한다. 실제 오늘 입력 화면을 검증할 때만
@@ -64,7 +63,6 @@ from scripts.dev.run_local_dev_api import (  # noqa: E402
     local_runtime_artifacts,
     refresh_runtime_routes,
 )
-from scripts.dev.run_manager_demo import SYNTHETIC_DECISION_KEY  # noqa: E402
 from src.domain.services.feature_gate import evaluate_store_feature_access  # noqa: E402
 from src.domain.services.manager_workload_catalog import MANAGER_WORKLOAD_ROUTES  # noqa: E402
 from src.infrastructure.runtime.executable_digest import (  # noqa: E402
@@ -186,23 +184,6 @@ def _seed_manager_route(cur: Any) -> None:
     refresh_runtime_routes(cur)
 
 
-def _seed_signing_key(cur: Any) -> None:
-    cur.execute(
-        "INSERT INTO manager_decision_signing_keys(tenant_id,key_material) VALUES (%s,%s) "
-        "ON CONFLICT (tenant_id) DO NOTHING",
-        (DEV_TENANT_ID, SYNTHETIC_DECISION_KEY),
-    )
-    stored = _one(
-        cur,
-        "SELECT key_material FROM manager_decision_signing_keys WHERE tenant_id=%s",
-        (DEV_TENANT_ID,),
-    )
-    if bytes(stored) != SYNTHETIC_DECISION_KEY:
-        raise ManagerDemoSeedRefused(
-            "이 테넌트에 다른 결정 서명 키가 이미 있다. 시연 환경의 검증 키와 맞지 않는다."
-        )
-
-
 def _seed_margin_source(cur: Any) -> None:
     cur.execute(
         "INSERT INTO menu_costs(id,tenant_id,store_id,menu_id,name,unit_cost_krw,"
@@ -238,17 +219,11 @@ def seed_manager_demo(dsn: str) -> dict[str, int]:
         _seed_owner_user(cur)
         _seed_tool_policy(cur)
         _seed_manager_route(cur)
-        _seed_signing_key(cur)
         _seed_margin_source(cur)
         return {
             "model_versions(mgr01)": _one(
                 cur,
                 "SELECT count(*) FROM model_versions WHERE tenant_id=%s AND capability='mgr01'",
-                (DEV_TENANT_ID,),
-            ),
-            "manager_decision_signing_keys": _one(
-                cur,
-                "SELECT count(*) FROM manager_decision_signing_keys WHERE tenant_id=%s",
                 (DEV_TENANT_ID,),
             ),
             "users(owner)": _one(cur, "SELECT count(*) FROM users WHERE id=%s", (DEV_ACTOR_ID,)),

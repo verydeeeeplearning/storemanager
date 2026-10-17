@@ -10,19 +10,6 @@ export type SurfaceDefinition = {
 };
 
 export const surfaces = {
-  owner: {
-    title: '오늘, 가게는 잘 돌고 있어요', eyebrow: '본사 · 전 매장',
-    summary: '주의가 필요한 것부터 보고 제안 검토와 업무 요청을 처리하세요.',
-    metrics: [
-      { label: '정상 매장', value: '2', tone: 'good' }, { label: '확인 필요', value: '3', tone: 'warn' },
-      { label: '이번 주 마진', value: '18.4%' }, { label: '제안 검토', value: '2', tone: 'risk' },
-    ],
-    sections: [
-      { title: '성수점 마감 체크 누락', body: '어제 22:10 사진이 제출되지 않았어요.', status: '확인 필요' },
-      { title: '주휴 지급의무 예정', body: '김직원 이번 주 예상 16.5시간', status: '2일 전' },
-      { title: '지원사업 새 매칭', body: '소상공인 디지털 전환 지원 · 적합도 87%', status: '초안 가능' },
-    ], primary: '제안 검토함 열기', secondary: '업무 지시',
-  },
   hq: {
     title: '본사 운영 대시보드', eyebrow: '브랜드 전체',
     summary: '매장별 위험·실행·비용을 같은 기준으로 비교합니다.',

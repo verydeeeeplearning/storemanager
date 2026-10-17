@@ -14,7 +14,10 @@ from src.domain.entities.manager_intent import (
 )
 from src.domain.errors import InvalidValue
 from src.domain.services.korea_time import KST
-from src.infrastructure.persistence.manager_intent_repository import decode_intent_payload
+from src.infrastructure.persistence.manager_intent_codecs import (
+    decode_intent_draft,
+    decode_intent_payload,
+)
 
 pytestmark = pytest.mark.security
 
@@ -41,14 +44,11 @@ def legacy():
             encoding="utf-8"
         )
     )
-    from src.infrastructure.persistence.manager_intent_acceptance_repository import (
-        decode_accepted_snapshot,
-    )
-    from src.infrastructure.persistence.manager_intent_repository import _decode
+    from src.infrastructure.persistence.manager_accepted_snapshots import decode_accepted_snapshot
 
     return (
         raw,
-        _decode(raw["draft_payload"]),
+        decode_intent_draft(raw["draft_payload"]),
         decode_accepted_snapshot(raw["accepted_snapshot_json"]),
     )
 

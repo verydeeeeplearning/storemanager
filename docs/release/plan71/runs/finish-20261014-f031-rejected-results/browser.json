@@ -1,0 +1,26 @@
+{
+  "layouts": [
+    {
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "width": 320,
+      "overflow": 0
+    }
+  ],
+  "text_resize": {
+    "elements": 35,
+    "allFontsDoubled": true,
+    "overflow": 0
+  },
+  "lost_response_saved_then_replayed": true,
+  "requests": 2,
+  "request_bodies_identical": true,
+  "child_url": "http://localhost:3000/store/grants/dossiers/44fb3ab4-1f88-4c2a-9098-c81fcc9f89a3",
+  "operating_provider_calls": 0
+}

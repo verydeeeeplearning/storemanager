@@ -18,9 +18,6 @@ _WEB = _ROOT / "web" / "lib" / "manager-conversation-contract.ts"
 _VIEW = _ROOT / "web" / "lib" / "manager-conversation-view.ts"
 _SURFACE = _ROOT / "web" / "components" / "ManagerConversationSurface.tsx"
 _CASE_LABELS = _ROOT / "web" / "lib" / "case-labels.ts"
-_ACCEPTANCE = (
-    _ROOT / "src" / "infrastructure" / "persistence" / "manager_intent_acceptance_repository.py"
-)
 
 
 def _assert_message_labels(path: Path) -> None:
@@ -70,10 +67,10 @@ def test_dismissed_label_is_shown_only_for_the_backend_dismissal_vocabulary() ->
     assert IntentReviewState.DISMISSED.value == "dismissed"
     surface = _SURFACE.read_text(encoding="utf-8")
     assert "item.review_state === 'dismissed'" in surface and "{DISMISSED_LABEL}" in surface
-    assert "outcome.reason_code === 'intent_dismissed') return DISMISSED_LABEL" in view
-    assert '"intent_dismissed"' in _ACCEPTANCE.read_text(encoding="utf-8"), (
-        "the backend no longer emits intent_dismissed; the web outcome branch is dead"
-    )
+    # 확정 응답의 `intent_dismissed` 사유는 옛 접수 저장소만 냈다(PLAN70 8.4에서 지움). native는
+    # 기각된 초안의 확정을 충돌로 거부하므로(`autonomous_manager_intents.py`), 웹은 이 사유로
+    # 분기하지 않는다. 기각 표시는 검토 항목의 `review_state` 로만 한다.
+    assert "intent_dismissed" not in view
 
 
 def test_next_check_labels_match_the_ledger_and_consumer_display_states() -> None:
@@ -90,7 +87,7 @@ def test_next_check_labels_match_the_ledger_and_consumer_display_states() -> Non
 
 def test_completion_result_labels_match_the_work_evidence_results() -> None:
     """U04: the review card names exactly the result facts work evidence can require."""
-    from src.infrastructure.persistence.manager_work_evidence import MANAGER_RESULT_FACTS
+    from src.domain.services.manager_workload_catalog import MANAGER_RESULT_FACTS
 
     labels = _label_map(_VIEW, "COMPLETION_RESULT_LABELS")
     assert labels, "COMPLETION_RESULT_LABELS was not parsed; an empty table is not parity"

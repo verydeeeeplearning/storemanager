@@ -57,6 +57,9 @@ from src.infrastructure.batch_env import (  # noqa: E402
     service_dsn_missing_message,
 )
 from src.infrastructure.composition import ingest_bizinfo_grants as _ingest  # noqa: E402
+from src.infrastructure.composition.open_data import (  # noqa: E402
+    ingest_kstartup_grants as _ingest_kstartup,
+)
 
 DEFAULT_ROWS = 100
 DEFAULT_MAX_PAGES = 1
@@ -67,6 +70,49 @@ def _extracted_at() -> str:
     return datetime.now(UTC).isoformat()
 
 
+def _run_kstartup(*, repo: object, revisions: object, scope: object, extracted_at: str) -> int:
+    """두 번째 원천 K-Startup 인입. 키가 없으면 건너뛰되 건너뛴 사실을 출력한다.
+
+    기업마당 인입은 이미 끝나 있다. 여기서 실패해도 그 결과는 되돌리지 않고, Job 만 실패로
+    끝내 운영자가 알게 한다. 일시 장애와 영구 차단은 출력에서 구분한다. 일시 장애는 다음 주기에
+    다시 시도하면 되고, 영구 차단은 활용신청, 키, 요청을 고쳐야 풀린다.
+    """
+    if not os.environ.get("DATA_GO_KR_API_KEY"):
+        print("[grants-ingest] kstartup 건너뜀: DATA_GO_KR_API_KEY 미설정")
+        return 0
+    from src.domain.errors.open_data import OpenDataBlockedError, OpenDataTransientError
+
+    try:
+        report = _ingest_kstartup(
+            repo=repo,
+            revisions=revisions,
+            scope=scope,
+            extracted_at=extracted_at,
+            rows=DEFAULT_ROWS,
+            max_pages=DEFAULT_MAX_PAGES,
+        )
+    except OpenDataTransientError as exc:
+        # 🔒 코드와 원인 분류만 남긴다. 상류 메시지는 싣지 않는다.
+        print(
+            f"K-Startup 인입 일시 장애 (code={exc.code}, reason={exc.reason}, "
+            f"retry={exc.retry_scope})",
+            file=sys.stderr,
+        )
+        return 1
+    except OpenDataBlockedError as exc:
+        print(
+            f"K-Startup 인입 영구 차단 (code={exc.code}, reason={exc.reason}) - "
+            "활용신청, 키, 요청을 확인해야 합니다",
+            file=sys.stderr,
+        )
+        return 1
+    except Exception as exc:  # noqa: BLE001 - Job 경계에서 종류만 남긴다
+        print(f"K-Startup 인입 실패 ({type(exc).__name__})", file=sys.stderr)
+        return 1
+    print(f"[grants-ingest] kstartup {report}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     del argv  # 인자를 받지 않는다 — 소스·페이지 상한은 코드가 소유한다.
 
@@ -75,15 +121,25 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(service_dsn_missing_message(), file=sys.stderr)
         return 2
 
+    from src.infrastructure.persistence.grant_catalog_revisions import (
+        PostgresGrantCatalogRevisions,
+    )
     from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
     from src.infrastructure.persistence.tenant_scope import NoTenantScope
 
     factory = ServiceConnFactory(dsn)
+    repo = PostgresStateRepository(factory)
+    # 공고 개정(같은 공고의 마감일 변경 등)을 반영하는 쓰기다.
+    # 인입과 같은 service-role 팩토리 위에 선다.
+    revisions = PostgresGrantCatalogRevisions(factory)
+    scope = NoTenantScope()
+    extracted_at = _extracted_at()
     try:
         report = _ingest(
-            repo=PostgresStateRepository(factory),
-            scope=NoTenantScope(),
-            extracted_at=_extracted_at(),
+            repo=repo,
+            revisions=revisions,
+            scope=scope,
+            extracted_at=extracted_at,
             rows=int(os.environ.get("BIZINFO_INGEST_ROWS") or DEFAULT_ROWS),
             max_pages=int(os.environ.get("BIZINFO_INGEST_MAX_PAGES") or DEFAULT_MAX_PAGES),
         )
@@ -93,7 +149,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
 
     print(f"[grants-ingest] {report}")
-    return 0
+    return _run_kstartup(repo=repo, revisions=revisions, scope=scope, extracted_at=extracted_at)
 
 
 if __name__ == "__main__":  # pragma: no cover - 진입점

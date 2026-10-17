@@ -4,8 +4,10 @@ import { BLOCKED } from '@/lib/hint-glyph';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import { KeyValue } from '@/components/ui/primitives';
 import { billingView, isFirstRegistration } from '@/lib/billing-state';
 import { CHARGE_LABELS, type BillingDetails } from '@/lib/billing-details';
+import { displayDate } from '@/lib/display-date';
 import {
   isTossClientKey,
   TOSS_SDK_URL,
@@ -34,6 +36,49 @@ import {
  */
 
 const MOCK_TOKEN = 'tok_ok_dev_mock';
+
+/** 점주에게 보이는 플랜 이름. 목록에 없는 값은 지어내지 않고 그대로 보여준다. */
+const PLAN_LABELS: Record<string, string> = {
+  plan_standard: '표준',
+  plan_dev: '개발용 모의',
+};
+
+function planLabel(planRef: string | null): string {
+  if (planRef === null) return '선택 전';
+  return PLAN_LABELS[planRef] ?? planRef;
+}
+
+function cardLabel(hasPaymentMethod: boolean | null): string {
+  if (hasPaymentMethod === null) return '확인하지 못함';
+  return hasPaymentMethod ? '카드 등록됨' : '카드 없음';
+}
+
+/**
+ * 다음 청구 예정일. 🔒 서버가 승인된 수금 일정에서 준 날짜만 보여준다.
+ * 없으면 상태에 맞는 이유를 말하고, 날짜를 계산하거나 짐작하지 않는다.
+ */
+function nextBillingLabel(
+  schedule: 'active' | 'ended' | 'inactive',
+  nextBillingAt: string | null,
+): string {
+  if (schedule === 'ended') return '청구 예정이 없습니다 (해지됨)';
+  if (nextBillingAt !== null) {
+    // 올해여도 해를 적는다. 청구일은 해가 넘어가는 일정이 흔하고 날짜의 해석이 곧 정보다.
+    return displayDate(nextBillingAt, { year: 'always' }) ?? '날짜를 읽지 못했습니다';
+  }
+  if (schedule === 'active') return '미정 (승인된 청구 일정이 아직 없습니다)';
+  return '해당 없음 (결제가 활성이 아닙니다)';
+}
+
+/** 가장 최근 청구 한 건의 결과. 목록은 서버가 최신순으로 준다. */
+function lastChargeLabel(charges: BillingDetails['recentCharges']): string {
+  const latest = charges[0];
+  if (!latest) return '아직 청구 기록이 없습니다';
+  // 금액과 과금 대상 수는 바로 아래 '청구 내역'이 보여주므로 여기서는 결과만 말한다.
+  const parts = [`${latest.billingPeriod} · ${CHARGE_LABELS[latest.status] ?? '상태 미확인'}`];
+  if (latest.adjustmentRequired) parts.push('환불·정산 검토 중');
+  return parts.join(' · ');
+}
 
 /** 빌드 시점에 번들에 박힌다. 비어 있거나 모양이 틀리면 토스 경로는 열리지 않는다. */
 const TOSS_CLIENT_KEY = process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY ?? '';
@@ -95,10 +140,14 @@ export function BillingPanel({ state, billableStores, subscription }: {
   //    "결제를 등록하면 매장 등록이 확정되고…" 는 그들에게 *이미 한 일을 하라는 말*이다.
   const currentState = subscription?.state ?? state;
   const view = billingView(currentState, subscription?.billableStores ?? billableStores);
-  const operationPending = subscription?.operationState === 'PENDING' ||
-    subscription?.operationState === 'UNKNOWN';
-  const registrationPending = operationPending &&
-    subscription?.operationKind !== 'SUBSCRIPTION_CANCEL';
+  // 🔒 PENDING은 요청이 진행 중이라 곧 끝나므로 중복 요청을 막는다. UNKNOWN은 스스로 풀리지
+  //    않는다(결제사 응답이 유실된 것). 막아 두면 점주는 영영 다시 등록할 수 없으므로 열어 둔다.
+  const cancelOperation = subscription?.operationKind === 'SUBSCRIPTION_CANCEL';
+  const operationInFlight = subscription?.operationState === 'PENDING';
+  const operationUnknown = subscription?.operationState === 'UNKNOWN';
+  const registrationPending = operationInFlight && !cancelOperation;
+  const registrationUnknown = operationUnknown && !cancelOperation;
+  const canChangeMethod = view.canChangeMethod && !operationInFlight;
   const mockEnabled = process.env.NEXT_PUBLIC_MOCK_BILLING === '1';
   const tossEnabled = isTossClientKey(TOSS_CLIENT_KEY);
 
@@ -158,6 +207,31 @@ export function BillingPanel({ state, billableStores, subscription }: {
     });
   }
 
+  function changeMethodWithMock() {
+    startTransition(async () => {
+      setNotice('');
+      // 같은 토큰은 서버가 같은 요청으로 보고 합치므로, 변경할 때마다 새 토큰을 만든다.
+      const response = await fetch('/api/billing/payment-methods', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ paymentMethodToken: `tok_ok_dev_mock_${Date.now()}` }),
+      }).catch(() => null);
+      const body: unknown = response ? await response.json().catch(() => null) : null;
+      const declined = body !== null && typeof body === 'object' &&
+        typeof (body as Record<string, unknown>).declineReason === 'string';
+      if (!response) {
+        setNotice('결제수단 변경 결과를 확인하지 못했습니다. 중복 요청 전에 새로고침한 상태를 확인해 주세요.');
+      } else if (response.status === 403) {
+        setNotice('결제수단 변경은 계정 관리자만 할 수 있습니다.');
+      } else if (!response.ok) {
+        setNotice('결제수단을 변경하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      } else if (declined) {
+        setNotice('카드사가 새 카드를 거절했습니다. 기존 카드는 그대로 사용됩니다.');
+      }
+      router.refresh();
+    });
+  }
+
   return (
     <section className="billing-panel" aria-labelledby="billing-title">
       <h2 id="billing-title">결제 — {view.label}</h2>
@@ -165,11 +239,15 @@ export function BillingPanel({ state, billableStores, subscription }: {
       <p className={view.tone === 'done' ? 'reg-hint' : 'shell-warn'} role="status">
         {view.what}
       </p>
-      {operationPending ? (
+      {operationInFlight || operationUnknown ? (
         <p className="shell-warn" role="status">
-          {subscription?.operationKind === 'SUBSCRIPTION_CANCEL'
+          {cancelOperation
             ? '해지는 적용됐고, 결제사 확인이 남아 있습니다. 확인 전에는 환불 완료로 표시하지 않습니다.'
-            : '카드 등록 결과를 확인하고 있습니다. 중복 등록하지 말고 잠시 후 상태를 확인해 주세요.'}
+            : registrationUnknown
+              ? (subscription?.operationKind === 'METHOD_REGISTER'
+                ? '카드 변경 결과를 확인하지 못했습니다. 기존 카드는 그대로 사용됩니다. 다시 변경하면 이전 요청은 사용되지 않습니다.'
+                : '카드 등록 결과를 확인하지 못했습니다. 결제사에서는 처리됐을 수 있습니다. 다시 등록하면 이전 요청은 사용되지 않습니다.')
+              : '카드 등록 결과를 확인하고 있습니다. 중복 등록하지 말고 잠시 후 상태를 확인해 주세요.'}
         </p>
       ) : null}
       {!registrationPending && (view.canRegister || isFirstRegistration(currentState)) ? (
@@ -209,6 +287,38 @@ export function BillingPanel({ state, billableStores, subscription }: {
             </p>
           )}
         </>
+      ) : null}
+      {subscription ? (
+        <section aria-labelledby="billing-summary-title">
+          <h3 id="billing-summary-title">구독 요약</h3>
+          <div className="kv-list">
+            <KeyValue label="플랜" value={planLabel(subscription.planRef)} />
+            <KeyValue label="결제수단" value={cardLabel(subscription.hasPaymentMethod)} />
+            <KeyValue
+              label="다음 청구 예정일"
+              value={nextBillingLabel(view.schedule, subscription.nextBillingAt)}
+            />
+            <KeyValue label="최근 청구 결과" value={lastChargeLabel(subscription.recentCharges)} />
+          </div>
+        </section>
+      ) : null}
+      {/* 🔒 결제가 활성인 점주의 카드 변경. 구독을 새로 만들지 않는 별도 요청(`payment-methods`)이다.
+          구독 등록으로 보내면 구독 revision이 계약 변경으로 올라가 이미 승인된 청구 주기가
+          전송되지 못한다. 토스 결제창에서 돌아온 뒤의 분기는 `TossBillingReturn`이 맡는다. */}
+      {canChangeMethod ? (
+        tossEnabled ? (
+          <button type="button" className="button" disabled={pending} onClick={payWithToss}>
+            결제수단 변경
+          </button>
+        ) : mockEnabled ? (
+          <button type="button" className="button" disabled={pending} onClick={changeMethodWithMock}>
+            개발용 모의 결제수단 변경
+          </button>
+        ) : (
+          <p className="reg-hint">
+            {BLOCKED} 결제수단을 바꾸려면 결제 연동이 필요합니다. 토스페이먼츠 키가 설정되면 열립니다.
+          </p>
+        )
       ) : null}
       {/* 🔒 **해지는 두 번 누르게 한다.** 되돌리려면 결제를 다시 등록해야 하고 그 사이
           유료 기능이 잠긴다 — 실수로 한 번 눌러 잠기는 일이 없어야 한다.

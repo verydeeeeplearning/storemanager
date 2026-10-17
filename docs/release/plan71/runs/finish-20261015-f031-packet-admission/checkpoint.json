@@ -1,0 +1,110 @@
+{
+  "candidate": "p71-f031-packet-requirements-admission",
+  "implementation_root": "C:\\Users\\aquap\\.codex\\worktrees\\plan71-final-packet\\내 가게 매니저",
+  "manifest_digest": "e0ffb410599613b08c42a3b6064fb4559b28e03670015bd7f3fd6d7ac3c481df",
+  "file_count": 3798,
+  "changed_from_v2_full_candidate": [
+    "TESTING.md",
+    "src/domain/entities/grant_dossier.py",
+    "src/domain/interfaces/ports/__init__.py",
+    "src/domain/interfaces/ports/application_requirements.py",
+    "src/domain/value_objects/grant_submission_packet.py",
+    "src/infrastructure/api/grants.py",
+    "test/final_packet_builders.py",
+    "test/integration/test_application_requirements_snapshots_pg.py",
+    "test/unit/domain/test_runtime_contracts.py",
+    "test/unit/mon/test_dossier_final_packet_gate.py",
+    "test/unit/mon/test_grant_submission_packet.py",
+    "test/unit/mon/test_submission_requirements_admission_gate.py"
+  ],
+  "recorded_at": "2026-10-14T20:29:19.088302+00:00",
+  "status": "packet_admission_handoff_guards_verified_not_merged",
+  "actual_red": {
+    "unadmitted_candidate_review": {
+      "failed": 1,
+      "exit": 1
+    },
+    "expired_admission_ready_transition": {
+      "failed": 1,
+      "passed": 1,
+      "exit": 1
+    },
+    "purged_publication_response": {
+      "failed": 1,
+      "passed": 1,
+      "exit": 1
+    }
+  },
+  "related": {
+    "passed": 196,
+    "exit": 0,
+    "log": "f031-packet-admission-related-r2.log"
+  },
+  "actual_pg": {
+    "passed": 21,
+    "skipped": 0,
+    "exit": 0,
+    "session_id": 58604,
+    "log": "f031-packet-admission-pg-r4.log",
+    "database": "loopback55469/storeos_plan71_eval_resume_c07",
+    "semantics": "Trusted-publisher synthetic snapshots; real DB/API/cert handoff guards, not official-document meaning accuracy."
+  },
+  "static": {
+    "exit": 0,
+    "formatted_files": 2398,
+    "mypy_files": 894,
+    "log": "f031-packet-admission-static-r5.log"
+  },
+  "full_gate": {
+    "session_id": 65506,
+    "exit": 0,
+    "status": "terminal",
+    "source_changes": 0,
+    "backend_passed": 11299,
+    "backend_skipped": 3985,
+    "backend_xfailed": 1,
+    "security_passed": 1031,
+    "security_skipped": 1000,
+    "web_passed": 4021,
+    "web_skipped": 6,
+    "mobile_passed": 61
+  },
+  "historical_failures": [
+    "Original extraction admission RED1",
+    "Independent code review HIGH: expiry not carried to Case transition; actual RED1/positive1; repaired",
+    "PG fixture illegal immutable Case-retention UPDATE; 1fail/19pass; corrected without policy relaxation",
+    "PG fixture July application clock vs actual RLS time; 1fail/19pass; corrected live publication retention",
+    "PG fixture env.case helper lacked deadline; 1fail/19pass; expectation now reads actual SQL limits",
+    "Actual PG selected snapshot purge during read returned200 completeTrue; RED1/positive1; repaired",
+    "Static line length, formatting, loop-variable datetime inference errors; repaired"
+  ],
+  "review": {
+    "code": "COMMENT",
+    "architecture": "WATCH",
+    "synthesis": "COMMENT",
+    "native_roles": "GPT-5.5 unsupported HTTP400",
+    "substitution": "Fresh supported-default independent code/architect lanes; no cross-review consumption",
+    "resolved": [
+      "Expiry handoff HIGH",
+      "Publication-deletion response race"
+    ],
+    "watch": [
+      "Certificate type cannot establish issuer authority; trusted resolution required",
+      "No durable Case/DB packet-review provenance yet",
+      "Full semantic/form/files/final API/UI pipeline unfinished"
+    ]
+  },
+  "new_browser": false,
+  "api_shape_changed": false,
+  "v1_payload_fields_changed": false,
+  "new_migration": false,
+  "merged_to_W": false,
+  "whole_goal_complete": false,
+  "accepted_product_features": 0,
+  "remaining": [
+    "Current-authority v2 rehydration/persistence and real semantic/whole-form admission",
+    "Actual field values/form/document bundle; durable review and final API/DB/UI/legacy proof",
+    "Terminal recovery policy; W source integration; full64+7/76-task/142-scenario acceptance"
+  ],
+  "next_action": "Implement actual official-form inventory, answers, filled bytes and durable packet/final review API/UI; retain whole64+7 goal."
+}

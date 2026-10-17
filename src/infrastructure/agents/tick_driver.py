@@ -39,6 +39,8 @@ PLAN: PLAN_45 Phase 3.2 · PLAN_27 A.11 · PLAN_34 A.5
   `budget_exhausted` 로 끝나고 경계 이름은 `agent.limit.model_calls` 이다.
 - 폭주 제동 `RunawayBrakeMiddleware`: 같은 호출만 되풀이하고 있는가를 정한다. 닿으면 `failed` 로
   끝나고 경계 이름은 `agent.limit.repeated_tool_calls` 또는 `agent.limit.no_progress_turns` 이다.
+- 하위 에이전트 호출 수 `RunawayBrakeMiddleware`(`task` 횟수): 닿으면 `budget_exhausted` 로 끝나고
+  경계 이름은 `agent.limit.subagent_calls` 이다.
 
 조각 한도가 `recursion_limit` 인 이유는 `recursion_limit` 이 run 이 아니라 **한 번의 `invoke`** 에
 대한 상한이기 때문이다. `/tick` 에서는 driver 한 번 호출이 `invoke` 한 번이다. 이 값을 400 호출
@@ -58,7 +60,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any
 
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.errors import GraphRecursionError
 from langgraph.types import Command
 
@@ -154,6 +156,8 @@ _LIMIT_TERMINATION: Mapping[str, str] = MappingProxyType(
         "model_calls": "budget_exhausted",
         "repeated_tool_calls": "failed",
         "no_progress_turns": "failed",
+        # 하위 에이전트 호출 수도 호출 횟수 한도이므로 예산으로 닫는다(P71 loop).
+        "subagent_calls": "budget_exhausted",
     }
 )
 """한도 종류 -> run 종료 사유. 표에 없는 종류는 `failed` 로 닫는다(fail-closed)."""
@@ -210,6 +214,9 @@ class AgentGraphDriver:
     (`agent.piece_limit`)로 돌려 다음 tick 이 체크포인트에서 이어 간다. 끝은 run 전체 한도
     (`ModelCallBudget`, 폭주 제동)가 정하므로, 그런 한도가 없는 그래프에는 쓰지 않는다.
     """
+
+    verified_terminal_end: Callable[[], bool] = lambda: False
+    """Verify an owned terminal tool receipt at committed END; never admits another call."""
 
     def __call__(self, claimed: ClaimedRun, scope: Any) -> DriveOutcome:
         tenant_id = getattr(scope, "tenant_id", None)
@@ -317,7 +324,8 @@ class AgentGraphDriver:
         metadata = getattr(state, "metadata", None)
         # LangGraph can persist END on the last allowed superstep before raising
         # the outer limit error. Only a committed loop boundary with a terminal
-        # AI message and no pending task is completion evidence.
+        # AI message or an independently verified terminal tool receipt, with
+        # no pending task, is completion evidence.
         if (
             state.created_at is not None
             and not state.next
@@ -327,8 +335,10 @@ class AgentGraphDriver:
             and metadata.get("source") == "loop"
             and isinstance(messages, (list, tuple))
             and messages
-            and isinstance(messages[-1], AIMessage)
-            and not messages[-1].tool_calls
+            and (
+                (isinstance(messages[-1], AIMessage) and not messages[-1].tool_calls)
+                or (isinstance(messages[-1], ToolMessage) and self.verified_terminal_end())
+            )
         ):
             return self._finish(claimed, scope, state, binding)
         if state.next and not _has_interrupt(state):

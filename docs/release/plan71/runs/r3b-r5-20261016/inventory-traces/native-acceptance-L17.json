@@ -1,0 +1,30 @@
+{
+  "boundary": "actual_generation_local_product_with_synthetic_supplier_facts_no_external_effect",
+  "checked_at_utc": "2026-10-16T06:14:53.429003+00:00",
+  "trace_ids": [
+    "trace:76330d5d-dddf-5202-b786-19b7b5af24a5",
+    "trace:dcfdec1f-eb49-5d2a-8856-d81788e2bd7a"
+  ],
+  "exact_received_events": 98,
+  "model_calls": 15,
+  "actual_cost_krw": 175,
+  "cumulative_cost_krw": 4078,
+  "inventory_assignment_and_case_completion": "verified",
+  "owner_result_read": "verified; owner-result-read-L17.json",
+  "expected_and_actual": {
+    "received_quantity_before": "2",
+    "received_quantity_after": "7",
+    "missing_quantity_before": "5",
+    "missing_quantity_after": "0",
+    "physical_stock_before": "7",
+    "physical_stock_after": "7",
+    "native_assignment_quantity": "5",
+    "native_assignment_count": 1,
+    "case_state": "resolved",
+    "supplier_orders_payments_messages": 0
+  },
+  "business_outcomes_verified": false,
+  "dialogue_assessment": "root intake response incorrectly inferred missing platform execution from its own read-only tool set; separate worker did execute successfully",
+  "whole_experience_accepted": false,
+  "next_change": "intake tool explicitly describes separate operational execution context; new actual test required"
+}

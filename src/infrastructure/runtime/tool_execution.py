@@ -13,6 +13,7 @@ from uuid import NAMESPACE_URL, uuid5
 
 from src.application.use_cases.collect_scheduling_input import collect_scheduling_input
 from src.application.use_cases.generate_schedule import generate_schedule
+from src.application.use_cases.judge_manual_check import overlay_manual_check_judgments
 from src.application.use_cases.match_and_draft import GrantCandidate, match_and_draft
 from src.application.use_cases.notify_attendance import notify_attendance
 from src.application.use_cases.okf_retrieval import RetrieveKnowledgeUseCase
@@ -99,6 +100,11 @@ def _model_text(value: Any, name: str, *, limit: int) -> str:
         return sanitize_model_text(value, max_bytes=limit)
     except ValueError as exc:
         raise InvalidValue(f"{name} is unsafe for model projection") from exc
+
+
+def local_read_projection_fits(projection: Mapping[str, Any]) -> bool:
+    """Use the execution boundary's exact byte budget when constructing a read page."""
+    return len(_canonical(sanitize_model_data(projection))) <= _MAX_LOCAL_PROJECTION_BYTES
 
 
 def _projected_result(
@@ -475,6 +481,10 @@ class ToolExecutionRegistry:
         if call.identity.store_id:
             filters["store_id"] = call.identity.store_id
         row = _first(self.repo.query("manual_checks", filters, scope), "manual check")
+        # 증빙 행의 `status` 는 제출 상태(`received`)다. 모델에는 지금 판정을 보여 준다.
+        row = overlay_manual_check_judgments(
+            [row], repo=self.repo, scope=scope, judgment_filters={"manual_check_id": str(row["id"])}
+        )[0]
         payload_ref = f"state:manual_checks:{row['id']}"
         check: dict[str, Any] = {
             "check_ref": payload_ref,
@@ -682,6 +692,9 @@ class ToolExecutionRegistry:
                 for item in draft.unfilled
             ],
             "autonomy_level": draft.autonomy_level.value,
+            # 부족 슬롯이 실제로 채울 수 없는 것인지, 탐색을 한도 안에서 끝내지 못한 것인지
+            # 구분한다. 한 번의 탐욕 결과로 불가능을 단정하지 않는다(RM-07).
+            "search_outcome": draft.search_outcome.value,
         }
         pending_id = str(
             uuid5(

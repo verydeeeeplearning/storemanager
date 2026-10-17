@@ -166,8 +166,27 @@ describe('CustomerReplyForm — 종결', () => {
     expect(screen.getByText(/기록하기 전에는/)).toBeTruthy();
   });
 
-  it('게시 진술이 있으면 답변류가 열린다', () => {
-    render(<CustomerReplyForm storeId="s1" context={context({ hasManualAttestation: true })} />);
+  it('🔴 게시 진술만 있으면 답변류가 닫혀 있고 회신 없음이 열린다', () => {
+    render(
+      <CustomerReplyForm
+        storeId="s1"
+        context={context({ hasManualAttestation: true, state: 'waiting_customer' })}
+      />,
+    );
+    const values = [...screen.getByLabelText('어떻게 마무리됐나요').querySelectorAll('option')].map(
+      (item) => item.getAttribute('value'),
+    );
+    expect(values).toEqual(['', 'no_response', 'invalid']);
+    expect(screen.getByText(/고객 회신을 기다리는 중입니다/)).toBeTruthy();
+  });
+
+  it('고객 회신이 기록되면 답변류가 열린다', () => {
+    render(
+      <CustomerReplyForm
+        storeId="s1"
+        context={context({ hasManualAttestation: true, customerRepliedSinceResponse: true })}
+      />,
+    );
     const values = [...screen.getByLabelText('어떻게 마무리됐나요').querySelectorAll('option')].map(
       (item) => item.getAttribute('value'),
     );
@@ -176,7 +195,12 @@ describe('CustomerReplyForm — 종결', () => {
 
   it('🔴 마무리 기록을 먼저 저장하고 그 참조를 사람 진술로 싣는다', async () => {
     const calls = stubFetch(OK);
-    render(<CustomerReplyForm storeId="s1" context={context({ hasManualAttestation: true })} />);
+    render(
+      <CustomerReplyForm
+        storeId="s1"
+        context={context({ hasManualAttestation: true, customerRepliedSinceResponse: true })}
+      />,
+    );
 
     fireEvent.change(screen.getByLabelText('어떻게 마무리됐나요'), {
       target: { value: 'answered' },

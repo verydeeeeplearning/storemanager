@@ -59,7 +59,7 @@ function uv(args: string[], env: Record<string, string>): string {
   return result.stdout;
 }
 
-/** 시연 행(라우트·서명 키·마진 원천·도구 정책)을 넣는다. 멱등이다. */
+/** 시연 행(라우트·마진 원천·도구 정책)을 넣는다. 멱등이다. */
 export function seedManagerDemo(): void {
   uv(['scripts/seed/seed_manager_demo.py', MANAGER_ADMIN_DSN], {});
 }
@@ -84,10 +84,31 @@ export function marginReobserveFixture(command: 'prepare' | 'probe', args: strin
  *    프로세스는 앞 프로세스가 잡은 메시지를 lease 가 끝날 때까지(기본 120초) `waiting` 으로
  *    건너뛰고, 이어받을 때마다 attempts 를 1 소모한다. 그래서 한 프로세스 안에서 반복하고,
  *    중단된 실행이 남긴 lease 가 빨리 풀리도록 이 스위트의 tick 만 lease 를 짧게 둔다.
+ * 🔴 **짧은 lease 는 실행 시간보다 길어야 한다**(2026-10-10 실측). lease 가 10초일 때 스위트의
+ *    첫 메시지 run 이 10.03초 걸려 `message processing claim is stale` 로 실패했다. 같은 실행의
+ *    다른 메시지 run 은 5.6~5.8초였다. 따라서 첫 run 의 실측 시간의 약 3배인 30초로 둔다.
  */
 export function runManagerTicks(count = 6): string {
   return uv(['scripts/dev/run_manager_demo.py', 'tick', '--loop', '0.5', '--count', String(count)], {
     DATABASE_URL: MANAGER_APP_DSN,
-    MANAGER_MESSAGE_LEASE_SECONDS: '10',
+    MANAGER_MESSAGE_LEASE_SECONDS: '30',
   });
+}
+
+/**
+ * 접수된 반복 책임을 읽기 전용으로 확인한다(PLAN70 7.1~7.3). 책임·회차·약속은 만들지 않는다.
+ * 책임은 점주의 접수 -> 접수 트랜잭션의 인수 훅 -> tick 의 due pass 가 만든다.
+ */
+export function responsibilityFixture(originCaseId: string): string {
+  return uv(['e2e/manager/fixtures/responsibilities.py', 'probe', MANAGER_ADMIN_DSN, originCaseId], {});
+}
+
+/**
+ * 직원 연락 시험(PLAN70 7.4·7.5, 결정 7). `seed` 는 접수 전부터 있는 근무 사실(직원·결원)만 넣고,
+ * `clock` 은 DB 시계 함수 하나만 고정·복원하며, `probe` 는 읽기 전용이다. 접수·Case·run·준비본·
+ * 승인·발송은 만들지 않는다.
+ */
+export function staffContactFixture(command: 'seed' | 'clock' | 'probe', ...args: string[]): string {
+  return uv(['e2e/manager/fixtures/staff_contact.py', command, MANAGER_ADMIN_DSN,
+    ...(command === 'seed' ? [MANAGER_APP_DSN] : []), ...args], {});
 }

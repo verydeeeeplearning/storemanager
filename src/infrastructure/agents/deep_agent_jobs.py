@@ -42,12 +42,14 @@ from src.domain.interfaces.ports import (
     RunContext,
     TenantScope,
 )
+from src.domain.services.dossier_result_contract import DOSSIER_JOB_SCHEMA
 from src.domain.value_objects.deep_agent_job_state import (
     DEEP_AGENT_FAILURE,
     DEEP_AGENT_TERMINAL,
 )
 
 _FINDING_SCHEMA_REF = "schema:mon03-research-finding.v1"
+DOSSIER_JOB_OUTPUT_SCHEMA = DOSSIER_JOB_SCHEMA
 
 
 class DeepAgentDenied(RuntimeError):
@@ -238,7 +240,7 @@ class PostgresDeepAgentJobStore:
             "task_ref": task_ref,
             "input_ref": input_ref,
             "input_schema_ref": "schema:mon03-deep-agent-job.v1",
-            "output_schema_ref": "schema:mon03-dossier.v1",
+            "output_schema_ref": DOSSIER_JOB_OUTPUT_SCHEMA,
             "policy_snapshot_hash": policy.snapshot_hash,
             "graph_version": identity.graph_version,
             "executable_digest": identity.executable_digest,
@@ -553,6 +555,20 @@ class PostgresDeepAgentJobStore:
                 )
                 if cur.fetchone() is None:
                     raise DeepAgentCancelled("Deep Agent completion lost its lease")
+                # Actual gateway charges take precedence over graph-state counters.
+                cur.execute(
+                    "SELECT count(*) AS model_calls,"
+                    "COALESCE(sum(actual_input_tokens),0) AS input_tokens,"
+                    "COALESCE(sum(actual_output_tokens),0) AS output_tokens,"
+                    "COALESCE(sum(actual_cost_krw),0) AS cost_krw,"
+                    "COALESCE(sum(actual_latency_ms),0) AS latency_ms "
+                    "FROM model_budget_reservations WHERE tenant_id=%s "
+                    "AND deep_agent_job_id=%s AND status='settled'",
+                    (scope.tenant_id, job_id),
+                )
+                charged = cur.fetchone()
+                if charged["model_calls"]:
+                    usage = {**usage, **{name: int(value) for name, value in charged.items()}}
                 cur.execute(
                     """
                     INSERT INTO deep_agent_results(

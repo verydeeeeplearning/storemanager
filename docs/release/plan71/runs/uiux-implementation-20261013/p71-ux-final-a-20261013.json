@@ -1,0 +1,3820 @@
+{
+  "assessment": "A",
+  "round": "second implementation repair follow-up",
+  "date": "2026-10-13",
+  "timeObserved": "19:41~19:48 KST",
+  "workspace": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저",
+  "target": "web/app/manager/page.tsx",
+  "mode": "Operate",
+  "provenance": {
+    "method": "동일 Assessment A의 수정 후 재검사. 전용 새 Playwright browser context/tab.",
+    "priorScoreExposure": "필수 최신 인계에서 과거 점수 한 개가 노출된 한계를 유지합니다. 자신의 앞선 과업은 알고 있으며, 다른 평가·부모 보고서·detector는 열지 않았습니다. 완전한 비노출·새 평가자 검사라고 주장하지 않습니다.",
+    "fixture": "원래 private 질문의 답변이 끝나 native 질문은0개입니다. 허용된 /api/manager/questions GET만1개 합성 질문으로 대체했습니다. note/case는 bbbbbbbb/cccccccc의 명시적인 대역입니다. 질문 제출은 없었습니다.",
+    "data": "질문 GET 대역 외 화면은 API8120과 독립 합성 DB storeos_dev_plan68_e2e에 연결됐습니다. 실제 외부 모델·원천·운영 데이터의 검증이 아닙니다.",
+    "identity": "e2e-owner roleowner 세션. 기존 합성 신원 규칙에 따라 UI는 본사 관리자를 표시합니다.",
+    "writes": "세션 발급 외 제품·DB 수정, 답변 제출, 승인, 기억 수정, 매장 선택 제출, 외부 전송 없음.",
+    "detector": "미실행·미열람"
+  },
+  "totalScore": 29,
+  "maxScore": 40,
+  "rating": "Good",
+  "scores": [
+    {
+      "id": 1,
+      "name": "시스템 상태 표시",
+      "score": 3,
+      "evidence": "현재 매장의 최근 조회 23건과 사람 판단8·확인 진행2·준비 대기11을 첫 화면에서 보여 줍니다. 등록된 다음 확인과 실행·대기를 구분합니다."
+    },
+    {
+      "id": 2,
+      "name": "현실과 맞는 표현",
+      "score": 3,
+      "evidence": "맡긴 일·우리 가게·같은 업무에 답변 기록 등 용어가 자연스럽습니다. 합성 제목의 U05·UUID는 입력 데이터로 구분했습니다."
+    },
+    {
+      "id": 3,
+      "name": "사용자 통제와 복귀",
+      "score": 2,
+      "evidence": "대화 말미의 입력 복귀가 작동하지만 2배 글자 조건의 기존 화면 하단 메뉴 중심이 떠 있는 매니저 버튼에 가로막힙니다."
+    },
+    {
+      "id": 4,
+      "name": "일관성과 관례",
+      "score": 3,
+      "evidence": "질문 입력은 일반 대화 입력과 같은 세로 레이블·전체 폭·16px 글자를 사용합니다. 모바일 표는 라벨을 붙인 세로 행으로 바뀝니다."
+    },
+    {
+      "id": 5,
+      "name": "오류 예방",
+      "score": 3,
+      "evidence": "빈 답변·메시지 전송을 막고 매장·같은 업무·새 요청 범위를 안내합니다. 연락처와 비밀번호를 빼도록 입력 위치에서 설명합니다."
+    },
+    {
+      "id": 6,
+      "name": "기억보다 인지",
+      "score": 3,
+      "evidence": "상태 그룹별4건 미리보기·나머지 펼침, 실제 데이터가 있는 기한·등록된 확인, 모바일 표의 기능·상태 라벨이 선택을 돕습니다."
+    },
+    {
+      "id": 7,
+      "name": "효율과 유연성",
+      "score": 3,
+      "evidence": "이전 대화 끝의 입력 복귀 링크가 실제 mgr-input 포커스로 이동합니다. 목록의 나머지4건을 별도로 펼칠 수 있습니다."
+    },
+    {
+      "id": 8,
+      "name": "간결한 구성",
+      "score": 3,
+      "evidence": "요약·질문·입력·업무 그룹을 분리하고 기존 차분한 시각 체계를 유지합니다. 큰 글자의 기존 화면 헤더 배치는 아직 좁습니다."
+    },
+    {
+      "id": 9,
+      "name": "오류 인식과 복구",
+      "score": 3,
+      "evidence": "소스에서 질문 상태 변경·접수 거절·접수 여부 불확실을 구분하고 각각 재확인·내용 수정·같은 답변 재확인을 안내합니다. 실제 실패 제출은 시험하지 않았습니다."
+    },
+    {
+      "id": 10,
+      "name": "도움말과 안내",
+      "score": 3,
+      "evidence": "최근 조회 범위·같은 업무 답변·새 대화 차이·기억 승인 조건을 현재 화면에서 설명합니다. 전체 도움말 탐색은 범위 밖입니다."
+    }
+  ],
+  "mandatoryRemaining": [
+    {
+      "id": "A-F01",
+      "priority": "P1",
+      "mandatory": true,
+      "title": "큰 글자에서 떠 있는 매니저 버튼이 하단 메뉴의 터치를 가로챕니다",
+      "routes": [
+        "/today",
+        "/notifications/approvals"
+      ],
+      "conditions": "320×812 및375×812, 글자와 줄 높이2배 시뮬레이션",
+      "evidence": [
+        "하단바는 라벨 줄바꿈으로 y700~812px까지 늘어납니다.",
+        "매니저에게 물어보기 버튼은 y692~740px에 고정돼 하단바와40px 겹칩니다.",
+        "320px 운영 메뉴 중심(133.34,738), 매장 중심(186.67,738), 설정 중심(293.34,738)의 elementFromPoint 결과가 모두 /manager 링크입니다.",
+        "375px의 운영·매장·설정 중심에서도 /manager가 맞습니다. 실제 클릭·이동 없이 hit testing으로 확인했습니다."
+      ],
+      "impact": "보이는 운영·매장·설정 메뉴를 누르려던 사용자가 매니저 화면으로 이동할 수 있습니다. 일반 글자에서 메뉴 잘림이 없다는 확인만으로 완료 처리할 수 없습니다.",
+      "fix": "떠 있는 버튼을 줄바꿈 이후 하단바의 실제 높이보다 위에 놓습니다. 버튼과 메뉴의 영역이 겹치지 않게 하고,375/320px 2배 글자에서 모든 메뉴의 중심과 아이콘 위치가 자기 목적지 링크에 맞는지 확인합니다.",
+      "captures": [
+        "today-footer-overlap-320-text200.png",
+        "approvals-footer-overlap-320-text200.png",
+        "today-footer-overlap-375-text200.png",
+        "approvals-footer-overlap-375-text200.png"
+      ],
+      "suggestedCommand": "$impeccable adapt · $impeccable harden"
+    }
+  ],
+  "priorityIssues": [
+    {
+      "id": "A-F01",
+      "priority": "P1",
+      "mandatory": true,
+      "title": "큰 글자에서 떠 있는 매니저 버튼이 하단 메뉴의 터치를 가로챕니다",
+      "routes": [
+        "/today",
+        "/notifications/approvals"
+      ],
+      "conditions": "320×812 및375×812, 글자와 줄 높이2배 시뮬레이션",
+      "evidence": [
+        "하단바는 라벨 줄바꿈으로 y700~812px까지 늘어납니다.",
+        "매니저에게 물어보기 버튼은 y692~740px에 고정돼 하단바와40px 겹칩니다.",
+        "320px 운영 메뉴 중심(133.34,738), 매장 중심(186.67,738), 설정 중심(293.34,738)의 elementFromPoint 결과가 모두 /manager 링크입니다.",
+        "375px의 운영·매장·설정 중심에서도 /manager가 맞습니다. 실제 클릭·이동 없이 hit testing으로 확인했습니다."
+      ],
+      "impact": "보이는 운영·매장·설정 메뉴를 누르려던 사용자가 매니저 화면으로 이동할 수 있습니다. 일반 글자에서 메뉴 잘림이 없다는 확인만으로 완료 처리할 수 없습니다.",
+      "fix": "떠 있는 버튼을 줄바꿈 이후 하단바의 실제 높이보다 위에 놓습니다. 버튼과 메뉴의 영역이 겹치지 않게 하고,375/320px 2배 글자에서 모든 메뉴의 중심과 아이콘 위치가 자기 목적지 링크에 맞는지 확인합니다.",
+      "captures": [
+        "today-footer-overlap-320-text200.png",
+        "approvals-footer-overlap-320-text200.png",
+        "today-footer-overlap-375-text200.png",
+        "approvals-footer-overlap-375-text200.png"
+      ],
+      "suggestedCommand": "$impeccable adapt · $impeccable harden"
+    },
+    {
+      "id": "A-F02",
+      "priority": "P2",
+      "mandatory": false,
+      "title": "기존 화면의 큰 글자 헤더에서 매장명이 줄어듭니다",
+      "routes": [
+        "/today",
+        "/notifications/approvals"
+      ],
+      "conditions": "320px, 글자2배",
+      "evidence": [
+        "매니저 계열 헤더는 줄바꿈해 성수점 전체 이름을 보여 줍니다.",
+        "기존 오늘·승인 검토함 헤더의 매장 선택은 성수점을 성…로 줄이고 제목 설명은 좁은 열에서 여러 줄로 나뉩니다."
+      ],
+      "impact": "지금 보고 있는 매장을 한눈에 확인하기 어렵습니다. 선택 버튼의 접근 가능한 이름은 유지됩니다.",
+      "fix": "기존 셸도 큰 글자와 작은 폭에서 제목·설명과 매장 선택을 충분한 폭의 별도 행으로 배치합니다.",
+      "captures": [
+        "today-320-text200.png",
+        "approvals-320-text200.png"
+      ],
+      "suggestedCommand": "$impeccable adapt"
+    },
+    {
+      "id": "A-F03",
+      "priority": "P2",
+      "mandatory": false,
+      "title": "지나간 기한과 등록된 확인 시각의 상태를 더 직접적으로 알려야 합니다",
+      "routes": [
+        "/manager/work"
+      ],
+      "conditions": "현재 합성 업무 목록",
+      "evidence": [
+        "사람 판단 미리보기의4번째 항목은 기한10월13일05:34를 표시합니다. 검토 시각은 같은 날19:41이후입니다.",
+        "준비·대기 항목에는 등록된 다음 확인10월12일06:34와 이미 지난 기한이 표시됩니다.",
+        "현재 목록은 이 시각이 지난 사실이나 다음 조치의 미확인 상태를 별도로 강조하지 않습니다."
+      ],
+      "impact": "사용자가 날짜를 현재 시각과 비교해 급한 일을 골라야 합니다. 표시된 시각은 실제 등록 값이며 미래 약속이라고 잘못 부르지는 않습니다.",
+      "fix": "실제 계약이 허용하는 범위에서 지난 기한을 명확한 문구로 표시하고 먼저 볼 일을 고를 단서를 제공합니다. 등록된 확인 시각이 지났다는 이유만으로 실행 실패를 단정하거나 새 확인 시점을 만들지 않습니다.",
+      "captures": [
+        "work-1440.png",
+        "work-attention-expanded-375.png"
+      ],
+      "suggestedCommand": "$impeccable clarify · $impeccable shape"
+    }
+  ],
+  "rechecks": [
+    {
+      "previousId": "A-R01",
+      "status": "resolved_in_read_fixture",
+      "evidence": "허용된 GET 질문 합성 대역에서 답변 입력의 글자는16px, 폭은1440px에서1178px·375px에서309px·320px에서254px입니다. 레이블은 별도 행입니다."
+    },
+    {
+      "previousId": "A-R02",
+      "status": "partially_resolved",
+      "evidence": "매니저 제목·입력·하단 메뉴의 가로 잘림은 기본 및375/320px 2배 글자에서 재현되지 않았습니다. 기존 오늘·승인 화면의 떠 있는 매니저 버튼이 늘어난 하단바와 겹치는 새로운 P1이 남습니다."
+    },
+    {
+      "previousId": "A-R03",
+      "status": "substantially_addressed_with_p2_followup",
+      "evidence": "첫 화면에 현재 매장과 최근 조회23건의 상태 수를 표시합니다. 업무는 상태별4건만 펼치고 나머지를 접습니다. 기한·등록된 확인은 있는 데이터만 표시합니다. 지나간 시각의 강조와 순서 단서는 P2로 남습니다."
+    },
+    {
+      "previousId": "A-R04",
+      "status": "resolved_today_native_approvals_empty_unverified",
+      "evidence": "375px 오늘 표는932px에서297px 폭의 세로 행으로 바뀌었고 기능·분류·상태·근거·갱신·보기 셀이 같은 화면 폭 안에 들어옵니다.1440px에서는 표를 유지합니다. 승인 대기는0건이므로 승인 내용의 세로 행은 실제 항목으로 확인하지 못했습니다."
+    },
+    {
+      "previousId": "A-R05",
+      "status": "resolved",
+      "evidence": "이전 대화8개를 펼친 후 아래에서 입력 복귀 링크가 y455~503px에 보입니다. 클릭하면 document.activeElement.id가mgr-input이며 입력은 y0~98px로 이동합니다."
+    }
+  ],
+  "designSpecificity": "현재 매장 요약·같은 업무의 질문 답변·상태별 업무·우리 가게 기억으로 운영 매니저의 구조가 더 분명합니다. 익숙한 제품 UI 체계를 유지합니다. 실제 사람 부담 감소와 지속 업무 실행의 품질은 이 화면 검사만으로 판정하지 않습니다.",
+  "strengths": [
+    "질문 입력은 전체 폭·세로 레이블·16px 글자를 사용하며32px 확대에서도 폭을 넘지 않습니다.",
+    "최근 조회 범위가 있는 업무 요약과 상태별4건 미리보기, 있는 값만 표시하는 기한·등록된 확인이 과장된 자동 처리 약속을 피합니다.",
+    "오늘 모바일 표가 라벨 있는 세로 행으로 바뀌었고 긴 대화 말미에서 입력에 직접 복귀합니다."
+  ],
+  "cognitiveLoad": {
+    "failed": 2,
+    "total": 8,
+    "level": "Moderate",
+    "checklist": [
+      {
+        "item": "단일 초점",
+        "failed": false,
+        "evidence": "요약·질문·새 메시지는 별도 영역이며 답변과 새 요청 차이를 설명합니다."
+      },
+      {
+        "item": "작게 나누기",
+        "failed": false,
+        "evidence": "업무 상태 그룹은 기본4건씩 보여 주고 나머지를 접습니다."
+      },
+      {
+        "item": "관련 정보 묶기",
+        "failed": false,
+        "evidence": "질문과 답변·업무 상태와 기한·모바일 표의 라벨과 값이 함께 있습니다."
+      },
+      {
+        "item": "시각적 우선순위",
+        "failed": true,
+        "evidence": "기한이 지난 일과 등록된 확인 시각이 지난 일을 날짜 비교 없이 즉시 알아보기 어렵습니다."
+      },
+      {
+        "item": "한 번에 한 판단",
+        "failed": false,
+        "evidence": "질문1개의 답변 폼을 별도 조작으로 제공합니다. 이번 폼은 GET 합성 대역입니다."
+      },
+      {
+        "item": "선택 수 줄이기",
+        "failed": true,
+        "evidence": "매니저는3개 목적지이지만 기존 셸 하단에는6개 목적지가 있습니다."
+      },
+      {
+        "item": "작업 기억 부담",
+        "failed": false,
+        "evidence": "오늘 모바일 표의 항목·기능·상태를 같은 세로 행에서 읽을 수 있고 질문 아래에서 답합니다."
+      },
+      {
+        "item": "점진적 공개",
+        "failed": false,
+        "evidence": "이전 대화·업무 나머지·끝난 업무·매장 기억을 접거나 펼칩니다."
+      }
+    ]
+  },
+  "emotionalJourney": {
+    "entry": "현재 매장의 조회 범위와 업무 상태가 먼저 보여 맡긴 일을 찾기 쉽습니다.",
+    "valley": "큰 글자 기존 화면에서 떠 있는 버튼이 메뉴를 가로막아 사용자의 이동 의도를 깨뜨립니다.",
+    "end": "대화 말미의 입력 복귀는 다음 요청을 이어갈 수 있게 합니다. 실제 답변 후 재개·실행 결과는 A의 검증 범위 밖입니다."
+  },
+  "personas": [
+    {
+      "name": "Casey · 한 손으로 쓰는 점주",
+      "result": "질문 작성과 대화 후 입력 복귀는 쉬워졌습니다. 큰 글자의 운영·매장·설정 메뉴 중심은 다른 목적지에 맞습니다."
+    },
+    {
+      "name": "Sam · 큰 글자를 쓰는 사용자",
+      "result": "매니저의 제목·입력과 하단 메뉴 가로 잘림은 해소됐습니다. 기존 화면 하단바와 떠 있는 버튼의 겹침이 남습니다."
+    },
+    {
+      "name": "Jordan · 처음 쓰는 점주",
+      "result": "현재 업무 수와 표시 범위를 읽고4건씩 볼 수 있습니다. 지난 기한·확인 시각은 직접 날짜를 비교해야 합니다."
+    }
+  ],
+  "limitations": [
+    "질문 입력은 허용된 읽기 GET 합성 대역입니다. 실제 private 질문의 제출·왕복·재개는 A가 재시험하지 않았습니다.",
+    "승인 대기0건·저장된 기억0건입니다. 승인 내용의 새 세로 배치와 기억 항목의 수정·철회는 실제 항목에서 확인하지 못했습니다.",
+    "글자 확대는 계산된 font-size와 line-height를2배로 한 브라우저 시뮬레이션입니다. 실제OS 글자 설정과 소프트 키보드는 검증하지 않았습니다.",
+    "VoiceOver/NVDA 전체 흐름·대비비·자동 detector·성능·실제 외부 원천·자동 실행 결과는 판정하지 않았습니다.",
+    "이번 시험은 부모가 고정한 소스를 읽는 재검사입니다. UI 품질 점수를 기능 인수·출시 승인으로 사용하지 않습니다."
+  ],
+  "sourceFingerprints": {
+    "web/app/manager/page.tsx": "260D93296F02E1940D02829CDF6FF288E8E44CEDE6AC75A215C1CEA9081952D7",
+    "web/components/ManagerConversationSurface.tsx": "6DBB6FB04C55D7F844961B369D36BD50E66972A62B0BE776669C1FC2AFF7DCD7",
+    "web/components/ManagerQuestionsPanel.tsx": "F1947DC5F33A3329E1640724128FCB268142F16E0BA9E1EEEA04BE87AED79A76",
+    "web/app/manager/work/page.tsx": "97B58CB5316186132CCB1995E758C18FC51A525B0F0EB0A46025AE0AA9CD2CDC",
+    "web/app/globals.css": "02929913BD2FFA3AB863A880E2C57476DA2DC0E520991E8A39853E2A9B4649BC"
+  },
+  "baseline": {
+    "native": {
+      "sessionStatus": 200,
+      "snapshot": "- link \"본문으로 건너뛰기\":\n  - /url: \"#pos-content\"\n- navigation \"매니저 메뉴\":\n  - list:\n    - listitem:\n      - link \"매니저\":\n        - /url: /manager\n    - listitem:\n      - link \"맡긴 일\":\n        - /url: /manager/work\n    - listitem:\n      - link \"우리 가게\":\n        - /url: /manager/context\n- banner:\n  - heading \"매니저\" [level=1]\n  - paragraph: 맡길 일을 적으면 매니저가 확인할 내용을 정리해요\n  - paragraph:\n    - text: 본사 관리자 성수점\n    - link \"오늘 화면\":\n      - /url: /today\n  - button \"성수점 사용 중\"\n- main:\n  - region \"현재 매장 업무 요약\":\n    - heading \"성수점 맡긴 일\" [level=2]\n    - paragraph: 최근 조회한 23건 기준입니다.\n    - paragraph: 사람 판단 8건 · 확인·진행 2건 · 준비·대기 11건\n    - link \"맡긴 일과 다음 행동 보기\":\n      - /url: /manager/work\n  - region \"성수점 매니저 대화\":\n    - heading \"성수점 매니저 대화\" [level=2]\n    - link \"메시지 쓰기\":\n      - /url: \"#mgr-input\"\n    - region \"현재 점주 질문\":\n      - heading \"성수점 점주 질문\" [level=3]\n      - button \"점주 질문 다시 확인하기\"\n      - paragraph: 현재 판단을 기다리는 점주 질문이 없습니다.\n    - text: 매니저에게 보낼 메시지\n    - textbox \"매니저에게 보낼 메시지\":\n      - /placeholder: \"예: 오늘 상품별 마진 확인해 줘\"\n    - button \"보내기\" [disabled]\n    - button \"이전 대화 8개 보기\"\n    - list:\n      - listitem:\n        - paragraph: 오늘 매장 정보를 알려 주세요. [separate-request mv49qxeq6807]\n        - paragraph: 10월 12일 05:30\n        - paragraph: 메시지 처리가 끝났어요.\n      - listitem:\n        - paragraph: 매시간 지원사업 준비 상태를 확인해 주세요. [responsibility mv49qxeq6807]\n        - paragraph: 10월 12일 05:30\n        - paragraph: 메시지 처리가 끝났어요.\n      - listitem:\n        - paragraph: 결원 대체 근무를 직원에게 앱으로 연락해 주세요. [contact nmv49qxeq6807 vacancy=3e76c172-52b2-40dc-baae-4bc01d9bf270 to=0ea88314-6948-44ef-a785-eccca1af10c2,5b8959e8-0726-435f-b7f1-12296ac20824 day=2026-10-15]\n        - paragraph: 10월 12일 05:31\n        - paragraph: 메시지 처리가 끝났어요.\n      - listitem:\n        - paragraph: 결원 대체 근무를 직원에게 앱으로 연락해 주세요. [contact dmv49qxeq6807 vacancy=dff09f3f-8697-41d4-87d6-e56f47cf056e to=32460ff2-056c-4a8a-9c7c-db738c6b7321,c9b89639-cf8f-45f2-8385-af2551cc0907 day=2026-10-15]\n        - paragraph: 10월 12일 05:32\n        - paragraph: 메시지 처리가 끝났어요.\n      - listitem:\n        - paragraph: 지원사업을 확인으로 맡겨 주세요. [owner-question native-stop-mv49qxeq6807]\n        - paragraph: 10월 12일 05:34\n        - paragraph: 메시지 처리가 끝났어요.\n      - listitem:\n        - paragraph: 지원사업을 확인으로 맡겨 주세요. [owner-question native-takeover-mv49qxeq6807]\n        - paragraph: 10월 12일 05:35\n        - paragraph: 메시지 처리가 끝났어요.\n    - link \"메시지 입력으로 돌아가기\":\n      - /url: \"#mgr-input\"\n  - region \"매장 기억\":\n    - heading \"매장 기억\" [level=2]\n    - paragraph: 매니저가 기억한 매장 정보와 사장님 선호를 확인하고 고칠 수 있습니다.\n    - button \"매장 기억 보기\"\n- alert"
+    },
+    "captures": [
+      {
+        "route": "/manager",
+        "width": 1440,
+        "questionFixture": true,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/manager-fixture-1440.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/manager-fixture-1440-full.png",
+        "snapshot": null,
+        "metrics": {
+          "documentWidth": 1440,
+          "documentHeight": 1000,
+          "controls": [
+            {
+              "tag": "BUTTON",
+              "label": "성수점사용 중",
+              "font": "14px",
+              "rect": {
+                "x": 1299.796875,
+                "y": 7.5,
+                "width": 120.203125,
+                "height": 48,
+                "top": 7.5,
+                "right": 1420,
+                "bottom": 55.5,
+                "left": 1299.796875
+              },
+              "disabled": false
+            },
+            {
+              "tag": "BUTTON",
+              "label": "점주 질문 다시 확인하기",
+              "font": "15px",
+              "rect": {
+                "x": 216,
+                "y": 470,
+                "width": 1204,
+                "height": 48,
+                "top": 470,
+                "right": 1420,
+                "bottom": 518,
+                "left": 216
+              },
+              "disabled": false
+            },
+            {
+              "tag": "TEXTAREA",
+              "label": "reply-bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+              "font": "16px",
+              "rect": {
+                "x": 229,
+                "y": 735.5,
+                "width": 1178,
+                "height": 98,
+                "top": 735.5,
+                "right": 1407,
+                "bottom": 833.5,
+                "left": 229
+              },
+              "disabled": false
+            },
+            {
+              "tag": "BUTTON",
+              "label": "답변 보내고 다시 확인하기",
+              "font": "15px",
+              "rect": {
+                "x": 229,
+                "y": 893.5,
+                "width": 1178,
+                "height": 48,
+                "top": 893.5,
+                "right": 1407,
+                "bottom": 941.5,
+                "left": 229
+              },
+              "disabled": true
+            },
+            {
+              "tag": "TEXTAREA",
+              "label": "mgr-input",
+              "font": "16px",
+              "rect": {
+                "x": 216,
+                "y": 1069,
+                "width": 1204,
+                "height": 98,
+                "top": 1069,
+                "right": 1420,
+                "bottom": 1167,
+                "left": 216
+              },
+              "disabled": false
+            },
+            {
+              "tag": "BUTTON",
+              "label": "보내기",
+              "font": "15px",
+              "rect": {
+                "x": 216,
+                "y": 1175,
+                "width": 72.90625,
+                "height": 48,
+                "top": 1175,
+                "right": 288.90625,
+                "bottom": 1223,
+                "left": 216
+              },
+              "disabled": true
+            },
+            {
+              "tag": "BUTTON",
+              "label": "이전 대화 8개 보기",
+              "font": "15px",
+              "rect": {
+                "x": 216,
+                "y": 1235,
+                "width": 1204,
+                "height": 48,
+                "top": 1235,
+                "right": 1420,
+                "bottom": 1283,
+                "left": 216
+              },
+              "disabled": false
+            },
+            {
+              "tag": "BUTTON",
+              "label": "매장 기억 보기",
+              "font": "15px",
+              "rect": {
+                "x": 216,
+                "y": 2234.09375,
+                "width": 1204,
+                "height": 48,
+                "top": 2234.09375,
+                "right": 1420,
+                "bottom": 2282.09375,
+                "left": 216
+              },
+              "disabled": false
+            }
+          ],
+          "tables": [],
+          "overflow": []
+        }
+      },
+      {
+        "route": "/manager/work",
+        "width": 1440,
+        "questionFixture": false,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/work-1440.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/work-1440-full.png",
+        "snapshot": null,
+        "metrics": {
+          "documentWidth": 1440,
+          "documentHeight": 1000,
+          "controls": [
+            {
+              "tag": "BUTTON",
+              "label": "성수점사용 중",
+              "font": "14px",
+              "rect": {
+                "x": 1299.796875,
+                "y": 7.5,
+                "width": 120.203125,
+                "height": 48,
+                "top": 7.5,
+                "right": 1420,
+                "bottom": 55.5,
+                "left": 1299.796875
+              },
+              "disabled": false
+            },
+            {
+              "tag": "SUMMARY",
+              "label": "나머지 4건 보기",
+              "font": "15px",
+              "rect": {
+                "x": 216,
+                "y": 711.90625,
+                "width": 1204,
+                "height": 22.5,
+                "top": 711.90625,
+                "right": 1420,
+                "bottom": 734.40625,
+                "left": 216
+              },
+              "disabled": false
+            },
+            {
+              "tag": "SUMMARY",
+              "label": "나머지 7건 보기",
+              "font": "15px",
+              "rect": {
+                "x": 216,
+                "y": 1613.21875,
+                "width": 1204,
+                "height": 22.5,
+                "top": 1613.21875,
+                "right": 1420,
+                "bottom": 1635.71875,
+                "left": 216
+              },
+              "disabled": false
+            },
+            {
+              "tag": "SUMMARY",
+              "label": "끝난 일과 중지 이력 · 2건",
+              "font": "15px",
+              "rect": {
+                "x": 216,
+                "y": 1647.71875,
+                "width": 1204,
+                "height": 22.5,
+                "top": 1647.71875,
+                "right": 1420,
+                "bottom": 1670.21875,
+                "left": 216
+              },
+              "disabled": false
+            },
+            {
+              "tag": "BUTTON",
+              "label": "목표 진척 다시 확인하기",
+              "font": "15px",
+              "rect": {
+                "x": 216,
+                "y": 1782.21875,
+                "width": 1204,
+                "height": 48,
+                "top": 1782.21875,
+                "right": 1420,
+                "bottom": 1830.21875,
+                "left": 216
+              },
+              "disabled": false
+            }
+          ],
+          "tables": [],
+          "overflow": []
+        }
+      },
+      {
+        "route": "/manager/context",
+        "width": 1440,
+        "questionFixture": false,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/context-1440.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/context-1440-full.png",
+        "snapshot": null,
+        "metrics": {
+          "documentWidth": 1440,
+          "documentHeight": 1000,
+          "controls": [
+            {
+              "tag": "BUTTON",
+              "label": "성수점사용 중",
+              "font": "14px",
+              "rect": {
+                "x": 1299.796875,
+                "y": 7.5,
+                "width": 120.203125,
+                "height": 48,
+                "top": 7.5,
+                "right": 1420,
+                "bottom": 55.5,
+                "left": 1299.796875
+              },
+              "disabled": false
+            },
+            {
+              "tag": "BUTTON",
+              "label": "매장 기억 보기",
+              "font": "15px",
+              "rect": {
+                "x": 216,
+                "y": 387.59375,
+                "width": 1204,
+                "height": 48,
+                "top": 387.59375,
+                "right": 1420,
+                "bottom": 435.59375,
+                "left": 216
+              },
+              "disabled": false
+            }
+          ],
+          "tables": [],
+          "overflow": []
+        }
+      },
+      {
+        "route": "/today",
+        "width": 1440,
+        "questionFixture": false,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/today-1440.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/today-1440-full.png",
+        "snapshot": null,
+        "metrics": {
+          "documentWidth": 1440,
+          "documentHeight": 1000,
+          "controls": [
+            {
+              "tag": "BUTTON",
+              "label": "성수점사용 중",
+              "font": "14px",
+              "rect": {
+                "x": 1299.796875,
+                "y": 7.5,
+                "width": 120.203125,
+                "height": 48,
+                "top": 7.5,
+                "right": 1420,
+                "bottom": 55.5,
+                "left": 1299.796875
+              },
+              "disabled": false
+            }
+          ],
+          "tables": [
+            {
+              "classes": "tbl tbl--stacked",
+              "rect": {
+                "x": 245,
+                "y": 590.984375,
+                "width": 1146,
+                "height": 116.5,
+                "top": 590.984375,
+                "right": 1391,
+                "bottom": 707.484375,
+                "left": 245
+              },
+              "wrapper": {
+                "width": 1146,
+                "scrollWidth": 1146
+              },
+              "cells": [
+                {
+                  "text": "U05 monitor_case 52174057-0155-48ad-ac77-cefba7ccf357",
+                  "display": "table-cell",
+                  "rect": {
+                    "x": 245,
+                    "y": 625.984375,
+                    "width": 454,
+                    "height": 81.5,
+                    "top": 625.984375,
+                    "right": 699,
+                    "bottom": 707.484375,
+                    "left": 245
+                  }
+                },
+                {
+                  "text": "성수점",
+                  "display": "table-cell",
+                  "rect": {
+                    "x": 699,
+                    "y": 625.984375,
+                    "width": 116,
+                    "height": 81.5,
+                    "top": 625.984375,
+                    "right": 815,
+                    "bottom": 707.484375,
+                    "left": 699
+                  }
+                },
+                {
+                  "text": "마진 분석",
+                  "display": "table-cell",
+                  "rect": {
+                    "x": 815,
+                    "y": 625.984375,
+                    "width": 116,
+                    "height": 81.5,
+                    "top": 625.984375,
+                    "right": 931,
+                    "bottom": 707.484375,
+                    "left": 815
+                  }
+                },
+                {
+                  "text": "요약실패 · 사람 개입 필요",
+                  "display": "table-cell",
+                  "rect": {
+                    "x": 931,
+                    "y": 625.984375,
+                    "width": 104,
+                    "height": 81.5,
+                    "top": 625.984375,
+                    "right": 1035,
+                    "bottom": 707.484375,
+                    "left": 931
+                  }
+                },
+                {
+                  "text": "2건",
+                  "display": "table-cell",
+                  "rect": {
+                    "x": 1035,
+                    "y": 625.984375,
+                    "width": 72,
+                    "height": 81.5,
+                    "top": 625.984375,
+                    "right": 1107,
+                    "bottom": 707.484375,
+                    "left": 1035
+                  }
+                },
+                {
+                  "text": "10월 12일 05:34",
+                  "display": "table-cell",
+                  "rect": {
+                    "x": 1107,
+                    "y": 625.984375,
+                    "width": 152,
+                    "height": 81.5,
+                    "top": 625.984375,
+                    "right": 1259,
+                    "bottom": 707.484375,
+                    "left": 1107
+                  }
+                },
+                {
+                  "text": "자세히 보기",
+                  "display": "table-cell",
+                  "rect": {
+                    "x": 1259,
+                    "y": 625.984375,
+                    "width": 132,
+                    "height": 81.5,
+                    "top": 625.984375,
+                    "right": 1391,
+                    "bottom": 707.484375,
+                    "left": 1259
+                  }
+                }
+              ]
+            },
+            {
+              "classes": "tbl tbl--stacked",
+              "rect": {
+                "x": 245,
+                "y": 906.984375,
+                "width": 1146,
+                "height": 253,
+                "top": 906.984375,
+                "right": 1391,
+                "bottom": 1159.984375,
+                "left": 245
+              },
+              "wrapper": {
+                "width": 1146,
+                "scrollWidth": 1146
+              },
+              "cells": [
+                {
+                  "text": "U05 monitor_case 2dad1ff0-c872-419b-b8ef-d11c25c2cddb",
+                  "display": "table-cell",
+                  "rect": {
+                    "x": 245,
+                    "y": 941.984375,
+                    "width": 454,
+                    "height": 72.5,
+                    "top": 941.984375,
+                    "right": 699,
+                    "bottom": 1014.484375,
+                    "left": 245
+                  }
+                },
+                {
+                  "text": "성수점",
+                  "display": "table-cell",
+                  "rect": {
+                    "x": 699,
+                    "y": 941.984375,
+                    "width": 116,
+                    "height": 72.5,
+                    "top": 941.984375,
+                    "right": 815,
+                    "bottom": 1014.484375,
+                    "left": 699
+                  }
+                },
+                {
+                  "text": "마진 분석",
+                  "display": "table-cell",
+                  "rect": {
+                    "x": 815,
+                    "y": 941.984375,
+                    "width": 116,
+                    "height": 72.5,
+                    "top": 941.984375,
+                    "right": 931,
+                    "bottom": 1014.484375,
+                    "left": 815
+                  }
+                },
+                {
+                  "text": "요약아직 실행 안 함",
+                  "display": "table-cell",
+                  "rect": {
+                    "x": 931,
+                    "y": 941.984375,
+                    "width": 104,
+                    "height": 72.5,
+                    "top": 941.984375,
+                    "right": 1035,
+                    "bottom": 1014.484375,
+                    "left": 931
+                  }
+                },
+                {
+                  "text": "5건",
+                  "display": "table-cell",
+                  "rect": {
+                    "x": 1035,
+                    "y": 941.984375,
+                    "width": 72,
+                    "height": 72.5,
+                    "top": 941.984375,
+                    "right": 1107,
+                    "bottom": 1014.484375,
+                    "left": 1035
+                  }
+                },
+                {
+                  "text": "10월 12일 05:34",
+                  "display": "table-cell",
+                  "rect": {
+                    "x": 1107,
+                    "y": 941.984375,
+                    "width": 152,
+                    "height": 72.5,
+                    "top": 941.984375,
+                    "right": 1259,
+                    "bottom": 1014.484375,
+                    "left": 1107
+                  }
+                },
+                {
+                  "text": "자세히 보기",
+                  "display": "table-cell",
+                  "rect": {
+                    "x": 1259,
+                    "y": 941.984375,
+                    "width": 132,
+                    "height": 72.5,
+                    "top": 941.984375,
+                    "right": 1391,
+                    "bottom": 1014.484375,
+                    "left": 1259
+                  }
+                }
+              ]
+            }
+          ],
+          "overflow": []
+        }
+      },
+      {
+        "route": "/notifications/approvals",
+        "width": 1440,
+        "questionFixture": false,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/approvals-1440.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/approvals-1440-full.png",
+        "snapshot": null,
+        "metrics": {
+          "documentWidth": 1440,
+          "documentHeight": 1000,
+          "controls": [
+            {
+              "tag": "BUTTON",
+              "label": "성수점사용 중",
+              "font": "14px",
+              "rect": {
+                "x": 1299.796875,
+                "y": 7.5,
+                "width": 120.203125,
+                "height": 48,
+                "top": 7.5,
+                "right": 1420,
+                "bottom": 55.5,
+                "left": 1299.796875
+              },
+              "disabled": false
+            },
+            {
+              "tag": "BUTTON",
+              "label": "최신 요청 확인",
+              "font": "15px",
+              "rect": {
+                "x": 233,
+                "y": 203,
+                "width": 118.71875,
+                "height": 48,
+                "top": 203,
+                "right": 351.71875,
+                "bottom": 251,
+                "left": 233
+              },
+              "disabled": false
+            }
+          ],
+          "tables": [],
+          "overflow": []
+        }
+      },
+      {
+        "route": "/manager",
+        "width": 375,
+        "questionFixture": true,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/manager-fixture-375.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/manager-fixture-375-full.png",
+        "snapshot": "- link \"본문으로 건너뛰기\":\n  - /url: \"#pos-content\"\n- navigation \"매니저 메뉴\":\n  - list:\n    - listitem:\n      - link \"매니저\":\n        - /url: /manager\n    - listitem:\n      - link \"맡긴 일\":\n        - /url: /manager/work\n    - listitem:\n      - link \"우리 가게\":\n        - /url: /manager/context\n- banner:\n  - heading \"매니저\" [level=1]\n  - paragraph: 맡길 일을 적으면 매니저가 확인할 내용을 정리해요\n  - paragraph:\n    - text: 본사 관리자 성수점\n    - link \"오늘 화면\":\n      - /url: /today\n  - button \"성수점 사용 중\"\n- main:\n  - region \"현재 매장 업무 요약\":\n    - heading \"성수점 맡긴 일\" [level=2]\n    - paragraph: 최근 조회한 23건 기준입니다.\n    - paragraph: 사람 판단 8건 · 확인·진행 2건 · 준비·대기 11건\n    - link \"맡긴 일과 다음 행동 보기\":\n      - /url: /manager/work\n  - region \"성수점 매니저 대화\":\n    - heading \"성수점 매니저 대화\" [level=2]\n    - link \"메시지 쓰기\":\n      - /url: \"#mgr-input\"\n    - region \"현재 점주 질문\":\n      - heading \"성수점 점주 질문\" [level=3]\n      - button \"점주 질문 다시 확인하기\"\n      - paragraph: 아래 질문에 답하면 같은 업무를 다시 확인합니다.\n      - paragraph: 새 대화는 별도 요청으로 접수됩니다.\n      - list:\n        - listitem:\n          - paragraph: 이 업무는 점주님의 판단을 기다리고 있습니다.\n          - note:\n            - strong: 지시가 서로 달라 확인이 필요합니다.\n          - paragraph: 적용할 기준을 확인해 주세요.\n          - paragraph: 질문 시각 · 10월 13일 09:00\n          - form \"질문에 답하기\":\n            - text: 이 질문에 대한 답변\n            - textbox \"이 질문에 대한 답변\"\n            - paragraph: 연락처·비밀번호를 빼고 판단 기준만 적어 주세요.\n            - paragraph: 답변은 질문이 나온 업무에 기록됩니다. 화면을 벗어나면 작성 중인 내용은 사라집니다.\n            - button \"답변 보내고 다시 확인하기\" [disabled]\n          - link \"질문이 있는 업무 보기\":\n            - /url: /cases/cccccccc-cccc-4ccc-8ccc-cccccccccccc?from=work\n    - text: 매니저에게 보낼 메시지\n    - textbox \"매니저에게 보낼 메시지\":\n      - /placeholder: \"예: 오늘 상품별 마진 확인해 줘\"\n    - button \"보내기\" [disabled]\n    - button \"이전 대화 8개 보기\"\n    - list:\n      - listitem:\n        - paragraph: 오늘 매장 정보를 알려 주세요. [separate-request mv49qxeq6807]\n        - paragraph: 10월 12일 05:30\n        - paragraph: 메시지 처리가 끝났어요.\n      - listitem:\n        - paragraph: 매시간 지원사업 준비 상태를 확인해 주세요. [responsibility mv49qxeq6807]\n        - paragraph: 10월 12일 05:30\n        - paragraph: 메시지 처리가 끝났어요.\n      - listitem:\n        - paragraph: 결원 대체 근무를 직원에게 앱으로 연락해 주세요. [contact nmv49qxeq6807 vacancy=3e76c172-52b2-40dc-baae-4bc01d9bf270 to=0ea88314-6948-44ef-a785-eccca1af10c2,5b8959e8-0726-435f-b7f1-12296ac20824 day=2026-10-15]\n        - paragraph: 10월 12일 05:31\n        - paragraph: 메시지 처리가 끝났어요.\n      - listitem:\n        - paragraph: 결원 대체 근무를 직원에게 앱으로 연락해 주세요. [contact dmv49qxeq6807 vacancy=dff09f3f-8697-41d4-87d6-e56f47cf056e to=32460ff2-056c-4a8a-9c7c-db738c6b7321,c9b89639-cf8f-45f2-8385-af2551cc0907 day=2026-10-15]\n        - paragraph: 10월 12일 05:32\n        - paragraph: 메시지 처리가 끝났어요.\n      - listitem:\n        - paragraph: 지원사업을 확인으로 맡겨 주세요. [owner-question native-stop-mv49qxeq6807]\n        - paragraph: 10월 12일 05:34\n        - paragraph: 메시지 처리가 끝났어요.\n      - listitem:\n        - paragraph: 지원사업을 확인으로 맡겨 주세요. [owner-question native-takeover-mv49qxeq6807]\n        - paragraph: 10월 12일 05:35\n        - paragraph: 메시지 처리가 끝났어요.\n    - link \"메시지 입력으로 돌아가기\":\n      - /url: \"#mgr-input\"\n  - region \"매장 기억\":\n    - heading \"매장 기억\" [level=2]\n    - paragraph: 매니저가 기억한 매장 정보와 사장님 선호를 확인하고 고칠 수 있습니다.\n    - button \"매장 기억 보기\"\n- alert",
+        "metrics": {
+          "documentWidth": 375,
+          "documentHeight": 2688,
+          "controls": [
+            {
+              "tag": "BUTTON",
+              "label": "성수점사용 중",
+              "font": "14px",
+              "rect": {
+                "x": 20,
+                "y": 46.359375,
+                "width": 120.203125,
+                "height": 48,
+                "top": 46.359375,
+                "right": 140.203125,
+                "bottom": 94.359375,
+                "left": 20
+              },
+              "disabled": false
+            },
+            {
+              "tag": "BUTTON",
+              "label": "점주 질문 다시 확인하기",
+              "font": "15px",
+              "rect": {
+                "x": 20,
+                "y": 501.359375,
+                "width": 335,
+                "height": 48,
+                "top": 501.359375,
+                "right": 355,
+                "bottom": 549.359375,
+                "left": 20
+              },
+              "disabled": false
+            },
+            {
+              "tag": "TEXTAREA",
+              "label": "reply-bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+              "font": "16px",
+              "rect": {
+                "x": 33,
+                "y": 766.859375,
+                "width": 309,
+                "height": 98,
+                "top": 766.859375,
+                "right": 342,
+                "bottom": 864.859375,
+                "left": 33
+              },
+              "disabled": false
+            },
+            {
+              "tag": "BUTTON",
+              "label": "답변 보내고 다시 확인하기",
+              "font": "15px",
+              "rect": {
+                "x": 33,
+                "y": 942.859375,
+                "width": 309,
+                "height": 48,
+                "top": 942.859375,
+                "right": 342,
+                "bottom": 990.859375,
+                "left": 33
+              },
+              "disabled": true
+            },
+            {
+              "tag": "TEXTAREA",
+              "label": "mgr-input",
+              "font": "16px",
+              "rect": {
+                "x": 20,
+                "y": 1118.359375,
+                "width": 335,
+                "height": 98,
+                "top": 1118.359375,
+                "right": 355,
+                "bottom": 1216.359375,
+                "left": 20
+              },
+              "disabled": false
+            },
+            {
+              "tag": "BUTTON",
+              "label": "보내기",
+              "font": "15px",
+              "rect": {
+                "x": 20,
+                "y": 1224.359375,
+                "width": 72.90625,
+                "height": 48,
+                "top": 1224.359375,
+                "right": 92.90625,
+                "bottom": 1272.359375,
+                "left": 20
+              },
+              "disabled": true
+            },
+            {
+              "tag": "BUTTON",
+              "label": "이전 대화 8개 보기",
+              "font": "15px",
+              "rect": {
+                "x": 20,
+                "y": 1284.359375,
+                "width": 335,
+                "height": 48,
+                "top": 1284.359375,
+                "right": 355,
+                "bottom": 1332.359375,
+                "left": 20
+              },
+              "disabled": false
+            },
+            {
+              "tag": "BUTTON",
+              "label": "매장 기억 보기",
+              "font": "15px",
+              "rect": {
+                "x": 20,
+                "y": 2508.453125,
+                "width": 335,
+                "height": 48,
+                "top": 2508.453125,
+                "right": 355,
+                "bottom": 2556.453125,
+                "left": 20
+              },
+              "disabled": false
+            }
+          ],
+          "tables": [],
+          "overflow": []
+        }
+      },
+      {
+        "route": "/manager/work",
+        "width": 375,
+        "questionFixture": false,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/work-375.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/work-375-full.png",
+        "snapshot": "- link \"본문으로 건너뛰기\":\n  - /url: \"#pos-content\"\n- navigation \"매니저 메뉴\":\n  - list:\n    - listitem:\n      - link \"매니저\":\n        - /url: /manager\n    - listitem:\n      - link \"맡긴 일\":\n        - /url: /manager/work\n    - listitem:\n      - link \"우리 가게\":\n        - /url: /manager/context\n- banner:\n  - heading \"맡긴 일\" [level=1]\n  - paragraph: 이번 업무의 상태를 확인해요\n  - paragraph:\n    - text: 본사 관리자 성수점\n    - link \"오늘 화면\":\n      - /url: /today\n  - button \"성수점 사용 중\"\n- main:\n  - region \"이번 업무\":\n    - paragraph:\n      - link \"활동 기록\":\n        - /url: /manager/activity\n      - link \"반복 책임\":\n        - /url: /manager/responsibilities\n    - heading \"이번 업무\" [level=2]\n    - heading \"사람의 판단 필요 · 8건\" [level=3]\n    - list:\n      - listitem:\n        - link \"U05 stop_case d4a90259-6e30-481b-b769-944d40334010\":\n          - /url: /cases/d4a90259-6e30-481b-b769-944d40334010?from=work\n        - text: 사람이 처리해야 함 · 10월 12일 05:34\n        - paragraph: 필요한 판단·기한·다음 확인은 업무 상세에서 확인해 주세요.\n      - listitem:\n        - link \"U05 monitor_case 87719b38-12a3-4da8-a386-011f73bf46c7\":\n          - /url: /cases/87719b38-12a3-4da8-a386-011f73bf46c7?from=work\n        - text: 사람이 처리해야 함 · 10월 12일 05:34\n        - paragraph: 필요한 판단·기한·다음 확인은 업무 상세에서 확인해 주세요.\n      - listitem:\n        - link \"U05 stop_case b9f3af6d-f39c-4a78-86be-dedb0b444c1b\":\n          - /url: /cases/b9f3af6d-f39c-4a78-86be-dedb0b444c1b?from=work\n        - text: 사람이 처리해야 함 · 10월 12일 05:34\n        - paragraph: 필요한 판단·기한·다음 확인은 업무 상세에서 확인해 주세요.\n      - listitem:\n        - link \"U05 monitor_case 52174057-0155-48ad-ac77-cefba7ccf357\":\n          - /url: /cases/52174057-0155-48ad-ac77-cefba7ccf357?from=work\n        - text: 사람이 처리해야 함 · 10월 12일 05:34\n        - paragraph: 기한 · 10월 13일 05:34\n    - group: 나머지 4건 보기\n    - heading \"확인·진행 중 · 2건\" [level=3]\n    - list:\n      - listitem:\n        - link \"맡긴 업무\":\n          - /url: /cases/c2673ec6-71fa-5fb5-ad82-a1bda40cd367?from=work\n        - text: 진행 중 · 10월 12일 05:29\n        - paragraph: 필요한 판단·기한·다음 확인은 업무 상세에서 확인해 주세요.\n      - listitem:\n        - link \"맡긴 업무\":\n          - /url: /cases/99bb258d-02d5-5ea2-a9e5-d7d897961ec8?from=work\n        - text: 진행 중 · 10월 12일 05:29\n        - paragraph: 필요한 판단·기한·다음 확인은 업무 상세에서 확인해 주세요.\n    - heading \"준비·대기 · 11건\" [level=3]\n    - list:\n      - listitem:\n        - link \"U05 monitor_case 2dad1ff0-c872-419b-b8ef-d11c25c2cddb\":\n          - /url: /cases/2dad1ff0-c872-419b-b8ef-d11c25c2cddb?from=work\n        - text: 관찰 중 · 10월 12일 05:34\n        - paragraph: 기한 · 10월 13일 05:34\n        - paragraph: 등록된 다음 확인 · 10월 12일 06:34\n      - listitem:\n        - link \"U05 stop_case 69a12787-3d09-49d0-af27-b1296ef16a8b\":\n          - /url: /cases/69a12787-3d09-49d0-af27-b1296ef16a8b?from=work\n        - text: 계획 수립됨 · 10월 12일 05:34\n        - paragraph: 기한 · 10월 13일 05:34\n      - listitem:\n        - link \"맡긴 업무\":\n          - /url: /cases/43a688e4-cb1f-5e3a-b23f-a7f3315da470?from=work\n        - text: 관찰 중 · 10월 13일 19:14\n        - paragraph: 기한 · 10월 12일 05:29\n      - listitem:\n        - link \"맡긴 업무\":\n          - /url: /cases/8c169290-ea3d-5188-98ed-91517fe3af5c?from=work\n        - text: 관찰 중 · 10월 12일 05:33\n        - paragraph: 필요한 판단·기한·다음 확인은 업무 상세에서 확인해 주세요.\n    - group: 나머지 7건 보기\n    - group: 끝난 일과 중지 이력 · 2건\n  - region \"성수점 목표 진척\":\n    - heading \"성수점 목표 진척\" [level=2]\n    - paragraph: 목표로 묶어 맡긴 업무가 지금 어떤 상태인지 세어 보여 줘요.\n    - button \"목표 진척 다시 확인하기\"\n    - 'region \"고정 모델 시연: 상품별 마진 준비 목표\"':\n      - 'heading \"고정 모델 시연: 상품별 마진 준비 목표\" [level=3]'\n      - paragraph: 2개 중 0개 완료\n      - paragraph: 진행 중 2개\n      - paragraph: 묶인 업무의 현재 상태예요. 목표를 이뤘는지는 판단하지 않아요.\n      - heading \"남은 일\" [level=4]\n      - list:\n        - listitem:\n          - 'link \"고정 모델 시연: 상품별 마진을 확인합니다.\"':\n            - /url: /cases/7eb08a8f-5827-5916-a09c-b49450a128ab\n          - text: 업무 · 진행 중이에요 · 10월 12일 05:25 결과 기록 아직 없음\n        - listitem:\n          - 'link \"고정 모델 시연: 확인한 원가 근거를 정리합니다.\"':\n            - /url: /cases/8cae684e-340e-5d60-855d-8518405ec67d\n          - text: 업무 · 진행 중이에요 · 10월 12일 05:25 결과 기록 아직 없음\n    - 'region \"고정 모델 시연: 상품별 마진 준비 목표\"':\n      - 'heading \"고정 모델 시연: 상품별 마진 준비 목표\" [level=3]'\n      - paragraph: 2개 중 0개 완료\n      - paragraph: 진행 중 2개\n      - paragraph: 묶인 업무의 현재 상태예요. 목표를 이뤘는지는 판단하지 않아요.\n      - heading \"남은 일\" [level=4]\n      - list:\n        - listitem:\n          - 'link \"고정 모델 시연: 확인한 원가 근거를 정리합니다.\"':\n            - /url: /cases/4c5dfaf8-69e1-50ce-9700-cc742c5ae589\n          - text: 업무 · 진행 중이에요 · 10월 12일 05:24 결과 기록 아직 없음\n        - listitem:\n          - 'link \"고정 모델 시연: 상품별 마진을 확인합니다.\"':\n            - /url: /cases/596437e1-3924-58f6-8ae7-d897bb2ddbac\n          - text: 업무 · 진행 중이에요 · 10월 12일 05:24 결과 기록 아직 없음\n  - region \"계속 살피기\":\n    - heading \"계속 살피기\" [level=2]\n    - paragraph: 반복 책임의 기간·중지 상태·최근 확인은 책임 목록에서 확인해 주세요.\n    - link \"계속 살피는 책임 보기\":\n      - /url: /manager/responsibilities\n- alert",
+        "metrics": {
+          "documentWidth": 375,
+          "documentHeight": 3165,
+          "controls": [
+            {
+              "tag": "BUTTON",
+              "label": "성수점사용 중",
+              "font": "14px",
+              "rect": {
+                "x": 20,
+                "y": 46.359375,
+                "width": 120.203125,
+                "height": 48,
+                "top": 46.359375,
+                "right": 140.203125,
+                "bottom": 94.359375,
+                "left": 20
+              },
+              "disabled": false
+            },
+            {
+              "tag": "SUMMARY",
+              "label": "나머지 4건 보기",
+              "font": "15px",
+              "rect": {
+                "x": 20,
+                "y": 743.265625,
+                "width": 335,
+                "height": 22.5,
+                "top": 743.265625,
+                "right": 355,
+                "bottom": 765.765625,
+                "left": 20
+              },
+              "disabled": false
+            },
+            {
+              "tag": "SUMMARY",
+              "label": "나머지 7건 보기",
+              "font": "15px",
+              "rect": {
+                "x": 20,
+                "y": 1644.578125,
+                "width": 335,
+                "height": 22.5,
+                "top": 1644.578125,
+                "right": 355,
+                "bottom": 1667.078125,
+                "left": 20
+              },
+              "disabled": false
+            },
+            {
+              "tag": "SUMMARY",
+              "label": "끝난 일과 중지 이력 · 2건",
+              "font": "15px",
+              "rect": {
+                "x": 20,
+                "y": 1679.078125,
+                "width": 335,
+                "height": 22.5,
+                "top": 1679.078125,
+                "right": 355,
+                "bottom": 1701.578125,
+                "left": 20
+              },
+              "disabled": false
+            },
+            {
+              "tag": "BUTTON",
+              "label": "목표 진척 다시 확인하기",
+              "font": "15px",
+              "rect": {
+                "x": 20,
+                "y": 1813.578125,
+                "width": 335,
+                "height": 48,
+                "top": 1813.578125,
+                "right": 355,
+                "bottom": 1861.578125,
+                "left": 20
+              },
+              "disabled": false
+            }
+          ],
+          "tables": [],
+          "overflow": []
+        }
+      },
+      {
+        "route": "/manager/context",
+        "width": 375,
+        "questionFixture": false,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/context-375.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/context-375-full.png",
+        "snapshot": "- link \"본문으로 건너뛰기\":\n  - /url: \"#pos-content\"\n- navigation \"매니저 메뉴\":\n  - list:\n    - listitem:\n      - link \"매니저\":\n        - /url: /manager\n    - listitem:\n      - link \"맡긴 일\":\n        - /url: /manager/work\n    - listitem:\n      - link \"우리 가게\":\n        - /url: /manager/context\n- banner:\n  - heading \"우리 가게\" [level=1]\n  - paragraph: 매니저가 참고하는 매장 범위를 확인해요\n  - paragraph:\n    - text: 본사 관리자 성수점\n    - link \"오늘 화면\":\n      - /url: /today\n  - button \"성수점 사용 중\"\n- main:\n  - region \"지금 보고 있는 매장\":\n    - heading \"지금 보고 있는 매장\" [level=2]\n    - paragraph: 성수점\n    - paragraph: 기억한 매장 정보와 선호는 아래에서 확인할 수 있어요. 연결과 자동 처리 권한은 기존 화면에서 확인해 주세요.\n    - paragraph:\n      - link \"매장 화면\":\n        - /url: /store\n      - link \"자동 처리 권한\":\n        - /url: /settings/policy\n  - region \"매장 기억\":\n    - heading \"매장 기억\" [level=2]\n    - paragraph: 매니저가 기억한 매장 정보와 사장님 선호를 확인하고 고칠 수 있습니다.\n    - button \"매장 기억 보기\"\n- alert",
+        "metrics": {
+          "documentWidth": 375,
+          "documentHeight": 812,
+          "controls": [
+            {
+              "tag": "BUTTON",
+              "label": "성수점사용 중",
+              "font": "14px",
+              "rect": {
+                "x": 20,
+                "y": 46.359375,
+                "width": 120.203125,
+                "height": 48,
+                "top": 46.359375,
+                "right": 140.203125,
+                "bottom": 94.359375,
+                "left": 20
+              },
+              "disabled": false
+            },
+            {
+              "tag": "BUTTON",
+              "label": "매장 기억 보기",
+              "font": "15px",
+              "rect": {
+                "x": 20,
+                "y": 436.953125,
+                "width": 335,
+                "height": 48,
+                "top": 436.953125,
+                "right": 355,
+                "bottom": 484.953125,
+                "left": 20
+              },
+              "disabled": false
+            }
+          ],
+          "tables": [],
+          "overflow": []
+        }
+      },
+      {
+        "route": "/today",
+        "width": 375,
+        "questionFixture": false,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/today-375.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/today-375-full.png",
+        "snapshot": "- link \"본문으로 건너뛰기\":\n  - /url: \"#pos-content\"\n- navigation \"주요 메뉴\":\n  - list:\n    - listitem:\n      - link \"오늘\":\n        - /url: /today\n    - listitem:\n      - link \"알림함\":\n        - /url: /notifications\n    - listitem:\n      - link \"운영\":\n        - /url: /ops\n    - listitem:\n      - link \"매장\":\n        - /url: /store\n    - listitem:\n      - link \"등록 진행\":\n        - /url: /onboarding\n    - listitem:\n      - link \"설정\":\n        - /url: /settings\n- banner:\n  - heading \"오늘\" [level=1]\n  - paragraph: 긴급 · 승인 대기 · 결정 카드 · 자동 종결\n  - button \"성수점 사용 중\"\n- main:\n  - paragraph:\n    - link \"매니저에게 일 맡기기\":\n      - /url: /manager\n  - region \"오늘 확인할 운영\":\n    - paragraph: 오늘의 운영 브리핑\n    - heading \"오늘 확인할 운영\" [level=2]\n    - paragraph: 오래된 자료 · 실행 전 재확인 · 기준 10월 13일 19:41\n    - text: 지금 볼 일 1 자동 처리 중 0 실행·전송·예약한 재시도를 확인 중 관리 매장 2 확인할 곳 1곳\n    - paragraph:\n      - strong: 매장 2곳 중 1곳만 확인하면 됩니다.\n      - text: 정상 매장 1곳을 접어 뒀습니다\n    - region \"내 결정이 필요한 일\":\n      - heading \"내 결정이 필요한 일\" [level=3]\n      - table \"결정이 필요한 항목\":\n        - caption: 결정이 필요한 항목\n        - rowgroup:\n          - row \"항목 매장 기능 분류 근거 갱신 보기\":\n            - columnheader \"항목\"\n            - columnheader \"매장\"\n            - columnheader \"기능\"\n            - columnheader \"분류\"\n            - columnheader \"근거\"\n            - columnheader \"갱신\"\n            - columnheader \"보기\"\n        - rowgroup:\n          - row \"항목 · U05 monitor_case 52174057-0155-48ad-ac77-cefba7ccf357 — 성수점 매장 · 성수점 기능 · 마진 분석 분류 · 요약 실패 · 사람 개입 필요 근거 · 2건 갱신 · 10월 12일 05:34 보기 · U05 monitor_case 52174057-0155-48ad-ac77-cefba7ccf357 — 성수점 — 자세히 보기\":\n            - cell \"항목 · U05 monitor_case 52174057-0155-48ad-ac77-cefba7ccf357 — 성수점\":\n              - text: 항목 ·\n              - link \"U05 monitor_case 52174057-0155-48ad-ac77-cefba7ccf357 — 성수점\":\n                - /url: /cases/52174057-0155-48ad-ac77-cefba7ccf357\n                - text: U05 monitor_case 52174057-0155-48ad-ac77-cefba7ccf357\n            - cell \"매장 · 성수점\"\n            - cell \"기능 · 마진 분석\"\n            - cell \"분류 · 요약 실패 · 사람 개입 필요\"\n            - cell \"근거 · 2건\"\n            - cell \"갱신 · 10월 12일 05:34\"\n            - cell \"보기 · U05 monitor_case 52174057-0155-48ad-ac77-cefba7ccf357 — 성수점 — 자세히 보기\":\n              - text: 보기 ·\n              - link \"U05 monitor_case 52174057-0155-48ad-ac77-cefba7ccf357 — 성수점 — 자세히 보기\":\n                - /url: /cases/52174057-0155-48ad-ac77-cefba7ccf357\n                - text: 자세히 보기\n    - region \"자동으로 처리 중\":\n      - heading \"자동으로 처리 중\" [level=3]\n      - paragraph: 지금 처리 중인 일은 없습니다.\n    - region \"준비·응답·결과 확인\":\n      - heading \"준비·응답·결과 확인\" [level=3]\n      - paragraph: 아래 일은 실제 실행·완료 여부를 개별 상태에서 확인해 주세요.\n      - table \"다음 단계 확인이 필요한 항목\":\n        - caption: 다음 단계 확인이 필요한 항목\n        - rowgroup:\n          - row \"항목 매장 기능 분류 근거 갱신 보기\":\n            - columnheader \"항목\"\n            - columnheader \"매장\"\n            - columnheader \"기능\"\n            - columnheader \"분류\"\n            - columnheader \"근거\"\n            - columnheader \"갱신\"\n            - columnheader \"보기\"\n        - rowgroup:\n          - row \"항목 · U05 monitor_case 2dad1ff0-c872-419b-b8ef-d11c25c2cddb — 성수점 매장 · 성수점 기능 · 마진 분석 분류 · 요약 아직 실행 안 함 근거 · 5건 갱신 · 10월 12일 05:34 보기 · U05 monitor_case 2dad1ff0-c872-419b-b8ef-d11c25c2cddb — 성수점 — 자세히 보기\":\n            - cell \"항목 · U05 monitor_case 2dad1ff0-c872-419b-b8ef-d11c25c2cddb — 성수점\":\n              - text: 항목 ·\n              - link \"U05 monitor_case 2dad1ff0-c872-419b-b8ef-d11c25c2cddb — 성수점\":\n                - /url: /cases/2dad1ff0-c872-419b-b8ef-d11c25c2cddb\n                - text: U05 monitor_case 2dad1ff0-c872-419b-b8ef-d11c25c2cddb\n            - cell \"매장 · 성수점\"\n            - cell \"기능 · 마진 분석\"\n            - cell \"분류 · 요약 아직 실행 안 함\"\n            - cell \"근거 · 5건\"\n            - cell \"갱신 · 10월 12일 05:34\"\n            - cell \"보기 · U05 monitor_case 2dad1ff0-c872-419b-b8ef-d11c25c2cddb — 성수점 — 자세히 보기\":\n              - text: 보기 ·\n              - link \"U05 monitor_case 2dad1ff0-c872-419b-b8ef-d11c25c2cddb — 성수점 — 자세히 보기\":\n                - /url: /cases/2dad1ff0-c872-419b-b8ef-d11c25c2cddb\n                - text: 자세히 보기\n          - row \"항목 · U05 stop_case 69a12787-3d09-49d0-af27-b1296ef16a8b — 성수점 매장 · 성수점 기능 · 마진 분석 분류 · 요약 아직 실행 안 함 근거 · 3건 갱신 · 10월 12일 05:34 보기 · U05 stop_case 69a12787-3d09-49d0-af27-b1296ef16a8b — 성수점 — 자세히 보기\":\n            - cell \"항목 · U05 stop_case 69a12787-3d09-49d0-af27-b1296ef16a8b — 성수점\":\n              - text: 항목 ·\n              - link \"U05 stop_case 69a12787-3d09-49d0-af27-b1296ef16a8b — 성수점\":\n                - /url: /cases/69a12787-3d09-49d0-af27-b1296ef16a8b\n                - text: U05 stop_case 69a12787-3d09-49d0-af27-b1296ef16a8b\n            - cell \"매장 · 성수점\"\n            - cell \"기능 · 마진 분석\"\n            - cell \"분류 · 요약 아직 실행 안 함\"\n            - cell \"근거 · 3건\"\n            - cell \"갱신 · 10월 12일 05:34\"\n            - cell \"보기 · U05 stop_case 69a12787-3d09-49d0-af27-b1296ef16a8b — 성수점 — 자세히 보기\":\n              - text: 보기 ·\n              - link \"U05 stop_case 69a12787-3d09-49d0-af27-b1296ef16a8b — 성수점 — 자세히 보기\":\n                - /url: /cases/69a12787-3d09-49d0-af27-b1296ef16a8b\n                - text: 자세히 보기\n          - row \"항목 · 맡긴 업무 — 성수점 매장 · 성수점 기능 · 지원사업 분류 · 요약 아직 실행 안 함 근거 · 5건 갱신 · 10월 13일 19:14 보기 · 맡긴 업무 — 성수점 — 자세히 보기\":\n            - cell \"항목 · 맡긴 업무 — 성수점\":\n              - text: 항목 ·\n              - link \"맡긴 업무 — 성수점\":\n                - /url: /cases/43a688e4-cb1f-5e3a-b23f-a7f3315da470\n                - text: 맡긴 업무\n            - cell \"매장 · 성수점\"\n            - cell \"기능 · 지원사업\"\n            - cell \"분류 · 요약 아직 실행 안 함\"\n            - cell \"근거 · 5건\"\n            - cell \"갱신 · 10월 13일 19:14\"\n            - cell \"보기 · 맡긴 업무 — 성수점 — 자세히 보기\":\n              - text: 보기 ·\n              - link \"맡긴 업무 — 성수점 — 자세히 보기\":\n                - /url: /cases/43a688e4-cb1f-5e3a-b23f-a7f3315da470\n                - text: 자세히 보기\n  - region \"자동 종결 0건\":\n    - heading \"자동 종결 0건\" [level=2]\n    - paragraph: 사람 판단 없이 시스템이 끝낸 일이에요. 숨기지 않고 그대로 보여드려요.\n    - paragraph:\n      - link \"자동 처리 권한 바꾸기\":\n        - /url: /settings/policy\n- link \"매니저에게 물어보기\":\n  - /url: /manager\n- alert",
+        "metrics": {
+          "documentWidth": 375,
+          "documentHeight": 2626,
+          "controls": [
+            {
+              "tag": "BUTTON",
+              "label": "성수점사용 중",
+              "font": "14px",
+              "rect": {
+                "x": 234.796875,
+                "y": 7.5,
+                "width": 120.203125,
+                "height": 48,
+                "top": 7.5,
+                "right": 355,
+                "bottom": 55.5,
+                "left": 234.796875
+              },
+              "disabled": false
+            }
+          ],
+          "tables": [
+            {
+              "classes": "tbl tbl--stacked",
+              "rect": {
+                "x": 39,
+                "y": 785.0625,
+                "width": 297,
+                "height": 315,
+                "top": 785.0625,
+                "right": 336,
+                "bottom": 1100.0625,
+                "left": 39
+              },
+              "wrapper": {
+                "width": 297,
+                "scrollWidth": 297
+              },
+              "cells": [
+                {
+                  "text": "U05 monitor_case 52174057-0155-48ad-ac77-cefba7ccf357",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 798.0625,
+                    "width": 271,
+                    "height": 75.5,
+                    "top": 798.0625,
+                    "right": 323,
+                    "bottom": 873.5625,
+                    "left": 52
+                  }
+                },
+                {
+                  "text": "성수점",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 873.5625,
+                    "width": 271,
+                    "height": 27.5,
+                    "top": 873.5625,
+                    "right": 323,
+                    "bottom": 901.0625,
+                    "left": 52
+                  }
+                },
+                {
+                  "text": "마진 분석",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 901.0625,
+                    "width": 271,
+                    "height": 27.5,
+                    "top": 901.0625,
+                    "right": 323,
+                    "bottom": 928.5625,
+                    "left": 52
+                  }
+                },
+                {
+                  "text": "요약실패 · 사람 개입 필요",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 928.5625,
+                    "width": 271,
+                    "height": 47.5,
+                    "top": 928.5625,
+                    "right": 323,
+                    "bottom": 976.0625,
+                    "left": 52
+                  }
+                },
+                {
+                  "text": "2건",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 976.0625,
+                    "width": 271,
+                    "height": 27.5,
+                    "top": 976.0625,
+                    "right": 323,
+                    "bottom": 1003.5625,
+                    "left": 52
+                  }
+                },
+                {
+                  "text": "10월 12일 05:34",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 1003.5625,
+                    "width": 271,
+                    "height": 27.5,
+                    "top": 1003.5625,
+                    "right": 323,
+                    "bottom": 1031.0625,
+                    "left": 52
+                  }
+                },
+                {
+                  "text": "자세히 보기",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 1031.0625,
+                    "width": 271,
+                    "height": 56,
+                    "top": 1031.0625,
+                    "right": 323,
+                    "bottom": 1087.0625,
+                    "left": 52
+                  }
+                }
+              ]
+            },
+            {
+              "classes": "tbl tbl--stacked",
+              "rect": {
+                "x": 39,
+                "y": 1299.5625,
+                "width": 297,
+                "height": 983,
+                "top": 1299.5625,
+                "right": 336,
+                "bottom": 2282.5625,
+                "left": 39
+              },
+              "wrapper": {
+                "width": 297,
+                "scrollWidth": 297
+              },
+              "cells": [
+                {
+                  "text": "U05 monitor_case 2dad1ff0-c872-419b-b8ef-d11c25c2cddb",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 1312.5625,
+                    "width": 271,
+                    "height": 76.5,
+                    "top": 1312.5625,
+                    "right": 323,
+                    "bottom": 1389.0625,
+                    "left": 52
+                  }
+                },
+                {
+                  "text": "성수점",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 1389.0625,
+                    "width": 271,
+                    "height": 28.5,
+                    "top": 1389.0625,
+                    "right": 323,
+                    "bottom": 1417.5625,
+                    "left": 52
+                  }
+                },
+                {
+                  "text": "마진 분석",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 1417.5625,
+                    "width": 271,
+                    "height": 28.5,
+                    "top": 1417.5625,
+                    "right": 323,
+                    "bottom": 1446.0625,
+                    "left": 52
+                  }
+                },
+                {
+                  "text": "요약아직 실행 안 함",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 1446.0625,
+                    "width": 271,
+                    "height": 48.5,
+                    "top": 1446.0625,
+                    "right": 323,
+                    "bottom": 1494.5625,
+                    "left": 52
+                  }
+                },
+                {
+                  "text": "5건",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 1494.5625,
+                    "width": 271,
+                    "height": 28.5,
+                    "top": 1494.5625,
+                    "right": 323,
+                    "bottom": 1523.0625,
+                    "left": 52
+                  }
+                },
+                {
+                  "text": "10월 12일 05:34",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 1523.0625,
+                    "width": 271,
+                    "height": 28.5,
+                    "top": 1523.0625,
+                    "right": 323,
+                    "bottom": 1551.5625,
+                    "left": 52
+                  }
+                },
+                {
+                  "text": "자세히 보기",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 1551.5625,
+                    "width": 271,
+                    "height": 57,
+                    "top": 1551.5625,
+                    "right": 323,
+                    "bottom": 1608.5625,
+                    "left": 52
+                  }
+                }
+              ]
+            }
+          ],
+          "overflow": []
+        }
+      },
+      {
+        "route": "/notifications/approvals",
+        "width": 375,
+        "questionFixture": false,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/approvals-375.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/approvals-375-full.png",
+        "snapshot": "- link \"본문으로 건너뛰기\":\n  - /url: \"#pos-content\"\n- navigation \"주요 메뉴\":\n  - list:\n    - listitem:\n      - link \"오늘\":\n        - /url: /today\n    - listitem:\n      - link \"알림함\":\n        - /url: /notifications\n    - listitem:\n      - link \"운영\":\n        - /url: /ops\n    - listitem:\n      - link \"매장\":\n        - /url: /store\n    - listitem:\n      - link \"등록 진행\":\n        - /url: /onboarding\n    - listitem:\n      - link \"설정\":\n        - /url: /settings\n- banner:\n  - heading \"승인 검토함\" [level=1]\n  - paragraph: 제안 채택·반려 · 실행 승인\n  - button \"성수점 사용 중\"\n- main:\n  - paragraph:\n    - link \"← 알림함\":\n      - /url: /notifications\n  - region \"검토 대기 0\":\n    - heading \"검토 대기 0\" [level=2]\n    - button \"최신 요청 확인\"\n    - paragraph: 검토가 필요한 제안이나 실행 승인 요청이 도착하면 여기에 표시됩니다.\n- link \"매니저에게 물어보기\":\n  - /url: /manager\n- alert",
+        "metrics": {
+          "documentWidth": 375,
+          "documentHeight": 812,
+          "controls": [
+            {
+              "tag": "BUTTON",
+              "label": "성수점사용 중",
+              "font": "14px",
+              "rect": {
+                "x": 234.796875,
+                "y": 7.5,
+                "width": 120.203125,
+                "height": 48,
+                "top": 7.5,
+                "right": 355,
+                "bottom": 55.5,
+                "left": 234.796875
+              },
+              "disabled": false
+            },
+            {
+              "tag": "BUTTON",
+              "label": "최신 요청 확인",
+              "font": "15px",
+              "rect": {
+                "x": 37,
+                "y": 203,
+                "width": 118.71875,
+                "height": 48,
+                "top": 203,
+                "right": 155.71875,
+                "bottom": 251,
+                "left": 37
+              },
+              "disabled": false
+            }
+          ],
+          "tables": [],
+          "overflow": []
+        }
+      },
+      {
+        "route": "/manager",
+        "width": 320,
+        "questionFixture": true,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/manager-fixture-320.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/manager-fixture-320-full.png",
+        "snapshot": null,
+        "metrics": {
+          "documentWidth": 320,
+          "documentHeight": 2965,
+          "controls": [
+            {
+              "tag": "BUTTON",
+              "label": "성수점사용 중",
+              "font": "14px",
+              "rect": {
+                "x": 179.796875,
+                "y": 46.359375,
+                "width": 120.203125,
+                "height": 48,
+                "top": 46.359375,
+                "right": 300,
+                "bottom": 94.359375,
+                "left": 179.796875
+              },
+              "disabled": false
+            },
+            {
+              "tag": "BUTTON",
+              "label": "점주 질문 다시 확인하기",
+              "font": "15px",
+              "rect": {
+                "x": 20,
+                "y": 557.359375,
+                "width": 280,
+                "height": 48,
+                "top": 557.359375,
+                "right": 300,
+                "bottom": 605.359375,
+                "left": 20
+              },
+              "disabled": false
+            },
+            {
+              "tag": "TEXTAREA",
+              "label": "reply-bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+              "font": "16px",
+              "rect": {
+                "x": 33,
+                "y": 867.859375,
+                "width": 254,
+                "height": 98,
+                "top": 867.859375,
+                "right": 287,
+                "bottom": 965.859375,
+                "left": 33
+              },
+              "disabled": false
+            },
+            {
+              "tag": "BUTTON",
+              "label": "답변 보내고 다시 확인하기",
+              "font": "15px",
+              "rect": {
+                "x": 33,
+                "y": 1043.859375,
+                "width": 254,
+                "height": 48,
+                "top": 1043.859375,
+                "right": 287,
+                "bottom": 1091.859375,
+                "left": 33
+              },
+              "disabled": true
+            },
+            {
+              "tag": "TEXTAREA",
+              "label": "mgr-input",
+              "font": "16px",
+              "rect": {
+                "x": 20,
+                "y": 1219.359375,
+                "width": 280,
+                "height": 98,
+                "top": 1219.359375,
+                "right": 300,
+                "bottom": 1317.359375,
+                "left": 20
+              },
+              "disabled": false
+            },
+            {
+              "tag": "BUTTON",
+              "label": "보내기",
+              "font": "15px",
+              "rect": {
+                "x": 20,
+                "y": 1325.359375,
+                "width": 72.90625,
+                "height": 48,
+                "top": 1325.359375,
+                "right": 92.90625,
+                "bottom": 1373.359375,
+                "left": 20
+              },
+              "disabled": true
+            },
+            {
+              "tag": "BUTTON",
+              "label": "이전 대화 8개 보기",
+              "font": "15px",
+              "rect": {
+                "x": 20,
+                "y": 1385.359375,
+                "width": 280,
+                "height": 48,
+                "top": 1385.359375,
+                "right": 300,
+                "bottom": 1433.359375,
+                "left": 20
+              },
+              "disabled": false
+            },
+            {
+              "tag": "BUTTON",
+              "label": "매장 기억 보기",
+              "font": "15px",
+              "rect": {
+                "x": 20,
+                "y": 2784.953125,
+                "width": 280,
+                "height": 48,
+                "top": 2784.953125,
+                "right": 300,
+                "bottom": 2832.953125,
+                "left": 20
+              },
+              "disabled": false
+            }
+          ],
+          "tables": [],
+          "overflow": []
+        }
+      },
+      {
+        "route": "/manager/work",
+        "width": 320,
+        "questionFixture": false,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/work-320.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/work-320-full.png",
+        "snapshot": null,
+        "metrics": {
+          "documentWidth": 320,
+          "documentHeight": 3383,
+          "controls": [
+            {
+              "tag": "BUTTON",
+              "label": "성수점사용 중",
+              "font": "14px",
+              "rect": {
+                "x": 179.796875,
+                "y": 46.359375,
+                "width": 120.203125,
+                "height": 48,
+                "top": 46.359375,
+                "right": 300,
+                "bottom": 94.359375,
+                "left": 179.796875
+              },
+              "disabled": false
+            },
+            {
+              "tag": "SUMMARY",
+              "label": "나머지 4건 보기",
+              "font": "15px",
+              "rect": {
+                "x": 20,
+                "y": 853.265625,
+                "width": 280,
+                "height": 22.5,
+                "top": 853.265625,
+                "right": 300,
+                "bottom": 875.765625,
+                "left": 20
+              },
+              "disabled": false
+            },
+            {
+              "tag": "SUMMARY",
+              "label": "나머지 7건 보기",
+              "font": "15px",
+              "rect": {
+                "x": 20,
+                "y": 1808.578125,
+                "width": 280,
+                "height": 22.5,
+                "top": 1808.578125,
+                "right": 300,
+                "bottom": 1831.078125,
+                "left": 20
+              },
+              "disabled": false
+            },
+            {
+              "tag": "SUMMARY",
+              "label": "끝난 일과 중지 이력 · 2건",
+              "font": "15px",
+              "rect": {
+                "x": 20,
+                "y": 1843.078125,
+                "width": 280,
+                "height": 22.5,
+                "top": 1843.078125,
+                "right": 300,
+                "bottom": 1865.578125,
+                "left": 20
+              },
+              "disabled": false
+            },
+            {
+              "tag": "BUTTON",
+              "label": "목표 진척 다시 확인하기",
+              "font": "15px",
+              "rect": {
+                "x": 20,
+                "y": 1977.578125,
+                "width": 280,
+                "height": 48,
+                "top": 1977.578125,
+                "right": 300,
+                "bottom": 2025.578125,
+                "left": 20
+              },
+              "disabled": false
+            }
+          ],
+          "tables": [],
+          "overflow": []
+        }
+      },
+      {
+        "route": "/manager/context",
+        "width": 320,
+        "questionFixture": false,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/context-320.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/context-320-full.png",
+        "snapshot": null,
+        "metrics": {
+          "documentWidth": 320,
+          "documentHeight": 812,
+          "controls": [
+            {
+              "tag": "BUTTON",
+              "label": "성수점사용 중",
+              "font": "14px",
+              "rect": {
+                "x": 179.796875,
+                "y": 46.359375,
+                "width": 120.203125,
+                "height": 48,
+                "top": 46.359375,
+                "right": 300,
+                "bottom": 94.359375,
+                "left": 179.796875
+              },
+              "disabled": false
+            },
+            {
+              "tag": "BUTTON",
+              "label": "매장 기억 보기",
+              "font": "15px",
+              "rect": {
+                "x": 20,
+                "y": 510.953125,
+                "width": 280,
+                "height": 48,
+                "top": 510.953125,
+                "right": 300,
+                "bottom": 558.953125,
+                "left": 20
+              },
+              "disabled": false
+            }
+          ],
+          "tables": [],
+          "overflow": []
+        }
+      },
+      {
+        "route": "/today",
+        "width": 320,
+        "questionFixture": false,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/today-320.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/today-320-full.png",
+        "snapshot": null,
+        "metrics": {
+          "documentWidth": 320,
+          "documentHeight": 2644,
+          "controls": [
+            {
+              "tag": "BUTTON",
+              "label": "성수점사용 중",
+              "font": "14px",
+              "rect": {
+                "x": 179.796875,
+                "y": 7.5,
+                "width": 120.203125,
+                "height": 48,
+                "top": 7.5,
+                "right": 300,
+                "bottom": 55.5,
+                "left": 179.796875
+              },
+              "disabled": false
+            }
+          ],
+          "tables": [
+            {
+              "classes": "tbl tbl--stacked",
+              "rect": {
+                "x": 39,
+                "y": 785.0625,
+                "width": 242,
+                "height": 315,
+                "top": 785.0625,
+                "right": 281,
+                "bottom": 1100.0625,
+                "left": 39
+              },
+              "wrapper": {
+                "width": 242,
+                "scrollWidth": 242
+              },
+              "cells": [
+                {
+                  "text": "U05 monitor_case 52174057-0155-48ad-ac77-cefba7ccf357",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 798.0625,
+                    "width": 216,
+                    "height": 75.5,
+                    "top": 798.0625,
+                    "right": 268,
+                    "bottom": 873.5625,
+                    "left": 52
+                  }
+                },
+                {
+                  "text": "성수점",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 873.5625,
+                    "width": 216,
+                    "height": 27.5,
+                    "top": 873.5625,
+                    "right": 268,
+                    "bottom": 901.0625,
+                    "left": 52
+                  }
+                },
+                {
+                  "text": "마진 분석",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 901.0625,
+                    "width": 216,
+                    "height": 27.5,
+                    "top": 901.0625,
+                    "right": 268,
+                    "bottom": 928.5625,
+                    "left": 52
+                  }
+                },
+                {
+                  "text": "요약실패 · 사람 개입 필요",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 928.5625,
+                    "width": 216,
+                    "height": 47.5,
+                    "top": 928.5625,
+                    "right": 268,
+                    "bottom": 976.0625,
+                    "left": 52
+                  }
+                },
+                {
+                  "text": "2건",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 976.0625,
+                    "width": 216,
+                    "height": 27.5,
+                    "top": 976.0625,
+                    "right": 268,
+                    "bottom": 1003.5625,
+                    "left": 52
+                  }
+                },
+                {
+                  "text": "10월 12일 05:34",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 1003.5625,
+                    "width": 216,
+                    "height": 27.5,
+                    "top": 1003.5625,
+                    "right": 268,
+                    "bottom": 1031.0625,
+                    "left": 52
+                  }
+                },
+                {
+                  "text": "자세히 보기",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 1031.0625,
+                    "width": 216,
+                    "height": 56,
+                    "top": 1031.0625,
+                    "right": 268,
+                    "bottom": 1087.0625,
+                    "left": 52
+                  }
+                }
+              ]
+            },
+            {
+              "classes": "tbl tbl--stacked",
+              "rect": {
+                "x": 39,
+                "y": 1317.5625,
+                "width": 242,
+                "height": 983,
+                "top": 1317.5625,
+                "right": 281,
+                "bottom": 2300.5625,
+                "left": 39
+              },
+              "wrapper": {
+                "width": 242,
+                "scrollWidth": 242
+              },
+              "cells": [
+                {
+                  "text": "U05 monitor_case 2dad1ff0-c872-419b-b8ef-d11c25c2cddb",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 1330.5625,
+                    "width": 216,
+                    "height": 76.5,
+                    "top": 1330.5625,
+                    "right": 268,
+                    "bottom": 1407.0625,
+                    "left": 52
+                  }
+                },
+                {
+                  "text": "성수점",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 1407.0625,
+                    "width": 216,
+                    "height": 28.5,
+                    "top": 1407.0625,
+                    "right": 268,
+                    "bottom": 1435.5625,
+                    "left": 52
+                  }
+                },
+                {
+                  "text": "마진 분석",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 1435.5625,
+                    "width": 216,
+                    "height": 28.5,
+                    "top": 1435.5625,
+                    "right": 268,
+                    "bottom": 1464.0625,
+                    "left": 52
+                  }
+                },
+                {
+                  "text": "요약아직 실행 안 함",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 1464.0625,
+                    "width": 216,
+                    "height": 48.5,
+                    "top": 1464.0625,
+                    "right": 268,
+                    "bottom": 1512.5625,
+                    "left": 52
+                  }
+                },
+                {
+                  "text": "5건",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 1512.5625,
+                    "width": 216,
+                    "height": 28.5,
+                    "top": 1512.5625,
+                    "right": 268,
+                    "bottom": 1541.0625,
+                    "left": 52
+                  }
+                },
+                {
+                  "text": "10월 12일 05:34",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 1541.0625,
+                    "width": 216,
+                    "height": 28.5,
+                    "top": 1541.0625,
+                    "right": 268,
+                    "bottom": 1569.5625,
+                    "left": 52
+                  }
+                },
+                {
+                  "text": "자세히 보기",
+                  "display": "block",
+                  "rect": {
+                    "x": 52,
+                    "y": 1569.5625,
+                    "width": 216,
+                    "height": 57,
+                    "top": 1569.5625,
+                    "right": 268,
+                    "bottom": 1626.5625,
+                    "left": 52
+                  }
+                }
+              ]
+            }
+          ],
+          "overflow": []
+        }
+      },
+      {
+        "route": "/notifications/approvals",
+        "width": 320,
+        "questionFixture": false,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/approvals-320.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/approvals-320-full.png",
+        "snapshot": null,
+        "metrics": {
+          "documentWidth": 320,
+          "documentHeight": 812,
+          "controls": [
+            {
+              "tag": "BUTTON",
+              "label": "성수점사용 중",
+              "font": "14px",
+              "rect": {
+                "x": 179.796875,
+                "y": 7.5,
+                "width": 120.203125,
+                "height": 48,
+                "top": 7.5,
+                "right": 300,
+                "bottom": 55.5,
+                "left": 179.796875
+              },
+              "disabled": false
+            },
+            {
+              "tag": "BUTTON",
+              "label": "최신 요청 확인",
+              "font": "15px",
+              "rect": {
+                "x": 37,
+                "y": 203,
+                "width": 118.71875,
+                "height": 48,
+                "top": 203,
+                "right": 155.71875,
+                "bottom": 251,
+                "left": 37
+              },
+              "disabled": false
+            }
+          ],
+          "tables": [],
+          "overflow": []
+        }
+      }
+    ],
+    "writes": []
+  },
+  "interactions": {
+    "answerMetrics": {
+      "font": "16px",
+      "rect": {
+        "x": 33,
+        "y": 587.859375,
+        "width": 309,
+        "height": 98,
+        "top": 587.859375,
+        "right": 342,
+        "bottom": 685.859375,
+        "left": 33
+      },
+      "labelRect": {
+        "x": 33,
+        "y": 557.359375,
+        "width": 309,
+        "height": 22.5,
+        "top": 557.359375,
+        "right": 342,
+        "bottom": 579.859375,
+        "left": 33
+      }
+    },
+    "historyBottom": {
+      "linkRect": {
+        "x": 20,
+        "y": 454.859375,
+        "width": 335,
+        "height": 48,
+        "top": 454.859375,
+        "right": 355,
+        "bottom": 502.859375,
+        "left": 20
+      },
+      "inputRect": {
+        "x": 20,
+        "y": -1856.640625,
+        "width": 335,
+        "height": 98,
+        "top": -1856.640625,
+        "right": 355,
+        "bottom": -1758.640625,
+        "left": 20
+      }
+    },
+    "historyReturn": {
+      "active": "mgr-input",
+      "rect": {
+        "x": 20,
+        "y": 0.359375,
+        "width": 335,
+        "height": 98,
+        "top": 0.359375,
+        "right": 355,
+        "bottom": 98.359375,
+        "left": 20
+      }
+    },
+    "workExpansion": {
+      "open": true,
+      "visibleRows": 4
+    },
+    "todayCells": {
+      "tableWidth": 297,
+      "cells": [
+        {
+          "label": "항목",
+          "text": "U05 monitor_case 52174057-0155-48ad-ac77-cefba7ccf357",
+          "rect": {
+            "x": 52,
+            "y": 68.0625,
+            "width": 271,
+            "height": 75.5,
+            "top": 68.0625,
+            "right": 323,
+            "bottom": 143.5625,
+            "left": 52
+          }
+        },
+        {
+          "label": "매장",
+          "text": "성수점",
+          "rect": {
+            "x": 52,
+            "y": 143.5625,
+            "width": 271,
+            "height": 27.5,
+            "top": 143.5625,
+            "right": 323,
+            "bottom": 171.0625,
+            "left": 52
+          }
+        },
+        {
+          "label": "기능",
+          "text": "마진 분석",
+          "rect": {
+            "x": 52,
+            "y": 171.0625,
+            "width": 271,
+            "height": 27.5,
+            "top": 171.0625,
+            "right": 323,
+            "bottom": 198.5625,
+            "left": 52
+          }
+        },
+        {
+          "label": "분류",
+          "text": "요약실패 · 사람 개입 필요",
+          "rect": {
+            "x": 52,
+            "y": 198.5625,
+            "width": 271,
+            "height": 47.5,
+            "top": 198.5625,
+            "right": 323,
+            "bottom": 246.0625,
+            "left": 52
+          }
+        },
+        {
+          "label": "근거",
+          "text": "2건",
+          "rect": {
+            "x": 52,
+            "y": 246.0625,
+            "width": 271,
+            "height": 27.5,
+            "top": 246.0625,
+            "right": 323,
+            "bottom": 273.5625,
+            "left": 52
+          }
+        },
+        {
+          "label": "갱신",
+          "text": "10월 12일 05:34",
+          "rect": {
+            "x": 52,
+            "y": 273.5625,
+            "width": 271,
+            "height": 27.5,
+            "top": 273.5625,
+            "right": 323,
+            "bottom": 301.0625,
+            "left": 52
+          }
+        },
+        {
+          "label": "보기",
+          "text": "자세히 보기",
+          "rect": {
+            "x": 52,
+            "y": 301.0625,
+            "width": 271,
+            "height": 56,
+            "top": 301.0625,
+            "right": 323,
+            "bottom": 357.0625,
+            "left": 52
+          }
+        }
+      ]
+    },
+    "textStress": [
+      {
+        "route": "/manager",
+        "width": 375,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/manager-fixture-375-text200.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/manager-fixture-375-text200-full.png",
+        "metrics": {
+          "documentWidth": 375,
+          "textareas": [
+            {
+              "id": "reply-bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+              "font": "32px",
+              "rect": {
+                "x": 33,
+                "y": 1627.75,
+                "width": 309,
+                "height": 170,
+                "top": 1627.75,
+                "right": 342,
+                "bottom": 1797.75,
+                "left": 33
+              }
+            },
+            {
+              "id": "mgr-input",
+              "font": "32px",
+              "rect": {
+                "x": 20,
+                "y": 2263.75,
+                "width": 335,
+                "height": 170,
+                "top": 2263.75,
+                "right": 355,
+                "bottom": 2433.75,
+                "left": 20
+              }
+            }
+          ],
+          "nav": [
+            {
+              "label": "마이파이소MY PIE, MY BUSINESS",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "scrollHeight": 0,
+              "clientHeight": 0
+            },
+            {
+              "label": "매니저",
+              "rect": {
+                "x": 0,
+                "y": 736,
+                "width": 125,
+                "height": 76,
+                "top": 736,
+                "right": 125,
+                "bottom": 812,
+                "left": 0
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            },
+            {
+              "label": "맡긴 일",
+              "rect": {
+                "x": 125,
+                "y": 736,
+                "width": 125,
+                "height": 76,
+                "top": 736,
+                "right": 250,
+                "bottom": 812,
+                "left": 125
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            },
+            {
+              "label": "우리 가게",
+              "rect": {
+                "x": 250,
+                "y": 736,
+                "width": 125,
+                "height": 76,
+                "top": 736,
+                "right": 375,
+                "bottom": 812,
+                "left": 250
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            }
+          ],
+          "overflow": []
+        }
+      },
+      {
+        "route": "/manager/work",
+        "width": 375,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/work-375-text200.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/work-375-text200-full.png",
+        "metrics": {
+          "documentWidth": 375,
+          "textareas": [],
+          "nav": [
+            {
+              "label": "마이파이소MY PIE, MY BUSINESS",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "scrollHeight": 0,
+              "clientHeight": 0
+            },
+            {
+              "label": "매니저",
+              "rect": {
+                "x": 0,
+                "y": 736,
+                "width": 125,
+                "height": 76,
+                "top": 736,
+                "right": 125,
+                "bottom": 812,
+                "left": 0
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            },
+            {
+              "label": "맡긴 일",
+              "rect": {
+                "x": 125,
+                "y": 736,
+                "width": 125,
+                "height": 76,
+                "top": 736,
+                "right": 250,
+                "bottom": 812,
+                "left": 125
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            },
+            {
+              "label": "우리 가게",
+              "rect": {
+                "x": 250,
+                "y": 736,
+                "width": 125,
+                "height": 76,
+                "top": 736,
+                "right": 375,
+                "bottom": 812,
+                "left": 250
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            }
+          ],
+          "overflow": []
+        }
+      },
+      {
+        "route": "/manager/context",
+        "width": 375,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/context-375-text200.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/context-375-text200-full.png",
+        "metrics": {
+          "documentWidth": 375,
+          "textareas": [],
+          "nav": [
+            {
+              "label": "마이파이소MY PIE, MY BUSINESS",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "scrollHeight": 0,
+              "clientHeight": 0
+            },
+            {
+              "label": "매니저",
+              "rect": {
+                "x": 0,
+                "y": 736,
+                "width": 125,
+                "height": 76,
+                "top": 736,
+                "right": 125,
+                "bottom": 812,
+                "left": 0
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            },
+            {
+              "label": "맡긴 일",
+              "rect": {
+                "x": 125,
+                "y": 736,
+                "width": 125,
+                "height": 76,
+                "top": 736,
+                "right": 250,
+                "bottom": 812,
+                "left": 125
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            },
+            {
+              "label": "우리 가게",
+              "rect": {
+                "x": 250,
+                "y": 736,
+                "width": 125,
+                "height": 76,
+                "top": 736,
+                "right": 375,
+                "bottom": 812,
+                "left": 250
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            }
+          ],
+          "overflow": []
+        }
+      },
+      {
+        "route": "/today",
+        "width": 375,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/today-375-text200.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/today-375-text200-full.png",
+        "metrics": {
+          "documentWidth": 375,
+          "textareas": [],
+          "nav": [
+            {
+              "label": "마이파이소MY PIE, MY BUSINESS",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "scrollHeight": 0,
+              "clientHeight": 0
+            },
+            {
+              "label": "오늘",
+              "rect": {
+                "x": 0,
+                "y": 700,
+                "width": 62.5,
+                "height": 76,
+                "top": 700,
+                "right": 62.5,
+                "bottom": 776,
+                "left": 0
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            },
+            {
+              "label": "알림함",
+              "rect": {
+                "x": 62.5,
+                "y": 700,
+                "width": 62.5,
+                "height": 112,
+                "top": 700,
+                "right": 125,
+                "bottom": 812,
+                "left": 62.5
+              },
+              "scrollHeight": 112,
+              "clientHeight": 112
+            },
+            {
+              "label": "운영",
+              "rect": {
+                "x": 125,
+                "y": 700,
+                "width": 62.5,
+                "height": 76,
+                "top": 700,
+                "right": 187.5,
+                "bottom": 776,
+                "left": 125
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            },
+            {
+              "label": "매장",
+              "rect": {
+                "x": 187.5,
+                "y": 700,
+                "width": 62.5,
+                "height": 76,
+                "top": 700,
+                "right": 250,
+                "bottom": 776,
+                "left": 187.5
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            },
+            {
+              "label": "등록 진행",
+              "rect": {
+                "x": 250,
+                "y": 700,
+                "width": 62.5,
+                "height": 112,
+                "top": 700,
+                "right": 312.5,
+                "bottom": 812,
+                "left": 250
+              },
+              "scrollHeight": 112,
+              "clientHeight": 112
+            },
+            {
+              "label": "설정",
+              "rect": {
+                "x": 312.5,
+                "y": 700,
+                "width": 62.5,
+                "height": 76,
+                "top": 700,
+                "right": 375,
+                "bottom": 776,
+                "left": 312.5
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            }
+          ],
+          "overflow": []
+        }
+      },
+      {
+        "route": "/notifications/approvals",
+        "width": 375,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/approvals-375-text200.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/approvals-375-text200-full.png",
+        "metrics": {
+          "documentWidth": 375,
+          "textareas": [],
+          "nav": [
+            {
+              "label": "마이파이소MY PIE, MY BUSINESS",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "scrollHeight": 0,
+              "clientHeight": 0
+            },
+            {
+              "label": "오늘",
+              "rect": {
+                "x": 0,
+                "y": 700,
+                "width": 62.5,
+                "height": 76,
+                "top": 700,
+                "right": 62.5,
+                "bottom": 776,
+                "left": 0
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            },
+            {
+              "label": "알림함",
+              "rect": {
+                "x": 62.5,
+                "y": 700,
+                "width": 62.5,
+                "height": 112,
+                "top": 700,
+                "right": 125,
+                "bottom": 812,
+                "left": 62.5
+              },
+              "scrollHeight": 112,
+              "clientHeight": 112
+            },
+            {
+              "label": "운영",
+              "rect": {
+                "x": 125,
+                "y": 700,
+                "width": 62.5,
+                "height": 76,
+                "top": 700,
+                "right": 187.5,
+                "bottom": 776,
+                "left": 125
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            },
+            {
+              "label": "매장",
+              "rect": {
+                "x": 187.5,
+                "y": 700,
+                "width": 62.5,
+                "height": 76,
+                "top": 700,
+                "right": 250,
+                "bottom": 776,
+                "left": 187.5
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            },
+            {
+              "label": "등록 진행",
+              "rect": {
+                "x": 250,
+                "y": 700,
+                "width": 62.5,
+                "height": 112,
+                "top": 700,
+                "right": 312.5,
+                "bottom": 812,
+                "left": 250
+              },
+              "scrollHeight": 112,
+              "clientHeight": 112
+            },
+            {
+              "label": "설정",
+              "rect": {
+                "x": 312.5,
+                "y": 700,
+                "width": 62.5,
+                "height": 76,
+                "top": 700,
+                "right": 375,
+                "bottom": 776,
+                "left": 312.5
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            }
+          ],
+          "overflow": []
+        }
+      },
+      {
+        "route": "/manager",
+        "width": 320,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/manager-fixture-320-text200.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/manager-fixture-320-text200-full.png",
+        "metrics": {
+          "documentWidth": 320,
+          "textareas": [
+            {
+              "id": "reply-bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+              "font": "32px",
+              "rect": {
+                "x": 33,
+                "y": 1999.25,
+                "width": 254,
+                "height": 170,
+                "top": 1999.25,
+                "right": 287,
+                "bottom": 2169.25,
+                "left": 33
+              }
+            },
+            {
+              "id": "mgr-input",
+              "font": "32px",
+              "rect": {
+                "x": 20,
+                "y": 2713.25,
+                "width": 280,
+                "height": 170,
+                "top": 2713.25,
+                "right": 300,
+                "bottom": 2883.25,
+                "left": 20
+              }
+            }
+          ],
+          "nav": [
+            {
+              "label": "마이파이소MY PIE, MY BUSINESS",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "scrollHeight": 0,
+              "clientHeight": 0
+            },
+            {
+              "label": "매니저",
+              "rect": {
+                "x": 0,
+                "y": 736,
+                "width": 106.65625,
+                "height": 76,
+                "top": 736,
+                "right": 106.65625,
+                "bottom": 812,
+                "left": 0
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            },
+            {
+              "label": "맡긴 일",
+              "rect": {
+                "x": 106.65625,
+                "y": 736,
+                "width": 106.671875,
+                "height": 76,
+                "top": 736,
+                "right": 213.328125,
+                "bottom": 812,
+                "left": 106.65625
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            },
+            {
+              "label": "우리 가게",
+              "rect": {
+                "x": 213.328125,
+                "y": 736,
+                "width": 106.671875,
+                "height": 76,
+                "top": 736,
+                "right": 320,
+                "bottom": 812,
+                "left": 213.328125
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            }
+          ],
+          "overflow": []
+        }
+      },
+      {
+        "route": "/manager/work",
+        "width": 320,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/work-320-text200.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/work-320-text200-full.png",
+        "metrics": {
+          "documentWidth": 320,
+          "textareas": [],
+          "nav": [
+            {
+              "label": "마이파이소MY PIE, MY BUSINESS",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "scrollHeight": 0,
+              "clientHeight": 0
+            },
+            {
+              "label": "매니저",
+              "rect": {
+                "x": 0,
+                "y": 736,
+                "width": 106.65625,
+                "height": 76,
+                "top": 736,
+                "right": 106.65625,
+                "bottom": 812,
+                "left": 0
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            },
+            {
+              "label": "맡긴 일",
+              "rect": {
+                "x": 106.65625,
+                "y": 736,
+                "width": 106.671875,
+                "height": 76,
+                "top": 736,
+                "right": 213.328125,
+                "bottom": 812,
+                "left": 106.65625
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            },
+            {
+              "label": "우리 가게",
+              "rect": {
+                "x": 213.328125,
+                "y": 736,
+                "width": 106.671875,
+                "height": 76,
+                "top": 736,
+                "right": 320,
+                "bottom": 812,
+                "left": 213.328125
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            }
+          ],
+          "overflow": []
+        }
+      },
+      {
+        "route": "/manager/context",
+        "width": 320,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/context-320-text200.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/context-320-text200-full.png",
+        "metrics": {
+          "documentWidth": 320,
+          "textareas": [],
+          "nav": [
+            {
+              "label": "마이파이소MY PIE, MY BUSINESS",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "scrollHeight": 0,
+              "clientHeight": 0
+            },
+            {
+              "label": "매니저",
+              "rect": {
+                "x": 0,
+                "y": 736,
+                "width": 106.65625,
+                "height": 76,
+                "top": 736,
+                "right": 106.65625,
+                "bottom": 812,
+                "left": 0
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            },
+            {
+              "label": "맡긴 일",
+              "rect": {
+                "x": 106.65625,
+                "y": 736,
+                "width": 106.671875,
+                "height": 76,
+                "top": 736,
+                "right": 213.328125,
+                "bottom": 812,
+                "left": 106.65625
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            },
+            {
+              "label": "우리 가게",
+              "rect": {
+                "x": 213.328125,
+                "y": 736,
+                "width": 106.671875,
+                "height": 76,
+                "top": 736,
+                "right": 320,
+                "bottom": 812,
+                "left": 213.328125
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            }
+          ],
+          "overflow": []
+        }
+      },
+      {
+        "route": "/today",
+        "width": 320,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/today-320-text200.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/today-320-text200-full.png",
+        "metrics": {
+          "documentWidth": 320,
+          "textareas": [],
+          "nav": [
+            {
+              "label": "마이파이소MY PIE, MY BUSINESS",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "scrollHeight": 0,
+              "clientHeight": 0
+            },
+            {
+              "label": "오늘",
+              "rect": {
+                "x": 0,
+                "y": 700,
+                "width": 53.328125,
+                "height": 76,
+                "top": 700,
+                "right": 53.328125,
+                "bottom": 776,
+                "left": 0
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            },
+            {
+              "label": "알림함",
+              "rect": {
+                "x": 53.328125,
+                "y": 700,
+                "width": 53.34375,
+                "height": 112,
+                "top": 700,
+                "right": 106.671875,
+                "bottom": 812,
+                "left": 53.328125
+              },
+              "scrollHeight": 112,
+              "clientHeight": 112
+            },
+            {
+              "label": "운영",
+              "rect": {
+                "x": 106.671875,
+                "y": 700,
+                "width": 53.328125,
+                "height": 76,
+                "top": 700,
+                "right": 160,
+                "bottom": 776,
+                "left": 106.671875
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            },
+            {
+              "label": "매장",
+              "rect": {
+                "x": 160,
+                "y": 700,
+                "width": 53.34375,
+                "height": 76,
+                "top": 700,
+                "right": 213.34375,
+                "bottom": 776,
+                "left": 160
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            },
+            {
+              "label": "등록 진행",
+              "rect": {
+                "x": 213.34375,
+                "y": 700,
+                "width": 53.328125,
+                "height": 112,
+                "top": 700,
+                "right": 266.671875,
+                "bottom": 812,
+                "left": 213.34375
+              },
+              "scrollHeight": 112,
+              "clientHeight": 112
+            },
+            {
+              "label": "설정",
+              "rect": {
+                "x": 266.671875,
+                "y": 700,
+                "width": 53.328125,
+                "height": 76,
+                "top": 700,
+                "right": 320,
+                "bottom": 776,
+                "left": 266.671875
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            }
+          ],
+          "overflow": []
+        }
+      },
+      {
+        "route": "/notifications/approvals",
+        "width": 320,
+        "path": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/approvals-320-text200.png",
+        "fullPath": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013/approvals-320-text200-full.png",
+        "metrics": {
+          "documentWidth": 320,
+          "textareas": [],
+          "nav": [
+            {
+              "label": "마이파이소MY PIE, MY BUSINESS",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "scrollHeight": 0,
+              "clientHeight": 0
+            },
+            {
+              "label": "오늘",
+              "rect": {
+                "x": 0,
+                "y": 700,
+                "width": 53.328125,
+                "height": 76,
+                "top": 700,
+                "right": 53.328125,
+                "bottom": 776,
+                "left": 0
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            },
+            {
+              "label": "알림함",
+              "rect": {
+                "x": 53.328125,
+                "y": 700,
+                "width": 53.34375,
+                "height": 112,
+                "top": 700,
+                "right": 106.671875,
+                "bottom": 812,
+                "left": 53.328125
+              },
+              "scrollHeight": 112,
+              "clientHeight": 112
+            },
+            {
+              "label": "운영",
+              "rect": {
+                "x": 106.671875,
+                "y": 700,
+                "width": 53.328125,
+                "height": 76,
+                "top": 700,
+                "right": 160,
+                "bottom": 776,
+                "left": 106.671875
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            },
+            {
+              "label": "매장",
+              "rect": {
+                "x": 160,
+                "y": 700,
+                "width": 53.34375,
+                "height": 76,
+                "top": 700,
+                "right": 213.34375,
+                "bottom": 776,
+                "left": 160
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            },
+            {
+              "label": "등록 진행",
+              "rect": {
+                "x": 213.34375,
+                "y": 700,
+                "width": 53.328125,
+                "height": 112,
+                "top": 700,
+                "right": 266.671875,
+                "bottom": 812,
+                "left": 213.34375
+              },
+              "scrollHeight": 112,
+              "clientHeight": 112
+            },
+            {
+              "label": "설정",
+              "rect": {
+                "x": 266.671875,
+                "y": 700,
+                "width": 53.328125,
+                "height": 76,
+                "top": 700,
+                "right": 320,
+                "bottom": 776,
+                "left": 266.671875
+              },
+              "scrollHeight": 76,
+              "clientHeight": 76
+            }
+          ],
+          "overflow": []
+        }
+      }
+    ],
+    "memory": "- link \"본문으로 건너뛰기\":\n  - /url: \"#pos-content\"\n- navigation \"매니저 메뉴\":\n  - list:\n    - listitem:\n      - link \"매니저\":\n        - /url: /manager\n    - listitem:\n      - link \"맡긴 일\":\n        - /url: /manager/work\n    - listitem:\n      - link \"우리 가게\":\n        - /url: /manager/context\n- banner:\n  - heading \"우리 가게\" [level=1]\n  - paragraph: 매니저가 참고하는 매장 범위를 확인해요\n  - paragraph:\n    - text: 본사 관리자 성수점\n    - link \"오늘 화면\":\n      - /url: /today\n  - button \"성수점 사용 중\"\n- main:\n  - region \"지금 보고 있는 매장\":\n    - heading \"지금 보고 있는 매장\" [level=2]\n    - paragraph: 성수점\n    - paragraph: 기억한 매장 정보와 선호는 아래에서 확인할 수 있어요. 연결과 자동 처리 권한은 기존 화면에서 확인해 주세요.\n    - paragraph:\n      - link \"매장 화면\":\n        - /url: /store\n      - link \"자동 처리 권한\":\n        - /url: /settings/policy\n  - region \"매장 기억\":\n    - heading \"매장 기억\" [level=2]\n    - paragraph: 매니저가 기억한 매장 정보와 사장님 선호를 확인하고 고칠 수 있습니다.\n    - button \"매장 기억 닫기\" [expanded]\n    - paragraph: 성수점의 기억입니다. 행동 규칙은 승인 후 적용됩니다.\n    - button \"기억 새로고침\"\n    - paragraph: 아직 저장된 기억이 없습니다.\n    - list\n- alert"
+  },
+  "footerHitTesting": [
+    {
+      "route": "/today",
+      "width": 320,
+      "data": {
+        "floating": {
+          "label": "매니저에게 물어보기",
+          "rect": {
+            "x": 96,
+            "y": 692,
+            "width": 212,
+            "height": 48,
+            "top": 692,
+            "right": 308,
+            "bottom": 740,
+            "left": 96
+          }
+        },
+        "nav": [
+          {
+            "label": "오늘",
+            "expected": "/today",
+            "rect": {
+              "x": 0,
+              "y": 700,
+              "width": 53.328125,
+              "height": 76,
+              "top": 700,
+              "right": 53.328125,
+              "bottom": 776,
+              "left": 0
+            },
+            "point": {
+              "x": 26.6640625,
+              "y": 738
+            },
+            "hitHref": "/today",
+            "hitLabel": "오늘"
+          },
+          {
+            "label": "알림함",
+            "expected": "/notifications",
+            "rect": {
+              "x": 53.328125,
+              "y": 700,
+              "width": 53.34375,
+              "height": 112,
+              "top": 700,
+              "right": 106.671875,
+              "bottom": 812,
+              "left": 53.328125
+            },
+            "point": {
+              "x": 80,
+              "y": 756
+            },
+            "hitHref": "/notifications",
+            "hitLabel": "알림함"
+          },
+          {
+            "label": "운영",
+            "expected": "/ops",
+            "rect": {
+              "x": 106.671875,
+              "y": 700,
+              "width": 53.328125,
+              "height": 76,
+              "top": 700,
+              "right": 160,
+              "bottom": 776,
+              "left": 106.671875
+            },
+            "point": {
+              "x": 133.3359375,
+              "y": 738
+            },
+            "hitHref": "/manager",
+            "hitLabel": "매니저에게 물어보기"
+          },
+          {
+            "label": "매장",
+            "expected": "/store",
+            "rect": {
+              "x": 160,
+              "y": 700,
+              "width": 53.34375,
+              "height": 76,
+              "top": 700,
+              "right": 213.34375,
+              "bottom": 776,
+              "left": 160
+            },
+            "point": {
+              "x": 186.671875,
+              "y": 738
+            },
+            "hitHref": "/manager",
+            "hitLabel": "매니저에게 물어보기"
+          },
+          {
+            "label": "등록 진행",
+            "expected": "/onboarding",
+            "rect": {
+              "x": 213.34375,
+              "y": 700,
+              "width": 53.328125,
+              "height": 112,
+              "top": 700,
+              "right": 266.671875,
+              "bottom": 812,
+              "left": 213.34375
+            },
+            "point": {
+              "x": 240.0078125,
+              "y": 756
+            },
+            "hitHref": "/onboarding",
+            "hitLabel": "등록 진행"
+          },
+          {
+            "label": "설정",
+            "expected": "/settings",
+            "rect": {
+              "x": 266.671875,
+              "y": 700,
+              "width": 53.328125,
+              "height": 76,
+              "top": 700,
+              "right": 320,
+              "bottom": 776,
+              "left": 266.671875
+            },
+            "point": {
+              "x": 293.3359375,
+              "y": 738
+            },
+            "hitHref": "/manager",
+            "hitLabel": "매니저에게 물어보기"
+          }
+        ]
+      }
+    },
+    {
+      "route": "/notifications/approvals",
+      "width": 320,
+      "data": {
+        "floating": {
+          "label": "매니저에게 물어보기",
+          "rect": {
+            "x": 96,
+            "y": 692,
+            "width": 212,
+            "height": 48,
+            "top": 692,
+            "right": 308,
+            "bottom": 740,
+            "left": 96
+          }
+        },
+        "nav": [
+          {
+            "label": "오늘",
+            "expected": "/today",
+            "rect": {
+              "x": 0,
+              "y": 700,
+              "width": 53.328125,
+              "height": 76,
+              "top": 700,
+              "right": 53.328125,
+              "bottom": 776,
+              "left": 0
+            },
+            "point": {
+              "x": 26.6640625,
+              "y": 738
+            },
+            "hitHref": "/today",
+            "hitLabel": "오늘"
+          },
+          {
+            "label": "알림함",
+            "expected": "/notifications",
+            "rect": {
+              "x": 53.328125,
+              "y": 700,
+              "width": 53.34375,
+              "height": 112,
+              "top": 700,
+              "right": 106.671875,
+              "bottom": 812,
+              "left": 53.328125
+            },
+            "point": {
+              "x": 80,
+              "y": 756
+            },
+            "hitHref": "/notifications",
+            "hitLabel": "알림함"
+          },
+          {
+            "label": "운영",
+            "expected": "/ops",
+            "rect": {
+              "x": 106.671875,
+              "y": 700,
+              "width": 53.328125,
+              "height": 76,
+              "top": 700,
+              "right": 160,
+              "bottom": 776,
+              "left": 106.671875
+            },
+            "point": {
+              "x": 133.3359375,
+              "y": 738
+            },
+            "hitHref": "/manager",
+            "hitLabel": "매니저에게 물어보기"
+          },
+          {
+            "label": "매장",
+            "expected": "/store",
+            "rect": {
+              "x": 160,
+              "y": 700,
+              "width": 53.34375,
+              "height": 76,
+              "top": 700,
+              "right": 213.34375,
+              "bottom": 776,
+              "left": 160
+            },
+            "point": {
+              "x": 186.671875,
+              "y": 738
+            },
+            "hitHref": "/manager",
+            "hitLabel": "매니저에게 물어보기"
+          },
+          {
+            "label": "등록 진행",
+            "expected": "/onboarding",
+            "rect": {
+              "x": 213.34375,
+              "y": 700,
+              "width": 53.328125,
+              "height": 112,
+              "top": 700,
+              "right": 266.671875,
+              "bottom": 812,
+              "left": 213.34375
+            },
+            "point": {
+              "x": 240.0078125,
+              "y": 756
+            },
+            "hitHref": "/onboarding",
+            "hitLabel": "등록 진행"
+          },
+          {
+            "label": "설정",
+            "expected": "/settings",
+            "rect": {
+              "x": 266.671875,
+              "y": 700,
+              "width": 53.328125,
+              "height": 76,
+              "top": 700,
+              "right": 320,
+              "bottom": 776,
+              "left": 266.671875
+            },
+            "point": {
+              "x": 293.3359375,
+              "y": 738
+            },
+            "hitHref": "/manager",
+            "hitLabel": "매니저에게 물어보기"
+          }
+        ]
+      }
+    },
+    {
+      "route": "/today",
+      "width": 375,
+      "data": {
+        "floating": {
+          "label": "매니저에게 물어보기",
+          "rect": {
+            "x": 151,
+            "y": 692,
+            "width": 212,
+            "height": 48,
+            "top": 692,
+            "right": 363,
+            "bottom": 740,
+            "left": 151
+          }
+        },
+        "nav": [
+          {
+            "label": "오늘",
+            "expected": "/today",
+            "rect": {
+              "x": 0,
+              "y": 700,
+              "width": 62.5,
+              "height": 76,
+              "top": 700,
+              "right": 62.5,
+              "bottom": 776,
+              "left": 0
+            },
+            "point": {
+              "x": 31.25,
+              "y": 738
+            },
+            "hitHref": "/today",
+            "hitLabel": "오늘"
+          },
+          {
+            "label": "알림함",
+            "expected": "/notifications",
+            "rect": {
+              "x": 62.5,
+              "y": 700,
+              "width": 62.5,
+              "height": 112,
+              "top": 700,
+              "right": 125,
+              "bottom": 812,
+              "left": 62.5
+            },
+            "point": {
+              "x": 93.75,
+              "y": 756
+            },
+            "hitHref": "/notifications",
+            "hitLabel": "알림함"
+          },
+          {
+            "label": "운영",
+            "expected": "/ops",
+            "rect": {
+              "x": 125,
+              "y": 700,
+              "width": 62.5,
+              "height": 76,
+              "top": 700,
+              "right": 187.5,
+              "bottom": 776,
+              "left": 125
+            },
+            "point": {
+              "x": 156.25,
+              "y": 738
+            },
+            "hitHref": "/manager",
+            "hitLabel": "매니저에게 물어보기"
+          },
+          {
+            "label": "매장",
+            "expected": "/store",
+            "rect": {
+              "x": 187.5,
+              "y": 700,
+              "width": 62.5,
+              "height": 76,
+              "top": 700,
+              "right": 250,
+              "bottom": 776,
+              "left": 187.5
+            },
+            "point": {
+              "x": 218.75,
+              "y": 738
+            },
+            "hitHref": "/manager",
+            "hitLabel": "매니저에게 물어보기"
+          },
+          {
+            "label": "등록 진행",
+            "expected": "/onboarding",
+            "rect": {
+              "x": 250,
+              "y": 700,
+              "width": 62.5,
+              "height": 112,
+              "top": 700,
+              "right": 312.5,
+              "bottom": 812,
+              "left": 250
+            },
+            "point": {
+              "x": 281.25,
+              "y": 756
+            },
+            "hitHref": "/onboarding",
+            "hitLabel": "등록 진행"
+          },
+          {
+            "label": "설정",
+            "expected": "/settings",
+            "rect": {
+              "x": 312.5,
+              "y": 700,
+              "width": 62.5,
+              "height": 76,
+              "top": 700,
+              "right": 375,
+              "bottom": 776,
+              "left": 312.5
+            },
+            "point": {
+              "x": 343.75,
+              "y": 738
+            },
+            "hitHref": "/manager",
+            "hitLabel": "매니저에게 물어보기"
+          }
+        ]
+      }
+    },
+    {
+      "route": "/notifications/approvals",
+      "width": 375,
+      "data": {
+        "floating": {
+          "label": "매니저에게 물어보기",
+          "rect": {
+            "x": 151,
+            "y": 692,
+            "width": 212,
+            "height": 48,
+            "top": 692,
+            "right": 363,
+            "bottom": 740,
+            "left": 151
+          }
+        },
+        "nav": [
+          {
+            "label": "오늘",
+            "expected": "/today",
+            "rect": {
+              "x": 0,
+              "y": 700,
+              "width": 62.5,
+              "height": 76,
+              "top": 700,
+              "right": 62.5,
+              "bottom": 776,
+              "left": 0
+            },
+            "point": {
+              "x": 31.25,
+              "y": 738
+            },
+            "hitHref": "/today",
+            "hitLabel": "오늘"
+          },
+          {
+            "label": "알림함",
+            "expected": "/notifications",
+            "rect": {
+              "x": 62.5,
+              "y": 700,
+              "width": 62.5,
+              "height": 112,
+              "top": 700,
+              "right": 125,
+              "bottom": 812,
+              "left": 62.5
+            },
+            "point": {
+              "x": 93.75,
+              "y": 756
+            },
+            "hitHref": "/notifications",
+            "hitLabel": "알림함"
+          },
+          {
+            "label": "운영",
+            "expected": "/ops",
+            "rect": {
+              "x": 125,
+              "y": 700,
+              "width": 62.5,
+              "height": 76,
+              "top": 700,
+              "right": 187.5,
+              "bottom": 776,
+              "left": 125
+            },
+            "point": {
+              "x": 156.25,
+              "y": 738
+            },
+            "hitHref": "/manager",
+            "hitLabel": "매니저에게 물어보기"
+          },
+          {
+            "label": "매장",
+            "expected": "/store",
+            "rect": {
+              "x": 187.5,
+              "y": 700,
+              "width": 62.5,
+              "height": 76,
+              "top": 700,
+              "right": 250,
+              "bottom": 776,
+              "left": 187.5
+            },
+            "point": {
+              "x": 218.75,
+              "y": 738
+            },
+            "hitHref": "/manager",
+            "hitLabel": "매니저에게 물어보기"
+          },
+          {
+            "label": "등록 진행",
+            "expected": "/onboarding",
+            "rect": {
+              "x": 250,
+              "y": 700,
+              "width": 62.5,
+              "height": 112,
+              "top": 700,
+              "right": 312.5,
+              "bottom": 812,
+              "left": 250
+            },
+            "point": {
+              "x": 281.25,
+              "y": 756
+            },
+            "hitHref": "/onboarding",
+            "hitLabel": "등록 진행"
+          },
+          {
+            "label": "설정",
+            "expected": "/settings",
+            "rect": {
+              "x": 312.5,
+              "y": 700,
+              "width": 62.5,
+              "height": 76,
+              "top": 700,
+              "right": 375,
+              "bottom": 776,
+              "left": 312.5
+            },
+            "point": {
+              "x": 343.75,
+              "y": 738
+            },
+            "hitHref": "/manager",
+            "hitLabel": "매니저에게 물어보기"
+          }
+        ]
+      }
+    }
+  ],
+  "captureRoot": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/tmp/p71-ux-final-a-captures-20261013",
+  "questionsSkipped": "동일 A의 구현 후 재검사를 부모에게 전달하므로 이 단계에서 사용자 질문을 생략합니다."
+}

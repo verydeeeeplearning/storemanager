@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -92,6 +93,7 @@ def _parts(
         ("manager_margin_evidence", "F05"),
         ("manager_margin_compute", "F05"),
         ("manager_grant_context", "F06"),
+        ("manager_inventory_context", "F07"),
     ],
 )
 def test_reads_use_server_route_and_acting_for_human_but_audit_original_frozen_run(
@@ -196,6 +198,58 @@ def test_grant_route_has_no_date_argument_surface() -> None:
     assert not parts["sources"].identities
 
 
+def test_inventory_demand_id_without_view_selects_its_own_ledger_and_preserves_authority():
+    parts = _parts()
+    original = parts["ctx"].identity
+    adapter = ManagerReadToolAdapter(**parts)
+    adapter.call("manager_inventory_context", {"demand_id": STORE}, "implicit-demand")
+    [selected] = parts["sources"].identities
+    assert selected.authority_context["manager_inventory_view"] == "demands"
+    assert selected.authority_context["manager_inventory_demand_id"] == STORE
+    assert selected.store_id == original.store_id and parts["ctx"].identity == original
+    with pytest.raises(InvalidValue, match="stock view"):
+        adapter.call(
+            "manager_inventory_context", {"view": "stock", "demand_id": STORE}, "mixed-view"
+        )
+    assert len(parts["sources"].identities) == 1
+
+
+def test_inventory_demand_selectors_preserve_authority_and_reject_cross_view_cursors():
+    parts = _parts()
+    adapter = ManagerReadToolAdapter(**parts)
+    original = parts["ctx"].identity
+    adapter.call("manager_inventory_context", {"view": "demands", "sku": "beans"}, "demands")
+    selected = parts["sources"].identities[0]
+    assert selected.authority_context["manager_inventory_view"] == "demands"
+    assert selected.authority_context["manager_inventory_sku"] == "beans"
+    assert parts["ctx"].identity == original
+    for arguments in (
+        {"view": "forged"},
+        {"demand_id": "x"},
+        {"view": "demands", "after_sku": "beans", "expected_state_ref": "a" * 64},
+        {"view": "demands", "after_demand_id": "x"},
+        {"view": "demands", "actor_id": "forged"},
+    ):
+        with pytest.raises((InvalidValue, PermissionDenied)):
+            adapter.call("manager_inventory_context", arguments, "bad-demand")
+    assert len(parts["sources"].identities) == 1
+
+
+def test_inventory_sku_is_a_read_selector_without_changing_the_frozen_store_authority():
+    parts = _parts()
+    original = parts["ctx"].identity
+    ManagerReadToolAdapter(**parts).call("manager_inventory_context", {"sku": "beans"}, "stock-one")
+    selected = parts["sources"].identities[0]
+    assert selected.authority_context["manager_inventory_sku"] == "beans"
+    assert selected.store_id == original.store_id and parts["ctx"].identity == original
+    for sku in ("", " ", "x" * 201, 1, None):
+        with pytest.raises(InvalidValue):
+            ManagerReadToolAdapter(**parts).call(
+                "manager_inventory_context", {"sku": sku}, "stock-bad"
+            )
+    assert len(parts["sources"].identities) == 1
+
+
 def test_removed_frozen_permission_never_reaches_the_reader() -> None:
     parts = _parts(allowed={})
     with pytest.raises(PermissionDenied):
@@ -229,8 +283,18 @@ def test_audit_authorization_failure_is_fail_closed() -> None:
 
 
 @pytest.mark.parametrize("name", ["margin-research", "grant-research"])
-def test_parent_and_research_execute_actual_tools_without_kernel_middleware(name: str) -> None:
+@pytest.mark.parametrize("traced", [False, True])
+def test_parent_and_research_execute_actual_tools_without_kernel_middleware(
+    name: str, traced: bool
+) -> None:
     parts = _parts(day=None)
+    events = []
+    if traced:
+        parts["tracer"] = SimpleNamespace(
+            record_guarded=lambda _ctx, event, key, **metadata: events.append(
+                (event, key, metadata)
+            )
+        )
     tools = build_manager_read_tools(**parts)
     tool_name = "manager_margin_evidence" if name == "margin-research" else "manager_grant_context"
     by_name = {item.name: item for item in tools}
@@ -283,6 +347,15 @@ def test_parent_and_research_execute_actual_tools_without_kernel_middleware(name
         isinstance(item, ToolMessage) and '"coverage":"complete"' in str(item.content)
         for item in result["messages"]
     )
+    if traced:
+        assert [(event, key) for event, key, _ in events] == [
+            ("tool.call", "tool:parent-read:call"),
+            ("tool.call", "tool:research-read:call"),
+        ]
+        assert OWNER not in str(events) and "canonical_result" not in str(events)
+        assert all(
+            metadata["payload_ref"].startswith("tool-result:sha256:") for _, _, metadata in events
+        )
 
 
 def test_unsupported_store_in_acting_for_access_is_rejected_at_assembly() -> None:
@@ -290,6 +363,23 @@ def test_unsupported_store_in_acting_for_access_is_rejected_at_assembly() -> Non
     parts["access"] = ConversationAccess(TENANT, OWNER, frozenset(), "owner")
     with pytest.raises(PermissionDenied):
         build_manager_read_tools(**parts)
+
+
+def test_inventory_continuation_binds_only_read_selectors_and_requires_the_previous_state():
+    parts = _parts()
+    adapter = ManagerReadToolAdapter(**parts)
+    adapter.call(
+        "manager_inventory_context",
+        {"after_sku": "beans", "expected_state_ref": "a" * 64},
+        "next-page",
+    )
+    selected = parts["sources"].identities[-1]
+    assert selected.authority_context["manager_inventory_after_sku"] == "beans"
+    assert selected.authority_context["manager_inventory_expected_state_ref"] == "a" * 64
+    assert "manager_inventory_after_sku" not in parts["ctx"].identity.authority_context
+    for arguments in ({"after_sku": "beans"}, {"after_sku": "beans", "expected_state_ref": None}):
+        with pytest.raises(InvalidValue):
+            adapter.call("manager_inventory_context", arguments, "invalid-page")
 
 
 def test_adapter_cannot_replace_the_frozen_original_acting_for_actor() -> None:

@@ -32,11 +32,46 @@ type Phase =
   | { readonly kind: 'failed'; readonly message: string };
 
 const RETURN_TO = '/settings/billing';
+const CURRENT_URL = '/api/billing/subscriptions/current';
 
 async function readJson(response: Response | null): Promise<Record<string, unknown> | null> {
   if (!response) return null;
   const body: unknown = await response.json().catch(() => null);
   return body && typeof body === 'object' ? (body as Record<string, unknown>) : null;
+}
+
+/**
+ * 활성 구독의 결제수단 교체. 결과는 응답과 갱신된 현재 상태를 함께 보고 가른다.
+ * 결제수단 응답에는 작업 상태가 없으므로, 결과가 불명인 교체를 성공으로 말하지 않으려고
+ * 현재 구독을 다시 읽는다.
+ */
+async function replaceMethod(authKey: string): Promise<Phase> {
+  const response = await fetch('/api/billing/payment-methods', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ paymentMethodToken: authKey }),
+  }).catch(() => null);
+  if (!response || !response.ok) {
+    return {
+      kind: response?.status === 403 ? 'failed' : 'pending',
+      message:
+        response?.status === 403
+          ? '결제수단 변경은 계정 관리자만 할 수 있습니다.'
+          : '등록 요청 결과를 확인하지 못했습니다. 중복 등록 전에 결제 화면에서 현재 상태를 확인해 주세요.',
+    };
+  }
+  const body = await readJson(response);
+  if (typeof body?.declineReason === 'string') {
+    return { kind: 'failed', message: '카드사가 새 카드를 거절했습니다. 기존 카드는 그대로 사용됩니다. 다른 카드로 다시 시도해 주세요.' };
+  }
+  const refreshed = await readJson(await fetch(CURRENT_URL).catch(() => null));
+  if (refreshed?.operationState === 'DECLINED') {
+    return { kind: 'failed', message: '카드사가 새 카드를 거절했습니다. 기존 카드는 그대로 사용됩니다. 다른 카드로 다시 시도해 주세요.' };
+  }
+  if (!body || refreshed?.operationState !== 'SUCCEEDED') {
+    return { kind: 'pending', message: '카드 변경 결과를 확인하지 못했습니다. 기존 카드는 그대로 사용됩니다. 결제 화면에서 상태를 확인해 주세요.' };
+  }
+  return { kind: 'done' };
 }
 
 export function TossBillingReturn() {
@@ -64,9 +99,7 @@ export function TossBillingReturn() {
     }
 
     void (async () => {
-      const current = await readJson(
-        await fetch('/api/billing/subscriptions/current').catch(() => null),
-      );
+      const current = await readJson(await fetch(CURRENT_URL).catch(() => null));
       const expected =
         typeof current?.paymentCustomerKey === 'string' ? current.paymentCustomerKey : '';
       if (!customerKeyMatches(returned.customerKey, expected)) {
@@ -74,6 +107,15 @@ export function TossBillingReturn() {
           kind: 'failed',
           message: '결제창의 고객 정보가 이 계정과 맞지 않습니다. 처음부터 다시 시도해 주세요.',
         });
+        return;
+      }
+
+      // 🔒 이미 결제가 활성인 점주가 결제창으로 돌아왔다면 카드만 바꾸는 것이다. 구독 등록으로
+      //    보내면 구독 revision이 계약 변경으로 올라가 승인된 청구 주기가 전송되지 못한다.
+      if (current?.state === 'PAYMENT_ACTIVE') {
+        const outcome = await replaceMethod(returned.authKey);
+        setPhase(outcome);
+        if (outcome.kind === 'done') router.replace(RETURN_TO);
         return;
       }
 

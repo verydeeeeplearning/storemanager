@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import asdict, replace
+from dataclasses import asdict
 from datetime import UTC, date, datetime, timedelta
-from typing import TYPE_CHECKING, Annotated, Any, Literal, NoReturn, Protocol
+from typing import Annotated, Any, Literal, NoReturn, Protocol
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -38,14 +38,6 @@ from src.domain.services.labor_constraints import (
 from src.domain.services.manager_case_projection import (
     FeatureCaseProjection,
     project_feature_case,
-)
-from src.domain.services.manager_contact_preview import (
-    ContactChannel,
-    ContactPurpose,
-    ContactScope,
-    ContactSender,
-    ContactSenderKind,
-    parse_manager_contact_approval_payload,
 )
 from src.domain.services.vacancy_candidates import (
     RankedVacancyCandidate,
@@ -82,17 +74,12 @@ from src.infrastructure.persistence.source_event_receipts import (
     vacancy_reply_receipt_payload,
 )
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
+from src.infrastructure.persistence.vacancy_seat import VacancySeatTaken, claim_vacancy_seat
 from src.infrastructure.runtime.schedule_approval import (
     cancel_schedule_queued_notifications,
     current_schedule_input_watermark,
     current_schedule_vacancy_replies,
 )
-
-if TYPE_CHECKING:
-    from src.infrastructure.persistence.manager_contact_preparations import (
-        PostgresManagerContactPreparations,
-    )
-
 
 _log = logging.getLogger("storeos.api.schedules")
 _WRITE_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
@@ -121,10 +108,6 @@ class ScheduleApprovalRuntimeGateway(Protocol):
 
 class ScheduleVersionConflict(InvalidValue):
     """The caller edited a stale immutable draft version."""
-
-
-class ContactPreparationUnavailable(RuntimeError):
-    """The current manager source is not configured in this deployment."""
 
 
 class _ScheduleModel(BaseModel):
@@ -818,50 +801,6 @@ class VacancySelectionProposalBody(_ScheduleModel):
     idempotency_key: str = Field(min_length=1, max_length=200)
 
 
-class VacancyContactPreparationBody(_ScheduleModel):
-    case_id: UUID
-    recipient_ids: tuple[UUID, ...] = Field(min_length=1, max_length=10)
-    message: str = Field(min_length=1, max_length=2000)
-    window_start: datetime
-    window_end: datetime
-    followup_count: Literal[0, 1] = 0
-    followup_at: datetime | None = None
-    idempotency_key: str = Field(min_length=1, max_length=200)
-
-    @field_validator("window_start", "window_end", "followup_at")
-    @classmethod
-    def explicit_contact_time(cls, value: datetime | None) -> datetime | None:
-        return None if value is None else _aware(value, "contact_time")
-
-    @model_validator(mode="after")
-    def exact_contact_binding(self) -> VacancyContactPreparationBody:
-        if len(set(self.recipient_ids)) != len(self.recipient_ids):
-            raise ValueError("contact recipients must be unique")
-        if not self.message.strip() or self.window_end <= self.window_start:
-            raise ValueError("contact requires an exact message and a positive window")
-        if (self.followup_count == 1) != (self.followup_at is not None):
-            raise ValueError("followup1 requires its exact reviewed time")
-        if (
-            self.followup_at is not None
-            and not self.window_start < self.followup_at < self.window_end
-        ):
-            raise ValueError("followup must fit inside its reviewed window")
-        return self
-
-
-class VacancyContactPreparationDTO(_ScheduleModel):
-    id: str
-    store_id: str
-    case_id: str
-    vacancy_id: str
-    recipient_count: int
-    review_expires_at: datetime
-    action_preview: str
-    manager_contact_preview: dict[str, Any]
-    runtime_linkage_status: Literal["unavailable", "linked"] = "unavailable"
-    run_id: str | None = None
-
-
 class ScheduleApprovalPreparationBody(_ScheduleModel):
     channel: Literal["app", "kakao_alimtalk"] = "app"
     expected_cost_per_recipient_krw: int = Field(default=0, ge=0, le=100_000)
@@ -1221,12 +1160,10 @@ class PostgresScheduleService:
         clock: Clock | None = None,
         runtime_gateway: ScheduleApprovalRuntimeGateway | None = None,
         participant_receipts: ScheduleAcknowledgementPort | None = None,
-        contact_preparations: PostgresManagerContactPreparations | None = None,
     ) -> None:
         self._connect = conn_factory
         self._clock = clock or (lambda: datetime.now(UTC))
         self._runtime = runtime_gateway
-        self.contact_preparations = contact_preparations
         self.participant_receipts = participant_receipts
         self._case_projector = PostgresFeatureCaseProjector(conn_factory)
 
@@ -3200,8 +3137,10 @@ class PostgresScheduleService:
     ) -> VacancyArtifactDTO:
         self._require_write(identity)
         scope = GucTenantScope(identity.tenant_id)
+        # 자리 점유 장부(RLS)는 로그인한 점주나 점장 이름으로 쓴다.
+        seat_scope = GucTenantScope(identity.tenant_id, identity.actor_id, identity.role)
         with self._connect() as conn, conn.transaction():
-            scope.apply(conn)
+            seat_scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
                     "SELECT * FROM schedule_vacancies WHERE tenant_id=%s AND id=%s",
@@ -3211,6 +3150,7 @@ class PostgresScheduleService:
                 if vacancy is None:
                     raise InvalidValue("schedule vacancy not found")
                 self._access(cur, identity, str(vacancy["store_id"]))
+                self._lock_vacancy_cycle(cur, identity, vacancy)
                 cur.execute(
                     "SELECT * FROM schedule_vacancy_artifacts WHERE tenant_id=%s "
                     "AND vacancy_id=%s AND artifact_kind='candidate_response' "
@@ -3240,6 +3180,7 @@ class PostgresScheduleService:
                 )
                 if candidate is None or not candidate.eligible:
                     raise InvalidValue("candidate failed full constraint revalidation")
+                claim_vacancy_seat(cur, identity, vacancy, response_id=str(response["id"]))
                 row = self._insert_artifact(
                     cur,
                     identity,
@@ -3259,85 +3200,20 @@ class PostgresScheduleService:
                     idempotency_key=body.idempotency_key,
                 )
                 result = _artifact_from_row(row)
-                vacancy_record = dict(vacancy)
-        self._case_projector.transition(
-            _vacancy_case_projection(
-                identity,
-                vacancy_record,
-                transition_ref=f"vacancy-artifact:{result.id}",
-            ),
-            scope,
-            target=CaseLifecycle.ASSESSING,
-            actor_type="product_user",
-            actor_ref=identity.actor_id,
-            occurred_at=result.created_at,
-        )
+                self._case_projector.transition_in_transaction(
+                    cur,
+                    _vacancy_case_projection(
+                        identity,
+                        vacancy,
+                        transition_ref=f"vacancy-artifact:{result.id}",
+                    ),
+                    scope,
+                    target=CaseLifecycle.ASSESSING,
+                    actor_type="product_user",
+                    actor_ref=identity.actor_id,
+                    occurred_at=result.created_at,
+                )
         return result
-
-    def prepare_vacancy_contact(
-        self, identity: ProductIdentity, *, vacancy_id: str, body: VacancyContactPreparationBody
-    ) -> VacancyContactPreparationDTO:
-        self._require_write(identity)
-        if self.contact_preparations is None:
-            raise ContactPreparationUnavailable("manager contact source is not configured")
-        # Existing tenant-wide owner identities intentionally carry no store.
-        # Derive the target only from the actual vacancy, then apply the existing
-        # current store-access owner before the source owner rechecks everything.
-        if identity.store_id is None:
-            if identity.role not in {"owner", "hq_admin"}:
-                raise PermissionDenied("contact requires its verified current store")
-            with self._connect() as conn, conn.transaction():
-                GucTenantScope(identity.tenant_id).apply(conn)
-                with conn.cursor(row_factory=dict_row) as cur:
-                    cur.execute(
-                        "SELECT store_id FROM schedule_vacancies WHERE tenant_id=%s AND id=%s",
-                        (identity.tenant_id, vacancy_id),
-                    )
-                    vacancy = cur.fetchone()
-                    if vacancy is None:
-                        raise InvalidValue("schedule vacancy not found")
-                    store_id = str(vacancy["store_id"])
-                    self._access(cur, identity, store_id)
-            identity = replace(identity, store_id=store_id)
-        contact = ContactScope(
-            ContactPurpose.TRANSACTIONAL_INFORMATION,
-            tuple(str(recipient) for recipient in body.recipient_ids),
-            ContactChannel.APP,
-            body.message,
-            body.window_start,
-            body.window_end,
-            1,
-            body.followup_count,
-            ContactSender(ContactSenderKind.HUMAN, identity.actor_id),
-            body.followup_at,
-        )
-        row = self.contact_preparations.prepare(
-            identity,
-            case_id=str(body.case_id),
-            vacancy_id=vacancy_id,
-            contact=contact,
-            idempotency_key=body.idempotency_key,
-        )
-        public = parse_manager_contact_approval_payload(
-            row["manager_contact_preview"], row["manager_contact_semantic_hash"]
-        )
-        linked = None
-        if self._runtime is not None:
-            linked = self.contact_preparations.attach_runtime(
-                identity, preparation_id=str(row["id"]), runtime_gateway=self._runtime
-            )
-        return VacancyContactPreparationDTO(
-            runtime_linkage_status="linked" if linked is not None else "unavailable",
-            run_id=str(linked["run_id"]) if linked is not None else None,
-            id=str(row["id"]),
-            store_id=str(row["store_id"]),
-            case_id=str(row["case_id"]),
-            vacancy_id=str(row["vacancy_id"]),
-            recipient_count=len(public.contact.recipient_ids),
-            review_expires_at=public.review_expires_at,
-            action_preview=public.action_preview,
-            manager_contact_preview=public.to_payload(),
-        )
 
     def create_vacancy_approval_preview(
         self,
@@ -4541,8 +4417,6 @@ def create_schedule_router(
         return service
 
     def translate(exc: Exception) -> NoReturn:
-        if isinstance(exc, ContactPreparationUnavailable):
-            raise HTTPException(status_code=503, detail="manager_contact_not_configured") from exc
         if isinstance(exc, ManagerContractConflict):
             raise HTTPException(status_code=409, detail="manager_contact_source_conflict") from exc
         if isinstance(exc, ScheduleAcknowledgementConflict):
@@ -4551,6 +4425,8 @@ def create_schedule_router(
             ) from exc
         if isinstance(exc, ScheduleVersionConflict):
             raise HTTPException(status_code=409, detail="schedule_version_conflict") from exc
+        if isinstance(exc, VacancySeatTaken):
+            raise HTTPException(status_code=409, detail="vacancy_seat_taken") from exc
         if isinstance(exc, PermissionDenied):
             raise HTTPException(status_code=403, detail="forbidden") from exc
         if isinstance(exc, InvalidValue):
@@ -4865,21 +4741,6 @@ def create_schedule_router(
             actor = identity(request)
             return configured().create_vacancy_approval_preview(
                 actor, vacancy_id=str(vacancy_id), body=body
-            )
-        except Exception as exc:
-            translate(exc)
-
-    @router.post(
-        "/v1/vacancies/{vacancy_id}/contact-preparations",
-        response_model=VacancyContactPreparationDTO,
-        status_code=201,
-    )
-    def vacancy_contact_preparation(
-        vacancy_id: UUID, request: Request, body: VacancyContactPreparationBody
-    ) -> VacancyContactPreparationDTO:
-        try:
-            return configured().prepare_vacancy_contact(
-                identity(request), vacancy_id=str(vacancy_id), body=body
             )
         except Exception as exc:
             translate(exc)

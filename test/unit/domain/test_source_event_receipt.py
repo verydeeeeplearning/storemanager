@@ -83,9 +83,15 @@ def test_the_payload_hash_ignores_key_order_but_not_values():
     assert len(first) == 64
 
 
-def test_only_supported_human_finance_and_staff_writers_create_receipts():
+def test_only_supported_finance_staff_and_deadline_writers_create_receipts():
     assert SUPPORTED_RECEIPT_SOURCES == frozenset(
-        {"finance.menu_costs", "finance.sales", "schedule.vacancy_replies"}
+        {
+            "finance.menu_costs",
+            "finance.sales",
+            "schedule.vacancy_replies",
+            "grant.deadline_alerts",
+            "manager.completion_confirmations",
+        }
     )
     for source in SUPPORTED_RECEIPT_SOURCES:
         assert is_supported_receipt_source(source)

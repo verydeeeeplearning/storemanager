@@ -1,9 +1,9 @@
 # Implementation Plan: 자율형 매니저 에이전트 전환과 쓸모없는 코드 제거
 
-**Status**: In Progress (Phase 1~4 완료, Phase 5 실행 조립·개별 PG 검증 완료, 브라우저와 전체 품질 게이트 진행 중)
-**Handoff**: [다음 에이전트 인계 (2026-10-08)](../release/plan70/HANDOFF_next_agent_20261008.md)
+**Status**: Complete (2026-10-12. Phase 1~8 완료. 최종 후보 m34에서 매니저 Playwright 25 passed, `verify:full`의 모든 단계 통과. 운영 배포 선행 조건은 [배포 인계 7절](../operations/HANDOFF_20260904_계정교체.md))
+**Handoff**: [공통 인계 (2026-10-11)](../release/plan71/HANDOFF_next_agent_20261011.md). 이전 이력: [PLAN71 인계 (2026-10-10)](../release/plan71/HANDOFF_current.md), [미결 작업 인계 (2026-10-09)](../release/plan70/HANDOFF_next_agent_20261009_unresolved.md)
 **Started**: 2026-10-07
-**Last Updated**: 2026-10-09
+**Last Updated**: 2026-10-11
 
 **CRITICAL INSTRUCTIONS**: 각 Phase를 마친 뒤 다음을 순서대로 합니다.
 1. 완료한 작업의 체크박스를 표시합니다.
@@ -54,7 +54,7 @@
 | 번호 | 확정 내용 | 넣을 Phase |
 |---|---|---|
 | A1 | 매장 기억: 매장 사실과 점주 선호는 매니저가 자동으로 저장하고, 점주가 화면에서 보고 고치고 지울 수 있습니다. 직원 연락 규칙처럼 행동을 바꾸는 기억은 점주 승인 뒤에만 적용합니다. SPEC §7.5를 개정합니다 | 5 |
-| A2 | 기본 선제 관찰: 매장마다 하루 1회 아침 점검 책임을 기본으로 켭니다. 결과는 제안이나 앱 안 알림으로만 남기고, 점주가 끌 수 있습니다 | 7 |
+| A2 | 기본 선제 관찰: 매장마다 하루 1회 아침 점검 책임을 둡니다. 결과는 제안이나 앱 안 알림으로만 남깁니다. 2026-10-10 사용자 결정(1차 4번, 2차 D2-10)으로 근거 확인 전에는 꺼 두고, 점주가 설정 화면에서 켜기·시각·월 비용 한도를 직접 정합니다 | 7 |
 | A3 | 목표: 점주가 말한 목표를 업무 초안, 반복 책임, 다음 확인을 묶은 계획으로 제안하고, 접수 뒤에는 진척을 목표 단위로 보여 줍니다 | 5, 7 |
 | A4 | 활동 기록: 한 일, 진행 중인 일, 예정된 확인, 승인 대기를 한 화면에 시간순으로 보여 줍니다 | 6 |
 | A5 | 조사 전용 하위 에이전트: general-purpose는 끄고, 읽기 도구만 받고 매장 범위·정책·한도 middleware를 상속하는 이름 있는 하위 에이전트를 둡니다 | 4(센서), 5(도입) |
@@ -80,8 +80,8 @@
 - [ ] 보장 P1~P14가 도구, middleware, DB 시험으로 고정됩니다. P13은 결정 4에 따라 '대화에서 점주에게 묻기'로 고정합니다.
 - [ ] 반복 책임을 접수하고, 회차가 실행되고, 점주가 조회하고 중지하는 흐름이 웹에서 끝까지 동작합니다.
 - [ ] 에이전트가 만든 직원 연락 준비본이 승인함에 보이고, 승인 뒤 기존 outbox로 발송됩니다.
-- [ ] 단계 파이프라인의 중간 산출물(테이블 19개, 결정 원장, 단계 consumer)이 제거됩니다.
-- [ ] 마지막에 `pnpm run verify:full` 1회와 매니저 Playwright critical flow가 통과합니다.
+- [x] 단계 파이프라인의 중간 산출물이 제거됩니다. 사용자 결정(2026-10-10)에 따라 지금 지울 수 있는 표 17개와 단계 consumer를 먼저 제거하고(완료), 보류 5개 표(결정 원장 포함)는 2026-10-12 결정으로 0290~0292에서 제거했습니다. `agent_wakeup_claims`는 native 공유 표라서 제거 대상에서 뺐습니다.
+- [x] 마지막에 `pnpm run verify:full` 1회와 매니저 Playwright critical flow가 통과합니다. 결과는 Phase 8 품질 게이트에 있습니다.
 
 ## 2. 아키텍처 결정 (Clean Architecture)
 
@@ -438,70 +438,75 @@ Phase 4를 시작하기 전에 항목별 현재 상태, 수정 위치, RED 시�
 
 ### Phase 6: 후속 확인과 원천 사건
 **Goal**: 예약 확인과 원천 사건이 같은 에이전트를 깨우고, 에이전트가 다음 확인 예약, 결과 기록, 완료, 인계를 도구로 수행합니다. 재확인·재판단 단계를 대체합니다.
-**Status**: In Progress (2026-10-09, 별도 작업 트리에서 구현·교차 검토·개별 단위 검증 중. 실제 PG·브라우저·Phase 완료 판정 전)
+**Status**: Complete (2026-10-10. 후보 `p71-claude-c01-cand4`에서 PG 25개 파일 173 passed, 플래그 끈 회귀 80 passed, 브라우저 6개 spec 12 passed, verify:full exit 0, 6.1~6.9 감사를 얻었습니다. 근거: [C01 기록](../release/plan71/runs/c01-claude-same-candidate-20261010.md). 커밋 전입니다)
 
 #### RED
-- [ ] 6.1 도구: 다음 확인 예약(300초~366일, 미래 시각, 대상 업무가 monitoring일 때만), 결과·완료(완료 계약을 충족할 때만. 사람 확인이 필요한 계약은 확인 기록 필요), 점주에게 묻기, 사람에게 넘기기
-- [ ] 6.2 깨우기 use case: due 약속 → run, 원천 영수증 → 대상 업무 run. 사람이 맡은 업무는 깨우지 않습니다(P7). 깨우기 use case는 원천 영수증을 대상 업무에 연결하기 전에 `is_supported_receipt_source`로 출처를 검사하고, 미지원 출처는 run을 만들지 않고 영수증을 `unsupported_source`로 격리합니다(D-04)
-- [ ] 6.8 활동 기록(A4): 감사 사건, 끝난 run, 진행 중인 업무, 재개 약속 원장의 예정 확인, 승인 대기를 시간순으로 모은 읽기 API와 웹 화면. 매장 범위와 접수자 열람 규칙(P2, P3)을 지킵니다
-- [ ] 6.9 마감 점검(D-03)의 결과를 원천 사건으로 기록해 매니저가 준비 상태를 덧붙여 알리게 합니다. 매니저가 꺼져 있으면 Phase 3의 단순 알림을 그대로 보냅니다
-- [ ] 6.3 반복 행동을 감지하고 한도를 넘으면 사람에게 넘깁니다(P9)
-- [ ] 6.4 업무를 중지하면 진행 중인 run의 다음 도구 호출이 거부되고, 그 업무의 재개 약속이 닫힙니다(P7, D-05)
-- [ ] 6.5 지시가 충돌하면 에이전트가 점주에게 묻고 업무를 판단 대기로 둡니다(P13, 결정 4)
+- [x] 6.1 도구: 다음 확인 예약(300초~366일, 미래 시각, 대상 업무가 monitoring일 때만), 결과·완료(완료 계약을 충족할 때만. 사람 확인이 필요한 계약은 확인 기록 필요), 점주에게 묻기, 사람에게 넘기기
+- [x] 6.2 깨우기 use case: due 약속 → run, 원천 영수증 → 대상 업무 run. 사람이 맡은 업무는 깨우지 않습니다(P7). 깨우기 use case는 원천 영수증을 대상 업무에 연결하기 전에 `is_supported_receipt_source`로 출처를 검사하고, 미지원 출처는 run을 만들지 않고 영수증을 `unsupported_source`로 격리합니다(D-04)
+- [x] 6.8 활동 기록(A4): 감사 사건, 끝난 run, 진행 중인 업무, 재개 약속 원장의 예정 확인, 승인 대기를 시간순으로 모은 읽기 API와 웹 화면. 매장 범위와 접수자 열람 규칙(P2, P3)을 지킵니다
+- [x] 6.9 마감 점검(D-03)의 결과를 원천 사건으로 기록해 매니저가 준비 상태를 덧붙여 알리게 합니다. 매니저가 꺼져 있으면 Phase 3의 단순 알림을 그대로 보냅니다
+- [x] 6.3 반복 행동을 감지하고 한도를 넘으면 사람에게 넘깁니다(P9)
+- [x] 6.4 업무를 중지하면 진행 중인 run의 다음 도구 호출이 거부되고, 그 업무의 재개 약속이 닫힙니다(P7, D-05)
+- [x] 6.5 지시가 충돌하면 에이전트가 점주에게 묻고 업무를 판단 대기로 둡니다(P13, 결정 4)
 
 #### GREEN
-- [ ] 6.6 재개 약속 원장에 에이전트 확인 목적을 추가합니다(migration). migration은 `purpose` CHECK와 `app.cancel_wakeups_when_case_leaves_monitoring()`의 목적 목록에 새 목적을 함께 넣고, 업무를 중지·인계하면 새 목적의 active 약속이 0개가 되는 PG 시험을 둡니다(D-05)
-- [ ] 6.7 도구 adapter와 깨우기 경로를 구현하고, 플래그로 새 경로를 선택합니다
+- [x] 6.6 재개 약속 원장에 에이전트 확인 목적을 추가합니다(migration). migration은 `purpose` CHECK와 `app.cancel_wakeups_when_case_leaves_monitoring()`의 목적 목록에 새 목적을 함께 넣고, 업무를 중지·인계하면 새 목적의 active 약속이 0개가 되는 PG 시험을 둡니다(D-05)
+- [x] 6.7 도구 adapter와 깨우기 경로를 구현하고, 플래그로 새 경로를 선택합니다
 
 #### Quality Gate
-- [ ] 재개, 원천 사건, 업무 제어 PG 시험과 Playwright `agent-work-controls`, `agent-margin-reobserve`가 통과합니다.
+- [x] 재개, 원천 사건, 업무 제어 PG 시험과 Playwright `agent-work-controls`, `agent-margin-reobserve`가 통과합니다.
 
 **Rollback**: 플래그로 옛 재확인·재판단 경로를 선택합니다.
 
 ### Phase 7: 반복 책임과 직원 연락
 **Goal**: 반복 책임의 회차·조회·중지 흐름과, 에이전트가 시작하는 직원 연락 흐름을 끝까지 연결합니다.
-**Status**: Pending
+**Status**: Complete (2026-10-11. 후보 m22에서 매니저 Playwright 25/25 통과, 후보 m23에서 verify:full exit 0(pytest 10214 passed, 웹 3935 passed, mypy 오류 없음), 백엔드 PG 1399 passed와 실패 1건(golden 평가 전역 한도를 빈 테넌트가 쓰는 tick 결함)을 고친 뒤 해당 두 파일 34 passed. 커밋 전입니다)
 
 #### RED
-- [ ] 7.1 도메인: 회차 키, 밀린 회차는 최신 1개로 합침(P6), 중지된 책임은 회차 없음(P7)
-- [ ] 7.2 깨우기 use case: 회차 업무를 멱등하게 열고 run을 만듭니다. 업무 날짜는 회차의 한국 날짜입니다(D5)
-- [ ] 7.3 책임 조회·중지 API: 중지 CAS(409), 매장 관리 역할 전원 중지 가능, 검토 내용은 접수자만 열람, 재개 요청 거절, 중지와 회차가 경합하면 한쪽만 성공. 책임 중지가 성공하면 같은 트랜잭션에서 그 책임의 반복 확인 약속을 `cancelled`로 닫고(reason `responsibility_stopped`), 닫은 뒤 tick이 회차를 열지 않는 PG 시험을 둡니다(D-05)
-- [ ] 7.4 직원 연락 준비 도구: 준비본과 승인 요청 생성, run당 1회, 승인 전 발송 없음(P4)
-- [ ] 7.5 직원 연락 결속 키 변경과 웹 파서 시험
-- [ ] 7.6 웹: 책임 상세 화면과 중지 버튼. 새 화면이 쓰는 셸을 정하고, `AgentOwnerShell`을 쓰면 `assistant-surfaces.test.ts`의 화면 목록을 같은 커밋에서 고칩니다(D-27)
-- [ ] 7.8 기본 아침 점검(A2): 매장마다 하루 1회 점검 책임이 기본으로 켜지고, 점주가 끌 수 있으며, 점검은 제안과 앱 안 알림만 만들고 외부 효과가 없다는 시험. 모델 비용은 매장별 한도 안에서 씁니다
-- [ ] 7.9 목표 진척(A3): 목표에 묶인 업무와 회차의 결과로 진척을 보여 주는 API와 화면
+- [x] 7.1 도메인: 회차 키, 밀린 회차는 최신 1개로 합침(P6), 중지된 책임은 회차 없음(P7)
+- [x] 7.2 깨우기 use case: 회차 업무를 멱등하게 열고 run을 만듭니다. 업무 날짜는 회차의 한국 날짜입니다(D5)
+- [x] 7.3 책임 조회·중지 API: 중지 CAS(409), 매장 관리 역할 전원 중지 가능, 검토 내용은 접수자만 열람, 재개 요청 거절, 중지와 회차가 경합하면 한쪽만 성공. 책임 중지가 성공하면 같은 트랜잭션에서 그 책임의 반복 확인 약속을 `cancelled`로 닫고(reason `responsibility_stopped`), 닫은 뒤 tick이 회차를 열지 않는 PG 시험을 둡니다(D-05)
+- [x] 7.4 직원 연락 준비 도구: 준비본과 승인 요청 생성, run당 1회, 승인 전 발송 없음(P4)
+- [x] 7.5 직원 연락 결속 키 변경과 웹 파서 시험
+- [x] 7.6 웹: 책임 상세 화면과 중지 버튼. 새 화면이 쓰는 셸을 정하고, `AgentOwnerShell`을 쓰면 `assistant-surfaces.test.ts`의 화면 목록을 같은 커밋에서 고칩니다(D-27)
+- [x] 7.8 기본 아침 점검(A2): 매장마다 하루 1회 점검 책임이 있고(2026-10-10 결정으로 기본 꺼짐, 점주가 켜고 시각과 월 한도를 정함), 점주가 끌 수 있으며, 점검은 제안과 앱 안 알림만 만들고 외부 효과가 없다는 시험. 모델 비용은 매장별 한도 안에서 씁니다
+- [x] 7.9 목표 진척(A3): 목표에 묶인 업무와 회차의 결과로 진척을 보여 주는 API와 화면
 
 #### GREEN
-- [ ] 7.7 회차 깨우기, 책임 API, 연락 도구, 결속 변경, 웹 화면을 구현합니다
-- [ ] 7.10 기본 아침 점검과 목표 진척을 구현합니다
+- [x] 7.7 회차 깨우기, 책임 API, 연락 도구, 결속 변경, 웹 화면을 구현합니다
+- [x] 7.10 기본 아침 점검과 목표 진척을 구현합니다
 
 #### Quality Gate
-- [ ] 반복 책임·연락 PG 시험, 웹 vitest, 새 Playwright 흐름(반복 책임 접수 → 조회 → 중지, 연락 승인)이 통과합니다.
-- [ ] 계약을 바꾸는 Phase이므로 `verify:full`을 1회 실행합니다.
+- [x] 반복 책임·연락 PG 시험, 웹 vitest, 새 Playwright 흐름(반복 책임 접수 → 조회 → 중지, 연락 승인)이 통과합니다.
+- [x] 계약을 바꾸는 Phase이므로 `verify:full`을 1회 실행합니다.
 
 **Rollback**: 플래그로 반복 책임 접수를 닫습니다(접수가 `accepted`로 응답하지 않음).
 
 ### Phase 8: 옛 파이프라인 제거와 최종 검증
 **Goal**: 단계 파이프라인의 코드, 시험, 테이블과 목록의 등급 5를 제거하고 전체를 검증합니다.
-**Status**: Pending
+**Status**: Complete (2026-10-12. 묶음 B0·A·C·C 후속·D·E·F에 이어 8.7 질문 패널 흡수(q87, q87b), 보류 5개 표 제거(p8h, p8h2, migration 0290~0292), 보안 후속(p8h3, 0293)을 마쳤고 최종 후보 m34에서 품질 게이트를 통과했습니다.) 후보 번호와 흐름별 결과는 [공통 인계](../release/plan71/HANDOFF_next_agent_20261011.md) 3~4절에 있습니다.
+
+사용자 결정(2026-10-10~11)이 이 Phase의 범위를 다음과 같이 정했습니다. 근거는 [C09 결정 기록](../release/plan71/c09/c09-user-decisions-20261010.md)입니다.
+- 완료 조건의 '중간 산출물 표 19개'는 '지금 지울 수 있는 17개를 먼저, 보류 5개는 대체 경로 뒤'로 바꿨습니다. `agent_wakeup_claims`는 native 공유 표라서 제거 목록에서 뺐습니다.
+- 등급 4 `/v1/manager/*` 10개 route는 묶음 A(재할당 요청 2, family 3, 단건 초안 조회·확정 2, 정책 버전 이력 1)와 10번 `action-receipts`를 제거했고, `connections`는 유지했습니다.
+- 옛 직원 연락 준비 경로는 A안(경로와 관련 코드·시험 함께 제거)으로 지웠습니다. 매니저 BFF는 `briefing`, `cases` 목록, `cases/[caseId]/events`를 제거하고 `cases/[caseId]` 단건을 유지했습니다. `[surface]` 키는 `owner`만 제거했습니다. `MANAGER_AGENT_ENABLED`는 끄기 스위치로 유지합니다.
 
 #### RED
-- [ ] 8.1 DROP migration 시험: 공용 Case 트리거 4개와 `app.restrict_manager_case_update`를 정리한 뒤에도 근무·마진·지원사업 업무 갱신이 계속 성공합니다. 트리거 중 `manager_case_cancels_monitoring_wakeup`은 중지·인계가 약속을 닫는 유일한 DB 장치이므로, 지운 뒤에도 중지가 active 약속을 닫는다는 단언을 넣거나 8.3에서 이 트리거만 지우지 않습니다(D-05)
-- [ ] 8.7 질문 패널 흡수(M11): 화면 우하단 질문 패널의 조회 기능을 매니저 도구로 옮기고, 버튼이 매니저 대화를 열게 바꿉니다. 그다음 `/v1/assistant/*`, `web/components/assistant/`, `ASSISTANT_CONVERSATION` 플래그를 지웁니다
-- [ ] 8.2 run 큐 claim SQL이 제거된 테이블을 참조하지 않습니다
+- [x] 8.1 DROP migration 시험: 공용 Case 트리거 4개와 `app.restrict_manager_case_update`를 정리한 뒤에도 근무·마진·지원사업 업무 갱신이 계속 성공합니다. 트리거 중 `manager_case_cancels_monitoring_wakeup`은 중지·인계가 약속을 닫는 유일한 DB 장치이므로, 지운 뒤에도 중지가 active 약속을 닫는다는 단언을 넣거나 8.3에서 이 트리거만 지우지 않습니다(D-05). 결과: `test/integration/test_legacy_stage_tables_dropped_pg.py`가 Case 갱신 3개 기능과 native 자율 초안·접수·기각 INSERT를 고정하고, D-05 트리거는 지우지 않았습니다. `restrict_manager_case_update`는 native 도구 영수증 검사를 포함해 본문을 바꾸지 않았습니다. 지운 표를 읽는 트리거는 `manager_case_reassign_hold`, `responsibility_round_case`, `manager_case_assignment_hold` 3개였습니다([p8d 보고서](../release/plan71/stream-reports/stream-p8d-20261011.md) 미완료·위험 4번)
+- [x] 8.7 질문 패널 흡수(M11): 화면 우하단 질문 패널의 조회 기능을 매니저 도구로 옮기고, 버튼이 매니저 대화를 열게 바꿉니다. 그다음 `/v1/assistant/*`, `web/components/assistant/`, `ASSISTANT_CONVERSATION` 플래그를 지웁니다. 결과(2026-10-12, [사용자 결정](../release/plan71/decisions/user-decisions-20261012-plan70-remaining.md)): 1단계 q87이 읽기 도구 `manager_store_query` 하나로 매장 목록, 매장 마진, 순위, 메뉴별 원인, 미해결 업무를 질문 패널과 같은 use case로 답하게 했습니다. 범위는 서버가 멤버십으로 호출마다 정하며(owner·hq_admin은 테넌트 전체, store_manager는 자기 매장), 범위 밖 매장 인자는 거절합니다. 2단계 q87b가 질문 패널의 웹·BFF·API·분류기·플래그를 지우고 '매니저에게 물어보기' 입구(`/manager`)를 넣었습니다. staff 조회는 사용자 결정으로 없앴습니다. 운영 배포 때 매니저 대화 개방과 GitHub 변수 정리가 함께 필요합니다([배포 인계 7절](../operations/HANDOFF_20260904_계정교체.md)). 자세한 내용은 [q87](../release/plan71/stream-reports/stream-q87-20261012.md), [q87b](../release/plan71/stream-reports/stream-q87b-20261012.md) 보고서에 있습니다
+- [x] 8.2 run 큐 claim SQL이 제거된 테이블을 참조하지 않습니다. 결과: 같은 PG 시험이 claim SQL을 고정합니다
 
 #### GREEN
-- [ ] 8.3 DROP migration을 트리거 → 함수 → 테이블 순서로 작성합니다
-- [ ] 8.4 단계 consumer, 결정 원장, claim, 회차, 재확인, 재판단 코드와 시험을 제거합니다. composition의 단계 조립과 단계 플래그도 제거합니다. 목록 §6의 등급 5와 등급 4의 `/v1/manager/*` 10개 route를 이 단계에서 처리합니다
-- [ ] 8.5 OpenAPI 산출물을 다시 생성하고, 제거된 API의 BFF와 웹 코드를 정리합니다
+- [x] 8.3 DROP migration을 트리거 → 함수 → 테이블 순서로 작성합니다. 결과: migration 0275(트리거), 0276(살아남는 보호 함수 3개 재정의), 0277(함수 31개), 0278(외래 키 2개), 0279(표 17개). CASCADE와 IF EXISTS를 쓰지 않고, 17개 표에 행이 있으면 거부합니다. 보류 5개 표는 사용자 결정(2026-10-12)에 따라 0290~0292로 지웠습니다. 0290은 접수 링크 표의 결정 외래 키와 접수 트리거 5개를 떼고 NOT VALID CHECK로 불변식을 옮겼고, 0291은 판단 원장 표 4개와 함수 16개를, 0292는 `agent_manager_work_evidence`를 지웠습니다. 보안 검토 후속 0293은 `manager_decision_writer`의 조회 함수 5개, 정책, 권한을 회수하고 쓰는 코드가 없어진 책임 접수 표 2개를 지웠습니다. 0291~0293은 행 검사 전에 대상 표를 배타 잠금하고, 행이 있으면 거부합니다([p8h](../release/plan71/stream-reports/stream-p8h-20261012.md), [p8h2](../release/plan71/stream-reports/stream-p8h2-20261012.md), [p8h3](../release/plan71/stream-reports/stream-p8h3-20261012.md), [보안 검토](../release/plan71/stream-reports/security-review-0290-0291-20261012.md))
+- [x] 8.4 단계 consumer, 결정 원장, claim, 회차, 재확인, 재판단 코드와 시험을 제거합니다. composition의 단계 조립과 단계 플래그도 제거합니다. 목록 §6의 등급 5와 등급 4의 `/v1/manager/*` 10개 route를 이 단계에서 처리합니다. 결과: 코드·시험·조립·플래그와 route를 위 결정대로 제거했습니다. 결정 원장 코드(저장소·runtime)를 지웠고, 그 표 4개와 접수 트리거 5개(`require_accepted_intent_bundle`)는 2026-10-12에 0290~0291로 지웠습니다
+- [x] 8.5 OpenAPI 산출물을 다시 생성하고, 제거된 API의 BFF와 웹 코드를 정리합니다. 결과: `web/lib/api/generated.ts` 재생성, BFF 5개와 웹 심볼 13개, `[surface]` 키 `owner` 제거. `docs/qa/*.json`은 D-26 정책에 따라 고치지 않았습니다
 
 #### REFACTOR
-- [ ] 8.6 AGENTS.md, `docs/agents/execution-status.md`, TESTING.md, PLAN68 인계 문서를 새 구조에 맞게 고칩니다
+- [x] 8.6 AGENTS.md, `docs/agents/execution-status.md`, TESTING.md, PLAN68 인계 문서를 새 구조에 맞게 고칩니다. 결과: 위 문서와 PLAN68B·68C, `scripts/README.md`, 제거 목록, PLAN_71, 실행 대장을 고치고 새 [공통 인계](../release/plan71/HANDOFF_next_agent_20261011.md)를 만들었습니다
 
 #### Quality Gate
-- [ ] `pnpm run verify:full` 1회와 매니저 Playwright 전체가 통과합니다.
-- [ ] Clean Architecture 센서, LangChain 생태계 센서, 미러 센서가 통과합니다.
+- [x] `pnpm run verify:full` 1회와 매니저 Playwright 전체가 통과합니다. 결과(최종 후보 m34): 매니저 Playwright 전체 25 passed(`tmp/plan71-claude-browser-m34-20261012-052115.log`, migration 0275~0293을 적용한 새 개발 DB). `verify:full`은 정적 검사(mypy 857 files)와 `pytest test` 10969 passed까지 통과한 뒤, 앞선 Playwright 개발 서버가 남긴 `.next/dev/types` 생성 파일 2개가 잘려 있어 typecheck에서 exit 2로 멈췄습니다(`tmp/p71-m34-verify-full.log`). 코드 변경 없이 그 생성 파일만 지우고 남은 단계를 같은 순서로 실행해 exit 0이었습니다(typecheck, lint, 웹 단위 3957 passed, e2e-mock, 모바일, api:check, web build, `pytest -m security` 1026 passed, `tmp/p71-m34-verify-full-rest.log`)
+- [x] Clean Architecture 센서, LangChain 생태계 센서, 미러 센서가 통과합니다. 최종 후보 m34의 `verify:full` 안의 `pytest test`(harness 포함)에서 통과했습니다
 
 **Rollback**: DROP migration은 데이터를 되돌릴 수 없습니다. 따라서 8.3 전에 Phase 5~7의 새 경로가 기본 경로로 동작하고 관련 Playwright가 통과하는지 확인합니다. 문제가 있으면 8.3을 미룹니다.
 
@@ -523,9 +528,9 @@ Phase 4를 시작하기 전에 항목별 현재 상태, 수정 위치, RED 시�
 - Phase 3: 100%
 - Phase 4: 100%
 - Phase 5: 100%
-- Phase 6: 0%
-- Phase 7: 0%
-- Phase 8: 0%
+- Phase 6: 100%
+- Phase 7: 100%
+- Phase 8: 8.1~8.6 완료(B0, A, C, C 후속, D, E, F). 8.7 질문 패널 흡수, 보류 5개 표 제거, 최종 품질 게이트 남음
 
 ## 8. Notes
 
@@ -866,3 +871,19 @@ Phase 5의 실제 구현과 실패·수리·검증은 [공통 조립 기록](../
 광범위 실제 PG 90개 파일은 2 failed·1037 passed·3 warnings(5510.08초)였습니다. 실패한 기존 메시지 복구 시험 2건은 2초 시험 claim이 만료되어 예정된 강제 종료 지점에 도달하지 못한 경우입니다. 모델 응답 뒤 2.25초 지연으로 실제 stale-claim traceback을 재현하고, 시험 lease를 30초로 맞췄습니다. 운영 가드·실제 lease 만료 후 복구·한 review 단언은 유지했습니다. 관련 복구·processing·input 3개 파일은 수리 후 62 passed·1 warning(287.95초, 종료 코드 0)입니다. 서로 다른 실행의 통과 숫자를 합산하지 않습니다.
 
 읽기 전용 감사에서 5.1~5.18의 구현 누락을 찾지 못했고, 실제 native PG·광범위 회귀의 집중 수리·브라우저·전체 게이트 증거를 대조해 Phase 5를 완료 처리했습니다. Phase 6은 `codex/plan70-phase6`의 별도 작업 트리에서 구현·교차 검토 중입니다. 현 조립과 미실행 항목은 [Phase 6 공통 기록](../release/plan70/phase6-runs/p6-run-composition.md)에 있습니다. migration 0186~0188 적용과 Phase 6 실제 PG·브라우저는 아직 하지 않았습니다. 전체 작업 범위는 Phase 8까지입니다.
+
+### 8.11 Phase 8 진행 결과 (2026-10-11)
+
+Phase 6은 W의 미커밋 후보(cand4)를 PLAN71 C01이 같은 후보로 검증했습니다(8.10절, [C01 기록](../release/plan71/runs/c01-claude-same-candidate-20261010.md)). Phase 7은 병렬 흐름 p7a·p7c·p7e·p7h·p7g가 m6~m21에서 병합했고, 이후 병렬 흐름이 W 후보 m20~m29를 만들며 Phase 8을 진행했습니다. 후보별 병합 흐름과 검증 로그 위치는 [공통 인계](../release/plan71/HANDOFF_next_agent_20261011.md) 3절과 5절에 있습니다. Phase 8에 해당하는 병합은 다음과 같습니다.
+
+| 묶음 | 후보 | 내용 | 보고서 |
+|---|---|---|---|
+| B0, A | m21 | 공유 심볼 5개를 native 소유 모듈로 추출, 짝 모듈 6개와 route 8개와 플래그 2개 제거 | p8a |
+| C | m24 | 옛 단계 src 모듈 40개, 플래그 4개와 보조 설정 9개, 시험 59개 파일 제거. `MANAGER_AGENT_ENABLED`는 끄기 스위치 | p8c |
+| C 후속 | m25 | 옛 직원 연락 준비 경로와 조건부 옛 모듈 제거(사용자 결정 A안), 보호 2개를 일정 환경 시험으로 다시 둠 | p8c2 |
+| C 후속 | m27 | 옛 접수 fixture에 묶인 시험 2개를 native로 이전, `dismiss` 수렴 결함 수정 | p8c3 |
+| E | m27, m28 | 웹 죽은 심볼 13개 제거, 10번 route·BFF 3개·`[surface]` 키 `owner` 제거 | p8e, p8e2 |
+| D | m29 | 옛 단계 표 17개 DROP(0275~0279) | p8d |
+| F | 이 문서 묶음 | 문서·센서 정리 | p8f |
+
+최종 후보의 `verify:full` 실행 여부(매니저 Playwright 전체는 m29에서 25 passed), 8.7, 보류 5개 표 제거가 남았습니다. 보류 5개 표를 지우려면 접수 링크 표 2개의 `decision_id` 외래 키와 옛 접수 행의 결정 참조가 사라지는 것을 사용자가 받아들여야 합니다. 개발 DB에 옛 단계 행이 있으면 migration 0275와 0279가 거부하므로 `pg_dump`로 보존한 뒤 비우고 적용합니다.

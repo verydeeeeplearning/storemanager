@@ -1,7 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
-import { workControlFixture } from '../harness';
+import { RUN_TAG, runManagerTicks, workControlFixture } from '../harness';
+import { acceptNativeWork, caseDetail, nativeWork, requireNativeProfile } from '../fixtures/native-work';
+
+test.beforeAll(() => { requireNativeProfile(); });
 
 test.afterEach(() => { workControlFixture('cleanup-runs'); });
 
@@ -66,3 +69,49 @@ test('다른 탭의 변경과 충돌하면 최신 버전을 불러와 다음 명
   await saved;
   await expect(page.getByText('서버에 기록했습니다. 최신 상태를 다시 불러옵니다.')).toBeVisible();
 });
+
+for (const command of ['stop', 'takeover'] as const) {
+  test(`native로 접수한 확인을 ${command === 'stop' ? '중지' : '직접 인수'}하면 실제 약속을 닫고 tick이 새 실행을 열지 않는다`,
+    async ({ page }) => {
+      const accepted = await acceptNativeWork(page,
+        `지원사업을 확인으로 맡겨 주세요. [owner-question native-${command}-${RUN_TAG}]`);
+      expect(accepted.draft.kind).toBe('check');
+      const before = nativeWork(accepted.caseId);
+      expect(before.case.source_ref).toMatch(/^accepted-intent:/);
+      expect(before.commitments.some((item) => item.purpose === 'case_agent_followup' && item.status === 'active')).toBeTruthy();
+      await page.goto(`${accepted.href}?from=work`);
+      // 예정 확인은 관찰 중(monitoring)이다. 정본 상태 기계는 이 상태에 '내가 처리하기'만
+      // 제시하고, 실행 전 업무에만 쓰는 '중지' 메뉴는 보이지 않는다.
+      const commandSelect = page.getByLabel('작업', { exact: true });
+      await expect(commandSelect.locator('option[value="stop"]')).toHaveCount(0);
+      if (command === 'takeover') {
+        await commandSelect.selectOption('takeover');
+        await page.getByLabel('지시 내용').fill('이 확인은 제가 직접 맡습니다');
+        const saved = page.waitForResponse((response) => response.request().method() === 'POST'
+          && response.url().endsWith('/takeover'));
+        await page.getByRole('button', { name: '내가 처리하기', exact: true }).click();
+        expect((await saved).ok()).toBeTruthy();
+      } else {
+        // API 중지는 관찰 중 업무에도 허용된다(사람 인수 대기로 전이).
+        const stop = await page.request.post(`/api/manager/cases/${accepted.caseId}/stop`, {
+          data: { expected_case_version: before.case.version, idempotency_key: `native-stop-${RUN_TAG}`,
+            actor_intent: '이 확인을 중지합니다', client_observed_at: new Date().toISOString() },
+        });
+        expect(stop.ok(), await stop.text()).toBeTruthy();
+      }
+      const controlled = nativeWork(accepted.caseId);
+      expect(controlled.commitments.some((item) => item.status === 'active')).toBeFalsy();
+      expect(controlled.commitments.some((item) => item.status === 'cancelled')).toBeTruthy();
+      // 중지와 인수 모두 자동 처리를 멈추고 사람 인수 대기로 둔다. 담당자 배정은 별도 명령이다.
+      expect(controlled.case.lifecycle).toBe('needs_takeover');
+      runManagerTicks();
+      const after = nativeWork(accepted.caseId);
+      expect(after.runs.map((item) => item.run_id)).toEqual(controlled.runs.map((item) => item.run_id));
+      expect(after.commitments.some((item) => item.status === 'active')).toBeFalsy();
+      await page.reload();
+      const detail = await caseDetail(page, accepted.caseId);
+      expect(detail.case.case_id).toBe(accepted.caseId);
+      await page.getByRole('link', { name: '← 맡긴 일', exact: true }).click();
+      await expect(page).toHaveURL(/\/manager\/work$/);
+    });
+}

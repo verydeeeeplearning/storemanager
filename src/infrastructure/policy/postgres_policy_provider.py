@@ -99,6 +99,7 @@ class PostgresPolicyProvider:
         embedding_provider: str | None = None,
         embedding_model: str | None = None,
         review_model: str | None = None,
+        platform_models: tuple[str, ...] = (),
     ) -> None:
         if (embedding_provider is None) != (embedding_model is None):
             raise ValueError("embedding provider and model must be configured together")
@@ -111,6 +112,10 @@ class PostgresPolicyProvider:
         self._embedding_provider = embedding_provider
         self._embedding_model = embedding_model
         self._review_model = review_model
+        # 플랫폼이 테넌트 정책 행과 별개로 얼린 스냅샷에 더하는 모델(예: Decision 전용 모델).
+        # 텍스트 호출은 판정 모델 이름이 정확히 일치해야 열리므로, 여기 있는 모델이 텍스트 모델로
+        # 선택되지는 않는다.
+        self._platform_models = tuple(platform_models)
 
     def snapshot_for(self, identity: RuntimeIdentity, *, capability: str) -> PolicySnapshot:
         if not identity.model_name:
@@ -246,6 +251,12 @@ class PostgresPolicyProvider:
             raise InvalidValue("the selected runtime model is not allowed by tenant policy")
         if not self._providers:
             raise InvalidValue("provider allowlist is empty")
+        # 테넌트가 고른 모델이 앞에 그대로 남고, 플랫폼 모델은 뒤에 한 번만 붙는다.
+        # 판정 모델(`identity`)과 검토 모델(`review_model`)의 허용은 위의 테넌트 목록으로만
+        # 판단한다.
+        frozen_models = allowed_models + tuple(
+            model for model in self._platform_models if model not in allowed_models
+        )
         hitl_timeout_ms = row["hitl_approval_timeout_ms"]
         if (
             type(hitl_timeout_ms) is not int
@@ -327,11 +338,35 @@ class PostgresPolicyProvider:
                 now=checked_at,
             )
 
+        autonomy_limits = {
+            "max_tool_calls": 8,
+            "max_tool_calls_per_day": 1_000,
+            "max_subagents": 3,
+        }
+        if manager_agent and identity.authority_context.get("manager_case_id"):
+            cur.execute(
+                "SELECT EXISTS(SELECT 1 FROM manager_cases WHERE tenant_id=%s "
+                "AND store_id=%s AND case_id=%s AND feature_id='F07' AND owner_kind='agent' "
+                "AND source_type IN ('manager_intent','manager_derived_task') "
+                "AND effect_capability='INTERNAL_WRITE' "
+                "AND lifecycle IN ('detected','assessing','planned','executing','monitoring')) "
+                "AS inventory_write_case",
+                (
+                    identity.tenant_id,
+                    identity.store_id,
+                    identity.authority_context["manager_case_id"],
+                ),
+            )
+            inventory = cur.fetchone()
+            if inventory and inventory.get("inventory_write_case") is True:
+                # Detail + stock, assign, verify both, record, answer and complete need nine calls.
+                autonomy_limits["max_tool_calls"] = 12
+
         frozen_source = {
             "tenant_id": identity.tenant_id,
             "updated_at": row["updated_at"].isoformat(),
             "model": identity.model_name,
-            "allowed_models": allowed_models,
+            "allowed_models": frozen_models,
             "allowed_tools": tools,
             "providers": self._providers,
             "embedding_provider": self._embedding_provider,
@@ -344,6 +379,7 @@ class PostgresPolicyProvider:
                 "tool_registry": identity.tool_registry_version,
             },
             "budget_caps": budget_caps,
+            "autonomy_limits": autonomy_limits,
             "max_runs_per_day": int(row["max_runs_per_day"]),
             HITL_APPROVAL_TIMEOUT_KEY: hitl_timeout_ms,
             "delegation_policy_ref": delegation.delegation_policy_ref,
@@ -396,17 +432,13 @@ class PostgresPolicyProvider:
             forbidden_actions=delegation.forbidden_actions,
             allowed_a0_actions=delegation.allowed_a0_actions,
             allowed_tools=tools,
-            allowed_models=allowed_models,
+            allowed_models=frozen_models,
             approval_thresholds={
                 "R3": "store_mgr",
                 "R4": "tenant",
                 HITL_APPROVAL_TIMEOUT_KEY: str(hitl_timeout_ms),
             },
-            autonomy_limits={
-                "max_tool_calls": 8,
-                "max_tool_calls_per_day": 1_000,
-                "max_subagents": 3,
-            },
+            autonomy_limits=autonomy_limits,
             budget_caps=budget_caps,
             # 🔴 키를 상수로 맞춘다(M-1b). 여기는 `"retention_class"` 를 넣고 소비자
             #    (`runtime_trace._record_snapshot`)는 `"runtime"` 을 읽어서, 모든 span 의

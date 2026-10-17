@@ -91,7 +91,10 @@ class ModelRequest:
     # PolicySnapshot.review_{provider,model} — the grounding slot that must differ
     # from the identity model so a judgment is never reviewed by its own author
     # (PLAN_46 Phase 3; donor design §7.1).
-    model_route: Literal["identity", "embedding", "review"] = "identity"
+    # "decision" is the Decisions API slot (D2-2, dm1): evaluation, scoring, classification and
+    # routing questions answered by the one model PolicyAllowlist admits. It is only served by
+    # DecisionModelPort; the text gateway rejects it as a route mismatch.
+    model_route: Literal["identity", "embedding", "review", "decision"] = "identity"
     # Tool schemas this call may invoke, in provider-neutral OpenAI tool form.
     # These are NOT messages: they are the authority axis of the call, and the
     # gateway merges them into the provider payload after redaction (so they are

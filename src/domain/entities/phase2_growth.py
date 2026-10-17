@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from math import ceil
 from typing import Literal
 
@@ -355,6 +355,7 @@ class DemandSample:
     units: int
     quality_score: float
     source: DemandSource
+    observed_on: date | None = None
 
     def __post_init__(self) -> None:
         _required(self.tenant_id, "tenant_id")
@@ -364,6 +365,12 @@ class DemandSample:
             raise InvalidValue("quality_score는 0~1")
         if self.source not in {"pos", "user_input"}:
             raise InvalidValue(f"지원하지 않는 demand source: {self.source}")
+
+
+#: 자료 품질이 어디서 왔는지. 측정한 표본 평균인지, 사용자 입력 대체 경로의 가정값인지.
+QualityBasis = Literal["pos_sample_mean", "assumed_for_user_input"]
+#: 사용자 입력만으로 예측할 때 쓰는 품질 가정값이다. 측정한 값이 아니다.
+USER_INPUT_ASSUMED_QUALITY = 0.5
 
 
 @dataclass(frozen=True)
@@ -376,9 +383,23 @@ class DemandForecast:
     staffing_headcount: int
     order_units: int
     seasonal_units: int
-    confidence: float
+    # 자료 품질이다. 예측이 맞을 확률이 아니다(RM-08). 근거 표본의 평균 품질이거나, 사용자 입력
+    # 대체 경로에서는 정해 둔 가정값이다. `quality_basis`가 어느 쪽인지 밝힌다.
+    data_quality: float
+    quality_basis: QualityBasis
+    sample_count: int
     degraded: bool
     reason: str = ""
+    # 실제값과 비교한 오차(비율). 비교 전에는 모르므로 `None`이고, 모르는 값을 숫자로 채우지 않는다.
+    forecast_error: float | None = None
+    forecast_id: str | None = None
+    horizon_days: int = 7
+    target_start: date | None = None
+    target_end: date | None = None
+    training_cutoff: date | None = None
+    date_coverage: Literal["all", "partial", "none"] = "none"
+    model_version: str = "daily-mean-v1"
+    issued_at: datetime | None = None
 
 
 def calculate_demand_forecast(
@@ -402,23 +423,39 @@ def calculate_demand_forecast(
     )
     samples: tuple[DemandSample, ...]
     source: ForecastSource
+    basis: QualityBasis
     if pos_samples and pos_quality >= quality_threshold:
-        samples, source, degraded, confidence = pos_samples, "pos", False, pos_quality
+        samples, source, degraded, quality, basis = (
+            pos_samples,
+            "pos",
+            False,
+            pos_quality,
+            "pos_sample_mean",
+        )
     elif user_samples:
-        samples, source, degraded, confidence = user_samples, "user_input", True, 0.5
+        samples, source, degraded, quality, basis = (
+            user_samples,
+            "user_input",
+            True,
+            USER_INPUT_ASSUMED_QUALITY,
+            "assumed_for_user_input",
+        )
     else:
         return DemandForecast(
-            tenant_id,
-            False,
-            "disabled",
-            0,
-            0,
-            0,
-            0,
-            0,
-            pos_quality,
-            True,
-            "POS quality below threshold and USER-INPUT fallback missing",
+            tenant_id=tenant_id,
+            active=False,
+            source="disabled",
+            peak_units=0,
+            expected_units=0,
+            staffing_headcount=0,
+            order_units=0,
+            seasonal_units=0,
+            data_quality=round(pos_quality, 4),
+            quality_basis="pos_sample_mean",
+            sample_count=0,
+            degraded=True,
+            reason="POS quality below threshold and USER-INPUT fallback missing",
+            horizon_days=order_days,
         )
     peak = max(sample.units for sample in samples)
     expected = ceil(sum(sample.units for sample in samples) / len(samples))
@@ -431,9 +468,57 @@ def calculate_demand_forecast(
         staffing_headcount=ceil(peak / units_per_staff),
         order_units=ceil(expected * order_days),
         seasonal_units=ceil(expected * season_multiplier),
-        confidence=round(confidence, 4),
+        data_quality=round(quality, 4),
+        quality_basis=basis,
+        sample_count=len(samples),
         degraded=degraded,
+        horizon_days=order_days,
     )
+
+
+#: 자료 행 중 기준일이 있는 범위. `all` 전부, `partial` 일부, `none` 하나도 없음.
+LocationDateCoverage = Literal["all", "partial", "none"]
+#: 시나리오 숫자의 근거. 입력한 가정으로 계산한 추정이며 실제 관측값이 아니다.
+LocationEstimateBasis = Literal["assumption_estimate"]
+#: 가장 오래된 자료 기준일이 이 일수를 넘으면 오래된 자료로 표시한다(제품 결정 대기).
+LOCATION_STALE_AFTER_DAYS = 365
+
+
+@dataclass(frozen=True)
+class LocationSourceRef:
+    """자료 한 건의 출처 이름과 기준일. 기준일을 모르면 `observed_on`은 `None`이다."""
+
+    source: str
+    observed_on: date | None = None
+
+
+def _oldest_observed_on(sources: tuple[LocationSourceRef, ...]) -> date | None:
+    dated = [ref.observed_on for ref in sources if ref.observed_on is not None]
+    return min(dated) if dated else None
+
+
+@dataclass(frozen=True)
+class LocationFreshness:
+    data_as_of: date | None
+    age_days: int | None
+    #: 기준일이 하나도 없으면 오래됐는지 알 수 없으므로 `None`이다. `False`로 접지 않는다.
+    stale: bool | None
+    date_coverage: LocationDateCoverage
+
+
+def evaluate_location_freshness(
+    sources: tuple[LocationSourceRef, ...], *, today: date
+) -> LocationFreshness:
+    """자료 행의 기준일로 신선도를 계산한다. `today`는 호출자가 주입한 기준 날짜이다."""
+    dated = [ref.observed_on for ref in sources if ref.observed_on is not None]
+    if not dated:
+        return LocationFreshness(None, None, None, "none")
+    if max(dated) > today:
+        raise InvalidValue("자료 기준일은 오늘 이후일 수 없음")
+    oldest = min(dated)
+    age_days = (today - oldest).days
+    coverage: LocationDateCoverage = "all" if len(dated) == len(sources) else "partial"
+    return LocationFreshness(oldest, age_days, age_days > LOCATION_STALE_AFTER_DAYS, coverage)
 
 
 @dataclass(frozen=True)
@@ -445,6 +530,8 @@ class LocationFact:
     households: int
     avg_rent_krw: int
     source: str
+    #: 이 자료를 조사·발표한 기준일. 모르면 `None`으로 두며, 요청 시각으로 대신 채우지 않는다.
+    observed_on: date | None = None
 
     def __post_init__(self) -> None:
         _required(self.tenant_id, "tenant_id")
@@ -469,6 +556,8 @@ class LocationBrief:
     avg_rent_krw: int
     source_count: int
     limitation: str
+    #: 이 브리프를 이룬 자료 행의 출처와 기준일. 기준일 도입 전에 저장된 브리프는 빈 튜플이다.
+    sources: tuple[LocationSourceRef, ...] = ()
 
     def __post_init__(self) -> None:
         _required(self.tenant_id, "tenant_id")
@@ -481,6 +570,10 @@ class LocationBrief:
             (self.source_count, "source_count"),
         ):
             _nonnegative(value, name)
+
+    @property
+    def data_as_of(self) -> date | None:
+        return _oldest_observed_on(self.sources)
 
 
 def make_location_brief(tenant_id: str, facts: tuple[LocationFact, ...]) -> LocationBrief:
@@ -498,6 +591,9 @@ def make_location_brief(tenant_id: str, facts: tuple[LocationFact, ...]) -> Loca
         avg_rent_krw=ceil(sum(fact.avg_rent_krw for fact in facts) / len(facts)),
         source_count=len({fact.source for fact in facts}),
         limitation="유동인구·전환율은 추정치이며 현장 검증이 필요합니다.",
+        sources=tuple(
+            dict.fromkeys(LocationSourceRef(fact.source, fact.observed_on) for fact in facts)
+        ),
     )
 
 
@@ -509,6 +605,13 @@ class LocationScenario:
     monthly_rent_krw: int
     operating_margin_krw: int
     assumptions: tuple[str, ...]
+    #: 계산에 쓴 브리프의 출처·기준일. 시나리오를 만든 시각이 아니라 원천 자료의 값이다.
+    sources: tuple[LocationSourceRef, ...] = ()
+    estimate_basis: LocationEstimateBasis = "assumption_estimate"
+
+    @property
+    def data_as_of(self) -> date | None:
+        return _oldest_observed_on(self.sources)
 
 
 def make_location_scenario(
@@ -537,6 +640,7 @@ def make_location_scenario(
             f"open_days={open_days}",
             f"variable_cost_rate={variable_cost_rate}",
         ),
+        sources=brief.sources,
     )
 
 

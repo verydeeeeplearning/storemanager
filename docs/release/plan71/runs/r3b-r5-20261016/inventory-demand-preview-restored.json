@@ -1,0 +1,28 @@
+{
+  "returncode": 0,
+  "test_files": [
+    "test/integration/test_inventory_demand_list_pg.py",
+    "test/integration/test_inventory_demands_pg.py",
+    "test/integration/test_inventory_cancelled_reallocation_pg.py",
+    "test/integration/test_inventory_pagination_pg.py",
+    "test/integration/test_manager_inventory_reallocation_graph_pg.py"
+  ],
+  "suites": [
+    {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "44",
+      "time": "180.625",
+      "timestamp": "2026-10-17T07:05:56.654738+09:00",
+      "hostname": "WIN-LD9DCRP3E9N"
+    }
+  ],
+  "restored_source_sha256": {
+    "src\\infrastructure\\persistence\\inventory_demands.py": "0412460515cc29219255c2d4de2b59afb923fda71938b3a3d9158b1cb675d43f",
+    "src\\infrastructure\\api\\internal_operations.py": "7788bdb614265600483a78418aa2f6dd09cf75bc68ee07b54c0c3a31a37dac5c",
+    "web\\components\\InventoryDemandSection.tsx": "2bdffb7ac31e51f91753050c5ebf7bf4d85254be4e91add282dd24ed6612f248",
+    "web\\app\\api\\inventory\\demands\\route.ts": "41d1c0ebe438ad0314ae3d6ce8c40db6851a7386a1b264a4dcda589a8c01c114"
+  }
+}

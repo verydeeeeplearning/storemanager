@@ -1,0 +1,76 @@
+{
+  "candidate": "p71-finish-20261014-f031-attachment-download",
+  "manifest_digest": "752cd85dc81b66471231f67541796461f83c415a36e3e88e25d5b7ef07de9ada",
+  "status": "first_candidate_pg_passed_full_failed_inventory",
+  "frozen_at": "2026-10-14T06:22:02.747611+00:00",
+  "goal_status": "active",
+  "full_objective_achieved": false,
+  "full_gate": {
+    "status": "aborted_after_reproduced_failure",
+    "command": "pnpm run verify:full",
+    "exit_code": 1,
+    "session_id": 15417,
+    "log_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/full-gate.log",
+    "source_changes": [],
+    "post_manifest_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/post-abort-manifest.json",
+    "reproduction_log_ref": "tmp/f031-attachment-legacy-red.log",
+    "reproduced_exit_code": 1,
+    "failures": [
+      "test_every_supabase_surface_is_classified"
+    ],
+    "web_build_security": "not_executed"
+  },
+  "actual_pg": {
+    "status": "passed",
+    "require_pg": true,
+    "database": "storeos_plan71_eval_resume_c07",
+    "port": 55469,
+    "files_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/pg-files.json",
+    "exit_code": 0,
+    "session_id": 1143,
+    "log_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/pg-final.log",
+    "junit_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/pg-results.xml",
+    "passed": 315,
+    "skipped": 0,
+    "source_changes": [],
+    "post_manifest_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/post-pg-manifest.json"
+  },
+  "scoped": {
+    "web_passed": 29,
+    "e2e_passed": 12,
+    "api_pg_passed": 9,
+    "file_reader_and_document_search_pg_passed": 28,
+    "enum_labels_passed": 39,
+    "static_exit_code": 0,
+    "web_types_exit_code": 0
+  },
+  "reviews": {
+    "code": "APPROVE",
+    "architecture": "CLEAR",
+    "watch": [
+      "official forms, required document list and final submission packet remain"
+    ]
+  },
+  "browser": {
+    "result_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/browser.json",
+    "archive_db_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/browser-db-and-archive.json",
+    "withdrawal_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/browser-refusal.json",
+    "actual_api_bff_zip_download": true,
+    "scope": "attachment panel fonts2x/basic keyboard; desktop emulation; no whole-app accessibility acceptance",
+    "before_generated_font_refresh": true,
+    "operating_provider_calls": 0
+  },
+  "preserved_failures": [
+    {
+      "ref": "docs/release/plan71/runs/finish-20261014-f031-file-boundary/validation.json",
+      "actual_full_exit_code": 1,
+      "reason": "missing product caller and explicit adapter proof"
+    },
+    {
+      "ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/f031-attachment-api-post-read-pg.log",
+      "actual_exit_code": 1,
+      "reason": "synchronous consent UPDATE in storage callback waited on existing FOR SHARE; stopped and replaced with bounded lock-timeout/next-request refusal test"
+    }
+  ],
+  "previous_full_verified_candidate_ref": "docs/release/plan71/runs/finish-20261014-f031-rejected-results/validation.json"
+}

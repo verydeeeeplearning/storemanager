@@ -1,0 +1,33 @@
+{
+  "seed": {
+    "sku": "R3B 합성 행사 원두 0ad27727",
+    "demand_id": "4e00d9ea-3991-5166-a762-f172fb3aac3f",
+    "proposal_id": "5db5445f-70ef-487f-994b-d7a7be3cf22b",
+    "allocation_id": "4079ba76-ad8b-55d7-a3c9-4d28ed9c73d9",
+    "arrival_event_id": "360d424e-0094-45e3-a890-06b9064c6ae4",
+    "basis": "synthetic_manual_facts_not_provider_receipts",
+    "provider_receipt": false,
+    "recorded_expected_arrival": "2026-10-26T14:50:57.600634+00:00",
+    "expected": {
+      "quantity": "7",
+      "received_quantity": "2",
+      "occupied_quantity": "7",
+      "potential_pending_quantity": "4",
+      "confirmed_pending_quantity": "1",
+      "unallocated_supply_quantity": "0",
+      "effective_room_quantity": "0",
+      "fulfilled": false
+    }
+  },
+  "promise": {
+    "id": "42341f29-0273-40af-8205-1bce1bb2963d",
+    "promise_ref": "state:inventory_delivery_promises:42341f29-0273-40af-8205-1bce1bb2963d",
+    "allocation_id": "4079ba76-ad8b-55d7-a3c9-4d28ed9c73d9",
+    "expected_arrival": null,
+    "occurred_at": "2026-10-16 13:50:58.365332+00:00",
+    "source_ref": "synthetic:delivery-unknown:4e00d9ea-3991-5166-a762-f172fb3aac3f",
+    "evidence_basis": "manual",
+    "provider_receipt": false,
+    "quantity_acceptance": false
+  }
+}

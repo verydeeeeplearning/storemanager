@@ -1,0 +1,129 @@
+[
+  {
+    "route": "/manager",
+    "injection": "succeeded",
+    "overlay": {
+      "title": "[Human] Assessment B",
+      "visible": true,
+      "count": 1
+    },
+    "logs": [
+      {
+        "type": "startGroup",
+        "text": "%c[impeccable] 1 anti-pattern found color: oklch(84% 0.19 80.46); font-weight: bold"
+      },
+      {
+        "type": "log",
+        "text": "%cundersized-ui-text%c 10px functional text \"MY PIE, MY BUSINESS\" (below 11px floor) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+      },
+      {
+        "type": "endGroup",
+        "text": "console.groupEnd"
+      }
+    ]
+  },
+  {
+    "route": "/manager/work",
+    "injection": "succeeded",
+    "overlay": {
+      "title": "[Human] Assessment B",
+      "visible": true,
+      "count": 2
+    },
+    "logs": [
+      {
+        "type": "startGroup",
+        "text": "%c[impeccable] 2 anti-patterns found color: oklch(84% 0.19 80.46); font-weight: bold"
+      },
+      {
+        "type": "log",
+        "text": "%cundersized-ui-text%c 10px functional text \"MY PIE, MY BUSINESS\" (below 11px floor) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+      },
+      {
+        "type": "log",
+        "text": "%cflat-type-hierarchy%c Role sizes: body 15px, h4 15px, h1 17px, h3 17.6px, h2 20px (largest adjacent step 1.14:1; target 1.25:1) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+      },
+      {
+        "type": "endGroup",
+        "text": "console.groupEnd"
+      }
+    ]
+  },
+  {
+    "route": "/manager/context",
+    "injection": "succeeded",
+    "overlay": {
+      "title": "[Human] Assessment B",
+      "visible": true,
+      "count": 1
+    },
+    "logs": [
+      {
+        "type": "startGroup",
+        "text": "%c[impeccable] 1 anti-pattern found color: oklch(84% 0.19 80.46); font-weight: bold"
+      },
+      {
+        "type": "log",
+        "text": "%cundersized-ui-text%c 10px functional text \"MY PIE, MY BUSINESS\" (below 11px floor) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+      },
+      {
+        "type": "endGroup",
+        "text": "console.groupEnd"
+      }
+    ]
+  },
+  {
+    "route": "/today",
+    "injection": "succeeded",
+    "overlay": {
+      "title": "[Human] Assessment B",
+      "visible": true,
+      "count": 2
+    },
+    "logs": [
+      {
+        "type": "startGroup",
+        "text": "%c[impeccable] 2 anti-patterns found color: oklch(84% 0.19 80.46); font-weight: bold"
+      },
+      {
+        "type": "log",
+        "text": "%cundersized-ui-text%c 10px functional text \"MY PIE, MY BUSINESS\" (below 11px floor) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+      },
+      {
+        "type": "log",
+        "text": "%cflat-type-hierarchy%c Role sizes: body 13px, h3 14px, h1 17px (largest adjacent step 1.21:1; target 1.25:1) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+      },
+      {
+        "type": "endGroup",
+        "text": "console.groupEnd"
+      }
+    ]
+  },
+  {
+    "route": "/notifications/approvals",
+    "injection": "succeeded",
+    "overlay": {
+      "title": "[Human] Assessment B",
+      "visible": true,
+      "count": 2
+    },
+    "logs": [
+      {
+        "type": "startGroup",
+        "text": "%c[impeccable] 2 anti-patterns found color: oklch(84% 0.19 80.46); font-weight: bold"
+      },
+      {
+        "type": "log",
+        "text": "%cundersized-ui-text%c 10px functional text \"MY PIE, MY BUSINESS\" (below 11px floor) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+      },
+      {
+        "type": "log",
+        "text": "%cflat-type-hierarchy%c Role sizes: body 15px, h2 15px, h1 17px (largest adjacent step 1.13:1; target 1.25:1) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+      },
+      {
+        "type": "endGroup",
+        "text": "console.groupEnd"
+      }
+    ]
+  }
+]

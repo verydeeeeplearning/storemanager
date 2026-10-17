@@ -1,0 +1,26 @@
+[
+  {
+    "mutation": "accepted_objective_quantity_not_checked",
+    "target": "test/integration/test_inventory_task_activation_pg.py::test_sql_rejects_a_lowered_accepted_inventory_goal",
+    "killed": true,
+    "original_sha256": "96757021a0009c872b490094e1ebe339e2617d925f861f839985ba9d9d21813e",
+    "exit_code": 1,
+    "log": "tmp\\r3b-accepted-objective-mutation-accepted_objective_quantity_not_checked.log"
+  },
+  {
+    "mutation": "accepted_partial_completion_allowed",
+    "target": "test/integration/test_inventory_task_activation_pg.py::test_accepted_inventory_target_uses_its_own_scope_and_ledger_completion[True]",
+    "killed": true,
+    "original_sha256": "96757021a0009c872b490094e1ebe339e2617d925f861f839985ba9d9d21813e",
+    "exit_code": 1,
+    "log": "tmp\\r3b-accepted-objective-mutation-accepted_partial_completion_allowed.log"
+  },
+  {
+    "mutation": "accepted_scope_ignores_write_grant",
+    "target": "test/integration/test_inventory_task_activation_pg.py::test_accepted_inventory_target_uses_its_own_scope_and_ledger_completion[False]",
+    "killed": true,
+    "original_sha256": "7cbd9d758b333dbc092428fe6934a198dd242066b08da8618be76300670aa2b8",
+    "exit_code": 1,
+    "log": "tmp\\r3b-accepted-objective-mutation-accepted_scope_ignores_write_grant.log"
+  }
+]

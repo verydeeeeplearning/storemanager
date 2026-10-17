@@ -115,7 +115,7 @@ function item(value: unknown): ApprovalItem | null {
     requiredRole: text(raw.required_role, ''),
     createdAt: typeof raw.created_at === 'string' && raw.created_at ? raw.created_at : null,
     previewRef: typeof raw.preview_ref === 'string' && raw.preview_ref
-      && (!contactRow || /^manager-contact:v[12]:sha256:[0-9a-f]{64}$/.test(raw.preview_ref)) ? raw.preview_ref : null,
+      && (!contactRow || /^manager-contact:v[123]:sha256:[0-9a-f]{64}$/.test(raw.preview_ref)) ? raw.preview_ref : null,
     ...(contactRow ? { managerContact: contact, contactUnavailable: contact === null } : {}),
   };
 }

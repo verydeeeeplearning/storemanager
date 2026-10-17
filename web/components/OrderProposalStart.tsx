@@ -7,6 +7,7 @@ import { useState } from 'react';
 import type { InventoryEntryContext } from '@/lib/feature-views';
 import { ORDER_ENVELOPE, recommendationBody, recommendationIssues } from '@/lib/order-actions';
 import { useWriteAction } from '@/lib/use-write-action';
+import { useHydrated } from '@/lib/use-hydrated';
 import { WRITE_SUBJECTS } from '@/lib/write-action';
 
 /**
@@ -31,6 +32,7 @@ export function OrderProposalStart({
   inventory: InventoryEntryContext | undefined;
 }) {
   const router = useRouter();
+  const hydrated = useHydrated();
   const known = inventory?.items ?? [];
   const [open, setOpen] = useState(false);
   const [sku, setSku] = useState('');
@@ -93,7 +95,7 @@ export function OrderProposalStart({
   if (!open) {
     return (
       <div className="actions">
-        <button className="button secondary" type="button" onClick={() => setOpen(true)}>
+        <button className="button secondary" type="button" disabled={!hydrated} onClick={() => setOpen(true)}>
           발주안 만들기
         </button>
       </div>

@@ -5,8 +5,8 @@
  *    역할에게만 쓰인다. `/today` 와 기존 내비는 그대로 남는다.
  * 🔒 **레이아웃 클래스는 `AppShell` 과 같다.** 768px 이하에서 레일이 하단 탭바로 바뀌는
  *    규칙, 본문 독립 스크롤, 건너뛰기 링크를 새로 만들지 않고 그대로 받는다.
- * 🔒 **대화 패널을 다시 올리지 않는다.** 매니저 대화가 곧 대화 입구이므로, `AssistantPanel`
- *    을 함께 올리면 같은 화면에 대화 버튼이 2개 생긴다.
+ * 🔒 **매니저 입구(`ManagerAskEntry`)를 올리지 않는다.** 이 셸의 화면이 곧 매니저 대화이므로,
+ *    입구를 함께 올리면 같은 화면에 대화 버튼이 2개 생긴다.
  * 🔒 **긴급 배너가 가장 위다.** 장애 안내가 사고 알림을 가리면 안 된다.
  */
 
@@ -61,7 +61,7 @@ export function AgentOwnerShellView({
   urgent: ManagerBriefingItem[];
 }) {
   return (
-    <div className="pos-shell" data-detail={false}>
+    <div className="pos-shell agent-owner-shell" data-detail={false}>
       <a className="pos-skip" href="#pos-content">본문으로 건너뛰기</a>
       <nav className="pos-rail" aria-label="매니저 메뉴">
         <Link className="pos-brand" href="/manager" aria-label="마이파이소 매니저">

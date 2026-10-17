@@ -1,0 +1,26 @@
+{
+  "boundary": "actual_generation_local_product_with_synthetic_supplier_facts_no_external_effect",
+  "verdict": "partial_period_quantities_correct_but_physical_arrival_and_allocation_explanation_conflated",
+  "whole_R3B_R4_R5_complete": false,
+  "trace_ids": [
+    "trace:6a62e475-8299-5643-b119-f1d7e39d5002"
+  ],
+  "exact_received_events": 33,
+  "model_calls": 5,
+  "actual_cost_krw": 82,
+  "cumulative_cost_krw": 4919.0,
+  "correct_quantity_facts": {
+    "physical": "4",
+    "reserved": "2",
+    "available": "2",
+    "recorded_pending": "3",
+    "other_period_pending": "3",
+    "current_period_occupied": "0",
+    "recommended": "5"
+  },
+  "semantic_failure": "Published wording says the later 2kg arrival is not new physical stock while also reporting actual receipts2+2=4. The arrival adds2 once; only its allocation adds0.",
+  "source_hashes_match_after_execution": true,
+  "production_GET_matches_published_answer": true,
+  "agent_writes": 0,
+  "external_effects": false
+}

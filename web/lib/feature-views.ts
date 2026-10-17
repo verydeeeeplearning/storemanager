@@ -22,6 +22,8 @@
  */
 
 import { displayDate, displayDateTime } from './display-date';
+import { inventorySupplyTimingLines } from './inventory-supply-timing';
+import { REFERENCE_ONLY_TEXT, mixedUnitSummary, type MixedUnits } from '@/lib/campaign-plan';
 import { EFFECT_LABEL } from '@/lib/case-labels';
 import type {
   MarginAnalysisContext,
@@ -116,6 +118,12 @@ export type FeatureViewItem = {
 export type CampaignPlanContext = {
   readonly opportunityId: string | null;
   readonly recommended: boolean;
+  /**
+   * 재고 단위가 섞여 점주 확인이 필요한 기회에만 있다 (P71-F040b).
+   * 🔒 정책 단위와 어긋난 줄이 있거나 구성 지문이 없는 기회에는 싣지 않는다 — 그런
+   *    기회는 확인으로 열 수 없다.
+   */
+  readonly mixedUnits?: MixedUnits;
 };
 
 /**
@@ -128,6 +136,7 @@ export type CampaignPlanContext = {
  *    (`unit_conversion_unavailable`) 그 품목은 정책이 있는데도 판단 불가가 된다.
  */
 export type InventoryEntryContext = {
+  readonly ledgerRevision?: number;
   readonly items: readonly {
     readonly sku: string;
     readonly unit: string;
@@ -639,9 +648,30 @@ function grantItem(row: Record<string, unknown>, detailPath?: string): FeatureVi
   //    '맞는 조건' 이라 부르면 C9 Phase 2 에서 걷어낸 거짓이 다른 자리에서 되살아난다.
   const failed = strings(row.failed_rules).map(storeFactLabel);
   if (failed.length > 0) lines.push({ label: '맞지 않는 조건', value: failed.join(' · ') });
-  const unknownRules = strings(row.unknown_rules).map(storeFactLabel);
+  // 🔴 `unknown` 에는 **원인이 둘** 있다. 매장 정보가 없어서 못 본 조건과, 공고에서 그 조건을
+  //    읽지 못해서 못 본 조건이다(P71-F030). 하나로 뭉치면 점주가 매장 정보를 채워도 풀리지
+  //    않는 `확인 필요` 앞에서 "내가 뭘 더 입력해야 하나" 를 찾게 된다.
+  const unconfirmed = grantUnconfirmedFields(row);
+  const unknownRules = strings(row.unknown_rules).filter((field) => !unconfirmed.includes(field));
+  if (unconfirmed.length > 0) {
+    lines.push({
+      label: '공고에서 확인하지 못한 조건',
+      value: unconfirmed.map(storeFactLabel).join(' · '),
+    });
+  }
   if (unknownRules.length > 0) {
-    lines.push({ label: '매장 정보가 없어 못 본 조건', value: unknownRules.join(' · ') });
+    lines.push({
+      label: '매장 정보가 없어 못 본 조건',
+      value: unknownRules.map(storeFactLabel).join(' · '),
+    });
+  }
+  // 점주가 공고 원문으로 확인한 조건 - 공고에서 읽은 조건과 구별해 보여 준다(P71-F030 후보 3).
+  const ownerConfirmed = grantOwnerConfirmedFields(row);
+  if (ownerConfirmed.length > 0) {
+    lines.push({
+      label: '점주가 원문으로 확인한 조건',
+      value: ownerConfirmed.map(storeFactLabel).join(' · '),
+    });
   }
 
   if (typeof row.draft_allowed === 'boolean') {
@@ -673,10 +703,49 @@ function grantItem(row: Record<string, unknown>, detailPath?: string): FeatureVi
     href: detailPath && key ? `${detailPath}/${encodeURIComponent(key)}` : undefined,
     id: key ?? String(row.title),
     title: String(row.title),
-    detail: eligibility === null ? '판정 불가 — 매장 정보 부족' : grantEligibilityLabel(eligibility),
+    detail:
+      eligibility === null
+        ? '확인 필요 — 판정 값을 받지 못했습니다'
+        : grantEligibilityLabel(eligibility),
     tone: GRANT_ELIGIBILITY_TONE[eligibility ?? 'unknown'] ?? 'neutral',
     lines,
   };
+}
+
+/**
+ * 점주가 공고 원문으로 확인해 판정에 들어간 조건 - 규칙마다 실린 `owner_confirmed` 에서 읽는다.
+ *
+ * 🔒 근거 없이 채우지 않는다. `rules` 가 없거나 모양이 다르면 빈 목록이다.
+ */
+function grantOwnerConfirmedFields(row: Record<string, unknown>): string[] {
+  if (!Array.isArray(row.rules)) return [];
+  const fields: string[] = [];
+  for (const rule of row.rules) {
+    const entry = record(rule);
+    if (entry && entry.owner_confirmed === true && typeof entry.field === 'string') {
+      fields.push(entry.field);
+    }
+  }
+  return fields;
+}
+
+/**
+ * 공고에서 요건을 읽지 못한 조건 — 규칙마다 실린 `requirement_known` 에서 읽는다.
+ *
+ * 🔒 `rules` 가 없거나 모양이 다르면 **빈 목록**이다. 이 목록은 '원인이 공고 쪽'이라는 주장이라서,
+ *    근거 없이 채우면 매장 정보 부족을 공고 탓으로 돌리게 된다. 비어도 배지는 여전히 `unknown`
+ *    이므로 판정이 숨겨지지는 않는다.
+ */
+function grantUnconfirmedFields(row: Record<string, unknown>): string[] {
+  if (!Array.isArray(row.rules)) return [];
+  const fields: string[] = [];
+  for (const rule of row.rules) {
+    const entry = record(rule);
+    if (entry && entry.requirement_known === false && typeof entry.field === 'string') {
+      fields.push(entry.field);
+    }
+  }
+  return fields;
 }
 
 /**
@@ -766,6 +835,7 @@ export function parseInventoryView(payload: unknown): FeatureView | null {
       headline: '재고 스냅샷이 아직 없습니다.',
       reasons: ['POS 또는 수기 재고 입력이 필요합니다.'],
       notes,
+      inventory: { items: [], ledgerRevision: typeof data.ledger_revision === 'number' ? data.ledger_revision : undefined },
       items: [],
     };
   }
@@ -775,14 +845,20 @@ export function parseInventoryView(payload: unknown): FeatureView | null {
   const observedAt = record(data.snapshot)?.observed_at;
   if (typeof observedAt === 'string') {
     const said = listMoment(observedAt);
-    if (said) notes.push({ label: '재고 기준 시각', value: said });
+    if (said) notes.push({ label: Number(data.source_count) > 1 ? '가장 최근 실사 시각' : '재고 기준 시각', value: said });
+  }
+  if (Number(data.source_count) > 1) {
+    notes.push({ label: '실사 범위', value: '품목마다 마지막으로 센 시각을 따로 적용합니다.' });
   }
   return {
     status: data.items.length === 0 ? 'empty' : 'ready',
     headline: data.items.length === 0 ? '발주가 필요한 품목이 없습니다.' : '발주 후보',
     reasons: [],
     notes,
-    inventory: { items: data.items.flatMap(inventoryEntryItem) },
+    inventory: {
+      items: data.items.flatMap(inventoryEntryItem),
+      ledgerRevision: typeof data.ledger_revision === 'number' ? data.ledger_revision : undefined,
+    },
     items: data.items.flatMap((item) => {
       const row = record(item);
       // 🔴 `row.state` 도 없는 키다 — 실제로는 `status` 다(blocked/…). 같은 파일에서
@@ -794,7 +870,7 @@ export function parseInventoryView(payload: unknown): FeatureView | null {
         {
           id: row.sku,
           title: row.sku,
-          meta: typeof row.quantity === 'number' ? `남은 재고 ${count(row.quantity, unit)}` : undefined,
+          meta: stockCount(row.available_quantity ?? (Object.hasOwn(row, 'available_quantity') ? null : row.quantity), unit),
           detail: typeof state === 'string' ? (INVENTORY_STATE_LABEL[state] ?? state) : '',
           // 🔒 `blocked` 는 "**판단하지 못했다**" 이지 완료가 아니다.
           tone: state === 'proposal_ready' ? 'done' : state === 'blocked' ? 'blocked' : 'neutral',
@@ -828,6 +904,14 @@ function count(value: number, unit: string): string {
   return `${value.toLocaleString('ko-KR')}${unit ? ` ${unit}` : ''}`;
 }
 
+function stockCount(value: unknown, unit: string): string | undefined {
+  if (typeof value === 'number') return `남은 재고 ${count(value, unit)}`;
+  if (typeof value === 'string' && /^\d+(?:\.\d{1,12})?$/.test(value)) {
+    return `남은 재고 ${value}${unit ? ` ${unit}` : ''}`;
+  }
+  return undefined;
+}
+
 /**
  * 재고 한 줄의 **근거** — 막힌 이유, 그리고 제안 수량이 나온 계산 (C8 Phase 2).
  *
@@ -849,7 +933,17 @@ function inventoryLines(
   // 🔴 **사정을 맨 앞에 둔다.** 상태 배지는 "판단 불가" 까지만 말할 수 있고,
   //    무엇을 고쳐야 하는지는 이 줄에만 있다.
   for (const warning of strings(row.warnings)) {
-    lines.push({ label: '막힌 이유', value: inventoryWarningLabel(warning) });
+    lines.push({ label: state === 'proposal_ready' ? '확인할 공급' : '막힌 이유', value: inventoryWarningLabel(warning) });
+  }
+  if (typeof row.observed_at === 'string') {
+    const observed = listMoment(row.observed_at);
+    if (observed) lines.push({ label: '품목 실사 시각', value: observed });
+  }
+  for (const [key, label] of [['known_on_hand_quantity', '입출고 반영 재고'], ['reserved_quantity', '예약 중']] as const) {
+    const value = row[key];
+    if (typeof value === 'string' && /^\d+(?:\.\d{1,12})?$/.test(value)) {
+      lines.push({ label, value: `${value} ${unit}`.trim() });
+    }
   }
   if (state !== 'proposal_ready') return lines;
 
@@ -866,12 +960,14 @@ function inventoryLines(
     lines.push({ label: '수량을 올린 기준', value: roundingReasonLabel(row.rounding_reason) });
   }
   const inputs = record(row.formula_inputs);
+  lines.push(...inventorySupplyTimingLines(row.supply_timing, unit));
   for (const [key, value] of Object.entries(inputs ?? {})) {
-    // 🔒 **0 도 싣는다.** 이 넷은 서로 더하고 빼서 제안 수량이 되는 산식이라,
-    //    하나를 빼면 남은 셋이 맞지 않는 계산이 된다 — 캠페인 제외 인원(0명은 소음)
-    //    과는 반대 판단이다.
-    if (typeof value === 'number') {
-      lines.push({ label: formulaInputLabel(key), value: count(value, unit) });
+    if (key === 'confirmed_inbound' && inputs && Object.hasOwn(inputs, 'supplier_confirmed_inbound')) continue;
+    // 수량 산식과 공급 구분은 0도 표시한다.
+    if (typeof value === 'number' || (typeof value === 'string' && /^-?\d+(?:\.\d{1,12})?$/.test(value))) {
+      const label = key === 'uncovered_without_potential_inbound' && inputs && Object.hasOwn(inputs, 'other_period_inbound_quantity')
+        ? '이번 기간의 가용 재고·수락 미입고로 부족한 양' : formulaInputLabel(key);
+      lines.push({ label, value: typeof value === 'number' ? count(value, unit) : `${value} ${unit}`.trim() });
     }
   }
   return lines;
@@ -1115,6 +1211,30 @@ function excludedAudience(value: unknown): string | null {
   return parts.length > 0 ? parts.join(' · ') : null;
 }
 
+/**
+ * 단위가 섞여 점주 확인으로 열 수 있는 재고 사실만 읽는다.
+ *
+ * 🔒 단위가 하나이거나, 정책 단위와 어긋난 줄이 있거나, 구성 지문이 없으면 `undefined` 다.
+ *    정책 단위와 어긋난 줄은 환산 규칙이 없어 확인으로 열 수 없고, 지문이 없는 옛 기회는
+ *    확인할 구성을 알 수 없다.
+ */
+function mixedUnitsOf(facts: Record<string, unknown> | null): MixedUnits | undefined {
+  if (!facts || facts.inventory_summable !== false) return undefined;
+  const fingerprint = facts.inventory_unit_fingerprint;
+  const totals = record(facts.inventory_totals_by_unit);
+  if (typeof fingerprint !== 'string' || !/^[0-9a-f]{64}$/.test(fingerprint) || !totals) {
+    return undefined;
+  }
+  if (Array.isArray(facts.inventory_unsummable_skus) && facts.inventory_unsummable_skus.length > 0) {
+    return undefined;
+  }
+  const entries = Object.entries(totals).filter(
+    (entry): entry is [string, number] => typeof entry[1] === 'number',
+  );
+  if (entries.length < 2) return undefined;
+  return { fingerprint, totalsByUnit: Object.fromEntries(entries) };
+}
+
 export function parseCampaignView(payload: unknown): FeatureView | null {
   const data = record(record(payload)?.data);
   if (!data) return null;
@@ -1146,9 +1266,18 @@ export function parseCampaignView(payload: unknown): FeatureView | null {
   //    수신거부율 포함), 그것을 "데이터가 없다" 로 읽으면 점주는 데이터를 채우려
   //    든다 — 정확히 반대 방향이다.
   const outcome = data.outcome;
-  const plan = {
+  const mixedUnits =
+    outcome === 'recommend_campaign' ? mixedUnitsOf(record(data.facts)) : undefined;
+  if (mixedUnits) {
+    notes.push({
+      label: '재고 단위',
+      value: `${mixedUnitSummary(mixedUnits.totalsByUnit)} — ${REFERENCE_ONLY_TEXT}`,
+    });
+  }
+  const plan: CampaignPlanContext = {
     opportunityId: typeof data.id === 'string' && data.id ? data.id : null,
     recommended: outcome === 'recommend_campaign',
+    ...(mixedUnits ? { mixedUnits } : {}),
   };
   if (outcome !== 'recommend_campaign') {
     return {

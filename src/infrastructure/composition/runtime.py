@@ -11,7 +11,6 @@
 
 from __future__ import annotations
 
-import functools
 import json
 import logging
 import os
@@ -20,7 +19,7 @@ import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Any, Final, cast
+from typing import TYPE_CHECKING, Any, Protocol, cast
 
 from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import ActionRiskTier
@@ -41,172 +40,13 @@ from src.infrastructure.runtime.tick_policy import (
 
 if TYPE_CHECKING:
     from src.application.automations.create_automation_run import AutomationEventWorker
-    from src.application.use_cases.consume_manager_source_events import (
-        ManagerSourceEventPassReport,
-    )
-    from src.application.use_cases.consume_manager_wakeups import ManagerWakeupPassReport
-    from src.application.use_cases.manager_intents import ManagerIntents
-    from src.application.use_cases.run_manager_messages import ManagerMessagePassReport
+    from src.application.use_cases.autonomous_manager_intents import AutonomousManagerIntents
     from src.domain.interfaces.ports import RunContext
     from src.infrastructure.api.eval_promotion import PostgresEvalPromotionService
     from src.infrastructure.api.operations import PostgresOperationsService
-    from src.infrastructure.persistence.manager_decision_repository import (
-        PostgresManagerDecisionRepository,
-    )
-    from src.infrastructure.persistence.manager_intent_repository import (
-        PostgresManagerIntentRepository,
-    )
-    from src.infrastructure.persistence.manager_message_processing import (
-        PostgresManagerMessageProcessingRepository,
-    )
     from src.infrastructure.runtime.artifacts import RuntimeArtifactResolver
 
 _log = logging.getLogger(__name__)
-
-
-#: 대화 표면 한 호출의 상한 — **우리가 정한 값이지 API 한계가 아니다** (PLAN_58 Phase 2).
-#:
-#: 🔒 근거: 이 경로가 보내는 것은 시스템 지시(약 400자) + 매장 이름 12개 + 질문 한 문장
-#: (300자 상한)이고, 받는 것은 `{"intent": …, "stores": […]}` **한 줄**이다. 실측 사용량은
-#: 입력 700 · 출력 40 토큰 수준이라 아래 값은 그 **10배 이상**의 여유다.
-#:
-#: 🔴 좁게 잡는 이유가 있다: durable 원장이 안 붙는 경로라(아래 참조) 여기가 **유일한
-#: 봉쇄**다. 테넌트 월 상한을 그대로 호출당 상한으로 쓰면 질문 한 번이 월 예산을 통째로
-#: 쓸 수 있다([[whose-limit-is-this]] — 상한의 출처를 물어라).
-#:
-#: 🔴 **출력 상한을 512 → 2,048 로 넓혔다** (2026-08-29, PLAN_60 P5.1 실측).
-#: 위 근거는 **분류**(한 줄 JSON)만 보고 쓴 것인데, 같은 상한이 **문장 생성**에도 걸린다.
-#: 그리고 `max_tokens` 는 답변 길이가 아니라 **추론 토큰까지 합친 상한**이다 — v4-flash 는
-#: 이 프롬프트에서 추론에 186~1,059 토큰을 쓴다(실측 6회). 512 로 자르면 모델이 **본문을
-#: 한 글자도 내기 전에** 잘리고, 그 결과는 오류가 아니라 **빈 응답**이다.
-#:
-#: ⚠️ 그 실패는 조용하다: 빈 응답 → 인용 검증기가 받을 것이 없음 → 결정론적 문장으로
-#: 저하 → **화면은 멀쩡하다.** 실측 거절률이 그래서 1/3 이었다(cap 없이 0/6, cap 512 로
-#: 2/6, 잘린 호출은 전부 `output_tokens=512` 정확히).
-#:
-#: 🔒 **돈의 벽은 그대로다.** 입력 509 · 출력 2,048 은 **4원**이고 호출당 상한은 여전히
-#: 50원이다. 답변 길이는 토큰이 아니라 `model_phrasing._MAX_CHARS`(400자)가 잡는다 —
-#: 즉 토큰 상한은 애초에 길이를 재는 자가 아니었다.
-ASSISTANT_MAX_INPUT_TOKENS: Final = 8_000
-ASSISTANT_MAX_OUTPUT_TOKENS: Final = 2_048
-ASSISTANT_MAX_COST_KRW: Final = 50
-
-
-def build_assistant_model_context(
-    *, tenant_id: str, actor_id: str, actor_role: str, request_scope: str
-) -> Any | None:
-    """대화 표면 한 번의 **모델 호출 문맥** (PLAN_58 Phase 2).
-
-    돌려주는 것은 `(gateway, policy, budget, identity)` 이고, 조립할 수 없으면 `None` 이다 —
-    그때 표면은 규칙 기반으로 **저하 동작**한다(죽지 않는다).
-
-    ## 🔒 왜 `platform_snapshot_for` 인가
-
-    이 호출은 **그래프 실행이 아니다**(run 이 없다). 그런데 OKF 인입과 달리 **테넌트는
-    진짜다** — 점주가 자기 매장을 묻는다. 그 둘을 동시에 만족시키는 자리가 정확히
-    `platform_snapshot_for(purpose=...)` 다(사용자 결정 2026-08-19 로 생긴 진입점):
-
-    * 도구 목록이 **빈다** → `policy_hook` 에서 *"not in tenant allowlist"* 로 **전부 거부**.
-      이 표면이 아무것도 실행하지 못하는 것이 **프롬프트가 아니라 정책으로** 보장된다.
-    * 위임을 컴파일하지 않고 **부재를 선언**한다 — F01~F10 중 하나를 빌리면 그 기능의
-      위임 권한이 대화에 얼어붙는다.
-    * 예산 상한이 테넌트 정책에서 온다 — 대화가 월 예산 밖으로 나갈 수 없다.
-
-    ⚠️ **`snapshot_for(capability=...)` 를 쓰면 안 된다.** 카탈로그에 대화 표면이 없고,
-       가장 가까운 capability 를 빌리면 그 도구 집합이 열린다.
-
-    🔒 **신원의 핀을 정책에 맞춘다.** 예산 원장이 둘의 버전 핀 일치를 보는데, 반대로
-       하면 정책을 지어내게 된다(`build_okf_ingest_run_context` 와 같은 이유).
-    """
-    from dataclasses import replace
-
-    from src.domain.interfaces.ports import TokenBudget
-    from src.infrastructure.model.deepseek_provider import DEFAULT_MODEL
-
-    dsn = config.state_db_dsn()
-    if not dsn:
-        return None
-    if not config.deepseek_api_key():
-        # 🔴 키가 없으면 **조립하지 않는다.** 게이트웨이는 조립되고 provider 만 저하되면
-        #    모든 호출이 빈 문자열을 돌려주는데, 그것은 *"모델이 이렇게 답했다"* 와
-        #    구별되지 않는다 — 호출자가 규칙 기반으로 갈라설 기회를 잃는다.
-        return None
-
-    conn_factory = config._conn_factory(dsn)
-    model = os.environ.get("DEEPSEEK_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL
-    identity = replace(
-        parts._ingest_identity(request_scope, model_name=model),
-        tenant_id=tenant_id,
-        actor_id=actor_id,
-        actor_role=actor_role,
-        # 🔒 점주가 자기 이름으로 묻는다 — 서비스 계정이 아니다.
-        auth_type="on_behalf_of",
-    )
-    provider = build_runtime_policy_provider(
-        conn_factory, registry=parts.build_runtime_tool_registry(None)
-    )
-    try:
-        policy = provider.platform_snapshot_for(identity, purpose="assistant_query")
-    except InvalidValue:
-        # 테넌트 정책 미설정·모델 불허·예산 0 — 전부 *"모델을 쓸 수 없다"* 이고,
-        # 그 경우 규칙 기반으로 답하는 것이 옳다.
-        return None
-    identity = replace(
-        identity,
-        policy_version=policy.policy_version,
-        model_policy_version=policy.model_policy_version,
-    )
-    caps = policy.budget_caps
-    budget = TokenBudget(
-        max_input_tokens=min(caps["max_input_tokens"], ASSISTANT_MAX_INPUT_TOKENS),
-        max_output_tokens=min(
-            caps.get("max_output_tokens_per_call", caps["max_output_tokens"]),
-            ASSISTANT_MAX_OUTPUT_TOKENS,
-        ),
-        max_cost_krw=min(caps["max_cost_krw"], ASSISTANT_MAX_COST_KRW),
-    )
-    # 🔴 **`conn_factory` 를 그대로 넘기지 않는다** — 그러면 `PostgresModelBudgetLedger`
-    #    가 붙고, 그것은 `graph_runs` 의 **살아 있는 리스**를 요구한다(실측 2026-08-26:
-    #    `run claim mismatch`). 대화 한 번은 run 이 아니므로 그 요구를 만족시킬 수 없고,
-    #    만족시키려고 run 행을 만들면 브리핑의 *"자동 처리 중"* 이 질문마다 올라간다.
-    #
-    # ✅ **대신 run 없는 지출 원장을 붙인다** (PLAN_60 P5.3). 판정은 in-memory 원장에
-    #    위임하고 정산만 `model_spend_events` 에 남긴다 — 그래서 이 경로의 지출이
-    #    운영 대시보드의 *"이번 달 사용액"* 에 실제로 쌓인다(그전에는 응답 필드가
-    #    언제나 `None` 이었고, 그것을 읽는 화면도 없었다).
-    #
-    # ⚠️ **회계이지 집행이 아니다.** 월 누적으로 막는 자리는 아직 없고(지금 막는 것은
-    #    `max_runs_per_day` 하나) 그 부재는 `test_monthly_budget_accounting.py`
-    #    가 등재한다. 호출당 상한은 위에서 좁게 조인 그대로다.
-    from src.infrastructure.model.spend_ledger import PostgresRunlessSpendLedger
-
-    return (
-        build_model_gateway(budget_ledger=PostgresRunlessSpendLedger(conn_factory)),
-        policy,
-        budget,
-        identity,
-    )
-
-
-def build_assistant_service() -> Any | None:
-    """대화 표면 (PLAN_55 Phase 5.B · PLAN_58 Phase 3).
-
-    🔒 **app 롤로 충분하다.** 읽기 전용이고 RLS 아래에서 자기 테넌트만 본다 —
-       service 롤을 쓰면 대화 하나가 RLS 밖에서 도는 유일한 읽기 경로가 된다.
-
-    🔒 **모델 문맥은 요청마다 만든다** — 테넌트·주체가 요청마다 다르고, 정책은 그
-       테넌트의 것이어야 한다. 그래서 조립 시점이 아니라 **빌더를 넘긴다.**
-    """
-    dsn = config.state_db_dsn()
-    if not dsn:
-        return None
-    import psycopg
-
-    from src.infrastructure.api.assistant import AssistantService
-
-    return AssistantService(
-        lambda: psycopg.connect(dsn), model_context=build_assistant_model_context
-    )
 
 
 def build_automation_event_worker(
@@ -381,16 +221,22 @@ def build_runtime_policy_provider(
     새 run 생산자를 추가할 때 `PostgresPolicyProvider`를 직접 부르지 말고 이 함수를 써라.
     """
 
+    from src.infrastructure.composition import decision_routing
     from src.infrastructure.policy.postgres_policy_provider import PostgresPolicyProvider
 
     embedding_route = parts._embedding_route(required=config._is_prod())
     providers = ("deepseek",) + ((embedding_route[0],) if embedding_route is not None else ())
+    # P71-DMW: Decision이 켜져 있으면 얼리는 정책에 Decision 모델과 provider 허용을 더한다.
+    # 꺼져 있으면 두 값이 비어 있어 스냅샷이 바뀌지 않는다. 테넌트 정책 행은 바꾸지 않는다.
+    decision_models, decision_providers = decision_routing.policy_grants()
+    providers += tuple(name for name in decision_providers if name not in providers)
     return PostgresPolicyProvider(
         conn_factory,
         registry=registry,
         provider_allowlist=providers,
         embedding_provider=(embedding_route[0] if embedding_route else None),
         embedding_model=(embedding_route[1] if embedding_route else None),
+        platform_models=decision_models,
     )
 
 
@@ -450,9 +296,9 @@ def build_eval_promotion_service(
         artifact_resolver=artifacts,
         golden_max_cases=golden_max_cases,
         evaluator_version=parts._golden_evaluator_version(),
-        # PLAN_70 D-20: 운영 worker 에 골든 평가 실행기 팩토리가 없다(`golden_eval_state`). 요청을
-        # 쌓지 않고 409 로 거절한다. 팩토리를 worker 에 꽂는 날 이 값도 함께 켠다.
-        golden_runner_available=False,
+        # PLAN_70 D-20: 실행기가 없는 배포는 요청을 쌓지 않고 409 로 거절한다. 실행기(궤적 기반
+        # 골든 평가 팩토리)는 worker 가 같은 스위치로 켜므로 두 쪽이 함께 바뀐다(PLAN71 C05).
+        golden_runner_available=golden_eval_runtime_enabled(),
     )
 
 
@@ -525,8 +371,12 @@ def ingest_bizinfo_grants(
     extracted_at: str,
     rows: int = 100,
     max_pages: int = 1,
+    revisions: object | None = None,
 ) -> object:
     """MON-03 전체 배선 — 기업마당 실수집 → 전역 grants_catalog 적재(idempotent).
+
+    `revisions` 는 공고 개정을 반영하는 쓰기 포트(`GrantCatalogRevisionPort`)다. 없으면 내용이 바뀐
+    공고를 반영하지 못하고 리포트의 `revision_unapplied` 로 센다(P71-F030 후보 2).
 
     드라이버(infra)로 실 카탈로그를 fetch하고 ingest_grants(use case)로 적재한다. 전역 행
     (tenant_id NULL) 쓰기라 `repo`/`scope`는 플랫폼 service-role 경로여야 한다(RLS WITH CHECK
@@ -534,6 +384,7 @@ def ingest_bizinfo_grants(
     """
     from src.application.use_cases.ingest_grants import ingest_grants
     from src.domain.interfaces.ports import StateRepository, TenantScope
+    from src.domain.interfaces.ports.grant_catalog_revision import GrantCatalogRevisionPort
 
     driver = parts.build_bizinfo_driver()
     # 🔒 정책을 안 넘기면 드라이버가 **전 egress를 차단**한다(fail-closed). 실측 2026-08-16:
@@ -550,6 +401,7 @@ def ingest_bizinfo_grants(
         repo=cast(StateRepository, repo),
         scope=cast(TenantScope, scope),
         extracted_at=extracted_at,
+        revisions=cast("GrantCatalogRevisionPort | None", revisions),
     )
 
 
@@ -991,117 +843,26 @@ def build_runtime_canary_reconciler(
     )
 
 
-def build_manager_interpretation_consumer(
-    *,
-    producer: Any,
-    inputs: Any,
-    interpretations: Any,
-    access: Any,
-    gateway: Any,
-    work_evidence: Any = None,
-) -> Any | None:
-    """Use the actual source/Gateway owners; does not enable staged mgr01 admission."""
-    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
-        return None
-    from src.application.use_cases.product_actions import ProductIdentity, ProductRole
-    from src.infrastructure.runtime.manager_interpretation_consumer import (
-        ManagerInterpretationConsumer,
-    )
+class ManagerPassReport(Protocol):
+    """What every per-tenant manager pass reports; the tick only records outcomes and errors."""
 
-    def current_access(context: Any) -> Any:
-        identity = context.identity
-        return access.resolve(
-            ProductIdentity(
-                identity.tenant_id,
-                identity.actor_id,
-                cast(ProductRole, identity.actor_role),
-                identity.store_id,
-            )
-        )
+    @property
+    def outcomes(self) -> Sequence[tuple[str, str]]: ...
 
-    def intelligence_for(context: Any, value: Any, current: Any) -> Any:
-        def validate(candidate: Any, stage: str) -> datetime:
-            if stage != "interpret":
-                raise InvalidValue("interpretation consumer cannot borrow a planning model")
-            return inputs.validate_interpretation(
-                candidate,
-                current,
-                processor_owner=context.identity.authority_context["manager_processor_owner"],
-                now=datetime.now(UTC),
-            )
-
-        intelligence = parts.build_manager_intelligence(
-            context=context, gateway=gateway, source_validator=validate
-        )
-        if intelligence is None:
-            raise InvalidValue("manager interpretation was disabled before the model call")
-        return intelligence
-
-    return ManagerInterpretationConsumer(
-        producer=producer,
-        access_for=current_access,
-        intelligence_for=intelligence_for,
-        interpretations=interpretations,
-        work_evidence=work_evidence,
-    )
-
-
-def build_manager_plan_consumer(
-    *, source: Any, results: Any, access: Any, gateway: Any
-) -> Any | None:
-    if os.environ.get("MANAGER_INTENTS_ENABLED", "").lower() not in {"1", "true", "on"}:
-        return None
-    from src.application.use_cases.product_actions import ProductIdentity, ProductRole
-    from src.infrastructure.runtime.manager_plan_consumer import ManagerPlanConsumer
-
-    def current_access(context: Any) -> Any:
-        identity = context.identity
-        return access.resolve(
-            ProductIdentity(
-                identity.tenant_id,
-                identity.actor_id,
-                cast(ProductRole, identity.actor_role),
-                identity.store_id,
-            )
-        )
-
-    def intelligence(context: Any, prepared: Any, current: Any) -> Any:
-        def validate(value: Any, stage: str) -> datetime:
-            if stage != "plan":
-                raise InvalidValue("planning model source differs from its frozen preparation")
-            return source.validate_input(context, current, value)
-
-        model = parts.build_manager_intelligence(
-            context=context, gateway=gateway, source_validator=validate
-        )
-        if model is None:
-            raise InvalidValue("manager plan consumer was disabled before model call")
-        return model
-
-    return ManagerPlanConsumer(
-        source=source, results=results, access_for=current_access, intelligence_for=intelligence
-    )
+    @property
+    def errors(self) -> Sequence[tuple[str, str]]: ...
 
 
 @dataclass(frozen=True, slots=True)
 class ManagerMessageRuntime:
-    """The one PLAN_68 manager graph shared by the tick driver and the message pass."""
+    """The native manager graph shared by the tick driver and the per-tenant passes."""
 
     staged_admission: frozenset[str]
-    intake_for: Callable[[Any, Any, Any], Any] | None
-    plan_for: Callable[[Any, Any, Any], Any] | None
-    run_pass: Callable[[str], Any]
-    # PLAN68 K06: both None unless MANAGER_WAKEUPS_ENABLED (D68-18).
-    recheck_for: Callable[[Any, Any, Any], Any] | None = None
-    wakeup_pass: Callable[[str], ManagerWakeupPassReport] | None = None
-    # PLAN68 K08-A: both None unless MANAGER_REASSESSMENT_ENABLED and the K06 stage exists.
-    reassess_for: Callable[[Any, Any, Any], Any] | None = None
-    reassessment_pass: Callable[[str], ManagerWakeupPassReport] | None = None
-    # PLAN68 rounds: both None unless MANAGER_RESPONSIBILITIES_ENABLED and the K06 stage exists.
-    round_for: Callable[[Any, Any, Any], Any] | None = None
-    round_pass: Callable[[str], ManagerWakeupPassReport] | None = None
-    # PLAN68 K07: None unless MANAGER_SOURCE_EVENTS_ENABLED and the K06 stage is assembled.
-    source_event_pass: Callable[[str], ManagerSourceEventPassReport] | None = None
+    run_pass: Callable[[str], ManagerPassReport]
+    # Due case and responsibility wakeups; None only in tests that fake the runtime.
+    wakeup_pass: Callable[[str], ManagerPassReport] | None = None
+    # Source receipts recorded with their own commit; None only in tests that fake the runtime.
+    source_event_pass: Callable[[str], ManagerPassReport] | None = None
     # PLAN68 D68-17: one liveness row per tick; None only in tests that fake the runtime.
     record_heartbeat: Callable[[bool], Any] | None = None
     agent_for: Callable[[Any, Any, Any], Any] | None = None
@@ -1116,163 +877,24 @@ def build_manager_message_runtime(
     worker_id: str,
     tracer: Any = None,
 ) -> ManagerMessageRuntime | None:
-    """Assemble mgr01 intake/plan consumers and the message pass, or nothing.
+    """Assemble the native manager runtime, or nothing.
 
-    🔒 Closed unless `MANAGER_RUN_ADMISSION=dev` outside production (startup fails
-    in production). Every owner below is built once and shared: the settlement
-    rejects a handoff/results/publication graph whose owners are not identical.
+    🔒 `MANAGER_AGENT_ENABLED` is the off switch. The legacy stage assembly was removed
+    (PLAN_70 Phase 8.4), so switching it off does not select an older path: the tick
+    assembles no manager runtime and no manager run is created or driven. Admission stays
+    closed unless `MANAGER_RUN_ADMISSION=dev` outside production (startup fails in production).
     """
-    if parts._flag_enabled("MANAGER_AGENT_ENABLED"):
-        from src.infrastructure.composition import manager_agent
+    if not parts._flag_enabled("MANAGER_AGENT_ENABLED"):
+        return None
+    from src.infrastructure.composition import manager_agent
 
-        return manager_agent.build_manager_agent_message_runtime(
-            app_factory,
-            artifacts=artifacts,
-            mcp_runtime=mcp_runtime,
-            gateway=gateway,
-            worker_id=worker_id,
-            tracer=tracer,
-        )
-    admission = parts.manager_staged_admission()
-    if not admission:
-        return None
-    processing = cast(
-        "PostgresManagerMessageProcessingRepository | None",
-        parts.build_manager_message_processing_repository(),
-    )
-    if processing is None or artifacts is None:
-        _log.warning("manager message runtime unavailable: storage or flags are not configured")
-        return None
-    inputs = parts.build_manager_message_input_source(processing=processing)
-    sources = parts.build_manager_work_sources(conn_factory=app_factory)
-    if inputs is None or sources is None:
-        _log.warning("manager message runtime unavailable: storage or flags are not configured")
-        return None
-    salt_version = os.environ.get("RUNTIME_CANARY_SALT_VERSION", "").strip()
-    if not salt_version:
-        _log.warning("manager message runtime unavailable: no RUNTIME_CANARY_SALT_VERSION")
-        return None
-    max_attempts = config._bounded_int_env("MANAGER_MESSAGE_MAX_ATTEMPTS", 3, minimum=1, maximum=20)
-    lease_seconds = config._bounded_int_env(
-        "MANAGER_MESSAGE_LEASE_SECONDS", 120, minimum=1, maximum=300
-    )
-    per_tenant = config._bounded_int_env("MANAGER_MESSAGES_PER_TENANT", 5, minimum=1, maximum=100)
-    registry = parts.build_runtime_tool_registry(mcp_runtime, manager_sources=sources)
-    decisions = parts.build_manager_decision_repository(
-        runtime_artifacts=artifacts, registry=registry
-    )
-    if decisions is None:
-        # 게시 단계가 최초 Decision 을 같은 transaction 에 쓰므로 없으면 조립하지 않는다.
-        _log.warning("manager message runtime unavailable: manager decisions are not configured")
-        return None
-    from src.application.run_context import RunContextResolver
-    from src.application.use_cases.run_manager_messages import RunManagerMessages
-    from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
-    from src.infrastructure.persistence.conversation_access import PostgresManagerConversationAccess
-    from src.infrastructure.runtime.run_factory import PostgresAgentRunFactory
-
-    runs = PostgresAgentRunFactory(
+    return manager_agent.build_manager_agent_message_runtime(
         app_factory,
-        policy_provider=build_runtime_policy_provider(app_factory, registry=registry),
-        artifact_resolver=artifacts,
-        staged_admission=admission,
-    )
-    # 완료된 run 의 provenance 만 읽는다(reference). 실행 허가가 필요 없다.
-    references = RunContextResolver(run_store=PostgresRunStateStore(app_factory))
-    interpretations = parts.build_manager_interpretation_repository(
-        processing=processing, inputs=inputs
-    )
-    work = parts.build_manager_work_evidence(interpretations=interpretations, sources=sources)
-    preparer = parts.build_manager_plan_preparer(work=work)
-    producer = parts.build_manager_run_producer(inputs=inputs, runs=runs)
-    handoff = parts.build_manager_message_run_handoff(
-        inputs=inputs, producer=producer, references=references, preparer=preparer
-    )
-    plan_source = parts.build_manager_plan_source(
-        preparer=preparer, producer=producer, references=references
-    )
-    results = parts.build_manager_plan_results(source=plan_source)
-    intents = parts.build_manager_intent_repository(
-        processing=processing,
-        decisions=cast("PostgresManagerDecisionRepository", decisions),
-    )
-    publication = parts.build_manager_plan_publication(results=results, intents=intents)
-    settlement = parts.build_manager_message_settlement(
-        handoff=handoff, results=results, publication=publication, max_attempts=max_attempts
-    )
-    worker = parts.build_process_manager_message(
-        store=processing,
-        processing=processing,
-        handoff=handoff,
-        settlement=settlement,
-        lease_seconds=lease_seconds,
-        max_attempts=max_attempts,
-    )
-    access = PostgresManagerConversationAccess(app_factory)
-    intake = build_manager_interpretation_consumer(
-        producer=producer,
-        inputs=inputs,
-        interpretations=interpretations,
-        access=access,
+        artifacts=artifacts,
+        mcp_runtime=mcp_runtime,
         gateway=gateway,
-        work_evidence=work,
-    )
-    plan = build_manager_plan_consumer(
-        source=plan_source, results=results, access=access, gateway=gateway
-    )
-    # 지금은 위의 MANAGER_INTENTS_ENABLED 검사와 같은 조건이지만, builder 가 갈라질 때의 방어선이다.
-    if worker is None or intake is None or plan is None or settlement is None:
-        _log.warning("manager message runtime unavailable: a manager owner is not configured")
-        return None
-    messages = RunManagerMessages(
-        processing,
-        access,
-        worker,
-        # 🔒 인스턴스마다 다른 owner 다. 같은 문자열을 공유하면 다른 인스턴스의 live lease 를
-        #    claim 이 아니라 renew 로 이어받아 상호 배제가 사라진다. 같은 프로세스 안에서는
-        #    고정이므로 다음 tick 이 자기 lease 를 이어 간다. 재시작 뒤에는 lease 만료 후
-        #    재claim(generation+1)으로 복구한다.
-        owner=f"{worker_id}:{uuid.uuid4().hex[:12]}",
-        salt_version=salt_version,
-        limit=per_tenant,
-    )
-    recheck_for, wakeup_pass = _build_manager_wakeups(
-        app_factory, runs=runs, sources=sources, salt_version=salt_version, worker_id=worker_id
-    )
-    # PLAN68 K08-A, responsibility rounds and K07 are assembled only beside the K06 stage.
-    reassess_for = reassessment_pass = round_for = round_pass = source_event_pass = None
-    if wakeup_pass is not None:
-        reassess_for, reassessment_pass = _build_manager_reassessments(
-            app_factory,
-            runs=runs,
-            sources=sources,
-            decisions=decisions,
-            gateway=gateway,
-            mcp_runtime=mcp_runtime,
-            salt_version=salt_version,
-            worker_id=worker_id,
-        )
-        round_for, round_pass = _build_manager_responsibility_rounds(
-            app_factory,
-            runs=runs,
-            decisions=decisions,
-            salt_version=salt_version,
-            worker_id=worker_id,
-        )
-        source_event_pass = _build_manager_source_events(app_factory, worker_id=worker_id)
-    return ManagerMessageRuntime(
-        staged_admission=admission,
-        intake_for=intake,
-        plan_for=plan,
-        run_pass=messages.run,
-        recheck_for=recheck_for,
-        wakeup_pass=wakeup_pass,
-        reassess_for=reassess_for,
-        reassessment_pass=reassessment_pass,
-        round_for=round_for,
-        round_pass=round_pass,
-        source_event_pass=source_event_pass,
-        record_heartbeat=_heartbeat_recorder(),
+        worker_id=worker_id,
+        tracer=tracer,
     )
 
 
@@ -1297,349 +919,34 @@ def _heartbeat_recorder() -> Callable[[bool], Any]:
     return lambda success: record_manager_worker_heartbeat(maintenance, success=success)
 
 
-def _build_manager_wakeups(
-    app_factory: Callable[[], Any],
-    *,
-    runs: Any,
-    sources: Any,
-    salt_version: str,
-    worker_id: str,
-) -> tuple[Callable[[Any, Any, Any], Any] | None, Callable[[str], ManagerWakeupPassReport] | None]:
-    """PLAN68 K06 재개 약속 소비 단계와 recheck consumer 를 조립한다 (D68-18).
-
-    🔒 `MANAGER_WAKEUPS_ENABLED` 가 꺼져 있으면 둘 다 만들지 않는다. 그러면 due 약속은 원장에
-       남고, 업무 상세는 다음 확인을 예정으로 계속 보여 준다.
-    """
-    if not parts._flag_enabled("MANAGER_WAKEUPS_ENABLED"):
-        return None, None
-    from src.application.use_cases.consume_manager_wakeups import ConsumeManagerWakeups
-    from src.infrastructure.persistence.manager_case_repository import (
-        PostgresManagerCaseRepository,
-    )
-    from src.infrastructure.persistence.manager_wakeup_store import (
-        PostgresManagerRecheckHandover,
-        PostgresManagerRecheckTargets,
-        PostgresManagerWakeupClaims,
-    )
-    from src.infrastructure.persistence.wakeup_repository import PostgresWakeupLedger
-    from src.infrastructure.runtime.manager_recheck_consumer import ManagerRecheckConsumer
-    from src.infrastructure.runtime.manager_recheck_runs import PostgresManagerRecheckRuns
-
-    cases = PostgresManagerCaseRepository(app_factory)
-    targets = PostgresManagerRecheckTargets(app_factory)
-    stage = ConsumeManagerWakeups(
-        claims=PostgresManagerWakeupClaims(app_factory),
-        targets=targets,
-        runs=PostgresManagerRecheckRuns(runs, salt_version=salt_version),
-        handover=PostgresManagerRecheckHandover(app_factory, cases),
-        # 인스턴스마다 다른 owner 다(메시지 pass 와 같은 이유).
-        owner=f"{worker_id}:wakeups:{uuid.uuid4().hex[:12]}",
-        lease_seconds=config._bounded_int_env(
-            "MANAGER_WAKEUP_LEASE_SECONDS", 60, minimum=1, maximum=300
-        ),
-        limit=config._bounded_int_env("MANAGER_WAKEUPS_PER_TENANT", 5, minimum=1, maximum=100),
-        max_attempts=config._bounded_int_env(
-            "MANAGER_WAKEUP_MAX_ATTEMPTS", 3, minimum=1, maximum=20
-        ),
-    )
-    consumer = ManagerRecheckConsumer(
-        app_factory,
-        sources=sources,
-        targets=targets,
-        cases=cases,
-        ledger=PostgresWakeupLedger(app_factory),
-        max_rounds=config._bounded_int_env("MANAGER_RECHECK_MAX_ROUNDS", 6, minimum=1, maximum=100),
-        reassess=parts._flag_enabled("MANAGER_REASSESSMENT_ENABLED"),
-    )
-    return consumer, stage.run
-
-
-def _build_manager_reassessments(
-    app_factory: Callable[[], Any],
-    *,
-    runs: Any,
-    sources: Any,
-    decisions: Any,
-    gateway: Any,
-    mcp_runtime: Any,
-    salt_version: str,
-    worker_id: str,
-) -> tuple[Callable[[Any, Any, Any], Any] | None, Callable[[str], ManagerWakeupPassReport] | None]:
-    """PLAN68 K08-A 재판단 claim 단계와 재판단 consumer 를 조립한다.
-
-    🔒 `MANAGER_REASSESSMENT_ENABLED` 가 꺼져 있으면 둘 다 만들지 않는다. 그러면 K06 재확인은
-       재판단을 예약하지 않고, 이미 예약된 약속은 원장에 남는다.
-    """
-    if not parts._flag_enabled("MANAGER_REASSESSMENT_ENABLED"):
-        return None, None
-    from src.application.use_cases.consume_manager_wakeups import ConsumeManagerWakeups
-    from src.application.use_cases.reassess_manager_case import ReassessManagerCase
-    from src.domain.entities.wakeup_commitment import CASE_REASSESSMENT
-    from src.domain.services.manager_reassessment import DEFAULT_MAX_REASSESSMENTS
-    from src.infrastructure.agents.manager_reassessment_judge import (
-        GatewayManagerReassessmentJudge,
-    )
-    from src.infrastructure.agents.middleware.manager_reassess_tools import (
-        build_manager_reassess_tool_middleware,
-    )
-    from src.infrastructure.persistence.manager_case_repository import (
-        PostgresManagerCaseRepository,
-    )
-    from src.infrastructure.persistence.manager_reassessment_store import (
-        PostgresManagerReassessments,
-        record_reassessment_handover,
-    )
-    from src.infrastructure.persistence.manager_wakeup_store import (
-        PostgresManagerRecheckHandover,
-        PostgresManagerRecheckTargets,
-        PostgresManagerWakeupClaims,
-    )
-    from src.infrastructure.persistence.wakeup_repository import PostgresWakeupLedger
-    from src.infrastructure.runtime.manager_reassess_consumer import ManagerReassessConsumer
-    from src.infrastructure.runtime.manager_reassess_runs import PostgresManagerReassessRuns
-
-    cases = PostgresManagerCaseRepository(app_factory)
-    store = PostgresManagerReassessments(
-        app_factory,
-        decisions=decisions,
-        cases=cases,
-        ledger=PostgresWakeupLedger(app_factory),
-        sources=sources,
-    )
-
-    # 첫 재판단 run 에서 한 번 만든다. 재판단을 쓰지 않는 tick 은 도구 조립 비용을 내지 않는다.
-    @functools.cache
-    def kernel_tools() -> Callable[[Any, Any], tuple[Any, Any]]:
-        return build_agent_kernel_tools(
-            app_factory,
-            mcp_runtime=mcp_runtime,
-            middleware_builder=build_manager_reassess_tool_middleware,
-        )
-
-    def kernel_tools_for(ctx: Any, scope: Any) -> tuple[Any, Any]:
-        return kernel_tools()(ctx, scope)
-
-    use_case = ReassessManagerCase(
-        source=store,
-        judge=GatewayManagerReassessmentJudge(
-            gateway, kernel_tools_for, source_validator=store.validate_input
-        ),
-        results=store,
-        max_reassessments=config._bounded_int_env(
-            "MANAGER_REASSESSMENT_MAX", DEFAULT_MAX_REASSESSMENTS, minimum=1, maximum=50
-        ),
-    )
-    stage = ConsumeManagerWakeups(
-        claims=PostgresManagerWakeupClaims(app_factory, purpose=CASE_REASSESSMENT),
-        targets=PostgresManagerRecheckTargets(app_factory),
-        runs=PostgresManagerReassessRuns(runs, salt_version=salt_version),
-        handover=PostgresManagerRecheckHandover(
-            app_factory, cases, record=record_reassessment_handover
-        ),
-        owner=f"{worker_id}:reassessments:{uuid.uuid4().hex[:12]}",
-        lease_seconds=config._bounded_int_env(
-            "MANAGER_WAKEUP_LEASE_SECONDS", 60, minimum=1, maximum=300
-        ),
-        limit=config._bounded_int_env("MANAGER_WAKEUPS_PER_TENANT", 5, minimum=1, maximum=100),
-        max_attempts=config._bounded_int_env(
-            "MANAGER_WAKEUP_MAX_ATTEMPTS", 3, minimum=1, maximum=20
-        ),
-    )
-    return ManagerReassessConsumer(store=store, reassess=use_case), stage.run
-
-
-def _build_manager_responsibility_rounds(
-    app_factory: Callable[[], Any],
-    *,
-    runs: Any,
-    decisions: Any,
-    salt_version: str,
-    worker_id: str,
-) -> tuple[Callable[[Any, Any, Any], Any] | None, Callable[[str], ManagerWakeupPassReport] | None]:
-    """PLAN68 반복 책임 회차의 claim 단계와 회차 consumer 를 조립한다.
-
-    🔒 `MANAGER_RESPONSIBILITIES_ENABLED` 가 꺼져 있으면 둘 다 만들지 않는다. 그러면 부모의 due
-       약속은 원장에 남고, 자식 업무는 생기지 않는다.
-    """
-    if not parts._flag_enabled("MANAGER_RESPONSIBILITIES_ENABLED"):
-        return None, None
-    from src.application.use_cases.consume_manager_wakeups import ConsumeManagerWakeups
-    from src.domain.entities.wakeup_commitment import RESPONSIBILITY_ROUND
-    from src.infrastructure.persistence.manager_case_repository import (
-        PostgresManagerCaseRepository,
-    )
-    from src.infrastructure.persistence.manager_responsibility_round_store import (
-        PostgresResponsibilityRoundHandover,
-        PostgresResponsibilityRounds,
-        PostgresResponsibilityRoundTargets,
-    )
-    from src.infrastructure.persistence.manager_wakeup_store import PostgresManagerWakeupClaims
-    from src.infrastructure.persistence.wakeup_repository import PostgresWakeupLedger
-    from src.infrastructure.runtime.manager_round_consumer import ManagerRoundConsumer
-    from src.infrastructure.runtime.manager_round_runs import PostgresManagerRoundRuns
-
-    stage = ConsumeManagerWakeups(
-        claims=PostgresManagerWakeupClaims(app_factory, purpose=RESPONSIBILITY_ROUND),
-        targets=PostgresResponsibilityRoundTargets(app_factory),
-        runs=PostgresManagerRoundRuns(runs, salt_version=salt_version),
-        handover=PostgresResponsibilityRoundHandover(app_factory),
-        owner=f"{worker_id}:rounds:{uuid.uuid4().hex[:12]}",
-        lease_seconds=config._bounded_int_env(
-            "MANAGER_WAKEUP_LEASE_SECONDS", 60, minimum=1, maximum=300
-        ),
-        limit=config._bounded_int_env("MANAGER_WAKEUPS_PER_TENANT", 5, minimum=1, maximum=100),
-        max_attempts=config._bounded_int_env(
-            "MANAGER_WAKEUP_MAX_ATTEMPTS", 3, minimum=1, maximum=20
-        ),
-    )
-    rounds = PostgresResponsibilityRounds(
-        app_factory,
-        cases=PostgresManagerCaseRepository(app_factory),
-        ledger=PostgresWakeupLedger(app_factory),
-        decisions=decisions,
-    )
-    return ManagerRoundConsumer(rounds=rounds), stage.run
-
-
-def _build_manager_source_events(
-    app_factory: Callable[[], Any], *, worker_id: str
-) -> Callable[[str], ManagerSourceEventPassReport] | None:
-    """PLAN68 K07 원천 사건 inbox 단계를 조립한다.
-
-    🔒 `MANAGER_SOURCE_EVENTS_ENABLED` 가 꺼져 있거나 K06 단계가 없으면 만들지 않는다. 앞당긴
-       재확인을 소비할 단계가 없으면 이동이 의미가 없기 때문이다. 이 경우 영수증은 pending 으로
-       남고, 단계를 켠 뒤의 tick 이 처리한다. 사건 보존 정책(`MANAGER_RETENTION_*`)이 없을 때도
-       만들지 않는다.
-    """
-    if not parts._flag_enabled("MANAGER_SOURCE_EVENTS_ENABLED"):
-        return None
-    settings = parts._manager_metadata_settings()
-    if settings is None:
-        _log.warning("manager source events unavailable: event retention is not configured")
-        return None
-    _, policy, duration = settings
-    from src.application.use_cases.consume_manager_source_events import (
-        ConsumeManagerSourceEvents,
-    )
-    from src.infrastructure.persistence.manager_case_repository import (
-        PostgresManagerCaseRepository,
-    )
-    from src.infrastructure.persistence.manager_event_repository import (
-        PostgresManagerEventRepository,
-    )
-    from src.infrastructure.persistence.manager_repository_access import (
-        PostgresManagerRepositoryAccess,
-    )
-    from src.infrastructure.persistence.manager_source_event_store import (
-        PostgresSourceDataCases,
-        PostgresSourceEventPublisher,
-        PostgresSourceEventTargets,
-        PostgresSourceReceiptInbox,
-    )
-    from src.infrastructure.persistence.wakeup_repository import PostgresWakeupLedger
-
-    access = PostgresManagerRepositoryAccess(app_factory)
-    stage = ConsumeManagerSourceEvents(
-        inbox=PostgresSourceReceiptInbox(app_factory),
-        targets=PostgresSourceEventTargets(app_factory),
-        publisher=PostgresSourceEventPublisher(
-            access,
-            PostgresManagerEventRepository(
-                access, retention_policy_ref=policy, retention_seconds=duration
-            ),
-        ),
-        cases=PostgresSourceDataCases(
-            app_factory,
-            PostgresManagerCaseRepository(app_factory),
-            PostgresWakeupLedger(app_factory),
-        ),
-        # 인스턴스마다 다른 owner 다(메시지 pass 와 같은 이유).
-        owner=f"{worker_id}:source-events:{uuid.uuid4().hex[:12]}",
-        lease_seconds=config._bounded_int_env(
-            "MANAGER_SOURCE_EVENT_LEASE_SECONDS", 60, minimum=1, maximum=300
-        ),
-        limit=config._bounded_int_env(
-            "MANAGER_SOURCE_EVENTS_PER_TENANT", 20, minimum=1, maximum=100
-        ),
-        max_attempts=config._bounded_int_env(
-            "MANAGER_SOURCE_EVENT_MAX_ATTEMPTS", 3, minimum=1, maximum=20
-        ),
-        retry_seconds=config._bounded_int_env(
-            "MANAGER_SOURCE_EVENT_RETRY_SECONDS", 30, minimum=1, maximum=3600
-        ),
-    )
-    return stage.run
-
-
 def build_default_manager_intents_service(
     app_factory: Callable[[], Any] | None = None,
     *,
     artifacts: RuntimeArtifactResolver | None = None,
-) -> ManagerIntents | None:
-    """Review/confirm owners for drafts the tick published; no model run is admitted.
+) -> AutonomousManagerIntents | None:
+    """Review/confirm owners for drafts the native manager published; no model run is admitted.
 
-    Closed unless the tick is configured to publish drafts at all: a draft's review
-    proof is checked against the same claim and decision owners the worker publishes
-    with, so the API builds them the same way. Missing accepted-intent retention then
-    fails startup loudly instead of silently disabling review.
+    Closed unless the tick is configured to publish drafts at all, and closed while
+    `MANAGER_AGENT_ENABLED` is off (there is no older review assembly to fall back to). A draft's
+    review proof is checked against the same native owners the worker publishes with, so the API
+    builds them the same way. Missing accepted-intent retention then fails startup loudly
+    instead of silently disabling review.
     """
+    if not parts._flag_enabled("MANAGER_AGENT_ENABLED"):
+        return None
     if not parts.manager_message_worker_configured():
         return None
-    if parts._flag_enabled("MANAGER_AGENT_ENABLED"):
-        from src.infrastructure.composition import manager_agent
+    from src.infrastructure.composition import manager_agent
 
-        if app_factory is None:
-            dsn = config.state_db_dsn()
-            if not dsn:
-                return None
-            app_factory = config._conn_factory(dsn)
-        services = manager_agent.build_manager_agent_services(
-            app_factory, artifacts=artifacts or parts.build_runtime_artifact_resolver()
-        )
-        return services.intents if services is not None else None
-    processing = parts.build_manager_message_processing_repository()
-    if processing is None:
-        return None
     if app_factory is None:
         dsn = config.state_db_dsn()
         if not dsn:
             return None
         app_factory = config._conn_factory(dsn)
-    artifacts = artifacts or parts.build_runtime_artifact_resolver()
-    sources = parts.build_manager_work_sources(conn_factory=app_factory)
-    if artifacts is None or sources is None:
-        return None
-    registry = parts.build_runtime_tool_registry(None, manager_sources=sources)
-    decisions = parts.build_manager_decision_repository(
-        runtime_artifacts=artifacts, registry=registry
+    services = manager_agent.build_manager_agent_services(
+        app_factory, artifacts=artifacts or parts.build_runtime_artifact_resolver()
     )
-    if decisions is None:
-        return None
-    intents = parts.build_manager_intent_repository(
-        processing=cast("PostgresManagerMessageProcessingRepository", processing),
-        decisions=cast("PostgresManagerDecisionRepository", decisions),
-    )
-    if intents is None:
-        return None
-    from src.infrastructure.persistence.manager_case_repository import (
-        PostgresManagerCaseRepository,
-    )
-
-    acceptance = parts.build_manager_intent_acceptance_repository(
-        intents=cast("PostgresManagerIntentRepository", intents),
-        cases=PostgresManagerCaseRepository(app_factory),
-        manager_sources=sources,
-    )
-    if acceptance is None:
-        return None
-    families = parts.build_manager_intent_family_repository(
-        intents=cast("PostgresManagerIntentRepository", intents), acceptance=acceptance
-    )
-    if families is not None:
-        return parts.build_manager_intents_service(
-            drafts=intents, acceptance=acceptance, families_repository=families
-        )
-    return parts.build_manager_intents_service(drafts=intents, acceptance=acceptance)
+    return services.intents if services is not None else None
 
 
 def build_agent_tick_driver(
@@ -1664,11 +971,6 @@ def build_agent_tick_driver(
     kernel_tools_for: Callable[[Any, Any], tuple[Any, Any]] | None = None,
     work_engine_for: Callable[[Any, Any, Any], tuple[Any, Any]] | None = None,
     approval_resume: Any | None = None,
-    manager_intake_for: Callable[[Any, Any, Any], Any] | None = None,
-    manager_plan_for: Callable[[Any, Any, Any], Any] | None = None,
-    manager_recheck_for: Callable[[Any, Any, Any], Any] | None = None,
-    manager_reassess_for: Callable[[Any, Any, Any], Any] | None = None,
-    manager_round_for: Callable[[Any, Any, Any], Any] | None = None,
     manager_agent_for: Callable[[Any, Any, Any], Any] | None = None,
 ) -> Callable[[Any, Any], Any]:
     """도너 에이전트를 `/tick`의 `GraphDriver`로 조립한다 (PLAN_45 Phase 3.3).
@@ -1742,72 +1044,29 @@ def build_agent_tick_driver(
             run_version=claimed.run_version,
         )
         if ctx.capability == "mgr01":
+            # 🔒 native 매니저(`agent`)만 구동한다. 옛 단계(interpret, plan, recheck, reassess,
+            #    round)는 PLAN_70 Phase 8.4 에서 지웠으므로, 남아 있는 옛 run 은 도너 경로나 다른
+            #    소비자로 흘러가지 않고 명시적으로 거부된다.
             manager_stage = ctx.identity.authority_context.get("manager_stage")
-            if manager_stage == "agent":
-                from src.infrastructure.runtime.manager_instructions import (
-                    require_manager_agent_context,
-                )
-
-                if manager_agent_for is None:
-                    raise InvalidValue("manager agent run requires its autonomous graph driver")
-                require_manager_agent_context(ctx)
-                return manager_agent_for(ctx, claimed, scope)
-            if manager_stage == "recheck":
-                from src.infrastructure.runtime.manager_instructions import (
-                    require_private_recheck_context,
-                )
-
-                if manager_recheck_for is None:
-                    raise InvalidValue("manager recheck run requires its actual recheck consumer")
-                require_private_recheck_context(ctx)
-                return manager_recheck_for(ctx, claimed, scope)
-            if manager_stage == "reassess":
-                from src.infrastructure.runtime.manager_instructions import (
-                    require_private_reassess_context,
-                )
-
-                if manager_reassess_for is None:
-                    raise InvalidValue(
-                        "manager reassessment run requires its actual reassessment consumer"
-                    )
-                require_private_reassess_context(ctx)
-                return manager_reassess_for(ctx, claimed, scope)
-            if manager_stage == "round":
-                from src.infrastructure.runtime.manager_instructions import (
-                    require_private_round_context,
-                )
-
-                if manager_round_for is None:
-                    raise InvalidValue("manager round run requires its actual round consumer")
-                require_private_round_context(ctx)
-                return manager_round_for(ctx, claimed, scope)
-            if manager_stage == "plan":
-                from src.infrastructure.runtime.manager_instructions import (
-                    require_private_plan_context,
-                )
-
-                if manager_plan_for is None:
-                    raise InvalidValue("manager run requires its actual typed plan consumer")
-                require_private_plan_context(ctx)
-                return manager_plan_for(ctx, claimed, scope)
-            if manager_intake_for is None:
-                raise InvalidValue("manager run requires its actual typed intake consumer")
+            if manager_stage != "agent":
+                raise InvalidValue(f"unsupported manager stage {manager_stage!r}")
             from src.infrastructure.runtime.manager_instructions import (
-                require_private_interpretation_context,
+                require_manager_agent_context,
             )
 
-            require_private_interpretation_context(ctx)
-            return manager_intake_for(ctx, claimed, scope)
+            if manager_agent_for is None:
+                raise InvalidValue("manager agent run requires its autonomous graph driver")
+            require_manager_agent_context(ctx)
+            return manager_agent_for(ctx, claimed, scope)
         # 🔑 **지시 조회보다 먼저다.** preparation 에 얼려 둔 결정은 모델이 다시 판단할
         #    대상이 아니고, 그 대상인 peo01 에는 지시 매핑이 없어 아래 조회가 곧바로
         #    fail-closed 한다. 해당 없는 run 은 `None` 이 돌아와 그대로 아래로 흐른다 —
         #    권위 경계가 넓어지지 않는 것이 이 배치의 전제다.
         authority = ctx.identity.authority_context
         if authority.get("authority_kind") == "product_preparation":
-            if ctx.capability != "peo01" or authority.get("preparation_kind") not in {
-                "f03_schedule_approval",
-                "f03_vacancy_contact",
-            }:
+            if ctx.capability != "peo01" or authority.get("preparation_kind") != (
+                "f03_schedule_approval"
+            ):
                 raise InvalidValue("prepared approval authority is inconsistent")
             if approval_resume is None:
                 raise InvalidValue("prepared approval requires an acknowledgement bridge")
@@ -1821,16 +1080,20 @@ def build_agent_tick_driver(
                 # node to resume. The durable human decision/outbox are its result;
                 # the existing adapter fences the receipt and consumes its nonce.
                 approval_resume.acknowledge(claimed, scope, binding)
-                return DriveOutcome(
+                approved = DriveOutcome(
                     done=True,
                     event_name="agent.prepared_approved",
                     payload_ref=f"approval:{binding.approval_request_id}",
                     termination_reason="completed",
                 )
+                parts._record_deterministic_run(tracer, ctx, claimed.run_id, approved)
+                return approved
             if claimed.status == "resuming":
                 raise InvalidValue("prepared resume canonical decision is unavailable")
         staged = prepared_decision_for(ctx, scope)
         if staged is not None:
+            # 모델이 없는 갈래도 같은 어휘의 root 와 종결을 남긴다(P71-C04b).
+            parts._record_deterministic_run(tracer, ctx, claimed.run_id, staged)
             return staged
         # 🔴 **결속이 그래프를 고른다** (PLAN_61 Phase 9.5). 여기가 그 갈림이다 —
         #    `WorkflowBinding` 이 있는 run 은 선언 기반 업무 엔진으로 가고, 없는 run
@@ -2046,6 +1309,8 @@ def build_dossier_worker(
     gateway: Any | None = None,
     worker_id: str | None = None,
     jobs_per_tenant: int | None = None,
+    trace_exporter: Any | None = None,
+    clock: Callable[[], datetime] | None = None,
 ) -> Any | None:
     """MON-03 조사 워커 조립 — **tick 밖** 실행 경로 (PLAN_60 P1.3).
 
@@ -2073,9 +1338,12 @@ def build_dossier_worker(
         DOSSIER_MAX_MODEL_CALLS,
         FrozenPinDossierGraphs,
     )
+    from src.infrastructure.agents.dossier_model_authority import PostgresDossierModelAuthority
+    from src.infrastructure.agents.dossier_result_projection import PostgresDossierResultProjection
     from src.infrastructure.agents.dossier_runner import DossierJobRunner
     from src.infrastructure.agents.dossier_worker import MAX_JOBS_PER_TENANT, DossierWorker
     from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
+    from src.infrastructure.observability.dossier_trace import PostgresDossierTraceProjection
     from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
     prod = config._is_prod()
@@ -2115,6 +1383,8 @@ def build_dossier_worker(
     identity = worker_id or parts._dossier_worker_id()
     artifacts = parts.build_runtime_artifact_resolver()
     store = PostgresDeepAgentJobStore(app_factory)
+    dossier_clock = clock or (lambda: datetime.now(UTC))
+    model_authority = PostgresDossierModelAuthority(app_factory, clock=dossier_clock)
     # 🔴 2026-09-05. `DEEP_AGENT_MAX_MODEL_CALLS` 도 읽는 곳이 없었다. 기본값은 **코드가
     #    쓰던 40** 을 그대로 둔다 - `.env.example` 은 12 라고 적었지만 그 숫자에는 근거가
     #    없고, 40 에는 있다(`dossier_graph_seam.DOSSIER_MAX_MODEL_CALLS` 머리말: 도구 없는
@@ -2123,8 +1393,11 @@ def build_dossier_worker(
     dossier_max_model_calls = config._bounded_int_env(
         "DEEP_AGENT_MAX_MODEL_CALLS", DOSSIER_MAX_MODEL_CALLS, minimum=1, maximum=400
     )
+    run_store = PostgresRunStateStore(app_factory)
+    exporter = trace_exporter if trace_exporter is not None else parts.build_trace_exporter()
+    tracer = build_active_runtime_tracer(app_factory, run_store=run_store, trace_exporter=exporter)
     resolver = RunContextResolver(
-        run_store=PostgresRunStateStore(app_factory),
+        run_store=run_store,
         # 🔒 이 배포판이 들고 있지 않은 아티팩트를 가리키는 job 은 돌리지 않는다 —
         #    `VersionUnavailable` 은 재시도 가능하므로, 맞는 리비전의 워커가 집으면 돈다.
         artifact_available=None if artifacts is None else artifacts.identity_available,
@@ -2142,6 +1415,8 @@ def build_dossier_worker(
                     store=store,
                     worker_id=identity,
                     max_model_calls=dossier_max_model_calls,
+                    tracer=tracer,
+                    model_authority=model_authority,
                 ),
                 storage=cast(Any, storage),
             ),
@@ -2153,6 +1428,11 @@ def build_dossier_worker(
         scope_for=GucTenantScope,
         runner_for=runner_for,
         jobs_per_tenant=limit,
+        result_projection=PostgresDossierResultProjection(
+            app_factory, storage, clock=dossier_clock
+        ),
+        trace_projection=PostgresDossierTraceProjection(app_factory, run_store, tracer),
+        trace_exporter=exporter,
     )
 
 
@@ -2173,13 +1453,11 @@ def build_prepared_decision_driver(app_factory: Callable[[], Any]) -> Callable[[
        게이트웨이가 검증하는 스펙이 달라지고, 그 어긋남은 인자 검증에서야 드러난다.
     """
     from src.infrastructure.agents.prepared_decision_seam import PreparedDecisionDriver
-    from src.infrastructure.api.schedules import PostgresScheduleService
     from src.infrastructure.kernel.approval_reader import PostgresApprovalStager
     from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway, StaticToolRegistry
     from src.infrastructure.kernel.tool_audit_sink import RepositoryToolAuditSink
     from src.infrastructure.kernel.tool_quota import PostgresToolQuotaEnforcer
     from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
-    from src.infrastructure.runtime.contact_prepared import PostgresContactPreparedDecisionResolver
     from src.infrastructure.runtime.schedule_approval import (
         PostgresSchedulePreparedDecisionResolver,
     )
@@ -2193,33 +1471,12 @@ def build_prepared_decision_driver(app_factory: Callable[[], Any]) -> Callable[[
         audit_sink=RepositoryToolAuditSink(PostgresStateRepository(app_factory)),
         receipt_key=parts._tool_receipt_key(),
     )
-    owner = parts.build_manager_contact_preparations(
-        conn_factory=app_factory,
-        schedules=PostgresScheduleService(app_factory),
-        registry=registry,
-    )
     schedule = PostgresSchedulePreparedDecisionResolver(
         app_factory, tool_policy=policy, registry=registry
     )
-    contact = PostgresContactPreparedDecisionResolver(
-        app_factory, owner=owner, tool_policy=policy, registry=registry
-    )
-
-    def resolve(ctx: Any, scope: Any) -> Any:
-        authority = ctx.identity.authority_context
-        if (
-            authority.get("authority_kind") == "product_preparation"
-            and authority.get("preparation_kind") == "f03_vacancy_contact"
-        ):
-            return contact(ctx, scope)
-        return schedule(ctx, scope)
-
     return PreparedDecisionDriver(
-        resolve=resolve,
-        stage_approval=PostgresApprovalStager(
-            app_factory,
-            manager_contact_owner=owner,
-        ),
+        resolve=schedule,
+        stage_approval=PostgresApprovalStager(app_factory),
     )
 
 
@@ -2696,11 +1953,6 @@ def _build_default_agent_driver(
         work_engine_for=build_work_engine_supplier(
             app_factory, gateway=gateway, tracer=tracer, mcp_runtime=mcp_runtime
         ),
-        manager_intake_for=manager.intake_for if manager else None,
-        manager_plan_for=manager.plan_for if manager else None,
-        manager_recheck_for=manager.recheck_for if manager else None,
-        manager_reassess_for=manager.reassess_for if manager else None,
-        manager_round_for=manager.round_for if manager else None,
         manager_agent_for=manager.agent_for if manager else None,
     )
 
@@ -2851,6 +2103,24 @@ def golden_eval_state(
     return True, None
 
 
+_GOLDEN_RUNTIME_TRUE = frozenset({"1", "true", "on"})
+_GOLDEN_RUNTIME_FALSE = frozenset({"", "0", "false", "off"})
+
+
+def golden_eval_runtime_enabled() -> bool:
+    """`GOLDEN_EVAL_RUNTIME_ENABLED`. 골든 평가 실행기를 API 와 worker 에서 함께 켠다 (PLAN71 C05).
+
+    기본은 꺼짐이다. 켜지 않은 배포는 PLAN_70 D-20 그대로 `golden_runtime_factory_missing` 으로
+    건너뛰고, API 는 요청을 409 로 거절한다. 오타는 조용히 꺼짐으로 읽지 않고 기동 오류로 올린다.
+    """
+    raw = os.environ.get("GOLDEN_EVAL_RUNTIME_ENABLED", "").strip().lower()
+    if raw in _GOLDEN_RUNTIME_TRUE:
+        return True
+    if raw in _GOLDEN_RUNTIME_FALSE:
+        return False
+    raise ValueError("GOLDEN_EVAL_RUNTIME_ENABLED must be one of 1/true/on or 0/false/off")
+
+
 def exception_origin(exc: BaseException) -> str:
     """예외 타입과 던진 자리(파일, 줄, 함수). **메시지는 싣지 않는다** (BUG-QA-002).
 
@@ -2895,6 +2165,9 @@ def build_tick_runtime(
     model_gateway: Any | None = None,
     manager_messages: ManagerMessageRuntime | None = None,
     manager_memory_retention: Callable[[str], int] | None = None,
+    manager_output_retention: Callable[[str], int] | None = None,
+    manager_note_retention: Callable[[str], int] | None = None,
+    manager_attestation_retention: Callable[[str], int] | None = None,
 ) -> Callable[[], dict[str, object]] | None:
     """`/tick` 런타임 조립 (PLAN_34 §3.2 · IMPL_TRAJECTORY A4).
 
@@ -2943,6 +2216,23 @@ def build_tick_runtime(
             )
 
         manager_memory_retention = purge_manager_memory
+    # 비공개 기록의 물리 정리는 매니저 실행 허가·worker·모델 구성과 무관한 tick 책무다.
+    if drive is None and (
+        manager_output_retention is None
+        or manager_note_retention is None
+        or manager_attestation_retention is None
+    ):
+        from src.infrastructure.persistence.manager_private_retention import (
+            PostgresManagerPrivateRetention,
+        )
+
+        private_retention = PostgresManagerPrivateRetention(app_factory)
+        if manager_output_retention is None:
+            manager_output_retention = private_retention.purge_outputs
+        if manager_note_retention is None:
+            manager_note_retention = private_retention.purge_notes
+        if manager_attestation_retention is None:
+            manager_attestation_retention = private_retention.purge_attestations
     checkpoint_retention = checkpoint_sweeper
     if checkpoint_retention is None and drive is None:
         checkpoint_dsn = config.state_db_dsn()
@@ -3008,7 +2298,26 @@ def build_tick_runtime(
     if deadline_runtime is None and drive is None:
         from src.infrastructure.runtime.grant_deadline_sweep import PostgresGrantDeadlineSweeper
 
-        deadline_runtime = PostgresGrantDeadlineSweeper(app_factory)
+        source_publisher = None
+        if parts._flag_enabled("MANAGER_AGENT_ENABLED"):
+            from src.infrastructure.persistence.manager_agent_deadline_sources import (
+                PostgresManagerAgentDeadlineSources,
+            )
+
+            deadline_sources = PostgresManagerAgentDeadlineSources(
+                retention_policy_ref=env_text("MANAGER_ACCEPTED_INTENT_RETENTION_POLICY_REF", ""),
+                retention_seconds=env_int(
+                    "MANAGER_ACCEPTED_INTENT_RETENTION_SECONDS",
+                    0,
+                    minimum=3600,
+                    maximum=31_536_000,
+                ),
+            )
+            source_publisher = deadline_sources.publish_in_transaction
+        deadline_runtime = PostgresGrantDeadlineSweeper(
+            app_factory,
+            source_publisher=source_publisher,
+        )
     # `drive is None`은 "주입된 driver가 없다" = **실 production 배선을 여기서 만든다**는
     # 플래그다. 에이전트 driver를 `drive`에 바로 넣으면 아래 배선(dispatcher·스위퍼·prod
     # 게이트)이 통째로 건너뛰어진다 — 그래서 별도 변수에 담고 호출 지점에서만 고른다.
@@ -3103,6 +2412,20 @@ def build_tick_runtime(
     else:
         golden_drain_seconds = golden_eval_drain_seconds
     golden_max_cases = config._bounded_int_env("GOLDEN_EVAL_MAX_CASES", 5, minimum=1, maximum=100)
+    # 🔒 PLAN71 C05: 스위치가 켜진 운영 모양(주입된 driver 없음)에서만 기본 실행기를 만든다.
+    #    이미 끝난 후보 shadow 궤적을 채점하는 팩토리라 모델·도구·체크포인터를 쓰지 않는다.
+    if golden_eval_runtime_factory is None and drive is None and golden_eval_runtime_enabled():
+        from src.infrastructure.evaluation.trajectory_runtime import (
+            build_trajectory_golden_eval_runtime_factory,
+        )
+        from src.infrastructure.observability.runtime_trace import PostgresTrajectoryStore
+
+        golden_eval_runtime_factory = build_trajectory_golden_eval_runtime_factory(
+            conn_factory=app_factory,
+            trajectory_store=PostgresTrajectoryStore(app_factory),
+            evaluator_version=parts._golden_evaluator_version(),
+            max_cases=golden_max_cases,
+        )
     # 🔒 운영 기동을 막지 않는다 (PLAN_70 Phase 3 D-20, 사용자 결정). 실행기 팩토리가 없는 운영
     #    worker 는 정상 기동하고, 골든 평가를 건너뛴다는 사실을 보고서
     #    (`golden_eval_configured=False`, `golden_eval_skipped_reason`)로 말한다.
@@ -3241,20 +2564,13 @@ def build_tick_runtime(
         manager_source_event_outcomes: list[list[str]] = []
         manager_source_event_errors: list[list[str]] = []
         wakeup_pass = manager_messages.wakeup_pass if manager_messages is not None else None
-        reassessment_pass = (
-            manager_messages.reassessment_pass if manager_messages is not None else None
-        )
-        round_pass = manager_messages.round_pass if manager_messages is not None else None
         source_event_pass = (
             manager_messages.source_event_pass if manager_messages is not None else None
         )
 
         def _manager_pass(
             tid: str,
-            run_pass: Callable[
-                [str],
-                ManagerMessagePassReport | ManagerWakeupPassReport | ManagerSourceEventPassReport,
-            ],
+            run_pass: Callable[[str], ManagerPassReport],
             *,
             name: str,
             outcomes: list[list[str]],
@@ -3281,22 +2597,16 @@ def build_tick_runtime(
                     errors.append(marker)
 
         def _manager_wakeups(tid: str) -> None:
-            # PLAN68 K06 재확인, K08-A 재판단, 반복 책임 회차는 같은 단계 규칙으로 due 회차를
-            # claim 하고 run 을 만든다. 모델을 부르지 않으며, 같은 tick 의 run_tick 이 그 run 을
-            # 구동해 결과를 반영한다.
-            for name, stage_pass in (
-                ("wakeup", wakeup_pass),
-                ("reassessment", reassessment_pass),
-                ("round", round_pass),
-            ):
-                if stage_pass is not None:
-                    _manager_pass(
-                        tid,
-                        stage_pass,
-                        name=name,
-                        outcomes=manager_wakeup_outcomes,
-                        pass_errors=manager_wakeup_errors,
-                    )
+            # 기한이 된 Case·반복 책임 회차를 claim 하고 run 을 만든다. 모델을 부르지 않으며,
+            # 같은 tick 의 run_tick 이 그 run 을 구동해 결과를 반영한다.
+            if wakeup_pass is not None:
+                _manager_pass(
+                    tid,
+                    wakeup_pass,
+                    name="wakeup",
+                    outcomes=manager_wakeup_outcomes,
+                    pass_errors=manager_wakeup_errors,
+                )
 
         def _manager_source_events(tid: str) -> None:
             # PLAN68 K07: 저장과 같은 commit 에 남은 원천 영수증을 업무별 사건으로 기록하고,
@@ -3334,13 +2644,16 @@ def build_tick_runtime(
             nonlocal incident_signals_scanned, incidents_created
             nonlocal incident_signals_deduplicated, incident_signal_observations
             nonlocal grant_deadline_swept, grant_deadline_alerts, grant_deadline_deduplicated
-            # 유지보수 스윕 3종의 조율은 tick_maintenance가 소유한다(진단 #22).
+            # 유지보수 스윕의 조율은 tick_maintenance가 소유한다(진단 #22).
             run_maintenance_sweeps(
                 tid,
                 hitl_expiry=hitl_expiry,
                 checkpoint_retention=checkpoint_retention,
                 retention_sweeper=retention_sweeper,
                 manager_memory_retention=manager_memory_retention,
+                manager_output_retention=manager_output_retention,
+                manager_note_retention=manager_note_retention,
+                manager_attestation_retention=manager_attestation_retention,
                 totals=sweeps,
                 error_sink=errors,
             )
@@ -3383,6 +2696,12 @@ def build_tick_runtime(
                     deadline_monotonic=tick_hard_deadline - safety_margin,
                     required_run_window_seconds=outer_timing.run_window_seconds,
                     on_drive_started=outer_driven.append,
+                    # 예외로 끝나 종결로 확정된 run 도 trace 가 닫히게 한다(P71-C04).
+                    on_run_failed=lambda failed_run_id, failed_scope: (
+                        runtime_tracer.record_failed_terminal(
+                            failed_run_id, str(failed_scope.tenant_id)
+                        )
+                    ),
                 )
             except Exception as exc:  # child drain remains independent of a poisoned parent.
                 outer_error = exc
@@ -3454,6 +2773,9 @@ def build_tick_runtime(
                             deadline_at=deadline_at,
                         )
                         if outcome is None:
+                            # 꺼낼 작업이 없는 테넌트는 전역 시도 한도를 쓰지 않는다. 쓰면 빈
+                            # 테넌트가 먼저 돌 때 작업이 있는 테넌트가 이번 tick에서 굶는다.
+                            golden_eval_attempts -= 1
                             break
                         item: dict[str, object] = {
                             "tenant_id": tid,
@@ -3591,6 +2913,15 @@ def build_tick_runtime(
             "manager_memory_retention_configured": manager_memory_retention is not None,
             "manager_memory_expired": sweeps.manager_memory_expired,
             "manager_memory_errors": sweeps.manager_memory_errors,
+            "manager_output_retention_configured": manager_output_retention is not None,
+            "manager_output_expired": sweeps.manager_output_expired,
+            "manager_output_errors": sweeps.manager_output_errors,
+            "manager_note_retention_configured": manager_note_retention is not None,
+            "manager_note_expired": sweeps.manager_note_expired,
+            "manager_note_errors": sweeps.manager_note_errors,
+            "manager_attestation_retention_configured": manager_attestation_retention is not None,
+            "manager_attestation_expired": sweeps.manager_attestation_expired,
+            "manager_attestation_errors": sweeps.manager_attestation_errors,
             "checkpoint_retention_configured": checkpoint_retention is not None,
             "checkpoint_threads_pruned": sweeps.checkpoint_threads_pruned,
             "checkpoint_retention_errors": sweeps.checkpoint_retention_errors,
@@ -3616,8 +2947,6 @@ def build_tick_runtime(
             "manager_message_outcomes": manager_message_outcomes,
             "manager_message_errors": manager_message_errors,
             "manager_wakeups_configured": wakeup_pass is not None,
-            "manager_reassessments_configured": reassessment_pass is not None,
-            "manager_rounds_configured": round_pass is not None,
             "manager_wakeup_outcomes": manager_wakeup_outcomes,
             "manager_wakeup_errors": manager_wakeup_errors,
             "manager_source_events_configured": source_event_pass is not None,

@@ -1,0 +1,111 @@
+{
+  "nav": [
+    {
+      "name": "오늘",
+      "href": "/today",
+      "rect": {
+        "x": 0,
+        "y": 700,
+        "width": 53.328125,
+        "height": 76,
+        "bottom": 776,
+        "right": 53.328125
+      },
+      "centerHit": true,
+      "cover": "pos-nav-label"
+    },
+    {
+      "name": "알림함",
+      "href": "/notifications",
+      "rect": {
+        "x": 53.328125,
+        "y": 700,
+        "width": 53.34375,
+        "height": 112,
+        "bottom": 812,
+        "right": 106.671875
+      },
+      "centerHit": true,
+      "cover": "pos-nav-label"
+    },
+    {
+      "name": "운영",
+      "href": "/ops",
+      "rect": {
+        "x": 106.671875,
+        "y": 700,
+        "width": 53.328125,
+        "height": 76,
+        "bottom": 776,
+        "right": 160
+      },
+      "centerHit": false,
+      "cover": "mgr-ask-entry"
+    },
+    {
+      "name": "매장",
+      "href": "/store",
+      "rect": {
+        "x": 160,
+        "y": 700,
+        "width": 53.34375,
+        "height": 76,
+        "bottom": 776,
+        "right": 213.34375
+      },
+      "centerHit": false,
+      "cover": "mgr-ask-entry"
+    },
+    {
+      "name": "등록 진행",
+      "href": "/onboarding",
+      "rect": {
+        "x": 213.34375,
+        "y": 700,
+        "width": 53.328125,
+        "height": 112,
+        "bottom": 812,
+        "right": 266.671875
+      },
+      "centerHit": true,
+      "cover": "pos-nav-label"
+    },
+    {
+      "name": "설정",
+      "href": "/settings",
+      "rect": {
+        "x": 266.671875,
+        "y": 700,
+        "width": 53.328125,
+        "height": 76,
+        "bottom": 776,
+        "right": 320
+      },
+      "centerHit": false,
+      "cover": "mgr-ask-entry"
+    }
+  ],
+  "rail": {
+    "x": 0,
+    "y": 699,
+    "width": 320,
+    "height": 113,
+    "bottom": 812,
+    "right": 320
+  },
+  "entry": {
+    "rect": {
+      "x": 96,
+      "y": 692,
+      "width": 212,
+      "height": 48,
+      "bottom": 740,
+      "right": 308
+    },
+    "position": "fixed"
+  },
+  "body": {
+    "client": 320,
+    "scroll": 320
+  }
+}

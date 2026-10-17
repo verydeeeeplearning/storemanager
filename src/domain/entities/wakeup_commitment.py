@@ -20,12 +20,14 @@ from src.domain.errors import CrossTenantAccess, IllegalTransition, InvalidValue
 CASE_MONITORING_RECHECK = "case_monitoring_recheck"
 #: PLAN68 K08-A: 원천 변화를 확인한 재확인 뒤의 모델 재판단. 재확인과 같은 원장이 소유한다.
 CASE_REASSESSMENT = "case_reassessment"
+CASE_AGENT_FOLLOWUP = "case_agent_followup"
 RESPONSIBILITY_ROUND = "responsibility_round"
 
 WAKEUP_PURPOSES: MappingProxyType[str, str] = MappingProxyType(
     {
         CASE_MONITORING_RECHECK: "manager_wakeup_ledger",
         CASE_REASSESSMENT: "manager_wakeup_ledger",
+        CASE_AGENT_FOLLOWUP: "manager_wakeup_ledger",
         RESPONSIBILITY_ROUND: "manager_wakeup_ledger",
     }
 )

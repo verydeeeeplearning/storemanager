@@ -1,0 +1,56 @@
+{
+  "candidate": "p71-finish-20261014-f031-entry-r2",
+  "manifest_digest": "db5cbc7bd0f2ce6208cca78dbbb8e956e84687086eb536ebf7f1c19c91b974c1",
+  "manifest_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-entry\\r2\\manifest.json",
+  "created_utc": "2026-10-13T16:33:33.704323+00:00",
+  "status": "terminated_for_reviewed_authority_defect",
+  "scope": "F031 real web entry admitted profile facts; C04 executable digest recheck; internal evidence separated from URL citations",
+  "pg": {
+    "status": "passed",
+    "session_id": 45595,
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-entry\\pg.log",
+    "junit_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-entry\\pg.xml",
+    "database": "owned loopback storeos_plan71_eval_resume_c07",
+    "exit_code": 0,
+    "passed": 104,
+    "skipped": 0,
+    "source_changed": [],
+    "log_sha256": "3125d898e2b0c396739118d880aae39c7f4980d43f246eb0175c23828bb66cfb",
+    "evidence_status": "carried_forward_same_product_code_and_pg_test_bytes",
+    "equivalence_manifest_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-entry\\r2\\manifest.json"
+  },
+  "full_gate": {
+    "status": "terminated",
+    "command": "pnpm run verify:full",
+    "test_dsn": "closed loopback port 1",
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-entry\\r2\\full-gate.log",
+    "session_id": 66101,
+    "exit_code": -1,
+    "reason": "Independent HIGH: revoked dossier purpose consent not checked before provider transfer"
+  },
+  "review": {
+    "code": "APPROVE for scoped fix",
+    "architecture": "CLEAR for scoped citation and digest fix",
+    "full_plan71": "not_complete",
+    "sensor_code": "APPROVE",
+    "sensor_architecture": "CLEAR",
+    "code_provider_boundary": "REQUEST CHANGES / HIGH",
+    "architecture_provider_boundary": "BLOCK"
+  },
+  "limitations": [
+    "provider and file storage are synthetic",
+    "no new browser run or operating provider receipt",
+    "supplement linked child Case and admitted document content remain unresolved"
+  ],
+  "full_objective_achieved": false,
+  "document_check": {
+    "passed": 28,
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-entry\\document-check.log"
+  },
+  "source_changed_during_verification": [],
+  "previous_failed_verification_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-entry\\validation.json",
+  "sensor_repair": {
+    "passed": 22,
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-entry\\sensor-repair.log"
+  }
+}

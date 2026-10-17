@@ -25,8 +25,18 @@ DEFAULT_MAX_RECEIPT_ATTEMPTS = 3
 MENU_COSTS_SOURCE = "finance.menu_costs"
 SALES_SOURCE = "finance.sales"
 SCHEDULE_VACANCY_SOURCE = "schedule.vacancy_replies"
-SUPPORTED_RECEIPT_SOURCES = frozenset({MENU_COSTS_SOURCE, SALES_SOURCE, SCHEDULE_VACANCY_SOURCE})
-"""인간 finance 입력과 직원 본인 공석 회신이다. 미지원 공급자 원천은 발행하지 않는다."""
+GRANT_DEADLINE_SOURCE = "grant.deadline_alerts"
+MANAGER_COMPLETION_CONFIRMATION_SOURCE = "manager.completion_confirmations"
+SUPPORTED_RECEIPT_SOURCES = frozenset(
+    {
+        MENU_COSTS_SOURCE,
+        SALES_SOURCE,
+        SCHEDULE_VACANCY_SOURCE,
+        GRANT_DEADLINE_SOURCE,
+        MANAGER_COMPLETION_CONFIRMATION_SOURCE,
+    }
+)
+"""실제 finance 입력, 직원 회신, 마감 점검과 원 접수자 확인만 발행한다."""
 
 _SOURCE = re.compile(r"^[a-z][a-z0-9_]{0,63}\.[a-z][a-z0-9_]{0,63}$")
 _SHA256_HEX = re.compile(r"[0-9a-f]{64}")
@@ -46,7 +56,7 @@ def is_supported_receipt_source(source: str) -> bool:
     """발행할 수 있는 출처인가. 생성자는 이를 검사하지 않는다.
 
     DB 에 저장된 행은 알 수 없는 출처여도 읽어서 격리해야 하기 때문이다. 검사는 쓰기 쪽
-    `insert_source_receipt` 와 읽기 쪽 `consume_manager_source_events` 가 각각 한다.
+    `insert_source_receipt` 와 읽기 쪽 native 원천 소비가 각각 한다.
     """
 
     return source in SUPPORTED_RECEIPT_SOURCES

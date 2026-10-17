@@ -16,10 +16,10 @@ from src.domain.services.approval_proposal_identity import (
     AGENT_PROPOSER_ACTOR_ID,
     is_agent_proposer_actor,
 )
-from src.domain.services.manager_contact_delivery import (
-    CONTACT_DELIVERY_SCHEMA,
-    CONTACT_DELIVERY_TOOL,
-    INQUIRY_POLICY_TOOL,
+from src.domain.services.staff_contact_delivery import (
+    STAFF_CONTACT_DELIVERY_SCHEMA,
+    STAFF_CONTACT_DELIVERY_TOOL,
+    STAFF_CONTACT_PREPARE_TOOL,
 )
 from src.infrastructure.governance.consent import lock_consent_subject
 from src.infrastructure.outbox.aggregate_saga import (
@@ -27,9 +27,7 @@ from src.infrastructure.outbox.aggregate_saga import (
     ClaimedApprovedActionStep,
     PostgresAggregateSagaService,
 )
-from src.infrastructure.persistence.manager_contact_preparations import (
-    PostgresManagerContactPreparations,
-)
+from src.infrastructure.persistence.manager_staff_contact import PostgresManagerStaffContacts
 
 ConnFactory = Callable[[], Connection]
 AggregateHandler = Callable[[ClaimedApprovedActionStep, Any], str]
@@ -37,6 +35,10 @@ AggregateHandler = Callable[[ClaimedApprovedActionStep, Any], str]
 
 class AggregateDispatchAuthorizationDenied(PermissionError):
     """Current dispatch authority no longer permits the frozen effect."""
+
+
+class AggregateDispatchDeferred(RuntimeError):
+    """The approved effect is held (quiet hours); nothing started and it must stay claimable."""
 
 
 class AggregateRetryableDispatchError(RuntimeError):
@@ -158,10 +160,10 @@ class PostgresAggregateDispatchAuthorizer:
         self,
         conn_factory: ConnFactory,
         *,
-        manager_contact_owner: PostgresManagerContactPreparations | None = None,
+        manager_contact_owner: PostgresManagerStaffContacts | None = None,
     ) -> None:
         if manager_contact_owner is not None and not isinstance(
-            manager_contact_owner, PostgresManagerContactPreparations
+            manager_contact_owner, PostgresManagerStaffContacts
         ):
             raise TypeError("contact dispatch requires its concrete current source owner")
         self._connect = conn_factory
@@ -170,7 +172,7 @@ class PostgresAggregateDispatchAuthorizer:
     def lock_prefix_from_cursor(
         self, cur: Any, claim: ClaimedApprovedActionStep, spec: AggregateSagaToolSpec
     ) -> None:
-        if spec.tool_name == CONTACT_DELIVERY_TOOL and self._contact_owner is not None:
+        if spec.tool_name == STAFF_CONTACT_DELIVERY_TOOL and self._contact_owner is not None:
             try:
                 self._contact_owner.lock_case_for_dispatch_in_transaction(
                     cur, tenant_id=claim.tenant_id, approval_id=claim.approval_request_id
@@ -264,28 +266,67 @@ class PostgresAggregateDispatchAuthorizer:
         if row is None:
             raise AggregateDispatchAuthorizationDenied("aggregate_execution_authority_unavailable")
         if row.get("manager_contact_marked") is not False:
-            if (
-                self._contact_owner is None
-                or row.get("manager_contact_marked") is not True
-                or spec.tool_name != CONTACT_DELIVERY_TOOL
-                or spec.tool_schema_hash != CONTACT_DELIVERY_SCHEMA
-                or spec.risk_tier != "R3"
-                or spec.policy_tool_name != INQUIRY_POLICY_TOOL
-            ):
+            # The only enabled contact effect is the native staff contact. An old inquiry
+            # envelope (or any other marked envelope) has no current-source owner and is denied.
+            if spec.tool_name != STAFF_CONTACT_DELIVERY_TOOL:
                 raise AggregateDispatchAuthorizationDenied(
                     "aggregate_manager_contact_dispatch_not_enabled"
                 )
-            try:
-                self._contact_owner.validate_dispatch_in_transaction(cur, claim)
-            except (ManagerContractConflict, InvalidValue, PermissionDenied) as exc:
-                raise AggregateDispatchAuthorizationDenied(
-                    "aggregate_contact_source_unavailable"
-                ) from exc
+            self._authorize_native_staff_contact(cur, row, claim, spec, step_row)
+            return
         self._validate_frozen_and_current_tool(row, claim, spec)
         self._validate_safety_overlay(cur, row, claim, spec)
         self._validate_current_approver(cur, row)
         self._validate_current_requester(cur, row)
         self._validate_consent(cur, claim, spec)
+
+    def _authorize_native_staff_contact(
+        self,
+        cur: Any,
+        row: dict[str, Any],
+        claim: ClaimedApprovedActionStep,
+        spec: AggregateSagaToolSpec,
+        step_row: dict[str, Any],
+    ) -> None:
+        """Native staff contact: the approval row, its grant and the exact preparation decide.
+
+        The producer run is a service run that completed before the human decision, so the
+        automation-registry and frozen-tool checks of resumed graphs do not apply. The tenant
+        kill switch, the tool being currently allowed, the revocation overlay, the approver's
+        current membership and every source binding are still rechecked here.
+        """
+        if (
+            self._contact_owner is None
+            or row.get("manager_contact_marked") is not True
+            or spec.tool_schema_hash != STAFF_CONTACT_DELIVERY_SCHEMA
+            or spec.risk_tier != "R3"
+            or spec.policy_tool_name != STAFF_CONTACT_PREPARE_TOOL
+        ):
+            raise AggregateDispatchAuthorizationDenied("aggregate_staff_contact_not_enabled")
+        if row["snapshot_schema_version"] != ACTIVE_SNAPSHOT_SCHEMA_VERSION:
+            raise AggregateDispatchAuthorizationDenied("aggregate_legacy_snapshot_denied")
+        current_allowed = row["allowed_tools"]
+        if (
+            not isinstance(current_allowed, list)
+            or STAFF_CONTACT_PREPARE_TOOL not in current_allowed
+        ):
+            raise AggregateDispatchAuthorizationDenied("aggregate_current_tool_denied")
+        if row["effect_kill_switch"] is not False:
+            raise AggregateDispatchAuthorizationDenied("aggregate_effect_kill_switch")
+        if {"R2": 2, "R3": 3, "R4": 4}.get(str(row["action_risk_tier"]), -1) < 3:
+            raise AggregateDispatchAuthorizationDenied("aggregate_approval_risk_mismatch")
+        cur.execute("SELECT app.staff_contact_quiet(app.staff_contact_dispatch_now()) AS quiet")
+        quiet = cur.fetchone()
+        if quiet is not None and quiet["quiet"] and step_row.get("started_at") is None:
+            raise AggregateDispatchDeferred("aggregate_staff_contact_quiet_hours")
+        try:
+            self._contact_owner.validate_dispatch_in_transaction(cur, claim)
+        except (ManagerContractConflict, InvalidValue, PermissionDenied) as exc:
+            raise AggregateDispatchAuthorizationDenied(
+                "aggregate_contact_source_unavailable"
+            ) from exc
+        self._validate_safety_overlay(cur, row, claim, spec)
+        self._validate_current_approver(cur, row)
 
     @staticmethod
     def _validate_frozen_and_current_tool(
@@ -544,6 +585,9 @@ class AggregateSagaWorker:
                         spec,
                     ),
                 )
+            except AggregateDispatchDeferred:
+                self._defer(claim, scope)
+                continue
             except AggregateDispatchAuthorizationDenied:
                 self._reject(claim, scope, retryable=False)
                 continue
@@ -610,6 +654,12 @@ class AggregateSagaWorker:
         except AggregateSagaConflict:
             return
 
+    def _defer(self, claim: Any, scope: Any) -> None:
+        try:
+            self._service.defer_unstarted(claim, scope)
+        except AggregateSagaConflict:
+            return
+
     def _finish(self, claim: Any, scope: Any, **kwargs: Any) -> bool:
         try:
             self._service.finish_step(claim, scope, **kwargs)
@@ -620,6 +670,7 @@ class AggregateSagaWorker:
 
 __all__ = [
     "AggregateDispatchAuthorizationDenied",
+    "AggregateDispatchDeferred",
     "AggregatePermanentDispatchError",
     "AggregateRetryableDispatchError",
     "AggregateSagaToolRegistry",

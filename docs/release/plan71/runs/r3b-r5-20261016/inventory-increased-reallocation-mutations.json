@@ -1,0 +1,14 @@
+[
+  {
+    "mutation": "omit_complete_source_guard",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-increased-mutant-omit_complete_source_guard.xml",
+    "restored_sha256": "4a24871b1d6cabfd9e94d891b9ccd6a499dcd11cdf6f901633ccf61820a020d9"
+  },
+  {
+    "mutation": "release_extra_as_original_seat",
+    "killed_by_assertion": false,
+    "xml": "tmp\\r3b-increased-mutant-release_extra_as_original_seat.xml",
+    "restored_sha256": "4a24871b1d6cabfd9e94d891b9ccd6a499dcd11cdf6f901633ccf61820a020d9"
+  }
+]

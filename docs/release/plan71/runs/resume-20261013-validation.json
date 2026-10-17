@@ -1,0 +1,193 @@
+{
+  "candidate": "p71-resume-20261013-c4",
+  "static": {
+    "status": "passed",
+    "command": "pnpm run verify:static (within verify:full)",
+    "ruff_formatted_files": 2317,
+    "mypy_source_files": 858
+  },
+  "focused_pg": {
+    "status": "passed",
+    "passed": 126,
+    "exit_code": 0,
+    "seconds": 283.79,
+    "kind": "real_loopback_pg_and_actual_local_agent_server_synthetic_model_sources",
+    "log": "p71-resume-c4-focused-pg-20261013.log",
+    "command": "uv run --frozen --no-sync pytest test/integration/test_document_withdrawal_governance_pg.py test/integration/test_document_source_withdrawal_pg.py test/integration/test_document_deletion_read_scope_pg.py test/integration/test_replay_grant_ledger_pg.py test/integration/test_replay_agent_server_live_pg.py test/integration/test_readonly_replay_pg.py test/integration/test_settlement_settings_pg.py test/integration/test_settlement_ledger_pg.py test/integration/test_manager_read_policy_backfill_pg.py test/integration/test_settlement_ledger_governance_pg.py --tb=short"
+  },
+  "full_gate": {
+    "status": "failed",
+    "command": "pnpm run verify:full",
+    "exit_code": 1,
+    "backend": {
+      "passed": 10985,
+      "skipped": 3713,
+      "xfailed": 1,
+      "warnings": 342,
+      "seconds": 867.09,
+      "pg_profile": "closed_loopback_port_no_REQUIRE_PG"
+    },
+    "web": {
+      "failed": 4,
+      "passed": 3967,
+      "skipped": 6,
+      "seconds": 73.78
+    },
+    "failures": [
+      {
+        "file": "web/lib/icon-vocab.test.ts",
+        "reason": "settlement and billing share card icon with different meaning"
+      },
+      {
+        "file": "web/lib/live-region.test.ts",
+        "reason": "withdrawal and cutoff loading text lacks aria-busy"
+      },
+      {
+        "file": "web/lib/no-jargon.test.ts",
+        "tests": 2,
+        "reason": "settlement disclaimer contains prohibited operating-profit phrase; it is negated but existing sensor rejects it"
+      }
+    ],
+    "not_executed_after_failure": [
+      "node e2e-mock tests",
+      "mobile unit tests",
+      "API schema check",
+      "Next production build",
+      "final security suite"
+    ],
+    "log": "p71-resume-c4-verify-full-20261013.log"
+  },
+  "langsmith": {
+    "evidence": "langsmith-receipt-20261013.json",
+    "kind": "synthetic_actual_transport"
+  },
+  "release_claim_allowed": false,
+  "prior_candidate": {
+    "candidate": "c2",
+    "focused_pg": {
+      "passed": 93,
+      "exit_code": 0
+    },
+    "full_gate": {
+      "status": "interrupted_after_observed_failures",
+      "observed_failures": 2,
+      "exit_code": -1,
+      "no_completion_summary": true
+    }
+  },
+  "previous_c3": {
+    "focused_pg": {
+      "passed": 126,
+      "exit_code": 0
+    },
+    "full_gate": {
+      "exit_code": 1,
+      "failed": 1,
+      "passed": 10928,
+      "skipped": 3713,
+      "xfailed": 1,
+      "failure": "test/unit/test_qa_screen_manifest.py::test_manifest_covers_every_real_screen",
+      "reason": "new settlement screen missing from QA manifest",
+      "web_and_build_not_executed": true
+    }
+  },
+  "manifest_digest": "d01858e2fecafac96553a739ed81990eee4cf1db6b4b29352fbc2bd94a79a8ae",
+  "browser": {
+    "status": "passed",
+    "passed": 3,
+    "setup": 1,
+    "customer_flows": 2,
+    "exit_code": 0,
+    "retries": 0,
+    "seconds": 20.0,
+    "kind": "synthetic_API_fixtures_actual_browser",
+    "log": "p71-resume-c4-browser-20261013.log"
+  },
+  "product_oracles_pg": {
+    "status": "passed_as_three_serial_sessions",
+    "command_template": "uv run --frozen --no-sync pytest test/integration/test_feature_eval_{case}_pg.py --tb=short",
+    "environment": {
+      "STOREOS_FEATURE_EVAL_DATABASE": "storeos_plan71_eval_resume_c07",
+      "STOREOS_REQUIRE_PG": "1",
+      "server": "127.0.0.1:55468",
+      "roles": [
+        "postgres",
+        "app",
+        "sandbox_control"
+      ]
+    },
+    "runs": [
+      {
+        "case": "manager_admission",
+        "passed": 7,
+        "seconds": 139.83,
+        "exit_code": 0,
+        "log": "p71-resume-c4-oracle-manager_admission-pg-20261013.log"
+      },
+      {
+        "case": "manual_check",
+        "passed": 5,
+        "seconds": 36.6,
+        "exit_code": 0,
+        "log": "p71-resume-c4-oracle-manual_check-pg-20261013.log"
+      },
+      {
+        "case": "responsibility_rounds",
+        "passed": 4,
+        "seconds": 73.61,
+        "exit_code": 0,
+        "log": "p71-resume-c4-oracle-responsibility_rounds-pg-20261013.log"
+      }
+    ],
+    "prior_attempts": [
+      {
+        "log": "p71-resume-c4-product-oracles-pg-20261013.log",
+        "exit_code": 1,
+        "reason": "explicit approved evaluation database environment missing"
+      },
+      {
+        "log": "p71-resume-c4-product-oracles-pg-20261013-attempt2.log",
+        "exit_code": 1,
+        "passed": 7,
+        "errors": 1,
+        "reason": "separate imported session fixtures re-entered the DB lock within a combined file run; run each file in its own serial session"
+      }
+    ],
+    "coverage": "view-001 resend edge and view-003 stop edge executed; view-016 duplicate/expiry edge remains not_implemented and is tested as such"
+  },
+  "log_hashes": {
+    "p71-resume-c4-focused-pg-20261013.log": "e75a796964a149137be733c924c2f2aaf24e4da6280b215a40801be829414bee",
+    "p71-resume-c4-verify-full-20261013.log": "270e209a3526e9f7eafc96de67c48a22ffd55a98fd9f38d0bac4d348a3ef6df5",
+    "p71-resume-c4-browser-20261013.log": "35475f7cf591ba9b2ffa7ce073b46249edfa4a385999418e7ce22877e2ecaec7",
+    "p71-resume-c4-product-oracles-pg-20261013.log": "7f6a39b67bbf176a7a9f2f9366869f968bf893e45fb95fa519ecf95d7ad756d3",
+    "p71-resume-c4-product-oracles-pg-20261013-attempt2.log": "587e73e1b353d0aebdbf5c628950d686526f5f16abbbd4869ea70d2035c546b7",
+    "p71-resume-c4-oracle-manager_admission-pg-20261013.log": "791d3143ecfbbe68667da035194741cf0d7eed5298ee9b9351939729efa1c1f3",
+    "p71-resume-c4-oracle-manual_check-pg-20261013.log": "c3daf98ceeddd4076fa02024979d7fef077bd924a3e2ce1f407bb8a408b20660",
+    "p71-resume-c4-oracle-responsibility_rounds-pg-20261013.log": "3e0edc4cd9f739bb21461b6df78252aa62f016d1cbab760cd071dcf992746638"
+  },
+  "current_direction": "User requested rigorous concept-based UI/UX diagnosis; product edits paused for a stable assessment, four full-gate failures remain open.",
+  "uiux_diagnosis": {
+    "report": "docs/release/plan71/UIUX_DIAGNOSIS_20261013.md",
+    "method": "dual-agent",
+    "score": "23/40",
+    "product_source_changed": false,
+    "formal_DA_finalize": false,
+    "runtime_limitation": "1703MB_snapshot_limit",
+    "servers_stopped": [
+      3000,
+      8120,
+      8400
+    ],
+    "improvement_proposal": {
+      "status": "proposed_not_implemented",
+      "work_items": 12,
+      "id_range": "UX71-I01~I12",
+      "includes": [
+        "concept_and_screen_structure",
+        "dependencies",
+        "acceptance_checks",
+        "recommended_sequence"
+      ]
+    }
+  }
+}

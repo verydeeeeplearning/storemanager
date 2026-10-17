@@ -1,13 +1,17 @@
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from src.domain.entities.manager_case import ManagerCaseKind
 from src.domain.interfaces.ports import ActionRiskTier
 from src.domain.services.manager_case_projection import (
     FeatureCaseProjection,
     project_feature_case,
+    refresh_feature_case,
 )
 from src.domain.value_objects.approval import ApprovalContract
 from src.domain.value_objects.manager import (
+    CaseLifecycle,
     CaseOwnerKind,
     CaseSeverity,
     DataSourceMode,
@@ -17,6 +21,43 @@ from src.domain.value_objects.manager import (
 )
 
 NOW = datetime(2026, 7, 14, 9, tzinfo=UTC)
+
+
+def test_source_refresh_preserves_authority_history_and_is_idempotent():
+    case = project_feature_case(_projection(), actor_type="system", actor_ref="source").case
+    case = replace(case, lifecycle=CaseLifecycle.PLANNED, run_refs=("run:original",))
+    projection = replace(_projection(), source_watermark="incident-v2", next_action_kind=None)
+    change = refresh_feature_case(case, projection, actor_type="system", actor_ref="source")
+    assert change is not None
+    assert change.case.case_id == case.case_id
+    assert change.case.lifecycle == case.lifecycle
+    assert change.case.run_refs == case.run_refs
+    assert change.case.approval_refs == case.approval_refs
+    assert change.case.next_user_action is None
+    assert change.case.version == case.version + 1
+    assert change.event.event_type == "case.source_refreshed"
+    assert (
+        refresh_feature_case(change.case, projection, actor_type="system", actor_ref="source")
+        is None
+    )
+
+
+def test_source_refresh_cannot_reopen_terminal_case_or_change_source_authority():
+    from src.domain.errors import InvalidValue
+
+    case = project_feature_case(_projection(), actor_type="system", actor_ref="source").case
+    projection = replace(_projection(), source_watermark="incident-v2")
+    cancelled = replace(case, lifecycle=CaseLifecycle.CANCELLED)
+    assert (
+        refresh_feature_case(cancelled, projection, actor_type="system", actor_ref="source") is None
+    )
+    with pytest.raises(InvalidValue):
+        refresh_feature_case(
+            case,
+            replace(projection, effect_capability=EffectCapability.PROPOSAL_ONLY),
+            actor_type="system",
+            actor_ref="source",
+        )
 
 
 def _projection() -> FeatureCaseProjection:

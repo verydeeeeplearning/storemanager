@@ -5,8 +5,9 @@ import {
   PAYROLL_WARNING_LABEL,
   payrollLabel,
 } from './payroll-labels';
-import { displayDateTime } from './display-date';
-import { taskStatusLabel } from './staff-tasks';
+import { displayDateTime, displayTime } from './display-date';
+import { completionNote as taskCompletionNote, taskStatusLabel } from './staff-tasks';
+import { locationFreshnessView } from './location-freshness';
 
 /**
  * 마감 한 줄 — **서울 시각으로** 읽는다.
@@ -19,6 +20,17 @@ function seoulDueLabel(value: string | null): string {
   if (!value) return '미정';
   // 🔒 못 읽는 값을 조용히 '미정' 으로 덮지 않는다 — 원문을 보여야 원인을 찾는다.
   return displayDateTime(value) ?? value;
+}
+
+/** 완료 기록 한 줄 (P71-F022). 문장 규칙은 `staff-tasks.ts` 의 `completionNote` 가 정본이다. */
+function completionNote(item: Record<string, unknown>, done: boolean): string {
+  if (!done) return '';
+  const note = taskCompletionNote({
+    completedBy: string(item.completed_by),
+    completedAt: string(item.completed_at),
+    assigneeId: string(item.assignee_id),
+  });
+  return note ? ` · ${note}` : '';
 }
 
 export type LiveSurfaceKey =
@@ -49,7 +61,13 @@ export const LIVE_FEATURE_FETCHABLE = [
 export type LiveFetchableSurface = (typeof LIVE_FEATURE_FETCHABLE)[number];
 
 export type LiveMetric = { label: string; value: string; tone?: 'good' | 'warn' | 'risk' };
-export type LiveCard = { id: string; title: string; body: string; status: string; meta?: string };
+/**
+ * `taskStatus` 는 staff 표면에서만 채운다. `status` 는 우리말 라벨이라 버튼 판단에 쓰지 않는다
+ * (P71-F022).
+ */
+export type LiveCard = {
+  id: string; title: string; body: string; status: string; meta?: string; taskStatus?: string;
+};
 export type LiveFeatureView = {
   metrics: LiveMetric[];
   cards: LiveCard[];
@@ -106,6 +124,12 @@ function common(value: unknown): {
   };
 }
 
+function count(value: unknown, unit: string): string {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? `${new Intl.NumberFormat('ko-KR').format(value)}${unit}`
+    : '정보 없음';
+}
+
 function krw(value: unknown): string {
   return typeof value === 'number' && Number.isFinite(value)
     ? `${new Intl.NumberFormat('ko-KR').format(value)}원`
@@ -118,6 +142,20 @@ function percent(value: unknown): string {
 
 function stringList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+}
+
+const MONITOR_METRIC_LABEL: Record<string, string> = {
+  fulfillment_rate: '이행률',
+  sales_krw: '매출',
+  claims: '이의 건수',
+};
+
+function monitorPeriodLabel(period: unknown): string {
+  if (!record(period)) return '자료 없음';
+  const start = string(period.start);
+  const end = string(period.end);
+  if (!start || !end) return '자료 없음';
+  return start === end ? start : `${start} ~ ${end}`;
 }
 
 export function parseLiveFeature(surface: LiveSurfaceKey, value: unknown): LiveFeatureView | null {
@@ -165,6 +203,8 @@ export function parseLiveFeature(surface: LiveSurfaceKey, value: unknown): LiveF
     const items = array(value.items);
     if (!items) return null;
     const cards: LiveCard[] = [];
+    let staleCount = 0;
+    let undatedCount = 0;
     for (const item of items) {
       const id = string(item.id);
       const address = string(item.address);
@@ -172,23 +212,43 @@ export function parseLiveFeature(surface: LiveSurfaceKey, value: unknown): LiveF
       // 🔒 주소만 있고 근거가 없으면 브리프가 아니다.
       if (!id || !address || !payload) return null;
       if (item.external_effect !== false) return null;
-      const assumptions = stringList(payload.assumptions);
+      // 🔒 이 목록은 시나리오가 아니라 **입지 브리프**(입력한 자료의 합산)다. 매출·영업이익은
+      //    시나리오 응답에만 있으므로 여기서 읽지 않는다.
+      const freshness = locationFreshnessView(item);
+      if (freshness.tone === 'stale') staleCount += 1;
+      if (freshness.tone === 'undated' || freshness.tone === 'unknown') undatedCount += 1;
+      const limitation = string(payload.limitation);
       cards.push({
         id, title: address,
-        status: string(payload.scenario_label) ?? '시나리오',
-        body: `예상 월매출 ${krw(payload.monthly_sales_krw)} · 임대료 ${krw(payload.monthly_rent_krw)}`
-          + ` · 영업이익 ${krw(payload.operating_margin_krw)}`,
-        meta: assumptions.join(' · ') || `작성 ${string(item.created_at) ?? '시점 미상'}`,
+        status: freshness.status,
+        body: `경쟁 점포 ${count(payload.competitor_count, '곳')} · 일 유동인구 ${count(payload.footfall_per_day, '명')}`
+          + ` · 가구 ${count(payload.households, '가구')} · 월 평균 임대료 ${krw(payload.avg_rent_krw)}`,
+        meta: [
+          freshness.asOfLine,
+          freshness.sourcesLine ? `출처 ${freshness.sourcesLine}` : '출처 없음',
+          limitation,
+        ].filter((part): part is string => Boolean(part)).join(' · '),
       });
     }
+    const warnings = ['입지 브리프는 비교용 추정입니다. 계약·중개는 이 화면에서 실행되지 않습니다.'];
+    if (staleCount > 0) {
+      warnings.push(`오래된 자료 ${staleCount}건이 있습니다. 현재 상권과 다를 수 있으므로 자료를 새로 확인해 주세요.`);
+    }
+    if (undatedCount > 0) {
+      warnings.push(`기준일을 알 수 없는 자료 ${undatedCount}건이 있습니다. 언제 조사한 값인지 확인하기 전에는 현재 값으로 읽지 마세요.`);
+    }
     return {
-      metrics: [{ label: '브리프', value: String(cards.length) }],
+      metrics: [
+        { label: '브리프', value: String(cards.length) },
+        { label: '오래된 자료', value: String(staleCount), tone: staleCount > 0 ? 'warn' : 'good' },
+        { label: '기준일 없음', value: String(undatedCount), tone: undatedCount > 0 ? 'warn' : 'good' },
+      ],
       cards,
       sourceMode: 'SERVER_PROJECTION',
       deliveryEvidence: 'LOCAL_INTEGRATED',
       effectCapability: 'READ_ONLY_SURFACE',
       stale: false,
-      warnings: ['입지 브리프는 비교용 추정입니다. 계약·중개는 이 화면에서 실행되지 않습니다.'],
+      warnings,
     };
   }
 
@@ -281,24 +341,61 @@ export function parseLiveFeature(surface: LiveSurfaceKey, value: unknown): LiveF
     const cells = array(snapshot.cells);
     if (!cells) return null;
     const cards: LiveCard[] = [];
+    let disputed = 0;
+    let withoutData = 0;
     for (const item of cells) {
       const storeId = string(item.store_id);
       // 🔒 매장을 식별하지 못하는 셀은 그리지 않는다 — 어느 매장 숫자인지 모르는 카드가 된다.
       if (!storeId) return null;
+      const meta = `자율성 ${string(snapshot.autonomy_level) ?? 'unknown'}`;
+      // 🔒 서버가 `comparable: false` 로 보낸 매장은 그 기간에 자료가 없거나 일부만 있다.
+      //    0%·0원·'정상' 으로 그리면 "문제없다"로 읽힌다. 옛 응답에는 이 필드가 없으므로
+      //    `false` 일 때만 비교 불가로 읽는다.
+      if (item.comparable === false) {
+        withoutData += 1;
+        const missing = stringList(item.missing_metrics).map((metric) => MONITOR_METRIC_LABEL[metric] ?? metric);
+        const known: string[] = [];
+        if (finite(item.fulfillment_rate) !== null) known.push(`이행률 ${percent(item.fulfillment_rate)}`);
+        if (finite(item.sales_krw) !== null) known.push(`매출 ${krw(item.sales_krw)}`);
+        if (finite(item.claims) !== null) known.push(`이의 ${finite(item.claims)}건`);
+        const absent = `없는 자료: ${missing.length > 0 ? missing.join(', ') : '확인 불가'}`;
+        cards.push({
+          id: storeId,
+          title: storeId,
+          status: string(item.data_state) === 'partial' ? '일부 자료 없음' : '자료 없음',
+          body: known.length > 0 ? `${known.join(' · ')} · ${absent}` : absent,
+          meta,
+        });
+        continue;
+      }
       const claims = finite(item.claims) ?? 0;
+      if (claims > 0) disputed += 1;
       cards.push({
         id: storeId,
         title: storeId,
         status: claims > 0 ? `이의 ${claims}건` : '정상',
         body: `건강도 ${percent(item.health_score)} · 이행률 ${percent(item.fulfillment_rate)} · 매출 ${krw(item.sales_krw)}`,
-        meta: `자율성 ${string(snapshot.autonomy_level) ?? 'unknown'}`,
+        meta,
       });
     }
-    const disputed = cards.filter((item) => item.status !== '정상').length;
+    // 기간 필드가 있는 응답은 모든 매장을 한 기간으로 비교한 결과다. 옛 응답은 기존 표시를 지킨다.
+    const fixedPeriod = 'period' in snapshot;
+    const totalMetric: LiveMetric = !fixedPeriod
+      ? { label: '오늘 매출', value: krw(snapshot.total_sales_krw) }
+      : {
+          label: '기간 매출',
+          value: finite(snapshot.total_sales_krw) === null && withoutData === cards.length
+            ? '비교할 매장 없음'
+            : krw(snapshot.total_sales_krw),
+        };
     return {
       metrics: [
         { label: '매장', value: String(cards.length) },
-        { label: '오늘 매출', value: krw(snapshot.total_sales_krw) },
+        ...(fixedPeriod ? [{ label: '기준 기간', value: monitorPeriodLabel(snapshot.period) }] : []),
+        totalMetric,
+        ...(fixedPeriod
+          ? [{ label: '자료 없음 매장', value: String(withoutData), tone: withoutData > 0 ? 'warn' as const : 'good' as const }]
+          : []),
         { label: '이의 제기', value: String(disputed), tone: disputed > 0 ? 'warn' : 'good' },
       ],
       cards,
@@ -352,8 +449,9 @@ export function parseLiveFeature(surface: LiveSurfaceKey, value: unknown): LiveF
       cards.push({
         id, title,
         status: noEvidence ? `${label} · 증빙 없음` : label,
-        body: `마감 ${seoulDueLabel(string(item.due_at))}`,
+        body: `마감 ${seoulDueLabel(string(item.due_at))}${completionNote(item, done)}`,
         meta: businessDate,
+        taskStatus: status,
       });
     }
     return view(

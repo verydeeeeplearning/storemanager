@@ -17,10 +17,16 @@ from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.manager_responsibility import ManagerWorkScope
 from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import ContextFact, Observation, RuntimeIdentity, TenantScope
+from src.domain.services.korea_time import KST
 from src.domain.services.manager_workload_catalog import MANAGER_WORKLOAD_ROUTES
 from src.infrastructure.api.feature_entitlements import require_store_feature
 from src.infrastructure.api.finance import PostgresFinanceService
+from src.infrastructure.api.internal_operations import PostgresInternalOperationsService
+from src.infrastructure.api.schedules import _self_vacancy_response_state
+from src.infrastructure.persistence.demand_ledger import LedgerWriter
+from src.infrastructure.persistence.inventory_demand_projection import read_demand_ledger
 from src.infrastructure.persistence.manager_repository_access import PostgresManagerRepositoryAccess
+from src.infrastructure.runtime.tool_execution import local_read_projection_fits
 
 
 class PostgresManagerWorkSources:
@@ -42,12 +48,13 @@ class PostgresManagerWorkSources:
         self._connect = conn_factory
         self._access = PostgresManagerRepositoryAccess(conn_factory)
         self._finance = PostgresFinanceService(conn_factory)
+        self._operations = PostgresInternalOperationsService(conn_factory)
         self._sources, self._stale_after = expected_grant_sources, source_stale_after
 
     def read(self, identity: RuntimeIdentity, scope: TenantScope) -> dict[str, Any]:
         human, work_scope, _, _ = self._input(identity, scope)
         actor = self._access.resolve_human(human, scope=work_scope)
-        with self._access.session(work_scope, actor) as cur:
+        with self._access.session(work_scope, actor, repeatable_read=True) as cur:
             return self.read_from_cursor(cur, identity, scope)
 
     @staticmethod
@@ -98,6 +105,13 @@ class PostgresManagerWorkSources:
             return self._staffing(cur, identity, day)
         if feature == "F06":
             return self._grants(cur, identity)
+        if feature == "F07":
+            view = identity.authority_context.get("manager_inventory_view", "stock")
+            if view == "demands":
+                return self._inventory_demands(cur, human, identity)
+            if view != "stock":
+                raise InvalidValue("inventory view must be stock or demands")
+            return self._inventory(cur, human, identity)
         assert day is not None
         envelope = self._finance.margins_from_cursor(
             cur, human, store_id=str(identity.store_id), business_date=day
@@ -154,6 +168,208 @@ class PostgresManagerWorkSources:
             },
             ["input:cost_coverage"] if coverage != "complete" else [],
         )
+
+    def _inventory_demands(
+        self, cur: Any, human: ProductIdentity, identity: RuntimeIdentity, *, read_limit: int = 3
+    ) -> dict[str, Any]:
+        assert identity.store_id is not None
+        selectors = {
+            key: identity.authority_context.get(f"manager_inventory_{key}")
+            for key in (
+                "sku",
+                "demand_id",
+                "after_demand_id",
+                "after_allocation_id",
+                "expected_state_ref",
+            )
+        }
+        if any(value is not None and not isinstance(value, str) for value in selectors.values()):
+            raise InvalidValue("inventory demand selectors must be text")
+        text_selectors = {key: cast(str | None, value) for key, value in selectors.items()}
+        ledger = read_demand_ledger(
+            cur,
+            LedgerWriter(identity.tenant_id, identity.store_id, human.actor_id),
+            limit=read_limit,
+            **text_selectors,
+        )
+        allocation_more = any(item.get("allocations_truncated") for item in ledger["items"])
+        missing = (["input:inventory_demand_continuation"] if ledger["truncated"] else []) + (
+            ["input:inventory_allocation_continuation"] if allocation_more else []
+        )
+        if ledger["restart_required"]:
+            missing = ["input:inventory_demand_first_page"]
+        result = self._base(
+            "F07",
+            "unknown" if ledger["restart_required"] else "partial" if missing else "complete",
+            {
+                "demand_ledger": ledger,
+                "forbidden_claims": [
+                    "provider_ordered",
+                    "provider_accepted",
+                    "stockout_reduced",
+                    "waste_reduced",
+                ],
+            },
+            missing,
+        )
+        if not local_read_projection_fits(result):
+            if read_limit == 1:
+                raise InvalidValue("inventory demand exceeds the bounded local read projection")
+            return self._inventory_demands(cur, human, identity, read_limit=max(1, read_limit // 2))
+        return result
+
+    def _inventory(
+        self, cur: Any, human: ProductIdentity, identity: RuntimeIdentity, *, read_limit: int = 50
+    ) -> dict[str, Any]:
+        assert identity.store_id is not None
+        queried_sku = identity.authority_context.get("manager_inventory_sku")
+        if queried_sku is not None and not isinstance(queried_sku, str):
+            raise InvalidValue("manager inventory sku must be text")
+        after_sku = identity.authority_context.get("manager_inventory_after_sku")
+        expected_state_ref = identity.authority_context.get("manager_inventory_expected_state_ref")
+        if after_sku is not None and not isinstance(after_sku, str):
+            raise InvalidValue("manager inventory continuation must be text")
+        if expected_state_ref is not None and not isinstance(expected_state_ref, str):
+            raise InvalidValue("manager inventory state reference must be text")
+        stock = self._operations.inventory_status_from_cursor(
+            cur,
+            human,
+            store_id=identity.store_id,
+            sku=queried_sku,
+            limit=read_limit,
+            after_sku=after_sku,
+            expected_state_ref=expected_state_ref,
+        )
+        snapshot = stock["snapshot"]
+        if snapshot is not None:
+            snapshot = {
+                **snapshot,
+                "observed_at": snapshot["observed_at"].astimezone(KST).isoformat(),
+            }
+        cur.execute(
+            "SELECT f.id::text,f.payload,f.created_at,f.quality_score::float8 AS input_quality,"
+            "e.id::text AS evaluation_id,e.relative_error::float8 AS forecast_error,"
+            "e.actual_units,e.predicted_units,e.absolute_error_units,e.revision "
+            "FROM forecasts f LEFT JOIN LATERAL (SELECT id,relative_error,actual_units,"
+            "predicted_units,absolute_error_units,"
+            "revision FROM forecast_evaluations WHERE tenant_id=f.tenant_id "
+            "AND store_id=f.store_id AND forecast_id=f.id "
+            "ORDER BY revision DESC LIMIT 1) e ON true "
+            "WHERE f.tenant_id=%s AND f.store_id=%s ORDER BY f.created_at DESC,f.id DESC LIMIT 1",
+            (identity.tenant_id, identity.store_id),
+        )
+        forecast = cur.fetchone()
+        forecast_data = (
+            None
+            if forecast is None
+            else {
+                "forecast_ref": f"state:forecasts:{forecast['id']}",
+                "created_at": forecast["created_at"].astimezone(KST).isoformat(),
+                "target_start": forecast["payload"].get("target_start"),
+                "target_end": forecast["payload"].get("target_end"),
+                "horizon_days": forecast["payload"].get("horizon_days"),
+                "training_cutoff": forecast["payload"].get("training_cutoff"),
+                "evaluation_mode": forecast["payload"].get("evaluation_mode"),
+                "model_version": forecast["payload"].get("model_version"),
+                "date_coverage": forecast["payload"].get("date_coverage"),
+                "input_quality": forecast["input_quality"],
+                "input_quality_basis": forecast["payload"].get("quality_basis"),
+                "sample_count": forecast["payload"].get("sample_count"),
+                "daily_expected_units": forecast["payload"].get("expected_units")
+                if forecast["payload"].get("date_coverage") == "all"
+                else None,
+                "sample_mean_units": forecast["payload"].get("expected_units")
+                if forecast["payload"].get("date_coverage") != "all"
+                else None,
+                "period_expected_units": forecast["payload"].get("order_units"),
+                "evaluation_ref": (
+                    f"state:forecast_evaluations:{forecast['evaluation_id']}"
+                    if forecast["evaluation_id"]
+                    else None
+                ),
+                "period_predicted_units_at_evaluation": forecast["predicted_units"],
+                "period_actual_units": forecast["actual_units"],
+                "period_absolute_error_units": forecast["absolute_error_units"],
+                "period_relative_error": forecast["forecast_error"],
+                "error_basis": (
+                    "abs(period_predicted_units-period_actual_units)/period_actual_units"
+                ),
+                "scope": "whole_store_sales_units_not_sku_purchase_quantity",
+                "evaluation_revision": forecast["revision"],
+            }
+        )
+        items = stock["items"]
+        complete = (
+            bool(items)
+            and (queried_sku is not None or stock.get("catalog_complete", False))
+            and all(item["status"] == "proposal_ready" for item in items)
+        )
+        model_items = []
+        for item in items:
+            model_item = {
+                key: value
+                for key, value in item.items()
+                if key not in {"quantity", "formula_inputs"}
+            }
+            if "formula_inputs" in item:
+                formula = item["formula_inputs"]
+                model_item["order_calculation"] = {
+                    "target_period_demand": formula["target_period_demand"],
+                    "safety_stock": formula["safety_stock"],
+                    "available_stock_to_use": formula["usable_on_hand"],
+                    "recorded_order_balance_quantity": formula["recorded_order_balance_quantity"],
+                    "confirmed_pending_quantity": formula["supplier_confirmed_inbound"],
+                    "potential_pending_quantity": formula["potential_inbound"],
+                    "uncovered_without_potential_inbound": formula[
+                        "uncovered_without_potential_inbound"
+                    ],
+                    "balance_basis": "manual_order_and_supplier_facts_not_allocation_confirmation",
+                }
+                for key in (
+                    "other_period_inbound_quantity",
+                    "period_occupied_inbound_quantity",
+                    "period_confirmed_inbound_quantity",
+                    "period_potential_inbound_quantity",
+                ):
+                    if key in formula:
+                        model_item["order_calculation"][key] = formula[key]
+            model_items.append(model_item)
+        result = self._base(
+            "F07",
+            "complete" if complete else "partial" if snapshot else "unknown",
+            {
+                "inventory": {**stock, "snapshot": snapshot, "items": model_items},
+                "forecast": forecast_data,
+                "source_refs": sorted({item["snapshot_ref"] for item in items})
+                + ([forecast_data["forecast_ref"]] if forecast_data else []),
+                "forbidden_claims": [
+                    "provider_ordered",
+                    "provider_accepted",
+                    "stockout_reduced",
+                    "waste_reduced",
+                ],
+            },
+            list(
+                dict.fromkeys(
+                    (["input:inventory_continuation"] if stock.get("truncated", False) else [])
+                    + (
+                        ["input:inventory_policy"]
+                        if any("policy_missing" in item["warnings"] for item in items)
+                        else []
+                    )
+                    + (
+                        ["input:inventory_reconciliation"]
+                        if not items or any(item["stock_state"] != "complete" for item in items)
+                        else []
+                    )
+                )
+            ),
+        )
+        if not local_read_projection_fits(result):
+            if read_limit == 1:
+                raise InvalidValue("inventory item exceeds the bounded local read projection")
+            return self._inventory(cur, human, identity, read_limit=max(1, read_limit // 2))
+        return result
 
     @staticmethod
     def _base(
@@ -241,9 +457,89 @@ class PostgresManagerWorkSources:
                 "latest_response_at": responses["latest_response_at"].isoformat()
                 if responses["latest_response_at"]
                 else None,
+                "vacancies": self._staffing_vacancies(cur, identity, cycle["timezone"], week),
             },
             ["input:staff_response"] if draft is None or draft["blocking_inputs"] else [],
         )
+
+    @staticmethod
+    def _staffing_vacancies(
+        cur: Any, identity: RuntimeIdentity, timezone: str, week: date
+    ) -> list[dict[str, Any]]:
+        """같은 주의 최신 회신을 정본과 같이 접는다. 직원 신원과 개인 사유는 모델에 주지 않는다."""
+        cur.execute(
+            "SELECT v.id::text, v.shift_start_at,v.shift_end_at, "
+            "(SELECT a.payload->>'response_id' FROM schedule_vacancy_artifacts a "
+            "WHERE a.tenant_id=v.tenant_id AND a.store_id=v.store_id AND a.vacancy_id=v.id "
+            "AND a.artifact_kind='selection_proposal' ORDER BY a.created_at DESC,a.id DESC "
+            "LIMIT 1) AS selected_response_id "
+            "FROM schedule_vacancies v WHERE v.tenant_id=%s AND v.store_id=%s "
+            "AND timezone(%s,v.shift_start_at)::date BETWEEN %s AND %s "
+            "ORDER BY v.shift_start_at,v.id",
+            (identity.tenant_id, identity.store_id, timezone, week, week + timedelta(days=6)),
+        )
+        vacancies = cur.fetchall()
+        if not vacancies:
+            return []
+        cur.execute(
+            "SELECT id, vacancy_id::text,subject_staff_id,artifact_kind,created_at, "
+            "jsonb_build_object('response',payload->'response',"
+            "'available_windows',coalesce(payload->'available_windows','[]'::jsonb)) AS payload "
+            "FROM schedule_vacancy_artifacts WHERE tenant_id=%s AND store_id=%s "
+            "AND vacancy_id=ANY(%s::uuid[]) "
+            "AND artifact_kind IN ('candidate_response','withdrawal') "
+            "ORDER BY created_at,id",
+            (identity.tenant_id, identity.store_id, [v["id"] for v in vacancies]),
+        )
+        histories: dict[str, dict[str, list[dict[str, Any]]]] = {}
+        for row in cur.fetchall():
+            histories.setdefault(row["vacancy_id"], {}).setdefault(
+                row["subject_staff_id"], []
+            ).append(row)
+        result = []
+        for vacancy in vacancies:
+            responses = []
+            for history in histories.get(vacancy["id"], {}).values():
+                state, ref, response = _self_vacancy_response_state(history)
+                responses.append(
+                    {
+                        "response_state": state,
+                        "response_ref": ref,
+                        "latest_event_at": history[-1]["created_at"].isoformat(),
+                        "superseded_response_count": max(
+                            0,
+                            sum(row["artifact_kind"] == "candidate_response" for row in history)
+                            - 1,
+                        ),
+                        "available_windows": response["payload"]["available_windows"]
+                        if state == "partially_available" and response is not None
+                        else [],
+                    }
+                )
+            selected = (
+                f"state:schedule_vacancy_artifacts:{vacancy['selected_response_id']}"
+                if vacancy["selected_response_id"]
+                else None
+            )
+            result.append(
+                {
+                    "vacancy_ref": f"state:schedule_vacancies:{vacancy['id']}",
+                    "shift_start_at": vacancy["shift_start_at"].isoformat(),
+                    "shift_end_at": vacancy["shift_end_at"].isoformat(),
+                    "responses": sorted(
+                        responses, key=lambda response: response["response_ref"] or ""
+                    ),
+                    "selected_response_ref": selected,
+                    "selection_current": selected is not None
+                    and any(
+                        response["response_ref"] == selected
+                        and response["response_state"] == "available"
+                        for response in responses
+                    ),
+                    "effect_capability": "PROPOSAL_ONLY",
+                }
+            )
+        return result
 
     def _grants(self, cur: Any, identity: RuntimeIdentity) -> dict[str, Any]:
         cur.execute(

@@ -1,0 +1,75 @@
+{
+  "candidate": "p71-finish-20261014-f031-attachment-download-r3",
+  "manifest_digest": "07039b4ea14e2e1017d2830cf75a88a92788a4ba3a00ee5307d95a057b36587d",
+  "status": "failed_inherited_cost_marker_false_positive_in_timestamp",
+  "goal_status": "active",
+  "full_objective_achieved": false,
+  "full_gate": {
+    "status": "failed",
+    "command": "pnpm run verify:full",
+    "exit_code": 1,
+    "session_id": 88514,
+    "log_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r3/full-gate.log",
+    "backend": {
+      "passed": 11054,
+      "failed": 1,
+      "skipped": 3870,
+      "xfailed": 1,
+      "warnings": 342,
+      "seconds": 921.71
+    },
+    "source_changes": [],
+    "post_manifest_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r3/post-failure-manifest.json",
+    "failures": [
+      "test_the_envelope_adapter_carries_tokens_and_never_the_amount: timestamp contains 77"
+    ],
+    "web_build_security": "not_executed"
+  },
+  "actual_pg": {
+    "status": "passed_on_byte_identical_backend_sql_and_pg_tests",
+    "passed": 315,
+    "skipped": 0,
+    "exit_code": 0,
+    "evidence_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/validation.json",
+    "same_candidate_pg_rerun": false,
+    "server_source_and_pg_test_and_TESTING_changes": []
+  },
+  "scoped": {
+    "web_passed": 37,
+    "kernel_contracts_passed": 53,
+    "e2e_passed": 12,
+    "typecheck_exit_code": 0,
+    "static_exit_code": 0
+  },
+  "reviews": {
+    "code": "APPROVE",
+    "architecture": "CLEAR",
+    "A_initial_score": 24,
+    "A_confirmation_score": 30,
+    "max_score": 40,
+    "same_A_narrow_confirmation": true,
+    "target_P0": 0,
+    "target_P1": 0,
+    "B_cli_findings": 0,
+    "formal_design_autopilot_verdict": false,
+    "report_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r3/design-review.md",
+    "residual": [
+      "global manager entry overlap at specific scroll position",
+      "human document names/version and multi-original inspection",
+      "official forms/required documents/final packet"
+    ]
+  },
+  "browser": {
+    "result_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r3/browser.json",
+    "actual_storage_503_and_document_403": true,
+    "archive_and_case_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r3/browser-db-and-archive.json",
+    "actual_download_saved": true,
+    "whole_app_accessibility_acceptance": false,
+    "operating_provider_calls": 0
+  },
+  "preserved_failed_candidates": [
+    "docs/release/plan71/runs/finish-20261014-f031-attachment-download/validation.json",
+    "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r2/validation.json"
+  ],
+  "previous_full_verified_candidate_ref": "docs/release/plan71/runs/finish-20261014-f031-rejected-results/validation.json"
+}

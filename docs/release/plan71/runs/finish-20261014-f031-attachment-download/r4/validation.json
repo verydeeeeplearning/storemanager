@@ -1,0 +1,103 @@
+{
+  "candidate": "p71-finish-20261014-f031-attachment-download-r4",
+  "manifest_digest": "b2d51862dc125aff966a677adfc4d56173fc6b0782aec436b1e0f52ce4619764",
+  "status": "failed_web_class_and_design_token_contracts",
+  "goal_status": "active",
+  "full_objective_achieved": false,
+  "full_gate": {
+    "status": "failed",
+    "command": "pnpm run verify:full",
+    "exit_code": 1,
+    "session_id": 64363,
+    "log_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r4/full-gate.log",
+    "backend": {
+      "passed": 11057,
+      "skipped": 3870,
+      "xfailed": 1,
+      "warnings": 342,
+      "seconds": 1002.27
+    },
+    "web": {
+      "passed": 4004,
+      "failed": 3,
+      "skipped": 6
+    },
+    "source_changes": [],
+    "post_manifest_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r4/post-failure-manifest.json",
+    "failures": [
+      "undefined asst-pending class",
+      "raw scroll margin exceeds spacing ratchet",
+      "raw font weight instead of token"
+    ],
+    "build_security": "not_executed",
+    "reproduction_log_ref": "tmp/f031-attachment-style-red.log"
+  },
+  "actual_pg": {
+    "status": "passed_on_byte_identical_backend_sql_and_pg_tests",
+    "passed": 315,
+    "skipped": 0,
+    "exit_code": 0,
+    "evidence_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/validation.json",
+    "same_candidate_pg_rerun": false,
+    "server_source_and_pg_test_and_TESTING_changes": []
+  },
+  "scoped": {
+    "web_passed": 37,
+    "kernel_contracts_passed": 53,
+    "e2e_passed": 12,
+    "typecheck_exit_code": 0,
+    "static_exit_code": 0
+  },
+  "reviews": {
+    "code": "APPROVE",
+    "architecture": "CLEAR",
+    "A_initial_score": 24,
+    "A_confirmation_score": 30,
+    "max_score": 40,
+    "same_A_narrow_confirmation": true,
+    "target_P0": 0,
+    "target_P1": 0,
+    "B_cli_findings": 0,
+    "formal_design_autopilot_verdict": false,
+    "report_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r3/design-review.md",
+    "residual": [
+      "global manager entry overlap at specific scroll position",
+      "human document names/version and multi-original inspection",
+      "official forms/required documents/final packet"
+    ]
+  },
+  "browser": {
+    "result_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r3/browser.json",
+    "actual_storage_503_and_document_403": true,
+    "archive_and_case_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r3/browser-db-and-archive.json",
+    "actual_download_saved": true,
+    "whole_app_accessibility_acceptance": false,
+    "operating_provider_calls": 0
+  },
+  "preserved_failed_candidates": [
+    "docs/release/plan71/runs/finish-20261014-f031-attachment-download/validation.json",
+    "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r2/validation.json",
+    "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r3/validation.json"
+  ],
+  "previous_full_verified_candidate_ref": "docs/release/plan71/runs/finish-20261014-f031-rejected-results/validation.json",
+  "changed_from_r3": [
+    "test/unit/observability/test_trace_projection_usage.py"
+  ],
+  "unit_guard_repair": {
+    "test_only": true,
+    "runtime_and_ui_bytes_unchanged": true,
+    "deterministic_timestamp_red_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r4/f031-attachment-cost-clock-red.log",
+    "green_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r4/f031-attachment-cost-clock-green.log",
+    "cost_scalar_and_cost_key_still_forbidden": true,
+    "code_review": "APPROVE",
+    "architecture_review": "CLEAR"
+  },
+  "web_evidence": {
+    "web_passed": 37,
+    "kernel_contracts_passed": 53,
+    "e2e_passed": 12,
+    "source_byte_changes_from_r3": [],
+    "actual_r4_rerun": false,
+    "evidence_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r3/validation.json"
+  }
+}

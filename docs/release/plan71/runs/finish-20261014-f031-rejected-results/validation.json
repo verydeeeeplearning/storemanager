@@ -1,0 +1,127 @@
+{
+  "candidate": "p71-finish-20261014-f031-rejected-results",
+  "manifest_digest": "e33be0512fc568091119b79d7ee6f9c02f5992250a13aa78f420db86576a85a5",
+  "status": "passed_scoped_bundle",
+  "goal_status": "active",
+  "full_objective_achieved": false,
+  "full_gate": {
+    "status": "passed",
+    "command": "pnpm run verify:full",
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rejected-results\\full-gate.log",
+    "session_id": 54526,
+    "exit_code": 0,
+    "backend": {
+      "passed": 11049,
+      "skipped": 3847,
+      "xfailed": 1,
+      "warnings": 342,
+      "seconds": 1230.39
+    },
+    "web": {
+      "passed": 3998,
+      "skipped": 6
+    },
+    "security": {
+      "passed": 1031,
+      "skipped": 863,
+      "deselected": 13003,
+      "warnings": 1,
+      "seconds": 74.7
+    },
+    "next_pages": 75,
+    "source_changes": [],
+    "log_sha256": "c39f6d18c59476b6c1bdb6c7ab59b4199d6bd73190e1e778cbd3a2ed60dc81ed"
+  },
+  "actual_pg": {
+    "status": "passed",
+    "require_pg": true,
+    "port": 55469,
+    "database": "storeos_plan71_eval_resume_c07",
+    "files_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rejected-results\\pg-files.json",
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rejected-results\\pg-final.log",
+    "junit_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rejected-results\\pg-results.xml",
+    "session_id": 19365,
+    "exit_code": 0,
+    "passed": 278,
+    "skipped": 0,
+    "source_changes": [],
+    "post_manifest_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rejected-results\\post-pg-manifest.json",
+    "log_sha256": "d6a4817a6d0df8661c355e2f42701a11fd2c55e86a6310f9ad9e9be58d224fb9"
+  },
+  "scoped": {
+    "pg_expanded": {
+      "passed": 18,
+      "exit_code": 0,
+      "session_id": 28243,
+      "log_ref": "tmp/f031-rejected-expanded.log"
+    },
+    "audit_pg": {
+      "passed": 1,
+      "exit_code": 0,
+      "session_id": 22096,
+      "log_ref": "tmp/f031-rejected-audit-pg-r2.log"
+    },
+    "units_harness": {
+      "passed": 53,
+      "exit_code": 0,
+      "log_ref": "tmp/f031-rejected-units.log"
+    },
+    "storage": {
+      "passed": 52,
+      "skipped": 1,
+      "exit_code": 0,
+      "session_id": 98171,
+      "log_ref": "tmp/f031-storage-green.log"
+    },
+    "web_parser_actions": {
+      "passed": 46,
+      "exit_code": 0,
+      "log_ref": "tmp/f031-rejected-web-final.log"
+    },
+    "web_panel": {
+      "passed": 38,
+      "exit_code": 0,
+      "log_ref": "tmp/f031-rejected-panel-web.log"
+    },
+    "typecheck": {
+      "exit_code": 0,
+      "log_ref": "tmp/f031-rejected-typecheck.log"
+    },
+    "static": {
+      "exit_code": 0,
+      "log_ref": "tmp/f031-rejected-static-final.log"
+    }
+  },
+  "e2e": {
+    "passed": 12,
+    "exit_code": 0,
+    "session_id": 43305,
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rejected-results\\e2e.log"
+  },
+  "browser": {
+    "flow_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rejected-results\\browser.json",
+    "db_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rejected-results\\browser-db.json",
+    "final_layout_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rejected-results\\browser-layout.json",
+    "operating_provider_calls": 0,
+    "text200_scope": "all visible text-bearing computed fonts doubled on dossier detail; dossier value width214px and overflow0 at320; whole shell navigation usability not claimed"
+  },
+  "reviews": {
+    "code": "APPROVE; nullable error repaired and responsive CSS independently rechecked",
+    "architecture": "CLEAR scoped; storage-admin out-of-band and direct-DB full source/document parity WATCH"
+  },
+  "preserved_failures": [
+    "tmp/f031-rejected-red.log",
+    "tmp/f031-gcs-red.log",
+    "tmp/f031-local-storage-red.log",
+    "tmp/f031-supabase-red.log",
+    "tmp/f031-rejected-audit-pg.log",
+    "tmp/f031-rejected-browser-qa.log",
+    "tmp/f031-rejected-browser-qa-r2.log"
+  ],
+  "previous_full_verified_candidate_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-fact-answers\\r2\\validation.json",
+  "post_manifest_digest": "3d9096d5aa5cae19a0b8663ec3d7b2b3d5263ae798db4e8fef2b5a47f7d0e99b",
+  "source_changes": [],
+  "automated_next_type_declaration_changes": [
+    "web/next-env.d.ts"
+  ]
+}

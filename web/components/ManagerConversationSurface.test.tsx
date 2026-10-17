@@ -64,7 +64,7 @@ type Route = (url: string, init?: RequestInit) => Response | Promise<Response>;
 
 function stubFetch(route: Route) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
-    route(String(input), init),
+    String(input).startsWith('/api/manager/questions?') ? json({ items: [] }) : route(String(input), init),
   );
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
@@ -79,6 +79,21 @@ function conversationReads(url: string, messages: unknown[]) {
 const initial = { ok: true as const, page: { items: [CONVERSATION], next_cursor: null } };
 
 describe('ManagerConversationSurface', () => {
+  it('offers input before a long history and keeps the draft when older messages are expanded', async () => {
+    const history = Array.from({ length: 14 }, (_, index) => ({
+      ...ANSWER, message_id: `history-${index}`, sequence: index + 1, text: `이전 확인 ${index}`,
+    }));
+    stubFetch((url) => conversationReads(url, history) ?? json({ items: [] }));
+    render(<ManagerConversationSurface initial={initial} store={STORE} />);
+    const latest = await screen.findByText('이전 확인 13');
+    const input = screen.getByLabelText('매니저에게 보낼 메시지');
+    expect(input.compareDocumentPosition(latest) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText('이전 확인 0')).toBeNull();
+    fireEvent.change(input, { target: { value: '추가로 맡길 일' } });
+    fireEvent.click(screen.getByRole('button', { name: '이전 대화 8개 보기' }));
+    expect(screen.getByText('이전 확인 0')).toBeTruthy();
+    expect((input as HTMLTextAreaElement).value).toBe('추가로 맡길 일');
+  });
   it('does not treat the current cookie/default store as a multi-store selection', async () => {
     const posts: Array<Record<string, unknown>> = [];
     const conversation = { ...CONVERSATION, store_ids: [STORE.id, STORE2.id] };

@@ -1,0 +1,9 @@
+
+ RUN  v4.1.10 C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/web
+
+
+ Test Files  2 passed (2)
+      Tests  15 passed (15)
+   Start at  09:08:59
+   Duration  3.28s (transform 275ms, setup 602ms, import 495ms, tests 1.19s, environment 2.88s)
+

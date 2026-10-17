@@ -1,0 +1,91 @@
+{
+  "seconds": 4.204784200002905,
+  "items": 42,
+  "queries": 463,
+  "statements": [
+    [
+      "SELECT app.inventory_demand_unallocated_supply(%s,%s,%s) AS quantity",
+      [
+        42,
+        2.9974564999865834
+      ]
+    ],
+    [
+      "SELECT coalesce(x.allocation_id,b.allocation_id) AS allocation_id,b.allocation_id AS source_allocation_id,b.proposal_id,b.proposal",
+      [
+        42,
+        0.5135998000041582
+      ]
+    ],
+    [
+      "SELECT allocation_id::text AS allocation_id, source_ref, quantity, available_at, state, received, released, app.inventory_confirme",
+      [
+        42,
+        0.153869800051325
+      ]
+    ],
+    [
+      "SELECT s.*,d.source_ref,transaction_timestamp() AS observed_at FROM inventory_demand_specs s JOIN manager_demands d ON d.tenant_id",
+      [
+        42,
+        0.08817360007378738
+      ]
+    ],
+    [
+      "SELECT r.*,a.evidence_ref AS arrival_evidence_ref,app.inventory_receipt_assigned_quantity(r.tenant_id,r.id) AS used FROM inventory",
+      [
+        42,
+        0.08380240002588835
+      ]
+    ],
+    [
+      "SELECT * FROM inventory_pending_reallocations WHERE tenant_id=%s AND store_id=%s AND (demand_id=%s OR source_demand_id=%s) ORDER B",
+      [
+        42,
+        0.059615300022414885
+      ]
+    ],
+    [
+      "SELECT k.*,coalesce(r.arrived_at,e.occurred_at) AS occurred_at,coalesce(v.evidence_ref,e.source_ref) AS source_ref,r.quantity AS l",
+      [
+        42,
+        0.05901549995178357
+      ]
+    ],
+    [
+      "SELECT * FROM inventory_supplier_events WHERE tenant_id=%s AND store_id=%s AND demand_id=%s ORDER BY created_at DESC,id DESC LIMIT",
+      [
+        42,
+        0.056655699998373166
+      ]
+    ],
+    [
+      "SELECT demand_id::text AS demand_id, kind, subject, needed_from, needed_until, quantity, allowed_surplus FROM manager_demands WHER",
+      [
+        42,
+        0.05564510005933698
+      ]
+    ],
+    [
+      "SELECT p.*,r.sku,r.arrived_at,a.evidence_ref FROM inventory_supply_apportionments p JOIN inventory_supply_receipts r ON r.tenant_i",
+      [
+        42,
+        0.05247779995261226
+      ]
+    ],
+    [
+      "SELECT * FROM inventory_delivery_promises WHERE tenant_id=%s AND store_id=%s AND demand_id=%s ORDER BY occurred_at DESC,created_at",
+      [
+        42,
+        0.04718659998616204
+      ]
+    ],
+    [
+      "SELECT demand_id::text FROM inventory_demand_specs WHERE tenant_id=%s AND store_id=%s ORDER BY created_at DESC,demand_id LIMIT 101",
+      [
+        1,
+        0.008697400000528432
+      ]
+    ]
+  ]
+}

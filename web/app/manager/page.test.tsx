@@ -7,7 +7,10 @@ import { getVerifiedIdentity } from '@/lib/auth';
 import ManagerPage from './page';
 
 vi.mock('@/lib/auth', () => ({ getVerifiedIdentity: vi.fn() }));
-vi.mock('@/lib/manager-server', () => ({ loadManagerConversations: async () => ({ ok: true, page: { items: [] } }) }));
+vi.mock('@/lib/manager-server', () => ({
+  loadManagerConversations: async () => ({ ok: true, page: { items: [] } }),
+  loadManagerWork: async () => ({ ok: true, page: { items: [] } }),
+}));
 vi.mock('@/lib/store-context-server', () => ({
   loadStoreContext: async () => ({ selected: { id: 'store-one', name: '첫 매장' }, stores: [] }),
 }));

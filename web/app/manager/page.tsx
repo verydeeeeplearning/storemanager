@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 
 import { AgentOwnerShell } from '@/components/AgentOwnerShell';
 import { ManagerConversationSurface } from '@/components/ManagerConversationSurface';
 import { ManagerMemoryPanel } from '@/components/ManagerMemoryPanel';
 import { getVerifiedIdentity } from '@/lib/auth';
-import { loadManagerConversations } from '@/lib/manager-server';
+import { loadManagerConversations, loadManagerWork } from '@/lib/manager-server';
+import { managerWorkView } from '@/lib/manager-work-view';
 import { loadStoreContext } from '@/lib/store-context-server';
 
 import { managerShellGate } from './shell-gate';
@@ -30,6 +32,7 @@ export default async function ManagerPage() {
   const gate = await managerShellGate(conversations);
   if (gate.kind === 'closed') return gate.page;
   const selected = storeContext.selected;
+  const work = selected ? managerWorkView(await loadManagerWork(selected.id)) : null;
   return (
     <AgentOwnerShell
       active="manager"
@@ -39,6 +42,15 @@ export default async function ManagerPage() {
       // 대화 화면은 불러오기 실패를 자기 자리에서 구체적으로 알린다. 셸 안내를 겹치지 않는다.
       degraded={false}
     >
+      {work && <section className="manager-panel" aria-label="현재 매장 업무 요약">
+        <h2>{selected?.name} 맡긴 일</h2>
+        {work.kind === 'rows' ? <>
+          <p>최근 조회한 {work.rows.length}건 기준입니다.</p>
+          <p>사람 판단 {work.rows.filter((row) => row.section === 'attention').length}건 · 확인·진행 {work.rows.filter((row) => row.section === 'progress').length}건 · 준비·대기 {work.rows.filter((row) => row.section === 'waiting').length}건</p>
+          {work.rows.some((row) => row.section === 'unknown') && <p>상태 확인이 필요한 업무가 있습니다.</p>}
+        </> : <p role="status">{work.kind === 'closed' ? work.message : '맡긴 일의 현재 상태를 불러오지 못했습니다.'}</p>}
+        <Link href="/manager/work">맡긴 일과 다음 행동 보기</Link>
+      </section>}
       {/* 매장을 바꾸면 다시 마운트해 쓰던 초안이 다른 매장 대화에 붙지 않게 한다. */}
       <ManagerConversationSurface
         key={selected?.id ?? 'none'}

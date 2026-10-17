@@ -1,0 +1,10 @@
+{
+  "storeos_dev": [
+    "0339_p71_inventory_demand_supply_read.sql",
+    "34d7f0e025247fcabc22aabacdd215ce128cfd411c197648a1e5496d0d86f3ab"
+  ],
+  "storeos_dev_plan70_e2e": [
+    "0339_p71_inventory_demand_supply_read.sql",
+    "34d7f0e025247fcabc22aabacdd215ce128cfd411c197648a1e5496d0d86f3ab"
+  ]
+}

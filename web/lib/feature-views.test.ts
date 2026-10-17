@@ -532,7 +532,7 @@ describe('F06 지원사업', () => {
     expect(values.filter((value) => value.includes('막힌')).length).toBe(0);
     expect(values.some((value) => value.includes('마감일'))).toBe(true);
     // 판정 자체는 배지에 있다.
-    expect(item.detail).toContain('판정 불가');
+    expect(item.detail).toContain('확인 필요');
     expect(values.filter((value) => value.includes('판정하지 못했습니다'))).toHaveLength(0);
   });
 
@@ -750,6 +750,54 @@ describe('F07 재고', () => {
     });
   }
 
+  it('다른 기간의 점유와 현재 기간 발주 근거를 함께 보여준다', () => {
+    const item = viewOf([{ ...READY_ITEM, quantity: 2, recommended_quantity: 5,
+      formula_inputs: { target_period_demand: 7, safety_stock: 0, usable_on_hand: 2,
+        confirmed_inbound: 5, supplier_confirmed_inbound: 1, potential_inbound: 4,
+        recorded_order_balance_quantity: 5, uncovered_without_potential_inbound: 5,
+        other_period_inbound_quantity: 5, period_occupied_inbound_quantity: 0,
+        period_confirmed_inbound_quantity: 0, period_potential_inbound_quantity: 0 } }])?.items[0];
+    expect(item?.lines).toContainEqual({ label: '다른 기간 수요에 배분한 미입고 물량', value: '5 kg' });
+    expect(item?.lines).toContainEqual({ label: '이번 계산의 새 발주를 막는 미입고 물량', value: '0 kg' });
+    expect(item?.lines).toContainEqual({ label: '이번 기간의 가용 재고·수락 미입고로 부족한 양', value: '5 kg' });
+    expect(item?.lines).toContainEqual({ label: '수락한 미입고 물량', value: '1 kg' });
+  });
+
+  it('확인 전 공급을 확정 입고로 표시하지 않고 추가 주문 0의 이유를 보여준다', () => {
+    const item = viewOf([{ ...READY_ITEM, quantity: 2, recommended_quantity: 0,
+      warnings: ['supplier_confirmation_pending'], formula_inputs: {
+        target_period_demand: 7, safety_stock: 0, usable_on_hand: 2,
+        confirmed_inbound: 5, supplier_confirmed_inbound: 1, potential_inbound: 4,
+        recorded_order_balance_quantity: 5, uncovered_without_potential_inbound: 4,
+      } }])?.items[0];
+    expect(item?.lines).toContainEqual({ label: '수락한 미입고 물량', value: '1 kg' });
+    expect(item?.lines).toContainEqual({ label: '확인 전 미입고 물량', value: '4 kg' });
+    expect(item?.lines?.some(line => line.label === '확인할 공급')).toBe(true);
+    expect(item?.lines?.some(line => line.label === '막힌 이유')).toBe(false);
+    expect(item?.lines?.some(line => line.label === '기록된 주문의 남은 물량')).toBe(false);
+    const legacy = viewOf([READY_ITEM])?.items[0];
+    expect(legacy?.lines?.some(line => line.label === '기록된 주문의 남은 물량')).toBe(true);
+    expect(legacy?.lines?.some(line => line.label === '수락한 미입고 물량')).toBe(false);
+  });
+
+  it('발주 기간 밖의 물량과 납기 미확인을 구별해 보여준다', () => {
+    const item = viewOf([{ ...READY_ITEM, supply_timing: {
+      period_start: '2026-10-16', period_end_exclusive: '2026-10-23',
+      confirmed_in_period_quantity: '1', scheduled_after_period_quantity: '2',
+      scheduled_before_period_quantity: '0.5',
+      arrival_unknown_quantity: '3', overdue_quantity: '4',
+      uncovered_within_period_quantity: '6', delivery_guaranteed: false,
+    } }])?.items[0];
+    expect(item?.lines).toContainEqual({ label: '이번 기간의 수락 미입고', value: '1 kg' });
+    expect(item?.lines).toContainEqual({ label: '이번 기간 전에 올 예정인 물량', value: '0.5 kg' });
+    expect(item?.lines).toContainEqual({ label: '이번 기간 뒤에 올 예정인 물량', value: '2 kg' });
+    expect(item?.lines).toContainEqual({ label: '입고 예정일을 모르는 물량', value: '3 kg' });
+    expect(item?.lines).toContainEqual({ label: '예정일이 지났지만 받지 못한 물량', value: '4 kg' });
+    expect(item?.lines).toContainEqual({ label: '이번 기간에 아직 확보하지 못한 양', value: '6 kg' });
+    expect(item?.lines?.some(line => line.label === '발주 계산 기간')).toBe(true);
+    expect(item?.lines?.some(line => line.value.includes('도착 보장'))).toBe(true);
+  });
+
   it('🔴 제안 수량과 그 근거를 함께 그린다 — 근거 없는 제안은 명령과 구별되지 않는다', () => {
     const item = viewOf([READY_ITEM])?.items[0];
     const said = (item?.lines ?? []).map((line) => `${line.label}=${line.value}`);
@@ -966,6 +1014,86 @@ describe('F10 캠페인', () => {
     expect(note?.value).not.toContain('최근에 이미 보냄');
   });
 
+  describe('단위가 섞인 재고 (P71-F040b)', () => {
+    const mixedFacts = {
+      inventory_summable: false,
+      inventory_unit: null,
+      inventory_totals_by_unit: { kg: 100, ea: 500 },
+      inventory_unsummable_skus: [],
+      inventory_unit_fingerprint: 'b'.repeat(64),
+    };
+
+    it('🔴 추천이어도 단위가 섞였으면 확인할 구성과 안내를 싣는다', () => {
+      const view = parseCampaignView({
+        data: {
+          id: 'opp-1',
+          outcome: 'recommend_campaign',
+          reasons: ['deterministic_gates_passed'],
+          causal_claim_allowed: false,
+          facts: mixedFacts,
+        },
+      });
+
+      expect(view?.plan?.mixedUnits).toEqual({
+        fingerprint: 'b'.repeat(64),
+        totalsByUnit: { kg: 100, ea: 500 },
+      });
+      const note = view?.notes.find((item) => item.label === '재고 단위');
+      expect(note?.value).toContain('단위가 섞여 재고 비교는 참고용');
+      expect(note?.value).toContain('ea 500');
+      expect(note?.value).toContain('kg 100');
+    });
+
+    it('🔒 단위가 하나이면 확인 대상도 안내도 없다', () => {
+      const view = parseCampaignView({
+        data: {
+          id: 'opp-1',
+          outcome: 'recommend_campaign',
+          reasons: [],
+          causal_claim_allowed: false,
+          facts: {
+            ...mixedFacts,
+            inventory_summable: true,
+            inventory_unit: 'kg',
+            inventory_totals_by_unit: { kg: 100 },
+          },
+        },
+      });
+
+      expect(view?.plan?.mixedUnits).toBeUndefined();
+      expect(view?.notes.some((item) => item.label === '재고 단위')).toBe(false);
+    });
+
+    it('🔒 정책 단위와 어긋난 줄이 있으면 확인으로 열 수 없으므로 확인 대상이 아니다', () => {
+      const view = parseCampaignView({
+        data: {
+          id: 'opp-1',
+          outcome: 'recommend_campaign',
+          reasons: [],
+          causal_claim_allowed: false,
+          facts: { ...mixedFacts, inventory_unsummable_skus: ['cups'] },
+        },
+      });
+
+      expect(view?.plan?.mixedUnits).toBeUndefined();
+    });
+
+    it('🔒 구성 지문이 없는 옛 기회는 확인 대상이 아니다 — 기회를 다시 조회해야 한다', () => {
+      const legacy = { ...mixedFacts, inventory_unit_fingerprint: undefined };
+      const view = parseCampaignView({
+        data: {
+          id: 'opp-1',
+          outcome: 'recommend_campaign',
+          reasons: [],
+          causal_claim_allowed: false,
+          facts: legacy,
+        },
+      });
+
+      expect(view?.plan?.mixedUnits).toBeUndefined();
+    });
+  });
+
   it('🔒 전부 0이면 그 줄 자체가 없다', () => {
     const view = parseCampaignView({
       data: {
@@ -1044,5 +1172,134 @@ describe('목록 상태 — 문구 표와 색 표가 갈라지지 않는다', ()
   it('색만 있고 문구가 없는 상태를 지어내지 않았다', () => {
     const orphan = Object.keys(tones).filter((key) => !(key in labels));
     expect(orphan).toEqual([]);
+  });
+});
+
+describe('F06 지원사업 — 공고 요건을 읽지 못한 공고 (P71-F030)', () => {
+  const AXES = ['biz_type', 'region', 'annual_revenue_krw', 'employee_count'];
+  const rule = (field: string, requirementKnown: boolean, profileFactPresent = true) => ({
+    field,
+    status: 'unknown',
+    profile_fact_present: profileFactPresent,
+    requirement_known: requirementKnown,
+  });
+  const UNREAD = {
+    opportunity_id: '2f7f0b3c-0f2f-4a3a-8c6f-1a2b3c4d5e6f',
+    external_id: 'PBLN-2026-0009',
+    title: '요건을 읽지 못한 공고',
+    eligibility_status: 'unknown',
+    likelihood_label: 'uncertain',
+    matched_rules: [],
+    failed_rules: [],
+    unknown_rules: AXES,
+    rules: AXES.map((field) => rule(field, false)),
+    draft_allowed: false,
+    draft_block_reasons: ['eligibility_unknown', 'grant_requirements_unconfirmed'],
+  };
+
+  function only(payload: Record<string, unknown>) {
+    const view = parseGrantView({ data: { missing_profile_facts: [], items: [payload] } });
+    return view!.items[0];
+  }
+  function said(payload: Record<string, unknown>) {
+    return Object.fromEntries((only(payload).lines ?? []).map((line) => [line.label, line.value]));
+  }
+
+  it('🔴 `unknown` 은 "확인 필요" 로 보이고 초록(적합)으로 칠해지지 않는다', () => {
+    const item = only(UNREAD);
+    expect(item.detail).toContain('확인 필요');
+    expect(item.detail).not.toContain('걸리는 조건 없음');
+    expect(item.tone).toBe('neutral');
+  });
+
+  it('🔴 공고에서 읽지 못한 조건을 매장 정보 탓으로 돌리지 않는다', () => {
+    const lines = said(UNREAD);
+    expect(lines['공고에서 확인하지 못한 조건']).toBe('업종 · 지역 · 연 매출 · 직원 수');
+    expect(lines['매장 정보가 없어 못 본 조건']).toBeUndefined();
+  });
+
+  it('두 원인이 섞이면 각자의 줄로 나뉜다', () => {
+    const lines = said({
+      ...UNREAD,
+      unknown_rules: ['region', 'employee_count'],
+      rules: [rule('region', true, false), rule('employee_count', false)],
+    });
+    expect(lines['매장 정보가 없어 못 본 조건']).toBe('지역');
+    expect(lines['공고에서 확인하지 못한 조건']).toBe('직원 수');
+  });
+
+  it('🔒 막힌 이유가 사람 말로 나가고 영문 값이 새지 않는다', () => {
+    const lines = said(UNREAD);
+    expect(lines['막힌 이유']).toContain('자격 조건을 확인하지 못했습니다');
+    expect(JSON.stringify(lines)).not.toContain('grant_requirements_unconfirmed');
+    expect(JSON.stringify(only(UNREAD))).not.toContain('requirement_known');
+  });
+
+  it('🔒 서류 초안은 아직 만들 수 없다고 말한다', () => {
+    expect(said(UNREAD)['서류 초안']).toContain('아직 만들 수 없습니다');
+  });
+
+  it('🔒 `rules` 를 받지 못하면 원인을 공고 쪽이라 단정하지 않는다', () => {
+    const { rules: _drop, ...older } = UNREAD;
+    const lines = said(older);
+    expect(lines['공고에서 확인하지 못한 조건']).toBeUndefined();
+    expect(lines['매장 정보가 없어 못 본 조건']).toBe('업종 · 지역 · 연 매출 · 직원 수');
+    expect(only(older).detail).toContain('확인 필요');
+  });
+});
+
+describe('F06 지원사업 - 점주가 원문으로 확인한 공고 (P71-F030 후보 3)', () => {
+  const AXES = ['biz_type', 'region', 'annual_revenue_krw', 'employee_count'];
+  const CONFIRMED = {
+    opportunity_id: '2f7f0b3c-0f2f-4a3a-8c6f-1a2b3c4d5e6f',
+    external_id: 'PBLN-2026-0010',
+    title: '점주가 원문을 확인한 공고',
+    eligibility_status: 'pass',
+    likelihood_label: 'candidate',
+    matched_rules: AXES,
+    failed_rules: [],
+    unknown_rules: [],
+    rules: AXES.map((field) => ({
+      field,
+      status: 'pass',
+      profile_fact_present: true,
+      requirement_known: true,
+      owner_confirmed: true,
+    })),
+    draft_allowed: true,
+    draft_block_reasons: [],
+  };
+
+  function lines(payload: Record<string, unknown>) {
+    const view = parseGrantView({ data: { missing_profile_facts: [], items: [payload] } });
+    return Object.fromEntries((view!.items[0].lines ?? []).map((line) => [line.label, line.value]));
+  }
+
+  it('🔴 점주가 확인한 조건은 공고에서 읽은 조건과 구별되어 보인다', () => {
+    const said = lines(CONFIRMED);
+    expect(said['점주가 원문으로 확인한 조건']).toBe('업종 · 지역 · 연 매출 · 직원 수');
+    // 공고에서 읽지 못한 조건으로 다시 세지 않는다.
+    expect(said['공고에서 확인하지 못한 조건']).toBeUndefined();
+    expect(said['서류 초안']).toContain('지금 만들 수 있습니다');
+  });
+
+  it('공고에서 읽은 조건이 하나라도 있으면 그 줄은 확인한 조건만 싣는다', () => {
+    const said = lines({
+      ...CONFIRMED,
+      rules: [
+        { field: 'region', status: 'pass', profile_fact_present: true, requirement_known: true, owner_confirmed: false },
+        { field: 'employee_count', status: 'pass', profile_fact_present: true, requirement_known: true, owner_confirmed: true },
+      ],
+    });
+    expect(said['점주가 원문으로 확인한 조건']).toBe('직원 수');
+  });
+
+  it('🔒 `rules` 를 받지 못하면 점주가 확인했다고 말하지 않는다', () => {
+    const { rules: _drop, ...older } = CONFIRMED;
+    expect(lines(older)['점주가 원문으로 확인한 조건']).toBeUndefined();
+  });
+
+  it('🔒 내부 필드 이름이 화면에 새지 않는다', () => {
+    expect(JSON.stringify(lines(CONFIRMED))).not.toContain('owner_confirmed');
   });
 });

@@ -14,12 +14,7 @@ from src.infrastructure.api.schedules import (
 )
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
-from test.integration.test_manager_contact_preparation_pg import inquiry as inquiry
-from test.integration.test_manager_contact_source_transaction_pg import (
-    contact_source as contact_source,
-)
-from test.integration.test_manager_message_processing_pg import env as env
-from test.integration.test_manager_message_tick_e2e_pg import start_worker as start_worker
+from test.support.schedule_vacancy import vacancy_env as vacancy_env
 
 pytestmark = [pytest.mark.integration, pytest.mark.security]
 
@@ -47,7 +42,7 @@ def staff(item, recipient=None):
 
 def private_rows(item, admin_conn_factory, *, role="app", identity=None):
     identity = identity or staff(item)
-    factory = item.source.env["app"] if role == "app" else admin_conn_factory
+    factory = item.app if role == "app" else admin_conn_factory
     with factory() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
         if role == "authenticated":
             cur.execute("SET LOCAL ROLE authenticated")
@@ -58,9 +53,9 @@ def private_rows(item, admin_conn_factory, *, role="app", identity=None):
 
 @pytest.mark.parametrize("db_role", ["app", "authenticated"])
 def test_actual_staff_role_cannot_select_private_candidate_snapshot(
-    inquiry, db_role, admin_conn_factory
+    vacancy_env, db_role, admin_conn_factory
 ):
-    item = inquiry
+    item = vacancy_env
     detect(item)
     raw = item.admin.execute(
         "SELECT payload FROM schedule_vacancy_artifacts WHERE artifact_kind='candidate_snapshot'"
@@ -78,9 +73,9 @@ def test_actual_staff_role_cannot_select_private_candidate_snapshot(
 
 @pytest.mark.parametrize("db_role", ["app", "authenticated"])
 def test_own_review_outcome_does_not_grant_private_reviewer_payload(
-    inquiry, db_role, admin_conn_factory
+    vacancy_env, db_role, admin_conn_factory
 ):
-    item = inquiry
+    item = vacancy_env
     detect(item)
     mine = staff(item)
     objection = item.service.create_vacancy_objection(
@@ -110,7 +105,7 @@ def test_own_review_outcome_does_not_grant_private_reviewer_payload(
 def projection(item, identity, *, tenant=None, vacancy=None, reviews=False):
     function = "schedule_vacancy_own_reviews" if reviews else "schedule_vacancy_own_candidate"
     with (
-        item.source.env["app"]() as conn,
+        item.app() as conn,
         conn.transaction(),
         conn.cursor(row_factory=dict_row) as cur,
     ):
@@ -122,8 +117,8 @@ def projection(item, identity, *, tenant=None, vacancy=None, reviews=False):
         return cur.fetchall()
 
 
-def test_actual_own_candidate_projection_has_only_id_and_eligibility(inquiry):
-    item = inquiry
+def test_actual_own_candidate_projection_has_only_id_and_eligibility(vacancy_env):
+    item = vacancy_env
     detect(item)
     (mine,) = projection(item, staff(item))
     assert set(mine) == {"snapshot_id", "candidate_eligible"}
@@ -141,9 +136,9 @@ def test_actual_own_candidate_projection_has_only_id_and_eligibility(inquiry):
 
 @pytest.mark.parametrize("change", ["revoked", "resigned", "wrong_role", "wrong_store"])
 def test_raw_artifact_and_minimal_functions_recheck_current_staff_authority(
-    inquiry, admin_conn_factory, change
+    vacancy_env, admin_conn_factory, change
 ):
-    item = inquiry
+    item = vacancy_env
     detect(item)
     mine = staff(item)
     item.service.create_vacancy_objection(
@@ -174,8 +169,10 @@ def test_raw_artifact_and_minimal_functions_recheck_current_staff_authority(
     assert projection(item, mine) == [] and projection(item, mine, reviews=True) == []
 
 
-def test_permissive_policy_cannot_reopen_private_rows_or_cross_tenant(inquiry, admin_conn_factory):
-    item = inquiry
+def test_permissive_policy_cannot_reopen_private_rows_or_cross_tenant(
+    vacancy_env, admin_conn_factory
+):
+    item = vacancy_env
     detect(item)
     item.admin.execute(
         "CREATE POLICY privacy_test_permissive ON schedule_vacancy_artifacts "
@@ -197,11 +194,11 @@ def test_permissive_policy_cannot_reopen_private_rows_or_cross_tenant(inquiry, a
         item.admin.execute("DROP POLICY privacy_test_permissive ON schedule_vacancy_artifacts")
 
 
-def test_staff_cannot_insert_a_private_snapshot_even_with_exact_existing_shape(inquiry):
-    item = inquiry
+def test_staff_cannot_insert_a_private_snapshot_even_with_exact_existing_shape(vacancy_env):
+    item = vacancy_env
     detect(item)
     with (
-        item.source.env["app"]() as conn,
+        item.app() as conn,
         conn.transaction(),
         conn.cursor(row_factory=dict_row) as cur,
     ):
@@ -224,11 +221,11 @@ def test_staff_cannot_insert_a_private_snapshot_even_with_exact_existing_shape(i
             )
 
 
-def test_definer_projection_ignores_untrusted_temporary_relation(inquiry):
-    item = inquiry
+def test_definer_projection_ignores_untrusted_temporary_relation(vacancy_env):
+    item = vacancy_env
     detect(item)
     with (
-        item.source.env["app"]() as conn,
+        item.app() as conn,
         conn.transaction(),
         conn.cursor(row_factory=dict_row) as cur,
     ):

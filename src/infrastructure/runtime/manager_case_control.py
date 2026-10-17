@@ -215,7 +215,19 @@ class PostgresManagerCaseControlCoordinator:
         *,
         linked_ids: tuple[str, ...] = (),
     ) -> bool:
-        run_ids = tuple(sorted(set(_ref_ids(case.run_refs, "run")) | set(linked_ids)))
+        # Native operational runs keep their exact private Case binding in the
+        # wakeup journal. Creation locks this Case first, so no new run can enter
+        # after the control transaction's locked discovery.
+        cur.execute(
+            "SELECT run_id::text FROM agent_manager_wakeups WHERE tenant_id=%s "
+            "AND store_id IS NOT DISTINCT FROM %s AND subject_id=%s "
+            "AND kind IN ('scheduled','source_receipt','responsibility_round','morning_check',"
+            "'derived_task') "
+            "ORDER BY run_id",
+            (scope.tenant_id, case.store_id, case.case_id),
+        )
+        native_ids = {str(row["run_id"]) for row in cur.fetchall()}
+        run_ids = tuple(sorted(set(_ref_ids(case.run_refs, "run")) | set(linked_ids) | native_ids))
         if not run_ids:
             return True
         cur.execute(
@@ -238,6 +250,17 @@ class PostgresManagerCaseControlCoordinator:
                 raise ManagerCaseConflict("linked graph run is not at a safe cancellation boundary")
             if target is None and stopped:
                 continue
+            lease_active = (
+                row["lease_owner"] is not None
+                and row["lease_expires_at"] is not None
+                and row["lease_expires_at"] > now
+            )
+            if target is RunStatus.CANCELLED and current is RunStatus.CREATED and lease_active:
+                # The tick worker drives a claimed mgr01 agent run while it is still
+                # `created`. A live lease means the work may be executing, so request a
+                # stop at its next step instead of cancelling under the worker. This
+                # also keeps the producer lease that its own handover receipt is bound to.
+                target = RunStatus.CANCELLING
             reason = "manager.take_over" if command == "takeover" else "manager.stop_after_step"
             if target is RunStatus.CANCELLED:
                 cur.execute(
@@ -286,11 +309,6 @@ class PostgresManagerCaseControlCoordinator:
                     )
                     if cur.rowcount != 1:
                         raise ManagerCaseConflict("graph run stop request lost its CAS race")
-                lease_active = (
-                    row["lease_owner"] is not None
-                    and row["lease_expires_at"] is not None
-                    and row["lease_expires_at"] > now
-                )
                 if lease_active:
                     confirmed = False
                     event = "stop_requested"

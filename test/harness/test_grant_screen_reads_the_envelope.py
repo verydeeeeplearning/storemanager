@@ -152,8 +152,8 @@ def test_the_grant_detail_reads_or_registers_every_field() -> None:
     상세에서 그대로 다시 생긴다.
     """
     fields = _dto_fields("GrantOpportunityDTO")
-    assert len(fields) == 21, (
-        f"`GrantOpportunityDTO` 가 {len(fields)}개다(21개인 줄 알았다). 필드가 늘었으면 "
+    assert len(fields) == 24, (
+        f"`GrantOpportunityDTO` 가 {len(fields)}개다(24개인 줄 알았다). 필드가 늘었으면 "
         f"**보여 줄지 말지**를 판단하고 이 숫자를 함께 고쳐라."
     )
     read = _read_fields(fields, "data", _detail_source())
@@ -198,11 +198,14 @@ def test_the_dossier_room_reads_or_registers_every_field() -> None:
        같은 커밋에서 고정한다.
     """
     fields = _dto_fields("GrantDossierDTO")
-    assert len(fields) == 28, (
-        f"`GrantDossierDTO` 가 {len(fields)}개다(28개인 줄 알았다). 필드가 늘었으면 "
+    assert len(fields) == 33, (
+        f"`GrantDossierDTO` 가 {len(fields)}개다(33개인 줄 알았다). 필드가 늘었으면 "
         f"**보여 줄지 말지**를 판단하고 이 숫자를 함께 고쳐라."
     )
     read = _read_fields(fields, "data", _dossier_source())
+    assert {"parent_preparation", "next_preparations", "preparation_context"} <= read
+    assert "fact_eligibility_status" in read
+    assert "rejected_result" in read
     assert len(read) >= 18, f"읽는 필드가 {len(read)}개뿐 — 추출이 헛돌면 이 검사는 공허하다."
 
     unaccounted = [f for f in fields if f not in read and f not in _DOSSIER_NOT_SHOWN]

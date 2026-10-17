@@ -3,6 +3,9 @@
 import { BLOCKED } from '@/lib/hint-glyph';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import Link from 'next/link';
+import { GrantDossierStart } from './GrantDossierStart';
+import { GrantDossierFactAnswers } from './GrantDossierFactAnswers';
 
 import {
   DOSSIER_ACTION_COPY,
@@ -29,8 +32,8 @@ import { WRITE_SUBJECTS } from '@/lib/write-action';
  *    갈리는 순간 100% 실패하는 버튼이 생긴다 — 이 레포가 동의 철회에서 겪은 모양이다.
  *
  * 🔒 그 위에 **우리가 부를 수 있는 것**으로 한 번 더 좁힌다(`SUPPORTED_ACTIONS`).
- *    `answer_safe_facts` 는 `safe-fact:` 참조를 요구하는데 그것을 만드는 생산자가 이
- *    제품에 없다 — 지어내 보내면 DB 트리거가 거절한다. 그 공백은 센서에 등재돼 있다.
+ *    질문 답변은 실제 값을 보내고 서버가 참조를 생성합니다. 현재 Case에 필요한
+ *    항목만 입력하며 응답 유실 뒤에는 같은 본문과 멱등 키로 다시 확인합니다.
  */
 
 export function GrantDossierActions({ context }: { context: DossierActionContext | null }) {
@@ -45,7 +48,8 @@ export function GrantDossierActions({ context }: { context: DossierActionContext
 
   if (!context) return null;
   const open = openActions(context);
-  if (open.length === 0 && context.unselectedDocuments.length === 0) return null;
+  if (open.length === 0 && context.unselectedDocuments.length === 0
+    && !context.parentPreparationCaseId && !context.nextPreparationCaseIds?.length) return null;
 
   async function send(action: string, url: string, body: Record<string, unknown>) {
     const { outcome } = await write.send({ url, body, action });
@@ -65,11 +69,20 @@ export function GrantDossierActions({ context }: { context: DossierActionContext
   return (
     <section className="pending-wiring">
       <p className="pending-wiring-what">지금 할 수 있는 일</p>
+      {context.parentPreparationCaseId && <Link
+        href={`/store/grants/dossiers/${encodeURIComponent(context.parentPreparationCaseId)}`}>
+        이전 준비 기록 보기</Link>}
+      {context.nextPreparationCaseIds?.map((caseId) => <Link key={caseId}
+        href={`/store/grants/dossiers/${encodeURIComponent(caseId)}`}>새 준비실로 이동</Link>)}
+      {open.includes('prepare_next_round') && context.storeId && context.nextRoundContext
+        && context.version !== null && <GrantDossierStart storeId={context.storeId}
+          context={context.nextRoundContext} prepareFrom={{ caseId: context.caseId, version: context.version }} />}
       {write.notice && (
         <p className="shell-warn" role="status">
           {write.notice}
         </p>
       )}
+      {open.includes('answer_safe_facts') && <GrantDossierFactAnswers key={context.caseId} context={context} />}
 
       {context.unselectedDocuments.length > 0 && open.includes('select_approved_document') && (
         <div className="support-form">

@@ -47,7 +47,7 @@ def setup_tool():
 
 def test_mgr_catalog_does_not_enable_outer_runs_before_real_producer_consumer():
     definition = require_capability("mgr01")
-    assert definition.feature_ids == ("F03", "F05", "F06")
+    assert definition.feature_ids == ("F03", "F05", "F06", "F07")
     assert not definition.agent_run_enabled
     with pytest.raises(InvalidValue):
         require_agent_run_capability("mgr01")
@@ -56,7 +56,21 @@ def test_mgr_catalog_does_not_enable_outer_runs_before_real_producer_consumer():
         spec = tools.resolve(name, "mgr01")
         assert spec is not None and spec.category in {"read", "domain"}
         schema = TOOL_SCHEMAS[spec.args_schema_ref]
-        expected = {} if name == "manager_grant_context" else {"business_date": "string"}
+        expected = (
+            {}
+            if name == "manager_grant_context"
+            else {
+                "sku": "string",
+                "after_sku": "string",
+                "expected_state_ref": "string",
+                "view": "string",
+                "demand_id": "string",
+                "after_demand_id": "string",
+                "after_allocation_id": "string",
+            }
+            if name == "manager_inventory_context"
+            else {"business_date": "string"}
+        )
         assert schema.properties == expected and not schema.required
         assert tools.resolve(name, "mon03") is None
 

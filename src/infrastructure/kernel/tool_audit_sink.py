@@ -25,6 +25,7 @@ _DURABLE_FIELDS = frozenset(
         "event",
         "payload_hash",
         "policy_version",
+        "reason_code",
         "result_ref",
         "risk_tier",
         "run_id",

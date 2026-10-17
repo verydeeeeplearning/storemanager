@@ -1,0 +1,28 @@
+{
+  "boundary": "actual_generation_local_product_with_synthetic_supplier_facts_no_external_effect",
+  "verdict": "partial_write_failed_completion_tool_quota",
+  "whole_experience_accepted": false,
+  "actual_model_calls": 14,
+  "actual_cost_krw": 156,
+  "cumulative_cost_krw": 4234,
+  "exact_remote_local_events": 91,
+  "traces": [
+    "trace:10a8b5a7-771d-5cad-a72a-ac3f927958ce",
+    "trace:380bd36e-f41a-5f7b-a2da-7c38dcd0b02b"
+  ],
+  "owner_case_state": "needs_takeover",
+  "confirmed": {
+    "native_assignment_quantity": "5",
+    "native_assignment_count": 1,
+    "demand_received_before": "2",
+    "demand_received_after": "7",
+    "missing_before": "5",
+    "missing_after": "0",
+    "physical_stock_before_and_after": "7",
+    "external_effect_performed": false
+  },
+  "failure": "complete_case rejected by frozen max_tool_calls=8. Completed run left its due promise unresolved; attempt_limit later transitioned Case to needs_takeover v4. Stop is preserved; this is not business completion.",
+  "chat_async_handoff_fixed": true,
+  "business_outcome_verified": false,
+  "owner_read": "owner-result-read-L18.json"
+}

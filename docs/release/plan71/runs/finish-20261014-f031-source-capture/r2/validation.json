@@ -1,0 +1,100 @@
+{
+  "candidate": "p71-finish-20261014-f031-source-capture-r2",
+  "status": "verified",
+  "manifest_digest": "cf1cbfe04f1559496fc4719479cac3b424b6120b6887d876cc430ce88d350ad7",
+  "file_count": 1396,
+  "source_tests_testing_frozen": true,
+  "whole_plan_complete": false,
+  "scope": "source capture API feature envelope corrected; form/requirements/packet remain",
+  "initial_candidate_ref": "../validation.json",
+  "initial_full_exit": 1,
+  "scoped_pg": {
+    "exit": 0,
+    "passed": 17,
+    "skipped": 0,
+    "http": "MockTransport",
+    "log": "f031-source-capture-envelope-pg.log"
+  },
+  "scoped_harness": {
+    "exit": 0,
+    "passed": 14,
+    "log": "f031-source-capture-envelope-green-r2.log"
+  },
+  "static": {
+    "exit": 0,
+    "formatted_files": 2357,
+    "mypy_files": 875,
+    "log": "f031-source-capture-envelope-static.log"
+  },
+  "whole_web": {
+    "exit": 0,
+    "passed": 4007,
+    "skipped": 6,
+    "log": "f031-source-capture-envelope-web.log"
+  },
+  "e2e": {
+    "fresh_run": false,
+    "passed": 12,
+    "same_web_runtime_and_e2e_bytes": true,
+    "previous_validation_ref": "../validation.json",
+    "scope": "fixture UIUX/deep surfaces; source capture UI absent"
+  },
+  "review": {
+    "code": "APPROVE",
+    "architecture_delta": "CLEAR",
+    "architecture_overall": "WATCH",
+    "synthesis": "COMMENT",
+    "ref": "../reviews.md"
+  },
+  "actual_pg": {
+    "status": "passed",
+    "files_ref": "pg-files.json",
+    "file_count": 29,
+    "session_id": 54368,
+    "log": "pg-final.log",
+    "result": "pg-gate.json",
+    "exit": 0,
+    "passed": 389,
+    "skipped": 0,
+    "junit_counts": {
+      "tests": 389,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "source_tests_testing_changed": 0,
+    "post_manifest_ref": "post-pg-manifest.json",
+    "actual_result_ref": "pg-gate.json",
+    "junit_ref": "pg-results.xml",
+    "log_sha256": "69bf1551fd593e9b0db915d2a190911f9f2dfbbf238f31be76b3b786e244c5a6",
+    "tests": 389,
+    "failures": 0,
+    "errors": 0,
+    "junit_sha256": "b196cc1056705b78a9fbda73c22e9fe3f5c314a0e42443f1d8282a17898b4cea"
+  },
+  "full_gate": {
+    "status": "passed",
+    "session_id": 96433,
+    "log": "full-final.log",
+    "result": "full-gate.json",
+    "exit": 0,
+    "backend_passed": 11101,
+    "web_passed": 4007,
+    "web_skipped": 6,
+    "security_passed": 1031,
+    "next_pages": 75,
+    "actual_result_ref": "full-gate.json",
+    "pytest_summaries": [
+      "11101 passed, 3888 skipped, 1 xfailed, 342 warnings in 933.07s (0:15:33)\r",
+      "1031 passed, 903 skipped, 13056 deselected, 1 warning in 58.94s\r"
+    ],
+    "log_sha256": "aad2c4223e510f8e5be414db3a6f43e07abc254ddca7c525c85d666570f7724e"
+  },
+  "full_objective_achieved": false,
+  "post_manifest_digest": "c833e52e8a340b632fc03b698cde7ca428cf2190fafe406e2b569e4bf2a2f37f",
+  "source_tests_testing_changed": 0,
+  "generated_type_changes": [
+    "web/next-env.d.ts"
+  ],
+  "full_log_encoding": "raw mixed Windows CP949/UTF-8; ASCII summaries parsed; raw bytes retained"
+}

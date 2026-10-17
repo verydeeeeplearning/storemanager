@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 
 import { CaseDetailShell } from '@/components/CaseDetailShell';
 import { OrderProposalActions } from '@/components/OrderProposalActions';
+import { InventoryOrderDemandForm } from '@/components/InventoryOrderDemandForm';
 import { parseOrderProposalDetail } from '@/lib/order-proposal';
 
 /**
@@ -28,8 +29,11 @@ export default async function OrderProposalPage({
       subtitle="제안 전용 · 주문하지 않음"
       back="/store/inventory"
       parse={parseOrderProposalDetail}
-      footer={({ detail }) => (
-        <OrderProposalActions proposalId={detail.id} order={detail.order} />
+      footer={({ detail, storeId }) => (
+        <>
+          <OrderProposalActions proposalId={detail.id} order={detail.order} />
+          <InventoryOrderDemandForm key={storeId} storeId={storeId} proposalId={detail.id} order={detail.order} />
+        </>
       )}
     />
   );

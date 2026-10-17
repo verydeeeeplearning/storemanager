@@ -49,6 +49,7 @@ from src.domain.interfaces.ports import (
     PolicySnapshot,
     TokenBudget,
 )
+from src.domain.value_objects.decision import DECISION_MODEL
 from src.infrastructure.model.budget_ledger import InMemoryModelBudgetLedger
 from src.infrastructure.model.budget_reconciliation import PostgresModelBudgetReconciliation
 from src.infrastructure.model.monthly_budget import (
@@ -60,6 +61,20 @@ from src.infrastructure.persistence.tenant_scope import GucTenantScope
 _log = logging.getLogger(__name__)
 
 __all__ = ["PostgresRunlessSpendLedger"]
+
+
+def _booked_model_name(request: ModelRequest) -> str:
+    """월 예산 원장에 적을 모델 이름. 비용이 실제로 나가는 모델이다 (P71-DSHADOW).
+
+    텍스트 호출은 판정 모델(`identity.model_name`)이 곧 비용이 나가는 모델이다. Decision 호출은
+    판정 모델이 아니라 `gpt-6-luna`로 나가므로 그 이름으로 적는다. 이렇게 하지 않으면 지출 행이
+    판정 모델 이름으로 쌓여 모델별 분해가 틀린다(금액은 맞다). 이 이름은 월 합계나 상한 비교에
+    쓰이지 않으므로 입장 판정은 바뀌지 않는다. `model_spend_events`는 정산 사용량의 이름을 쓰므로
+    이미 `gpt-6-luna`였다.
+    """
+    if request.model_route == "decision":
+        return DECISION_MODEL
+    return str(request.identity.model_name)
 
 
 class PostgresRunlessSpendLedger:
@@ -122,7 +137,7 @@ class PostgresRunlessSpendLedger:
                         purpose=str(request.purpose),
                         run_id=None,
                         store_id=request.identity.store_id,
-                        model_name=str(request.identity.model_name),
+                        model_name=_booked_model_name(request),
                         policy=policy,
                         reserved_input_tokens=estimated_input_tokens,
                         reserved_output_tokens=reserved_output_tokens,

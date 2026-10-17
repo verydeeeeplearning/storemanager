@@ -1,0 +1,21 @@
+{
+  "boundary": "actual_browser_BFF_API_PG_synthetic_model_gateway",
+  "tests_passed_including_seed": 4,
+  "log": "tmp/r3b-inbound-certainty-browser-final.log",
+  "source_hashes": {
+    "e2e/manager/tests/inventory-demand.spec.ts": "6f4ea60fe529f1f47141404ab71df6420db2d331e3b5bc33e5a69bf05fb172c8",
+    "web/lib/feature-views.ts": "1aa20086686a9b31af6f2bcbcb59fd0dd55a03a4e845deee5d863d22e58aa4df",
+    "web/lib/feature-vocab.ts": "c1493194960c9f2db452f2b899c8c652cce92f5ad16dda8f7437493fab767abc",
+    "web/lib/order-proposal.ts": "c6069b0ea01614019735e2ab8fe16ca5d0bff95c7603d99bd426fbcfe86880d6",
+    "src/infrastructure/api/internal_operations.py": "967e72b4211ff958181c067663a97b8553d1edb594264a7a2d1438633b89b224",
+    "src/application/use_cases/phase2_operations.py": "c3d289932232e29450234f3d2ad5c26bcfab0992ca79ef0984aebfa1b95307b4",
+    "src/infrastructure/persistence/migrations/0332_p71_inventory_inbound_certainty.sql": "33813f28951f2944637413cd08275890f9d1df305bc21834a6bbcf5ea7e9e812"
+  },
+  "checked": [
+    "partial acceptance stock formula: confirmed3 unknown4 total7 uncovered4 additional0",
+    "full ACK partial receipt cancellation late receipt apportion once",
+    "physical stock7 refresh320px",
+    "inventory movement and reservation flows"
+  ],
+  "first_attempt": "tmp/r3b-inbound-certainty-browser.log: selector matched stock and historical proposal; source facts were correct. Trace/screenshot/context preserved in tmp/r3b-r5-20261016/inbound-certainty-browser-first"
+}

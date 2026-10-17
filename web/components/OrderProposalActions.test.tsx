@@ -75,6 +75,26 @@ describe('문이 열리는 조건', () => {
 });
 
 describe('네 문이 실제로 나간다', () => {
+  it('새 발주안 판을 받으면 이전 판에서 적던 실제 주문 수량을 초기화한다', () => {
+    const { rerender } = render(<OrderProposalActions proposalId={PROPOSAL} order={ORDER} />);
+    fireEvent.click(screen.getByRole('button', { name: '주문했다고 적기' }));
+    fireEvent.change(screen.getByLabelText('원두-1kg 실제 주문 수량'), { target: { value: '5' } });
+    rerender(<OrderProposalActions proposalId={PROPOSAL} order={{ ...ORDER, proposalVersion: 3,
+      lines: [{ ...ORDER.lines[0], quantity: 10 }] }} />);
+    expect((screen.getByLabelText('원두-1kg 실제 주문 수량') as HTMLInputElement).value).toBe('10');
+  });
+  it('발주안과 다른 실제 주문 수량을 같은 판에 기록한다', async () => {
+    const calls = stubFetch();
+    render(<OrderProposalActions proposalId={PROPOSAL} order={ORDER} />);
+    fireEvent.click(screen.getByRole('button', { name: '주문했다고 적기' }));
+    fireEvent.change(screen.getByLabelText('어디에 어떻게 주문하셨나요'), { target: { value: '전화로 5kg 주문' } });
+    fireEvent.change(screen.getByLabelText('언제 주문하셨나요'), { target: { value: '2026-08-23T14:00' } });
+    fireEvent.change(screen.getByLabelText('원두-1kg 실제 주문 수량'), { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: '기록하기' }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].body.editedLines).toEqual([{ sku: '원두-1kg', unit: 'kg', quantity: 5, unitCostKrw: 1000 }]);
+    expect(calls[0].body.proposalVersion).toBe(2);
+  });
   it('🔴 발주서 만들기', async () => {
     const calls = stubFetch();
     render(<OrderProposalActions proposalId={PROPOSAL} order={ORDER} />);
@@ -137,6 +157,10 @@ describe('네 문이 실제로 나간다', () => {
     });
     fireEvent.change(screen.getByLabelText('무엇을 보고 확인하셨나요'), {
       target: { value: '거래명세서' },
+    });
+    expect(screen.getByRole('button', { name: '기록하기' }).hasAttribute('disabled')).toBe(true);
+    fireEvent.change(screen.getByLabelText('원두-1kg — 받은 수량 (kg)'), {
+      target: { value: '40' },
     });
     fireEvent.click(screen.getByRole('button', { name: '기록하기' }));
 

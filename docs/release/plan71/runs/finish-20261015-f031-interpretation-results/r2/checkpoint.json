@@ -1,0 +1,132 @@
+{
+  "candidate": "p71-f031-interpretation-results-r2",
+  "manifest_digest": "3c8cf60bd2a4acc7fad5472b6e5b0c7e9b06e79587fc634df4d8f6820de347b7",
+  "file_count": 1467,
+  "recorded_at": "2026-10-14T19:01:57.627166+00:00",
+  "work_root": "C:\\Users\\aquap\\.codex\\worktrees\\plan71-final-packet\\내 가게 매니저",
+  "canonical_product_root": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저",
+  "status": "result_api_ui_scoped_full_verified_not_merged",
+  "goal_status": "active",
+  "whole_plan_complete": false,
+  "accepted_product_features": 0,
+  "last_observed_source_changes": 1,
+  "actual_pg": {
+    "tests": 48,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 48,
+    "exit": 0,
+    "source": "same backend/SQL/integration/unit/TESTING bytes as first candidate PG48"
+  },
+  "web_related": {
+    "passed": 27,
+    "exit": 0,
+    "log": "f031-interpretation-ui-r3.log"
+  },
+  "typed_codec_and_domain": {
+    "passed": 30,
+    "exit": 0,
+    "log": "f031-interpretation-codec-unit.log"
+  },
+  "critical_e2e": {
+    "passed": 61,
+    "exit": 0,
+    "mode": "fixture Chromium, webpack dev",
+    "lineage": "First-candidate61; before r2 literal BFF/WorkPage props/harness/accessible-label delta. Not a fresh r2 browser run."
+  },
+  "static": {
+    "exit": 0,
+    "formatted_files": 2395,
+    "mypy_sources": 893,
+    "evidence": "full log before backend step"
+  },
+  "full_gate": {
+    "exit": 0,
+    "session_id": 63093,
+    "status": "terminal",
+    "backend_passed": 11247,
+    "backend_skipped": 3981,
+    "backend_xfailed": 1,
+    "web_passed": 4021,
+    "web_skipped": 6,
+    "mobile_passed": 61,
+    "security_passed": 1031,
+    "security_skipped": 996,
+    "next_pages": 74,
+    "next_routes_including_api": 183,
+    "log": "f031-interpretation-results-full-r2.log"
+  },
+  "web_gate": {
+    "exit": 0,
+    "passed": 4021,
+    "skipped": 6,
+    "mobile_passed": 61,
+    "openapi_exit": 0,
+    "log": "f031-interpretation-results-web-r3.log"
+  },
+  "browser": {
+    "case_id": "3c0db294-1cad-42a9-938c-8e0b215bd4fb",
+    "chain": "web → BFF → actual API → owned PG capture/parser → native worker → current GET → exact quote",
+    "notice_and_provider": "synthetic; no external provider verification",
+    "model_calls": 1,
+    "synthetic_source_requests": 2,
+    "overflow": {
+      "1440": 0,
+      "390": 0,
+      "320": 0,
+      "target_text200_320": 0
+    },
+    "target_text_scale": "15px→30px; rest of shell unchanged",
+    "purge_recheck": "prior same implementation before source-link/summary refinement: purged quote hidden",
+    "capture_limits": "first desktop lacked below-fold target; first scaling compounded inheritance; invalid and excluded"
+  },
+  "review": {
+    "code": "APPROVE scoped",
+    "architecture": "WATCH; size BLOCK resolved",
+    "design": "two material fixes resolved; disposition ship applies only to those fixes",
+    "formal_design_autopilot_verdict": false,
+    "impeccable_agent_role": "unavailable; fresh default independent replacements",
+    "documenter": "No changes; incumbent design preserved; PRODUCT/sidecar gaps remain",
+    "repair_code": "APPROVE on three-file repair; accessible-label addition covered by existing RED/GREEN11"
+  },
+  "remaining": [
+    "terminal same-read recovery policy; semantic occurrence reconciliation; whole-form requirements admission",
+    "final packet values/documents/API/DB proof/human review UI; legacy review proof integration",
+    "W source integration; full64+7/76-task/142-scenario acceptance; external operating evidence"
+  ],
+  "historical_failures": [
+    "BFF dynamic last path not statically verifiable",
+    "new read workflow actions unregistered in coverage sensor",
+    "WorkPage default argument conflicts with Next generated PageProps",
+    "new-window accessible label missing"
+  ],
+  "changed_from_failed_candidate": [
+    "test/harness/test_dossier_action_coverage.py",
+    "web/app/work/page.tsx",
+    "web/components/GrantApplicationInterpretation.tsx",
+    "web/lib/manager-catchall-routes.ts"
+  ],
+  "backend_sql_pg_tests_testing_same_bytes": true,
+  "repair_related": {
+    "passed": 151,
+    "exit": 0,
+    "typecheck_exit": 0,
+    "new_window_ui_passed": 11
+  },
+  "runtime": {
+    "python": ".venv-packet3.13.12",
+    "node": "local worktree pnpm modules; frozen offline install;901 reused/0 downloaded",
+    "versions_verified_equal_to_W": {
+      "next": "16.2.10",
+      "react": "19.2.7",
+      "playwright": "1.61.0"
+    },
+    "shared_W_dependencies_changed": false
+  },
+  "human_source_tests_testing_changed_during_final_checks": 0,
+  "generated_change": [
+    "web/next-env.d.ts"
+  ],
+  "post_manifest_digest": "301a2ec6e3f4f74d0e1d6bbff0f3538cf37e559ea3601ff6e5091481f1a88796"
+}

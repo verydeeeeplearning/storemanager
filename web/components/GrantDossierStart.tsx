@@ -34,9 +34,11 @@ import { WRITE_SUBJECTS } from '@/lib/write-action';
 export function GrantDossierStart({
   storeId,
   context,
+  prepareFrom,
 }: {
   storeId: string;
   context: DossierStartContext | null | undefined;
+  prepareFrom?: { caseId: string; version: number };
 }) {
   const router = useRouter();
   const write = useWriteAction({
@@ -46,7 +48,9 @@ export function GrantDossierStart({
   const [open, setOpen] = useState(false);
   const [catalog, setCatalog] = useState<Awaited<ReturnType<typeof loadConsentContext>>>(null);
   const [catalogFailed, setCatalogFailed] = useState(false);
+  const [creationUncertain, setCreationUncertain] = useState(false);
   const consentCommandRef = useRef<ConsentCommand | null>(null);
+  const createCommandRef = useRef<{ key: string; url: string; body: Record<string, unknown> } | null>(null);
   const term = catalog?.terms.find((item) => item.purpose === DOSSIER_CONSENT.purpose && item.channel === DOSSIER_CONSENT.channel);
   async function openConsent() {
     setOpen(true);
@@ -58,9 +62,32 @@ export function GrantDossierStart({
   // 🔒 준비할 수 없는 공고에는 버튼을 만들지 않는다 — 눌러 봐야 거부다.
   if (!context) return null;
   const issues = startIssues(context, new Date());
-  if (issues.length > 0) return null;
+  if (issues.length > 0 && !creationUncertain) return null;
+
+  async function sendCreation() {
+    if (!createCommandRef.current || !context) return;
+    const created = await write.send({
+      url: createCommandRef.current.url,
+      action: 'create',
+      body: createCommandRef.current.body,
+    });
+    if (created.outcome.kind === 'failed') {
+      setCreationUncertain(true);
+      write.block('준비실 생성 여부를 확인하지 못했습니다. 같은 요청으로 다시 확인해 주세요.');
+      return;
+    }
+    setCreationUncertain(false);
+    if (created.outcome.kind !== 'applied') return;
+    const caseId = caseIdOf(created.payload);
+    if (caseId) router.push(`/store/grants/dossiers/${encodeURIComponent(caseId)}`);
+    else router.refresh();
+  }
 
   async function submit() {
+    if (creationUncertain) {
+      await sendCreation();
+      return;
+    }
     if (!context || !catalog || !term || !approvedTerm(term)) return;
     // 🔒 동의는 이 흐름의 **다른 계열**이다(`{item}` 봉투). 그래서 요청 단위로 봉투를
     //    덮어쓰고, 실패 문장도 여기서 따로 말한다 — 동의 실패와 생성 실패를
@@ -85,29 +112,32 @@ export function GrantDossierStart({
       return;
     }
 
-    const created = await write.send({
-      url: createPath(context.opportunityId),
-      action: 'create',
-      body: createBody(
-        context,
-        { storeId, consentId, idempotencyKey: `dossier-${crypto.randomUUID()}` },
-        new Date(),
-      ),
-    });
-    if (created.outcome.kind !== 'applied') return;
-
-    const caseId = caseIdOf(created.payload);
+    const commandKey = [storeId, context.sourceVersion, consentId, prepareFrom?.caseId,
+      prepareFrom?.version].join(':');
+    if (createCommandRef.current?.key !== commandKey) {
+      const initial = createBody(context,
+        { storeId, consentId, idempotencyKey: `dossier-${crypto.randomUUID()}` }, new Date());
+      createCommandRef.current = { key: commandKey,
+        url: prepareFrom
+          ? `/api/grants/dossiers/${encodeURIComponent(prepareFrom.caseId)}/preparations`
+          : createPath(context.opportunityId),
+        body: prepareFrom ? {
+        expected_version: prepareFrom.version,
+        expected_source_version: initial.expected_source_version,
+        consent_ref: initial.consent_ref, retention_until: initial.retention_until,
+        idempotency_key: initial.idempotency_key,
+      } : initial };
+    }
     // 🔒 만들자마자 **그 준비실로 데려간다.** 안 데려가면 점주는 `case_id` 를 알 수
     //    없고, 그것이 이 표면이 오래 도달 불가였던 이유 그 자체다.
-    if (caseId) router.push(`/store/grants/dossiers/${encodeURIComponent(caseId)}`);
-    else router.refresh();
+    await sendCreation();
   }
 
   if (!open) {
     return (
       <div className="actions">
         <button className="button" type="button" onClick={() => void openConsent()}>
-          서류 준비 시작
+          {prepareFrom ? '새 준비실 만들기' : '서류 준비 시작'}
         </button>
       </div>
     );
@@ -115,7 +145,10 @@ export function GrantDossierStart({
 
   return (
     <section className="pending-wiring">
-      <p className="pending-wiring-what">서류 준비 시작</p>
+      <p className="pending-wiring-what">{prepareFrom ? '새 준비 회차 시작' : '서류 준비 시작'}</p>
+      {prepareFrom && <p className="reg-hint">기존 초안·검토·접수 기록은 이전 준비실에 남습니다.
+        현재 공고와 매장 정보로 다시 조사하며 사용량이 추가될 수 있습니다.
+        새 초안도 직접 검토하고 접수해야 합니다.</p>}
       {/* 🔒 동의 범위를 **누르기 전에** 말한다. 누른 뒤에 알리면 동의가 아니다. */}
       <p className="reg-hint">
         시작하면 이 공고의 서류를 준비하는 목적으로 매장 정보를 쓰는 데 동의하시게 됩니다.
@@ -138,10 +171,11 @@ export function GrantDossierStart({
         <button
           className="button"
           type="button"
-          disabled={write.sending || !term || !approvedTerm(term)}
+          aria-busy={write.sending}
+          disabled={write.sending || (!creationUncertain && (!term || !approvedTerm(term)))}
           onClick={submit}
         >
-          {write.sending ? '시작하는 중…' : '동의하고 시작'}
+          {write.sending ? '확인하는 중…' : creationUncertain ? '같은 요청으로 다시 확인' : '동의하고 시작'}
         </button>
         <button className="button secondary" type="button" onClick={() => setOpen(false)}>
           아니요

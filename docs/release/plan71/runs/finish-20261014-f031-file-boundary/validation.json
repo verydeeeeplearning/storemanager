@@ -1,0 +1,74 @@
+{
+  "candidate": "p71-finish-20261014-f031-file-boundary",
+  "manifest_digest": "bb8983cea3639fcccba4019c79f2cfb3b5e592a74be5ab53190da2d2a1ca6133",
+  "status": "failed_frozen_candidate_product_runtime_path_missing",
+  "goal_status": "active",
+  "full_objective_achieved": false,
+  "full_gate": {
+    "status": "aborted_after_two_reproduced_failures",
+    "command": "pnpm run verify:full",
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-file-boundary\\full-gate.log",
+    "session_id": 36320,
+    "exit_code": 1,
+    "source_changes": [],
+    "post_manifest_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-file-boundary\\post-abort-manifest.json",
+    "reproduction_log_ref": "tmp/f031-packet-files-runtime-path-red.log",
+    "reproduced_exit_code": 1,
+    "failures": [
+      "test_no_new_use_case_is_left_without_a_caller",
+      "test_no_new_port_is_declared_without_an_adapter"
+    ],
+    "web_build_security": "not_executed"
+  },
+  "actual_pg": {
+    "status": "passed",
+    "require_pg": true,
+    "database": "storeos_plan71_eval_resume_c07",
+    "port": 55469,
+    "files_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-file-boundary\\pg-files.json",
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-file-boundary\\pg-final.log",
+    "junit_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-file-boundary\\pg-results.xml",
+    "session_id": 16466,
+    "exit_code": 0,
+    "passed": 306,
+    "skipped": 0,
+    "source_changes": [],
+    "post_manifest_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-file-boundary\\post-pg-manifest.json"
+  },
+  "scoped": {
+    "pg": {
+      "passed": 29,
+      "exit_code": 0,
+      "session_id": 79739,
+      "log_ref": "tmp/f031-packet-files-expanded-r2.log"
+    },
+    "kernel": {
+      "passed": 53,
+      "exit_code": 0,
+      "log_ref": "tmp/f031-packet-files-kernel.log"
+    },
+    "static": {
+      "exit_code": 0,
+      "log_ref": "tmp/f031-packet-files-static-final.log"
+    }
+  },
+  "reviews": {
+    "code": "APPROVE",
+    "architecture": "CLEAR component; purpose consent/retention/Case and transient storage HTTP mapping require product wrapper"
+  },
+  "web_evidence": {
+    "source_byte_changes": [],
+    "previous_e2e_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rejected-results\\validation.json",
+    "new_browser_run": false,
+    "reason": "web/e2e source unchanged; the new lower-level port is not yet exposed by HTTP/UI"
+  },
+  "preserved_failures": [
+    "tmp/f031-packet-files-red.log",
+    "tmp/f031-packet-files-green.log",
+    "tmp/f031-packet-bundle-red.log",
+    "tmp/f031-packet-file-mime-red.log",
+    "tmp/f031-packet-files-expanded.log"
+  ],
+  "implemented_scope": "bound document original read contract and all-or-nothing attachment bundle; product packet/form/handoff remain unimplemented",
+  "previous_full_verified_candidate_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rejected-results\\validation.json"
+}

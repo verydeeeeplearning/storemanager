@@ -18,6 +18,12 @@ from src.infrastructure.composition import build_agent_tick_driver, build_prepar
 from src.infrastructure.kernel.approval_resume import PostgresApprovalResumeAcknowledger
 from src.infrastructure.kernel.run_queue import PostgresRunQueue
 from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
+from src.infrastructure.observability.otel_exporter import OtelTraceExporter
+from src.infrastructure.observability.runtime_trace import (
+    ActiveRuntimeTracer,
+    PostgresTrajectoryStore,
+    RuntimeTracePublisher,
+)
 from src.infrastructure.outbox.aggregate_dispatch import (
     AggregateSagaWorker,
     PostgresAggregateDispatchAuthorizer,
@@ -34,7 +40,7 @@ from test.integration.test_schedule_api_pg import schedule_client as schedule_cl
 pytestmark = pytest.mark.integration
 
 
-def _tick_driver(app_conn_factory):
+def _tick_driver(app_conn_factory, tracer=None):
     def forbidden(*_a, **_kw):
         pytest.fail("F03 prepared approval must not invoke a model or a donor graph")
 
@@ -49,6 +55,19 @@ def _tick_driver(app_conn_factory):
         checkpointer_for=forbidden,
         kernel_tools_for=forbidden,
         approval_resume=PostgresApprovalResumeAcknowledger(app_conn_factory),
+        tracer=tracer,
+    )
+
+
+def _real_tracer(app_conn_factory):
+    trajectory = PostgresTrajectoryStore(app_conn_factory)
+    return ActiveRuntimeTracer(
+        publisher=RuntimeTracePublisher(
+            trajectory_store=trajectory, otel_exporter=OtelTraceExporter(tracer=None)
+        ),
+        trajectory_store=trajectory,
+        run_store=PostgresRunStateStore(app_conn_factory),
+        conn_factory=app_conn_factory,
     )
 
 
@@ -65,7 +84,7 @@ def _settle(queue, claim, scope, outcome):
     )
 
 
-def _staged(schedule_client, app_conn_factory, *, single_owner=True):
+def _staged(schedule_client, app_conn_factory, *, single_owner=True, tracer=None):
     client, admin = schedule_client
     cycle = _create_cycle(client)
     available = client.put(
@@ -138,7 +157,7 @@ def _staged(schedule_client, app_conn_factory, *, single_owner=True):
     queue = PostgresRunQueue(app_conn_factory)
     (claim,) = queue.claim_due("single-owner-stage", scope, limit=1)
     assert claim.run_id == prepared.json()["run_id"]
-    driver = _tick_driver(app_conn_factory)
+    driver = _tick_driver(app_conn_factory, tracer)
     outcome = driver(claim, scope)
     assert outcome.termination_reason == "waiting_approval" and not outcome.done
     _settle(queue, claim, scope, outcome)
@@ -268,3 +287,42 @@ def test_restart_after_nonce_commit_before_settlement_consumes_one_binding_and_d
     _settle(state.queue, second, state.scope, outcome)
     assert state.admin.execute("SELECT count(*) AS n FROM graph_resumes").fetchone()["n"] == 1
     _dispatch(state, app_conn_factory)
+
+
+def test_prepared_f03_run_has_one_root_and_a_closed_trace_across_stage_and_resume(
+    schedule_client, app_conn_factory
+):
+    """결정론 갈래(모델 없음)의 run 도 root 하나와 닫힌 trace 를 가진다 (P71-C04b).
+
+    승인 대기에서 root, step, approval.gate 를 남기고, 승인 뒤 resume 에서 root 를 다시 내도
+    같은 span 이라 중복이 없으며, 종결 trace.persist 로 닫혀 커버리지가 완전하다.
+    """
+    tracer = _real_tracer(app_conn_factory)
+    state = _staged(schedule_client, app_conn_factory, single_owner=False, tracer=tracer)
+
+    def names():
+        rows = state.admin.execute(
+            "SELECT event_name,span_id,parent_span_id FROM agent_trajectory_events "
+            "WHERE run_id=%s ORDER BY event_seq",
+            (state.run_id,),
+        ).fetchall()
+        return [row["event_name"] for row in rows], rows
+
+    staged_names, _ = names()
+    assert staged_names == ["agent.run", "agent.step", "approval.gate"]
+
+    _approve(state)
+    (resumed,) = state.queue.claim_due("prepared-traced-resume", state.scope, limit=1)
+    completed = state.driver(resumed, state.scope)
+    assert completed.done and completed.termination_reason == "completed"
+
+    final_names, rows = names()
+    assert final_names == ["agent.run", "agent.step", "approval.gate", "trace.persist"]
+    root = rows[0]["span_id"]
+    assert rows[0]["parent_span_id"] is None
+    assert all(row["parent_span_id"] == root for row in rows[1:])
+    coverage = PostgresTrajectoryStore(app_conn_factory).coverage_for_run(
+        tenant_id=DB_TENANT_A, run_id=state.run_id, terminal_status="completed"
+    )
+    assert coverage.complete, coverage
+    assert tracer.coverage_shortfalls == 0 and tracer.dropped_events == 0

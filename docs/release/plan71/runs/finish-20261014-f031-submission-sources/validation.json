@@ -1,0 +1,81 @@
+{
+  "candidate": "p71-finish-20261014-f031-submission-sources",
+  "manifest_digest": "c90a1263106f681a90e8a86d75eb4ff1ad33a22e19bb34e21c5945a551b60c70",
+  "status": "passed_source_foundation_only",
+  "goal_status": "active",
+  "full_objective_achieved": false,
+  "scope": "source metadata persisted/revised; submission packet value contracts only",
+  "full_gate": {
+    "status": "passed",
+    "exit_code": 0,
+    "command": "pnpm run verify:full",
+    "session_id": 7537,
+    "log_ref": "docs/release/plan71/runs/finish-20261014-f031-submission-sources/full-gate.log",
+    "backend": {
+      "passed": 11085,
+      "skipped": 3871,
+      "xfailed": 1,
+      "warnings": 342,
+      "seconds": 1163.46
+    },
+    "web": {
+      "passed": 4007,
+      "skipped": 6
+    },
+    "security": {
+      "passed": 1031,
+      "skipped": 886,
+      "deselected": 13040,
+      "warnings": 1,
+      "seconds": 72.98
+    },
+    "next_pages": 75,
+    "source_changes": [],
+    "generated_type_changes": [],
+    "log_sha256": "843c33bfa4bed75717f85d068bf3670ad8467a69de95ac4c6950c6ee6846d52b"
+  },
+  "actual_pg": {
+    "status": "passed",
+    "exit_code": 0,
+    "database": "storeos_plan71_eval_resume_c07",
+    "port": 55469,
+    "files_ref": "docs/release/plan71/runs/finish-20261014-f031-submission-sources/pg-files.json",
+    "session_id": 81542,
+    "log_ref": "docs/release/plan71/runs/finish-20261014-f031-submission-sources/pg-final.log",
+    "junit_ref": "docs/release/plan71/runs/finish-20261014-f031-submission-sources/pg-results.xml",
+    "passed": 321,
+    "skipped": 0,
+    "source_changes": [],
+    "post_manifest_ref": "docs/release/plan71/runs/finish-20261014-f031-submission-sources/post-pg-manifest.json",
+    "junit_counts": {
+      "tests": 321,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    }
+  },
+  "scoped": {
+    "passed": 89,
+    "initial_actual_pg_passed": 21,
+    "initial_actual_pg_skipped": 0,
+    "static_exit_code": 0
+  },
+  "reviews": {
+    "code": "APPROVE",
+    "architecture": "CLEAR",
+    "scope": "source-foundation only",
+    "fixed_P1": "user_recorded cannot satisfy final official requirements gate"
+  },
+  "remaining": [
+    "SourceAdmission official requirements reader",
+    "append-only tenant packet persistence",
+    "current packet review API and DB transition guard",
+    "form/draft/required documents/destination/privacy UI",
+    "F031 and full64+7 acceptance"
+  ],
+  "previous_full_verified_ref": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r5/validation.json",
+  "fresh_browser": false,
+  "web_source_changes": [],
+  "post_build_manifest_digest": "c90a1263106f681a90e8a86d75eb4ff1ad33a22e19bb34e21c5945a551b60c70",
+  "post_manifest_ref": "docs/release/plan71/runs/finish-20261014-f031-submission-sources/post-manifest.json"
+}

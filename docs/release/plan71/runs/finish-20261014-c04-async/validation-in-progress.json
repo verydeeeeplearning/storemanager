@@ -1,0 +1,32 @@
+{
+  "candidate": "p71-finish-20261014-c04-async",
+  "head": "e036b9b1575cd2786ac126712387906d92522945",
+  "manifest_digest": "162ec34c4c963661d7a9b02f2e140713239884ab52c8aaeedfb019023a755005",
+  "file_count": 1316,
+  "full_gate": {
+    "status": "running",
+    "command": "pnpm run verify:full",
+    "tool_session_id": 15625,
+    "log": "full-gate.log",
+    "exit_file": "full-gate-exit.txt",
+    "environment": "UV_NO_SYNC=1 UV_FROZEN=1; all STOREOS_TEST_*_DSN closed loopback port 1; REQUIRE_PG removed"
+  },
+  "focused_pg": {
+    "passed": 39,
+    "failed": 0,
+    "skipped": 0,
+    "log": "p71-c04-async-final-pg2.log",
+    "junit": "p71-c04-async-final-pg2.xml",
+    "database": "storeos_plan71_eval_resume_c07",
+    "sdk_transport": "synthetic; actual SDK and queue; no external receipt"
+  },
+  "focused_unit": {
+    "passed": 391,
+    "log": "p71-c04-async-unit-regression.log"
+  },
+  "doc_checks": {
+    "passed": 45,
+    "log": "p71-c04-async-doc-check.log"
+  },
+  "overall_plan71_complete": false
+}

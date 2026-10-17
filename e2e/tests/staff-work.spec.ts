@@ -121,3 +121,43 @@ test('U07 로그아웃 직원 요청은 인증 전에 같은 canonical 요청 �
   });
   // SDK-mock unit tests cover both return callbacks. No provider/email round-trip is claimed here.
 });
+
+test('P71-F022 직원이 오늘 할 일 카드에서 본인 업무를 완료로 기록한다', async ({ page, seedTo }) => {
+  // 작성만 한다(미실행): 통합 담당이 W 에서 실행한다. 읽기와 쓰기 응답은 브라우저 경로에서
+  // 가로채므로 백엔드 업무 행은 만들지 않는다. 서버 쪽 규칙은 PG 시험이 고정한다.
+  await asStaff(page);
+  await seedTo('staff-clock-idle');
+  const taskId = '2b3c4d5e-0000-4000-8000-000000000002';
+  const patches: Array<{ url: string; body: unknown }> = [];
+  let done = false;
+  const envelope = () => ({
+    data: {
+      business_date: '2026-10-10',
+      manual_checks: [],
+      tasks: [{
+        id: taskId, assignee_id: 'e2e-staff', title: '오픈 점검', evidence_ref: null,
+        due_at: '2026-10-10T14:59:00Z', status: done ? 'done' : 'todo',
+        completed_by: done ? 'e2e-staff' : null,
+        completed_at: done ? '2026-10-10T05:05:00Z' : null,
+      }],
+    },
+    data_source_mode: 'LIVE',
+    delivery_evidence_level: 'LOCAL_INTEGRATED',
+    effect_capability: 'PROPOSAL_ONLY',
+    source_evidence: [],
+  });
+  await page.route('**/api/operations/daily-status**', (route) =>
+    route.fulfill({ json: envelope() }));
+  await page.route(`**/api/staff-tasks/${taskId}`, async (route) => {
+    patches.push({ url: new URL(route.request().url()).pathname, body: route.request().postDataJSON() });
+    done = true;
+    await route.fulfill({ json: { status: 'updated' } });
+  });
+
+  await page.goto('/work');
+  await page.getByRole('button', { name: '오픈 점검 완료 표시' }).click();
+
+  await expect(page.getByText(/담당자가 14:05에 완료 표시/)).toBeVisible();
+  await expect(page.getByRole('button', { name: '오픈 점검 완료 표시' })).toHaveCount(0);
+  expect(patches).toEqual([{ url: `/api/staff-tasks/${taskId}`, body: { status: 'done' } }]);
+});

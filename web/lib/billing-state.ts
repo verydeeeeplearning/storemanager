@@ -50,6 +50,19 @@ export type BillingView = {
    *    상태에서만 보였으니, 정작 필요한 자리에서만 없었던 셈이다.
    */
   readonly canCancel: boolean;
+  /**
+   * 결제수단(카드)만 바꿀 수 있는가. 결제가 활성인 점주에게만 열린다.
+   *
+   * 🔒 활성이 아닌 상태의 점주는 '결제수단 변경'이 아니라 구독 등록(가입·재개)을 한다.
+   *    활성 구독의 카드 교체를 구독 등록으로 보내면 구독 revision이 계약 변경으로 올라가
+   *    이미 승인된 청구 주기가 전송되지 못하므로, 두 요청을 화면에서 가른다.
+   */
+  readonly canChangeMethod: boolean;
+  /**
+   * 다음 청구 일정이 의미 있는 상태인가. `active`는 일정이 있을 수 있고, `ended`는 해지되어
+   * 청구 예정이 없으며, `inactive`는 결제가 활성이 아니라 일정이 해당 없다.
+   */
+  readonly schedule: 'active' | 'ended' | 'inactive';
 };
 
 /**
@@ -69,7 +82,7 @@ export const CANCELLABLE_STATES: readonly string[] = BILLING_STATES.filter(
 );
 
 /** 상태별 어휘 — 해지 가능 여부는 여기 적지 않는다(위 여집합이 소유한다). */
-type BillingVocabulary = Omit<BillingView, 'canCancel'>;
+type BillingVocabulary = Omit<BillingView, 'canCancel' | 'canChangeMethod' | 'schedule'>;
 
 const UNKNOWN: BillingVocabulary = {
   label: '상태 미확인',
@@ -134,7 +147,12 @@ export function billingView(state: string, billableStores: number): BillingView 
   const vocabulary = BILLING_VIEW[state] ?? { ...UNKNOWN, label: state || UNKNOWN.label };
   // 🔒 **모르는 상태는 해지도 권하지 않는다.** `CANCELLABLE_STATES` 가 계약의 다섯에서만
   //    나오므로, 처음 보는 값은 자동으로 `false` 다 — 지어낸 예외가 없다.
-  const base: BillingView = { ...vocabulary, canCancel: CANCELLABLE_STATES.includes(state) };
+  const base: BillingView = {
+    ...vocabulary,
+    canCancel: CANCELLABLE_STATES.includes(state),
+    canChangeMethod: state === 'PAYMENT_ACTIVE',
+    schedule: state === 'PAYMENT_ACTIVE' ? 'active' : state === 'CANCELLED' ? 'ended' : 'inactive',
+  };
   // 🔒 0곳을 "0곳" 이라 적지 않는다 — 아직 과금 대상이 없다는 것과 12곳은 다른 사실이다.
   if (state !== 'PAYMENT_ACTIVE' || billableStores <= 0) return base;
   return { ...base, what: `${base.what} 과금 대상 매장 ${billableStores}곳.` };

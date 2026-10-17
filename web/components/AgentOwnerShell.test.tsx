@@ -3,7 +3,7 @@
  *
  * 🔒 목적지는 설계의 3개뿐이고, 현재 화면 하나만 `aria-current` 를 갖는다.
  * 🔒 긴급 배너가 장애 안내보다 위에 있다. 장애 안내는 꺼진 기능 문구를 쓰지 않는다.
- * 🔒 매니저 대화가 곧 대화 입구다. 기존 대화 패널을 다시 올리지 않는다.
+ * 🔒 매니저 대화가 곧 대화 입구다. 매니저 입구(ManagerAskEntry)를 다시 올리지 않는다.
  */
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';

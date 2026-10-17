@@ -132,3 +132,116 @@ export function reopenBody(input: {
  */
 export const INCIDENT_ENVELOPE: WriteEnvelope = 'item';
 
+
+// ── 점주 화면의 사실 추가·인수 (P71-F017 후보 2) ────────────────────────────
+
+/**
+ * 사고를 변경할 수 있는 역할. 정본은 `src/infrastructure/api/incidents.py` 의
+ * `_MANAGE_ROLES` 이고 `test/harness/test_incident_manage_role_parity.py` 가 두 집합이
+ * 같은지 고정한다.
+ *
+ * 읽을 수 있는 역할(`_READ_ROLES`)과 다르다. 감사 역할은 사고를 읽을 수 있지만 쓰면 403 이다.
+ * 그 역할에 버튼을 그리면 누르는 모든 조치가 실패한다.
+ */
+export const INCIDENT_MANAGE_ROLES: readonly string[] = ['owner', 'hq_admin', 'store_manager'];
+
+/** 신원을 읽지 못한 경우(`null`)와 모르는 역할은 쓸 수 없는 것으로 본다. */
+export function canManageIncident(role: string | null | undefined): boolean {
+  return typeof role === 'string' && INCIDENT_MANAGE_ROLES.includes(role);
+}
+
+/**
+ * 확인·종결·재개 말고 점주가 열 수 있는 조치. 정본은 `src/domain/entities/incident.py` 다.
+ *
+ * - `add_incident_fact`: 종결(`resolved`) 전에는 어느 상태에서나 더할 수 있다.
+ * - `take_over_incident`: 종결 전에는 허용하지만, 접수 직후(`reported`)에는 담당이 아직 없고
+ *   그 일은 '확인하고 맡기'가 하므로 열지 않는다.
+ *
+ * 모르는 상태에는 아무것도 열지 않는다. 상태를 읽지 못했는데 버튼을 주면 눌러 봐야 422 다.
+ */
+export function incidentSideActions(state: unknown): {
+  readonly fact: boolean;
+  readonly takeOver: boolean;
+} {
+  switch (state) {
+    case 'reported':
+      return { fact: true, takeOver: false };
+    case 'acknowledged':
+    case 'active':
+    case 'needs_takeover':
+    case 'reopened':
+      return { fact: true, takeOver: true };
+    default:
+      return { fact: false, takeOver: false };
+  }
+}
+
+/** 점주가 더하는 사실의 종류. 코드 어휘는 열려 있고(`^[A-Za-z0-9_.-]+$`) 화면은 하나만 쓴다. */
+export const MANAGER_FACT_CODE = 'manager_observation';
+
+/**
+ * 사실 상태(`IncidentFactStatus` 4종)의 선택지. 순서가 화면의 순서다.
+ * `test_contract_enum_label_parity.py` 가 계약 값과의 일치를 고정한다.
+ */
+export const INCIDENT_FACT_STATUS_LABEL: Record<string, string> = {
+  known: '직접 확인함',
+  reported: '전해 들음',
+  unknown: '아직 알 수 없음',
+  disputed: '사람마다 말이 다름',
+};
+
+/**
+ * 상태에 따른 확신도. 이 값은 화면이 정한 기본값이고 모델이 계산한 값이 아니다.
+ * 백엔드는 0~1 범위만 검사한다.
+ */
+const FACT_CONFIDENCE: Readonly<Record<string, number>> = {
+  known: 1,
+  reported: 0.5,
+  unknown: 0,
+  disputed: 0.5,
+};
+
+/**
+ * 사실의 `sourceRef`. 저장된 요약 참조에서 파생하므로 같은 입력을 다시 보내면 같은 값이
+ * 나온다. 난수를 쓰면 같은 사실을 다른 출처로 기록하게 된다.
+ * 형식은 백엔드 패턴 `^[a-z][a-z0-9_-]{1,31}:[A-Za-z0-9._:/-]{1,480}$` 을 따른다.
+ */
+export function factSourceRef(valueRef: string): string {
+  const prefix = 'redacted:';
+  const id = valueRef.startsWith(prefix) ? valueRef.slice(prefix.length) : valueRef;
+  return `manager_report:web/${id}`;
+}
+
+export function factBody(input: {
+  version: number;
+  now: Date;
+  valueRef: string;
+  status: string;
+}): Record<string, unknown> {
+  return {
+    expectedVersion: input.version,
+    factCode: MANAGER_FACT_CODE,
+    valueRef: input.valueRef,
+    sourceRef: factSourceRef(input.valueRef),
+    observedAt: input.now.toISOString(),
+    status: input.status,
+    confidence: FACT_CONFIDENCE[input.status] ?? 0,
+  };
+}
+
+/**
+ * 인수 본문. 인계 대상 사람을 고르는 필드는 계약에 없다. 호출자 본인이 담당이 된다.
+ * 다음 확인 시각은 확인·재개와 같이 4시간 뒤다.
+ */
+export function takeoverBody(input: {
+  version: number;
+  now: Date;
+  reasonRef: string;
+}): Record<string, unknown> {
+  return {
+    expectedVersion: input.version,
+    occurredAt: input.now.toISOString(),
+    nextCheckAt: nextCheckAt(input.now, 4),
+    reasonRef: input.reasonRef,
+  };
+}

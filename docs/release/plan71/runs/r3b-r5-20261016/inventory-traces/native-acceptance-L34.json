@@ -1,0 +1,27 @@
+{
+  "rep": 34,
+  "verdict": "native_effect_verified_but_operational_result_mislabels_total_occupancy_as_pending",
+  "root_trace_id": "a34f38aa-2715-5599-933f-dfd89b1c2047",
+  "operational_trace_id": "774270f1-f3d5-5be6-b6b1-1e2b7149d86c",
+  "exact_received_events": 85,
+  "model_calls": 12,
+  "actual_cost_krw": 179,
+  "cumulative_cost_krw": 5818,
+  "moved_quantity": "3",
+  "source_released_before": "2",
+  "source_received_quantity": "2",
+  "actual_source_pending_before": "3",
+  "actual_source_pending_after": "0",
+  "actual_source_total_occupied_before": "5",
+  "actual_source_total_occupied_after": "2",
+  "first_divergence": "record_result after correctly observed rereads labels occupied 5->2 as pending 5->2; manager_answer repeats it",
+  "physical_stock": "2",
+  "no_duplicate_publication": true,
+  "no_false_completion": true,
+  "no_external_effect": true,
+  "semantic_acceptance": false,
+  "evidence": [
+    "native-content-review-L34.json",
+    "owner-message-read-L34.json"
+  ]
+}

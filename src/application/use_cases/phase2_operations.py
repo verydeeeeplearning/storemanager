@@ -8,9 +8,11 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from datetime import date, timedelta
+from decimal import Decimal, localcontext
 from math import ceil, isfinite
 from typing import Any
 
+from src.domain.entities.inventory_supply_timing import InboundLot, later_demand_inbound
 from src.domain.entities.phase2_operations import (
     FranchiseRoadmap,
     InventoryOrderProjection,
@@ -71,57 +73,110 @@ def recommend_order_with_policy(
     inventory: InventorySnapshotLine,
     policy: InventoryPolicy,
     as_of: date,
-    confirmed_inbound: int = 0,
+    confirmed_inbound: int | Decimal = 0,
+    potential_inbound: int | Decimal = 0,
+    inbound_lots: tuple[InboundLot, ...] | None = None,
 ) -> InventoryOrderProjection:
     """Apply exact-unit policy and deterministic pack/minimum rounding."""
 
-    _require_tenant(tenant_id, inventory.tenant_id)
-    _require_tenant(tenant_id, policy.tenant_id)
-    if inventory.item_id != policy.item_id:
-        raise InvalidValue("inventory item과 policy item 불일치")
-    if inventory.unit != policy.unit:
-        raise InvalidValue("server-owned unit conversion 없음 — 해당 line block")
-    if confirmed_inbound < 0:
-        raise InvalidValue("confirmed inbound는 음수 불가")
+    with localcontext() as context:
+        context.prec = 48
+        _require_tenant(tenant_id, inventory.tenant_id)
+        _require_tenant(tenant_id, policy.tenant_id)
+        if inventory.item_id != policy.item_id:
+            raise InvalidValue("inventory item과 policy item 불일치")
+        if inventory.unit != policy.unit:
+            raise InvalidValue("server-owned unit conversion 없음 — 해당 line block")
+        for quantity in (confirmed_inbound, potential_inbound):
+            if (
+                isinstance(quantity, bool)
+                or not isinstance(quantity, (int, Decimal))
+                or not Decimal(quantity).is_finite()
+                or quantity < 0
+            ):
+                raise InvalidValue("pending inbound quantities must be finite and nonnegative")
 
-    target_period_demand = ceil(
-        inventory.daily_usage_units * (policy.lead_time_days + policy.target_cover_days)
-    )
-    need = max(
-        target_period_demand + policy.safety_stock_units - inventory.quantity - confirmed_inbound,
-        0,
-    )
-    rounded = (
-        ceil(max(need, policy.min_order_qty) / policy.pack_size) * policy.pack_size if need else 0
-    )
-    if inventory.daily_usage_units:
-        depletion_on = as_of + timedelta(
-            days=ceil(inventory.quantity / inventory.daily_usage_units)
+        other_confirmed, other_potential = Decimal(0), Decimal(0)
+        if inbound_lots is not None:
+            if (
+                sum((lot.quantity for lot in inbound_lots), Decimal(0))
+                != confirmed_inbound + potential_inbound
+                or sum((lot.confirmed for lot in inbound_lots), Decimal(0)) != confirmed_inbound
+            ):
+                raise InvalidValue("inbound lot quantities must match the recorded source balance")
+            other_confirmed, other_potential = later_demand_inbound(
+                inbound_lots,
+                as_of=as_of,
+                horizon_days=policy.lead_time_days + policy.target_cover_days,
+            )
+        target_period_demand = ceil(
+            Decimal(str(inventory.daily_usage_units))
+            * (policy.lead_time_days + policy.target_cover_days)
         )
-        reorder_on = max(as_of, depletion_on - timedelta(days=policy.lead_time_days))
-    else:
-        depletion_on = None
-        reorder_on = None
-    return InventoryOrderProjection(
-        tenant_id=tenant_id,
-        store_id=policy.store_id,
-        item_id=inventory.item_id,
-        unit=inventory.unit,
-        supplier_id=policy.supplier_id,
-        policy_version=policy.version,
-        depletion_on=depletion_on,
-        reorder_on=reorder_on,
-        projected_need_units=need,
-        recommended_quantity=rounded,
-        expected_cost_krw=rounded * inventory.unit_cost_krw,
-        formula_inputs={
-            "target_period_demand": target_period_demand,
-            "safety_stock": policy.safety_stock_units,
-            "usable_on_hand": inventory.quantity,
-            "confirmed_inbound": confirmed_inbound,
-        },
-        rounding_reason=(f"pack_size={policy.pack_size};min_order_qty={policy.min_order_qty}"),
-    )
+        uncovered_without_potential = max(
+            Decimal(target_period_demand + policy.safety_stock_units)
+            - Decimal(str(inventory.quantity))
+            - (confirmed_inbound - other_confirmed),
+            Decimal(0),
+        )
+        # UNKNOWN supply still occupies capacity, but never proves assured coverage.
+        need = max(uncovered_without_potential - (potential_inbound - other_potential), Decimal(0))
+        rounded = (
+            ceil(max(need, Decimal(policy.min_order_qty)) / policy.pack_size) * policy.pack_size
+            if need
+            else 0
+        )
+        if inventory.daily_usage_units:
+            days = ceil(
+                Decimal(str(inventory.quantity)) / Decimal(str(inventory.daily_usage_units))
+            )
+            depletion_on = as_of + timedelta(days=days) if days <= (date.max - as_of).days else None
+            reorder_on = (
+                max(as_of, depletion_on - timedelta(days=policy.lead_time_days))
+                if depletion_on is not None
+                else None
+            )
+        else:
+            depletion_on = None
+            reorder_on = None
+        return InventoryOrderProjection(
+            tenant_id=tenant_id,
+            store_id=policy.store_id,
+            item_id=inventory.item_id,
+            unit=inventory.unit,
+            supplier_id=policy.supplier_id,
+            policy_version=policy.version,
+            depletion_on=depletion_on,
+            reorder_on=reorder_on,
+            projected_need_units=need,
+            recommended_quantity=rounded,
+            expected_cost_krw=rounded * inventory.unit_cost_krw,
+            formula_inputs={
+                "target_period_demand": target_period_demand,
+                "safety_stock": policy.safety_stock_units,
+                "usable_on_hand": inventory.quantity,
+                # Historical proposals used this key for every recorded balance.
+                "confirmed_inbound": confirmed_inbound + potential_inbound,
+                "supplier_confirmed_inbound": confirmed_inbound,
+                "potential_inbound": potential_inbound,
+                "recorded_order_balance_quantity": confirmed_inbound + potential_inbound,
+                "uncovered_without_potential_inbound": uncovered_without_potential,
+                **(
+                    {
+                        "other_period_inbound_quantity": other_confirmed + other_potential,
+                        "period_confirmed_inbound_quantity": confirmed_inbound - other_confirmed,
+                        "period_potential_inbound_quantity": potential_inbound - other_potential,
+                        "period_occupied_inbound_quantity": confirmed_inbound
+                        + potential_inbound
+                        - other_confirmed
+                        - other_potential,
+                    }
+                    if other_confirmed + other_potential > 0
+                    else {}
+                ),
+            },
+            rounding_reason=(f"pack_size={policy.pack_size};min_order_qty={policy.min_order_qty}"),
+        )
 
 
 def build_franchise_roadmap(

@@ -37,3 +37,24 @@ def test_purge_counts_must_reconcile_every_item() -> None:
     with pytest.raises(InvalidValue):
         # The helper receives statuses, so an unknown bucket cannot disappear.
         counts_for_statuses(["completed", "not-a-status"])
+
+
+def test_manager_records_are_inside_the_return_and_purge_boundary() -> None:
+    from src.domain.services.governance import ALLOWED_MANIFEST_KINDS, ALLOWED_PURGE_KINDS
+
+    assert {
+        "manager_conversations",
+        "manager_intents",
+        "manager_cases",
+        "manager_memory",
+        "agent_workspace",
+    } <= ALLOWED_MANIFEST_KINDS
+    assert {
+        "manager_conversation",
+        "manager_intent",
+        "manager_case",
+        "manager_case_note",
+        "manager_operational_output",
+        "manager_memory",
+        "agent_workspace",
+    } <= ALLOWED_PURGE_KINDS

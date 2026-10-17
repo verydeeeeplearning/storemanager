@@ -32,11 +32,12 @@ RUN pip install --no-cache-dir "psycopg[binary]>=3.2"
 #    🔒 **버전 지정자는 `pyproject.toml` 과 글자 그대로 같아야 한다.** 여기서 조금씩
 #    흘러가면 워커가 호스트와 다른 라이브러리로 같은 코드를 돌리게 되고, 그 차이는
 #    프로덕션 첫 요청에서만 드러난다. `test_worker_image_deps_match_pyproject` 가 고정한다.
-#    ⚠️ `openai` 를 명시하는 이유: 안 적으면 pip 이 3.x 를 골라 우리 핀(`>=2,<3`)을 넘는다.
+#    ⚠️ `openai` 를 명시하는 이유: 안 적으면 pip 이 3.x 를 골라 우리 핀을 벗어날 수 있다.
+#    2026-10-10 D2-2: Decisions API(openai 3.26 이상)를 쓰므로 핀을 `>=3.26,<4` 로 올렸다.
 RUN pip install --no-cache-dir \
         "langchain-deepseek>=1,<2" \
         "langchain-core>=1.4,<2" \
-        "openai>=2,<3"
+        "openai>=3.26,<4"
 
 # PYTHONUTF8: slim 베이스 C locale에서 한국어 stdout 인코딩 크래시 방지(UnicodeEncodeError).
 ENV MINERU_MODEL_SOURCE=huggingface \

@@ -459,6 +459,13 @@ export type ChecklistCheck = {
    * ⚠️ 봉투에 없으면 **빈 배열**이다 — 모르면 아무것도 못 하는 쪽이 안전하다.
    */
   availableJudgments: readonly string[];
+  /**
+   * 사진 원본이 있는지(P71-F016). 경로나 URL이 아니라 **있는지 여부**만 받는다.
+   * 원본은 `/api/manual-checks/{id}/photo` 로만 연다. 봉투에 없으면 `false` 다.
+   */
+  hasPhoto: boolean;
+  /** 가장 최근 판정에 붙은 사유. 판정 전이거나 사유가 없으면 `null`. */
+  judgmentNote: string | null;
 };
 
 export type ChecklistTask = {
@@ -550,6 +557,8 @@ export function parseChecklistBoard(value: unknown): ChecklistBoardView | null {
       availableJudgments: Array.isArray(row.available_judgments)
         ? row.available_judgments.filter((item): item is string => typeof item === 'string')
         : [],
+      hasPhoto: row.has_photo === true,
+      judgmentNote: string(row.judgment_note),
     });
   }
 

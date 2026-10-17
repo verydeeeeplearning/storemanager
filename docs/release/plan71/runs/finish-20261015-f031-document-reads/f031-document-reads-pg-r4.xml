@@ -1,0 +1,597 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="12" time="25.593" timestamp="2026-10-15T00:41:21.338300+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_application_document_reads_pg" name="test_document_read_api_persists_text_and_replays_without_parsing" time="3.636" /><testcase classname="test.integration.test_application_document_reads_pg" name="test_invalid_or_disabled_read_is_refused_before_parsing[digest]" time="1.678" /><testcase classname="test.integration.test_application_document_reads_pg" name="test_invalid_or_disabled_read_is_refused_before_parsing[version]" time="1.552" /><testcase classname="test.integration.test_application_document_reads_pg" name="test_invalid_or_disabled_read_is_refused_before_parsing[browser_payload]" time="1.550" /><testcase classname="test.integration.test_application_document_reads_pg" name="test_invalid_or_disabled_read_is_refused_before_parsing[disabled]" time="1.532" /><testcase classname="test.integration.test_application_document_reads_pg" name="test_revoked_source_after_parsing_leaves_no_read_record" time="2.026" /><testcase classname="test.integration.test_application_document_reads_pg" name="test_app_cannot_mutate_reads_and_cross_tenant_read_is_empty" time="2.281" /><testcase classname="test.integration.test_application_document_reads_pg" name="test_approved_purge_removes_document_read_and_blocks_restore[store]" time="2.130" /><testcase classname="test.integration.test_application_document_reads_pg" name="test_approved_purge_removes_document_read_and_blocks_restore[tenant]" time="2.127" /><testcase classname="test.integration.test_application_document_reads_pg" name="test_replay_rechecks_a_catalog_revision_without_parsing_again" time="2.033"><failure message="KeyError: 'opportunity_id'">+ Exception Group Traceback (most recent call last):
+  |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\_utils.py", line 85, in create_collapsing_task_group
+  |     async with anyio.create_task_group() as tg:
+  |                ~~~~~~~~~~~~~~~~~~~~~~~^^
+  |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\anyio\_backends\_asyncio.py", line 811, in __aexit__
+  |     raise BaseExceptionGroup(
+  |         "unhandled errors in a TaskGroup", self._exceptions
+  |     ) from None
+  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    |     result: TResult | None = func()
+    |                              ~~~~^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\_pytest\runner.py", line 250, in &lt;lambda&gt;
+    |     lambda: runtest_hook(item=item, **kwds),
+    |             ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\pluggy\_hooks.py", line 512, in __call__
+    |     return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+    |            ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\pluggy\_manager.py", line 120, in _hookexec
+    |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+    |            ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\pluggy\_callers.py", line 167, in _multicall
+    |     raise exception
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\pluggy\_callers.py", line 139, in _multicall
+    |     teardown.throw(exception)
+    |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\_pytest\logging.py", line 865, in pytest_runtest_call
+    |     yield
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\pluggy\_callers.py", line 139, in _multicall
+    |     teardown.throw(exception)
+    |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\_pytest\capture.py", line 900, in pytest_runtest_call
+    |     return (yield)
+    |             ^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\pluggy\_callers.py", line 139, in _multicall
+    |     teardown.throw(exception)
+    |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\pluggy\_callers.py", line 53, in run_old_style_hookwrapper
+    |     return result.get_result()
+    |            ~~~~~~~~~~~~~~~~~^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\pluggy\_result.py", line 103, in get_result
+    |     raise exc.with_traceback(tb)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\pluggy\_callers.py", line 38, in run_old_style_hookwrapper
+    |     res = yield
+    |           ^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\pluggy\_callers.py", line 139, in _multicall
+    |     teardown.throw(exception)
+    |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\_pytest\skipping.py", line 268, in pytest_runtest_call
+    |     return (yield)
+    |             ^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\pluggy\_callers.py", line 121, in _multicall
+    |     res = hook_impl.function(*args)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    |     item.runtest()
+    |     ~~~~~~~~~~~~^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\_pytest\python.py", line 1707, in runtest
+    |     self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+    |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\pluggy\_hooks.py", line 512, in __call__
+    |     return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+    |            ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\pluggy\_manager.py", line 120, in _hookexec
+    |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+    |            ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\pluggy\_callers.py", line 167, in _multicall
+    |     raise exception
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\pluggy\_callers.py", line 139, in _multicall
+    |     teardown.throw(exception)
+    |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\pluggy\_callers.py", line 53, in run_old_style_hookwrapper
+    |     return result.get_result()
+    |            ~~~~~~~~~~~~~~~~~^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\pluggy\_result.py", line 103, in get_result
+    |     raise exc.with_traceback(tb)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\pluggy\_callers.py", line 38, in run_old_style_hookwrapper
+    |     res = yield
+    |           ^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\pluggy\_callers.py", line 121, in _multicall
+    |     res = hook_impl.function(*args)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\_pytest\python.py", line 167, in pytest_pyfunc_call
+    |     result = testfunction(**testargs)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\test\integration\test_application_document_reads_pg.py", line 229, in test_replay_rechecks_a_catalog_revision_without_parsing_again
+    |     response = env.client.post(path, headers=_AUTH, json=body)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\testclient.py", line 555, in post
+    |     return super().post(
+    |            ~~~~~~~~~~~~^
+    |         url,
+    |         ^^^^
+    |     ...&lt;10 lines&gt;...
+    |         extensions=extensions,
+    |         ^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\httpx2\_client.py", line 1204, in post
+    |     return self.request(
+    |            ~~~~~~~~~~~~^
+    |         "POST",
+    |         ^^^^^^^
+    |     ...&lt;11 lines&gt;...
+    |         extensions=extensions,
+    |         ^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\testclient.py", line 454, in request
+    |     return super().request(
+    |            ~~~~~~~~~~~~~~~^
+    |         method,
+    |         ^^^^^^^
+    |     ...&lt;11 lines&gt;...
+    |         extensions=extensions,
+    |         ^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\httpx2\_client.py", line 797, in request
+    |     return self.send(request, auth=auth, follow_redirects=follow_redirects)
+    |            ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\httpx2\_client.py", line 980, in send
+    |     response = self._send_handling_auth(
+    |         request,
+    |     ...&lt;2 lines&gt;...
+    |         history=[],
+    |     )
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\httpx2\_client.py", line 1008, in _send_handling_auth
+    |     response = self._send_handling_redirects(
+    |         request,
+    |         follow_redirects=follow_redirects,
+    |         history=history,
+    |     )
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\httpx2\_client.py", line 1043, in _send_handling_redirects
+    |     response = self._send_single_request(request)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\httpx2\_client.py", line 1076, in _send_single_request
+    |     response = transport.handle_request(request)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\testclient.py", line 356, in handle_request
+    |     raise exc
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\testclient.py", line 353, in handle_request
+    |     portal.call(self.app, scope, receive, send)
+    |     ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\anyio\from_thread.py", line 338, in call
+    |     return cast(T_Retval, self.start_task_soon(func, *args).result())
+    |                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+    |   File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 456, in result
+    |     return self.__get_result()
+    |            ~~~~~~~~~~~~~~~~~^^
+    |   File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    |     raise self._exception
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\anyio\from_thread.py", line 263, in _call_func
+    |     retval = await retval_or_awaitable
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\fastapi\applications.py", line 1163, in __call__
+    |     await super().__call__(scope, receive, send)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\applications.py", line 90, in __call__
+    |     await self.middleware_stack(scope, receive, send)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    |     raise exc
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    |     await self.app(scope, receive, _send)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\middleware\base.py", line 193, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\src\infrastructure\api\internal_surface.py", line 117, in _access_log
+    |     response = await call_next(request)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\middleware\base.py", line 168, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\middleware\base.py", line 144, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\middleware\base.py", line 193, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\src\infrastructure\api\main.py", line 503, in _plan40_feature_gate
+    |     return await call_next(request)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\middleware\base.py", line 168, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\middleware\base.py", line 144, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    |     await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    |     raise exc
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    |     await app(scope, receive, sender)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\routing.py", line 660, in __call__
+    |     await self.middleware_stack(scope, receive, send)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\fastapi\routing.py", line 2531, in app
+    |     await route.handle(scope, receive, send)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\fastapi\routing.py", line 1700, in handle
+    |     await self.original_router.handle(scope, receive, send)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\fastapi\routing.py", line 2586, in handle
+    |     await included_router._handle_selected(scope, receive, send)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\fastapi\routing.py", line 1720, in _handle_selected
+    |     await original_route.handle(scope, receive, send)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\fastapi\routing.py", line 1239, in handle
+    |     await app(scope, receive, send)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\fastapi\routing.py", line 150, in app
+    |     await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    |     raise exc
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    |     await app(scope, receive, sender)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\fastapi\routing.py", line 136, in app
+    |     response = await f(request)
+    |                ^^^^^^^^^^^^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\fastapi\routing.py", line 690, in app
+    |     raw_response = await run_endpoint_function(
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     ...&lt;3 lines&gt;...
+    |     )
+    |     ^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\fastapi\routing.py", line 346, in run_endpoint_function
+    |     return await run_in_threadpool(dependant.call, **values)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\concurrency.py", line 34, in run_in_threadpool
+    |     return await anyio.to_thread.run_sync(func)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\anyio\to_thread.py", line 63, in run_sync
+    |     return await get_async_backend().run_sync_in_worker_thread(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |         func, args, abandon_on_cancel=abandon_on_cancel, limiter=limiter
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\anyio\_backends\_asyncio.py", line 2596, in run_sync_in_worker_thread
+    |     return await future
+    |            ^^^^^^^^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\anyio\_backends\_asyncio.py", line 1029, in run
+    |     result = context.run(func, *args)
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\src\infrastructure\api\grants.py", line 4299, in create_document_read
+    |     translate(exc)
+    |     ~~~~~~~~~^^^^^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\src\infrastructure\api\grants.py", line 4217, in translate
+    |     raise exc
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\src\infrastructure\api\grants.py", line 4292, in create_document_read
+    |     configured().create_document_read(
+    |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+    |         identity(request), case_id=str(case_id), body=body
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\src\infrastructure\api\grants.py", line 3680, in create_document_read
+    |     documents = read_document_read(
+    |         cur,
+    |     ...&lt;3 lines&gt;...
+    |         now=self._clock_now(),
+    |     )
+    |   File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\test\integration\test_application_document_reads_pg.py", line 224, in changed
+    |     (" revised", env.case(case_id)["opportunity_id"]),
+    |                  ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+    | KeyError: 'opportunity_id'
+    +------------------------------------
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\test\integration\test_application_document_reads_pg.py", line 229, in test_replay_rechecks_a_catalog_revision_without_parsing_again
+    response = env.client.post(path, headers=_AUTH, json=body)
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\testclient.py", line 555, in post
+    return super().post(
+           ~~~~~~~~~~~~^
+        url,
+        ^^^^
+    ...&lt;10 lines&gt;...
+        extensions=extensions,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\httpx2\_client.py", line 1204, in post
+    return self.request(
+           ~~~~~~~~~~~~^
+        "POST",
+        ^^^^^^^
+    ...&lt;11 lines&gt;...
+        extensions=extensions,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\testclient.py", line 454, in request
+    return super().request(
+           ~~~~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...&lt;11 lines&gt;...
+        extensions=extensions,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\httpx2\_client.py", line 797, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\httpx2\_client.py", line 980, in send
+    response = self._send_handling_auth(
+        request,
+    ...&lt;2 lines&gt;...
+        history=[],
+    )
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\httpx2\_client.py", line 1008, in _send_handling_auth
+    response = self._send_handling_redirects(
+        request,
+        follow_redirects=follow_redirects,
+        history=history,
+    )
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\httpx2\_client.py", line 1043, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\httpx2\_client.py", line 1076, in _send_single_request
+    response = transport.handle_request(request)
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\testclient.py", line 356, in handle_request
+    raise exc
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\testclient.py", line 353, in handle_request
+    portal.call(self.app, scope, receive, send)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\anyio\from_thread.py", line 338, in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 456, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\anyio\from_thread.py", line 263, in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\fastapi\applications.py", line 1163, in __call__
+    await super().__call__(scope, receive, send)
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\applications.py", line 90, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    raise exc
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\middleware\base.py", line 193, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\src\infrastructure\api\internal_surface.py", line 117, in _access_log
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\middleware\base.py", line 168, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\middleware\base.py", line 144, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\middleware\base.py", line 193, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\src\infrastructure\api\main.py", line 503, in _plan40_feature_gate
+    return await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\middleware\base.py", line 168, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\middleware\base.py", line 144, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\routing.py", line 660, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\fastapi\routing.py", line 2531, in app
+    await route.handle(scope, receive, send)
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\fastapi\routing.py", line 1700, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\fastapi\routing.py", line 2586, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\fastapi\routing.py", line 1720, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\fastapi\routing.py", line 1239, in handle
+    await app(scope, receive, send)
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\fastapi\routing.py", line 150, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\fastapi\routing.py", line 136, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\fastapi\routing.py", line 690, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...&lt;3 lines&gt;...
+    )
+    ^
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\fastapi\routing.py", line 346, in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\starlette\concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\anyio\to_thread.py", line 63, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        func, args, abandon_on_cancel=abandon_on_cancel, limiter=limiter
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\anyio\_backends\_asyncio.py", line 2596, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\.venv-packet\Lib\site-packages\anyio\_backends\_asyncio.py", line 1029, in run
+    result = context.run(func, *args)
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\src\infrastructure\api\grants.py", line 4299, in create_document_read
+    translate(exc)
+    ~~~~~~~~~^^^^^
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\src\infrastructure\api\grants.py", line 4217, in translate
+    raise exc
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\src\infrastructure\api\grants.py", line 4292, in create_document_read
+    configured().create_document_read(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        identity(request), case_id=str(case_id), body=body
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\src\infrastructure\api\grants.py", line 3680, in create_document_read
+    documents = read_document_read(
+        cur,
+    ...&lt;3 lines&gt;...
+        now=self._clock_now(),
+    )
+  File "C:\Users\aquap\.codex\worktrees\plan71-final-packet\내 가게 매니저\test\integration\test_application_document_reads_pg.py", line 224, in changed
+    (" revised", env.case(case_id)["opportunity_id"]),
+                 ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+KeyError: 'opportunity_id'
+
+The above exception was the direct cause of the following exception:
+
+env = Env(client=&lt;starlette.testclient.TestClient object at 0x000002065FDF3C50&gt;, admin=&lt;psycopg.Connection [IDLE] (host=127....1111111111'), run_store=&lt;src.infrastructure.kernel.run_state_store.PostgresRunStateStore object at 0x000002065A606650&gt;)
+admin_conn_factory = &lt;function admin_conn_factory.&lt;locals&gt;._factory at 0x0000020661349D00&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x00000206613B9630&gt;
+
+    def test_replay_rechecks_a_catalog_revision_without_parsing_again(
+        env, admin_conn_factory, monkeypatch
+    ):
+        from src.infrastructure.api import grants
+    
+        case_id, body = setup_read(env, admin_conn_factory, monkeypatch)
+        path = f"/v1/grants/dossiers/{case_id}/document-reads"
+        assert env.client.post(path, headers=_AUTH, json=body).status_code == 200
+        original = grants.read_document_read
+    
+        class NeverParser:
+            def parse(self, value):
+                raise AssertionError("replay parsed again")
+    
+        env.service._document_parser = NeverParser()
+    
+        def changed(cur, row, **kwargs):
+            value = original(cur, row, **kwargs)
+            env.admin.execute(
+                "UPDATE grants_catalog SET title=title||%s WHERE id=%s",
+                (" revised", env.case(case_id)["opportunity_id"]),
+            )
+            return value
+    
+        monkeypatch.setattr(grants, "read_document_read", changed)
+&gt;       response = env.client.post(path, headers=_AUTH, json=body)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test\integration\test_application_document_reads_pg.py:229: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv-packet\Lib\site-packages\starlette\testclient.py:555: in post
+    return super().post(
+.venv-packet\Lib\site-packages\httpx2\_client.py:1204: in post
+    return self.request(
+.venv-packet\Lib\site-packages\starlette\testclient.py:454: in request
+    return super().request(
+.venv-packet\Lib\site-packages\httpx2\_client.py:797: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv-packet\Lib\site-packages\httpx2\_client.py:980: in send
+    response = self._send_handling_auth(
+.venv-packet\Lib\site-packages\httpx2\_client.py:1008: in _send_handling_auth
+    response = self._send_handling_redirects(
+.venv-packet\Lib\site-packages\httpx2\_client.py:1043: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv-packet\Lib\site-packages\httpx2\_client.py:1076: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv-packet\Lib\site-packages\starlette\testclient.py:356: in handle_request
+    raise exc
+.venv-packet\Lib\site-packages\starlette\testclient.py:353: in handle_request
+    portal.call(self.app, scope, receive, send)
+.venv-packet\Lib\site-packages\anyio\from_thread.py:338: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+..\..\..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py:401: in __get_result
+    raise self._exception
+.venv-packet\Lib\site-packages\anyio\from_thread.py:263: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv-packet\Lib\site-packages\fastapi\applications.py:1163: in __call__
+    await super().__call__(scope, receive, send)
+.venv-packet\Lib\site-packages\starlette\applications.py:90: in __call__
+    await self.middleware_stack(scope, receive, send)
+.venv-packet\Lib\site-packages\starlette\middleware\errors.py:186: in __call__
+    raise exc
+.venv-packet\Lib\site-packages\starlette\middleware\errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+.venv-packet\Lib\site-packages\starlette\middleware\base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\api\internal_surface.py:117: in _access_log
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv-packet\Lib\site-packages\starlette\middleware\base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+.venv-packet\Lib\site-packages\starlette\middleware\base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+.venv-packet\Lib\site-packages\starlette\middleware\base.py:193: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\api\main.py:503: in _plan40_feature_gate
+    return await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv-packet\Lib\site-packages\starlette\middleware\base.py:168: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+.venv-packet\Lib\site-packages\starlette\middleware\base.py:144: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+.venv-packet\Lib\site-packages\starlette\middleware\exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+.venv-packet\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+.venv-packet\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+.venv-packet\Lib\site-packages\fastapi\middleware\asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+.venv-packet\Lib\site-packages\starlette\routing.py:660: in __call__
+    await self.middleware_stack(scope, receive, send)
+.venv-packet\Lib\site-packages\fastapi\routing.py:2531: in app
+    await route.handle(scope, receive, send)
+.venv-packet\Lib\site-packages\fastapi\routing.py:1700: in handle
+    await self.original_router.handle(scope, receive, send)
+.venv-packet\Lib\site-packages\fastapi\routing.py:2586: in handle
+    await included_router._handle_selected(scope, receive, send)
+.venv-packet\Lib\site-packages\fastapi\routing.py:1720: in _handle_selected
+    await original_route.handle(scope, receive, send)
+.venv-packet\Lib\site-packages\fastapi\routing.py:1239: in handle
+    await app(scope, receive, send)
+.venv-packet\Lib\site-packages\fastapi\routing.py:150: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+.venv-packet\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+.venv-packet\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+.venv-packet\Lib\site-packages\fastapi\routing.py:136: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+.venv-packet\Lib\site-packages\fastapi\routing.py:690: in app
+    raw_response = await run_endpoint_function(
+.venv-packet\Lib\site-packages\fastapi\routing.py:346: in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv-packet\Lib\site-packages\starlette\concurrency.py:34: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv-packet\Lib\site-packages\anyio\to_thread.py:63: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+.venv-packet\Lib\site-packages\anyio\_backends\_asyncio.py:2596: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+.venv-packet\Lib\site-packages\anyio\_backends\_asyncio.py:1029: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\api\grants.py:4299: in create_document_read
+    translate(exc)
+src\infrastructure\api\grants.py:4217: in translate
+    raise exc
+src\infrastructure\api\grants.py:4292: in create_document_read
+    configured().create_document_read(
+src\infrastructure\api\grants.py:3680: in create_document_read
+    documents = read_document_read(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+cur = &lt;psycopg.Cursor [closed] [BAD] at 0x206609ae990&gt;
+row = {'id': UUID('050c4d35-7c21-4842-aa04-c5fbf5826a0f'), 'publication_seq': 1, 'tenant_id': UUID('11111111-1111-1111-1111-111111111111'), 'store_id': UUID('aaaaaaaa-1111-1111-1111-111111111111'), ...}
+kwargs = {'request': ApplicationSourceRequest(tenant_id='11111111-1111-1111-1111-111111111111', store_id='aaaaaaaa-1111-1111-11...0117819'), 'case_version': 1, 'now': datetime.datetime(2026, 7, 14, 21, 0, tzinfo=zoneinfo.ZoneInfo(key='Asia/Seoul'))}
+
+    def changed(cur, row, **kwargs):
+        value = original(cur, row, **kwargs)
+        env.admin.execute(
+            "UPDATE grants_catalog SET title=title||%s WHERE id=%s",
+&gt;           (" revised", env.case(case_id)["opportunity_id"]),
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        )
+E       KeyError: 'opportunity_id'
+
+test\integration\test_application_document_reads_pg.py:224: KeyError</failure></testcase><testcase classname="test.integration.test_application_document_reads_pg" name="test_return_includes_derived_text_without_internal_actor_fields" time="2.216" /><testcase classname="test.unit.mon.test_application_document_read_bounds" name="test_a_valid_large_parser_set_cannot_be_saved_as_an_unreturnable_record" time="0.067" /></testsuite></testsuites>

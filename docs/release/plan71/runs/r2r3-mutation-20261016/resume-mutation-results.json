@@ -1,0 +1,254 @@
+[
+  {
+    "label": "계획 저장: head 잠금 제거",
+    "outcome": "killed",
+    "test": "test/integration/test_manager_goal_plan_guards_pg.py::test_distinct_runs_competing_for_one_goal_return_a_stale_plan_without_partial_writes",
+    "keyword": null,
+    "log": "resume-mutation-01.log",
+    "original_sha256": "325f9e5ec3e7b9413e80869f8df123e298335db634295b84d0d37b130b9d606c",
+    "restored": true,
+    "failure": [
+      "FAILED test/integration/test_manager_goal_plan_guards_pg.py::test_distinct_runs_competing_for_one_goal_return_a_stale_plan_without_partial_writes"
+    ]
+  },
+  {
+    "label": "어댑터: 할당 run 기록 제거",
+    "outcome": "killed",
+    "test": "test/integration/test_demand_ledger_pg.py::test_a_demand_and_a_claim_made_by_a_run_record_that_run",
+    "keyword": null,
+    "log": "resume-mutation-02.log",
+    "original_sha256": "adb1b6875fe58968d17d51a9dc9fb5b6a727dd93f88c002c3038ddb81c51e365",
+    "restored": true,
+    "failure": [
+      "FAILED test/integration/test_demand_ledger_pg.py::test_a_demand_and_a_claim_made_by_a_run_record_that_run"
+    ]
+  },
+  {
+    "label": "어댑터: 사례 연결 확인 제거",
+    "outcome": "killed",
+    "test": "test/integration/test_demand_ledger_pg.py::test_a_call_without_its_server_bound_case_is_refused",
+    "keyword": null,
+    "log": "resume-mutation-03.log",
+    "original_sha256": "adb1b6875fe58968d17d51a9dc9fb5b6a727dd93f88c002c3038ddb81c51e365",
+    "restored": true,
+    "failure": [
+      "FAILED test/integration/test_demand_ledger_pg.py::test_a_call_without_its_server_bound_case_is_refused"
+    ]
+  },
+  {
+    "label": "어댑터: 수요 잠금 제거",
+    "outcome": "killed",
+    "test": "test/integration/test_demand_ledger_pg.py::test_distinct_runs_competing_for_supply_return_a_clean_over_allocation_refusal",
+    "keyword": null,
+    "log": "resume-mutation-04.log",
+    "original_sha256": "adb1b6875fe58968d17d51a9dc9fb5b6a727dd93f88c002c3038ddb81c51e365",
+    "restored": true,
+    "failure": [
+      "FAILED test/integration/test_demand_ledger_pg.py::test_distinct_runs_competing_for_supply_return_a_clean_over_allocation_refusal"
+    ]
+  },
+  {
+    "label": "어댑터: 읽을 때 매장 조건 제거",
+    "outcome": "killed",
+    "test": "test/integration/test_demand_ledger_pg.py::test_a_demand_is_found_only_through_the_store_it_belongs_to",
+    "keyword": null,
+    "log": "resume-mutation-05.log",
+    "original_sha256": "adb1b6875fe58968d17d51a9dc9fb5b6a727dd93f88c002c3038ddb81c51e365",
+    "restored": true,
+    "failure": [
+      "FAILED test/integration/test_demand_ledger_pg.py::test_a_demand_is_found_only_through_the_store_it_belongs_to"
+    ]
+  },
+  {
+    "label": "SQL: 받은 양을 점유에서 뺌",
+    "outcome": "killed",
+    "test": "test/integration/test_demand_ledger_pg.py::test_the_database_counts_received_supply_as_still_occupying_the_demand",
+    "keyword": null,
+    "log": "resume-mutation-06.log",
+    "original_sha256": "9e95948be119c832ae33b88cd901ea98909c79f28403a7a295db05f2fe06cb51",
+    "restored": true,
+    "failure": [
+      "FAILED test/integration/test_demand_ledger_pg.py::test_the_database_counts_received_supply_as_still_occupying_the_demand"
+    ]
+  },
+  {
+    "label": "SQL: 늦은 도착 경계",
+    "outcome": "killed",
+    "test": "test/integration/test_demand_ledger_pg.py::test_supply_at_the_exact_deadline_is_on_time_and_one_microsecond_later_is_not",
+    "keyword": null,
+    "log": "resume-mutation-07.log",
+    "original_sha256": "9e95948be119c832ae33b88cd901ea98909c79f28403a7a295db05f2fe06cb51",
+    "restored": true,
+    "failure": [
+      "FAILED test/integration/test_demand_ledger_pg.py::test_supply_at_the_exact_deadline_is_on_time_and_one_microsecond_later_is_not"
+    ]
+  },
+  {
+    "label": "SQL: 새 할당의 푼 양 검사 제거",
+    "outcome": "killed",
+    "test": "test/integration/test_demand_ledger_pg.py::test_a_new_allocation_cannot_start_with_a_quantity_already_released",
+    "keyword": null,
+    "log": "resume-mutation-08.log",
+    "original_sha256": "9e95948be119c832ae33b88cd901ea98909c79f28403a7a295db05f2fe06cb51",
+    "restored": true,
+    "failure": [
+      "FAILED test/integration/test_demand_ledger_pg.py::test_a_new_allocation_cannot_start_with_a_quantity_already_released"
+    ]
+  },
+  {
+    "label": "SQL: 다른 매장 수요 연결 허용",
+    "outcome": "killed",
+    "test": "test/integration/test_demand_ledger_pg.py::test_an_allocation_cannot_point_at_the_demand_of_another_store",
+    "keyword": null,
+    "log": "resume-mutation-09.log",
+    "original_sha256": "9e95948be119c832ae33b88cd901ea98909c79f28403a7a295db05f2fe06cb51",
+    "restored": true,
+    "failure": [
+      "FAILED test/integration/test_demand_ledger_pg.py::test_an_allocation_cannot_point_at_the_demand_of_another_store"
+    ]
+  },
+  {
+    "label": "SQL: 수량 변경 허용",
+    "outcome": "killed",
+    "test": "test/integration/test_demand_ledger_pg.py::test_an_allocation_keeps_its_quantity_source_and_supply_time",
+    "keyword": "quantity",
+    "log": "resume-mutation-10.log",
+    "original_sha256": "9e95948be119c832ae33b88cd901ea98909c79f28403a7a295db05f2fe06cb51",
+    "restored": true,
+    "failure": [
+      "FAILED test/integration/test_demand_ledger_pg.py::test_an_allocation_keeps_its_quantity_source_and_supply_time[quantity=quantity+1]"
+    ]
+  },
+  {
+    "label": "SQL: 출처 변경 허용",
+    "outcome": "killed",
+    "test": "test/integration/test_demand_ledger_pg.py::test_an_allocation_keeps_its_quantity_source_and_supply_time",
+    "keyword": "source_ref",
+    "log": "resume-mutation-11.log",
+    "original_sha256": "9e95948be119c832ae33b88cd901ea98909c79f28403a7a295db05f2fe06cb51",
+    "restored": true,
+    "failure": [
+      "FAILED test/integration/test_demand_ledger_pg.py::test_an_allocation_keeps_its_quantity_source_and_supply_time[source_ref='\\ubc14\\uafc8']"
+    ]
+  },
+  {
+    "label": "SQL: 도착 시각 변경 허용",
+    "outcome": "killed",
+    "test": "test/integration/test_demand_ledger_pg.py::test_an_allocation_keeps_its_quantity_source_and_supply_time",
+    "keyword": "available_at",
+    "log": "resume-mutation-12.log",
+    "original_sha256": "9e95948be119c832ae33b88cd901ea98909c79f28403a7a295db05f2fe06cb51",
+    "restored": true,
+    "failure": [
+      "FAILED test/integration/test_demand_ledger_pg.py::test_an_allocation_keeps_its_quantity_source_and_supply_time[available_at=available_at+interval '1 hour']"
+    ]
+  },
+  {
+    "label": "SQL: 할당 작성자 변경 허용",
+    "outcome": "killed",
+    "test": "test/integration/test_demand_ledger_pg.py::test_an_allocation_keeps_its_quantity_source_and_supply_time",
+    "keyword": "created_by_actor_id",
+    "log": "resume-mutation-13.log",
+    "original_sha256": "9e95948be119c832ae33b88cd901ea98909c79f28403a7a295db05f2fe06cb51",
+    "restored": true,
+    "failure": [
+      "FAILED test/integration/test_demand_ledger_pg.py::test_an_allocation_keeps_its_quantity_source_and_supply_time[created_by_actor_id='\\ub2e4\\ub978 \\ub2f4\\ub2f9\\uc790']"
+    ]
+  },
+  {
+    "label": "SQL: 할당 작성 run 변경 허용",
+    "outcome": "killed",
+    "test": "test/integration/test_demand_ledger_pg.py::test_an_allocation_keeps_its_quantity_source_and_supply_time",
+    "keyword": "created_by_run_id",
+    "log": "resume-mutation-14.log",
+    "original_sha256": "9e95948be119c832ae33b88cd901ea98909c79f28403a7a295db05f2fe06cb51",
+    "restored": true,
+    "failure": [
+      "FAILED test/integration/test_demand_ledger_pg.py::test_an_allocation_keeps_its_quantity_source_and_supply_time[created_by_run_id=NULL]"
+    ]
+  },
+  {
+    "label": "SQL: 받은 양 감소 허용",
+    "outcome": "killed",
+    "test": "test/integration/test_demand_ledger_pg.py::test_a_received_quantity_never_goes_back",
+    "keyword": null,
+    "log": "resume-mutation-15.log",
+    "original_sha256": "9e95948be119c832ae33b88cd901ea98909c79f28403a7a295db05f2fe06cb51",
+    "restored": true,
+    "failure": [
+      "FAILED test/integration/test_demand_ledger_pg.py::test_a_received_quantity_never_goes_back"
+    ]
+  },
+  {
+    "label": "SQL: 푼 양 감소 허용",
+    "outcome": "killed",
+    "test": "test/integration/test_demand_ledger_pg.py::test_a_released_quantity_never_goes_back",
+    "keyword": null,
+    "log": "resume-mutation-16.log",
+    "original_sha256": "9e95948be119c832ae33b88cd901ea98909c79f28403a7a295db05f2fe06cb51",
+    "restored": true,
+    "failure": [
+      "FAILED test/integration/test_demand_ledger_pg.py::test_a_released_quantity_never_goes_back"
+    ]
+  },
+  {
+    "label": "SQL: 확정 되돌림 허용",
+    "outcome": "killed",
+    "test": "test/integration/test_demand_ledger_pg.py::test_a_confirmed_allocation_is_not_reopened",
+    "keyword": null,
+    "log": "resume-mutation-17.log",
+    "original_sha256": "9e95948be119c832ae33b88cd901ea98909c79f28403a7a295db05f2fe06cb51",
+    "restored": true,
+    "failure": [
+      "FAILED test/integration/test_demand_ledger_pg.py::test_a_confirmed_allocation_is_not_reopened"
+    ]
+  },
+  {
+    "label": "SQL: 정산된 할당 변경 허용",
+    "outcome": "killed",
+    "test": "test/integration/test_demand_ledger_pg.py::test_a_settled_allocation_does_not_change_even_toward_confirmed",
+    "keyword": null,
+    "log": "resume-mutation-18.log",
+    "original_sha256": "9e95948be119c832ae33b88cd901ea98909c79f28403a7a295db05f2fe06cb51",
+    "restored": true,
+    "failure": [
+      "FAILED test/integration/test_demand_ledger_pg.py::test_a_settled_allocation_does_not_change_even_toward_confirmed"
+    ]
+  },
+  {
+    "label": "SQL: 받은 양과 푼 양의 합 제한 제거",
+    "outcome": "killed",
+    "test": "test/integration/test_demand_ledger_pg.py::test_received_and_released_together_never_exceed_the_quantity",
+    "keyword": null,
+    "log": "resume-mutation-19.log",
+    "original_sha256": "9e95948be119c832ae33b88cd901ea98909c79f28403a7a295db05f2fe06cb51",
+    "restored": true,
+    "failure": [
+      "FAILED test/integration/test_demand_ledger_pg.py::test_received_and_released_together_never_exceed_the_quantity"
+    ]
+  },
+  {
+    "label": "SQL: 수요 삭제 금지 제거",
+    "outcome": "killed",
+    "test": "test/integration/test_demand_ledger_pg.py::test_a_demand_without_any_allocation_is_still_never_deleted",
+    "keyword": null,
+    "log": "resume-mutation-20.log",
+    "original_sha256": "9e95948be119c832ae33b88cd901ea98909c79f28403a7a295db05f2fe06cb51",
+    "restored": true,
+    "failure": [
+      "FAILED test/integration/test_demand_ledger_pg.py::test_a_demand_without_any_allocation_is_still_never_deleted"
+    ]
+  },
+  {
+    "label": "SQL: 수요 단위 잠금 제거",
+    "outcome": "killed",
+    "test": "test/integration/test_demand_ledger_pg.py::test_the_database_serializes_competing_supply_even_without_the_adapter",
+    "keyword": null,
+    "log": "resume-mutation-21.log",
+    "original_sha256": "9e95948be119c832ae33b88cd901ea98909c79f28403a7a295db05f2fe06cb51",
+    "restored": true,
+    "failure": [
+      "FAILED test/integration/test_demand_ledger_pg.py::test_the_database_serializes_competing_supply_even_without_the_adapter"
+    ]
+  }
+]

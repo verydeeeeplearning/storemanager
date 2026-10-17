@@ -28,6 +28,9 @@ _USD_PER_1M: dict[str, tuple[float, float]] = {
     "gpt-4.1-mini": (0.40, 1.60),
     "gpt-4.1": (2.00, 8.00),
     "o4-mini": (1.10, 4.40),
+    # Decisions API (public beta, 2026-10-10): $0.10 per 1M input tokens; cache reads and
+    # writes and output tokens are free. The breaker bills every input token, cached or not.
+    "gpt-6-luna": (0.10, 0.0),
     "text-embedding-3-small": (0.02, 0.0),
     "text-embedding-3-large": (0.13, 0.0),
 }

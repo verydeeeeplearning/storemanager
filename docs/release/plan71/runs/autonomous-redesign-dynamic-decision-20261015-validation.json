@@ -1,0 +1,69 @@
+{
+  "schema": "storeos.redesign_document_validation.v1",
+  "date": "2026-10-15",
+  "design_version": "3.1",
+  "scope": "documentation_only_dynamic_decision_amendment",
+  "status": "passed",
+  "counts": {
+    "product_features": 64,
+    "enablers": 7,
+    "feature_acceptance_design_ids": 142,
+    "cross_feature_design_ids": 15,
+    "non_exhaustive_decision_examples": 12,
+    "decision_design_ids": 18,
+    "new_dynamic_decision_design_ids": 8
+  },
+  "checks": {
+    "ids_and_coverage_exact": true,
+    "versions_consistent": true,
+    "fences_balanced": true,
+    "replacement_characters_absent": true,
+    "trailing_whitespace_absent": true,
+    "local_links_checked": 185,
+    "broken_local_links": [],
+    "pre_call_durable_identity_and_budget_addressed": true,
+    "server_side_calibration_scope_check_addressed": true
+  },
+  "independent_review": {
+    "mode": "read_only_focused_review",
+    "required_findings": 2,
+    "addressed": 2,
+    "post_edit_verification": "author readback and structural checks; no product execution"
+  },
+  "boundaries": {
+    "code_changes": false,
+    "product_execution": false,
+    "live_model_calls": false,
+    "tests_rerun": false,
+    "operations_settings_changed": false,
+    "product_acceptance_changed": false,
+    "markdown_render_verified": false
+  },
+  "artifacts": [
+    {
+      "path": "docs/design/store-os-autonomous-redesign-20261015.md",
+      "sha256": "43c92ef865a4bde75e35cc0eb186b334ea0807c62770364cfc347cced049ea97",
+      "bytes": 82323
+    },
+    {
+      "path": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "sha256": "a23e6db5b8d91ceb21326ad43999622e1950418daa1e27a0fcc3902a80446388",
+      "bytes": 88108
+    },
+    {
+      "path": "docs/release/plan71/AUTONOMOUS_REDESIGN_EXECUTION_20261015.md",
+      "sha256": "9796eba7c346e47d4c63d7dc5d5951a1685e7d46e1baf1ff17b6a9801a4afcd6",
+      "bytes": 39867
+    },
+    {
+      "path": ".omx/plans/store-os-autonomous-redesign-20261015.md",
+      "sha256": "23b4ffabe4c3bf744928ff11f11601ffd13c4b9795cb7e98c4ba76fca7a295de",
+      "bytes": 1344
+    },
+    {
+      "path": "docs/design/store-os-autonomous-redesign-coverage-20261015.json",
+      "sha256": "67ad269d2de6526efb928feb62698fa427449bb04946fcafa2c4743ef9b8536e",
+      "bytes": 57031
+    }
+  ]
+}

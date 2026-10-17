@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { configure, fireEvent, getConfig, render, screen, within } from '@testing-library/react';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { StaffSchedule } from '@/components/StaffSchedule';
 
@@ -33,9 +33,17 @@ function stub(options: { page?: () => Response; post?: (call: number, body: stri
   return { fn, bodies, posts: () => posts };
 }
 afterEach(() => vi.unstubAllGlobals());
+// 화면은 /api/stores, /api/schedules/me, /api/schedules/confirmations/me 를 차례로 읽은 뒤에야 확인 버튼을 그린다.
+// 기본 대기(1000ms)는 CPU 가 바쁜 기계에서 첫 시험이 이 세 번의 읽기와 첫 렌더를 끝내기에 모자랐다(측정 442~1854ms).
+// 기대값은 그대로 두고 '데이터가 온 뒤 버튼이 보인다'를 기다리는 상한만 늘린다. 시험 자체 상한은 그보다 길게 둔다.
+const SLOW_MACHINE_WAIT_MS = 8_000;
+const SLOW_MACHINE_TEST_MS = 20_000;
+const defaultWait = getConfig().asyncUtilTimeout;
+beforeAll(() => configure({ asyncUtilTimeout: SLOW_MACHINE_WAIT_MS }));
+afterAll(() => configure({ asyncUtilTimeout: defaultWait }));
 const area = () => screen.getByRole('region', { name: '확정 근무표 내용 확인' });
 
-describe('U08 explicit own published schedule acknowledgement', () => {
+describe('U08 explicit own published schedule acknowledgement', { timeout: SLOW_MACHINE_TEST_MS }, () => {
   it('reads exact participant times and never writes ACK by GET or visibility', async () => {
     const state = stub(); render(<StaffSchedule />);
     await screen.findByRole('button', { name: '이 근무표 내용 확인' });

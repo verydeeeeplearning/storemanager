@@ -1,0 +1,131 @@
+{
+  "boundary": "synthetic_cleanup_not_agent_success",
+  "original_review": "native-content-review-L15.json",
+  "changes": [
+    {
+      "case_id": "4e4c4419-2ea3-5f94-b247-608d51f34755",
+      "before_version": 5,
+      "before_lifecycle": "executing",
+      "result": {
+        "case_id": "4e4c4419-2ea3-5f94-b247-608d51f34755",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "feature_id": "F07",
+        "primary_capability_id": "mgr01",
+        "kind": "task",
+        "title": "R3B 합성 행사 원두 55e07ef4의 7kg 수요(수요 ID 3b2775cb-551a-5940-8cb1-1851d3ebb517, 필요 기간 2026-10-16)에 취소 후 늦게 도착한 실제 입고 전표(입고 ID b2d165dc-f2ea-41a8-b045-79ded4c8f3a6, 잔량 5kg)의 5kg을 새 배정으로 배정합니다. 취소·정산된 옛 할당 5kg은 되살리지 않고 재고를 다시 입고하지 않습니다.",
+        "lifecycle": "needs_takeover",
+        "severity": "info",
+        "user_attention": "none",
+        "confidence": 1.0,
+        "freshness": {
+          "source_mode": "LIVE",
+          "observed_at": "2026-10-16T04:49:30.537137Z",
+          "watermark": "derived-task:29471905-a058-5a3b-9f6f-fced68859a5c",
+          "stale_after": "2026-10-17T04:49:30.537137Z",
+          "is_stale": false,
+          "missing_fields": [],
+          "completeness_ratio": 1.0
+        },
+        "delivery_evidence_level": "LOCAL_INTEGRATED",
+        "data_source_mode": "LIVE",
+        "effect_capability": "INTERNAL_WRITE",
+        "execution_status": "failed_takeover",
+        "status_basis": "INTERNAL_STATE",
+        "retry_state": "MANUAL_REQUIRED",
+        "cancel_outcome": "NONE",
+        "available_actions": [
+          "assign",
+          "revise-plan",
+          "resume-monitoring"
+        ],
+        "evidence_count": 5,
+        "version": 6,
+        "updated_at": "2026-10-16T05:25:57.711446Z"
+      }
+    },
+    {
+      "case_id": "af027d81-1035-520c-92de-996bce6695cb",
+      "before_version": 4,
+      "before_lifecycle": "monitoring",
+      "result": {
+        "case_id": "af027d81-1035-520c-92de-996bce6695cb",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "feature_id": "F07",
+        "primary_capability_id": "exe02",
+        "kind": "task",
+        "title": "맡긴 업무",
+        "lifecycle": "needs_takeover",
+        "severity": "info",
+        "user_attention": "none",
+        "confidence": 1.0,
+        "freshness": {
+          "source_mode": "USER_INPUT",
+          "observed_at": "2026-10-16T04:48:45.973937Z",
+          "watermark": "accepted-intent:9c565b6a-5d7b-56bb-87f9-62f612941b02",
+          "stale_after": "2026-10-23T04:48:45.973937Z",
+          "is_stale": false,
+          "missing_fields": [],
+          "completeness_ratio": 1.0
+        },
+        "delivery_evidence_level": "LOCAL_INTEGRATED",
+        "data_source_mode": "USER_INPUT",
+        "effect_capability": "PROPOSAL_ONLY",
+        "execution_status": "failed_takeover",
+        "status_basis": "INTERNAL_STATE",
+        "retry_state": "MANUAL_REQUIRED",
+        "cancel_outcome": "NONE",
+        "available_actions": [
+          "assign",
+          "revise-plan",
+          "resume-monitoring"
+        ],
+        "evidence_count": 7,
+        "version": 5,
+        "updated_at": "2026-10-16T05:25:57.856058Z"
+      }
+    }
+  ],
+  "inventory_facts_preserved": true,
+  "inventory_facts": {
+    "allocations": [
+      {
+        "allocation_id": "0f1a16c0-3ae1-52f5-a329-779e54c6a358",
+        "quantity": "7",
+        "received": "2",
+        "released": "5"
+      },
+      {
+        "allocation_id": "63e22f07-35b3-5ecc-8d9b-7b2cc16a6c60",
+        "quantity": "5",
+        "received": "5",
+        "released": "0"
+      }
+    ],
+    "write": {
+      "id": "d3024739-2dd4-5d7f-b7ec-40d108824160",
+      "tenant_id": "11111111-1111-1111-1111-111111111111",
+      "store_id": "22222222-2222-4222-8222-222222222222",
+      "demand_id": "3b2775cb-551a-5940-8cb1-1851d3ebb517",
+      "allocation_id": "63e22f07-35b3-5ecc-8d9b-7b2cc16a6c60",
+      "source_receipt_id": "b2d165dc-f2ea-41a8-b045-79ded4c8f3a6",
+      "quantity": "5",
+      "unit": "kg",
+      "canonical_quantity": "5",
+      "idempotency_key": "native-inventory:704ac9031b415b4cafafbdc89cb293dd4a0149ec671aab4650d9920540ce885a",
+      "content_hash": "226dadddaf096589e1a163887e65572b80f1e3cb9736c1edde4a1f45bb23be18",
+      "created_by": "00000000-0000-4000-8000-0000000000a1",
+      "created_by_run_id": "1d2ea137-a7b0-50c4-b0d6-da7eaadc62ce",
+      "created_at": "2026-10-16 04:50:11.316359+00:00",
+      "authority_basis": "standing_delegation",
+      "case_id": "4e4c4419-2ea3-5f94-b247-608d51f34755",
+      "producer_run_version": 1,
+      "producer_lease_owner": "r1-live-eval",
+      "tool_call_ref": "call_00_AWooGdwaZQxg54eFwtFw5543",
+      "delegation_policy_refs": [
+        "delegation-policy:f4b334c7-2447-5855-8100-52f2a9faa39a:v8"
+      ],
+      "authorization_digest": "sha256:c684cd9fd5e60ec9daa8127caa494a6dea994fa148e7d2d501c32a7207539403",
+      "received_quantity_before": null
+    }
+  }
+}

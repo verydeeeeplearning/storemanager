@@ -24,6 +24,6 @@ function isLiveSurface(value: string): value is LiveFetchableSurface {
 
 export function surfaceRender(surface: SurfaceKey): SurfaceRender | null {
   if (isLiveSurface(surface)) return { kind: 'live', surface };
-  if (surface === 'owner' || surface === 'hq') return { kind: 'manager' };
+  if (surface === 'hq') return { kind: 'manager' };
   return null;
 }

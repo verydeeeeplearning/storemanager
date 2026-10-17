@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
@@ -81,11 +82,44 @@ def _alias_index() -> dict[str, str]:
     return index
 
 
+@dataclass(frozen=True)
+class IndustryOption:
+    """등록 화면이 고를 수 있는 업종 하나 (P71-F052).
+
+    🔒 `value` 는 카탈로그의 정본 이름이고 `label` 은 화면에 적는 한국어 이름이다. 화면이
+    업종 목록을 따로 들고 있으면 카탈로그에 업종이 늘어도 화면은 알지 못한다.
+    """
+
+    value: str
+    label: str
+
+
+@lru_cache(maxsize=1)
+def _options() -> tuple[IndustryOption, ...]:
+    """업종 파일마다 선택지 하나. 🔒 라벨은 데이터 파일이 소유한다.
+
+    `label` 이 없으면 첫 별칭, 그것도 없으면 정본 이름을 쓴다. 라벨이 비어 화면에 빈 선택지가
+    나오는 일은 없어야 한다.
+    """
+    options: list[IndustryOption] = []
+    for path in sorted(_DATA_DIR.glob("*.json")):
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        industry = str(raw["industry"])
+        aliases = [str(alias) for alias in raw.get("aliases", ())]
+        label = str(raw.get("label") or (aliases[0] if aliases else industry))
+        options.append(IndustryOption(value=industry, label=label))
+    return tuple(options)
+
+
 class JsonIndustryDefaults:
     """`IndustryDefaultsPort` 구현. 데이터 파일 하나가 업종 하나다."""
 
     def supported_industries(self) -> tuple[str, ...]:
         return tuple(sorted(_catalog()))
+
+    def options(self) -> tuple[IndustryOption, ...]:
+        """등록 화면의 업종 선택지. 🔒 `supported_industries()` 와 같은 파일에서 나온다."""
+        return _options()
 
     def load(self, industry: str) -> tuple[IndustryDefault, ...]:
         """🔴 모르는 업종은 **빈 튜플**이다 — 예외가 아니다.

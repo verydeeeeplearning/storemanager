@@ -226,24 +226,6 @@ def test_a_monitoring_case_may_only_move_its_next_check_while_staying_in_monitor
             _case_update(pg_admin, case_id, assignments, params)
 
 
-@pytest.mark.security
-def test_the_owner_lookup_answers_only_the_worker_for_a_claimed_occurrence(due, app_conn_factory):
-    """0148: the SECURITY DEFINER lookup is narrower than the snapshot RLS it steps around."""
-    tenant, commitment_id = due["tenant"], str(due["commitment"]["commitment_id"])
-    lookup = "SELECT * FROM app.manager_recheck_owner(%s,%s)"
-    with _tx(app_conn_factory, tenant) as cur:
-        cur.execute(lookup, (tenant, commitment_id))
-        assert cur.fetchall() == [], "no claim yet, so nothing is being consumed"
-    with app_conn_factory() as conn, conn.transaction():
-        GucTenantScope(tenant, str(uuid4()), "owner").apply(conn)
-        with pytest.raises(psycopg.errors.InsufficientPrivilege):
-            conn.execute(lookup, (tenant, commitment_id))
-    with app_conn_factory() as conn, conn.transaction():
-        GucTenantScope(str(uuid4())).apply(conn)
-        with pytest.raises(psycopg.errors.InsufficientPrivilege):
-            conn.execute(lookup, (tenant, commitment_id))
-
-
 def test_recheck_rounds_restart_after_a_person_resumes(due, pg_admin, app_conn_factory):
     """Only the unbroken run of recheck-made commitments counts toward the round limit."""
     first = due["commitment"]

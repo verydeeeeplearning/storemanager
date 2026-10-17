@@ -513,6 +513,131 @@ class PostgresCustomerCaseRepository:
                         self._load_cur(cur, existing, scope.tenant_id, store_id), case
                     )
 
+    def _compare_and_set_in_cursor(
+        self,
+        cur: Any,
+        desired: CustomerCase,
+        expected_version: int,
+        scope: Any,
+        *,
+        store_id: str,
+        raw_quarantine_ref: str | None = None,
+    ) -> CustomerCase:
+        cur.execute(
+            "SELECT version FROM customer_cases WHERE tenant_id=%s AND store_id=%s "
+            "AND case_id=%s FOR UPDATE",
+            (scope.tenant_id, store_id, desired.case_id),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise KeyError(desired.case_id)
+        if row["version"] != expected_version:
+            raise CustomerCaseConflict("customer case version/store conflict")
+        current = self._load_cur(cur, desired.case_id, scope.tenant_id, store_id)
+        histories = (
+            (current.interactions, desired.interactions),
+            (current.drafts, desired.drafts),
+            (
+                current.manual_publish_attestations,
+                desired.manual_publish_attestations,
+            ),
+            (current.provider_receipts, desired.provider_receipts),
+            (current.resolutions, desired.resolutions),
+        )
+        if any(not _is_prefix(old, new) for old, new in histories):
+            raise CustomerCaseConflict("customer case evidence is append-only")
+        new_interactions = desired.interactions[len(current.interactions) :]
+        self._insert_children(
+            cur,
+            desired,
+            interactions=new_interactions,
+            drafts=desired.drafts[len(current.drafts) :],
+            attestations=desired.manual_publish_attestations[
+                len(current.manual_publish_attestations) :
+            ],
+            receipts=desired.provider_receipts[len(current.provider_receipts) :],
+            resolutions=desired.resolutions[len(current.resolutions) :],
+            raw_quarantine_ref=raw_quarantine_ref,
+        )
+        values = _case_values(desired)
+        cur.execute(
+            _UPDATE_CASE,
+            tuple(values[column] for column in _MUTABLE_COLUMNS)
+            + (
+                scope.tenant_id,
+                store_id,
+                desired.case_id,
+                expected_version,
+            ),
+        )
+        if cur.fetchone() is None:
+            raise CustomerCaseConflict("customer case version/store conflict")
+        return desired
+
+    def compare_and_set_in_transaction(
+        self,
+        cur: Any,
+        desired: CustomerCase,
+        expected_version: int,
+        scope: Any,
+        *,
+        store_id: str,
+        raw_quarantine_ref: str | None = None,
+    ) -> CustomerCase:
+        """Apply one state inside the caller's transaction.
+
+        The caller owns commit and rollback, so a source-state change and the manager Case
+        transition that follows it become durable together or not at all.
+        """
+
+        self._assert_scope(desired, scope, store_id)
+        try:
+            return self._compare_and_set_in_cursor(
+                cur,
+                desired,
+                expected_version,
+                scope,
+                store_id=store_id,
+                raw_quarantine_ref=raw_quarantine_ref,
+            )
+        except UniqueViolation as exc:
+            raise CustomerCaseConflict("customer case evidence already exists") from exc
+
+    def compare_and_set_steps(
+        self,
+        steps: tuple[CustomerCase, ...],
+        expected_version: int,
+        scope: Any,
+        *,
+        store_id: str,
+        raw_quarantine_ref: str | None = None,
+    ) -> CustomerCase:
+        """Apply consecutive states in one transaction; the DB trigger allows +1 per update."""
+
+        if not steps:
+            raise CustomerCaseConflict("customer case update requires at least one step")
+        for step in steps:
+            self._assert_scope(step, scope, store_id)
+        try:
+            with self._connect() as conn, conn.transaction():
+                scope.apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    version = expected_version
+                    stored = steps[0]
+                    for index, step in enumerate(steps):
+                        stored = self._compare_and_set_in_cursor(
+                            cur,
+                            step,
+                            version,
+                            scope,
+                            store_id=store_id,
+                            raw_quarantine_ref=raw_quarantine_ref if index == 0 else None,
+                        )
+                        version = step.version
+                    return stored
+        except UniqueViolation as exc:
+            raise CustomerCaseConflict("customer case evidence already exists") from exc
+
     def compare_and_set(
         self,
         desired: CustomerCase,
@@ -522,63 +647,13 @@ class PostgresCustomerCaseRepository:
         store_id: str,
         raw_quarantine_ref: str | None = None,
     ) -> CustomerCase:
-        self._assert_scope(desired, scope, store_id)
-        try:
-            with self._connect() as conn, conn.transaction():
-                scope.apply(conn)
-                with conn.cursor(row_factory=dict_row) as cur:
-                    cur.execute(
-                        "SELECT version FROM customer_cases WHERE tenant_id=%s AND store_id=%s "
-                        "AND case_id=%s FOR UPDATE",
-                        (scope.tenant_id, store_id, desired.case_id),
-                    )
-                    row = cur.fetchone()
-                    if row is None:
-                        raise KeyError(desired.case_id)
-                    if row["version"] != expected_version:
-                        raise CustomerCaseConflict("customer case version/store conflict")
-                    current = self._load_cur(cur, desired.case_id, scope.tenant_id, store_id)
-                    histories = (
-                        (current.interactions, desired.interactions),
-                        (current.drafts, desired.drafts),
-                        (
-                            current.manual_publish_attestations,
-                            desired.manual_publish_attestations,
-                        ),
-                        (current.provider_receipts, desired.provider_receipts),
-                        (current.resolutions, desired.resolutions),
-                    )
-                    if any(not _is_prefix(old, new) for old, new in histories):
-                        raise CustomerCaseConflict("customer case evidence is append-only")
-                    new_interactions = desired.interactions[len(current.interactions) :]
-                    self._insert_children(
-                        cur,
-                        desired,
-                        interactions=new_interactions,
-                        drafts=desired.drafts[len(current.drafts) :],
-                        attestations=desired.manual_publish_attestations[
-                            len(current.manual_publish_attestations) :
-                        ],
-                        receipts=desired.provider_receipts[len(current.provider_receipts) :],
-                        resolutions=desired.resolutions[len(current.resolutions) :],
-                        raw_quarantine_ref=raw_quarantine_ref,
-                    )
-                    values = _case_values(desired)
-                    cur.execute(
-                        _UPDATE_CASE,
-                        tuple(values[column] for column in _MUTABLE_COLUMNS)
-                        + (
-                            scope.tenant_id,
-                            store_id,
-                            desired.case_id,
-                            expected_version,
-                        ),
-                    )
-                    if cur.fetchone() is None:
-                        raise CustomerCaseConflict("customer case version/store conflict")
-                    return desired
-        except UniqueViolation as exc:
-            raise CustomerCaseConflict("customer case evidence already exists") from exc
+        return self.compare_and_set_steps(
+            (desired,),
+            expected_version,
+            scope,
+            store_id=store_id,
+            raw_quarantine_ref=raw_quarantine_ref,
+        )
 
 
 __all__ = ["CustomerCaseConflict", "PostgresCustomerCaseRepository"]

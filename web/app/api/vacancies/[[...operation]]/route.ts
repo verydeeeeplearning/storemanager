@@ -48,14 +48,6 @@ export async function POST(request: Request, { params }: Context) {
     if (new URL(request.url).searchParams.size > 0) return managerError(400, 'invalid_vacancy_review_query', '검토 요청은 다른 직원이나 조회 범위를 지정할 수 없습니다.', false, '업무에서 다시 확인해 주세요.');
     return proxyFeaturePostAt({ request, path: `/v1/vacancies/${vacancyId}/fairness-reviews`, kind: 'vacancy-fairness-review' });
   }
-  if (parts.length === 2 && parts[1] === 'contact-preparations') {
-    const vacancyId = managerCaseId(parts[0]);
-    if (!vacancyId) return managerError(404, 'vacancy_route_not_found', '지원하지 않는 문의 준비입니다.', false, '업무에서 다시 선택해 주세요.');
-    if (new URL(request.url).searchParams.size > 0) return managerError(400, 'invalid_vacancy_contact_query', '문의 준비는 별도 조회 범위를 지정할 수 없습니다.', false, '업무에서 다시 확인해 주세요.');
-    const context = await managerProxyContext(['owner', 'hq_admin', 'store_manager']);
-    if (!context.ok) return context.response;
-    return proxyFeaturePostAt({ request, path: `/v1/vacancies/${vacancyId}/contact-preparations`, kind: 'vacancy-contact-preparation' });
-  }
   const vacancyId = parts.length === 3 && parts[2] === 'me' ? managerCaseId(parts[0]) : null;
   if (vacancyId && ['responses', 'withdrawals', 'objections'].includes(parts[1])) {
     if (new URL(request.url).searchParams.size > 0) return managerError(400, 'invalid_vacancy_self_query', '본인 요청은 다른 직원이나 조회 범위를 지정할 수 없습니다.', false, '받은 요청 링크에서 다시 확인해 주세요.');

@@ -52,9 +52,39 @@ export type SettingsEntry = {
 
 export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   {
+    id: 'settlement', screen: 'P71-F024', href: '/settings/settlement', label: '정산·입금 확인',
+    description: '입력한 정산서와 은행 입금 차이, 영업일 마감 시각',
+  icon: 'settlement', group: 'account', upstream: '/api/finance/settlement-reconciliation', state: { kind: 'ready' },
+  },
+  {
     id: 'data-return', screen: 'W-DATA-RETURN', href: '/settings/data-return',
     label: '이용 종료·자료 반환', description: '매장 이용 종료와 검증한 자료 반환 파일',
     icon: 'store', group: 'account', upstream: '/api/data-return', state: { kind: 'ready' },
+  },
+  {
+    id: 'sales-import',
+    screen: 'W-SALES-IMPORT',
+    href: '/settings/sales-import',
+    label: '매출 파일 가져오기',
+    // 🔒 가져올 수 있는 것은 판매 기준 CSV뿐이다. 정산 지급 파일과 공급자별 내보내기 형식은
+    //    대표 파일을 받은 뒤 지원하므로 설명에 약속하지 않는다.
+    description: '매출 CSV 파일을 미리보고 가져오며, POS·직접 입력과 비교합니다',
+    icon: 'sync',
+    group: 'place',
+    upstream: '/api/finance/sales-imports',
+    state: { kind: 'ready' },
+  },
+  {
+    id: 'tax-handoff',
+    screen: 'W-TAX-HANDOFF',
+    href: '/settings/tax-handoff',
+    label: '세무 전달 파일',
+    // 🔒 참고 자료이며 신고서가 아니다. 전문가 검토와 전달은 점주가 하므로 설명에 약속하지 않는다.
+    description: '기간의 매출·매입·비용 자료를 세무 담당자에게 넘길 CSV로 만듭니다',
+    icon: 'search',
+    group: 'account',
+    upstream: '/api/finance/tax-handoff',
+    state: { kind: 'ready' },
   },
   {
     id: 'stores',
@@ -86,6 +116,19 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
     state: { kind: 'ready' },
   },
   {
+    id: 'connections',
+    screen: 'W-CONNECTIONS',
+    href: '/settings/connections',
+    label: '외부 서비스 연결',
+    // 🔒 서버가 증명하는 사실만 말한다: 저장된 연결 기록과 마지막 수신. '연결됨' 이나 '지원' 을
+    //    약속하지 않는다. 추가한 연결은 공급자 확인 전까지 '연결 대기' 이고 자료를 받지 않는다.
+    description: '매장별 POS와 리뷰 연결의 추가, 해제와 마지막 수신 현황',
+    icon: 'link',
+    group: 'place',
+    upstream: '/api/manager/connections',
+    state: { kind: 'ready' },
+  },
+  {
     id: 'consents',
     screen: 'W-CONSENT',
     href: '/settings/consents',
@@ -110,6 +153,19 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
     icon: 'shield',
     group: 'autonomy',
     upstream: '/api/manager/policies',
+    state: { kind: 'ready' },
+  },
+  {
+    id: 'morning-check',
+    screen: 'W-MORNING-CHECK',
+    href: '/settings/morning-check',
+    label: '아침 점검',
+    // 🔒 켜기, 점검 시각, 매장 월 비용 한도는 점주가 정한다(사용자 결정 D2-10). 이 카드는 기본이
+    //    꺼짐이라는 사실과 정하는 것을 말하고, 점검이 해 준다는 결과를 약속하지 않는다.
+    description: '하루 한 번 하는 점검의 켜기, 시각, 월 비용 한도를 직접 정합니다',
+    icon: 'schedule',
+    group: 'autonomy',
+    upstream: '/api/manager/morning-check',
     state: { kind: 'ready' },
   },
   {

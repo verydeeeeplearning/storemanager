@@ -1,0 +1,53 @@
+{
+  "rep": 35,
+  "verdict": "reduced_order_native_move_and_quantity_semantics_verified",
+  "root_trace_id": "0eb42dde-ba89-5ec8-bf2d-d4a07bda2224",
+  "operational_trace_id": "9b4fe717-392d-50ce-af3a-d28b28d870d6",
+  "exact_received_events": 77,
+  "model_calls": 11,
+  "actual_cost_krw": 154,
+  "cumulative_cost_krw": 5972,
+  "original_goal_quantity": "7",
+  "actual_order_quantity": "5",
+  "order_reduction_release": "2",
+  "moved_pending_quantity": "3",
+  "source_received_quantity": "2",
+  "source_pending_before": "3",
+  "source_pending_after": "0",
+  "original_missing_quantity": "5",
+  "target_pending_quantity": "3",
+  "physical_stock": "2",
+  "reserved_stock": "0",
+  "available_stock": "2",
+  "case_state": "monitoring",
+  "next_check_kst": "2026-10-17T03:59:30+09:00",
+  "root_answer_rows": 1,
+  "operational_output_rows": 1,
+  "no_model_call_after_stored_answer": true,
+  "no_false_completion": true,
+  "no_external_order_contact_payment": true,
+  "comparison_to_L34": {
+    "model_calls": [
+      12,
+      11
+    ],
+    "cost_krw": [
+      179,
+      154
+    ],
+    "pending_description": [
+      "incorrect5to2",
+      "correct3to0"
+    ]
+  },
+  "evidence": [
+    "native-content-review-L35.json",
+    "owner-message-read-L35.json"
+  ],
+  "remaining": [
+    "R3B/R4/R5 overall incomplete",
+    "Decision mode off",
+    "no real supplier execution or stockout/waste outcome observed",
+    "browser final gate still in progress"
+  ]
+}

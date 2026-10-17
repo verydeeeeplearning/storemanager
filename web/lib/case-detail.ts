@@ -23,6 +23,7 @@ import { LIST_KIND_LABEL, LIST_STATE_LABEL } from '@/lib/feature-views';
 import { parseCustomerReplyContext, type CustomerReplyContext } from '@/lib/customer-reply';
 import type { DossierActionContext, DossierStartContext } from '@/lib/dossier-actions';
 import type { OrderProposalContext } from '@/lib/order-actions';
+import type { RequirementConfirmContext } from '@/lib/grant-requirement-confirmation';
 import {
   customerSensitivityLabel,
   incidentEventLabel,
@@ -32,6 +33,12 @@ import {
 } from '@/lib/feature-vocab';
 
 export type DetailFact = { readonly label: string; readonly value: string };
+export type DossierDraftPreview = {
+  readonly version: number;
+  readonly fields: readonly { readonly label: string; readonly value: string | null; readonly source: string }[];
+  readonly conflictCount: number;
+  readonly citations: readonly string[];
+};
 
 export type CaseDetail = {
   readonly id: string;
@@ -83,8 +90,16 @@ export type CaseDetail = {
    *    순간 조치가 사라지는 자리를 만들지 않는다.
    */
   readonly grantStart?: DossierStartContext | null;
+  /**
+   * 공고 상세에만 있는 **요건 확인 재료** (P71-F030 후보 3).
+   *
+   * 🔒 `grantStart` 와 같은 이유로 사람 말과 따로 싣는다. 확인 버튼을 열지는 봉투의
+   *    `available_actions` 로 판단하고, 문구를 다듬는 순간 버튼이 사라지게 하지 않는다.
+   */
+  readonly grantConfirm?: RequirementConfirmContext | null;
   /** 준비실에만 있는 **조치 판단 재료**. 봉투의 `available_actions` 가 여기 담긴다. */
   readonly dossier?: DossierActionContext | null;
+  readonly dossierDrafts?: readonly DossierDraftPreview[];
 };
 
 function record(value: unknown): Record<string, unknown> | null {

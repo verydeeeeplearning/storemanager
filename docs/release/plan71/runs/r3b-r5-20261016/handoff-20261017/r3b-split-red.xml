@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="4" time="28.797" timestamp="2026-10-17T09:02:48.473818+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_inventory_split_reallocation_pg" name="test_split_and_repeat_conserve_confirmation_and_current_risk" time="11.448"><failure message="AssertionError: {&quot;detail&quot;:[{&quot;type&quot;:&quot;extra_forbidden&quot;,&quot;loc&quot;:[&quot;body&quot;,&quot;transferQuantity&quot;],&quot;msg&quot;:&quot;Extra inputs are not permitted&quot;,&quot;input&quot;:&quot;3&quot;}]}&#10;assert 422 == 201&#10; +  where 422 = &lt;Response [422 Unprocessable Content]&gt;.status_code">client = &lt;starlette.testclient.TestClient object at 0x0000019450D81400&gt;
+
+    def test_split_and_repeat_conserve_confirmation_and_current_risk(client):
+&gt;       original, _, allocation, first, second = split(client)
+                                                 ^^^^^^^^^^^^^
+
+test\integration\test_inventory_split_reallocation_pg.py:52: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = &lt;starlette.testclient.TestClient object at 0x0000019450D81400&gt;
+
+    def split(client):
+        original, proposal, allocation, first = prepare(client)
+        second = second_target(client)
+        response = move(client, allocation, first, "5", "3", "split-first")
+&gt;       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":[{"type":"extra_forbidden","loc":["body","transferQuantity"],"msg":"Extra inputs are not permitted","input":"3"}]}
+E       assert 422 == 201
+E        +  where 422 = &lt;Response [422 Unprocessable Content]&gt;.status_code
+
+test\integration\test_inventory_split_reallocation_pg.py:39: AssertionError</failure></testcase><testcase classname="test.integration.test_inventory_split_reallocation_pg" name="test_split_receipts_follow_deadline_once_and_reserve_only_received_stock" time="3.493"><failure message="AssertionError: {&quot;detail&quot;:[{&quot;type&quot;:&quot;extra_forbidden&quot;,&quot;loc&quot;:[&quot;body&quot;,&quot;transferQuantity&quot;],&quot;msg&quot;:&quot;Extra inputs are not permitted&quot;,&quot;input&quot;:&quot;3&quot;}]}&#10;assert 422 == 201&#10; +  where 422 = &lt;Response [422 Unprocessable Content]&gt;.status_code">client = &lt;starlette.testclient.TestClient object at 0x000001945312C2D0&gt;
+
+    def test_split_receipts_follow_deadline_once_and_reserve_only_received_stock(client):
+&gt;       original, proposal, _, first, second = split(client)
+                                               ^^^^^^^^^^^^^
+
+test\integration\test_inventory_split_reallocation_pg.py:65: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = &lt;starlette.testclient.TestClient object at 0x000001945312C2D0&gt;
+
+    def split(client):
+        original, proposal, allocation, first = prepare(client)
+        second = second_target(client)
+        response = move(client, allocation, first, "5", "3", "split-first")
+&gt;       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":[{"type":"extra_forbidden","loc":["body","transferQuantity"],"msg":"Extra inputs are not permitted","input":"3"}]}
+E       assert 422 == 201
+E        +  where 422 = &lt;Response [422 Unprocessable Content]&gt;.status_code
+
+test\integration\test_inventory_split_reallocation_pg.py:39: AssertionError</failure></testcase><testcase classname="test.integration.test_inventory_split_reallocation_pg" name="test_partial_cancellation_releases_latest_need_without_double_counting" time="3.955"><failure message="AssertionError: {&quot;detail&quot;:[{&quot;type&quot;:&quot;extra_forbidden&quot;,&quot;loc&quot;:[&quot;body&quot;,&quot;transferQuantity&quot;],&quot;msg&quot;:&quot;Extra inputs are not permitted&quot;,&quot;input&quot;:&quot;3&quot;}]}&#10;assert 422 == 201&#10; +  where 422 = &lt;Response [422 Unprocessable Content]&gt;.status_code">client = &lt;starlette.testclient.TestClient object at 0x0000019451869090&gt;
+
+    def test_partial_cancellation_releases_latest_need_without_double_counting(client):
+&gt;       original, _, allocation, first, second = split(client)
+                                                 ^^^^^^^^^^^^^
+
+test\integration\test_inventory_split_reallocation_pg.py:80: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = &lt;starlette.testclient.TestClient object at 0x0000019451869090&gt;
+
+    def split(client):
+        original, proposal, allocation, first = prepare(client)
+        second = second_target(client)
+        response = move(client, allocation, first, "5", "3", "split-first")
+&gt;       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":[{"type":"extra_forbidden","loc":["body","transferQuantity"],"msg":"Extra inputs are not permitted","input":"3"}]}
+E       assert 422 == 201
+E        +  where 422 = &lt;Response [422 Unprocessable Content]&gt;.status_code
+
+test\integration\test_inventory_split_reallocation_pg.py:39: AssertionError</failure></testcase><testcase classname="test.integration.test_inventory_split_reallocation_pg" name="test_parallel_partial_claims_serialize_against_the_same_remaining_snapshot" time="4.066"><failure message="AssertionError: ['{&quot;detail&quot;:[{&quot;type&quot;:&quot;extra_forbidden&quot;,&quot;loc&quot;:[&quot;body&quot;,&quot;transferQuantity&quot;],&quot;msg&quot;:&quot;Extra inputs are not permitted&quot;,&quot;input...l&quot;:[{&quot;type&quot;:&quot;extra_forbidden&quot;,&quot;loc&quot;:[&quot;body&quot;,&quot;transferQuantity&quot;],&quot;msg&quot;:&quot;Extra inputs are not permitted&quot;,&quot;input&quot;:&quot;3&quot;}]}']&#10;assert [422, 422] == [201, 409]&#10;  &#10;  At index 0 diff: 422 != 201&#10;  Use -v to get more diff">client = &lt;starlette.testclient.TestClient object at 0x0000019452C462C0&gt;
+pg_admin = &lt;psycopg.Connection [IDLE] (host=127.0.0.1 port=55570 user=postgres database=storeos) at 0x1944b6d3e30&gt;
+
+    def test_parallel_partial_claims_serialize_against_the_same_remaining_snapshot(client, pg_admin):
+        original, _, allocation, first = prepare(client)
+        second = second_target(client)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            responses = list(pool.map(lambda args: move(client, allocation, args[0], "5", "3", args[1]),
+                                      [(first, "race-first"), (second, "race-second")]))
+&gt;       assert sorted(r.status_code for r in responses) == [201, 409], [r.text for r in responses]
+E       AssertionError: ['{"detail":[{"type":"extra_forbidden","loc":["body","transferQuantity"],"msg":"Extra inputs are not permitted","input...l":[{"type":"extra_forbidden","loc":["body","transferQuantity"],"msg":"Extra inputs are not permitted","input":"3"}]}']
+E       assert [422, 422] == [201, 409]
+E         
+E         At index 0 diff: 422 != 201
+E         Use -v to get more diff
+
+test\integration\test_inventory_split_reallocation_pg.py:105: AssertionError</failure></testcase></testsuite></testsuites>

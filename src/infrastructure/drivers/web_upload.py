@@ -58,6 +58,21 @@ def _sniff_image_type(data: bytes) -> str | None:
     return None
 
 
+_TYPE_TO_MEDIA_TYPE = {"jpeg": "image/jpeg", "png": "image/png", "webp": "image/webp"}
+
+
+def sniff_image_media_type(data: bytes) -> str | None:
+    """저장된 바이트의 이미지 media type. 매직바이트로 판정하고 모르면 `None`.
+
+    업로드 때와 같은 판정을 읽을 때도 쓴다. 저장소 객체가 바뀌었더라도 이미지가 아닌
+    바이트를 이미지로 내보내지 않기 위해서다.
+    """
+    if _looks_like_markup(data):
+        return None
+    sniffed = _sniff_image_type(data)
+    return _TYPE_TO_MEDIA_TYPE[sniffed] if sniffed else None
+
+
 def _looks_like_markup(data: bytes) -> bool:
     head = data[:64].lstrip().lower()
     return any(head.startswith(sig) for sig in _MARKUP_SIGNATURES)

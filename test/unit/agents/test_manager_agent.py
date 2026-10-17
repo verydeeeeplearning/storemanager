@@ -99,7 +99,9 @@ def test_work_request_uses_an_internal_draft_and_reports_the_proposal() -> None:
     assert calls == ["월요일 근무 공백 확인"]
 
 
-@pytest.mark.parametrize("skill", ["shift-gap", "margin-cause", "grant-research"])
+@pytest.mark.parametrize(
+    "skill", ["shift-gap", "margin-cause", "grant-research", "inventory-fulfillment"]
+)
 def test_each_skill_is_discovered_and_read_through_the_graph_backend(skill: str) -> None:
     path = f"{MANAGER_SKILL_ROOT}{skill}/SKILL.md"
     model = ScriptedChatModel(
@@ -113,7 +115,7 @@ def test_each_skill_is_discovered_and_read_through_the_graph_backend(skill: str)
     result = _invoke(graph)
     state = graph.get_state({"configurable": {"thread_id": "manager-test"}})
     metadata = {item["name"]: item for item in state.values["skills_metadata"]}
-    assert set(metadata) == {"shift-gap", "margin-cause", "grant-research"}
+    assert set(metadata) == {"shift-gap", "margin-cause", "grant-research", "inventory-fulfillment"}
     reply = next(message for message in result["messages"] if isinstance(message, ToolMessage))
     assert f"name: {skill}" in reply.content
     assert "Error" not in reply.content

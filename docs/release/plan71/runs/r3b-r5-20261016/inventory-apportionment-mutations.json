@@ -1,0 +1,32 @@
+[
+  {
+    "mutation": "sql_physical_surplus_cap_removed",
+    "source": "src/infrastructure/persistence/migrations/0324_p71_inventory_surplus_apportionments.sql",
+    "test": "test/integration/test_inventory_demands_pg.py::test_sql_cannot_assign_the_same_physical_surplus_twice",
+    "outcome": "killed",
+    "returncode": 1,
+    "source_sha256_before": "324362a2cdf6982175b7cbae3a8f66f01be303bfd654a881c1308bb0cfc8b708",
+    "source_sha256_restored": "324362a2cdf6982175b7cbae3a8f66f01be303bfd654a881c1308bb0cfc8b708",
+    "log": "tmp\\r3b-r5-20261016\\apportion-mutation-sql_physical_surplus_cap_removed.log"
+  },
+  {
+    "mutation": "counter_source_atomicity_removed",
+    "source": "src/infrastructure/persistence/migrations/0324_p71_inventory_surplus_apportionments.sql",
+    "test": "test/integration/test_inventory_demands_pg.py::test_apportionment_source_journal_cannot_commit_without_the_received_counter",
+    "outcome": "killed",
+    "returncode": 1,
+    "source_sha256_before": "324362a2cdf6982175b7cbae3a8f66f01be303bfd654a881c1308bb0cfc8b708",
+    "source_sha256_restored": "324362a2cdf6982175b7cbae3a8f66f01be303bfd654a881c1308bb0cfc8b708",
+    "log": "tmp\\r3b-r5-20261016\\apportion-mutation-counter_source_atomicity_removed.log"
+  },
+  {
+    "mutation": "cross_demand_source_change_ignored",
+    "source": "src/infrastructure/persistence/inventory_demand_projection.py",
+    "test": "test/integration/test_inventory_demands_pg.py::test_surplus_source_list_and_native_basis_follow_cross_demand_assignment",
+    "outcome": "killed",
+    "returncode": 1,
+    "source_sha256_before": "641430b852e1a1999474f377ace79116aa34f2feb841a3037d0bcddcb12a2634",
+    "source_sha256_restored": "641430b852e1a1999474f377ace79116aa34f2feb841a3037d0bcddcb12a2634",
+    "log": "tmp\\r3b-r5-20261016\\apportion-mutation-cross_demand_source_change_ignored.log"
+  }
+]

@@ -2,6 +2,7 @@ import { managerError, proxyManagerGet } from '@/lib/manager-bff';
 import { dossierGetTarget, dossierPostTarget } from '@/lib/manager-catchall-routes';
 import { proxyFeaturePost } from '@/lib/manager-feature-route';
 import { managerProxyContext } from '@/lib/manager-route';
+import { proxyDossierAttachmentDownload } from '@/lib/dossier-attachment-route';
 
 /**
  * 경로 해소는 `manager-catchall-routes` 허용목록이 소유한다 (PLAN_49 M6.4).
@@ -21,7 +22,11 @@ export async function GET(request: Request, { params }: Context) {
 }
 
 export async function POST(request: Request, { params }: Context) {
-  const target = dossierPostTarget((await params).operation);
+  const parts = (await params).operation;
+  if (parts.length === 3 && parts[1] === 'attachments' && parts[2] === 'download') {
+    return proxyDossierAttachmentDownload(request, parts[0]);
+  }
+  const target = dossierPostTarget(parts);
   if (!target) return managerError(404, 'dossier_route_not_found', '지원하지 않는 준비실 변경입니다.', false, '준비실에서 다시 선택해 주세요.');
   return proxyFeaturePost(request, target.path, target.kind);
 }

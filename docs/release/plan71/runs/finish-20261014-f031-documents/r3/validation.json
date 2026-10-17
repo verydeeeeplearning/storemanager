@@ -1,0 +1,75 @@
+{
+  "candidate": "p71-finish-20261014-f031-documents-r3",
+  "manifest_digest": "5ed61fa163011e30b0851afee3984dec82faefa25be1d91d24d7b6ff8fc297f0",
+  "status": "passed",
+  "full_gate": {
+    "status": "passed",
+    "session_id": 54546,
+    "command": "pnpm run verify:full",
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-documents\\r3\\full-gate.log",
+    "exit_code": 0,
+    "backend": {
+      "passed": 11023,
+      "skipped": 3817,
+      "xfailed": 1,
+      "warnings": 342,
+      "seconds": 906.67
+    },
+    "web": {
+      "passed": 3992,
+      "skipped": 6
+    },
+    "security": {
+      "passed": 1031,
+      "skipped": 833,
+      "deselected": 12977,
+      "warnings": 1,
+      "seconds": 81.84
+    },
+    "next_page_count": 75,
+    "log_sha256": "b617745b4b6dd6881d6471ec7ac80bfcd6ed658f5905ebafce28aaf6ebf4e053"
+  },
+  "pg": {
+    "status": "passed_same_backend_bytes",
+    "passed": 171,
+    "skipped": 0,
+    "source_verification_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-documents\\validation.json",
+    "backend_byte_changes": []
+  },
+  "previous_backend": {
+    "candidate": "p71-finish-20261014-f031-documents-r2",
+    "passed": 11023,
+    "full_gate_failed_after_backend": true,
+    "web_failed_font_subset": 1
+  },
+  "font_repair": {
+    "generated_assets": [
+      "web/app/fonts/subset/Pretendard-kr-core.woff2",
+      "web/app/fonts/subset/Pretendard-kr-rest.woff2",
+      "web/app/fonts/subset/ranges.json"
+    ],
+    "scoped_passed": 32,
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-documents\\r3\\font-web-green.log"
+  },
+  "full_objective_achieved": false,
+  "previous_failed_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-documents\\r2\\validation.json",
+  "post_manifest_digest": "e7694326f9f281f0b5d098dfdc26024360fcb0da38c469c6917e32946eaa0f26",
+  "source_changes": [],
+  "automated_build_changes": [
+    "web/next-env.d.ts"
+  ],
+  "review": {
+    "code": "APPROVE",
+    "architecture_product_path": "CLEAR",
+    "existing_watch": "DB direct review/manual INSERT has weaker current-time checks than API",
+    "synthesis": "COMMENT"
+  },
+  "browser_evidence_ref": "docs/release/plan71/runs/finish-20261014-f031-documents/validation.json",
+  "e2e": {
+    "passed": 12,
+    "exit_code": 0,
+    "source_verification_ref": "docs/release/plan71/runs/finish-20261014-f031-documents/validation.json",
+    "execution_code_byte_changes": [],
+    "font_assets_changed_after_browser": true
+  }
+}

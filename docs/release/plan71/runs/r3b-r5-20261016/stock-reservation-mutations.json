@@ -1,0 +1,42 @@
+[
+  {
+    "mutation": "reservation_omitted_from_api_balance",
+    "source": "src/infrastructure/api/internal_operations.py",
+    "test": "test/integration/test_stock_reservations_pg.py::test_hold_partial_consumption_and_release_are_one_physical_accounting_path",
+    "outcome": "killed",
+    "returncode": 1,
+    "source_sha256_before": "f18988c78e706bcd05bd558464bc49e8d08185e860f437077e2dd9ec19b7eea7",
+    "source_sha256_restored": "f18988c78e706bcd05bd558464bc49e8d08185e860f437077e2dd9ec19b7eea7",
+    "log": "tmp\\r3b-r5-20261016\\hold-mutation-reservation_omitted_from_api_balance.log"
+  },
+  {
+    "mutation": "sql_capacity_guard_removed",
+    "source": "src/infrastructure/persistence/migrations/0318_p71_physical_stock_reservations.sql",
+    "test": "test/integration/test_stock_reservations_pg.py::test_database_rejects_overbooking_even_without_the_api_validator",
+    "outcome": "killed",
+    "returncode": 1,
+    "source_sha256_before": "740c2786f1e5cb0868cd7282626dc8dba21a984e1da849cc08930b255ab2f8fc",
+    "source_sha256_restored": "740c2786f1e5cb0868cd7282626dc8dba21a984e1da849cc08930b255ab2f8fc",
+    "log": "tmp\\r3b-r5-20261016\\hold-mutation-sql_capacity_guard_removed.log"
+  },
+  {
+    "mutation": "consumption_movement_constraint_removed",
+    "source": "src/infrastructure/persistence/migrations/0318_p71_physical_stock_reservations.sql",
+    "test": "test/integration/test_stock_reservations_pg.py::test_database_consumption_cannot_commit_without_its_physical_movement",
+    "outcome": "killed",
+    "returncode": 1,
+    "source_sha256_before": "740c2786f1e5cb0868cd7282626dc8dba21a984e1da849cc08930b255ab2f8fc",
+    "source_sha256_restored": "740c2786f1e5cb0868cd7282626dc8dba21a984e1da849cc08930b255ab2f8fc",
+    "log": "tmp\\r3b-r5-20261016\\hold-mutation-consumption_movement_constraint_removed.log"
+  },
+  {
+    "mutation": "expired_hold_still_occupies_capacity",
+    "source": "src/domain/entities/stock_reservations.py",
+    "test": "test/unit/operations/test_stock_reservations.py",
+    "outcome": "killed",
+    "returncode": 1,
+    "source_sha256_before": "206630cd8fc57c8ad72e125522d8caef104dd53a59f5df4cd9f9a2e80b3f6c8a",
+    "source_sha256_restored": "206630cd8fc57c8ad72e125522d8caef104dd53a59f5df4cd9f9a2e80b3f6c8a",
+    "log": "tmp\\r3b-r5-20261016\\hold-mutation-expired_hold_still_occupies_capacity.log"
+  }
+]

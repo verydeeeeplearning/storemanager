@@ -5,6 +5,7 @@ import { assignmentBasisLabel } from '@/lib/assignment-basis';
 import { taskStatusLabel } from '@/lib/staff-tasks';
 
 import { ManualCheckJudge } from './ManualCheckJudge';
+import { ManualCheckPhoto } from './ManualCheckPhoto';
 
 /**
  * 체크리스트 예외·판정 현황 (PLAN_49 M4 · 데모 `W-CHK` · `41` §3 F02 · PLAN_55 Phase C7).
@@ -177,14 +178,36 @@ export function ChecklistJudgmentBoard({
               // 🔒 통과가 아닌 것은 행도 "열림"으로 표시하지 않는다.
               locked: check.status !== 'PASS',
               cells: {
-                what: <b>{check.manualId ?? '항목 미상'}</b>,
+                what: (
+                  <>
+                    <b>{check.manualId ?? '항목 미상'}</b>
+                    {/*
+                      🔒 판정하기 전에 사진 원본을 볼 수 있어야 한다(P71-F016). 누를 때만 불러온다.
+                      백엔드가 사진 열람을 판정 역할에만 열어 두므로(감사자 제외) 판정할 수 없는
+                      화면에는 열람 버튼도 그리지 않는다. 눌러도 거부되는 버튼을 만들지 않는다.
+                    */}
+                    {judgeable ? (
+                      <ManualCheckPhoto
+                        checkId={check.id}
+                        hasPhoto={check.hasPhoto}
+                        label={check.manualId ?? '항목 미상'}
+                      />
+                    ) : null}
+                  </>
+                ),
                 // 🔴 여기도 UUID 를 그대로 찍고 있었다 — `담당` 열과 같은 결함인데
                 //    표가 비어 있어서 안 보였다(`[[existence-check-is-not-correctness]]`).
                 who: assigneeLabel(check.submittedBy, assigneeNames),
                 judgment: (
-                  <span className={`state-badge ${judgmentClass(check.status)}`}>
-                    {judgmentLabel(check.status)}
-                  </span>
+                  <>
+                    <span className={`state-badge ${judgmentClass(check.status)}`}>
+                      {judgmentLabel(check.status)}
+                    </span>
+                    {/* 직원에게 전달된 가장 최근 판정 사유. 점주가 무엇을 요청했는지 다시 볼 수 있다. */}
+                    {check.judgmentNote ? (
+                      <small className="tbl-sub">사유: {check.judgmentNote}</small>
+                    ) : null}
+                  </>
                 ),
                 ...(judgeable
                   ? {

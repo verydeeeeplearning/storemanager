@@ -8,7 +8,7 @@
 from datetime import UTC, date, datetime
 
 from src.application.agents.use_cases.detect_changes import DetectChangesUseCase
-from src.domain.agents.value_objects.detection import DetectedChange, WatchedItem
+from src.domain.agents.value_objects.detection import DetectedChange, QueueHead, WatchedItem
 
 NOW = datetime(2026, 8, 9, 9, 0, tzinfo=UTC)
 
@@ -35,6 +35,10 @@ class FakeQueue:
 
     def known_item_ids(self, source_id: str) -> frozenset[str]:
         return frozenset(self.known)
+
+    def latest_heads(self, source_id: str) -> dict[str, QueueHead]:
+        # 지문 도입 전부터 있던 항목: 순번 0, 지문 없음.
+        return {item_id: QueueHead(0, "") for item_id in self.known}
 
     def enqueue(self, change: DetectedChange) -> None:
         self.enqueued.append(change)

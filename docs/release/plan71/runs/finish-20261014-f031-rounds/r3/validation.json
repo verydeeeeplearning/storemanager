@@ -1,0 +1,62 @@
+{
+  "candidate": "p71-finish-20261014-f031-rounds-r3",
+  "manifest_digest": "37c52039ab1292a0ba8960251bcb678f36fc7f384f9ac8ba2f088a9fd47148c5",
+  "status": "passed",
+  "pg": {
+    "status": "passed_same_backend_bytes",
+    "passed": 136,
+    "skipped": 0,
+    "source_verification_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rounds\\r2\\resume-0808\\validation.json",
+    "backend_byte_changes": []
+  },
+  "full_gate": {
+    "status": "passed",
+    "session_id": 73523,
+    "command": "pnpm run verify:full",
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rounds\\r3\\full-gate.log",
+    "exit_code": 0,
+    "backend": {
+      "passed": 11020,
+      "skipped": 3798,
+      "xfailed": 1,
+      "warnings": 342,
+      "seconds": 877.09
+    },
+    "web": {
+      "passed": 3990,
+      "skipped": 6
+    },
+    "security": {
+      "passed": 1031,
+      "skipped": 818,
+      "deselected": 12970,
+      "warnings": 1,
+      "seconds": 59.92
+    },
+    "next_page_count": 75,
+    "log_sha256": "abc825509019f2dc4191e9d58bf54c4f689eadb235b5330b17320d3ab8564df0"
+  },
+  "web_fix": {
+    "changed": "aria-busy follows existing write.sending state",
+    "passed": 18,
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rounds\\r3\\aria-green.log"
+  },
+  "previous_failed_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rounds\\r2\\resume-0808\\validation.json",
+  "full_objective_achieved": false,
+  "completed_utc": "2026-10-13T23:55:01.944500+00:00",
+  "post_manifest_digest": "d1c0cb6627bd478dcdb46e110a8143ce445cbd89e24bc98fc89361efc0315be1",
+  "post_manifest_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rounds\\r3\\post-manifest.json",
+  "source_changed_during_verification": [],
+  "automatic_type_declaration_changes": [
+    "web/next-env.d.ts"
+  ],
+  "limitations": [
+    "provider/storage and browser document terms are synthetic; no operating provider acceptance",
+    "browser flow preceded r2 pure-domain extraction and r3 aria-busy attribute; backend PG bytes and unchanged UI paths are separately proven",
+    "automatic document reuse, actual draft field content display, missing fact answers and whole PLAN71 acceptance remain incomplete"
+  ],
+  "document_check": {
+    "passed": 32,
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rounds\\r3\\document-check.log"
+  }
+}

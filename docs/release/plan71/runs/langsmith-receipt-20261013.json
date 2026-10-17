@@ -1,0 +1,87 @@
+{
+  "kind": "synthetic_receipt_probe",
+  "project_name": "storeos-plan71-synthetic-20261013-ed412b08f1",
+  "customer_data": false,
+  "received": 4,
+  "cleanup_verified": true,
+  "stats": {
+    "succeeded": 4,
+    "failed": 0,
+    "blocked": 0,
+    "dropped": 0,
+    "flat": 0,
+    "reasons": []
+  },
+  "comparisons": [
+    {
+      "event": "agent.run",
+      "inputs_equal": true,
+      "outputs_equal": false,
+      "input_empty": true,
+      "output_empty": true,
+      "metadata_equal": false,
+      "metadata_missing": [],
+      "metadata_extra": [
+        "ls_run_depth"
+      ],
+      "metadata_differing": [],
+      "trace_equal": true,
+      "parent_equal": true,
+      "actor_absent": true
+    },
+    {
+      "event": "privacy.policy_decision",
+      "inputs_equal": true,
+      "outputs_equal": false,
+      "input_empty": true,
+      "output_empty": true,
+      "metadata_equal": false,
+      "metadata_missing": [],
+      "metadata_extra": [
+        "ls_run_depth"
+      ],
+      "metadata_differing": [],
+      "trace_equal": true,
+      "parent_equal": true,
+      "actor_absent": true
+    },
+    {
+      "event": "model.turn",
+      "inputs_equal": true,
+      "outputs_equal": false,
+      "input_empty": true,
+      "output_empty": true,
+      "metadata_equal": false,
+      "metadata_missing": [],
+      "metadata_extra": [
+        "ls_run_depth"
+      ],
+      "metadata_differing": [],
+      "trace_equal": true,
+      "parent_equal": true,
+      "actor_absent": true
+    },
+    {
+      "event": "trace.persist",
+      "inputs_equal": true,
+      "outputs_equal": false,
+      "input_empty": true,
+      "output_empty": true,
+      "metadata_equal": false,
+      "metadata_missing": [],
+      "metadata_extra": [
+        "ls_run_depth"
+      ],
+      "metadata_differing": [],
+      "trace_equal": true,
+      "parent_equal": true,
+      "actor_absent": true
+    }
+  ],
+  "run_ids": [
+    "dcd288cc-caea-5636-b3ae-45778111445e",
+    "81244a8e-f395-5524-b028-7e066424f9d0",
+    "25e35564-028c-5b46-b7da-b0e889ba06ae",
+    "5c760280-d93f-5b84-8e67-a1a44e5dea89"
+  ]
+}

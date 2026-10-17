@@ -33,18 +33,65 @@ MAX_RETURN_BYTES = 16 * 1024 * 1024
 
 @dataclass(frozen=True)
 class ReturnSource:
+    """반환 종류 하나가 읽는 원천 표 하나이다.
+
+    ``scope_sql`` 은 매장 열로 바로 거를 수 없는 표(대화의 매장 목록, agent_store 이름공간)에서
+    ``store_column`` 비교를 대신한다. 호출자 입력이 아니라 고정 코드이며, 이름 있는 인자
+    ``tenant``, ``store``, ``cutoff`` 만 쓸 수 있다. ``identity`` 는 첫 열이 유일하지 않은 표에서
+    행을 식별하는 열 목록이다.
+    """
+
     table: str
     columns: str
     event_time: str | None
     store_column: str = "store_id"
     date_only: bool = False
+    scope_sql: str | None = None
+    identity: tuple[str, ...] | None = None
+
+    @property
+    def identity_columns(self) -> tuple[str, ...]:
+        return self.identity or (self.columns.split(",")[0],)
+
+
+def _conversation_scope(table: str) -> str:
+    """요청한 매장에만 속하는 대화의 행으로 거른다.
+
+    다른 매장도 함께 적힌 대화는 한 매장 반환에 담지 않는다. 그 대화의 내용이 다른 매장에 관한
+    것일 수 있기 때문이다. 이 제외는 반환 대상 설명(manifest reason)에도 적는다.
+    """
+
+    return (
+        f"{table}.conversation_id IN (SELECT s.conversation_id FROM agent_conversation_stores s "
+        "WHERE s.tenant_id=%(tenant)s AND s.store_id=%(store)s) "
+        "AND NOT EXISTS (SELECT 1 FROM agent_conversation_stores o "
+        f"WHERE o.tenant_id=%(tenant)s AND o.conversation_id={table}.conversation_id "
+        "AND o.store_id<>%(store)s)"
+    )
+
+
+_INTENT_DRAFT_SCOPE = (
+    "agent_intent_revisions.intent_id IN (SELECT d.intent_id FROM agent_intent_drafts d "
+    "WHERE d.tenant_id=%(tenant)s AND d.created_at<=%(cutoff)s AND "
+    + _conversation_scope("d")
+    + ")"
+)
+_MEMORY_SCOPE = "namespace[1]='manager_memory' AND namespace[2]=%(store)s"
+_WORKSPACE_SCOPE = "namespace[1]='store' AND namespace[2]=%(store)s"
 
 
 RETURN_SOURCES: dict[str, tuple[ReturnSource, ...]] = {
+    "grant_application_sources": (
+        ReturnSource(
+            "grant_application_sources",
+            "id,case_id,opportunity_id,source_version,source_url,content_type,content_sha256,observed_at,retention_until",
+            "observed_at",
+        ),
+    ),
     "store_profile": (
         ReturnSource(
             "stores",
-            "id,name,biz_type,region,address,annual_revenue_krw,employee_count",
+            "id,name,biz_type,region,address,annual_revenue_krw,employee_count,business_day_cutoff_hour",
             None,
             "id",
         ),
@@ -69,6 +116,34 @@ RETURN_SOURCES: dict[str, tuple[ReturnSource, ...]] = {
             "sold_at",
         ),
     ),
+    "sales_file_import_batches": (
+        # 원본 파일 바이트(original_file)는 일부러 뺀다. 점주가 올린 파일이므로 사본을 하나 더
+        # 만들지 않고, 같은 파일임을 확인할 해시만 싣는다.
+        ReturnSource(
+            "sales_file_import_batches",
+            "id,source_label,format_key,format_status,basis,column_mapping,identity_basis,"
+            "encoding,file_sha256,byte_size,approval_digest,row_total,row_applied,"
+            "row_skipped_existing,row_invalid,accepted_invalid_rows,created_by,created_at",
+            "created_at",
+        ),
+        ReturnSource(
+            "sales_file_import_rows",
+            "batch_id,row_no,source_row_id,business_date,menu_id,units_sold,amount_krw,"
+            "idempotency_key,status,error_codes,sale_id,created_at",
+            "created_at",
+            identity=("batch_id", "row_no"),
+        ),
+    ),
+    "settlement_ledger_entries": (
+        ReturnSource(
+            "settlement_ledger_entries",
+            "id,entry_kind,source_label,source_ref,currency,amount_minor,gross_minor,"
+            "cancel_minor,fee_minor,period_start_at,period_end_at,first_business_date,"
+            "last_business_date,period_aligned,cutoff_hour,expected_deposit_on,deposited_at,"
+            "deposited_on,settles_label_key,settles_ref,created_by,created_at",
+            "created_at",
+        ),
+    ),
     "inventory": (
         ReturnSource(
             "inventory_items", "id,sku,name,on_hand,unit_cost_krw,updated_at", "updated_at"
@@ -78,16 +153,143 @@ RETURN_SOURCES: dict[str, tuple[ReturnSource, ...]] = {
             "id,observed_at,source_mode,source_watermark,lines,created_at",
             "observed_at",
         ),
+        ReturnSource(
+            "inventory_snapshot_coverage",
+            "snapshot_id,known_revision,basis,included_refs",
+            None,
+            scope_sql="snapshot_id IN (SELECT id FROM inventory_snapshots "
+            "WHERE tenant_id=%(tenant)s AND store_id=%(store)s AND observed_at<=%(cutoff)s)",
+        ),
+        ReturnSource(
+            "inventory_movements",
+            "id,sku,quantity,unit,kind,occurred_at,source_ref,evidence_basis,created_by,"
+            "created_at,recorded_revision",
+            "created_at",
+        ),
+        ReturnSource(
+            "inventory_reservations",
+            "id,sku,quantity,unit,expires_at,source_ref,created_by,created_at,recorded_revision",
+            "created_at",
+        ),
+        ReturnSource(
+            "inventory_reservation_events",
+            "id,reservation_id,sku,kind,input_quantity,input_unit,quantity,allocated_quantity,"
+            "unallocated_quantity,occurred_at,source_ref,created_by,created_at,recorded_revision",
+            "created_at",
+        ),
+        ReturnSource("inventory_stock_heads", "store_id,revision", None),
+        ReturnSource(
+            "manager_demands",
+            "demand_id,kind,subject,source_ref,needed_from,needed_until,quantity,allowed_surplus,"
+            "opened_by_actor_id,opened_by_run_id,created_at",
+            "created_at",
+            scope_sql="store_id=%(store)s AND kind='inventory'",
+        ),
+        ReturnSource(
+            "manager_demand_allocations",
+            "allocation_id,demand_id,source_ref,quantity,available_at,state,received,released,"
+            "created_by_actor_id,created_by_run_id,created_at,updated_at",
+            "created_at",
+            scope_sql="store_id=%(store)s AND demand_id IN (SELECT demand_id FROM "
+            "inventory_demand_specs WHERE tenant_id=%(tenant)s AND store_id=%(store)s)",
+        ),
+        ReturnSource(
+            "inventory_demand_specs",
+            "demand_id,sku,unit,substitutions,conversion_version,created_by,created_at",
+            "created_at",
+        ),
+        ReturnSource(
+            "inventory_order_allocations",
+            "allocation_id,demand_id,proposal_id,proposal_version,sku,unit,ordered_quantity,"
+            "canonical_quantity,available_at,created_by,created_at",
+            "created_at",
+        ),
+        ReturnSource(
+            "inventory_supply_receipts",
+            "id,demand_id,allocation_id,arrival_event_id,sku,unit,quantity,canonical_quantity,"
+            "allocated_quantity,surplus_quantity,released_quantity,arrived_at,evidence_basis,"
+            "created_by,created_at",
+            "created_at",
+        ),
+        ReturnSource(
+            "inventory_supplier_events",
+            "id,demand_id,allocation_id,kind,attestation_id,requested_quantity,requested_unit,"
+            "accepted_quantity,cancelled_quantity,released_quantity,"
+            "unallocated_accepted_quantity,occurred_at,source_ref,evidence_basis,created_by,created_at",
+            "created_at",
+        ),
+        ReturnSource(
+            "inventory_delivery_promises",
+            "id,demand_id,allocation_id,expected_arrival,occurred_at,source_ref,evidence_basis,"
+            "created_by,created_at",
+            "created_at",
+        ),
+        ReturnSource(
+            "inventory_pending_reallocations",
+            "id,source_allocation_id,source_demand_id,demand_id,allocation_id,canonical_quantity,"
+            "source_received_before,expected_arrival,source_ref,created_by,created_by_run_id,"
+            "authority_basis,case_id,delegation_policy_refs,authorization_digest,created_at",
+            "created_at",
+        ),
+        ReturnSource(
+            "inventory_reallocation_settlements",
+            "id,reallocation_id,demand_id,allocation_id,source_receipt_id,source_supplier_event_id,"
+            "received_quantity,released_quantity,source_quantity,reservation_id,created_by,created_at",
+            "created_at",
+        ),
+        ReturnSource(
+            "inventory_order_reconciliations",
+            "id,demand_id,allocation_id,attestation_id,quantity,unit,canonical_quantity,"
+            "released_quantity,ordered_at,created_by,created_at",
+            "created_at",
+        ),
+        ReturnSource(
+            "inventory_supply_apportionments",
+            "id,demand_id,allocation_id,source_receipt_id,quantity,unit,canonical_quantity,"
+            "created_by,created_by_run_id,created_at",
+            "created_at",
+        ),
     ),
     "orders": (
         ReturnSource(
             "orders", "id,item,qty,recommended_at,status,amount_krw,proposal", "recommended_at"
+        ),
+        ReturnSource(
+            "order_proposal_versions",
+            "id,proposal_id,version,supplier_id,item_lines,expected_cost_krw,policy_versions,"
+            "inventory_watermark,demand_watermark,warnings,delivery_evidence_level,"
+            "data_source_mode,effect_capability,actual_order_contract,created_by,created_at",
+            "created_at",
+        ),
+        ReturnSource(
+            "order_proposal_exports",
+            "id,proposal_id,proposal_version,format,artifact_content,external_order_performed,"
+            "created_by,created_at",
+            "created_at",
+        ),
+        ReturnSource(
+            "manual_order_attestations",
+            "id,proposal_id,proposal_version,ordered_at,reference,edited_lines,expected_arrival,"
+            "manual,provider_receipt,status_basis,created_by,created_at",
+            "created_at",
+        ),
+        ReturnSource(
+            "order_arrival_events",
+            "id,proposal_id,proposal_version,event_type,arrived_at,received_lines,evidence_ref,"
+            "source_mode,provider_receipt,created_by,created_at",
+            "created_at",
         ),
     ),
     "forecasts": (
         ReturnSource(
             "forecasts",
             "id,type,horizon,value,quality_score,data_source,created_at,payload",
+            "created_at",
+        ),
+        ReturnSource(
+            "forecast_evaluations",
+            "id,forecast_id,revision,predicted_units,actual_units,absolute_error_units,"
+            "relative_error,actuals,source_ref,created_by,created_at",
             "created_at",
         ),
     ),
@@ -138,6 +340,155 @@ RETURN_SOURCES: dict[str, tuple[ReturnSource, ...]] = {
             "created_at",
         ),
     ),
+    # PLAN_68 R68-16. 비공개 매니저 표는 요청자 본인의 RLS로 읽는다. 따라서 파일에는 요청한
+    # 관리자가 이미 읽을 수 있는 행만 담긴다.
+    "manager_conversations": (
+        ReturnSource(
+            "agent_conversations",
+            "conversation_id,owner_actor_id,scope_count,version,last_sequence,status,"
+            "created_at,updated_at,expires_at,retention_policy_ref",
+            "created_at",
+            scope_sql=_conversation_scope("agent_conversations"),
+        ),
+        ReturnSource(
+            "agent_conversation_contents",
+            "content_id,conversation_id,owner_actor_id,body,content_sha256,"
+            "retention_policy_ref,created_at,expires_at",
+            "created_at",
+            scope_sql=_conversation_scope("agent_conversation_contents"),
+        ),
+        ReturnSource(
+            "agent_conversation_messages",
+            "message_id,conversation_id,client_message_id,sequence,role,content_id,"
+            "content_sha256,created_at,selected_store_id",
+            "created_at",
+            scope_sql=_conversation_scope("agent_conversation_messages"),
+        ),
+    ),
+    "manager_intents": (
+        ReturnSource(
+            "agent_intent_drafts",
+            "intent_id,conversation_id,owner_actor_id,source_message_id,item_index,"
+            "source_claim_generation,current_version,created_at,expires_at,producer_run_id,"
+            "goal_id",
+            "created_at",
+            scope_sql=_conversation_scope("agent_intent_drafts"),
+        ),
+        ReturnSource(
+            "agent_intent_revisions",
+            "intent_id,draft_version,payload,preview_hash",
+            None,
+            scope_sql=_INTENT_DRAFT_SCOPE,
+            identity=("intent_id", "draft_version"),
+        ),
+        ReturnSource(
+            "agent_accepted_intent_snapshots",
+            "snapshot_id,store_id,accepted_by,command_receipt_id,intent_id,draft_version,"
+            "item_index,review_hash,producer_run_id,case_id,payload,accepted_at,expires_at,"
+            "retention_policy_ref,producer_kind,goal_id",
+            "accepted_at",
+        ),
+        ReturnSource(
+            "agent_responsibilities",
+            "responsibility_id,store_id,state,version,stop_epoch,policy_id,policy_version,"
+            "payload,created_at,updated_at,expires_at,accepted_snapshot_id",
+            "created_at",
+        ),
+        ReturnSource(
+            "agent_manager_native_responsibilities",
+            "responsibility_id,store_id,snapshot_id,origin_case_id,accepted_by,acting_for_role,"
+            "feature_id,starts_at,ends_at,recurrence_seconds,restart_mode,expires_at,state,"
+            "version,stop_epoch,stopped_at,stopped_by,created_at,updated_at",
+            "created_at",
+        ),
+        ReturnSource(
+            "manager_goals",
+            "goal_id,store_id,accepted_by,title,command_receipt_id,producer_run_id,item_count,"
+            "accepted_at,expires_at",
+            "accepted_at",
+        ),
+        ReturnSource(
+            "manager_goal_criteria_versions",
+            "goal_id,version,store_id,statement,metrics,window_start,window_end,effective_from,"
+            "supersedes_version,revision_kind,proposer,acting_for_actor_id,tool_call_ref,reason,"
+            "recorded_at",
+            "recorded_at",
+            identity=("goal_id", "version"),
+        ),
+        ReturnSource(
+            "manager_goal_outcome_observations",
+            "observation_id,goal_id,store_id,metric_key,value,observed_on,source_ref,recorded_by,"
+            "recorded_at",
+            "recorded_at",
+        ),
+        ReturnSource(
+            "manager_goal_outcome_evaluations",
+            "evaluation_id,goal_id,store_id,criteria_version,verdict,unobserved,failed,"
+            "used_observation_ids,owner_confirmed_measurement,evaluated_by,evaluated_at",
+            "evaluated_at",
+        ),
+    ),
+    "manager_cases": (
+        ReturnSource(
+            "manager_cases",
+            "case_id,store_id,kind,feature_id,primary_capability_id,source_type,source_ref,"
+            "goal_ref,title,severity,user_attention,next_user_action,owner_kind,owner_ref,"
+            "due_at,next_check_at,confidence,confidence_basis,data_source_mode,"
+            "effect_capability,canonical_refs,run_refs,approval_refs,outbox_refs,receipt_refs,"
+            "evidence_refs,lifecycle,version,opened_at,updated_at,resolved_at,created_at",
+            "created_at",
+        ),
+        ReturnSource(
+            "agent_manager_case_notes",
+            "note_id,case_id,store_id,receipt_id,owner_actor_id,kind,body,content_sha256,"
+            "created_at,expires_at,retention_policy_ref,conflicting_instructions",
+            "created_at",
+        ),
+        ReturnSource(
+            "agent_manager_question_replies",
+            "reply_id,note_id,case_id,store_id,owner_actor_id,owner_role,body,content_sha256,"
+            "case_version,next_check_at,created_at,expires_at,retention_policy_ref",
+            "created_at",
+        ),
+        ReturnSource(
+            "agent_manager_operational_outputs",
+            "output_id,run_id,tool_call_id,case_id,case_version,store_id,owner_actor_id,"
+            "owner_role,body,content_sha256,created_at,expires_at,retention_policy_ref",
+            "created_at",
+        ),
+        ReturnSource(
+            "agent_manager_human_attestations",
+            "attestation_id,sequence,store_id,case_id,accepted_snapshot_id,contract_hash,"
+            "case_version,confirmed,actor_id,actor_role,evidence_ref,recorded_at,expires_at,"
+            "retention_policy_ref",
+            "recorded_at",
+        ),
+    ),
+    "manager_memory": (
+        ReturnSource(
+            "agent_store",
+            "namespace,key,value,created_at,updated_at",
+            "created_at",
+            scope_sql=_MEMORY_SCOPE,
+            identity=("namespace", "key"),
+        ),
+        ReturnSource(
+            "pending_writes",
+            "id,kind,target,diff,proposer,rationale,status,created_at,actor_id,store_id,"
+            "risk_tier,preview_hash,decided_by,decided_at",
+            "created_at",
+            scope_sql="kind='product_proposal' AND target='manager_memory' AND store_id=%(store)s",
+        ),
+    ),
+    "agent_workspace": (
+        ReturnSource(
+            "agent_store",
+            "namespace,key,value,created_at,updated_at",
+            "created_at",
+            scope_sql=_WORKSPACE_SCOPE,
+            identity=("namespace", "key"),
+        ),
+    ),
 }
 
 
@@ -150,23 +501,36 @@ def capture_resource(
     selection: dict[str, str] = {}
     for source in RETURN_SOURCES[kind]:
         columns = source.columns.split(",")
+        scope = (
+            sql.SQL(source.scope_sql)
+            if source.scope_sql
+            else sql.SQL("{}=%(store)s").format(sql.Identifier(source.store_column))
+        )
         statement = sql.SQL(
-            "SELECT {columns} FROM {table} WHERE tenant_id=%s AND {store}=%s"
+            "SELECT {columns} FROM {table} WHERE tenant_id=%(tenant)s AND ({scope})"
         ).format(
             columns=sql.SQL(",").join(map(sql.Identifier, columns)),
             table=sql.Identifier(source.table),
-            store=sql.Identifier(source.store_column),
+            scope=scope,
         )
-        params: list[Any] = [tenant_id, store_id]
+        params: dict[str, Any] = {
+            "tenant": tenant_id,
+            "store": store_id,
+            "cutoff": cutoff,
+            "limit": MAX_RETURN_ROWS + 1,
+        }
         if source.event_time:
-            statement += sql.SQL(" AND {}<=%s").format(sql.Identifier(source.event_time))
-            params.append(kst_date(cutoff) if source.date_only else cutoff)
+            statement += sql.SQL(" AND {}<=%(event_cutoff)s").format(
+                sql.Identifier(source.event_time)
+            )
+            params["event_cutoff"] = kst_date(cutoff) if source.date_only else cutoff
             selection[source.table] = source.event_time
         else:
             selection[source.table] = "current_profile_at_preparation"
-        statement += sql.SQL(" ORDER BY {} LIMIT %s").format(sql.Identifier(columns[0]))
-        params.append(MAX_RETURN_ROWS + 1)
-        cur.execute(statement, tuple(params))
+        statement += sql.SQL(" ORDER BY {} LIMIT %(limit)s").format(
+            sql.SQL(",").join(map(sql.Identifier, source.identity_columns))
+        )
+        cur.execute(statement, params)
         rows.extend({"sourceTable": source.table, **dict(row)} for row in cur.fetchall())
         if len(rows) > MAX_RETURN_ROWS:
             raise InvalidValue("return scope exceeds the bounded row limit; narrow the request")
@@ -186,9 +550,12 @@ def _json_value(value: Any) -> str:
 
 
 def selection_digest(kind: str, rows: list[dict[str, Any]]) -> str:
-    keys = {source.table: source.columns.split(",")[0] for source in RETURN_SOURCES.get(kind, ())}
-    keys["okf_ingest_jobs"] = "trackId"
-    identities = sorted((row["sourceTable"], str(row[keys[row["sourceTable"]]])) for row in rows)
+    keys = {source.table: source.identity_columns for source in RETURN_SOURCES.get(kind, ())}
+    keys["okf_ingest_jobs"] = ("trackId",)
+    identities = sorted(
+        (row["sourceTable"], "|".join(str(row[column]) for column in keys[row["sourceTable"]]))
+        for row in rows
+    )
     return hashlib.sha256(json.dumps(identities, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -299,6 +666,9 @@ def _payload(
             "Selected knowledge originals contain verified bytes. Operation attachment bytes, "
             "external KP indexes and durable framework checkpoints are separate returns.",
             "Rows without a source event timestamp cannot be represented as pre-cutoff events.",
+            "Private manager records (conversations, notes, operational outputs) contain only "
+            "what the requesting administrator may already read. Other users' private records "
+            "and conversations that also cover another store are not part of this file.",
         ],
     }
     data = (

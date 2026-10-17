@@ -20,11 +20,11 @@ import { MIN_READABLE_CELL_PX, squashedCells } from '../fixtures/table-geometry'
 
 const SURFACES = [
   '/login',
-  '/today', '/manager', '/manager/work', '/manager/context', '/ops', '/labor',
+  '/today', '/manager', '/manager/work', '/manager/activity', '/manager/responsibilities', '/manager/context', '/ops', '/labor',
   '/ops/schedule', '/ops/attendance', '/ops/tasks', '/ops/checklist-status',
   '/ops/standards', '/ops/standards/rechecks', '/settings/data-return', '/ops/distributions', '/notifications/standards', '/work/standards',
-  '/notifications', '/settings',
-  '/hq', '/owner',
+  '/notifications', '/settings', '/settings/settlement',
+  '/hq',
   '/work', '/work/attendance',
   '/work/inspections/00000000-0000-4000-8000-000000000001',
   /*

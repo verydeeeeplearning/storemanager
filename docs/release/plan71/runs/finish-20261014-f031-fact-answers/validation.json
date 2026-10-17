@@ -1,0 +1,69 @@
+{
+  "candidate": "p71-finish-20261014-f031-fact-answers",
+  "manifest_digest": "5a52f382ccf163444e86097f342b8fe86348f3968518acd01307e9e8bd2471ee",
+  "status": "failed",
+  "full_gate": {
+    "status": "not_run",
+    "reason": "scoped broad PG/harness exposed two obsolete sensor expectations before full gate"
+  },
+  "actual_pg": {
+    "status": "failed",
+    "session_id": 31833,
+    "require_pg": true,
+    "database": "storeos_plan71_eval_resume_c07",
+    "port": 55469,
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-fact-answers\\pg-final.log",
+    "files_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-fact-answers\\pg-files.json",
+    "observed_failure_count": 1,
+    "exit_code": 1,
+    "failure": "legacy ref-only selector assertion expected invented answer evidence",
+    "source_changes": []
+  },
+  "scoped_pg": {
+    "passed": 22,
+    "skipped": 0,
+    "exit_code": 0,
+    "log_ref": "tmp/f031-fact-final-scoped-pg.log",
+    "note": "Pre-freeze scoped evidence; final PG verifies frozen bytes"
+  },
+  "web": {
+    "passed": 76,
+    "exit_code": 0,
+    "log_ref": "tmp/f031-fact-web-final.log"
+  },
+  "font_tokens": {
+    "passed": 72,
+    "exit_code": 0,
+    "log_ref": "tmp/f031-fact-font.log"
+  },
+  "static": {
+    "exit_code": 0,
+    "log_ref": "tmp/f031-fact-static-r2.log",
+    "ruff_formatted_files": 2335,
+    "mypy_source_files": 865
+  },
+  "e2e": {
+    "passed": 12,
+    "exit_code": 0,
+    "session_id": 35232,
+    "log_ref": "tmp/f031-fact-e2e.log"
+  },
+  "browser": {
+    "measurements_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-fact-answers\\browser.json",
+    "database_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-fact-answers\\browser-db.json",
+    "operating_provider_calls": 0
+  },
+  "reviews": {
+    "code": "APPROVE",
+    "architecture": "CLEAR scoped product path; direct database catalog version WATCH"
+  },
+  "goal_status": "active",
+  "full_objective_achieved": false,
+  "harness": {
+    "status": "failed",
+    "session_id": 67115,
+    "exit_code": 1,
+    "failure": "new DOSSIER_FACT_INPUT_LABEL lacks backend contract parity sensor",
+    "log_ref": "tmp/f031-fact-harness-final.log"
+  }
+}

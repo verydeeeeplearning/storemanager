@@ -1,0 +1,563 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="10" failures="0" skipped="0" tests="10" time="5.063" timestamp="2026-10-15T00:30:10.243940+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_application_document_reads_pg" name="test_document_read_api_persists_text_and_replays_without_parsing" time="2.638"><error message="failed on setup with &quot;psycopg.errors.DuplicateFunction: function &quot;validate_application_document_read&quot; already exists with same argument types&quot;">fixturedef = &lt;FixtureDef argname='pg_migrated' scope='session' baseid='test'&gt;
+request = &lt;SubRequest 'pg_migrated' for &lt;Function test_document_read_api_persists_text_and_replays_without_parsing&gt;&gt;
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_fixture_setup(fixturedef: FixtureDef, request) -&gt; object | None:
+        if (
+            fixturedef.argname == "event_loop_policy"
+            and fixturedef.func.__module__ != __name__
+        ):
+            warnings.warn(
+                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),
+            )
+        asyncio_mode = _get_asyncio_mode(request.config)
+        if not _is_asyncio_fixture_function(fixturedef.func):
+            if asyncio_mode == Mode.STRICT:
+                # Ignore async fixtures without explicit asyncio mark in strict mode
+                # This applies to pytest_trio fixtures, for example
+                return (yield)
+            if not _is_coroutine_or_asyncgen(fixturedef.func):
+&gt;               return (yield)
+                        ^^^^^
+
+.venv-packet\Lib\site-packages\pytest_asyncio\plugin.py:926: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test\conftest.py:423: in pg_migrated
+    conn.execute(sql_file.read_text(encoding="utf-8"))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Connection [BAD] at 0x1d9b7b3fd90&gt;
+query = '-- Parsed content is immutable derived evidence, not admitted application requirements.\nCREATE TABLE grant_applicati... OR UPDATE ON grant_application_document_reads\n FOR EACH ROW EXECUTE FUNCTION app.reject_purged_resource_restore();\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -&gt; Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "validate_application_document_read" already exists with same argument types
+
+.venv-packet\Lib\site-packages\psycopg\connection.py:300: DuplicateFunction</error></testcase><testcase classname="test.integration.test_application_document_reads_pg" name="test_invalid_or_disabled_read_is_refused_before_parsing[digest]" time="0.000"><error message="failed on setup with &quot;psycopg.errors.DuplicateFunction: function &quot;validate_application_document_read&quot; already exists with same argument types&quot;">@pytest.fixture(scope="session")
+    def pg_migrated() -&gt; Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+&gt;                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test\conftest.py:423: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Connection [BAD] at 0x1d9b7b3fd90&gt;
+query = '-- Parsed content is immutable derived evidence, not admitted application requirements.\nCREATE TABLE grant_applicati... OR UPDATE ON grant_application_document_reads\n FOR EACH ROW EXECUTE FUNCTION app.reject_purged_resource_restore();\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -&gt; Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "validate_application_document_read" already exists with same argument types
+
+.venv-packet\Lib\site-packages\psycopg\connection.py:300: DuplicateFunction</error></testcase><testcase classname="test.integration.test_application_document_reads_pg" name="test_invalid_or_disabled_read_is_refused_before_parsing[version]" time="0.000"><error message="failed on setup with &quot;psycopg.errors.DuplicateFunction: function &quot;validate_application_document_read&quot; already exists with same argument types&quot;">@pytest.fixture(scope="session")
+    def pg_migrated() -&gt; Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+&gt;                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test\conftest.py:423: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Connection [BAD] at 0x1d9b7b3fd90&gt;
+query = '-- Parsed content is immutable derived evidence, not admitted application requirements.\nCREATE TABLE grant_applicati... OR UPDATE ON grant_application_document_reads\n FOR EACH ROW EXECUTE FUNCTION app.reject_purged_resource_restore();\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -&gt; Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "validate_application_document_read" already exists with same argument types
+
+.venv-packet\Lib\site-packages\psycopg\connection.py:300: DuplicateFunction</error></testcase><testcase classname="test.integration.test_application_document_reads_pg" name="test_invalid_or_disabled_read_is_refused_before_parsing[browser_payload]" time="0.000"><error message="failed on setup with &quot;psycopg.errors.DuplicateFunction: function &quot;validate_application_document_read&quot; already exists with same argument types&quot;">@pytest.fixture(scope="session")
+    def pg_migrated() -&gt; Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+&gt;                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test\conftest.py:423: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Connection [BAD] at 0x1d9b7b3fd90&gt;
+query = '-- Parsed content is immutable derived evidence, not admitted application requirements.\nCREATE TABLE grant_applicati... OR UPDATE ON grant_application_document_reads\n FOR EACH ROW EXECUTE FUNCTION app.reject_purged_resource_restore();\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -&gt; Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "validate_application_document_read" already exists with same argument types
+
+.venv-packet\Lib\site-packages\psycopg\connection.py:300: DuplicateFunction</error></testcase><testcase classname="test.integration.test_application_document_reads_pg" name="test_invalid_or_disabled_read_is_refused_before_parsing[disabled]" time="0.000"><error message="failed on setup with &quot;psycopg.errors.DuplicateFunction: function &quot;validate_application_document_read&quot; already exists with same argument types&quot;">@pytest.fixture(scope="session")
+    def pg_migrated() -&gt; Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+&gt;                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test\conftest.py:423: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Connection [BAD] at 0x1d9b7b3fd90&gt;
+query = '-- Parsed content is immutable derived evidence, not admitted application requirements.\nCREATE TABLE grant_applicati... OR UPDATE ON grant_application_document_reads\n FOR EACH ROW EXECUTE FUNCTION app.reject_purged_resource_restore();\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -&gt; Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "validate_application_document_read" already exists with same argument types
+
+.venv-packet\Lib\site-packages\psycopg\connection.py:300: DuplicateFunction</error></testcase><testcase classname="test.integration.test_application_document_reads_pg" name="test_revoked_source_after_parsing_leaves_no_read_record" time="0.000"><error message="failed on setup with &quot;psycopg.errors.DuplicateFunction: function &quot;validate_application_document_read&quot; already exists with same argument types&quot;">@pytest.fixture(scope="session")
+    def pg_migrated() -&gt; Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+&gt;                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test\conftest.py:423: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Connection [BAD] at 0x1d9b7b3fd90&gt;
+query = '-- Parsed content is immutable derived evidence, not admitted application requirements.\nCREATE TABLE grant_applicati... OR UPDATE ON grant_application_document_reads\n FOR EACH ROW EXECUTE FUNCTION app.reject_purged_resource_restore();\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -&gt; Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "validate_application_document_read" already exists with same argument types
+
+.venv-packet\Lib\site-packages\psycopg\connection.py:300: DuplicateFunction</error></testcase><testcase classname="test.integration.test_application_document_reads_pg" name="test_app_cannot_mutate_reads_and_cross_tenant_read_is_empty" time="0.000"><error message="failed on setup with &quot;psycopg.errors.DuplicateFunction: function &quot;validate_application_document_read&quot; already exists with same argument types&quot;">@pytest.fixture(scope="session")
+    def pg_migrated() -&gt; Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+&gt;                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test\conftest.py:423: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Connection [BAD] at 0x1d9b7b3fd90&gt;
+query = '-- Parsed content is immutable derived evidence, not admitted application requirements.\nCREATE TABLE grant_applicati... OR UPDATE ON grant_application_document_reads\n FOR EACH ROW EXECUTE FUNCTION app.reject_purged_resource_restore();\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -&gt; Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "validate_application_document_read" already exists with same argument types
+
+.venv-packet\Lib\site-packages\psycopg\connection.py:300: DuplicateFunction</error></testcase><testcase classname="test.integration.test_application_document_reads_pg" name="test_approved_purge_removes_document_read_and_blocks_restore[store]" time="0.000"><error message="failed on setup with &quot;psycopg.errors.DuplicateFunction: function &quot;validate_application_document_read&quot; already exists with same argument types&quot;">@pytest.fixture(scope="session")
+    def pg_migrated() -&gt; Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+&gt;                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test\conftest.py:423: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Connection [BAD] at 0x1d9b7b3fd90&gt;
+query = '-- Parsed content is immutable derived evidence, not admitted application requirements.\nCREATE TABLE grant_applicati... OR UPDATE ON grant_application_document_reads\n FOR EACH ROW EXECUTE FUNCTION app.reject_purged_resource_restore();\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -&gt; Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "validate_application_document_read" already exists with same argument types
+
+.venv-packet\Lib\site-packages\psycopg\connection.py:300: DuplicateFunction</error></testcase><testcase classname="test.integration.test_application_document_reads_pg" name="test_approved_purge_removes_document_read_and_blocks_restore[tenant]" time="0.000"><error message="failed on setup with &quot;psycopg.errors.DuplicateFunction: function &quot;validate_application_document_read&quot; already exists with same argument types&quot;">@pytest.fixture(scope="session")
+    def pg_migrated() -&gt; Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+&gt;                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test\conftest.py:423: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Connection [BAD] at 0x1d9b7b3fd90&gt;
+query = '-- Parsed content is immutable derived evidence, not admitted application requirements.\nCREATE TABLE grant_applicati... OR UPDATE ON grant_application_document_reads\n FOR EACH ROW EXECUTE FUNCTION app.reject_purged_resource_restore();\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -&gt; Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "validate_application_document_read" already exists with same argument types
+
+.venv-packet\Lib\site-packages\psycopg\connection.py:300: DuplicateFunction</error></testcase><testcase classname="test.integration.test_application_document_reads_pg" name="test_return_includes_derived_text_without_internal_actor_fields" time="0.000"><error message="failed on setup with &quot;psycopg.errors.DuplicateFunction: function &quot;validate_application_document_read&quot; already exists with same argument types&quot;">@pytest.fixture(scope="session")
+    def pg_migrated() -&gt; Iterator[bool]:
+        if not _pg_available():
+            # 감사 sec-tests-fidelity-6: PG 미가용 시 실 RLS 테스트가 silent skip되면 기본 suite에
+            # 실 RLS 검증이 0건이 되어 cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. CI는
+            # STOREOS_REQUIRE_PG=1로 skip을 **실패**로 승격해 PG 게이트를 강제한다(로컬은 skip 유지).
+            if os.environ.get("STOREOS_REQUIRE_PG", "").lower() in {"1", "true", "on"}:
+                pytest.fail(
+                    "STOREOS_REQUIRE_PG=1인데 Postgres 미가용 — 실 RLS 보안 테스트가 skip될 수 없다"
+                    " (거짓 GREEN 방지). STOREOS_TEST_ADMIN_DSN/APP_DSN과 PG 서비스를 확인하라."
+                )
+            pytest.skip("local Postgres 미가용 (STOREOS_TEST_ADMIN_DSN) — Phase 2 DB 테스트 skip")
+        import psycopg
+    
+        # 🔒 **부수기 전에 잡는다.** 이 줄이 DROP SCHEMA 뒤로 내려가면 자물쇠는 이미 부순
+        #    뒤에 걸리므로 아무것도 막지 못한다 — 순서 자체가 계약이다.
+        lock_conn = _claim_db_or_fail(psycopg)
+        try:
+            with psycopg.connect(_ADMIN_DSN, autocommit=True) as conn:
+                conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
+                for sql_file in sorted(_MIGRATIONS.glob("*.sql")):
+&gt;                   conn.execute(sql_file.read_text(encoding="utf-8"))
+
+test\conftest.py:423: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;psycopg.Connection [BAD] at 0x1d9b7b3fd90&gt;
+query = '-- Parsed content is immutable derived evidence, not admitted application requirements.\nCREATE TABLE grant_applicati... OR UPDATE ON grant_application_document_reads\n FOR EACH ROW EXECUTE FUNCTION app.reject_purged_resource_restore();\n'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -&gt; Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.errors.DuplicateFunction: function "validate_application_document_read" already exists with same argument types
+
+.venv-packet\Lib\site-packages\psycopg\connection.py:300: DuplicateFunction</error></testcase></testsuite></testsuites>

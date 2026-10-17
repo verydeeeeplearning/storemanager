@@ -1,0 +1,12 @@
+{
+  "source_root": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저",
+  "target_root": "C:\\Users\\aquap\\.codex\\worktrees\\plan71-final-packet\\내 가게 매니저",
+  "head": "e036b9b1575cd2786ac126712387906d92522945",
+  "source_candidate": "p71-finish-20261014-f031-source-capture-r2",
+  "source_digest": "cf1cbfe04f1559496fc4719479cac3b424b6120b6887d876cc430ce88d350ad7",
+  "copied_source_paths": 1396,
+  "private_env_and_storage_copied": false,
+  "purpose": "Official requirements and final packet implementation while source candidate gates remain frozen",
+  "product_root_remains": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저",
+  "integration_status": "not_started"
+}

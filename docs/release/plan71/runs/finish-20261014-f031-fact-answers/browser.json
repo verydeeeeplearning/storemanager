@@ -1,0 +1,72 @@
+{
+  "measurements": [
+    {
+      "width": 1440,
+      "overflow": 0,
+      "fields": [
+        {
+          "label": "연 매출 (원)",
+          "inputMode": "numeric",
+          "width": 1154
+        },
+        {
+          "label": "직원 수 (명)",
+          "inputMode": "numeric",
+          "width": 1154
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "overflow": 0,
+      "fields": [
+        {
+          "label": "연 매출 (원)",
+          "inputMode": "numeric",
+          "width": 300
+        },
+        {
+          "label": "직원 수 (명)",
+          "inputMode": "numeric",
+          "width": 300
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "overflow": 0,
+      "fields": [
+        {
+          "label": "연 매출 (원)",
+          "inputMode": "numeric",
+          "width": 230
+        },
+        {
+          "label": "직원 수 (명)",
+          "inputMode": "numeric",
+          "width": 230
+        }
+      ]
+    }
+  ],
+  "enlarged": {
+    "width": 320,
+    "overflow": 0
+  },
+  "keyboard_order": true,
+  "lost_response_saved_then_replayed": true,
+  "request_bodies_identical": true,
+  "requests": 2,
+  "answers": [
+    {
+      "field": "annual_revenue_krw",
+      "value": "50000000"
+    },
+    {
+      "field": "employee_count",
+      "value": "4"
+    }
+  ],
+  "operating_provider_calls": 0,
+  "text_resize_scope": "root-font-size 200%; per-element pixel font doubling not verified"
+}

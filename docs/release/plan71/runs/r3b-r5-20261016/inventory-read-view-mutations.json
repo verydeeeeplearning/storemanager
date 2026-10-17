@@ -1,0 +1,18 @@
+[
+  {
+    "mutation": "implicit_demand_view_removed",
+    "target": "test/unit/agents/test_manager_read_tools.py::test_inventory_demand_id_without_view_selects_its_own_ledger_and_preserves_authority",
+    "killed": true,
+    "original_sha256": "119c235aca06a8bee876287a5a508ec97e9fe033d674d70dde1d27d4809fc494",
+    "exit_code": 1,
+    "log": "tmp\\r3b-read-view-mutation-implicit_demand_view_removed.log"
+  },
+  {
+    "mutation": "demand_uuid_validation_removed",
+    "target": "test/unit/agents/test_manager_read_tools.py::test_inventory_demand_selectors_preserve_authority_and_reject_cross_view_cursors",
+    "killed": true,
+    "original_sha256": "119c235aca06a8bee876287a5a508ec97e9fe033d674d70dde1d27d4809fc494",
+    "exit_code": 1,
+    "log": "tmp\\r3b-read-view-mutation-demand_uuid_validation_removed.log"
+  }
+]

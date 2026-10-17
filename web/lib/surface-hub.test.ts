@@ -10,8 +10,11 @@ const SURFACE_KEYS = Object.keys(surfaces) as SurfaceKey[];
 describe('surfaceHub', () => {
   it('레지스트리를 읽는다 — 0개면 아래 검사가 전부 공허하다', () => {
     // 🔒 양성 대조. `surfaces` 를 못 읽으면 전수성 검사가 **빈 배열을 순회하며** 통과한다.
-    // 🔒 2026-10-07: 구 표면 16개 키를 걷어내 레지스트리가 8개다(PLAN_70 Phase 2 GS).
-    expect(SURFACE_KEYS.length).toBeGreaterThanOrEqual(8);
+    // 🔒 2026-10-07: 구 표면 16개 키를 걷어내 레지스트리가 8개였다(PLAN_70 Phase 2 GS).
+    // 🔒 2026-10-11(p8e2, 사용자 결정): `owner` 키를 걷어내 7개가 됐다(라이브 여섯과 `hq`). 하한을 8에서 7로
+    //    낮춘 이유는 키 하나가 의도적으로 사라졌기 때문이다. 하한은 '빈 레지스트리 방지'용이므로 정확한
+    //    키 목록은 `surfaces.test.ts` 의 '남은 키는 정확히 일곱이다' 가 지킨다.
+    expect(SURFACE_KEYS.length).toBeGreaterThanOrEqual(7);
   });
 
   it('모든 화면에 탭이 있다 — 폴백에 기대지 않는다', () => {

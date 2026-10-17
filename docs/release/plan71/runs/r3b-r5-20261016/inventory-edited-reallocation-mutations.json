@@ -1,0 +1,38 @@
+[
+  {
+    "mutation": "reject_reduced_order_again",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-edited-mutant-reject_reduced_order_again.xml",
+    "restored_sha256": "6455ef7789255e0f71329d5559a1d7af505c5ea1a4d1591b89f8a2e9b8597ea4"
+  },
+  {
+    "mutation": "hide_previous_order_reduction",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-edited-mutant-hide_previous_order_reduction.xml",
+    "restored_sha256": "6455ef7789255e0f71329d5559a1d7af505c5ea1a4d1591b89f8a2e9b8597ea4"
+  },
+  {
+    "mutation": "hide_reduction_in_owner_read",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-edited-mutant-hide_reduction_in_owner_read.xml",
+    "restored_sha256": "9c3eeed3885f52b90d35d997ca2c13c7d7593ae50a3a1b56e2246665a97ae7af"
+  },
+  {
+    "mutation": "allow_shorter_source_release",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-edited-mutant-allow_shorter_source_release.xml",
+    "restored_sha256": "849bf2d6aa6a8f81d81d52c14af2014d95753a9f8db2c10857201eaf74abf943"
+  },
+  {
+    "mutation": "discard_actual_order_edits",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-edited-mutant-discard_actual_order_edits.xml",
+    "restored_sha256": "71b511c3b5270e014ef6de5a22bf4a30bcfbe08f642642b540c3faa152569d94"
+  },
+  {
+    "mutation": "hide_reduced_order_form_again",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-edited-mutant-hide_reduced_order_form_again.xml",
+    "restored_sha256": "1ff3afe6fab12255433abd06e249365836b012bf0bdc5c7344a6176a92ad3d85"
+  }
+]

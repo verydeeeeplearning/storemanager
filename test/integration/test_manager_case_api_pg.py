@@ -42,7 +42,6 @@ _STAFF = "manager-case-staff"
 _OTHER_MANAGER = "manager-case-other"
 _ASSIGNEE = "manager-case-assignee"
 _CONNECTION_ID = "90000000-0000-4000-8000-000000000001"
-_RECEIPT_ID = "90000000-0000-4000-8000-000000000002"
 _NOW = datetime(2026, 7, 14, 2, 0, tzinfo=UTC)
 
 
@@ -82,12 +81,6 @@ def client_and_case(seed_tenants, app_conn_factory, pg_admin):
         "VALUES (%s,%s,%s,'test-pos','merchant-secret','cred://secret/path','consent-v1',"
         "'active',%s)",
         (_CONNECTION_ID, DB_TENANT_A, DB_STORE_A, _NOW),
-    )
-    pg_admin.execute(
-        "INSERT INTO driver_calls(id,tenant_id,outbox_id,idempotency_key,raw_response_ref,"
-        "normalized_ref,status,created_at) VALUES (%s,%s,NULL,'manager-receipt-1',"
-        "'raw://must-not-leak','receipt://provider/secret-id','accepted',%s)",
-        (_RECEIPT_ID, DB_TENANT_A, _NOW),
     )
     identities = {
         "owner": ProductIdentity(DB_TENANT_A, _OWNER, "owner", DB_STORE_A),
@@ -457,34 +450,9 @@ def test_plan_revision_is_cas_idempotent_and_preserves_execution_evidence(
     assert [event.event_type for event in events].count("case.plan_revised") == 1
 
 
-def test_manager_connections_and_receipts_are_scoped_and_redacted(
-    client_and_case, app_conn_factory
-):
+def test_manager_connections_are_scoped_and_redacted(client_and_case):
     client, _ = client_and_case
-    assert (
-        client.get(f"/v1/manager/action-receipts/{_RECEIPT_ID}", headers=_auth("owner")).status_code
-        == 404
-    )
-    receipt_opened = make_case_change(
-        DB_TENANT_A,
-        DB_STORE_A,
-        source_fingerprint="e" * 64,
-        effect_capability=EffectCapability.EXTERNAL_EFFECT,
-    )
-    PostgresManagerCaseRepository(app_conn_factory).create(
-        CaseChange(
-            case=replace(
-                receipt_opened.case,
-                run_refs=(),
-                receipt_refs=("receipt://provider/secret-id",),
-            ),
-            event=receipt_opened.event,
-        ),
-        GucTenantScope(DB_TENANT_A),
-        store_id=DB_STORE_A,
-    )
     connections = client.get("/v1/manager/connections", headers=_auth("owner"))
-    receipt = client.get(f"/v1/manager/action-receipts/{_RECEIPT_ID}", headers=_auth("owner"))
 
     assert connections.status_code == 200
     assert connections.json()["items"] == [
@@ -499,21 +467,25 @@ def test_manager_connections_and_receipts_are_scoped_and_redacted(
             "data_evidence": "connection_record_only",
             "delivery_evidence": "none",
             "effect_evidence": "none",
+            # P71-F049: 수신 기록이 없는 연결은 시각을 지어내지 않고 건수는 0이다.
+            "last_received_at": None,
+            "received_event_count": 0,
+            "quarantined_event_count": 0,
+            # P71-F049 L2: 상태가 바뀐 적 없는 기존 행은 등록 시각을 상태 시각으로 읽는다.
+            "external_ref_set": True,
+            "status_changed_at": _NOW.isoformat().replace("+00:00", "Z"),
+            "revoked_at": None,
+            "status_reason": None,
+            "next_action": "none",
         }
     ]
     assert "credential_ref" not in connections.text
     assert "merchant-secret" not in connections.text
-    assert receipt.status_code == 200
-    assert receipt.json()["normalized_ref"].startswith("redacted:sha256:")
-    assert receipt.json()["raw_response_included"] is False
-    assert "raw://" not in receipt.text and "provider/secret-id" not in receipt.text
-    assert (
-        client.get("/v1/manager/action-receipts/missing", headers=_auth("owner")).status_code == 404
-    )
-    assert (
-        client.get(f"/v1/manager/action-receipts/{_RECEIPT_ID}", headers=_auth("other")).status_code
-        == 404
-    )
+    # 2026-10-11 사용자 결정(p8e2): 실행 영수증 단건 조회 route를 제거했다. 연결 현황 응답은 다른
+    # 매장 관리자에게 보이지 않아야 한다.
+    other = client.get("/v1/manager/connections", headers=_auth("other"))
+    assert other.status_code == 200
+    assert other.json()["items"] == []
 
 
 @pytest.mark.security

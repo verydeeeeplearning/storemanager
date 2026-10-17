@@ -454,12 +454,10 @@ def test_composition_maintenance_role_does_not_leak_into_a_reused_connection(env
     def factory():
         yield conn
 
-    monkeypatch.setenv("MANAGER_MESSAGE_PROCESSING_ENABLED", "1")
     monkeypatch.setenv("MANAGER_MESSAGE_MAINTENANCE_DSN", "test-context-maintenance")
-    monkeypatch.setattr(parts.config, "state_db_dsn", lambda: "test-context-app")
     monkeypatch.setattr(parts.config, "_conn_factory", lambda _: factory)
-    repository = parts.build_manager_message_processing_repository()
-    with repository._maintenance_connect() as narrowed:
+    # PLAN70 8.4: the legacy repository builder is gone; the native assembly uses this connector.
+    with parts.manager_maintenance_connector()() as narrowed:
         assert narrowed.execute("SELECT current_user AS role").fetchone()["role"] == (
             "manager_message_maintenance"
         )

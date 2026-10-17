@@ -1,0 +1,15 @@
+{
+  "run_id": "30c8226e-9422-525b-a5a8-eba5778dccf5",
+  "captured_at": "2026-10-16T08:34:32.449905+00:00",
+  "boundary": "additional code witness captured during frozen actual execution; original candidate selected-file hashes remain unchanged",
+  "sha256": {
+    "src/domain/entities/inventory_supply_timing.py": "2c813344c116e95ae697853a5b4a0c41ad626fd697db407cd7f1d10539de016b",
+    "src/infrastructure/api/internal_operations.py": "d710ec946e5b90d5771827a00b601e5b080d9bfb417ff459139c84f0d5fd9728",
+    "src/infrastructure/persistence/inventory_read_state.py": "20e966e212e0ad518c5417ef8e9772ba712572cfe6f1ac02d89a8aa0641b46f3",
+    "src/infrastructure/runtime/manager_work_sources.py": "652903e57b8cdf4adb1b93f75cb86bef2b44d580034038ab3c83a57e6486443d",
+    "src/infrastructure/agents/skills/manager/inventory-fulfillment/SKILL.md": "f9fcef2719d8ce2759252ccff6e7b88982d702eef1b353da23f9cba0493c921b",
+    "scripts/dev/r3b_supply_timing_trace_eval.py": "20296ca5e2ec800089c546802f908f88e169553e9affcee90735afee8da9f016",
+    "scripts/dev/r3b_demand_trace_eval.py": "76fe4d423d3b7b213e25c9d56c1dd008a3e5696d1d2553e73538c2ea514197a8",
+    "src/application/use_cases/phase2_operations.py": "c3d289932232e29450234f3d2ad5c26bcfab0992ca79ef0984aebfa1b95307b4"
+  }
+}

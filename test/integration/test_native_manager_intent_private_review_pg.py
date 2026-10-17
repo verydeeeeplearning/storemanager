@@ -1,7 +1,7 @@
 """Native public Case hides private goals while exact reviewed metadata remains acceptor scoped."""
 
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -51,15 +51,18 @@ def _headers(token="owner"):
     return {"Authorization": f"Bearer {token}"}
 
 
-def _proposal(value):
+def _proposal(value, kind=AutonomousIntentKind.TASK):
     return propose(
         value,
         title=PRIVATE_TITLE,
         items=(
             AutonomousIntentDeclaration(
-                AutonomousIntentKind.TASK,
+                kind,
                 "F06",
                 PRIVATE_SUMMARY,
+                due_at=datetime.now(UTC) + timedelta(hours=1)
+                if kind is AutonomousIntentKind.CHECK
+                else None,
                 completion_conditions=PRIVATE_CONDITIONS,
             ),
         ),
@@ -108,33 +111,32 @@ def test_public_same_store_other_manager_never_receives_private_native_summary(
     assert original.json()["summary"] == "맡긴 업무"
 
 
+@pytest.mark.parametrize("kind", [AutonomousIntentKind.TASK, AutonomousIntentKind.CHECK])
 def test_exact_private_goal_title_and_conditions_are_read_without_rewriting_review_hash(
     proposed_env,
+    kind,
 ):
     repository, _, env, _, _ = proposed_env
-    proposal = _proposal(proposed_env)
+    proposal = _proposal(proposed_env, kind)
     draft = proposal.drafts[0]
     original_hash = intent_preview_hash(draft)
     api = _client(proposed_env)
     for accepted in (False, True):
         if accepted:
             repository.confirm(reviews(proposal), env["access"], idempotency_key="private-accept")
-        for path in (
-            f"/v1/manager/intents/{draft.intent_id}",
-            f"/v1/manager/intents?message_id={env['message'].message_id}",
-        ):
-            response = api.get(path, headers=_headers())
-            assert response.status_code == 200, response.text
-            body = response.json()
-            item = body["items"][0] if "items" in body else body
-            assert item["goal_title"] == PRIVATE_TITLE
-            assert item["declared_completion_conditions"] == list(PRIVATE_CONDITIONS)
-            assert item["preview_hash"] == original_hash
-            assert item["work_summary"] == PRIVATE_SUMMARY
-        assert (
-            api.get(f"/v1/manager/intents/{draft.intent_id}", headers=_headers("other")).status_code
-            == 404
-        )
+        path = f"/v1/manager/intents?message_id={env['message'].message_id}"
+        response = api.get(path, headers=_headers())
+        assert response.status_code == 200, response.text
+        item = response.json()["items"][0]
+        assert item["goal_title"] == PRIVATE_TITLE
+        assert item["declared_completion_conditions"] == list(PRIVATE_CONDITIONS)
+        assert item["preview_hash"] == original_hash
+        assert item["work_summary"] == PRIVATE_SUMMARY
+        assert item["kind"] == kind.value
+        if kind is AutonomousIntentKind.CHECK:
+            assert datetime.fromisoformat(item["due_at"]) == draft.payload.due_at
+        # 다른 소유자는 같은 목록 route로 초안의 존재 여부도 알 수 없다.
+        assert api.get(path, headers=_headers("other")).status_code == 404
     assert (
         intent_preview_hash(repository.get(draft.intent_id, env["access"], now=datetime.now(UTC)))
         == original_hash

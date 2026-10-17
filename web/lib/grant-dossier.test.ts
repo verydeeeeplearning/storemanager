@@ -55,6 +55,57 @@ function facts(extra: Record<string, unknown> = {}, actions?: string[]) {
 }
 
 describe('준비실', () => {
+  it('연결 거절 사유는 읽을 수 있는 말로 표시하고 새 준비 권한을 따른다', () => {
+    const rejected_result = { reason: 'content_digest_mismatch', connection_status: 'rejected' };
+    expect(parse({ state: 'dossier_researching', rejected_result })?.state).toBe('초안 연결을 확인해야 합니다');
+    expect(facts({ rejected_result }, ['prepare_next_round'])['초안 연결']).toMatch(/다시 조사할 수/);
+    expect(facts({ rejected_result }, [])['초안 연결']).not.toMatch(/다시 조사할 수/);
+    expect(facts({ rejected_result }, [])['초안 연결']).not.toContain('content_digest_mismatch');
+    expect(facts({ rejected_result: { ...rejected_result, connection_status: 'unavailable' } })['초안 연결'])
+      .toMatch(/확인하지 못했습니다/);
+    expect(facts({ rejected_result: { ...rejected_result, connection_status: 'valid' } })['초안 연결'])
+      .toMatch(/다음 확인/);
+  });
+  it('준비실 답변의 큰 금액을 반올림하지 않고 표시한다', () => {
+    const view = parse({ artifacts: [{ version: 1, field_previews: [
+      { field: 'annual_revenue_krw', value: '9007199254740993', source_kind: 'answer', status: 'available' },
+    ] }] });
+    expect(view?.dossierDrafts?.[0].fields[0]).toEqual({ label: '연 매출',
+      value: '9,007,199,254,740,993원', source: '준비실에서 답한 정보' });
+  });
+  it('누락 질문을 조치 입력으로 넘기고 답변 기준 불충족을 표시한다', () => {
+    expect(parse()?.dossier?.missingFactFields).toEqual(['employee_count']);
+    expect(facts({ fact_eligibility_status: 'fail' })['준비실 정보로 검토한 조건'])
+      .toMatch(/맞지 않습니다/);
+  });
+  it('초안의 고정된 값과 쪽 번호를 표시하고 사용할 수 없는 본문은 버린다', () => {
+    const view = parse({ artifacts: [{ version: 2, conflict_refs: ['conflict:1'], citations: ['https://example.com/notice'],
+      field_previews: [
+        { field: 'employee_count', value: '4', status: 'available', source_kind: 'store_profile' },
+        { field: 'annual_revenue_krw', value: '매출 5000만원', status: 'available', source_kind: 'document', page_number: 3 },
+        { field: 'region', value: '철회된 본문', status: 'unavailable', source_kind: 'document' },
+      ],
+    }] });
+    expect(view?.dossierDrafts?.[0].fields).toEqual([
+      { label: '직원 수', value: '4명', source: '준비 당시 매장 정보' },
+      { label: '연 매출', value: '매출 5000만원', source: '승인된 매장 문서 · 3쪽 발췌' },
+      { label: '지역', value: null, source: '근거를 확인할 수 없습니다' },
+    ]);
+    expect(view?.dossierDrafts?.[0].conflictCount).toBe(1);
+  });
+  it('이전·다음 준비 회차와 현재 생성 기준을 읽는다', () => {
+    const view = parse({
+      parent_preparation: { case_id: 'previous-case' },
+      next_preparations: [{ case_id: 'next-case' }],
+      preparation_context: { source_version: 'b'.repeat(64), deadline: DATA.deadline },
+    }, ['prepare_next_round']);
+    expect(view?.dossier?.parentPreparationCaseId).toBe('previous-case');
+    expect(view?.dossier?.nextPreparationCaseIds).toEqual(['next-case']);
+    expect(view?.dossier?.nextRoundContext?.sourceVersion).toBe('b'.repeat(64));
+    expect(facts({ next_preparations: [{ case_id: 'next-case' }] }, [])['지금 할 수 있는 일'])
+      .toBe('새 준비실에서 이어서 진행합니다');
+  });
+
   it('상태가 사람 말로 온다 — 원문 코드는 따로 싣는다', () => {
     expect(parse()!.state).toMatch(/[가-힣]/);
     expect(parse()!.state).not.toContain('facts_needed');

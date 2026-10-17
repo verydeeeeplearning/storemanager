@@ -30,8 +30,9 @@ from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import RuntimeState, TokenBudget
 from src.domain.services.async_handoff import VersionUnavailable
 from src.domain.services.capability_catalog import require_runtime_capability
+from src.infrastructure.agents.deep_agent_jobs import DOSSIER_JOB_OUTPUT_SCHEMA
 from src.infrastructure.agents.dossier_graph_seam import FrozenPinDossierGraphs
-from src.infrastructure.agents.dossier_producer import DOSSIER_OUTPUT_SCHEMA, dossier_specialist
+from src.infrastructure.agents.dossier_producer import dossier_specialist
 from src.infrastructure.agents.model_seam import GatewayBoundModelFactory
 from src.infrastructure.kernel.policy_hook import TOOL_SPECS, StaticToolPolicyGateway
 from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
@@ -271,6 +272,7 @@ def _job_pinned_to(ctx: Any, **overrides: Any) -> dict[str, Any]:
         "job_id": "job-1",
         "tenant_id": identity.tenant_id,
         "parent_run_id": identity.run_id,
+        "parent_run_version": 0,
         "capability": "mon03",
         "graph_version": identity.graph_version,
         "prompt_version": identity.prompt_version,
@@ -280,7 +282,8 @@ def _job_pinned_to(ctx: Any, **overrides: Any) -> dict[str, Any]:
         "model_policy_version": policy.model_policy_version,
         "policy_version": policy.policy_version,
         "policy_snapshot_hash": policy.snapshot_hash,
-        "output_schema_ref": DOSSIER_OUTPUT_SCHEMA,
+        "executable_digest": identity.executable_digest,
+        "output_schema_ref": DOSSIER_JOB_OUTPUT_SCHEMA,
         "specialist_manifest": [
             {
                 "name": spec.name,
@@ -387,6 +390,8 @@ def test_the_child_agent_is_built_on_the_parents_restored_context_and_has_no_too
     child_ctx = captured["model"].factory.ctx
     assert child_ctx.identity == state.identity
     assert child_ctx.policy == state.policy
+    assert child_ctx.lease_owner == "deep-agent:job-1:worker-1"
+    assert child_ctx.run_version == 0
     assert child_ctx.control.token_budget == TokenBudget(
         max_input_tokens=_BUDGET_CAPS["max_input_tokens"],
         max_output_tokens=_BUDGET_CAPS["max_output_tokens"],

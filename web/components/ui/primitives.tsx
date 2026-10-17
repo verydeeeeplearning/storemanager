@@ -13,7 +13,7 @@
  * 🔒 **의존 0.** 여기에 서버 전용 import 가 하나라도 들어오면 이 파일을 쓰는 모든 화면의
  * 클라이언트 번들이 그것을 끌고 간다(`import-pulls-the-whole-file`).
  */
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 /** 자료 미도착을 문자열 "null" 로 흘리지 않는다 — 점주는 그것을 값으로 읽는다. */
 const DASH = '—';
@@ -167,12 +167,14 @@ export function DataTable({
   rows,
   caption,
   empty = '표시할 항목이 없어요',
+  mobileStacked = false,
 }: {
   columns: readonly Column[];
   rows: readonly Row[];
   /** 표의 접근 가능한 이름. 화면에는 숨는다. */
   caption: string;
   empty?: ReactNode;
+  mobileStacked?: boolean;
 }) {
   // 🔒 머리만 있는 표를 남기지 않는다. 빈 표는 "자료 없음" 이 아니라 "고장" 으로 읽힌다.
   if (rows.length === 0) {
@@ -200,7 +202,9 @@ export function DataTable({
     */
     <div className="tbl-block">
       <div className="tbl-wrap">
-        <table className="tbl" style={{ minWidth: minTableWidth(columns) }}>
+        <table className={mobileStacked ? 'tbl tbl--stacked' : 'tbl'} style={mobileStacked
+          ? { '--table-min-width': minTableWidth(columns) } as CSSProperties
+          : { minWidth: minTableWidth(columns) }}>
         <caption className="tbl-caption">{caption}</caption>
         <thead>
           <tr>
@@ -245,6 +249,7 @@ export function DataTable({
                   data-numeric={column.numeric ? 'true' : undefined}
                   data-flex={column.width ? undefined : 'true'}
                   data-sticky={column.sticky}
+                  data-label={mobileStacked ? column.header : undefined}
                 >
                   {orDash(row.cells[column.key])}
                 </td>
@@ -293,8 +298,8 @@ export type TimelineItem = {
 export function Timeline({ items, label }: { items: readonly TimelineItem[]; label: string }) {
   return (
     <ol className="tl" aria-label={label}>
-      {items.map((item) => (
-        <li key={item.title} className="tl-i" data-done={item.done ? 'true' : 'false'}>
+      {items.map((item, index) => (
+        <li key={`${item.title}-${index}`} className="tl-i" data-done={item.done ? 'true' : 'false'}>
           <b className="tl-t">{item.title}</b>
           {item.detail ? <span className="tl-d">{item.detail}</span> : null}
         </li>

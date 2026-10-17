@@ -1,15 +1,17 @@
-"""대화 표면의 **경계** (PLAN_55 Phase 5.B.4 · SPEC_에이전트_대화표면_v2 §14).
+"""매장 조회 읽기 경로의 **경계** (PLAN_55 Phase 5.B.4 · SPEC_에이전트_대화표면_v2 §14).
+
+PLAN70 Phase 8 8.7 2단계에서 질문 패널 API(`/v1/assistant/*`)를 지웠으므로 요청 본문 검사(구 2번)는
+없어졌다. 같은 조회 계산과 리더는 매니저 도구 `manager_store_query`가 소비하며, 범위를 모델 인자로
+넓히지 못한다는 검사는 `test_manager_store_query*.py`가 소유한다.
 
 ## 🔒 무엇을 지키나 — 그리고 **무엇이 지키나**
 
-이 표면의 안전은 프롬프트가 아니라 **구조**에 있다. 그래서 이 파일은 문구를 검사하지
-않고 다음 넷을 단언한다:
+이 경로의 안전은 프롬프트가 아니라 **구조**에 있다. 그래서 이 파일은 문구를 검사하지
+않고 다음 셋을 단언한다:
 
 1. 리더 포트에 **쓰기 메서드가 하나도 없다** — 도구가 없으면 모델이 아무리 시켜도 못 쓴다
-2. 라우트가 **매장 범위를 본문으로 받지 않는다** — 브라우저가 범위를 정하면 그건 인가가
-   아니라 제안이다
-3. 범위 밖 매장은 **축소가 아니라 거절**이고, 거절은 **근거를 싣지 않는다**
-4. 거절·확인불가 응답은 **승인 행을 만들 수 없다**
+2. 범위 밖 매장은 **축소가 아니라 거절**이고, 거절은 **근거를 싣지 않는다**
+3. 거절·확인불가 응답은 **승인 행을 만들 수 없다**
 
 ⚠️ **여기서 RLS 를 다시 검사하지 않는다.** 테넌트 격리는 `test/integration` 의 RLS 스위트가
    소유한다. 이 파일이 지키는 것은 *그 아래층이 옳다고 가정했을 때* 대화 표면이 자기
@@ -22,7 +24,6 @@ import inspect
 from datetime import date
 
 import pytest
-from pydantic import ValidationError
 from src.application.use_cases.answer_store_query import AnswerStoreQueryUseCase
 from src.domain.entities.assistant import (
     AnswerKind,
@@ -34,7 +35,6 @@ from src.domain.entities.assistant import (
     RefusalReason,
 )
 from src.domain.interfaces.ports import ClassifiedIntent, QueryIntent, StoreQueryReaderPort
-from src.infrastructure.api import assistant as assistant_api
 from src.infrastructure.assistant.postgres_reader import PostgresStoreQueryReader
 
 from test.unit.application.test_answer_store_query import FakeClassifier, FakeReader
@@ -99,24 +99,6 @@ def test_the_reader_implementation_has_no_write_methods() -> None:
 
     # 🔒 양성 대조 — 이 검사가 빈 집합을 재고 있는 것이 아니다.
     assert _public_methods(PostgresStoreQueryReader) >= _ALLOWED_READS
-
-
-def test_the_route_does_not_accept_a_store_scope_from_the_client() -> None:
-    """🔴 범위를 본문으로 받으면 **인가 판정이 두 곳**(멤버십 · 요청 본문)이 된다.
-
-    이 레포는 그 모양으로 이미 한 번 다쳤다 — 소비자가 범위를 정하면 서버는 그것을
-    검증하는 쪽이 아니라 **믿는 쪽**이 된다.
-    """
-
-    fields = set(assistant_api.ConversationBody.model_fields)
-    assert fields == {"message", "screenContext"}, (
-        f"요청 본문 필드가 바뀌었다: {sorted(fields)}. 매장 범위는 서버가 멤버십에서 만든다."
-    )
-    # `extra="forbid"` 라 모르는 필드는 **거부**된다 — 조용히 무시되지 않는다.
-    # 🔒 `Exception` 이 아니라 `ValidationError` 로 좁힌다. 넓게 잡으면 오타나 import 오류도
-    #    "거부됐다" 로 읽혀 이 테스트가 아무것도 지키지 않게 된다.
-    with pytest.raises(ValidationError):
-        assistant_api.ConversationBody(message="칠곡점 마진", storeIds=["s-foreign"])  # type: ignore[call-arg]
 
 
 def test_a_foreign_store_is_refused_and_the_refusal_carries_no_data() -> None:

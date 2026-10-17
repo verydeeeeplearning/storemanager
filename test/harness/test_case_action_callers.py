@@ -16,8 +16,9 @@
   **100% 409** 다. ⚠️ 게다가 BFF 가 두 종류의 409 를 하나로 접으므로
   (`SAFE_UPSTREAM_STATUS`) *"다른 사람이 먼저 바꿨습니다"* 라는 **틀린 안내**가
   나갔을 것이다.
-- 사고 `facts`·`take-over` — 조치가 아니라 **협업 어휘**다. 담당·인계 대상이 될 사람
-  목록(구성원 명부)이 화면에 없으면 고를 수가 없다.
+- 사고 `facts`·`take-over` — (P71-F017 에서 열었다.) 이전에는 *협업 어휘라 구성원
+  명부가 필요하다* 고 등재했지만 두 본문에는 사람을 고르는 필드가 없다. 호출자 본인이
+  검증자(`verified_by`)·담당(`owner_ref`)이 되므로 명부가 필요 없었다.
 - 문의 `fact-responses`·`customer-response` — 인입·사실확인 쪽이라 C7 Phase 5 가
   소유한다.
 
@@ -68,10 +69,12 @@ _SURFACES: tuple[Surface, ...] = (
         prefix="/api/incidents/",
         allowlist=_WEB / "lib" / "manager-catchall-routes.ts",
         allowlist_name="INCIDENT_ACTIONS",
-        wired=("acknowledge", "manual-attestations", "reopen"),
+        # P71-F017: 사실 추가와 인수는 `IncidentFactTakeover` 가 부른다. 이전 등재 사유
+        # ('고를 명부가 없다', '인계 대상 사람 목록이 없다') 는 계약과 맞지 않았다 —
+        # 두 본문(`FactBody`·`TakeoverBody`) 어디에도 사람을 고르는 필드가 없고 호출자
+        # 본인이 검증자·담당이 된다.
+        wired=("acknowledge", "facts", "manual-attestations", "reopen", "take-over"),
         not_yet={
-            "facts": "사실 추가는 협업 어휘다 — 누가 무엇을 확인했는지 고를 명부가 화면에 없다",
-            "take-over": "인계 대상 사람 목록이 없다",
             "steps": "검토된 런북이 없으면 도메인이 409 로 막는다 (runbookBlocker)",
         },
         # 단계 기록은 별도 분기(`steps/<code>/complete`)라 맵에 없다.

@@ -1,0 +1,48 @@
+{
+  "candidate": "p71-finish-20261014-f031-documents-r2",
+  "manifest_digest": "ca8e2179496714841862230198eb32e41cc6885a5eb2867d3ade2111308ecea8",
+  "status": "failed",
+  "full_gate": {
+    "status": "failed",
+    "command": "pnpm run verify:full",
+    "session_id": 64220,
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-documents\\r2\\full-gate.log",
+    "exit_code": 1,
+    "backend": {
+      "passed": 11023,
+      "skipped": 3817,
+      "xfailed": 1,
+      "warnings": 342,
+      "seconds": 807.93
+    },
+    "web": {
+      "passed": 3991,
+      "failed": 1,
+      "skipped": 6
+    },
+    "failure": "generated font subsets stale after new UI copy",
+    "build": "not_run",
+    "security": "not_run",
+    "source_changes": [],
+    "log_sha256": "7ea87dec81028e532e011fe52c8339131da98899f00c6acd6aa04987162ce97e"
+  },
+  "pg": {
+    "status": "passed_same_backend_bytes",
+    "passed": 171,
+    "skipped": 0,
+    "backend_byte_changes": [],
+    "source_verification_ref": "docs/release/plan71/runs/finish-20261014-f031-documents/validation.json"
+  },
+  "repair": {
+    "changed": "test/unit/api/test_grants_entitlements.py",
+    "passed": 66,
+    "exit_code": 0
+  },
+  "review": {
+    "code": "APPROVE",
+    "architecture": "CLEAR",
+    "existing_watch": "DB direct review/manual INSERT has weaker current-time checks than API"
+  },
+  "full_objective_achieved": false,
+  "previous_failed_ref": "docs/release/plan71/runs/finish-20261014-f031-documents/validation.json"
+}

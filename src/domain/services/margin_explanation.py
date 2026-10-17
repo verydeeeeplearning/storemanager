@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal, InvalidOperation
 from types import MappingProxyType
 from typing import Literal
@@ -33,6 +35,8 @@ _ALLOWED_CLAIMS = frozenset(
         "unusual_discount",
     }
 )
+#: 모델이 선언할 수 있는 주장 이름 전체. 도구 설명과 보류 응답이 이 목록을 그대로 보여 준다.
+MARGIN_CLAIM_KEYS: tuple[str, ...] = tuple(sorted(_ALLOWED_CLAIMS))
 _CLAIM_TEMPLATES = {
     "direct_cost_margin_krw": "상품 직접원가 마진은 {value}원입니다.",
     "direct_cost_margin_rate": "상품 직접원가 마진율은 {value}입니다.",
@@ -247,12 +251,130 @@ def ground_margin_explanation(
     )
 
 
+@dataclass(frozen=True)
+class DeclaredMarginClaim:
+    """에이전트가 답변과 함께 선언한 구조화 주장. 검증 전에는 어휘 밖일 수도 있다."""
+
+    claim_key: str
+    value: EvidenceValue
+    evidence_ref: str
+
+
+def _plain_int(value: object) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _finite_number(value: object) -> int | float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return value if math.isfinite(value) else None
+
+
+def margin_evidence_from_projection(
+    projection: Mapping[str, object],
+) -> MarginExplanationEvidence | None:
+    """매니저 마진 조회 결과(`manager-work-context.v1`, F05)를 설명 근거로 바꾼다.
+
+    판매와 직접 원재료비가 모두 정수일 때만 마진 금액을 계산하고, 마진율은 정본 계산 값을
+    그대로 쓴다. 근거로 쓸 사실이 하나도 없으면 None이다. 근거 참조는 조회 날짜로 정해진다.
+    """
+
+    if projection.get("feature_id") != "F05":
+        return None
+    data = projection.get("data")
+    if not isinstance(data, Mapping):
+        return None
+    raw_day = data.get("business_date")
+    if not isinstance(raw_day, str):
+        return None
+    try:
+        day = date.fromisoformat(raw_day)
+    except ValueError:
+        return None
+    if day.isoformat() != raw_day:
+        return None
+    facts: dict[str, EvidenceValue] = {}
+    sales = data.get("total_sales_krw")
+    cost = data.get("total_direct_ingredient_cost_krw")
+    sales_krw, cost_krw = _plain_int(sales), _plain_int(cost)
+    if sales_krw is not None and cost_krw is not None:
+        facts["direct_cost_margin_krw"] = sales_krw - cost_krw
+    rate = _finite_number(data.get("direct_cost_margin_rate"))
+    if rate is not None:
+        facts["direct_cost_margin_rate"] = rate
+    if not facts:
+        return None
+    coverage = projection.get("coverage")
+    return MarginExplanationEvidence(
+        evidence_ref=f"margin-day:{day.isoformat()}",
+        facts=facts,
+        complete=coverage in {"complete", "stale"},
+        stale=coverage == "stale",
+    )
+
+
+def ground_declared_margin_claims(
+    *,
+    evidence: Sequence[MarginExplanationEvidence],
+    declared: Sequence[DeclaredMarginClaim],
+    answer_text: str,
+) -> MarginExplanationResult:
+    """선언된 주장을 근거와 대조한다. 예외 대신 사유 코드가 있는 abstain으로 닫는다.
+
+    어휘 밖 주장(영업이익, 정산 완료, 입금 확인, 원인 확정)은 구성 단계에서 막고,
+    각 주장의 정해진 문장이 답변 본문에 그대로 들어 있어야 한다.
+    """
+
+    if not declared:
+        return _result(status="abstained", claims=(), evidence_refs=(), reason_codes=("no_claims",))
+    reasons: list[str] = []
+    claims: list[MarginExplanationClaim] = []
+    for item in declared:
+        if item.claim_key not in _ALLOWED_CLAIMS:
+            reasons.append("claim_outside_vocabulary")
+            continue
+        try:
+            _validate_claim_value(item.claim_key, item.value)
+        except InvalidValue:
+            reasons.append("claim_value_type")
+            continue
+        try:
+            _ref(item.evidence_ref)
+        except InvalidValue:
+            reasons.append("invalid_evidence_ref")
+            continue
+        claims.append(
+            MarginExplanationClaim(
+                claim_key=item.claim_key,
+                value=item.value,
+                evidence_ref=item.evidence_ref,
+                text=render_margin_claim_text(item.claim_key, item.value),
+            )
+        )
+    if reasons:
+        return _result(status="abstained", claims=(), evidence_refs=(), reason_codes=reasons)
+    if any(claim.text not in answer_text for claim in claims):
+        reasons.append("claim_text_not_in_answer")
+    try:
+        grounded = ground_margin_explanation(evidence=evidence, claims=claims)
+    except InvalidValue:
+        reasons.append("unknown_evidence")
+        return _result(status="abstained", claims=(), evidence_refs=(), reason_codes=reasons)
+    reasons.extend(grounded.reason_codes)
+    if reasons:
+        return _result(status="abstained", claims=(), evidence_refs=(), reason_codes=reasons)
+    return grounded
+
+
 __all__ = [
     "EVALUATOR_VERSION",
     "METRIC_SCOPE",
+    "DeclaredMarginClaim",
     "MarginExplanationClaim",
     "MarginExplanationEvidence",
     "MarginExplanationResult",
+    "ground_declared_margin_claims",
     "ground_margin_explanation",
+    "margin_evidence_from_projection",
     "render_margin_claim_text",
 ]

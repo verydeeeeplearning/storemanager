@@ -1,0 +1,103 @@
+{
+  "case": {
+    "case_id": "67869420-997f-54f7-8f03-ce625ce39ea4",
+    "store_id": "22222222-2222-4222-8222-222222222222",
+    "feature_id": "F07",
+    "primary_capability_id": "exe02",
+    "kind": "task",
+    "title": "맡긴 업무",
+    "lifecycle": "resolved",
+    "severity": "info",
+    "user_attention": "none",
+    "confidence": 1.0,
+    "freshness": {
+      "source_mode": "USER_INPUT",
+      "observed_at": "2026-10-16T06:46:51.949627Z",
+      "watermark": "accepted-intent:e5af6799-f980-59a0-9bf5-42166237e4e8",
+      "stale_after": "2026-10-23T06:46:51.949627Z",
+      "is_stale": false,
+      "missing_fields": [],
+      "completeness_ratio": 1.0
+    },
+    "delivery_evidence_level": "LOCAL_INTEGRATED",
+    "data_source_mode": "USER_INPUT",
+    "effect_capability": "INTERNAL_WRITE",
+    "execution_status": "business_completed",
+    "status_basis": "COMPLETION_PREDICATE",
+    "retry_state": "NONE",
+    "cancel_outcome": "NONE",
+    "available_actions": [
+      "reopen"
+    ],
+    "evidence_count": 4,
+    "version": 4,
+    "updated_at": "2026-10-16T06:47:38.464291Z"
+  },
+  "summary": "맡긴 업무",
+  "goal": "manager-goal:06edde03-1b37-577b-a2f7-6d40b2abc015",
+  "reviewed_goal": "R3B 합성 행사 원두 592ec09d 수요(목표 7kg)에 취소 뒤 실제 도착한 늦은 입고 전표 5kg을 배정하고, 배정 후 수요 장부와 실재고를 다시 확인한다. 주문·공급자 연락·결제는 하지 않는다.",
+  "operational_result": {
+    "result_ref": "manager-operational-output:04245700-3b6d-50b9-a479-d553ce49be6a",
+    "body": "취소 뒤 늦게 도착한 입고 전표 5kg을 'R3B 합성 행사 원두 592ec09d' 수요(목표 7kg)에 배정했습니다. 이 수요는 배정 전 받은 양 2kg·부족 5kg이었고, 배정 후 받은 양 7kg·부족 0kg으로 필요량이 모두 채워졌습니다. 배정 후 실재고를 다시 확인했는데 보유 7kg·가용 7kg로 그대로여서 같은 물량이 두 번 들어오지는 않았습니다. 이번 처리는 기록된 여유 입고의 배정이며, 주문·공급자 연락·결제는 발생하지 않았습니다. 공급자 시스템의 수신증을 뜻하지 않고, 품절·폐기 감소도 확인된 바 없습니다.",
+    "created_at": "2026-10-16T06:47:36.546259Z"
+  },
+  "state": "resolved",
+  "state_reason": "",
+  "plan_steps": [
+    {
+      "run_ref": "manager-run:758e23e9-461b-5e2c-be62-6747ec30d1a8",
+      "status": "linked_not_inferred"
+    }
+  ],
+  "canonical_facts": [
+    {
+      "ref": "accepted-intent:e5af6799-f980-59a0-9bf5-42166237e4e8"
+    }
+  ],
+  "evidence": [
+    {
+      "ref": "accepted-intent:e5af6799-f980-59a0-9bf5-42166237e4e8"
+    },
+    {
+      "ref": "intent-command:4df9a1f8-c586-5136-a470-b811f78c69ef"
+    },
+    {
+      "ref": "manager-agent-case-result:aa798cc1-5b72-5427-a5a7-93bab353c59b"
+    },
+    {
+      "ref": "inventory-demand:5ea327d3-1d9b-563a-a889-54efcc4cdccc"
+    }
+  ],
+  "policy_snapshot_summary": {
+    "refs": []
+  },
+  "approvals": [],
+  "execution_receipts": [],
+  "execution_status": "business_completed",
+  "retry_state": "NONE",
+  "execution_next_check_at": "2026-10-16T06:46:51.949628Z",
+  "next_check_state": "none",
+  "next_check_commitment_id": null,
+  "next_check_display": "none",
+  "stop_progress": {
+    "state": "none",
+    "delivery": "none"
+  },
+  "due_at": null,
+  "waiting_for": null,
+  "reassessment_pending": false,
+  "cancel_outcome": "NONE",
+  "status_basis": "COMPLETION_PREDICATE",
+  "last_receipt_at": null,
+  "timeline_cursor": "54cecfa6-da88-5d68-ac13-1945a6794435",
+  "available_actions": [
+    "reopen"
+  ],
+  "privacy_notice": null,
+  "completion_status": "satisfied",
+  "forbidden_claims": [
+    "provider_delivery_without_normalized_receipt",
+    "business_completion_without_completion_predicate"
+  ],
+  "limitations": []
+}

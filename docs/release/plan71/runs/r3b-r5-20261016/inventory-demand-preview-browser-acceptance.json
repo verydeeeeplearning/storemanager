@@ -1,0 +1,51 @@
+{
+  "verdict": "passed_8_of_8_same_candidate",
+  "browser_log": "tmp/r3b-demand-preview-browser2.log",
+  "wall_time_minutes": 5.9,
+  "source_sha256": {
+    "src/infrastructure/persistence/inventory_demands.py": "0412460515cc29219255c2d4de2b59afb923fda71938b3a3d9158b1cb675d43f",
+    "src/infrastructure/persistence/inventory_pending_reallocations.py": "e0334bcbf2795044cbfca860606cacb435e95e0c61d9870979c2842279fd120d",
+    "src/infrastructure/api/internal_operations.py": "7788bdb614265600483a78418aa2f6dd09cf75bc68ee07b54c0c3a31a37dac5c",
+    "src/infrastructure/agents/tools/manager_inventory.py": "b054fca480185701955a310d5cc5f39aae8334a2cab9c60c070f0fdb347f3ad8",
+    "src/infrastructure/agents/skills/manager/inventory-fulfillment/SKILL.md": "5240b5323fc242eb18eb9edbe6f0bae855c2abdd740f92de45b5ec8f33661122",
+    "src/infrastructure/persistence/migrations/0341_p71_cancelled_order_pending_reallocation.sql": "ffce5f38cc406b6607123ba9320d55f4a272c853cdf8b8ec36a34e70129ccf94",
+    "web/components/InventoryDemandSection.tsx": "2bdffb7ac31e51f91753050c5ebf7bf4d85254be4e91add282dd24ed6612f248",
+    "web/components/InventoryPendingReallocationForm.tsx": "2841bfdd99fa807b6cfe928a458c764bca2b35c35e1831e02e79c0a0a76db874",
+    "web/components/ui/primitives.tsx": "2765d94ccd5bafe86f08b969fbf60bbe575167a726fd8cd92724408d2f49b4d1",
+    "web/app/api/inventory/demands/route.ts": "41d1c0ebe438ad0314ae3d6ce8c40db6851a7386a1b264a4dcda589a8c01c114",
+    "web/lib/api/generated.ts": "50df865a8506f4f3beffbe225d2dc6ed6fac1a134499bf5ab973ee2632ad8f0d",
+    "e2e/manager/tests/inventory-demand.spec.ts": "62d3644ff81e4d5b5bf00abf7c164a33c4db40e9d781bd72a5aefabf13b5d6eb"
+  },
+  "source_hashes_after_run_match": true,
+  "migration_checksums": {
+    "storeos_dev": {
+      "matching_migration_checksums": 281,
+      "latest": "0341_p71_cancelled_order_pending_reallocation.sql"
+    },
+    "storeos_dev_plan70_e2e": {
+      "matching_migration_checksums": 281,
+      "latest": "0341_p71_cancelled_order_pending_reallocation.sql"
+    }
+  },
+  "native_real_model_proof": "inventory-traces/native-acceptance-L42.json",
+  "native_owner_get_proof": "inventory-traces/owner-message-read-L42.json",
+  "native_cleanup_proof": "inventory-traces/cleanup-L42-native-task.json",
+  "browser_boundary": "Fixed model manager profile; real local FastAPI/Next/Postgres over synthetic supplier facts, no external orders/contact/payment",
+  "covered": [
+    "actual order7/5/9kg whole remaining transfer and idempotent arrivals",
+    "order9kg cancellation1kg leaves six pending; original receipt2 preserved",
+    "exact SKU search through BFF/API finds both demands; future received6/target7 remains unfulfilled",
+    "physical quantity8/reserved6/available2 after cancelled-source arrivals",
+    "partial acceptance and cancellation/delivery promise history",
+    "competing holds and surplus apportionment",
+    "stock movements and partial reservation consumption",
+    "320px document width and visually reviewed target"
+  ],
+  "screenshot": "tmp/r3b-r5-20261016/inventory-reallocation-9-1-mvbiul0t2345-mobile.png",
+  "remaining": [
+    "R3B/R4/R5 overall incomplete",
+    "Repeated/split/substitute reallocation",
+    "Provider UNKNOWN and order/budget/invoice/settlement integration",
+    "Decision off; no real supplier or stockout/waste outcome observed"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "main": {
+    "docs/release/plan71/implementation-status.json": null,
+    "docs/release/plan71/HANDOFF_next_agent_20261013.md": null,
+    "docs/release/plan71/UIUX_DIAGNOSIS_20261013.md": null,
+    "docs/release/plan71/UIUX_IMPLEMENTATION_20261013.md": null
+  },
+  "worktree": {
+    "docs/release/plan71/implementation-status.json": "33e88d4b40cfcc67f6f60f2f8433566fe89ef14e525058ff540e3e2c1ce1bf8d",
+    "docs/release/plan71/HANDOFF_next_agent_20261013.md": "e7a9b150364e99cba9aec6aa3aab094582e312bf134e80c1c4ec711ef38c94ba",
+    "docs/release/plan71/UIUX_DIAGNOSIS_20261013.md": "e3c51148b9b2ae98396a373f53f40e91f740b6c3b871d57aa15b6bdf76884e35",
+    "docs/release/plan71/UIUX_IMPLEMENTATION_20261013.md": null
+  }
+}

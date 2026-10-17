@@ -54,6 +54,10 @@ export type WriteSubject = {
  * `test/harness/test_write_envelope_parity.py` 가 그 우회를 막는다.
  */
 export const WRITE_SUBJECTS = {
+  forecast: {
+    changed: '예측 평가가', recheck: '현재 평가를', retry: '저장',
+    object: '예측 평가를', feature: '수요 예측', failedVerb: '저장',
+  },
   member: {
     changed: '구성원 소속이',
     recheck: '현재 소속을',
@@ -128,6 +132,16 @@ export const WRITE_SUBJECTS = {
     object: '지원사업 준비를',
     feature: '지원사업 서류 준비',
     failedVerb: '시작',
+  },
+  // PLAN_71 P71-F030 후보 3 - 공고 요건 확인. 409 는 대개 *"그 사이 공고가 개정됐다"* 이므로
+  // 새 원문을 다시 읽고 확인하라고 말하는 것이 맞다. 403 은 역할이라 기다려도 풀리지 않는다.
+  requirementConfirm: {
+    changed: '공고가',
+    recheck: '지금 공고 원문을',
+    retry: '확인',
+    object: '공고 요건 확인을',
+    feature: '지원사업 요건 확인',
+    failedVerb: '기록',
   },
   // 🔴 PLAN_61 P6.13 — 운영 기준 확인·철회. 여기서 403 은 **역할**이다(감사자·직원은
   //    기준을 세울 수 없다) — ✓ 하나가 차단 권한을 만들기 때문이다. 기다려서 풀리지

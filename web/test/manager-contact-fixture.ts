@@ -20,3 +20,28 @@ export function managerContactFixture() {
     private_snapshot_hash: 'd'.repeat(64),
   };
 }
+
+/** schema v3: native run·Case 버전·준비본 hash 결속. Decision/head 필드가 없다. */
+export function nativeContactFixture() {
+  return {
+    schema_version: 3,
+    contact: {
+      purpose: 'transactional_information',
+      recipient_ids: ['bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2'],
+      channel: 'app', message: '내일 오전 근무 가능 여부를 앱에서 답해 주세요.',
+      window_start: '2026-10-12T01:59:59+00:00', window_end: '2026-10-12T08:00:00+00:00',
+      initial_count: 1, followup_count: 0,
+      sender: { kind: 'human', principal_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa6' },
+    },
+    native_binding: {
+      tenant_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', store_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2',
+      case_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', case_version: 3,
+      run_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4', tool_call_ref: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa9',
+      accepted_snapshot_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa5',
+      acting_for_actor_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa6', acting_for_role: 'owner',
+      requester_actor_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa7', vacancy_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa8',
+    },
+    prepared_at: '2026-10-12T02:00:00+00:00', review_expires_at: '2026-10-12T08:00:00+00:00',
+    prepared_hash: 'd'.repeat(64),
+  };
+}

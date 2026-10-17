@@ -26,7 +26,6 @@ import {
   policyChain,
   policyHistory,
   policyMatrix,
-  policyRow,
 } from '@/lib/delegation-policy-view';
 import type { DelegationPolicyList } from '@/lib/manager-types';
 
@@ -244,14 +243,7 @@ describe('policyChain — 근거 사슬이 범위를 말한다', () => {
   });
 });
 
-describe('policyRow · policyHistory', () => {
-  it('policyRow 는 매트릭스와 **같은 줄**을 준다', () => {
-    const source = list();
-    expect(policyRow(source, 'F01')).toEqual(
-      policyMatrix(source).find((row) => row.featureId === 'F01'),
-    );
-  });
-
+describe('policyHistory', () => {
   it('🔒 이력은 **행 id 를 싣지 않고** 누가·언제·무엇이 달라졌나만 말한다', () => {
     /*
       🔴 `created_by`·`approved_by` 는 actor UUID 다. 그대로 그리면 마진 화면에서 막

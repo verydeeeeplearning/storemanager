@@ -14,6 +14,12 @@ export type BillingDetails = {
   state: string;
   billableStores: number;
   billingRevision: number;
+  /** 구독 플랜 참조. 서버가 모르면 null이다. */
+  planRef: string | null;
+  /** 결제수단(빌링키) 등록 여부. 응답에 없으면 모르는 것이므로 null이다. */
+  hasPaymentMethod: boolean | null;
+  /** 승인된 수금 일정의 다음 청구 예정일(ISO). 일정이 없으면 null이며 날짜를 만들지 않는다. */
+  nextBillingAt: string | null;
   operationKind: string | null;
   operationState: string;
   pendingChargeCount: number;
@@ -35,6 +41,16 @@ export function parseBillingDetails(value: unknown): BillingDetails | null {
       !(value.operationKind === null || typeof value.operationKind === 'string') ||
       !count(value.pendingChargeCount) || !count(value.adjustmentRequiredCount) ||
       !Array.isArray(value.recentCharges)) return null;
+  // 요약 필드는 서버가 항상 보내지만, 없으면 모르는 값으로 읽고 모양이 틀리면 거부한다.
+  const planRef = value.planRef ?? null;
+  const hasPaymentMethod = value.hasPaymentMethod ?? null;
+  const nextBillingAt = value.nextBillingAt ?? null;
+  if (!(planRef === null || typeof planRef === 'string') ||
+      !(hasPaymentMethod === null || typeof hasPaymentMethod === 'boolean') ||
+      !(nextBillingAt === null ||
+        (typeof nextBillingAt === 'string' && !Number.isNaN(Date.parse(nextBillingAt))))) {
+    return null;
+  }
   const charges: BillingCharge[] = [];
   for (const charge of value.recentCharges) {
     if (!object(charge) || typeof charge.chargeId !== 'string' ||
@@ -52,7 +68,8 @@ export function parseBillingDetails(value: unknown): BillingDetails | null {
   }
   return {
     state: value.state, billableStores: value.billableStores,
-    billingRevision: value.billingRevision, operationKind: value.operationKind,
+    billingRevision: value.billingRevision, planRef, hasPaymentMethod, nextBillingAt,
+    operationKind: value.operationKind,
     operationState: value.operationState, pendingChargeCount: value.pendingChargeCount,
     adjustmentRequiredCount: value.adjustmentRequiredCount, recentCharges: charges,
   };

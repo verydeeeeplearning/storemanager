@@ -65,13 +65,19 @@ def test_manager_openapi_exposes_briefing_and_bounded_case_controls() -> None:
     assert set(schema["paths"]["/v1/manager/cases/{case_id}/stop"]) == {"post"}
     assert set(schema["paths"]["/v1/manager/cases/{case_id}/takeover"]) == {"post"}
     assert set(schema["paths"]["/v1/manager/policies"]) == {"get", "post"}
-    assert set(schema["paths"]["/v1/manager/policies/{feature_id}/versions"]) == {"get"}
+    assert "/v1/manager/policies/{feature_id}/versions" not in schema["paths"]
     assert set(schema["paths"]["/v1/manager/policies/{feature_id}/activate"]) == {"post"}
-    assert set(schema["paths"]["/v1/manager/connections"]) == {"get"}
+    # P71-F049 L2: 읽기에 더해 점주의 연결 추가(POST), 수정(PATCH), 해제(POST)가 같은 접두사에 있다.
+    assert set(schema["paths"]["/v1/manager/connections"]) == {"get", "post"}
+    assert set(schema["paths"]["/v1/manager/connections/{connector}/{connection_id}"]) == {"patch"}
+    assert set(schema["paths"]["/v1/manager/connections/{connector}/{connection_id}/revoke"]) == {
+        "post"
+    }
     assert schema["components"]["schemas"]["ManagerConnectionDTO"]["properties"][
         "credential_configured"
     ]["anyOf"] == [{"type": "boolean"}, {"type": "null"}]
-    assert set(schema["paths"]["/v1/manager/action-receipts/{receipt_id}"]) == {"get"}
+    # 2026-10-11 사용자 결정으로 실행 영수증 단건 조회 route를 제거했다.
+    assert "/v1/manager/action-receipts/{receipt_id}" not in schema["paths"]
     assert "/v1/manager/execute" not in schema["paths"]
 
 

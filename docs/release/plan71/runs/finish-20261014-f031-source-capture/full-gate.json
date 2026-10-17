@@ -1,0 +1,11 @@
+{
+  "status": "failed",
+  "started_at": "2026-10-14T10:53:07.236404+00:00",
+  "command": [
+    "pnpm.cmd",
+    "run",
+    "verify:full"
+  ],
+  "exit": 1,
+  "completed_at": "2026-10-14T11:12:27.845566+00:00"
+}

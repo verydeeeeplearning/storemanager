@@ -23,10 +23,22 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from src.application.use_cases.manager_intent_families import ManagerIntentFamilies
-from src.application.use_cases.manager_intents import ManagerIntents
+from src.application.use_cases.connection_settings import ConnectionSettings
+from src.application.use_cases.manager_activity import ManagerActivityService
+from src.application.use_cases.manager_agent_attestations import (
+    ManagerCompletionConfirmationService,
+)
+from src.application.use_cases.manager_agent_questions import ManagerAgentQuestions
+from src.application.use_cases.manager_goal_progress import ManagerGoalProgressService
 from src.application.use_cases.manager_memory import ManagerMemoryService
+from src.application.use_cases.manager_morning_check import ManagerMorningCheck
+from src.application.use_cases.manager_native_responsibilities import (
+    ManagerNativeResponsibilities,
+)
 from src.application.use_cases.product_actions import ProductAction, ProductIdentity
+from src.application.use_cases.sales_import import SalesImportService
+from src.application.use_cases.settlement_ledger import SettlementLedgerService
+from src.application.use_cases.tax_handoff import TaxHandoffService
 from src.domain.errors import (
     BudgetExhausted,
     ConsentRequired,
@@ -44,12 +56,12 @@ from src.domain.interfaces.ports import (
     DocumentRevisionPort,
     WorkPlanAuthoringPort,
 )
-from src.infrastructure.api.assistant import AssistantService, create_assistant_router
 from src.infrastructure.api.auth import IdentityResolver, resolve_product_identity
 from src.infrastructure.api.automation import (
     PostgresAutomationService,
     create_automation_router,
 )
+from src.infrastructure.api.connection_settings import create_connection_settings_router
 from src.infrastructure.api.control_plane import (
     PostgresControlPlaneService,
     create_control_plane_router,
@@ -64,6 +76,7 @@ from src.infrastructure.api.dashboard import (
 )
 from src.infrastructure.api.declaration_inbox import create_declaration_inbox_router
 from src.infrastructure.api.document_revisions import create_document_revision_router
+from src.infrastructure.api.ecount_files import create_ecount_files_router
 from src.infrastructure.api.eval_promotion import (
     PostgresEvalPromotionService,
     create_eval_promotion_router,
@@ -100,15 +113,25 @@ from src.infrastructure.api.knowledge import (
     create_knowledge_router,
 )
 from src.infrastructure.api.manager import PostgresManagerService, create_manager_router
+from src.infrastructure.api.manager_activity import create_manager_activity_router
+from src.infrastructure.api.manager_agent_attestations import create_manager_attestations_router
+from src.infrastructure.api.manager_agent_questions import create_manager_questions_router
 from src.infrastructure.api.manager_conversations import (
     ManagerConversationService,
     create_manager_conversations_router,
 )
+from src.infrastructure.api.manager_goal_progress import create_manager_goal_progress_router
 from src.infrastructure.api.manager_intents import (
     ManagerIntentService,
     create_manager_intents_router,
 )
 from src.infrastructure.api.manager_memory import create_manager_memory_router
+from src.infrastructure.api.manager_morning_check import (
+    create_manager_morning_check_router,
+)
+from src.infrastructure.api.manager_responsibilities import (
+    create_manager_responsibilities_router,
+)
 from src.infrastructure.api.notification_preferences import (
     PostgresNotificationPreferenceService,
     create_notification_preference_router,
@@ -143,16 +166,18 @@ from src.infrastructure.api.review_webhooks import (
     ReviewWebhookService,
     create_review_webhook_router,
 )
+from src.infrastructure.api.sales_imports import create_sales_import_router
 from src.infrastructure.api.schedules import (
     PostgresScheduleService,
     create_schedule_router,
 )
+from src.infrastructure.api.settlement_ledger import create_settlement_ledger_router
 from src.infrastructure.api.standards import (
     StandardCardService,
     create_standards_router,
 )
+from src.infrastructure.api.tax_handoff import create_tax_handoff_router
 from src.infrastructure.composition import (
-    build_assistant_service,
     build_automation_service,
     build_control_plane_service,
     build_customer_case_service,
@@ -201,7 +226,21 @@ from src.infrastructure.composition import (
     manager_worker_delayed,
     trace_sink_ready,
 )
-from src.infrastructure.composition.parts import build_manager_memory_service
+from src.infrastructure.composition.parts import (
+    build_connection_settings_service,
+    build_manager_activity_service,
+    build_manager_completion_confirmation_service,
+    build_manager_goal_progress_service,
+    build_manager_memory_service,
+    build_manager_morning_check_service,
+    build_manager_questions_service,
+    build_manager_responsibilities_service,
+)
+from src.infrastructure.composition.sales_import import build_default_sales_import_service
+from src.infrastructure.composition.settlement_ledger import (
+    build_default_settlement_ledger_service,
+)
+from src.infrastructure.composition.tax_handoff import build_default_tax_handoff_service
 from src.infrastructure.deploy.contracts import (
     DependencyStatus,
 )
@@ -264,11 +303,16 @@ def create_app(
     workspace_provisioning: PostgresWorkspaceProvisioningService | None = None,
     invitation_service: PostgresStaffInvitationService | None = None,
     notification_preference_service: PostgresNotificationPreferenceService | None = None,
-    assistant_service: AssistantService | None = None,
     manager_conversations_service: ManagerConversationService | None = None,
     manager_memory_service: ManagerMemoryService | None = None,
+    manager_questions_service: ManagerAgentQuestions | None = None,
+    manager_responsibilities_service: ManagerNativeResponsibilities | None = None,
+    manager_morning_check_service: ManagerMorningCheck | None = None,
+    connection_settings_service: ConnectionSettings | None = None,
+    manager_activity_service: ManagerActivityService | None = None,
+    manager_completion_confirmation_service: ManagerCompletionConfirmationService | None = None,
+    manager_goal_progress_service: ManagerGoalProgressService | None = None,
     manager_intents_service: ManagerIntentService | None = None,
-    manager_intent_families_service: ManagerIntentFamilies | None = None,
     manager_message_processing_ready: Callable[[], bool] | None = None,
     manager_worker_delayed_probe: Callable[[], bool] | None = None,
     invitation_acceptance: PostgresInvitationAcceptanceService | None = None,
@@ -279,6 +323,9 @@ def create_app(
     declaration_inbox_service: DeclarationInboxPort | None = None,
     pos_webhook_service: PostgresPosWebhookService | None = None,
     pos_reconciliation_service: PostgresPosReconciliationService | None = None,
+    sales_import_service: SalesImportService | None = None,
+    settlement_ledger_service: SettlementLedgerService | None = None,
+    tax_handoff_service: TaxHandoffService | None = None,
     review_webhook_service: ReviewWebhookService | None = None,
     dashboard_service: PostgresDashboardService | None = None,
     manager_service: PostgresManagerService | None = None,
@@ -359,18 +406,29 @@ def create_app(
         invitation_service = build_invitation_service()
     if notification_preference_service is None:
         notification_preference_service = build_notification_preference_service()
-    if assistant_service is None:
-        assistant_service = build_assistant_service()
     if manager_conversations_service is None:
         manager_conversations_service = build_manager_conversations_service()
     if manager_memory_service is None:
         manager_memory_service = build_manager_memory_service()
+    if manager_activity_service is None:
+        approval_reader = getattr(product_approval_service, "list_pending", None)
+        manager_activity_service = build_manager_activity_service(
+            approval_reader=approval_reader if callable(approval_reader) else None,
+        )
+    if manager_questions_service is None:
+        manager_questions_service = build_manager_questions_service()
+    if manager_goal_progress_service is None:
+        manager_goal_progress_service = build_manager_goal_progress_service()
+    if manager_responsibilities_service is None:
+        manager_responsibilities_service = build_manager_responsibilities_service()
+    if manager_morning_check_service is None:
+        manager_morning_check_service = build_manager_morning_check_service()
+    if connection_settings_service is None:
+        connection_settings_service = build_connection_settings_service()
+    if manager_completion_confirmation_service is None:
+        manager_completion_confirmation_service = build_manager_completion_confirmation_service()
     if manager_intents_service is None:
         manager_intents_service = build_default_manager_intents_service()
-    if manager_intent_families_service is None and isinstance(
-        manager_intents_service, ManagerIntents
-    ):
-        manager_intent_families_service = manager_intents_service.families
     if manager_message_processing_ready is None:
         # Message intake opens only while this deployment's tick can process it.
         manager_message_processing_ready = manager_message_worker_configured
@@ -400,6 +458,12 @@ def create_app(
         pos_webhook_service = build_pos_webhook_service()
     if pos_reconciliation_service is None:
         pos_reconciliation_service = build_pos_reconciliation_service()
+    if sales_import_service is None:
+        sales_import_service = build_default_sales_import_service()
+    if settlement_ledger_service is None:
+        settlement_ledger_service = build_default_settlement_ledger_service()
+    if tax_handoff_service is None:
+        tax_handoff_service = build_default_tax_handoff_service()
     if review_webhook_service is None:
         review_webhook_service = build_review_webhook_service()
     if dashboard_service is None:
@@ -735,6 +799,25 @@ def create_app(
             service=pos_reconciliation_service,
         )
     )
+    app.include_router(
+        create_sales_import_router(
+            identity_resolver=product_identity_resolver,
+            service=sales_import_service,
+        )
+    )
+    app.include_router(
+        create_settlement_ledger_router(
+            identity_resolver=product_identity_resolver,
+            service=settlement_ledger_service,
+        )
+    )
+    app.include_router(
+        create_tax_handoff_router(
+            identity_resolver=product_identity_resolver,
+            service=tax_handoff_service,
+        )
+    )
+    app.include_router(create_ecount_files_router(identity_resolver=product_identity_resolver))
     # ✅ **어댑터가 생겼다** (2026-08-29, 진단 A13 · PLAN_60 P6.3). 등재 센서가
     #    실제로 빨개져 이 줄을 고치게 했다 — `service=None` 이던 자리다.
     #    DB 가 없으면 빌더가 `None` 을 주고 라우트는 여전히 503 으로 fail-close 한다.
@@ -784,22 +867,57 @@ def create_app(
         )
     )
     app.include_router(
-        create_assistant_router(
-            identity_resolver=product_identity_resolver,
-            service=assistant_service,
-        )
-    )
-    app.include_router(
         create_manager_intents_router(
             identity_resolver=product_identity_resolver,
             service=manager_intents_service,
-            families=manager_intent_families_service,
         )
     )
     app.include_router(
         create_manager_memory_router(
             identity_resolver=product_identity_resolver,
             service=manager_memory_service,
+        )
+    )
+    app.include_router(
+        create_manager_activity_router(
+            identity_resolver=product_identity_resolver,
+            service=manager_activity_service,
+        )
+    )
+    app.include_router(
+        create_manager_goal_progress_router(
+            identity_resolver=product_identity_resolver,
+            service=manager_goal_progress_service,
+        )
+    )
+    app.include_router(
+        create_manager_attestations_router(
+            identity_resolver=product_identity_resolver,
+            service=manager_completion_confirmation_service,
+        )
+    )
+    app.include_router(
+        create_manager_questions_router(
+            identity_resolver=product_identity_resolver,
+            service=manager_questions_service,
+        )
+    )
+    app.include_router(
+        create_manager_responsibilities_router(
+            identity_resolver=product_identity_resolver,
+            service=manager_responsibilities_service,
+        )
+    )
+    app.include_router(
+        create_manager_morning_check_router(
+            identity_resolver=product_identity_resolver,
+            service=manager_morning_check_service,
+        )
+    )
+    app.include_router(
+        create_connection_settings_router(
+            identity_resolver=product_identity_resolver,
+            service=connection_settings_service,
         )
     )
     app.include_router(

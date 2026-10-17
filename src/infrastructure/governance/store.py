@@ -36,6 +36,13 @@ from src.domain.services.governance import (
     validate_reference,
 )
 from src.infrastructure.api.authz import active_membership_store_ids, require_store_in_scope
+from src.infrastructure.governance.manager_data import (
+    MANAGER_PURGE_KINDS,
+    bind_manager_reader_for,
+    enumerate_refs,
+    is_absent,
+)
+from src.infrastructure.governance.manager_data import execute_item as execute_manager_item
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 ConnFactory = Callable[[], Connection]
@@ -172,6 +179,11 @@ def _require_purge_scope(cur: Any, identity: ProductIdentity, request: Mapping[s
 # of zero rows for that source, while an external source is marked unavailable
 # rather than silently represented as an empty successful export.
 _MANIFEST_QUERIES: dict[str, tuple[str, str, str]] = {
+    "grant_application_sources": (
+        "SELECT count(*) AS count FROM grant_application_sources WHERE tenant_id=%s AND store_id=%s",
+        "grant_application_sources",
+        "captured notice metadata (raw original files excluded from this return)",
+    ),
     "store_profile": (
         "SELECT count(*) AS count FROM stores WHERE tenant_id=%s AND id=%s",
         "stores",
@@ -192,21 +204,56 @@ _MANIFEST_QUERIES: dict[str, tuple[str, str, str]] = {
         "sales",
         "sales source rows",
     ),
+    "sales_file_import_batches": (
+        "SELECT (SELECT count(*) FROM sales_file_import_batches WHERE tenant_id=%s AND store_id=%s) "
+        "+ (SELECT count(*) FROM sales_file_import_rows WHERE tenant_id=%s AND store_id=%s) AS count",
+        "sales_file_import_batches+sales_file_import_rows",
+        "uploaded sales file batches and per-row results; original file bytes are not returned",
+    ),
+    "settlement_ledger_entries": (
+        "SELECT count(*) AS count FROM settlement_ledger_entries WHERE tenant_id=%s AND store_id=%s",
+        "settlement_ledger_entries",
+        "owner-entered settlement statements and bank deposits",
+    ),
     "inventory": (
         "SELECT (SELECT count(*) FROM inventory_items WHERE tenant_id=%s AND store_id=%s) "
-        "+ (SELECT count(*) FROM inventory_snapshots WHERE tenant_id=%s AND store_id=%s) AS count",
-        "inventory_items+inventory_snapshots",
-        "inventory current and snapshot rows",
+        "+ (SELECT count(*) FROM inventory_snapshots WHERE tenant_id=%s AND store_id=%s) "
+        "+ (SELECT count(*) FROM inventory_snapshot_coverage WHERE tenant_id=%s AND store_id=%s) "
+        "+ (SELECT count(*) FROM inventory_movements WHERE tenant_id=%s AND store_id=%s) "
+        "+ (SELECT count(*) FROM inventory_reservations WHERE tenant_id=%s AND store_id=%s) "
+        "+ (SELECT count(*) FROM inventory_reservation_events WHERE tenant_id=%s AND store_id=%s) "
+        "+ (SELECT count(*) FROM inventory_stock_heads WHERE tenant_id=%s AND store_id=%s) "
+        "+ (SELECT count(*) FROM inventory_demand_specs WHERE tenant_id=%s AND store_id=%s) "
+        "+ (SELECT count(*) FROM inventory_order_allocations WHERE tenant_id=%s AND store_id=%s) "
+        "+ (SELECT count(*) FROM inventory_supply_receipts WHERE tenant_id=%s AND store_id=%s) "
+        "+ (SELECT count(*) FROM inventory_supplier_events WHERE tenant_id=%s AND store_id=%s) "
+        "+ (SELECT count(*) FROM inventory_delivery_promises WHERE tenant_id=%s AND store_id=%s) "
+        "+ (SELECT count(*) FROM inventory_pending_reallocations WHERE tenant_id=%s AND store_id=%s) "
+        "+ (SELECT count(*) FROM inventory_reallocation_settlements WHERE tenant_id=%s AND store_id=%s) "
+        "+ (SELECT count(*) FROM inventory_order_reconciliations WHERE tenant_id=%s AND store_id=%s) "
+        "+ (SELECT count(*) FROM inventory_supply_apportionments WHERE tenant_id=%s AND store_id=%s) "
+        "+ (SELECT count(*) FROM manager_demands WHERE tenant_id=%s AND store_id=%s "
+        "AND kind='inventory') "
+        "+ (SELECT count(*) FROM manager_demand_allocations a WHERE tenant_id=%s AND store_id=%s "
+        "AND EXISTS(SELECT 1 FROM inventory_demand_specs s WHERE s.tenant_id=a.tenant_id "
+        "AND s.demand_id=a.demand_id)) AS count",
+        "inventory_items+inventory_snapshots+inventory_movements+inventory_reservations",
+        "counts, movements, holds, demand allocations, manual supplier facts and receipt journals",
     ),
     "orders": (
-        "SELECT count(*) AS count FROM orders WHERE tenant_id=%s AND store_id=%s",
+        "SELECT (SELECT count(*) FROM orders WHERE tenant_id=%s AND store_id=%s) "
+        "+ (SELECT count(*) FROM order_proposal_versions WHERE tenant_id=%s AND store_id=%s) "
+        "+ (SELECT count(*) FROM order_proposal_exports WHERE tenant_id=%s AND store_id=%s) "
+        "+ (SELECT count(*) FROM manual_order_attestations WHERE tenant_id=%s AND store_id=%s) "
+        "+ (SELECT count(*) FROM order_arrival_events WHERE tenant_id=%s AND store_id=%s) AS count",
         "orders",
-        "order proposal/source rows",
+        "order proposals, immutable versions, exports, manual orders and arrivals",
     ),
     "forecasts": (
-        "SELECT count(*) AS count FROM forecasts WHERE tenant_id=%s AND store_id=%s",
-        "forecasts",
-        "forecast rows",
+        "SELECT (SELECT count(*) FROM forecasts WHERE tenant_id=%s AND store_id=%s) "
+        "+ (SELECT count(*) FROM forecast_evaluations WHERE tenant_id=%s AND store_id=%s) AS count",
+        "forecasts+forecast_evaluations",
+        "forecasts and observed error revisions",
     ),
     "campaigns": (
         "SELECT count(*) AS count FROM campaigns WHERE tenant_id=%s AND store_id=%s",
@@ -267,10 +314,56 @@ _MANIFEST_QUERIES: dict[str, tuple[str, str, str]] = {
         "redacted_summaries",
         "redacted summary rows",
     ),
+    # PLAN_68 R68-16. 이 건수는 반환 파일의 실제 행 수로 대체된다. 자리표시자는 tenant, store
+    # 순서로 번갈아 놓아 아래의 공통 인자 규칙 하나로 처리한다.
+    "manager_conversations": (
+        "SELECT count(*) AS count FROM agent_conversations c WHERE c.tenant_id=%s "
+        "AND EXISTS (SELECT 1 FROM agent_conversation_stores s WHERE s.tenant_id=c.tenant_id "
+        "AND s.conversation_id=c.conversation_id AND s.store_id=%s) "
+        "AND NOT EXISTS (SELECT 1 FROM agent_conversation_stores o WHERE o.tenant_id=%s "
+        "AND o.conversation_id=c.conversation_id AND o.store_id<>%s)",
+        "agent_conversations+contents+messages+message-derived records",
+        "requester's private single-store conversations; multi-store conversations and other "
+        "users' private conversations are not part of a one-store return",
+    ),
+    "manager_intents": (
+        "SELECT count(*) AS count FROM agent_accepted_intent_snapshots "
+        "WHERE tenant_id=%s AND store_id=%s",
+        "agent_intent_drafts+revisions+accepted snapshots+responsibilities+manager_goals",
+        "manager proposals, accepted work, recurring responsibilities and goals",
+    ),
+    "manager_cases": (
+        "SELECT count(*) AS count FROM manager_cases WHERE tenant_id=%s AND store_id=%s",
+        "manager_cases+case notes+operational outputs+human confirmations",
+        "manager cases and the requester's private notes, questions and outputs",
+    ),
+    "manager_memory": (
+        "SELECT count(*) AS count FROM agent_store WHERE tenant_id=%s "
+        "AND namespace[1]='manager_memory' AND namespace[2]=%s",
+        "agent_store(manager_memory)+pending_writes(manager_memory proposals)",
+        "owner-approved store memory and its pending approval proposals",
+    ),
+    "agent_workspace": (
+        "SELECT count(*) AS count FROM agent_store WHERE tenant_id=%s "
+        "AND namespace[1]='store' AND namespace[2]=%s",
+        "agent_store(store)",
+        "agent working documents (store profile, observations, handled-item ledger)",
+    ),
 }
 
 
 _PURGE_QUERY_BY_KIND: dict[str, tuple[str, str, str | None]] = {
+    "grant_application_sources": (
+        "SELECT id::text AS resource_ref FROM grant_application_sources WHERE tenant_id=%s AND store_id=%s",
+        "grant_application_sources",
+        "store_id",
+    ),
+    "standard_source_withdrawals": (
+        "SELECT id::text AS resource_ref FROM standard_source_withdrawals "
+        "WHERE tenant_id=%s AND store_id=%s",
+        "standard_source_withdrawals",
+        "store_id",
+    ),
     "store_profile": (
         "SELECT id::text AS resource_ref FROM stores WHERE tenant_id=%s AND id=%s",
         "stores",
@@ -289,6 +382,18 @@ _PURGE_QUERY_BY_KIND: dict[str, tuple[str, str, str | None]] = {
     "sales": (
         "SELECT id::text AS resource_ref FROM sales WHERE tenant_id=%s AND store_id=%s",
         "sales",
+        "store_id",
+    ),
+    "sales_file_import_batches": (
+        "SELECT id::text AS resource_ref FROM sales_file_import_batches "
+        "WHERE tenant_id=%s AND store_id=%s",
+        "sales_file_import_batches",
+        "store_id",
+    ),
+    "settlement_ledger_entries": (
+        "SELECT id::text AS resource_ref FROM settlement_ledger_entries "
+        "WHERE tenant_id=%s AND store_id=%s",
+        "settlement_ledger_entries",
         "store_id",
     ),
     "inventory": (
@@ -359,6 +464,7 @@ _PURGE_QUERY_BY_KIND: dict[str, tuple[str, str, str | None]] = {
 }
 
 _PURGE_SOURCE_LAYER: dict[str, str] = {
+    "grant_application_sources": "original",
     "knowledge_original": "original",
     "knowledge_derived": "derived",
     "knowledge_index": "index",
@@ -370,7 +476,11 @@ _PURGE_SOURCE_LAYER: dict[str, str] = {
 # Explicit SQL identifiers, never supplied by the HTTP caller. All other
 # sources need their own retention/worker contract; audit records stay intact.
 _LOCAL_PURGE_TABLES = {
+    "grant_application_sources": "grant_application_sources",
+    "standard_source_withdrawals": "standard_source_withdrawals",
     "sales": "sales",
+    "sales_file_import_batches": "sales_file_import_batches",
+    "settlement_ledger_entries": "settlement_ledger_entries",
     "forecasts": "forecasts",
     "telemetry": "telemetry",
     "redacted_summary": "redacted_summaries",
@@ -608,6 +718,7 @@ class PostgresGovernanceService:
             with conn.cursor(row_factory=dict_row) as cur:
                 _require_admin(cur, identity)
                 _require_store_scope(cur, identity, store_id, store_lock="update")
+                bind_manager_reader_for(cur, identity, store_id, kinds)
                 request_id = str(uuid4())
                 rows: list[dict[str, Any]] = []
                 from src.infrastructure.governance.return_artifact import (
@@ -618,12 +729,9 @@ class PostgresGovernanceService:
 
                 for kind in sorted(ALLOWED_MANIFEST_KINDS):
                     query, source_table, explanation = _MANIFEST_QUERIES[kind]
-                    params: tuple[Any, ...] = (
-                        (identity.tenant_id, store_id, identity.tenant_id, store_id)
-                        if kind in {"inventory", "reviews"}
-                        else (identity.tenant_id, store_id)
-                        if kind not in {"knowledge_derived"}
-                        else ()
+                    # 모든 건수 질의의 자리표시자는 tenant, store 순서로 번갈아 놓인다.
+                    params: tuple[Any, ...] = (identity.tenant_id, store_id) * (
+                        query.count("%s") // 2
                     )
                     cur.execute(query, params)
                     count_row = cur.fetchone()
@@ -819,6 +927,9 @@ class PostgresGovernanceService:
                         verify_return_reference,
                     )
 
+                    bind_manager_reader_for(
+                        cur, identity, str(request["store_id"]), request["return_scope"]
+                    )
                     artifact = verify_return_reference(
                         cur, request, return_artifact_ref, storage=self._storage
                     )
@@ -906,6 +1017,9 @@ class PostgresGovernanceService:
                 _require_store_scope(cur, identity, str(request["store_id"]))
                 if request["status"] not in {"effective", "exported"}:
                     raise GovernanceConflict("return preparation requires effective offboarding")
+                bind_manager_reader_for(
+                    cur, identity, str(request["store_id"]), request["return_scope"]
+                )
                 return prepare_return_artifact(
                     cur, request, identity.actor_id, idempotency_key, storage=self._storage
                 )
@@ -933,6 +1047,9 @@ class PostgresGovernanceService:
                 _require_store_scope(cur, identity, str(request["store_id"]))
                 if request["status"] not in {"effective", "exported"}:
                     raise GovernanceConflict("return download requires effective offboarding")
+                bind_manager_reader_for(
+                    cur, identity, str(request["store_id"]), request["return_scope"]
+                )
                 return download_return_artifact(
                     cur, request, _canonical_uuid(artifact_id, "artifact_id"), storage=self._storage
                 )
@@ -1005,7 +1122,22 @@ class PostgresGovernanceService:
                 )
                 request_id = str(uuid4())
                 item_specs: list[dict[str, Any]] = []
+                manager_refs = self._enumerate_manager_refs(
+                    identity, [kind for kind in kinds if kind in MANAGER_PURGE_KINDS], store_id
+                )
                 for kind in kinds:
+                    if kind in MANAGER_PURGE_KINDS:
+                        # 비공개 행은 요청자의 RLS로는 모두 보이지 않으므로 서비스 연결이 센 목록을 쓴다.
+                        refs = manager_refs[kind]
+                        item_specs.extend(
+                            {
+                                "resourceKind": kind,
+                                "resourceRef": ref,
+                                "sourceLayer": _PURGE_SOURCE_LAYER.get(kind, "derived"),
+                            }
+                            for ref in refs or [f"empty:{kind}"]
+                        )
+                        continue
                     query_spec = _PURGE_QUERY_BY_KIND.get(
                         "knowledge_original" if kind in _KNOWLEDGE_KINDS else kind
                     )
@@ -1098,13 +1230,36 @@ class PostgresGovernanceService:
                     )
                 return self._read_purge(cur, request_id)
 
+    def _enumerate_manager_refs(
+        self, identity: ProductIdentity, kinds: Sequence[str], store_id: str | None
+    ) -> dict[str, list[str]]:
+        """매니저 자료의 파기 대상 식별자를 서비스 연결로 센다. 내용은 읽지 않고 식별자만 읽는다."""
+
+        if not kinds:
+            return {}
+        if self._service_connect is None:
+            raise GovernanceExecutionUnavailable(
+                "manager record enumeration requires the service connection"
+            )
+        with self._service_connect() as conn, conn.transaction():
+            _scope(identity).apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                return {
+                    kind: enumerate_refs(cur, kind, tenant_id=identity.tenant_id, store_id=store_id)
+                    for kind in kinds
+                }
+
     @staticmethod
     def _tenant_query_for_kind(kind: str) -> str:
         table_queries = {
+            "grant_application_sources": "SELECT id::text AS resource_ref FROM grant_application_sources WHERE tenant_id=%s",
+            "standard_source_withdrawals": "SELECT id::text AS resource_ref FROM standard_source_withdrawals WHERE tenant_id=%s",
             "store_profile": "SELECT id::text AS resource_ref FROM stores WHERE tenant_id=%s",
             "staff": "SELECT id::text AS resource_ref FROM tenant_memberships WHERE tenant_id=%s",
             "attendance": "SELECT id::text AS resource_ref FROM attendance_records WHERE tenant_id=%s",
             "sales": "SELECT id::text AS resource_ref FROM sales WHERE tenant_id=%s",
+            "sales_file_import_batches": "SELECT id::text AS resource_ref FROM sales_file_import_batches WHERE tenant_id=%s",
+            "settlement_ledger_entries": "SELECT id::text AS resource_ref FROM settlement_ledger_entries WHERE tenant_id=%s",
             "inventory": "SELECT id::text AS resource_ref FROM inventory_items WHERE tenant_id=%s UNION ALL SELECT id::text FROM inventory_snapshots WHERE tenant_id=%s",
             "orders": "SELECT id::text AS resource_ref FROM orders WHERE tenant_id=%s",
             "forecasts": "SELECT id::text AS resource_ref FROM forecasts WHERE tenant_id=%s",
@@ -1347,6 +1502,8 @@ class PostgresGovernanceService:
         )
         if cur.fetchone() is not None:
             return "held", "legal_hold", {"reason": "overlapping_scope_has_legal_hold"}
+        if kind in MANAGER_PURGE_KINDS:
+            return execute_manager_item(cur, request, item)
         table = _LOCAL_PURGE_TABLES.get(kind)
         if table:
             condition: sql.Composable = sql.SQL("tenant_id=%s")
@@ -1610,6 +1767,8 @@ class PostgresGovernanceService:
                             (identity.tenant_id, item["resource_ref"]),
                         )
                         verified = verified and cur.fetchone() is None
+                    elif item["resource_kind"] in MANAGER_PURGE_KINDS:
+                        verified = verified and is_absent(cur, item)
                     else:
                         verified = False
                     if not verified:

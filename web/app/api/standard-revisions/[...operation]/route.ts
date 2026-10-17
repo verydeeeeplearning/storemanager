@@ -10,6 +10,7 @@ function target(method: string, parts: string[]) {
     if (parts[0] === 'documents') return { path: '/v1/operations/standard-revisions/documents' };
     if (parts[0] === 'requests') return { path: '/v1/operations/standard-revisions/requests' };
     if (parts[0] === 'reviews') return { path: '/v1/operations/standard-revisions/reviews' };
+    if (parts[0] === 'withdrawn-sources') return { path: '/v1/operations/standard-revisions/withdrawn-sources' };
   }
   if (method === 'GET' && parts.length === 2 && isUuid(parts[1])) {
     if (parts[0] === 'documents') return { path: `/v1/operations/standard-revisions/documents/${parts[1]}` };

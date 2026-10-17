@@ -1,0 +1,38 @@
+{
+  "boundary": "synthetic_evaluation_cleanup_not_agent_success",
+  "case_id": "be67a4cd-0dc7-5daf-adb3-f9672ddafa86",
+  "before_version": 1,
+  "result": {
+    "case_id": "be67a4cd-0dc7-5daf-adb3-f9672ddafa86",
+    "store_id": "22222222-2222-4222-8222-222222222222",
+    "feature_id": "F07",
+    "primary_capability_id": "exe02",
+    "kind": "task",
+    "title": "맡긴 업무",
+    "lifecycle": "cancelled",
+    "severity": "info",
+    "user_attention": "none",
+    "confidence": 1.0,
+    "freshness": {
+      "source_mode": "USER_INPUT",
+      "observed_at": "2026-10-16T04:29:43.641871Z",
+      "watermark": "accepted-intent:c9f1fe2c-3008-50c2-83d4-dad9d1e554e1",
+      "stale_after": "2026-10-23T04:29:43.641871Z",
+      "is_stale": false,
+      "missing_fields": [],
+      "completeness_ratio": 1.0
+    },
+    "delivery_evidence_level": "LOCAL_INTEGRATED",
+    "data_source_mode": "USER_INPUT",
+    "effect_capability": "PROPOSAL_ONLY",
+    "execution_status": "cancel_confirmed",
+    "status_basis": "INTERNAL_STATE",
+    "retry_state": "NONE",
+    "cancel_outcome": "CONFIRMED",
+    "available_actions": [],
+    "evidence_count": 5,
+    "version": 2,
+    "updated_at": "2026-10-16T04:46:11.420041Z"
+  },
+  "original_review": "native-content-review-L14.json"
+}

@@ -1,5 +1,13 @@
 # SPEC — 자율형 운영 매니저의 대화·맡김·상태 계약
 
+**2026-10-15 선택 개정 설계 v3.2:** [전체 설계](../design/store-os-autonomous-redesign-20261015.md) §4.1.1·§4.3.1·§6.4.1·§7.2.1·§9.3.1에 원목표 기준, 원자적 계획 채택, 철회와 dispatch, 파생 접근권, 동일 수요의 UNKNOWN 할당을 추가했습니다. 아래 실제 구현 계약은 아직 변경하지 않았습니다. 선택하지 않은 리뷰 지적은 미결이며 해당 구현 묶음에서 포트·원장·API·UI·실행 검증을 함께 변경해야 합니다.
+
+**2026-10-15 동적 판단 설계 v3.1:** 업장마다 다른 업무 순서·판단 지점을 runtime 계획으로 구성하고, 공통 도구로 OpenAI Decision 질문·후보·기준을 생성하는 방향을 [전체 설계](../design/store-os-autonomous-redesign-20261015.md) §4.4·§5.6~5.10에 추가했습니다. 아래 현행 구현을 이미 바꾼 것은 아니며 DM 예시를 닫힌 질문 목록으로 고정하지 않습니다.
+
+**2026-10-15 상세 개정 설계 v3:** [전체 설계](../design/store-os-autonomous-redesign-20261015.md)와 [기능별 계약](../design/store-os-autonomous-feature-contracts-20261015.md), [전환 계획](../release/plan71/AUTONOMOUS_REDESIGN_EXECUTION_20261015.md)에 목표·위임·Decision 판단·결과 확인의 개정 범위를 명시했습니다. 아래 본문은 현재 구현 계약이며 아직 일괄 개정하지 않았습니다. 새 설계만으로 운영 권한을 확대하지 않고 각 구현 묶음에서 SPEC·포트·DB·API·UI·검증을 함께 바꿉니다.
+
+**2026-10-15 재설계 연결:** 사용자 목표와 구두 위임 방식에 따른 [새 설계](../design/autonomous-store-operator-20261015.md), [개정·구현 순서](../release/plan71/REDESIGN_IMPLEMENTATION_20261015.md)를 추가했습니다. 아래 건별 접수·기억 승인·외부 효과 승인 조항은 현재 구현 계약입니다. 새 목표에서는 대화로 명확히 정한 지속 위임도 실행 근거로 연결하도록 해당 조항을 개정할 예정이며, 옛 조항을 변경 불가능한 제품 목표로 취급하지 않습니다. 이번 문서 연결만으로 현행 실행 검사를 바꾸거나 우회하지 않습니다. 실제 개정은 domain/port/API/DB/UI·검증과 같은 구현 묶음에서 수행합니다.
+
 **Status**: Adopted for local implementation · 실사용 활성화는 닫힘
 
 2026-10-03 · 소유 작업 C02/U01 · 적용 계획 [PLAN68](../plans/PLAN_68_agent_first_manager.md)

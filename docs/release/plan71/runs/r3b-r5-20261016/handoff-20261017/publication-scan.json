@@ -1,0 +1,20 @@
+{
+  "candidate_paths_scanned": 3107,
+  "bytes_scanned": 130294063,
+  "distinct_name_value_pairs_checked": 19,
+  "matched": [
+    {
+      "path": ".env.example",
+      "env_names": [
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+        "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+        "OUTBOX_DISPATCH_HMAC_KEY",
+        "TICK_SHARED_SECRET",
+        "TOOL_RECEIPT_HMAC_KEY"
+      ],
+      "new_value_names": []
+    }
+  ],
+  "private_repository": true,
+  "result": "no_new_known_secret_values_in_candidate; unchanged_local_template_defaults_only"
+}

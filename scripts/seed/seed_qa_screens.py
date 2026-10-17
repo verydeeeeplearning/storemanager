@@ -239,10 +239,11 @@ def seed_via_sql(dsn: str) -> dict[str, str]:
             INSERT INTO grants_catalog
               (id, tenant_id, source, biz_type, region, deadline, external_id, title,
                source_url, source_type, trust_level, injection_policy, confidence, ttl_days,
-               extracted_at, apply_start, apply_end)
+               extracted_at, apply_start, apply_end, requirement_axes_extracted)
             VALUES (%s, %s, 'qa-seed', 'cafe', '서울', %s, %s, 'QA 지원사업 기회',
                     'https://example.invalid/qa', 'manual', 'verified', 'ignore', 0.9, 30,
-                    %s, %s, %s)
+                    %s, %s, %s,
+                    jsonb_build_array('biz_type','region','annual_revenue_krw','employee_count'))
             ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title
             """,
             (
@@ -488,6 +489,11 @@ def main() -> int:
     dsn = sys.argv[1] if len(sys.argv) > 1 else ADMIN_DSN
     guard_qa_dsn(dsn)
 
+    # P71-F056 이후 고객 문의(F08)는 유료 기능이다. 결제가 활성이 아닌 매장에서 API 시드를
+    # 먼저 하면 고객 문의 생성이 403 이 되므로, 결제 준비를 가장 먼저 한다.
+    # 이미 활성이면 준비 함수는 바로 끝난다.
+    print("유료 기능 시드 전에 매장 확정과 모의 결제를 준비한다")
+    _prepare_qa_grant_access()
     print("API 로 심는다 (실 검증을 통과한 행)")
     ids = seed_via_api()
     print("\nSQL 로 심는다 (생성 엔드포인트가 없는 둘)")

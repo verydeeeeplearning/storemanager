@@ -151,11 +151,16 @@ export const QA_SCREENS: readonly QaScreen[] = [
     blockedBy:
       '토스 결제창이 붙여 주는 customerKey·authKey 없이는 열 수 없다. 그 값은 실제 카드 등록 흐름에서만 생기므로, 여기서는 인자 없이 들어온 경우의 안내가 렌더되는 것까지만 잰다',
   },
+  { route: '/settings/connections', title: '외부 서비스 연결' },
   { route: '/settings/consents', title: '동의 관리' },
   { route: '/settings/members', title: '구성원 · 초대' },
+  { route: '/settings/morning-check', title: '아침 점검' },
   { route: '/settings/notifications', title: '알림 설정' },
   { route: '/settings/policy', title: '자동 처리 권한' },
+  { route: '/settings/sales-import', title: '매출 파일 가져오기' },
+  { route: '/settings/settlement', title: '정산·입금 확인' },
   { route: '/settings/stores', title: '업장 관리' },
+  { route: '/settings/tax-handoff', title: '세무 전달 파일' },
   { route: '/store', title: '매장' },
   { route: '/store/campaigns', title: '캠페인' },
   { route: '/store/grants', title: '지원사업' },
@@ -185,6 +190,10 @@ export const QA_SCREENS: readonly QaScreen[] = [
   // PLAN68 U02 세 목적지 셸. 기능이 닫힌 환경에서는 오늘 화면으로 가는 안내를 읽는다.
   { route: '/manager/work', title: '맡긴 일' },
   { route: '/manager/context', title: '우리 가게' },
+  // PLAN70 6.8 활동 기록. 기능이 닫힌 환경에서도 같은 셸과 제목을 읽는다.
+  { route: '/manager/activity', title: '활동 기록' },
+  // PLAN70 7.6 반복 책임. 기능이 닫힌 환경에서도 같은 셸과 제목을 읽는다.
+  { route: '/manager/responsibilities', title: '반복 책임' },
   { route: '/today', title: '오늘' },
   { route: '/work', title: '오늘 근무', session: 'staff' },
   { route: '/work/account', title: '내 계정', session: 'staff' },

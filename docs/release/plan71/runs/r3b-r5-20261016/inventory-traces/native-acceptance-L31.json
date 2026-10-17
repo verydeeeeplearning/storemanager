@@ -1,0 +1,48 @@
+{
+  "rep": 31,
+  "verdict": "delegation_intake_native_move_result_and_same_case_followup_verified_with_output_duplication_remaining",
+  "root_trace_id": "a724f9de-2047-5835-a588-35f94db01e8b",
+  "operational_trace_id": "aa2437cf-5939-5430-bfde-e36fa1dae673",
+  "exact_received_events": 88,
+  "model_calls": 13,
+  "actual_cost_krw": 188,
+  "cumulative_cost_krw": 5440,
+  "comparison_to_L30": {
+    "model_calls": [
+      16,
+      13
+    ],
+    "cost_krw": [
+      249,
+      188
+    ],
+    "same_case_followup": [
+      false,
+      true
+    ],
+    "operational_catalog": "exact SKU, no unrelated paging; original and target IDs retained"
+  },
+  "source_received_quantity": "2",
+  "source_missing_quantity": "5",
+  "target_pending_quantity": "5",
+  "target_room_quantity": "2",
+  "physical_stock": "2",
+  "reserved_stock": "0",
+  "available_stock": "2",
+  "case_state": "monitoring",
+  "next_check_kst": "2026-10-17T02:30:00+09:00",
+  "no_false_case_completion": true,
+  "no_external_order_contact_payment": true,
+  "operational_output_rows": 2,
+  "remaining": [
+    "parallel record_result and manager_answer raced across Case versions, then final generation published a second row",
+    "extra generation after root answer",
+    "root initial unfiltered list still redundant",
+    "business goal unfulfilled: actual receipts remain 2 of 7",
+    "Decision mode off"
+  ],
+  "evidence": [
+    "native-content-review-L31.json",
+    "owner-message-read-L31.json"
+  ]
+}

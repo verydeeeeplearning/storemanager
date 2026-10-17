@@ -1,0 +1,44 @@
+[
+  {
+    "mutation": "ignore_exact_deadline_time",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-demand-timing-mutant-ignore_exact_deadline_time.xml",
+    "restored_sha256": "e7dd51a7142f65bab23e9bbc5c241a61b7278c02ae118ec95e6d5516710dd837"
+  },
+  {
+    "mutation": "unknown_is_assured",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-demand-timing-mutant-unknown_is_assured.xml",
+    "restored_sha256": "e7dd51a7142f65bab23e9bbc5c241a61b7278c02ae118ec95e6d5516710dd837"
+  },
+  {
+    "mutation": "overdue_still_assured",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-demand-timing-mutant-overdue_still_assured.xml",
+    "restored_sha256": "e7dd51a7142f65bab23e9bbc5c241a61b7278c02ae118ec95e6d5516710dd837"
+  },
+  {
+    "mutation": "free_late_and_unknown_holds",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-demand-timing-mutant-free_late_and_unknown_holds.xml",
+    "restored_sha256": "e7dd51a7142f65bab23e9bbc5c241a61b7278c02ae118ec95e6d5516710dd837"
+  },
+  {
+    "mutation": "accept_partial_or_foreign_lots",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-demand-timing-mutant-accept_partial_or_foreign_lots.xml",
+    "restored_sha256": "e7dd51a7142f65bab23e9bbc5c241a61b7278c02ae118ec95e6d5516710dd837"
+  },
+  {
+    "mutation": "unknown_promise_falls_back",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-demand-timing-mutant-unknown_promise_falls_back.xml",
+    "restored_sha256": "f527decba7431d864ce0000be44ed3c2f4db41b0123a2f54316b8729714b79c9"
+  },
+  {
+    "mutation": "clock_does_not_invalidate_pages",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-demand-timing-mutant-clock_does_not_invalidate_pages.xml",
+    "restored_sha256": "c7da17ec17c2cddb2bbe347c5b2e13f02c8293310f0516b09e314f973399f99f"
+  }
+]

@@ -373,6 +373,14 @@ class ManagerContactApprovalPreview:
         if not self.prepared_at < self.review_expires_at <= self.contact.window_end:
             raise InvalidValue("manager contact approval requires a bounded review window")
 
+    @property
+    def tenant_id(self) -> str:
+        return self.manager_binding.tenant_id
+
+    @property
+    def store_id(self) -> str:
+        return self.manager_binding.store_id
+
     @classmethod
     def from_private(cls, value: ManagerContactPreview) -> ManagerContactApprovalPreview:
         selected = value.selected

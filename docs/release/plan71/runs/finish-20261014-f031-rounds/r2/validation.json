@@ -1,0 +1,34 @@
+{
+  "candidate": "p71-finish-20261014-f031-rounds-r2",
+  "manifest_digest": "c3d3035991d719b94c7b5872017b7aa1460ba69f5bb2b3301210db34eead9598",
+  "status": "interrupted_host_disconnection",
+  "pg": {
+    "status": "stopped_without_terminal_receipt",
+    "session_id": 45028,
+    "database": "owned loopback storeos_plan71_eval_resume_c07",
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rounds\\r2\\pg.log",
+    "junit_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rounds\\r2\\pg.xml",
+    "exit_code": null,
+    "reason": "old tool handle unknown; no matching OS verification process; no exit file; logs incomplete"
+  },
+  "full_gate": {
+    "status": "stopped_without_terminal_receipt",
+    "session_id": 82907,
+    "command": "pnpm run verify:full",
+    "test_dsn": "closed loopback port1",
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rounds\\r2\\full-gate.log",
+    "exit_code": null,
+    "reason": "old tool handle unknown; no matching OS verification process; no exit file; logs incomplete"
+  },
+  "review": {
+    "code": "APPROVE scoped boundary/DTO repair",
+    "architecture": "CLEAR scoped boundary/DTO repair"
+  },
+  "previous_ref": "docs/release/plan71/runs/finish-20261014-f031-rounds/validation.json",
+  "boundary_tests": {
+    "passed": 27,
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rounds\\r2\\boundary-green.log"
+  },
+  "full_objective_achieved": false,
+  "recovery_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-rounds\\r2\\resume-0808\\validation.json"
+}

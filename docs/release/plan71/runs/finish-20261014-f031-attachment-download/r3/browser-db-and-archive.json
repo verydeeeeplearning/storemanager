@@ -1,0 +1,21 @@
+{
+  "case_unchanged": true,
+  "manual_submissions": 0,
+  "job_status": "completed",
+  "usage": {
+    "cost_krw": 0,
+    "latency_ms": 1,
+    "tool_calls": 0,
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "subagent_calls": 0
+  },
+  "original_sha256": "37ff0c402d9a0c4987d136588860db59af34544d1f6c4237a6e367f9530e99bb",
+  "original_size": 74,
+  "archive_flags": {
+    "automatic_submission": false,
+    "official_form_completed": false
+  },
+  "operating_provider_calls": 0
+}

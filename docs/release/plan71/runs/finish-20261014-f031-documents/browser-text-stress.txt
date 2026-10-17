@@ -1,0 +1,12 @@
+### Result
+{
+  "width": 320,
+  "documentWidth": 320,
+  "linkFont": "30px",
+  "linkHeight": 48,
+  "linkReceivesPointer": true
+}
+### Ran Playwright code
+```js
+await page.evaluate('() => { document.querySelectorAll(\'.dossier-draft h2,.dossier-draft p,.dossier-draft dt,.dossier-draft a\').forEach(e=>e.style.fontSize=(parseFloat(getComputedStyle(e).fontSize)*2)+\'px\'); const e=document.querySelector(\'.dossier-draft-citations a\'); e.scrollIntoView({block:\'center\'}); const r=e.getBoundingClientRect(); return {width:innerWidth,documentWidth:document.documentElement.scrollWidth,linkFont:getComputedStyle(e).fontSize,linkHeight:r.height,linkReceivesPointer:e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))}; }');
+```

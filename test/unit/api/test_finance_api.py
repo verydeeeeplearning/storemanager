@@ -58,7 +58,16 @@ def test_margin_observation_is_an_explicit_internal_write_boundary(monkeypatch):
     assert operation["responses"]["200"]["content"]["application/json"]["schema"] == {
         "$ref": "#/components/schemas/MarginObservationDTO"
     }
-    assert "/v1/finance/sales-imports" not in app.openapi()["paths"]
+    # P71-F050: 예전에는 이 경로가 없다는 것을 단언했다(CSV 가져오기는 운영 스크립트뿐이었다).
+    # 이제 파일 가져오기 계약이 API로 열려 있으므로 확정과 미리보기 두 쓰기 경로가 있어야 하고,
+    # 둘 다 서버가 원천을 `csv`로 못박는 `sales` 쓰기라서 확정에는 승인값이 필요하다.
+    paths = app.openapi()["paths"]
+    assert "post" in paths["/v1/finance/sales-imports"]
+    assert "post" in paths["/v1/finance/sales-imports/preview"]
+    confirm_schema = paths["/v1/finance/sales-imports"]["post"]["requestBody"]["content"][
+        "application/json"
+    ]["schema"]["$ref"].rsplit("/", 1)[-1]
+    assert "approval_digest" in app.openapi()["components"]["schemas"][confirm_schema]["required"]
 
     response = TestClient(app).post(
         "/v1/finance/margin-observations",

@@ -29,9 +29,10 @@ from src.domain.services.approval_proposal_identity import (
     is_agent_proposer_actor,
 )
 from src.domain.services.manager_contact_markers import is_manager_contact_approval
-from src.domain.services.manager_contact_preview import (
-    ManagerContactApprovalPreview,
-    parse_manager_contact_approval_payload,
+from src.domain.services.manager_contact_preview import ManagerContactApprovalPreview
+from src.domain.services.staff_contact_binding import (
+    StaffContactApprovalPreview,
+    parse_contact_approval_payload,
 )
 from src.domain.value_objects.approval_saga import (
     aggregate_payload_hash,
@@ -41,9 +42,7 @@ from src.domain.value_objects.approval_saga import (
 )
 from src.domain.value_objects.enums import Role
 from src.domain.value_objects.run_state import RunStatus
-from src.infrastructure.persistence.manager_contact_preparations import (
-    PostgresManagerContactPreparations,
-)
+from src.infrastructure.persistence.manager_staff_contact import PostgresManagerStaffContacts
 
 ConnFactory = Callable[[], Connection]
 ApprovalGuard = Callable[[Any, dict[str, Any]], None]
@@ -170,7 +169,7 @@ def manager_contact_preview_from_approval(
     value: dict[str, Any],
     *,
     tenant_id: str,
-) -> ManagerContactApprovalPreview | None:
+) -> ManagerContactApprovalPreview | StaffContactApprovalPreview | None:
     """Verify public stored/intent scope; current authority remains the injected same-Tx guard."""
     payload = value.get("manager_contact_preview")
     semantic_hash = value.get("manager_contact_semantic_hash")
@@ -180,13 +179,13 @@ def manager_contact_preview_from_approval(
         return None
     if payload is None or semantic_hash is None:
         raise InvalidValue("manager contact approval requires both payload and semantic hash")
-    contact_review = parse_manager_contact_approval_payload(payload, semantic_hash)
+    contact_review = parse_contact_approval_payload(payload, semantic_hash)
     expiry = value.get("execute_before")
     if not isinstance(expiry, (str, datetime)):
         raise InvalidValue("manager contact approval requires exact expiry")
     if (
-        contact_review.manager_binding.tenant_id != tenant_id
-        or contact_review.manager_binding.store_id != str(value.get("store_id"))
+        contact_review.tenant_id != tenant_id
+        or contact_review.store_id != str(value.get("store_id"))
         or value.get("preview_ref")
         != (
             f"manager-contact:v{contact_review.to_payload()['schema_version']}:"
@@ -197,6 +196,36 @@ def manager_contact_preview_from_approval(
     ):
         raise InvalidValue("manager contact public scope differs from its approval envelope")
     return contact_review
+
+
+_NATIVE_DEAD_RUN_STATES = frozenset(
+    {
+        "failed",
+        "timed_out",
+        "budget_exhausted",
+        "cancelled",
+        "cancelling",
+        "approval_rejected",
+        "policy_denied",
+        "model_blocked",
+        "policy_drift",
+    }
+)
+
+
+def _native_acceptor(identity: dict[str, Any], allowed: bool) -> bool:
+    """A native mgr01 service run carries exactly its acting_for acceptor as caller.
+
+    Only a native staff contact preview may stage under that identity; every other approval
+    keeps the rule that a platform service run has no human caller.
+    """
+    authority = identity.get("authority_context")
+    return (
+        allowed
+        and isinstance(authority, dict)
+        and authority.get("manager_stage") == "agent"
+        and authority.get("acting_for_actor_id") == identity.get("caller_actor_id")
+    )
 
 
 class PostgresApprovalStager:
@@ -212,13 +241,30 @@ class PostgresApprovalStager:
         *,
         manager_contact_owner: Any | None = None,
         manager_contact_source_guard: Callable[
-            [Any, str, Any, ManagerContactApprovalPreview, dict[str, Any]], None
+            [
+                Any,
+                str,
+                Any,
+                ManagerContactApprovalPreview | StaffContactApprovalPreview,
+                dict[str, Any],
+            ],
+            None,
         ]
         | None = None,
     ) -> None:
         self._connect = conn_factory
         self._manager_contact_source_guard = manager_contact_source_guard
         self._manager_contact_owner = manager_contact_owner
+
+    def bind_contact_owner(self, owner: Any) -> None:
+        """Attach the native staff-contact owner after both exist.
+
+        The owner stages its approval through this stager and this stager validates the staging
+        against the owner, so neither can be built first. A second owner is refused.
+        """
+        if self._manager_contact_owner is not None and self._manager_contact_owner is not owner:
+            raise PermissionDenied("contact approval staging already has its current-source owner")
+        self._manager_contact_owner = owner
 
     def __call__(self, run_id: str, scope: Any, tool_intent: dict[str, Any] | None) -> str:
         intent = tool_intent or {}
@@ -371,6 +417,7 @@ class PostgresApprovalStager:
                     requester=requester,
                     auth_type=auth_type,
                     caller_actor_id=caller_actor_id,
+                    native_acceptor=isinstance(contact_preview, StaffContactApprovalPreview),
                 )
                 row = None
                 inserted = False
@@ -538,6 +585,7 @@ class PostgresApprovalStager:
         requester: str,
         auth_type: str,
         caller_actor_id: str | None,
+        native_acceptor: bool = False,
     ) -> None:
         identity = graph_run.get("runtime_identity")
         if not isinstance(identity, dict):
@@ -570,7 +618,10 @@ class PostgresApprovalStager:
         elif (
             requester != actor
             or caller_actor_id is not None
-            or identity.get("caller_actor_id") is not None
+            or (
+                identity.get("caller_actor_id") is not None
+                and not _native_acceptor(identity, native_acceptor)
+            )
             or identity.get("actor_role") != "platform_service_account"
         ):
             raise ApprovalStateConflict("approval service principal does not match its durable run")
@@ -618,11 +669,11 @@ class PostgresApprovalProcessor:
         self,
         conn_factory: ConnFactory,
         *,
-        manager_contact_owner: PostgresManagerContactPreparations | None = None,
+        manager_contact_owner: PostgresManagerStaffContacts | None = None,
         manager_contact_reviewer: ProductIdentity | None = None,
     ) -> None:
         if manager_contact_owner is not None and not isinstance(
-            manager_contact_owner, PostgresManagerContactPreparations
+            manager_contact_owner, PostgresManagerStaffContacts
         ):
             raise PermissionDenied("contact approval needs the actual current-source owner")
         self._connect = conn_factory
@@ -719,11 +770,18 @@ class PostgresApprovalProcessor:
                 approval = cur.fetchone()
                 if approval is None:
                     raise ApprovalNotFound("approval request not found")
+                # A native staff contact is prepared by a run that has already completed, so
+                # no graph resume exists. Its decision keeps every other check and records a
+                # grant row instead of moving the run.
+                native = self._manager_contact_owner is not None and (
+                    self._manager_contact_owner.is_native_approval(cur, scope.tenant_id, approval)
+                )
                 # Reserved inquiry envelopes require the actual source owner. An
                 # arbitrary callback or missing public marker never grants authority.
                 if approval_status == "approved" and is_manager_contact_approval(approval):
                     if (
-                        self._manager_contact_owner is None
+                        not native
+                        or self._manager_contact_owner is None
                         or self._manager_contact_reviewer is None
                     ):
                         raise ApprovalStateConflict("manager contact approval is not enabled")
@@ -814,7 +872,10 @@ class PostgresApprovalProcessor:
                 )
                 if graph_store_id != approval_store_id:
                     raise ApprovalStateConflict("approval store differs from its durable run")
-                if graph_run["status"] != RunStatus.WAITING_APPROVAL.value:
+                if native:
+                    if graph_run["status"] in _NATIVE_DEAD_RUN_STATES:
+                        raise ApprovalStateConflict("staff contact producer run is no longer valid")
+                elif graph_run["status"] != RunStatus.WAITING_APPROVAL.value:
                     raise ApprovalStateConflict("approval decision requires a waiting_approval run")
                 if approval_status == "approved" and approval["execution_expired"]:
                     cur.execute(
@@ -824,6 +885,8 @@ class PostgresApprovalProcessor:
                     )
                     if cur.rowcount != 1:
                         raise ApprovalStateConflict("approval expiry lost its CAS race")
+                    if native:
+                        return False
                     cur.execute(
                         "UPDATE graph_runs SET status='timed_out',termination_reason='timed_out',"
                         "lease_owner=NULL,lease_expires_at=NULL,run_version=run_version+1,"
@@ -922,6 +985,17 @@ class PostgresApprovalProcessor:
                                     step.get("not_before"),
                                 ),
                             )
+                if native:
+                    if approval_status == "approved":
+                        assert self._manager_contact_owner is not None
+                        self._manager_contact_owner.record_grant_in_transaction(
+                            cur,
+                            tenant_id=scope.tenant_id,
+                            approval_id=approval_request_id,
+                            run_id=str(run_id),
+                            approver_id=approver.id,
+                        )
+                    return True
                 cur.execute(
                     "UPDATE graph_runs SET status = %s, "
                     "termination_reason = COALESCE(%s, termination_reason), "

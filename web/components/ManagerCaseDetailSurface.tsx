@@ -18,6 +18,7 @@ import { goalLabel } from '@/lib/goal-labels';
 import { refDisplay } from '@/lib/ref-display';
 import { summaryIdOf } from '@/lib/redacted-summary';
 import { RedactedSummaryPanel } from '@/components/RedactedSummaryPanel';
+import { ManagerCompletionPanel } from '@/components/ManagerCompletionPanel';
 import type { ManagerCaseBundle } from '@/lib/manager-types';
 import { nextCheckDisplay, workStatus } from '@/lib/manager-work-state';
 import { ROLE_LABEL } from '@/lib/role-label';
@@ -496,8 +497,18 @@ export function ManagerCaseDetailSurface({ bundle, storeName, shellStoreId }: Pr
             {detail.privacy_notice && <p className="case-notice">{detail.privacy_notice}</p>}
           </section>
           <FactRows title="계획" items={detail.plan_steps} />
+          {detail.operational_result && <section className="case-card" aria-label="기록된 확인 결과">
+            <h2>기록된 확인 결과</h2>
+            <p className="reg-hint">기록 시각 · {displayTime(detail.operational_result.created_at)}</p>
+            <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{detail.operational_result.body}</p>
+            <p className="case-notice">매니저가 남긴 기록입니다. 현재 완료 근거는 업무 상태에 표시됩니다.</p>
+          </section>}
           <FactRows title="확정 사실" items={detail.canonical_facts} />
           <FactRows title="근거" items={sourceEvidence} />
+          {detail.goal.startsWith('accepted-intent:') && detail.case.store_id && <ManagerCompletionPanel
+            key={`${detail.case.case_id}:${detail.case.version}`}
+            caseId={detail.case.case_id} storeId={detail.case.store_id}
+          />}
           {humanConfirmations.length > 0 && <>
             <FactRows title="사람의 처리 확인" items={humanConfirmations} />
             <p className="case-notice">사람이 남긴 확인입니다. 외부 수신 확인이나 업무 완료 판정과 구분합니다.</p>

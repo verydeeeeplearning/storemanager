@@ -1,0 +1,646 @@
+{
+  "contrastFailures": [],
+  "selectedText": [
+    {
+      "selector": "small.tbl-sub",
+      "text": "예산 12,345,678원. 공급사 설명 https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved",
+      "color": "rgb(107, 114, 128)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 4.67,
+      "fontSize": 12,
+      "fontWeight": "400",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dt.",
+      "text": "올린 주체",
+      "color": "rgb(107, 114, 128)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 4.67,
+      "fontSize": 12,
+      "fontWeight": "400",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dd.",
+      "text": "에이전트가 실행 중 올림",
+      "color": "rgb(26, 29, 33)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 16.35,
+      "fontSize": 12,
+      "fontWeight": "600",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dt.",
+      "text": "결정 권한",
+      "color": "rgb(107, 114, 128)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 4.67,
+      "fontSize": 12,
+      "fontWeight": "400",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dd.",
+      "text": "본사 관리자",
+      "color": "rgb(26, 29, 33)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 16.35,
+      "fontSize": 12,
+      "fontWeight": "600",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dt.",
+      "text": "접수",
+      "color": "rgb(107, 114, 128)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 4.67,
+      "fontSize": 12,
+      "fontWeight": "400",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dd.",
+      "text": "12일째 대기 · 10월 1일 08:00",
+      "color": "rgb(185, 28, 28)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 6.26,
+      "fontSize": 12,
+      "fontWeight": "600",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dt.",
+      "text": "근거 지문",
+      "color": "rgb(107, 114, 128)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 4.67,
+      "fontSize": 12,
+      "fontWeight": "400",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dd.",
+      "text": "aaaaaaaa",
+      "color": "rgb(26, 29, 33)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 16.35,
+      "fontSize": 12,
+      "fontWeight": "600",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dt.",
+      "text": "안 하면",
+      "color": "rgb(107, 114, 128)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 4.67,
+      "fontSize": 12,
+      "fontWeight": "400",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dd.",
+      "text": "실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다",
+      "color": "rgb(26, 29, 33)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 16.35,
+      "fontSize": 12,
+      "fontWeight": "600",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "small.tbl-sub",
+      "text": "승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다.",
+      "color": "rgb(107, 114, 128)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 4.67,
+      "fontSize": 12,
+      "fontWeight": "400",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dt.",
+      "text": "올린 주체",
+      "color": "rgb(107, 114, 128)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 4.67,
+      "fontSize": 12,
+      "fontWeight": "400",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dd.",
+      "text": "사람이 화면에서 올림",
+      "color": "rgb(26, 29, 33)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 16.35,
+      "fontSize": 12,
+      "fontWeight": "600",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dt.",
+      "text": "결정 권한",
+      "color": "rgb(107, 114, 128)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 4.67,
+      "fontSize": 12,
+      "fontWeight": "400",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dd.",
+      "text": "본사 관리자",
+      "color": "rgb(26, 29, 33)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 16.35,
+      "fontSize": 12,
+      "fontWeight": "600",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dt.",
+      "text": "접수",
+      "color": "rgb(107, 114, 128)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 4.67,
+      "fontSize": 12,
+      "fontWeight": "400",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dd.",
+      "text": "11시간째 대기 · 10월 13일 08:00",
+      "color": "rgb(180, 83, 9)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 4.86,
+      "fontSize": 12,
+      "fontWeight": "600",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dt.",
+      "text": "근거 지문",
+      "color": "rgb(107, 114, 128)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 4.67,
+      "fontSize": 12,
+      "fontWeight": "400",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dd.",
+      "text": "bbbbbbbb",
+      "color": "rgb(26, 29, 33)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 16.35,
+      "fontSize": 12,
+      "fontWeight": "600",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dt.",
+      "text": "안 하면",
+      "color": "rgb(107, 114, 128)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 4.67,
+      "fontSize": 12,
+      "fontWeight": "400",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dd.",
+      "text": "아무 일도 일어나지 않습니다 — 제안은 그대로 남습니다",
+      "color": "rgb(26, 29, 33)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 16.35,
+      "fontSize": 12,
+      "fontWeight": "600",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "small.tbl-sub",
+      "text": "채택과 반려는 제안 상태만 바꾸며 실제 실행은 하지 않습니다.",
+      "color": "rgb(107, 114, 128)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 4.67,
+      "fontSize": 12,
+      "fontWeight": "400",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dt.",
+      "text": "올린 주체",
+      "color": "rgb(107, 114, 128)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 4.67,
+      "fontSize": 12,
+      "fontWeight": "400",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dd.",
+      "text": "에이전트가 실행 중 올림",
+      "color": "rgb(26, 29, 33)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 16.35,
+      "fontSize": 12,
+      "fontWeight": "600",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dt.",
+      "text": "결정 권한",
+      "color": "rgb(107, 114, 128)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 4.67,
+      "fontSize": 12,
+      "fontWeight": "400",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dd.",
+      "text": "본사 관리자",
+      "color": "rgb(26, 29, 33)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 16.35,
+      "fontSize": 12,
+      "fontWeight": "600",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dt.",
+      "text": "접수",
+      "color": "rgb(107, 114, 128)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 4.67,
+      "fontSize": 12,
+      "fontWeight": "400",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dd.",
+      "text": "11시간째 대기 · 10월 13일 08:00",
+      "color": "rgb(180, 83, 9)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 4.86,
+      "fontSize": 12,
+      "fontWeight": "600",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dt.",
+      "text": "안 하면",
+      "color": "rgb(107, 114, 128)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 4.67,
+      "fontSize": 12,
+      "fontWeight": "400",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "dd.",
+      "text": "실행이 대기 상태로 남습니다 — 그동안 외부로 나가는 것은 없습니다",
+      "color": "rgb(26, 29, 33)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 16.35,
+      "fontSize": 12,
+      "fontWeight": "600",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "small.tbl-sub",
+      "text": "승인하면 실행이 재개되지만, 완료 전에는 외부 작업이 전송되지 않습니다.",
+      "color": "rgb(107, 114, 128)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 4.67,
+      "fontSize": 12,
+      "fontWeight": "400",
+      "required": 4.5,
+      "disabled": false
+    },
+    {
+      "selector": "small.tbl-warn",
+      "text": "서버가 이 항목의 근거를 아직 확정하지 않아 지금은 결정할 수 없습니다.",
+      "color": "rgb(180, 83, 9)",
+      "bg": [
+        251,
+        251,
+        252
+      ],
+      "ratio": 4.86,
+      "fontSize": 12,
+      "fontWeight": "400",
+      "required": 4.5,
+      "disabled": false
+    }
+  ],
+  "nav": [
+    {
+      "tag": "A",
+      "name": "오늘",
+      "selector": "a.",
+      "href": "/today",
+      "rect": {
+        "x": 0,
+        "y": 752,
+        "width": 62.5,
+        "height": 60,
+        "right": 62.5,
+        "bottom": 812
+      },
+      "fontSize": "12px",
+      "disabled": false,
+      "type": "",
+      "ariaCurrent": null,
+      "expanded": null,
+      "hasFocus": false,
+      "centerHit": true,
+      "hitElement": "span.pos-nav-icon",
+      "clippedBy": null,
+      "labelRect": null
+    },
+    {
+      "tag": "A",
+      "name": "알림함",
+      "selector": "a.",
+      "href": "/notifications",
+      "rect": {
+        "x": 62.5,
+        "y": 752,
+        "width": 62.5,
+        "height": 60,
+        "right": 125,
+        "bottom": 812
+      },
+      "fontSize": "12px",
+      "disabled": false,
+      "type": "",
+      "ariaCurrent": "page",
+      "expanded": null,
+      "hasFocus": false,
+      "centerHit": true,
+      "hitElement": "span.pos-nav-icon",
+      "clippedBy": null,
+      "labelRect": null
+    },
+    {
+      "tag": "A",
+      "name": "운영",
+      "selector": "a.",
+      "href": "/ops",
+      "rect": {
+        "x": 125,
+        "y": 752,
+        "width": 62.5,
+        "height": 60,
+        "right": 187.5,
+        "bottom": 812
+      },
+      "fontSize": "12px",
+      "disabled": false,
+      "type": "",
+      "ariaCurrent": null,
+      "expanded": null,
+      "hasFocus": false,
+      "centerHit": true,
+      "hitElement": "span.pos-nav-icon",
+      "clippedBy": null,
+      "labelRect": null
+    },
+    {
+      "tag": "A",
+      "name": "매장",
+      "selector": "a.",
+      "href": "/store",
+      "rect": {
+        "x": 187.5,
+        "y": 752,
+        "width": 62.5,
+        "height": 60,
+        "right": 250,
+        "bottom": 812
+      },
+      "fontSize": "12px",
+      "disabled": false,
+      "type": "",
+      "ariaCurrent": null,
+      "expanded": null,
+      "hasFocus": false,
+      "centerHit": true,
+      "hitElement": "span.pos-nav-icon",
+      "clippedBy": null,
+      "labelRect": null
+    },
+    {
+      "tag": "A",
+      "name": "등록 진행",
+      "selector": "a.",
+      "href": "/onboarding",
+      "rect": {
+        "x": 250,
+        "y": 752,
+        "width": 62.5,
+        "height": 60,
+        "right": 312.5,
+        "bottom": 812
+      },
+      "fontSize": "12px",
+      "disabled": false,
+      "type": "",
+      "ariaCurrent": null,
+      "expanded": null,
+      "hasFocus": false,
+      "centerHit": true,
+      "hitElement": "span.pos-nav-icon",
+      "clippedBy": null,
+      "labelRect": null
+    },
+    {
+      "tag": "A",
+      "name": "설정",
+      "selector": "a.",
+      "href": "/settings",
+      "rect": {
+        "x": 312.5,
+        "y": 752,
+        "width": 62.5,
+        "height": 60,
+        "right": 375,
+        "bottom": 812
+      },
+      "fontSize": "12px",
+      "disabled": false,
+      "type": "",
+      "ariaCurrent": null,
+      "expanded": null,
+      "hasFocus": false,
+      "centerHit": true,
+      "hitElement": "span.pos-nav-icon",
+      "clippedBy": null,
+      "labelRect": null
+    }
+  ]
+}

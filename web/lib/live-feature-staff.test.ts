@@ -122,3 +122,45 @@ describe('직원이 읽을 수 있는 말로 그린다', () => {
     expect(cardOf({ status: 'future_state' }).status).toBe('future_state');
   });
 });
+
+describe('P71-F022 완료 기록을 요청과 구별해 그린다', () => {
+  const cardOf = (over: Record<string, unknown> = {}) =>
+    parseLiveFeature('staff', envelope({ tasks: [task(over)] }))!.cards[0];
+
+  it('원본 상태 코드를 카드에 싣는다 — 완료 버튼은 우리말 라벨이 아니라 이 값으로 판단한다', () => {
+    expect(cardOf({ status: 'todo', evidence_ref: null }).taskStatus).toBe('todo');
+    expect(cardOf({ status: 'in_progress', evidence_ref: null }).taskStatus).toBe('in_progress');
+    expect(cardOf({ status: 'done' }).taskStatus).toBe('done');
+  });
+
+  it('담당자가 직접 완료로 표시했으면 서울 시각과 함께 그렇게 말한다', () => {
+    const body = cardOf({
+      status: 'done', assignee_id: 'staff-1', completed_by: 'staff-1',
+      completed_at: '2026-08-16T05:05:00Z',
+    }).body;
+    expect(body).toContain('담당자가 14:05에 완료 표시');
+    expect(body).not.toContain('Z');
+  });
+
+  it('🔒 다른 사람이 대신 표시했으면 직접 완료와 구별해 말한다', () => {
+    const body = cardOf({
+      status: 'done', assignee_id: 'staff-1', completed_by: 'owner-1',
+      completed_at: '2026-08-16T05:05:00Z',
+    }).body;
+    expect(body).toContain('관리자가 14:05에 대신 완료 표시');
+    expect(body).not.toContain('담당자가 14:05에 완료 표시');
+  });
+
+  it('완료 기록이 없는 과거 완료는 지어낸 문장을 붙이지 않는다', () => {
+    const body = cardOf({ status: 'done', completed_by: null, completed_at: null }).body;
+    expect(body).not.toContain('완료 표시');
+  });
+
+  it('완료되지 않은 업무에는 완료 문장이 붙지 않는다', () => {
+    const body = cardOf({
+      status: 'todo', evidence_ref: null, completed_by: 'staff-1',
+      completed_at: '2026-08-16T05:05:00Z',
+    }).body;
+    expect(body).not.toContain('완료 표시');
+  });
+});

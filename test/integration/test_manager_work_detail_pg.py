@@ -27,7 +27,6 @@ from test.integration.test_manager_case_approval_outbox_pg import (
     _seed_linked_case,
 )
 from test.integration.test_manager_next_check_owner_pg import _resume, _seed
-from test.integration.test_manager_reassessment_requests_pg import _reserve
 
 pytestmark = pytest.mark.integration
 AUTH = {"Authorization": "Bearer owner"}
@@ -192,26 +191,6 @@ def test_expired_waiting_action_keeps_its_role_and_deadline_visible(
     assert waiting["required_role"] == "store_mgr"
     assert waiting["expires_at"] == action.expires_at.isoformat().replace("+00:00", "Z")
     assert waiting["is_expired"] is True
-
-
-def test_pending_reassessment_is_visible_without_moving_the_next_check(
-    pg_admin, app_conn_factory, seed_tenants
-):
-    client, case = _seed(pg_admin, app_conn_factory, seed_tenants)
-    _resume(client, case)
-    before = _detail(client, case)
-    _reserve(
-        app_conn_factory,
-        {
-            "tenant": case.tenant_id,
-            "case": case,
-            "commitment": {"commitment_id": before["next_check_commitment_id"]},
-        },
-        "b" * 64,
-    )
-    detail = _detail(client, case)
-    assert detail["reassessment_pending"] is True
-    assert detail["execution_next_check_at"] == before["execution_next_check_at"]
 
 
 @pytest.mark.parametrize("restart", ["resume-monitoring", "assign", "acknowledge"])

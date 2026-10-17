@@ -21,6 +21,7 @@ from src.domain.interfaces.ports import (
     TokenBudget,
 )
 from src.domain.services.model_pricing import estimate_cost_krw
+from src.domain.value_objects.decision import DECISION_MODEL, DECISION_PROVIDER
 from src.domain.value_objects.run_state import RunStatus
 from src.infrastructure.model.budget_reconciliation import (
     PostgresModelBudgetReconciliation,
@@ -186,6 +187,15 @@ def _request_model(request: ModelRequest, policy: PolicySnapshot) -> str | None:
             and provider in policy.provider_allowlist
         ):
             return model
+    if request.model_route == "decision":
+        # Decisions API 는 지원 모델이 하나다. 정책이 그 모델과 provider 를 허용할 때만 푼다.
+        provider = DECISION_PROVIDER
+        if (
+            DECISION_MODEL in policy.allowed_models
+            and provider in request.provider_allowlist
+            and provider in policy.provider_allowlist
+        ):
+            return DECISION_MODEL
     if request.model_route == "review":
         # 근거 대조 비용은 **review 모델에 귀속**한다 (PLAN_46 Phase 3). identity로 달면
         # 후보마다 도는 reasoner 지출이 판정 모델 비용에 섞여 어느 쪽이 비싼지 못 본다.

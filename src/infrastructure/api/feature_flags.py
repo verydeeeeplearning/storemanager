@@ -16,8 +16,6 @@ PLAN40_FEATURE_FLAGS = frozenset(
         "DELEGATION_POLICY_EDIT",
         "AUTOMATION_GRAPH_RUNS",
         "KNOWLEDGE_CORPUS_UPLOAD",
-        # PLAN_55 Phase 5.B — 대화 표면. 새 제품 표면이므로 **플래그 뒤에서** 연다.
-        "ASSISTANT_CONVERSATION",
         # PLAN_68 — 매니저 대화·intent 확정 표면. 배포 자세에는 G68-PILOT 전까지 넣지 않는다.
         "AGENT_MANAGER_CONVERSATION",
         "F02_OPERATION_SESSIONS",
@@ -36,10 +34,12 @@ PLAN40_FEATURE_FLAGS = frozenset(
 
 _TRUE = frozenset({"1", "true", "on"})
 _FALSE = frozenset({"", "0", "false", "off"})
-_DOSSIER_CREATE_RE = re.compile(r"^/v1/grants/[^/]+/dossiers/?$")
+# 준비실 생성과 요건 확인 기록은 같은 플래그 뒤에 둔다. 요건 확인은 준비실을 여는 데만
+# 쓰이므로, 준비실이 닫혀 있는데 확인만 기록되는 상태를 만들지 않는다(P71-F030 후보 3).
+_DOSSIER_CREATE_RE = re.compile(r"^/v1/grants/[^/]+/(?:dossiers|requirement-confirmations)/?$")
 _CASE_CONTROL_RE = re.compile(
     r"^/v1/manager/cases/[^/]+/"
-    r"(?:acknowledge|assign|manual-result|reassign-requests|reopen|stop|takeover)/?$"
+    r"(?:acknowledge|assign|completion-attestation|manual-result|reopen|stop|takeover)/?$"
 )
 _CAMPAIGN_RESULT_RE = re.compile(
     r"^/v1/growth/campaigns/[^/]+/(?:manual-result-attestations|observations)/?$"
@@ -82,8 +82,19 @@ def required_plan40_flag(method: str, path: str) -> str | None:
         return "MANAGER_CASE_CONTROLS"
     if normalized.startswith("/v1/manager/cases"):
         return "MANAGER_CASES_READ"
-    if normalized.startswith(("/v1/manager/connections", "/v1/manager/action-receipts")):
+    if normalized.startswith("/v1/manager/connections"):
         return "MANAGER_CASES_READ"
+    # PLAN_70 Phase 6·7 — 활동 기록, 에이전트 질문, 목표 진척은 업무를 읽는 표면이다.
+    # 업무 목록과 같은 민감도이므로 같은 플래그로 잠근다. 매핑 없이 두면 배포 자세가 이 경로를
+    # 보증하지 않는다.
+    if normalized.startswith(
+        ("/v1/manager/activity", "/v1/manager/questions", "/v1/manager/goals")
+    ):
+        return "MANAGER_CASES_READ"
+    # PLAN_70 Phase 7 — 반복 책임의 조회·중지는 대화에서 접수한 책임의 후속 표면이다. 접수를 여는
+    # 플래그와 같은 하나로 잠가, 접수만 열리고 중지가 닫힌 상태가 생기지 않게 한다.
+    if normalized.startswith(("/v1/manager/responsibilities", "/v1/manager/morning-check")):
+        return "AGENT_MANAGER_CONVERSATION"
     # ⚠️ `/v1/automation-inbox` 를 따로 적는다 — `"/v1/automations"` 접두사로는 안 걸린다
     #    (`automation-inbox` != `automations`). 그 한 글자 차이 때문에 자동화 검토함만
     #    게이트 밖에 있었고, 플래그가 기능을 **절반만** 끄는 상태였다(2026-08-18).
@@ -93,10 +104,6 @@ def required_plan40_flag(method: str, path: str) -> str | None:
     #    매핑 없이 붙이면 배포 자세가 이 경로에 대해 아무것도 보증하지 않는다.
     if normalized.startswith("/v1/knowledge"):
         return "KNOWLEDGE_CORPUS_UPLOAD"
-    # 🔒 대화 표면(PLAN_55). 읽기 전용이지만 **새 최상위 표면**이라 게이트를 붙인다 —
-    #    매핑 없이 붙이면 배포 자세가 이 경로에 대해 아무것도 보증하지 않는다.
-    if normalized.startswith("/v1/assistant"):
-        return "ASSISTANT_CONVERSATION"
     # 🔴 **접두사를 기능 하나 전체로 넓혔다** (PLAN_57 Phase 5). 이 줄이 세 경로를
     #    **열거**하고 있었는데, PLAN_57 이 낸 `/v1/operations/manual-checks` 는 셋 중
     #    어느 것으로도 시작하지 않아 **게이트 밖으로 나갔다**. 바로 위 두 주석이 적어 둔

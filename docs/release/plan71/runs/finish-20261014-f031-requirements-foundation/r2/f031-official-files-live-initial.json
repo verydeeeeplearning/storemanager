@@ -1,0 +1,11 @@
+{
+  "started_at": "2026-10-14T12:50:52.850497+00:00",
+  "scope": "read_only_live_files_driver_with_synthetic_policy_no_product_db",
+  "notice_url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000117819",
+  "form_completed": false,
+  "requirements_admitted": false,
+  "database_written": false,
+  "status": "unavailable",
+  "error_type": "DriverError",
+  "completed_at": "2026-10-14T12:50:53.538823+00:00"
+}

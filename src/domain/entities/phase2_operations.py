@@ -7,8 +7,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 from math import isfinite
 
+from src.domain.entities.inventory_ledger import stock_quantity
 from src.domain.errors import InvalidValue
 
 
@@ -84,7 +86,7 @@ class InventorySnapshotLine:
 
     tenant_id: str
     item_id: str
-    quantity: int
+    quantity: int | Decimal
     unit: str
     daily_usage_units: float
     unit_cost_krw: int
@@ -97,7 +99,8 @@ class InventorySnapshotLine:
             (self.unit, "unit"),
         ):
             _require_text(value, label)
-        if self.quantity < 0 or self.unit_cost_krw < 0:
+        # Metric conversion can add three decimal places; raw input is limited by its writer.
+        if stock_quantity(Decimal(str(self.quantity)), derived=True) < 0 or self.unit_cost_krw < 0:
             raise InvalidValue("재고·단가는 음수 불가")
         if not isfinite(self.daily_usage_units) or self.daily_usage_units < 0:
             raise InvalidValue("일 사용량은 유한한 0 이상 값이어야 함")
@@ -115,10 +118,10 @@ class InventoryOrderProjection:
     policy_version: int
     depletion_on: date | None
     reorder_on: date | None
-    projected_need_units: int
+    projected_need_units: Decimal
     recommended_quantity: int
     expected_cost_krw: int
-    formula_inputs: dict[str, int]
+    formula_inputs: dict[str, int | Decimal]
     rounding_reason: str
 
 

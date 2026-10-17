@@ -1,0 +1,18 @@
+{
+  "candidate": "p71-ux-20261013-c5",
+  "pg_source_candidate": "p71-ux-20261013-c3",
+  "source_delta": [
+    "e2e/tests/owner-briefing.spec.ts"
+  ],
+  "runtime_sql_pg_tests_byte_identical": true,
+  "pg_junit": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "tests": "122",
+    "time": "594.595",
+    "timestamp": "2026-10-13T20:09:14.596826+09:00",
+    "hostname": "WIN-LD9DCRP3E9N"
+  }
+}

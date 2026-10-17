@@ -1,22 +1,11 @@
 import { NextResponse } from 'next/server';
 import { explicitSessionCommand } from '@/lib/operation-scheduling';
+import { demandAmount } from '@/lib/inventory-demand';
 
 import { upstreamGateFlagOf, type Plan40Flag } from '@/lib/feature-flags';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const FEATURE_ID = /^F(?:0[1-9]|10)$/;
-const CASE_STATES = new Set([
-  'detected',
-  'assessing',
-  'planned',
-  'awaiting_approval',
-  'executing',
-  'monitoring',
-  'resolved',
-  'cancelled',
-  'failed',
-  'needs_takeover',
-]);
 const GRANT_MATCH_STATUSES = new Set(['pass', 'fail', 'unknown']);
 const CUSTOMER_CASE_STATES = new Set([
   'received',
@@ -211,29 +200,6 @@ function one(params: URLSearchParams, key: string): string | null | undefined {
   const values = params.getAll(key);
   if (values.length === 0) return undefined;
   return values.length === 1 ? values[0] : null;
-}
-
-export function managerCaseQuery(
-  params: URLSearchParams,
-): Readonly<Record<string, string>> | null {
-  const featureId = one(params, 'featureId');
-  const state = one(params, 'state');
-  const limit = one(params, 'limit');
-  if (featureId === null || (featureId !== undefined && !FEATURE_ID.test(featureId))) {
-    return null;
-  }
-  if (state === null || (state !== undefined && !CASE_STATES.has(state))) return null;
-  if (
-    limit === null ||
-    (limit !== undefined && (!/^\d+$/.test(limit) || Number(limit) < 1 || Number(limit) > 200))
-  ) {
-    return null;
-  }
-  return {
-    ...(featureId ? { featureId } : {}),
-    ...(state ? { state } : {}),
-    ...(limit ? { limit } : {}),
-  };
 }
 
 export function delegationPolicyQuery(
@@ -439,6 +405,17 @@ const isoTime: Check = (value) => typeof value === 'string'
 const list = (check: Check, min = 0, max = 100): Check => (value) =>
   Array.isArray(value) && value.length >= min && value.length <= max && value.every(check);
 
+const stockQuantityWithPrecision = (places: number): Check => value => {
+  if (typeof value !== 'number' && typeof value !== 'string') return false;
+  const raw = String(value);
+  if (!new RegExp(`^\\d{1,13}(?:\\.\\d{1,${places}})?$`).test(raw)) return false;
+  const [whole, fraction = ''] = raw.split('.');
+  const scale = 10n ** BigInt(places);
+  return BigInt(whole) * scale + BigInt(fraction.padEnd(places, '0'))
+    <= 1_000_000_000_000n * scale;
+};
+const stockQuantity = stockQuantityWithPrecision(9);
+
 const expectedVersion = { expectedVersion: integer(1) };
 const reason = text(1, 1000);
 const idempotency = text(1, 200);
@@ -496,7 +473,7 @@ export type FeatureMutationKind =
   // 🔵 PLAN_57 Phase 5 — 자동배정. 담당자를 **받지 않는** 것이 이 계약의 요점이다.
   | 'staff-task-auto-assign'
   | 'schedule-cycle' | 'schedule-draft' | 'vacancy-detect'
-  | 'vacancy-response' | 'vacancy-withdrawal' | 'vacancy-objection' | 'vacancy-fairness-review' | 'vacancy-contact-preparation'
+  | 'vacancy-response' | 'vacancy-withdrawal' | 'vacancy-objection' | 'vacancy-fairness-review'
   // 🔴 C6 Phase 3 — 직원 근무 가능 입력. 백엔드 문은 있었는데 그 문을 열 `cycle_id`·
   //    `expected_version` 을 **직원에게 알려 주는 읽기가 없어** 부를 수 없었다.
   | 'schedule-availability'
@@ -505,7 +482,9 @@ export type FeatureMutationKind =
   | 'schedule-approval-request' | 'schedule-acknowledgement'
   | 'attendance-correction' | 'attendance-decision' | 'attendance-dispute'
   | 'attendance-withdraw' | 'attendance-clock-in' | 'attendance-clock-out'
-  | 'dossier-create' | 'dossier-answers'
+  | 'dossier-create' | 'dossier-answers' | 'dossier-preparation'
+  // 점주가 공고 원문을 읽고 요건을 확인했다는 기록 (P71-F030 후보 3).
+  | 'grant-requirement-confirmation'
   | 'dossier-version' | 'dossier-review' | 'dossier-manual-submission'
   | 'dossier-supplement' | 'order-version' | 'order-export'
   | 'order-manual-attestation' | 'order-arrival' | 'customer-draft'
@@ -524,18 +503,21 @@ export type FeatureMutationKind =
   // 🔴 PLAN_56 Phase 3 — 공헌이익·손익분기의 입력구. 마진 화면은 오래
   //    **재료비 하나만** 뻐서, 컵·뚜꺼·홀더가 들어가는 마진이 실제보다 높게 보였다.
   | 'menu-variable-cost-entry' | 'store-fixed-cost-entry'
-  // 🔴 PLAN_55 Phase 5.B — 대화 표면. 유일하게 **읽기 전용인 POST** 다(질문을 본문으로
-  //    받을 뿐 아무것도 바꾸지 않는다).
-  | 'assistant-question'
   | 'incident-fact' | 'incident-acknowledge' | 'incident-takeover'
   | 'incident-step' | 'incident-closure' | 'incident-reopen' | 'campaign-plan'
+  | 'campaign-inventory-unit-acknowledgement'
   | 'campaign-manual-result'
   | 'customer-intake' | 'customer-fact-request'
   | 'customer-segment' | 'campaign-draft'
   // 🔴 C8 Phase 3 — 재고 정책·스냅샷. 백엔드 문 둘이 다 있었는데 **BFF 가 없었다.**
   //    읽기(`/v1/inventory/status`)만 뚫려 있어서, 화면은 *"발주 정책이 없습니다"* 를
   //    보여 주면서 그 정책을 만들 방법을 주지 않았다.
-  | 'inventory-policy' | 'inventory-snapshot'
+  | 'inventory-policy' | 'inventory-snapshot' | 'inventory-movement' | 'forecast-actuals'
+  | 'stock-reservation' | 'stock-reservation-event'
+  | 'inventory-demand' | 'inventory-order-allocation' | 'inventory-supplier-event'
+  | 'inventory-delivery-promise'
+  | 'inventory-pending-reallocation'
+  | 'inventory-received-stock'
   // 🔴 C8 Phase 6 — 발주안을 **만드는** 문. 이것이 없어서 발주안 목록이 영원히 비었고,
   //    빈 목록은 "발주할 것이 없다" 로 읽혔다. 실제로는 만들 문이 없었다.
   | 'order-recommendation'
@@ -576,7 +558,7 @@ export function featureMutation(
   // 🔒 재고 한 줄. `confidence` 는 0..1 이고 `dailyUsageUnits` 는 소수를 받는다
   //    (하루 0.5개씩 나가는 품목이 있다 — 정수로 좁히면 그 품목은 발주 판단에서 빠진다).
   const inventoryLine: Check = (item) => shape(item, {
-    sku: text(1, 200), quantity: integer(0, 10_000_000), unit: text(1, 30),
+    sku: text(1, 200), quantity: stockQuantity, unit: text(1, 30),
     dailyUsageUnits: number(0, 1_000_000), unitCostKrw: integer(0, 1_000_000_000),
     confidence: number(0, 1),
   });
@@ -591,11 +573,27 @@ export function featureMutation(
   const safeAnswer: Check = (item) => shape(item, {
     field: factField, safe_fact_ref: text(1, 500, /^safe-fact:[A-Za-z0-9._:/-]+$/), source_sha256: hash,
   });
+  const valueAnswer: Check = (item) => shape(item, {
+    field: factField,
+    value: (candidate) => typeof candidate === 'string' ? text(1, 512)(candidate) : integer(0, Number.MAX_SAFE_INTEGER)(candidate),
+  }) && (() => {
+    const row = item as JsonRecord;
+    if (!['annual_revenue_krw', 'employee_count'].includes(String(row.field))) return true;
+    const value = String(row.value);
+    const maximum = row.field === 'employee_count' ? 2147483647n : 9223372036854775807n;
+    return /^[0-9]{1,19}$/.test(value) && BigInt(value) <= maximum;
+  })();
   const orderLine: Check = (item) => shape(item, {
     sku: text(1, 200), unit: text(1, 30), quantity: integer(0), unitCostKrw: integer(0),
   });
+  // P71-F034: 이카운트용 파일의 열 설정. 서버가 같은 규칙으로 다시 검증한다.
+  const ecountColumn: Check = (item) => shape(item, {
+    field: literal('order_date', 'supplier_code', 'item_code', 'quantity', 'unit',
+      'unit_price_krw', 'amount_krw', 'memo'),
+    header: text(1, 40),
+  });
   const arrivalLine: Check = (item) => shape(item, {
-    sku: text(1, 200), unit: text(1, 30), quantity: integer(1),
+    sku: text(1, 200), unit: text(1, 30), quantity: stockQuantity,
   });
   const offer: Check = (item) => shape(item, {
     benefit_type: literal('percent_discount', 'amount_discount'), benefit_value: integer(1),
@@ -659,18 +657,6 @@ export function featureMutation(
       case 'margin-observation': return shape(value, {
         store_id: uuid, business_date: isoDate, idempotency_key: text(8, 200),
       });
-      /**
-       * 대화 표면 질문 (PLAN_55).
-       *
-       * 🔒 **`storeIds` 를 받지 않는다.** 받으면 브라우저가 조회 범위를 정하는 통로가
-       *    되고, 인가 판정이 두 곳(멤버십 · 요청 본문)이 된다. 매장 지정은 질문 문장
-       *    안의 **이름**으로만 들어온다.
-       * 🔒 상한 300자는 상류와 같은 값이다 — 여기서 넉넉하게 열면 화면에는 상류의 일반
-       *    422 만 뜨고 무엇이 길었는지 사라진다.
-       */
-      case 'assistant-question': return shape(value, {
-        message: text(1, 300),
-      }, { screenContext: text(1, 120) });
       case 'operation-template': return shape(value, {
         storeId: uuid, operationKind: literal('open', 'close'), effectiveFrom: isoTime,
         timezone: text(1, 100), calendarRule: text(1, 1000), items: list(templateItem, 1, 100),
@@ -803,12 +789,6 @@ export function featureMutation(
       });
       // The existing backend /me handlers derive the staff actor from the session.
       // An unavailable response can omit the private note entirely.
-      case 'vacancy-contact-preparation': return shape(value, {
-        case_id: uuid, recipient_ids: (ids) => list(uuid, 1, 10)(ids)
-          && new Set((ids as string[]).map((id) => id.toLowerCase())).size === (ids as string[]).length,
-        message: text(1, 2000), window_start: isoTime, window_end: isoTime, idempotency_key: idempotency,
-      }, { followup_count: literal(0, 1), followup_at: (at) => at === null || isoTime(at) })
-        && (((value as JsonRecord).followup_count ?? 0) === 1) === (typeof (value as JsonRecord).followup_at === 'string');
       case 'vacancy-response': return shape(value, {
         response: literal('available', 'partially_available', 'unavailable', 'question'), idempotency_key: idempotency,
         ...((value as JsonRecord)?.response === 'partially_available' ? { available_windows: list(availabilityWindow, 1, 8) } : {}),
@@ -848,10 +828,22 @@ export function featureMutation(
         missing_fact_fields: list(factField, 0, 4), document_candidates: list(documentCandidate, 0, 50),
         idempotency_key: idempotency,
       });
-      case 'dossier-answers': return shape(value, {
-        expected_version: integer(1), answers: list(safeAnswer, 1, 4),
+      case 'grant-requirement-confirmation': return shape(value, {
+        store_id: uuid, expected_source_version: hash,
+        outcome: literal('met', 'not_met', 'not_applicable'), idempotency_key: idempotency,
       });
+      case 'dossier-answers': {
+        if (!shape(value, { expected_version: integer(1), answers: list((item) => safeAnswer(item) || valueAnswer(item), 1, 4) }, { idempotency_key: idempotency })) return false;
+        const body = value as JsonRecord;
+        const answers = body.answers as unknown[];
+        return answers.every(safeAnswer) || (answers.every(valueAnswer) && idempotency(body.idempotency_key));
+      }
       case 'dossier-version': return shape(value, { expected_version: integer(1) });
+      case 'dossier-preparation': return shape(value, {
+        expected_version: integer(1), expected_source_version: hash,
+        consent_ref: text(1, 300, /^consent:[0-9a-f-]+$/),
+        retention_until: isoTime, idempotency_key: idempotency,
+      });
       case 'dossier-review': return shape(value, {
         expected_version: integer(1), review_ref: text(1, 500, /^review:[A-Za-z0-9._:/-]+$/), reviewed_at: isoTime,
       });
@@ -867,8 +859,8 @@ export function featureMutation(
         expectedVersion: integer(1), itemLines: list(orderLine, 1, 500), idempotencyKey: idempotency,
       });
       case 'order-export': return shape(value, {
-        proposalVersion: integer(1), format: literal('csv', 'text'), idempotencyKey: idempotency,
-      });
+        proposalVersion: integer(1), format: literal('csv', 'text', 'ecount_csv'), idempotencyKey: idempotency,
+      }, { ecountColumns: list(ecountColumn, 1, 8) });
       case 'order-manual-attestation': return shape(value, {
         proposalVersion: integer(1), orderedAt: isoTime, reference: text(1, 500),
         editedLines: list(orderLine, 0, 500), idempotencyKey: idempotency,
@@ -930,7 +922,7 @@ export function featureMutation(
       });
       case 'customer-reopen': return shape(value, {
         ...expectedVersion, channel: text(1, 200), redactedBodyRef: text(1, 500),
-        sourceRef: text(1, 500), occurredAt: isoTime, reopenSignalRef: text(1, 500),
+        sourceRef: text(1, 500), occurredAt: isoTime,
       }, { rawQuarantineRef: text(1, 500, /^quarantine:/), externalMessageId: text(1, 500) });
       case 'customer-resolve': return shape(value, {
         ...expectedVersion, code: literal('answered', 'corrected', 'replaced_manually', 'refunded_manually', 'no_response', 'invalid'),
@@ -1020,6 +1012,12 @@ export function featureMutation(
         message_body: text(1, 4000), offer, scheduled_at: isoTime, expected_cost_krw: integer(0),
         status: literal('preview', 'adopted', 'held'), idempotency_key: text(8, 200),
       });
+      // P71-F040b — 단위가 섞인 재고를 점주가 확인한다. 🔒 확인할 구성의 지문과 문장
+      //    코드만 받는다. 누가 확인하는지는 본문이 아니라 세션이 정한다.
+      case 'campaign-inventory-unit-acknowledgement': return shape(value, {
+        unit_fingerprint: text(64, 64, /^[0-9a-f]{64}$/),
+        statement: literal('mixed_unit_inventory_reference_only'),
+      });
       case 'campaign-manual-result': return shape(value, {
         plan_version_id: uuid, performed_at: isoTime, observation_start: isoDate, observation_end: isoDate,
         sends: integer(0), deliveries: integer(0), opt_outs: integer(0), complaints: integer(0),
@@ -1050,18 +1048,70 @@ export function featureMutation(
         //    수치를 자동 수집으로 기록하면 그 뒤의 모든 판단이 근거를 잘못 안다.
         sourceMode: literal('USER_INPUT', 'CSV'), sourceWatermark: text(1, 500),
         lines: list(inventoryLine, 1, 500), idempotencyKey: text(8, 200),
+      }, {
+        snapshotBasis: literal('physical_count', 'explicit', 'unknown'),
+        expectedLedgerRevision: integer(0), includedMovementIds: list(uuid, 0, 1000),
+      });
+      case 'inventory-movement': return shape(value, {
+        storeId: uuid, sku: text(1, 200), unit: text(1, 30),
+        quantity: candidate => {
+          if (typeof candidate !== 'number' && typeof candidate !== 'string') return false;
+          const raw = String(candidate);
+          return stockQuantity(raw.startsWith('-') ? raw.slice(1) : raw) && Number(raw) !== 0;
+        },
+        kind: literal('receipt', 'sale', 'waste', 'adjustment'), occurredAt: isoTime,
+        sourceRef: text(1, 500), idempotencyKey: text(1, 200),
+      });
+      case 'stock-reservation': return shape(value, {
+        storeId: uuid, sku: text(1, 200), unit: text(1, 30),
+        quantity: candidate => stockQuantity(candidate) && Number(candidate) > 0,
+        expiresAt: isoTime, sourceRef: text(1, 500), idempotencyKey: text(1, 200),
+      });
+      case 'stock-reservation-event': return shape(value, {
+        kind: literal('consume', 'release'),
+        quantity: candidate => stockQuantityWithPrecision((value as JsonRecord).kind === 'release' ? 12 : 9)(candidate) && Number(candidate) > 0,
+        unit: text(1, 30), occurredAt: isoTime, sourceRef: text(1, 500), idempotencyKey: text(1, 200),
+      });
+      case 'inventory-demand': return shape(value, {
+        storeId: uuid, sku: text(1, 200), unit: text(1, 30),
+        quantity: candidate => (typeof candidate === 'string' || typeof candidate === 'number') && demandAmount(String(candidate)) !== null,
+        neededFrom: isoTime, neededUntil: isoTime, sourceRef: text(1, 200),
+      }, {
+        allowedSurplus: candidate => (typeof candidate === 'string' || typeof candidate === 'number') && demandAmount(String(candidate), 9, true) !== null,
+        substitutions: list(item => shape(item, { sku: text(1, 200), unit: text(1, 30),
+          equivalentUnits: candidate => (typeof candidate === 'string' || typeof candidate === 'number') && demandAmount(String(candidate)) !== null }), 0, 20),
+      }) && Date.parse((value as JsonRecord).neededUntil as string) >= Date.parse((value as JsonRecord).neededFrom as string);
+      case 'inventory-order-allocation': return shape(value, {
+        proposalId: uuid, proposalVersion: integer(1, 2_147_483_647), sku: text(1, 200), availableAt: isoTime,
+      });
+      case 'inventory-received-stock': return shape(value, {
+        sourceReceiptId: uuid, quantity: candidate => stockQuantity(candidate) && Number(candidate) > 0,
+        unit: text(1, 30), idempotencyKey: text(1, 200),
+      });
+      case 'inventory-supplier-event': return shape(value, {
+        kind: literal('accepted', 'cancelled', 'declined', 'not_placed'), occurredAt: isoTime,
+        sourceRef: text(1, 500), idempotencyKey: text(1, 200),
+      }, {
+        quantity: candidate => (typeof candidate === 'string' || typeof candidate === 'number') && demandAmount(String(candidate), 21) !== null,
+        unit: text(1, 30),
+      }) && Object.hasOwn(value as JsonRecord, 'quantity') === Object.hasOwn(value as JsonRecord, 'unit');
+      case 'inventory-delivery-promise': return shape(value, {
+        expectedArrival: candidate => candidate === null || isoTime(candidate),
+        occurredAt: isoTime, sourceRef: text(1, 500), idempotencyKey: text(1, 200),
+      });
+      case 'inventory-pending-reallocation': return shape(value, {
+        targetDemandId: uuid,
+        expectedPendingQuantity: candidate => typeof candidate === 'string' && demandAmount(candidate, 21) !== null,
+        unit: text(1, 30), sourceRef: text(1, 500), idempotencyKey: text(1, 200),
+      });
+      case 'forecast-actuals': return shape(value, {
+        sourceRef: text(1, 500), idempotencyKey: text(1, 200),
+        actuals: list(item => shape(item, { day: isoDate, units: integer(0, 1_000_000_000) }), 1, 366),
       });
     }
   })();
   return valid ? value as JsonRecord : null;
 }
-
-export type ManagerCaseMutation = {
-  expected_case_version: number;
-  idempotency_key: string;
-  actor_intent: string;
-  client_observed_at: string;
-};
 
 export type ManagerCaseCommand =
   | 'acknowledge'
@@ -1079,23 +1129,6 @@ function validCaseMutationBase(value: JsonRecord): boolean {
     && text(8, 200)(value.idempotency_key)
     && text(1, 500)(value.actor_intent)
     && isoTime(value.client_observed_at);
-}
-
-export function managerCaseMutation(value: unknown): ManagerCaseMutation | null {
-  if (!record(value)) return null;
-  const expectedKeys = [
-    'actor_intent',
-    'client_observed_at',
-    'expected_case_version',
-    'idempotency_key',
-  ];
-  if (
-    Object.keys(value).sort().join(',') !== expectedKeys.join(',')
-    || !validCaseMutationBase(value)
-  ) {
-    return null;
-  }
-  return value as ManagerCaseMutation;
 }
 
 /** Strict per-command body validation. Browser claims never provide actor or scope. */

@@ -1,0 +1,37 @@
+{
+  "rep": 38,
+  "verdict": "applied_0338_0339_native_assignment_hold_result_and_terminal_run_verified",
+  "root_trace_id": "4036eb5d-4fea-513b-bdf9-b53aff4f8383",
+  "operational_trace_id": "60e083e6-aad3-51ad-aad2-2362527ea7e9",
+  "exact_received_events": 75,
+  "model_calls": 11,
+  "actual_cost_krw": 142,
+  "cumulative_cost_krw": 6419,
+  "original_goal_quantity": "7",
+  "received_before": "2",
+  "apportioned_quantity": "5",
+  "received_after": "7",
+  "physical_stock": "7",
+  "reserved_stock": "5",
+  "available_stock": "2",
+  "case_state": "resolved",
+  "operational_run_state": "completed",
+  "root_answer_rows": 1,
+  "operational_output_rows": 1,
+  "after_final_saved_answer_only_complete_case": true,
+  "no_duplicate_movement": true,
+  "no_active_future_check": true,
+  "no_external_order_contact_payment": true,
+  "evidence": [
+    "native-content-review-L38.json",
+    "owner-message-read-L38.json",
+    "../demand-list-before-full.json",
+    "../demand-list-after-full.json"
+  ],
+  "remaining": [
+    "browser final gate still in progress",
+    "R3B/R4/R5 overall incomplete",
+    "Decision mode off",
+    "no real supplier or stockout/waste outcome observed"
+  ]
+}

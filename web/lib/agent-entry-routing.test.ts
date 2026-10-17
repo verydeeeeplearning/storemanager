@@ -6,6 +6,7 @@ import {
   managerScopeLabel,
   managerAvailability,
   managerShellDecision,
+  showManagerAskEntry,
   showManagerEntry,
 } from '@/lib/agent-entry-routing';
 
@@ -68,6 +69,24 @@ describe('showManagerEntry', () => {
     expect(showManagerEntry('owner', 'unavailable')).toBe(false);
     expect(showManagerEntry('staff', 'available')).toBe(false);
     expect(showManagerEntry(null, 'available')).toBe(false);
+  });
+});
+
+describe('showManagerAskEntry', () => {
+  it('shows the ask-the-manager entry to the roles that can use the manager conversation', () => {
+    expect(showManagerAskEntry('owner')).toBe(true);
+    expect(showManagerAskEntry('hq_admin')).toBe(true);
+    expect(showManagerAskEntry('store_manager')).toBe(true);
+  });
+
+  it('hides it from staff, auditor, unknown roles and anonymous sessions', () => {
+    // staff 의 매장 조회는 없앴고 대체 경로도 만들지 않는다(사용자 결정 2026-10-12).
+    expect(showManagerAskEntry('staff')).toBe(false);
+    expect(showManagerAskEntry('auditor')).toBe(false);
+    expect(showManagerAskEntry('platform_admin')).toBe(false);
+    expect(showManagerAskEntry('')).toBe(false);
+    expect(showManagerAskEntry(null)).toBe(false);
+    expect(showManagerAskEntry(undefined)).toBe(false);
   });
 });
 

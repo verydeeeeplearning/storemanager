@@ -1,0 +1,33 @@
+{
+  "status": "partial_domain_implementation_not_integrated",
+  "goal_status": "active",
+  "work_root": "C:\\Users\\aquap\\.codex\\worktrees\\plan71-final-packet\\내 가게 매니저",
+  "product_root": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저",
+  "base_candidate": "p71-finish-20261014-f031-source-capture-r2",
+  "base_digest": "cf1cbfe04f1559496fc4719479cac3b424b6120b6887d876cc430ce88d350ad7",
+  "manifest_ref": "docs/release/plan71/runs/finish-20261014-f031-final-packet-domain/manifest.json",
+  "red": {
+    "new_gate_failed": 11,
+    "legacy_domain_failed": 3,
+    "legacy_domain_passed": 4,
+    "version_type_failed": 3
+  },
+  "green": {
+    "passed": 52,
+    "log": "f031-final-packet-domain-expanded-r2.log",
+    "scope": "unit/aggregate/value objects/local Python scenarios/architecture; not browser or real government"
+  },
+  "static": {
+    "exit": 0,
+    "formatted_files": 2359,
+    "mypy_files": 875,
+    "log": "f031-final-packet-static-r3.log"
+  },
+  "remaining": [
+    "official requirements/form reader and source-backed snapshots",
+    "packet values/attachments append-only persistence and API",
+    "legacy review API must supply the server-created current packet review",
+    "DB readiness guard, UI, real PG/browser/full gates and whole F031/full64+7 acceptance"
+  ],
+  "warning": "Current legacy review API in this isolated root calls without packet review and fails closed. Do not integrate this partial change alone."
+}

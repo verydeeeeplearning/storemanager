@@ -1,6 +1,7 @@
 """PLAN_70 browser support cannot seed the protected old demo or a hosted DB."""
 
 import sqlite3
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
@@ -152,6 +153,39 @@ def test_profile_normalization_cannot_inherit_another_maintenance_database():
     assert target["MANAGER_AGENT_ENABLED"] == "1"
 
 
+def test_native_rounds_open_for_the_api_and_tick_children_unless_explicitly_closed():
+    opened = {"APP_ENV": "dev", "DATABASE_URL": APP, "STOREOS_SERVICE_DSN": ADMIN}
+    configure_plan70_demo(opened)
+    assert opened["MANAGER_NATIVE_ROUNDS_ENABLED"] == "1"
+    blank = {**opened, "MANAGER_NATIVE_ROUNDS_ENABLED": "  "}
+    configure_plan70_demo(blank)
+    assert blank["MANAGER_NATIVE_ROUNDS_ENABLED"] == "1"
+    closed = {**opened, "MANAGER_NATIVE_ROUNDS_ENABLED": "0"}
+    configure_plan70_demo(closed)
+    assert closed["MANAGER_NATIVE_ROUNDS_ENABLED"] == "0"
+
+
+def test_enabling_the_demo_profile_also_opens_native_rounds_for_the_tick_child():
+    from scripts.dev.run_manager_demo import enable_manager_demo
+
+    target = {"APP_ENV": "dev", "DATABASE_URL": APP, "STOREOS_SERVICE_DSN": ADMIN}
+    enable_manager_demo(target)
+    assert target["MANAGER_NATIVE_ROUNDS_ENABLED"] == "1"
+
+
+def test_old_demo_profile_keeps_native_rounds_closed():
+    from scripts.dev.run_manager_demo import enable_manager_demo
+
+    app = APP.replace("plan70", "plan68")
+    target = {
+        "APP_ENV": "dev",
+        "DATABASE_URL": app,
+        "STOREOS_SERVICE_DSN": ADMIN.replace("plan70", "plan68"),
+    }
+    enable_manager_demo(target)
+    assert "MANAGER_NATIVE_ROUNDS_ENABLED" not in target
+
+
 def test_wrong_service_scope_is_rejected_before_any_environment_change():
     target = {
         "APP_ENV": "dev",
@@ -181,14 +215,12 @@ def test_old_protected_database_is_refused_before_a_seed_connection(monkeypatch)
     assert calls == []
 
 
-def test_native_profile_does_not_create_legacy_signing_settings():
+def test_native_profile_turns_the_manager_agent_on():
     from scripts.dev.run_manager_demo import enable_manager_demo
 
     target = {"APP_ENV": "dev", "DATABASE_URL": APP, "STOREOS_SERVICE_DSN": ADMIN}
     enable_manager_demo(target)
     assert target["MANAGER_AGENT_ENABLED"] == "1"
-    assert "MANAGER_DECISIONS_ENABLED" not in target
-    assert "MANAGER_DECISION_VALIDATION_KEYS_JSON" not in target
 
 
 def test_seed_contains_only_two_owned_synthetic_stores_and_never_resets(monkeypatch):
@@ -382,6 +414,7 @@ def test_demo_api_injects_the_actual_memory_and_approval_services(monkeypatch):
     from scripts.dev import run_local_dev_api
     from src.infrastructure.api.product_approvals import PostgresProductApprovalService
     from src.infrastructure.composition import parts
+    from src.infrastructure.persistence.manager_staff_contact import PostgresManagerStaffContacts
 
     for name, value in {
         "APP_ENV": "dev",
@@ -396,6 +429,9 @@ def test_demo_api_injects_the_actual_memory_and_approval_services(monkeypatch):
     built = build_plan70_demo_app()
     assert built["manager_memory_service"] is marker
     assert isinstance(built["product_approval_service"], PostgresProductApprovalService)
+    # 직원 연락 승인(PLAN70 7.4)은 이 소유자가 있어야 승인함이 검토하고 결정할 수 있다.
+    contact_owner = built["product_approval_service"]._manager_contact_owner
+    assert isinstance(contact_owner, PostgresManagerStaffContacts)
     assert "manager_message_processing_ready" not in built
 
 
@@ -474,3 +510,43 @@ def test_native_fixed_gateway_supplies_the_explicit_synthetic_goal_review():
     assert len(call.arguments["items"]) == 2
     assert all(item["completion_conditions"] for item in call.arguments["items"])
     assert all(item["feature_id"] == "F05" for item in call.arguments["items"])
+
+
+def test_owner_question_scenario_proposes_exact_future_check_then_operational_question():
+    from types import SimpleNamespace
+
+    gateway = demo.Plan70DemoGateway({"APP_ENV": "dev"})
+
+    def request(messages, names):
+        return SimpleNamespace(
+            request_id="synthetic-owner-question",
+            raw_payload={"messages": messages},
+            tool_schemas=tuple({"function": {"name": name}} for name in names),
+        )
+
+    before = datetime.now(UTC)
+    proposal = gateway.complete(
+        request(
+            [{"role": "user", "content": "[owner-question test]"}],
+            ("manager_answer", "manager_propose_intents"),
+        ),
+        None,
+        None,
+    )
+    [call] = proposal.tool_calls
+    assert call.name == "manager_propose_intents"
+    [item] = call.arguments["items"]
+    assert item["kind"] == "check" and item["feature_id"] == "F06"
+    assert "[owner-question" in item["work_summary"]
+    assert (datetime.fromisoformat(item["due_at"]) - before).total_seconds() >= 14
+    question = gateway.complete(
+        request(
+            [{"role": "system", "content": item["work_summary"]}],
+            ("manager_answer", "ask_owner", "handover"),
+        ),
+        None,
+        None,
+    )
+    [call] = question.tool_calls
+    assert call.name == "ask_owner" and call.arguments["conflicting_instructions"] is True
+    assert "case_id" not in call.arguments

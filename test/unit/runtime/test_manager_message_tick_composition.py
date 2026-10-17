@@ -1,4 +1,4 @@
-"""PLAN68 K04: the tick drives due manager messages before and after outer runs."""
+"""PLAN68 K04 / PLAN70 8.4: the tick drives due manager messages before and after outer runs."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import pytest
 import src.infrastructure.composition as composition
 import src.infrastructure.composition.runtime as runtime_module
 import src.infrastructure.runtime.tick as tick_module
-from src.application.use_cases.run_manager_messages import ManagerMessagePassReport
+from src.application.use_cases.run_manager_agent_messages import ManagerAgentMessagePassReport
 from src.infrastructure.composition import build_tick_runtime
 from src.infrastructure.composition.runtime import ManagerMessageRuntime
 from src.infrastructure.runtime.tick import TickReport
@@ -38,21 +38,17 @@ def call_order(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     return order
 
 
-def unused(*_args: object) -> None:
-    raise AssertionError("an injected driver must not reach the manager consumers")
-
-
 def fake_manager_runtime(order: list[str]) -> ManagerMessageRuntime:
-    def run_pass(tenant_id: str) -> ManagerMessagePassReport:
+    def run_pass(tenant_id: str) -> ManagerAgentMessagePassReport:
         order.append(f"pass:{tenant_id}")
         if tenant_id == TENANT_B:
             raise RuntimeError("private provider text")
-        return ManagerMessagePassReport((("m-1", "interpretation_requested"),), (("m-2", "X"),))
+        return ManagerAgentMessagePassReport(
+            (("m-1", "interpretation_requested"),), (("m-2", "X"),)
+        )
 
     return ManagerMessageRuntime(
         staged_admission=frozenset({"mgr01"}),
-        intake_for=unused,
-        plan_for=unused,
         run_pass=run_pass,
     )
 

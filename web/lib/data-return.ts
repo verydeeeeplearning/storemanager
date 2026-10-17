@@ -1,12 +1,20 @@
 import { boundedText, isUuid } from './bff-input';
 
 export const RETURN_KIND_LABELS = {
+  grant_application_sources: '지원사업 원문 수집 이력(원문 파일 제외)',
   store_profile: '매장 정보', staff: '직원 소속 기록', attendance: '근태 기록', sales: '매출 기록',
+  sales_file_import_batches: '매출 파일 가져오기 이력(원본 파일 제외)',
+  settlement_ledger_entries: '정산서·입금 내역(점주 입력)',
   inventory: '재고 기록', orders: '발주 기록', forecasts: '예측 기록', campaigns: '캠페인 기록',
   reviews: '리뷰·게시 답변', operations: '점검 기록', operation_evidence: '점검 증빙 기록(파일 제외)',
   pos_connection: 'POS 연결 정보(인증 정보 제외)', runtime_runs: '자동 작업 기록',
   telemetry: '운영 지표', redacted_summaries: '요약 기록',
   knowledge_original: '업로드 문서 원본',
+  manager_conversations: '매니저 대화 기록(본인 비공개 대화, 한 매장 전용)',
+  manager_intents: '매니저 제안·목표·책임',
+  manager_cases: '매니저 업무 사례·메모·질문(본인 비공개 기록 포함)',
+  manager_memory: '매니저 기억과 승인 대기 제안',
+  agent_workspace: '매니저 작업 문서(매장 프로필·관측·처리 이력)',
 } as const;
 export type ReturnKind = keyof typeof RETURN_KIND_LABELS;
 type Value = Record<string, unknown>;

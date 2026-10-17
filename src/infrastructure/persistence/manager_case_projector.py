@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
@@ -18,6 +19,7 @@ from src.domain.entities.manager_case import (
 from src.domain.services.manager_case_projection import (
     FeatureCaseProjection,
     project_feature_case,
+    refresh_feature_case,
 )
 from src.domain.value_objects.manager import CaseLifecycle
 from src.infrastructure.persistence.manager_case_repository import (
@@ -31,6 +33,50 @@ ConnFactory = Callable[[], Connection]
 class PostgresFeatureCaseProjector:
     def __init__(self, conn_factory: ConnFactory) -> None:
         self._repository = PostgresManagerCaseRepository(conn_factory)
+
+    def refresh_dossier_answers_in_transaction(
+        self,
+        cur: Any,
+        projection: FeatureCaseProjection,
+        scope: GucTenantScope,
+        *,
+        dossier_id: str,
+        dossier_version: int,
+        actor_ref: str,
+    ) -> None:
+        """Late answer retries cannot overwrite guidance from a newer source state."""
+
+        if (
+            projection.source_type != "grant_dossier"
+            or projection.source_ref != f"grant-dossier:{dossier_id}"
+        ):
+            raise ValueError("answer refresh requires its dossier source")
+        candidate = project_feature_case(projection, actor_type="product_user", actor_ref=actor_ref)
+        cur.execute(
+            "SELECT version,state,updated_at FROM grant_dossier_cases "
+            "WHERE tenant_id=%s AND store_id=%s AND case_id=%s FOR SHARE",
+            (scope.tenant_id, projection.store_id, dossier_id),
+        )
+        source = cur.fetchone()
+        if (
+            source is None
+            or source["version"] != dossier_version
+            or source["state"] not in {"facts_needed", "matched_candidate"}
+        ):
+            return
+        case = self._repository.lock_in_transaction(
+            cur, candidate.case.case_id, scope, store_id=projection.store_id
+        )
+        change = refresh_feature_case(
+            case,
+            replace(projection, observed_at=source["updated_at"]),
+            actor_type="product_user",
+            actor_ref=actor_ref,
+        )
+        if change is not None:
+            self._repository.compare_and_set_in_transaction(
+                cur, change, case.version, scope, store_id=projection.store_id
+            )
 
     def project(
         self,
@@ -60,6 +106,23 @@ class PostgresFeatureCaseProjector:
         change = project_feature_case(projection, actor_type=actor_type, actor_ref=actor_ref)
         return self._repository.create_in_transaction(
             cur, change, scope, store_id=projection.store_id
+        )
+
+    def lock_in_transaction(
+        self,
+        cur: Any,
+        projection: FeatureCaseProjection,
+        scope: GucTenantScope,
+        *,
+        actor_type: str,
+        actor_ref: str,
+    ) -> ManagerCase:
+        """Lock the source Case before stock/demand writes, matching native commands."""
+        case = self.project_in_transaction(
+            cur, projection, scope, actor_type=actor_type, actor_ref=actor_ref
+        )
+        return self._repository.lock_in_transaction(
+            cur, case.case_id, scope, store_id=projection.store_id
         )
 
     def transition(
@@ -111,11 +174,8 @@ class PostgresFeatureCaseProjector:
         reopen_signal: str | None = None,
     ) -> ManagerCase:
         """Keep the source, locked Case, all intermediate states and events in one Tx."""
-        projected = self.project_in_transaction(
+        case = self.lock_in_transaction(
             cur, projection, scope, actor_type=actor_type, actor_ref=actor_ref
-        )
-        case = self._repository.lock_in_transaction(
-            cur, projected.case_id, scope, store_id=projection.store_id
         )
         return self._transition_case(
             case,

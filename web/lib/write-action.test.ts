@@ -34,6 +34,7 @@ const KINDS: WriteOutcome['kind'][] = [
  *    검사만 통과하는 상태가 생기지 않는다.
  */
 const FOREIGN: Record<SubjectName, readonly string[]> = {
+  forecast: ['사고', '발주', '고객', '홍보', '지원사업'],
   member: ['발주', '사고 상태', '홍보 계획', '지원사업'],
   incident: ['발주', '고객', '홍보', '지원사업'],
   order: ['사고', '고객', '홍보', '지원사업'],
@@ -42,6 +43,7 @@ const FOREIGN: Record<SubjectName, readonly string[]> = {
   campaign: ['사고', '발주', '고객', '지원사업'],
   dossier: ['사고', '발주', '고객', '홍보'],
   dossierStart: ['사고', '발주', '고객', '홍보'],
+  requirementConfirm: ['사고', '발주', '고객', '홍보'],
   manualCheck: ['사고', '발주', '고객', '홍보', '지원사업'],
   standard: ['사고', '발주', '고객', '홍보', '지원사업'],
   autonomy: ['사고', '발주', '고객', '홍보', '지원사업'],

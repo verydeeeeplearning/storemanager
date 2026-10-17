@@ -86,7 +86,7 @@ const LITERAL_SELECTORS = [
   '.mobile-nav a small',
   '.mobile-nav a[data-active="true"]',
   '.mobile-menu-foot',
-  '.actions',
+  '.action-panel .actions',
 ] as const;
 
 /**

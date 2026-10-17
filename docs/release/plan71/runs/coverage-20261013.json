@@ -1,0 +1,1498 @@
+{
+  "schema": "plan71.delivery_evidence_coverage.v1",
+  "reviewed_on": "2026-10-13",
+  "source_ledger": "docs/release/plan71/implementation-status.json",
+  "rule": "기존 후보별 증거와 현재 후보 검증을 합산하지 않습니다. 전체 완료·출시 판정은 별도입니다.",
+  "features": [
+    {
+      "task_id": "P71-F001",
+      "view_key": "view-001",
+      "title": "지속 대화와 질문·업무 접수",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "view-001 재전송 edge는 실제 PG c4에서 확인했습니다. 실제 모델의 모호 요청 분류·브라우저 및 남은 B~D 인수가 필요합니다.",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] 추가 외부 조건 없음(추정). 기존 대화·멱등 접수·현재 권한 API가 정본.",
+        "evidence": [
+          "ledger hard_contracts '기존 대화·멱등 접수·현재 권한'; 검토자 확인 전이므로 not_applicable_with_evidence로 올리지 않음.",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-core-20261010.md",
+        "docs/release/plan71/stream-reports/stream-f001-20261011.md",
+        "docs/release/plan71/runs/resume-20261013.md"
+      ]
+    },
+    {
+      "task_id": "P71-F002",
+      "view_key": "view-002",
+      "title": "목표 계획과 업무 묶음·진척",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "최종 후보의 브라우저·통합 검증, 해당 기능의 남은 B~D 단계와 외부 조건 확인. 결정 대기 항목은 docs/release/plan71/decisions/pending-user-decisions-20261011.md",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] 추가 외부 조건 없음(추정). 내부 003·005 선행.",
+        "evidence": [
+          "ledger completion_dependencies",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan70/phase7-runs/p7-9-goal-progress-20261010.md",
+        "docs/release/plan71/astage/astage-core-20261010.md",
+        "docs/release/plan71/stream-reports/stream-p7e-20261010.md",
+        "docs/release/plan71/runs/p71-parallel-merge-m6-m15-20261010.md",
+        "docs/release/plan71/stream-reports/stream-p7r-20261010.md",
+        "docs/release/plan71/HANDOFF_next_agent_20261011.md"
+      ]
+    },
+    {
+      "task_id": "P71-F003",
+      "view_key": "view-003",
+      "title": "반복 책임과 아침 점검",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "최종 후보의 브라우저·통합 검증, 해당 기능의 남은 B~D 단계와 외부 조건 확인. 결정 대기 항목은 docs/release/plan71/decisions/pending-user-decisions-20261011.md",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 로컬 구현은 외부 조건 없음. 앱 종료 뒤 실제 자동 수행의 운영 인수에는 worker·Scheduler 배포가 필요하고 이는 GCP 접촉 보류에 종속.",
+        "evidence": [
+          "docs/plans/PLAN_62_production_platform_v2.md:193(D62-12), docs/operations/REMAINING_WORK_20260906.md:1406(8.5). 운영 인수 시점만 해당(추정).",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-core-20261010.md",
+        "docs/release/plan71/stream-reports/stream-p7a-20261010.md",
+        "docs/release/plan71/runs/p71-parallel-merge-m6-m15-20261010.md",
+        "docs/release/plan71/stream-reports/stream-mset-20261010.md",
+        "docs/release/plan71/stream-reports/stream-p7r-20261010.md",
+        "docs/release/plan71/stream-reports/stream-p7gfix-20261010.md",
+        "docs/release/plan71/HANDOFF_next_agent_20261011.md"
+      ]
+    },
+    {
+      "task_id": "P71-F004",
+      "view_key": "view-004",
+      "title": "새 자료·응답·예약에 따른 앱 밖 후속 수행",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] F003과 같음. 새 자료의 원천(예약·지원 원천)은 해당 공급자 조건을 상속.",
+        "evidence": [
+          "REMAINING_WORK_20260906.md:1406(8.5); 원천별 조건은 2절 참조",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-core-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F005",
+      "view_key": "view-005",
+      "title": "근거 있는 결과·사람 확인·완료",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "최종 후보의 브라우저·통합 검증, 해당 기능의 남은 B~D 단계와 외부 조건 확인. 결정 대기 항목은 docs/release/plan71/decisions/pending-user-decisions-20261011.md",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] 추가 외부 조건 없음(추정). 사람의 실제 판정은 별도 증거.",
+        "evidence": [
+          "ledger effect_policy",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-core-20261010.md",
+        "docs/release/plan71/stream-reports/stream-p7r-20261010.md",
+        "docs/release/plan71/HANDOFF_next_agent_20261011.md"
+      ]
+    },
+    {
+      "task_id": "P71-F006",
+      "view_key": "view-006",
+      "title": "승인·수정·중지·인계·충돌 질문",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "최종 후보의 브라우저·통합 검증, 해당 기능의 남은 B~D 단계와 외부 조건 확인. 결정 대기 항목은 docs/release/plan71/decisions/pending-user-decisions-20261011.md",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] 추가 외부 조건 없음(추정). 평가에서는 시험 adapter로 외부 효과를 차단.",
+        "evidence": [
+          "ledger effect_policy",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-core-20261010.md",
+        "docs/release/plan71/stream-reports/stream-f006-20261010.md",
+        "docs/release/plan71/HANDOFF_next_agent_20261011.md"
+      ]
+    },
+    {
+      "task_id": "P71-F007",
+      "view_key": "view-007",
+      "title": "활동 이력과 업무·승인·예정 확인 통합 화면",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "브라우저 품질 게이트, 남은 B단계 후보, pending-user-decisions의 해당 결정",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] 추가 외부 조건 없음(추정).",
+        "evidence": [
+          "ledger hard_contracts",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-core-20261010.md",
+        "docs/release/plan71/stream-reports/stream-f007l-20261010.md",
+        "docs/release/plan71/runs/p71-parallel-merge-m6-m15-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F008",
+      "view_key": "view-008",
+      "title": "매장 사실·선호 기억과 정정·삭제",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "모델 행동 반영, store_manager 기억 정책, view-008 실행 장면",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] 추가 외부 조건 없음(추정). 기억은 사용자 선택대로 agent_store.",
+        "evidence": [
+          "docs/plans/PLAN_00_index.md:141 (PLAN_70 행)",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commercial-20261010.md",
+        "docs/release/plan71/stream-reports/stream-f008-20261011.md",
+        "docs/release/plan71/runs/resume-20261013.md"
+      ]
+    },
+    {
+      "task_id": "P71-F009",
+      "view_key": "view-009",
+      "title": "운영 절차 개선 제안·적용·철회",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] 추가 외부 조건 없음(추정). 변경 대상이 외부 시스템이면 해당 대상의 조건을 상속.",
+        "evidence": [
+          "ledger hard_contracts '변경 대상의 typed writer·승인'",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commercial-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F010",
+      "view_key": "view-010",
+      "title": "이메일·일정·뉴스에서 업무 정리",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[미확인] 원천 공급자(메일·캘린더·뉴스)가 대장에 지정되지 않음. 연동 후보 37개에도 해당 서비스가 없음.",
+        "evidence": [
+          "미확인 사유: 049 원천 계약이 new_contract이고 후보 목록에 메일·캘린더 항목이 없음(docs/release/plan71/feature-work-packages.md:1063~1081). 대상 공급자는 사용자 결정 필요.",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commercial-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F011",
+      "view_key": "view-011",
+      "title": "표·계획·콘텐츠·보고서 작업 공간",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] 추가 외부 조건 없음(추정). 외부 공유는 F060.",
+        "evidence": [
+          "ledger completion_dependencies '공유는060'",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commercial-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F012",
+      "view_key": "view-012",
+      "title": "모바일 음성·전사 정정·취소·재전송",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 음성 전사 provider, 실제 기기, 음성 동의·보존 정책. 전사 provider 설정 이름은 .env.example에서 찾지 못함.",
+        "evidence": [
+          "docs/design/adlc-engine-product-completion-20261010.md:71('실 공급자와 제품 인수 미검증'); docs/release/plan71/feature-work-packages.md:209. provider 선택은 사용자 결정 필요.",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commercial-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F013",
+      "view_key": "view-013",
+      "title": "실시간 3D 매니저 아바타",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] 외부 서비스 조건 없음(추정). 저성능 기기 시험용 기기 환경만 필요.",
+        "evidence": [
+          "feature-work-packages.md의 F013 ADLC·Engine 항목이 device_browser_and_application",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commercial-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F014",
+      "view_key": "view-014",
+      "title": "통합 예외 브리핑·주의 배분·전달 확인",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "열람·도달 기록의 운영 호출처·반복 알림 상한 결정",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 전달 확인의 외부 채널. 현재 알림은 웹 인앱 하나이고 카카오는 보류, 문자·이메일 드라이버 없음.",
+        "evidence": [
+          "docs/operations/REMAINING_WORK_20260906.md:1022(ext-kakao-1), src/domain/services/notification_channel_policy.py:64",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commercial-20261010.md",
+        "docs/release/plan71/stream-reports/stream-f014-20261011.md",
+        "docs/release/plan71/runs/resume-20261013.md"
+      ]
+    },
+    {
+      "task_id": "P71-F015",
+      "view_key": "view-015",
+      "title": "오픈·마감 체크리스트와 후속 확인",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] 추가 외부 조건 없음(추정). 사진은 F016.",
+        "evidence": [
+          "ledger completion_dependencies",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/HANDOFF_next_agent_20261010_stopped.md",
+        "docs/release/plan71/astage/astage-field-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F016",
+      "view_key": "view-016",
+      "title": "사진 증빙 업로드·사람 판정·재요청",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "브라우저 품질 게이트, 남은 B단계 후보, pending-user-decisions의 해당 결정",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 스토리지 공급자 확정(현재 Supabase Storage, GCS 이전은 PLAN_63 미착수).",
+        "evidence": [
+          "docs/plans/PLAN_00_index.md:131(PLAN_63 Draft 미착수), pyproject.toml google-cloud-storage 의존",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/HANDOFF_next_agent_20261010_stopped.md",
+        "docs/release/plan71/astage/astage-field-20261010.md",
+        "docs/release/plan71/stream-reports/stream-field-20261010.md",
+        "docs/release/plan71/stream-reports/stream-fixops-20261010.md",
+        "docs/release/plan71/runs/p71-parallel-merge-m6-m15-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F017",
+      "view_key": "view-017",
+      "title": "사고·설비·안전 사건 대응과 복구",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "최종 후보의 브라우저·통합 검증, 해당 기능의 남은 B~D 단계와 외부 조건 확인. 결정 대기 항목은 docs/release/plan71/decisions/pending-user-decisions-20261011.md",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 외부 연락(응급·업체)은 070(검토된 MCP·sandbox·커스텀 연동) 소관이라 연락 채널이 정해져야 함. 사건 처리 자체는 내부.",
+        "evidence": [
+          "ledger completion_dependencies '외부연락만070'",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/HANDOFF_next_agent_20261010_stopped.md",
+        "docs/release/plan71/astage/astage-field-20261010.md",
+        "docs/release/plan71/stream-reports/stream-f017-20261010.md",
+        "docs/release/plan71/HANDOFF_next_agent_20261011.md"
+      ]
+    },
+    {
+      "task_id": "P71-F018",
+      "view_key": "view-018",
+      "title": "근무표 생성·검토·확정·공유",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] 추가 외부 조건 없음(추정). 직원 알림은 F019.",
+        "evidence": [
+          "ledger completion_dependencies",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/HANDOFF_next_agent_20261010_stopped.md",
+        "docs/release/plan71/astage/astage-field-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F019",
+      "view_key": "view-019",
+      "title": "결원 조율과 승인된 직원 연락",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "최종 후보의 브라우저·통합 검증, 해당 기능의 남은 B~D 단계와 외부 조건 확인. 결정 대기 항목은 docs/release/plan71/decisions/pending-user-decisions-20261011.md",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 직원 연락의 외부 발송 채널. 인앱 전달은 구현됐으나 카카오는 보류이고 대체 채널이 없음. 22~08시 보류와 실회신 확인이 필요.",
+        "evidence": [
+          "src/infrastructure/drivers/notify.py(모듈 docstring), src/domain/services/notification_channel_policy.py:64, docs/operations/REMAINING_WORK_20260906.md:1022. 카카오 보류는 해제하지 않음.",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/HANDOFF_next_agent_20261010_stopped.md",
+        "docs/release/plan71/astage/astage-core-20261010.md",
+        "docs/release/plan71/stream-reports/stream-p7c-20261010.md",
+        "docs/release/plan71/stream-reports/stream-f019w-20261010.md",
+        "docs/release/plan71/runs/p71-parallel-merge-m6-m15-20261010.md",
+        "docs/release/plan71/stream-reports/stream-ctp-20261010.md",
+        "docs/release/plan71/stream-reports/stream-p8c2-20261011.md",
+        "docs/release/plan71/HANDOFF_next_agent_20261011.md"
+      ]
+    },
+    {
+      "task_id": "P71-F020",
+      "view_key": "view-020",
+      "title": "출퇴근·근태 누락·정정",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "브라우저 품질 게이트, 남은 B단계 후보, pending-user-decisions의 해당 결정",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] 추가 외부 조건 없음(추정).",
+        "evidence": [
+          "ledger hard_contracts",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/HANDOFF_next_agent_20261010_stopped.md",
+        "docs/release/plan71/astage/astage-field-20261010.md",
+        "docs/release/plan71/stream-reports/stream-field-20261010.md",
+        "docs/release/plan71/runs/p71-parallel-merge-m6-m15-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F021",
+      "view_key": "view-021",
+      "title": "노무 계산·급여 근거·전문가 검토 준비",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "held",
+        "reason": "[있음] 독립 노무 전문가의 검수 서명(LAB-01)과 요율·고시 데이터의 최신 확인.",
+        "evidence": [
+          "docs/release/plan68/implementation-status.json:18(preserved_holds LAB-01 independent signoff), TESTING.md:56(lab01 두 항목 release_claim_allowed=false)",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/HANDOFF_next_agent_20261010_stopped.md",
+        "docs/release/plan71/astage/astage-field-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F022",
+      "view_key": "view-022",
+      "title": "직원 오늘 할 일·매뉴얼·근무표·이견",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "최종 후보의 브라우저·통합 검증, 해당 기능의 남은 B~D 단계와 외부 조건 확인. 결정 대기 항목은 docs/release/plan71/decisions/pending-user-decisions-20261011.md",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] 추가 외부 조건 없음(추정). 직원 진입은 F047의 인증 조건을 상속.",
+        "evidence": [
+          "ledger hard_contracts '본인 업무·근무표·기록 API'",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/HANDOFF_next_agent_20261010_stopped.md",
+        "docs/release/plan71/astage/astage-field-20261010.md",
+        "docs/release/plan71/stream-reports/stream-f022-20261010.md",
+        "docs/release/plan71/HANDOFF_next_agent_20261011.md"
+      ]
+    },
+    {
+      "task_id": "P71-F023",
+      "view_key": "view-023",
+      "title": "입사 준비·교육·장비·계정 인수인계",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[미확인] 계정 활성·회수 대상이 어떤 외부 서비스인지 대장에 없음.",
+        "evidence": [
+          "미확인 사유: 'new_contract'이며 대상 서비스 미지정. F055와 연결되는지 사용자 확인 필요.",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/HANDOFF_next_agent_20261010_stopped.md",
+        "docs/release/plan71/astage/astage-field-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F024",
+      "view_key": "view-024",
+      "title": "일 마감 정산·입금 차이 대사",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "합산 은행 입금의 여러 정산서 배분·거래별 취소 연계·실제 원천별 인수와 view-024 평가 장면",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 정산·입금 원천: POS(토스플레이스 등), 카드 집계(CODEF), 은행. 파일 import(F050)로 먼저 가능.",
+        "evidence": [
+          "docs/release/plan68/expanded-acceptance-matrix.json:372(CONN-KR-03), 2절 data-7",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-finance-20261010.md",
+        "docs/release/plan71/stream-reports/stream-f024-20261011.md",
+        "docs/release/plan71/runs/resume-20261013.md",
+        "docs/release/plan71/runs/resume-20261013.md"
+      ]
+    },
+    {
+      "task_id": "P71-F025",
+      "view_key": "view-025",
+      "title": "상품 직접 원재료비 마진과 원인 조사",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "브라우저 품질 게이트, 남은 B단계 후보, pending-user-decisions의 해당 결정",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] 추가 외부 조건 없음(추정). 입력은 typed 원천(수기·파일).",
+        "evidence": [
+          "ledger hard_contracts '현재 결정론 계산·typed 원천'",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-finance-20261010.md",
+        "docs/release/plan71/stream-reports/stream-f025-20261010.md",
+        "docs/release/plan71/runs/p71-parallel-merge-m6-m15-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F026",
+      "view_key": "view-026",
+      "title": "월간 재무·이상 비용·현금 일정",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 거래·비용 원천은 F050·F051 조건을 상속(파일 import 또는 POS).",
+        "evidence": [
+          "ledger hard_contracts '050/051 해당 원천'",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-finance-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F027",
+      "view_key": "view-027",
+      "title": "월 증빙 점검과 세무 담당자 전달",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "최종 후보의 브라우저·통합 검증, 해당 기능의 남은 B~D 단계와 외부 조건 확인. 결정 대기 항목은 docs/release/plan71/decisions/pending-user-decisions-20261011.md",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 세무 담당자 수신 경로(이메일·공유 링크)와 제한 공유 권한. 홈택스 수집(팝빌)은 스크래핑 방식이라 제품 검증 전 사용 금지.",
+        "evidence": [
+          "docs/plans/PLAN_69_smb_work_packages.md:215, docs/release/plan68/expanded-acceptance-matrix.json:432",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-finance-20261010.md",
+        "docs/release/plan71/stream-reports/stream-l7tax-20261011.md",
+        "docs/release/plan71/HANDOFF_next_agent_20261011.md"
+      ]
+    },
+    {
+      "task_id": "P71-F028",
+      "view_key": "view-028",
+      "title": "세금 참고 추정·파킹 적립·세무 검토 패키지",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 세무 전문가 검토 gate와 세율·효력일 ruleset의 책임자. 자동 신고는 범위 밖.",
+        "evidence": [
+          "ledger hard_contracts '새 ruleset·효력일·입력범위·전문가 책임'; TESTING.md:56 사인오프 관례",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-finance-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F029",
+      "view_key": "view-029",
+      "title": "견적·수주·납품·고객 청구·미수",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "최종 후보의 브라우저·통합 검증, 해당 기능의 남은 B~D 단계와 외부 조건 확인. 결정 대기 항목은 docs/release/plan71/decisions/pending-user-decisions-20261011.md",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 청구서·세금계산서 발행 방식 결정(팝빌 등)과 입금 원천. 범위 결정 전까지 외부 조건은 미정.",
+        "evidence": [
+          "docs/plans/PLAN_69_smb_work_packages.md:233, docs/operations/REMAINING_WORK_20260906.md:1065(ext-tax-1, 2026-09-06 기록)",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-finance-20261010.md",
+        "docs/release/plan71/stream-reports/stream-l7tax-20261011.md",
+        "docs/release/plan71/HANDOFF_next_agent_20261011.md"
+      ]
+    },
+    {
+      "task_id": "P71-F030",
+      "view_key": "view-030",
+      "title": "공고 수집·적합 후보·변경·마감 관찰",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "최종 후보의 브라우저·통합 검증, 해당 기능의 남은 B~D 단계와 외부 조건 확인. 결정 대기 항목은 docs/release/plan71/decisions/pending-user-decisions-20261011.md",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 공공데이터 키 BIZINFO_CRTFC_KEY, K-Startup 원천, 소스 감시 Job·Scheduler 배포.",
+        "evidence": [
+          "docs/plans/PLAN_46_donor_activation.md:751, docs/operations/REMAINING_WORK_20260906.md:1000(ext-pub-1)",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-finance-20261010.md",
+        "docs/release/plan71/stream-reports/stream-f030-20261010.md",
+        "docs/release/plan71/stream-reports/stream-f030b-20261010.md",
+        "docs/release/plan71/runs/p71-parallel-merge-m6-m15-20261010.md",
+        "docs/release/plan71/stream-reports/stream-f030c-20261010.md",
+        "docs/release/plan71/stream-reports/stream-l6data-20261010.md",
+        "docs/release/plan71/HANDOFF_next_agent_20261011.md"
+      ]
+    },
+    {
+      "task_id": "P71-F031",
+      "view_key": "view-031",
+      "title": "신청 직전 dossier·서류 준비·사람 제출 인계",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "최종 후보의 브라우저·통합 검증, 해당 기능의 남은 B~D 단계와 외부 조건 확인. 결정 대기 항목은 docs/release/plan71/decisions/pending-user-decisions-20261011.md",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] F030의 공고 원천 조건을 상속. 제출은 사람이 하므로 외부 제출 계정 불필요(추정).",
+        "evidence": [
+          "ledger work '사람 제출 인계'",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-finance-20261010.md",
+        "docs/release/plan71/stream-reports/stream-f031-20261010.md",
+        "docs/release/plan71/HANDOFF_next_agent_20261011.md"
+      ]
+    },
+    {
+      "task_id": "P71-F032",
+      "view_key": "view-032",
+      "title": "재고·입출고·품목·포장 단위 관리",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "브라우저 품질 게이트, 남은 B단계 후보, pending-user-decisions의 해당 결정",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] 기본은 내부 원장. 이카운트(CONN-KR-10) 같은 외부 재고 연동은 선택이며 별도 판정.",
+        "evidence": [
+          "docs/plans/PLAN_69_smb_work_packages.md:87",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commerce-20261010.md",
+        "docs/release/plan71/stream-reports/stream-ops-20261010.md",
+        "docs/release/plan71/runs/p71-parallel-merge-m6-m15-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F033",
+      "view_key": "view-033",
+      "title": "수요·피크 인력·발주 시점 예측",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 검증된 판매 시계열(F051 조건)과 선택 입력인 기상청(data-3).",
+        "evidence": [
+          "docs/specs/내가게매니저_데이터소스_리서치_v1.0.md:344",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commerce-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F034",
+      "view_key": "view-034",
+      "title": "발주 추천·주문 승인·납기·입고·청구 대사",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "최종 후보의 브라우저·통합 검증, 해당 기능의 남은 B~D 단계와 외부 조건 확인. 결정 대기 항목은 docs/release/plan71/decisions/pending-user-decisions-20261011.md",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 공급업체 발주 전달 채널(외부 발송 수신 서비스 없음)과 이카운트 등 export 대상.",
+        "evidence": [
+          "src/infrastructure/outbox/http_dispatcher.py(X-StoreOS-Signature 수신 라우트가 src에 없음, 재확인)",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commerce-20261010.md",
+        "docs/release/plan71/stream-reports/stream-ops-20261010.md",
+        "docs/release/plan71/runs/p71-parallel-merge-m6-m15-20261010.md",
+        "docs/release/plan71/stream-reports/stream-l7tax-20261011.md",
+        "docs/release/plan71/HANDOFF_next_agent_20261011.md"
+      ]
+    },
+    {
+      "task_id": "P71-F035",
+      "view_key": "view-035",
+      "title": "문의 분류·응답 준비·후속",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "브라우저 품질 게이트, 남은 B단계 후보, pending-user-decisions의 해당 결정",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 문의 수신 채널(스마트스토어 문의, 카카오 상담톡 보류 등)이 미정.",
+        "evidence": [
+          "docs/release/plan68/expanded-acceptance-matrix.json:352,412",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commerce-20261010.md",
+        "docs/release/plan71/stream-reports/stream-customer-20261010.md",
+        "docs/release/plan71/runs/p71-parallel-merge-m6-m15-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F036",
+      "view_key": "view-036",
+      "title": "예약·변경·취소·노쇼·재예약",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 예약 원천이 미확정. 네이버 예약 연동 확보는 전제로 하지 않음.",
+        "evidence": [
+          "docs/design/agent-manager-smb-expansion.md(1.2 예약형 서비스 행), docs/release/plan68/expanded-acceptance-matrix.json:362,462",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commerce-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F037",
+      "view_key": "view-037",
+      "title": "리뷰 답변·불만 회복·고객 확인",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "최종 후보의 브라우저·통합 검증, 해당 기능의 남은 B~D 단계와 외부 조건 확인. 결정 대기 항목은 docs/release/plan71/decisions/pending-user-decisions-20261011.md",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] Google Business Profile OAuth·승인. 네이버·카카오맵·배민은 공식 답글 API가 없어 초안과 사람 게시.",
+        "evidence": [
+          "docs/specs/내가게매니저_데이터소스_리서치_v1.0.md:348,351",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commerce-20261010.md",
+        "docs/release/plan71/stream-reports/stream-l5social-20261010.md",
+        "docs/release/plan71/HANDOFF_next_agent_20261011.md"
+      ]
+    },
+    {
+      "task_id": "P71-F038",
+      "view_key": "view-038",
+      "title": "단골·재방문·갱신 캠페인",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "최종 후보의 브라우저·통합 검증, 해당 기능의 남은 B~D 단계와 외부 조건 확인. 결정 대기 항목은 docs/release/plan71/decisions/pending-user-decisions-20261011.md",
+      "external_condition": {
+        "status": "held",
+        "reason": "[있음] 발송 채널: 카카오 알림톡·브랜드 메시지는 보류, 대체 채널 없음. 고객별 수신 동의와 빈도 규칙.",
+        "evidence": [
+          "docs/release/plan68/expanded-acceptance-matrix.json:402,422; src/domain/services/notification_channel_policy.py:64",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commerce-20261010.md",
+        "docs/release/plan71/stream-reports/stream-f038-20261010.md",
+        "docs/release/plan71/HANDOFF_next_agent_20261011.md"
+      ]
+    },
+    {
+      "task_id": "P71-F039",
+      "view_key": "view-039",
+      "title": "SNS 콘텐츠·브랜드 톤·예약 게시",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "최종 후보의 브라우저·통합 검증, 해당 기능의 남은 B~D 단계와 외부 조건 확인. 결정 대기 항목은 docs/release/plan71/decisions/pending-user-decisions-20261011.md",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] Instagram·Facebook 사업 계정 연결과 Meta 앱 심사. 현재는 내부 예약만 있고 실게시 어댑터는 삭제됨.",
+        "evidence": [
+          "src/infrastructure/api/growth.py:5, docs/specs/내가게매니저_데이터소스_리서치_v1.0.md:349",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commerce-20261010.md",
+        "docs/release/plan71/stream-reports/stream-l5social-20261010.md",
+        "docs/release/plan71/HANDOFF_next_agent_20261011.md"
+      ]
+    },
+    {
+      "task_id": "P71-F040",
+      "view_key": "view-040",
+      "title": "한산 시간 광고·캠페인·지역 유입",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "최종 후보의 브라우저·통합 검증, 해당 기능의 남은 B~D 단계와 외부 조건 확인. 결정 대기 항목은 docs/release/plan71/decisions/pending-user-decisions-20261011.md",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[미확인] 광고 집행 플랫폼이 대장에 없음. 예산 승인과 F038 채널 조건을 상속.",
+        "evidence": [
+          "미확인 사유: 후보 37개에 광고 플랫폼(네이버·Meta 광고 등)이 없음. 사용자 결정 필요.",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commerce-20261010.md",
+        "docs/release/plan71/stream-reports/stream-f040-20261010.md",
+        "docs/release/plan71/stream-reports/stream-f040b-20261010.md",
+        "docs/release/plan71/HANDOFF_next_agent_20261011.md"
+      ]
+    },
+    {
+      "task_id": "P71-F041",
+      "view_key": "view-041",
+      "title": "성장 목표·선택지·실행계획 재검토",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] 추가 외부 조건 없음(추정).",
+        "evidence": [
+          "ledger hard_contracts",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commerce-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F042",
+      "view_key": "view-042",
+      "title": "상권·입지 분석·매출 시뮬레이션",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "최종 후보의 브라우저·통합 검증, 해당 기능의 남은 B~D 단계와 외부 조건 확인. 결정 대기 항목은 docs/release/plan71/decisions/pending-user-decisions-20261011.md",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 소진공 상권(data-2), 국토부 실거래가(data-6) 활용신청과 키. 코드는 삭제되어 새로 필요.",
+        "evidence": [
+          "docs/specs/내가게매니저_데이터소스_리서치_v1.0.md:343,346; docs/operations/REMAINING_WORK_20260906.md:1055(ext-pub-3)",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commerce-20261010.md",
+        "docs/release/plan71/stream-reports/stream-f042-20261010.md",
+        "docs/release/plan71/stream-reports/stream-l6data-20261010.md",
+        "docs/release/plan71/HANDOFF_next_agent_20261011.md"
+      ]
+    },
+    {
+      "task_id": "P71-F043",
+      "view_key": "view-043",
+      "title": "프랜차이즈 전환·출점 로드맵",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] F042의 원천 조건을 상속.",
+        "evidence": [
+          "ledger hard_contracts '필요한042자료'",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commerce-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F044",
+      "view_key": "view-044",
+      "title": "지점 비교·히트맵·공통 예외",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "브라우저 품질 게이트, 남은 B단계 후보, pending-user-decisions의 해당 결정",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] 추가 외부 조건 없음(추정). 내부 다매장 자료.",
+        "evidence": [
+          "ledger hard_contracts",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commerce-20261010.md",
+        "docs/release/plan71/stream-reports/stream-ops-20261010.md",
+        "docs/release/plan71/stream-reports/stream-fixops-20261010.md",
+        "docs/release/plan71/runs/p71-parallel-merge-m6-m15-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F045",
+      "view_key": "view-045",
+      "title": "기준·매뉴얼 작성·검토·버전 배포",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] 추가 외부 조건 없음(추정).",
+        "evidence": [
+          "ledger hard_contracts",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-platform-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F046",
+      "view_key": "view-046",
+      "title": "매장 수행·기준 전환·예외·본사 결과",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] 추가 외부 조건 없음(추정).",
+        "evidence": [
+          "ledger hard_contracts",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-platform-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F047",
+      "view_key": "view-047",
+      "title": "계정·매장 생성·초대·동의·역할 진입",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 인증 공급자 설정(Supabase Auth 콘솔의 OAuth provider, 카카오·네이버 OIDC). GCP 이전(PLAN_63)은 미착수. 실인증은 별도 인수.",
+        "evidence": [
+          ".env.example:149~151(OAuth provider 목록 이름), docs/plans/PLAN_00_index.md:131",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-platform-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F048",
+      "view_key": "view-048",
+      "title": "명부·역할 변경·이동·퇴사·접근 회수",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] F047의 인증 공급자 조건을 상속(세션 회수의 실제 반영).",
+        "evidence": [
+          "ledger hard_contracts '047 identity·membership'",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-platform-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F049",
+      "view_key": "view-049",
+      "title": "연결 설정·권한·상태·해제·지원 표시",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "최종 후보의 브라우저·통합 검증, 해당 기능의 남은 B~D 단계와 외부 조건 확인. 결정 대기 항목은 docs/release/plan71/decisions/pending-user-decisions-20261011.md",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 공급자별 계정·scope·credential·해제. 37개 연동 후보 전체의 조건이 여기로 모임.",
+        "evidence": [
+          "2절 전체; docs/release/plan71/feature-work-packages.md:795~801",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-platform-20261010.md",
+        "docs/release/plan71/stream-reports/stream-platform-20261010.md",
+        "docs/release/plan71/runs/p71-parallel-merge-m6-m15-20261010.md",
+        "docs/release/plan71/stream-reports/stream-l2conn-20261010.md",
+        "docs/release/plan71/HANDOFF_next_agent_20261011.md"
+      ]
+    },
+    {
+      "task_id": "P71-F050",
+      "view_key": "view-050",
+      "title": "파일·직접 입력·API 자료 import와 매핑",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "최종 후보의 브라우저·통합 검증, 해당 기능의 남은 B~D 단계와 외부 조건 확인. 결정 대기 항목은 docs/release/plan71/decisions/pending-user-decisions-20261011.md",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] 파일·직접 입력은 외부 조건 없음(추정). API import는 공급자별 조건(F049)을 상속.",
+        "evidence": [
+          "ledger hard_contracts '원본·형식·매핑·중복키·배치'",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-platform-20261010.md",
+        "docs/release/plan71/stream-reports/stream-l1import-20261010.md",
+        "docs/release/plan71/stream-reports/stream-l7tax-20261011.md",
+        "docs/release/plan71/HANDOFF_next_agent_20261011.md"
+      ]
+    },
+    {
+      "task_id": "P71-F051",
+      "view_key": "view-051",
+      "title": "판매 원천의 서명·품질·정정·재수집·대사",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "최종 후보의 브라우저·통합 검증, 해당 기능의 남은 B~D 단계와 외부 조건 확인. 결정 대기 항목은 docs/release/plan71/decisions/pending-user-decisions-20261011.md",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] POS 파트너 계약과 가맹점 동의(토스플레이스, CODEF), 마켓 API(스마트스토어, 카페24, 쿠팡). 연결 행을 만드는 제품 경로가 src에 없음.",
+        "evidence": [
+          "docs/release/plan68/expanded-acceptance-matrix.json:352,372,382,392; docs/operations/REMAINING_WORK_20260906.md:1034(ext-pos-2), :1045(ext-pos-4)",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-platform-20261010.md",
+        "docs/release/plan71/stream-reports/stream-l1import-20261010.md",
+        "docs/release/plan71/HANDOFF_next_agent_20261011.md"
+      ]
+    },
+    {
+      "task_id": "P71-F052",
+      "view_key": "view-052",
+      "title": "업종별 시작 구성·첫 가치·납품 범위",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "브라우저 품질 게이트, 남은 B단계 후보, pending-user-decisions의 해당 결정",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] 추가 외부 조건 없음(추정). 업종별 첫 업무의 원천 조건은 해당 기능을 상속.",
+        "evidence": [
+          "ledger hard_contracts",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-platform-20261010.md",
+        "docs/release/plan71/stream-reports/stream-platform-20261010.md",
+        "docs/release/plan71/runs/p71-parallel-merge-m6-m15-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F053",
+      "view_key": "view-053",
+      "title": "문서 업로드·검색·근거 인용·개정",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "실제 문서 처리·개정·파기를 함께 잇는 브라우저 인수와 문서 원천별 view-053 평가, 운영 DB에 0294·0295 적용",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 임베딩 provider(OpenAI, 국외이전 검토 대상), 지식 플레인 DB, 스토리지.",
+        "evidence": [
+          ".env.example:247(국외이전 주석), test/integration/test_law_ingest_live.py:3(KP_DATABASE_URL 필요)",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-platform-20261010.md",
+        "docs/release/plan71/stream-reports/stream-f053-20261011.md",
+        "docs/release/plan71/runs/resume-20261013.md",
+        "docs/release/plan71/runs/resume-20261013.md"
+      ]
+    },
+    {
+      "task_id": "P71-F054",
+      "view_key": "view-054",
+      "title": "의무 문서의 담당·만료·버전 추적",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] 추가 외부 조건 없음(추정). 법적 판정은 별도.",
+        "evidence": [
+          "ledger completion_dependencies '법적 판정 별도'",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-platform-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F055",
+      "view_key": "view-055",
+      "title": "고객사 외부 서비스 접근권 정리",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 공급자별 고객 계정·위임·회수 절차(F049 상속).",
+        "evidence": [
+          "ledger hard_contracts '공급자별 계정·위임·회수'",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-platform-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F056",
+      "view_key": "view-056",
+      "title": "결제수단·유료 자격·가입·재가입·취소",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "최종 후보의 브라우저·통합 검증, 해당 기능의 남은 B~D 단계와 외부 조건 확인. 결정 대기 항목은 docs/release/plan71/decisions/pending-user-decisions-20261011.md",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 토스페이먼츠 시크릿 키(test/live)와 위젯 클라이언트 키, 실 공급자 인수.",
+        "evidence": [
+          "src/infrastructure/drivers/toss_billing.py(모듈 docstring), scripts/ops/emit_github_variables.py:56",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commercial-20261010.md",
+        "docs/release/plan71/stream-reports/stream-billing-20261010.md",
+        "docs/release/plan71/runs/p71-parallel-merge-m6-m15-20261010.md",
+        "docs/release/plan71/stream-reports/stream-l3bill-20261010.md",
+        "docs/release/plan71/HANDOFF_next_agent_20261011.md"
+      ]
+    },
+    {
+      "task_id": "P71-F057",
+      "view_key": "view-057",
+      "title": "반복 청구·계약·매장 증감·환불",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "최종 후보의 브라우저·통합 검증, 해당 기능의 남은 B~D 단계와 외부 조건 확인. 결정 대기 항목은 docs/release/plan71/decisions/pending-user-decisions-20261011.md",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] F056 조건 + 반복 청구 worker 배포(GCP 보류 종속).",
+        "evidence": [
+          "scripts/workers/run_recurring_billing.py, PLAN_62 D62-12",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commercial-20261010.md",
+        "docs/release/plan71/stream-reports/stream-billing-20261010.md",
+        "docs/release/plan71/runs/p71-parallel-merge-m6-m15-20261010.md",
+        "docs/release/plan71/stream-reports/stream-l3bill-20261010.md",
+        "docs/release/plan71/HANDOFF_next_agent_20261011.md"
+      ]
+    },
+    {
+      "task_id": "P71-F058",
+      "view_key": "view-058",
+      "title": "플랫폼 문의·배정·답변·고객 확인·종결",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] 추가 외부 조건 없음(추정). 내부 역할 계층.",
+        "evidence": [
+          "ledger hard_contracts '현재 역할 계층·Inquiry'",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commercial-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F059",
+      "view_key": "view-059",
+      "title": "운영지원 인계·제한 접근·회복",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[공통만] 추가 외부 조건 없음(추정). 지원 담당 신원은 내부.",
+        "evidence": [
+          "ledger hard_contracts",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commercial-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F060",
+      "view_key": "view-060",
+      "title": "자료 반환·전문가 제한 공유·부분 이탈",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "브라우저 품질 게이트, 남은 B단계 후보, pending-user-decisions의 해당 결정",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 전문가 수신 경로와 스토리지 다운로드·만료 링크 반영.",
+        "evidence": [
+          "ledger work 'artifact검증/다운로드·기한/권한회수'",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commercial-20261010.md",
+        "docs/release/plan71/stream-reports/stream-gov-20261010.md",
+        "docs/release/plan71/runs/p71-parallel-merge-m6-m15-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F061",
+      "view_key": "view-061",
+      "title": "보존·파기·복원 후 재삭제",
+      "status": "implementing",
+      "stage": "B",
+      "next_action": "브라우저 품질 게이트, 남은 B단계 후보, pending-user-decisions의 해당 결정",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 스토리지·백업·LangSmith 등 외부 sink의 개별 삭제·retention API 실제 반영. DB 백업 복원은 GCP 보류와 연결(추정).",
+        "evidence": [
+          "docs/design/adlc-engine-application-design-20261010.md:285",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commercial-20261010.md",
+        "docs/release/plan71/stream-reports/stream-gov-20261010.md",
+        "docs/release/plan71/runs/p71-parallel-merge-m6-m15-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F062",
+      "view_key": "view-062",
+      "title": "공개 체험과 실제 상담 접수",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[미확인] 이 레포 밖의 외부 앱(마이파이소 데모)과 실상담 수신처. 외부 repo는 이번에 열람하지 못함.",
+        "evidence": [
+          "docs/plans/PLAN_67_public_demo.md:5(외부 구현 계획 포인터)",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commercial-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F063",
+      "view_key": "view-063",
+      "title": "파일럿 성과·설문·공유·보고서",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "held",
+        "reason": "[있음] 고객 파일럿 대상과 실원천, 설문 도구. 고객 파일럿 보류 유지.",
+        "evidence": [
+          "docs/plans/PLAN_71_adlc_engine_product_completion.md:276",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commercial-20261010.md"
+      ]
+    },
+    {
+      "task_id": "P71-F064",
+      "view_key": "view-064",
+      "title": "내부 고객 도입·rollout 관리",
+      "status": "auditing",
+      "stage": "A",
+      "next_action": "A단계 조사 완료. 해당 영역 문서의 B단계 후보 순서대로 진행",
+      "external_condition": {
+        "status": "not_assessed",
+        "reason": "[있음] 실제 전환 고객과 047·058·063 projection. 실전환은 고객 파일럿 보류에 종속(추정).",
+        "evidence": [
+          "ledger hard_contracts, PLAN_71:276",
+          "docs/release/plan71/runs/c11-external-conditions-20261010.md"
+        ]
+      },
+      "evidence": [
+        "docs/release/plan71/astage/astage-commercial-20261010.md"
+      ]
+    }
+  ],
+  "enablers": [
+    {
+      "view_key": "view-065",
+      "title": "내구 실행·복구·공정한 큐·승인/outbox",
+      "task_ids": [
+        "P71-C01",
+        "P71-C02",
+        "P71-C06",
+        "P71-C10"
+      ],
+      "scenario_ids": [
+        "view-065.normal",
+        "view-065.edge"
+      ],
+      "core_task_statuses": {
+        "P71-C01": "accepted",
+        "P71-C02": "local_verified",
+        "P71-C06": "local_verified",
+        "P71-C10": "auditing"
+      },
+      "remaining": "해당 공통 작업의 인수 기준과 외부 조건은 실행 대장을 따릅니다. 로컬 증거를 출시 완료로 올리지 않습니다."
+    },
+    {
+      "view_key": "view-066",
+      "title": "예산·원가·라우팅·하위 호출 합산·실행 성능",
+      "task_ids": [
+        "P71-C04",
+        "P71-C05",
+        "P71-C10"
+      ],
+      "scenario_ids": [
+        "view-066.normal",
+        "view-066.edge"
+      ],
+      "core_task_statuses": {
+        "P71-C04": "local_verified",
+        "P71-C05": "local_verified",
+        "P71-C10": "auditing"
+      },
+      "remaining": "해당 공통 작업의 인수 기준과 외부 조건은 실행 대장을 따릅니다. 로컬 증거를 출시 완료로 올리지 않습니다."
+    },
+    {
+      "view_key": "view-067",
+      "title": "기능별 LangSmith 추적·평가·Engine 개선",
+      "task_ids": [
+        "P71-C02",
+        "P71-C03",
+        "P71-C04",
+        "P71-C05",
+        "P71-C06",
+        "P71-C07",
+        "P71-C08"
+      ],
+      "scenario_ids": [
+        "view-067.normal",
+        "view-067.edge"
+      ],
+      "core_task_statuses": {
+        "P71-C02": "local_verified",
+        "P71-C03": "local_verified",
+        "P71-C04": "local_verified",
+        "P71-C05": "local_verified",
+        "P71-C06": "local_verified",
+        "P71-C07": "local_verified",
+        "P71-C08": "local_verified"
+      },
+      "remaining": "해당 공통 작업의 인수 기준과 외부 조건은 실행 대장을 따릅니다. 로컬 증거를 출시 완료로 올리지 않습니다."
+    },
+    {
+      "view_key": "view-068",
+      "title": "현재 권한·격리·개인정보·도구 정책",
+      "task_ids": [
+        "P71-C02",
+        "P71-C03",
+        "P71-C06",
+        "P71-C07",
+        "P71-C08",
+        "P71-C10"
+      ],
+      "scenario_ids": [
+        "view-068.normal",
+        "view-068.edge"
+      ],
+      "core_task_statuses": {
+        "P71-C02": "local_verified",
+        "P71-C03": "local_verified",
+        "P71-C06": "local_verified",
+        "P71-C07": "local_verified",
+        "P71-C08": "local_verified",
+        "P71-C10": "auditing"
+      },
+      "remaining": "해당 공통 작업의 인수 기준과 외부 조건은 실행 대장을 따릅니다. 로컬 증거를 출시 완료로 올리지 않습니다."
+    },
+    {
+      "view_key": "view-069",
+      "title": "배포·인증/스토리지 이전·단계 전환·롤백",
+      "task_ids": [
+        "P71-C08",
+        "P71-C09",
+        "P71-C10",
+        "P71-C11"
+      ],
+      "scenario_ids": [
+        "view-069.normal",
+        "view-069.edge"
+      ],
+      "core_task_statuses": {
+        "P71-C08": "local_verified",
+        "P71-C09": "accepted",
+        "P71-C10": "auditing",
+        "P71-C11": "local_verified"
+      },
+      "remaining": "해당 공통 작업의 인수 기준과 외부 조건은 실행 대장을 따릅니다. 로컬 증거를 출시 완료로 올리지 않습니다."
+    },
+    {
+      "view_key": "view-070",
+      "title": "검토된 MCP·sandbox·커스텀 연동",
+      "task_ids": [
+        "P71-C02",
+        "P71-C06",
+        "P71-C10",
+        "P71-C11"
+      ],
+      "scenario_ids": [
+        "view-070.normal",
+        "view-070.edge"
+      ],
+      "core_task_statuses": {
+        "P71-C02": "local_verified",
+        "P71-C06": "local_verified",
+        "P71-C10": "auditing",
+        "P71-C11": "local_verified"
+      },
+      "remaining": "해당 공통 작업의 인수 기준과 외부 조건은 실행 대장을 따릅니다. 로컬 증거를 출시 완료로 올리지 않습니다."
+    },
+    {
+      "view_key": "view-071",
+      "title": "전체 기능 회귀·다매장 통합·복원·출시",
+      "task_ids": [
+        "P71-C01",
+        "P71-C02",
+        "P71-C05",
+        "P71-C06",
+        "P71-C09",
+        "P71-C10"
+      ],
+      "scenario_ids": [
+        "view-071.normal",
+        "view-071.edge"
+      ],
+      "core_task_statuses": {
+        "P71-C01": "accepted",
+        "P71-C02": "local_verified",
+        "P71-C05": "local_verified",
+        "P71-C06": "local_verified",
+        "P71-C09": "accepted",
+        "P71-C10": "auditing"
+      },
+      "remaining": "해당 공통 작업의 인수 기준과 외부 조건은 실행 대장을 따릅니다. 로컬 증거를 출시 완료로 올리지 않습니다."
+    }
+  ]
+}

@@ -1,8 +1,7 @@
-"""PLAN68 K06 재개 약속 소비의 포트 (D68-18).
+"""재개 약속 claim의 포트 (PLAN68 D68-18).
 
-tick 의 소비 단계는 due 회차를 claim 하고, 접수자의 현재 권한을 확인한 뒤, 모델 없는
-재확인 run 을 만들어 연결한다. 실행과 업무 결과 반영은 run 큐의 recheck consumer 가 맡는다.
-PLAN68 반복 책임 회차도 같은 단계를 쓴다. 대상만 업무가 아니라 반복 책임이다.
+due 회차를 claim 하고, 시도를 다 쓴 회차는 attention 으로 돌려준다. native 소비 단계가 이 포트를
+쓴다. 옛 K06 재확인 run 생성과 인계 포트는 PLAN70 8.4에서 지웠다.
 """
 
 from __future__ import annotations
@@ -49,19 +48,6 @@ class DueWakeup:
     version: int
 
 
-@dataclass(frozen=True, slots=True)
-class RecheckTarget:
-    """재확인 run 을 만들 근거. 접수자의 현재 권한으로 확인한 값만 담는다."""
-
-    tenant_id: str
-    case_id: str
-    store_id: str
-    owner_actor_id: str
-    owner_role: str
-    feature_id: str
-    business_date: str | None
-
-
 class ManagerWakeupClaimsPort(Protocol):
     def claim_due(
         self,
@@ -86,47 +72,4 @@ class ManagerWakeupClaimsPort(Protocol):
 
     def release(self, due: DueWakeup, *, owner: str, error_code: str) -> None:
         """run 을 만들지 못한 claim 을 다음 tick 에 다시 due 로 돌린다."""
-        ...
-
-
-@dataclass(frozen=True, slots=True)
-class ResponsibilityRoundTarget:
-    """반복 책임 회차 run 을 만들 근거. 접수자의 현재 권한으로 읽은 승인 검토만 담는다."""
-
-    tenant_id: str
-    responsibility_id: str
-    snapshot_id: str
-    store_id: str
-    owner_actor_id: str
-    owner_role: str
-    feature_id: str
-
-
-class ManagerWakeupTargetPort[TargetT](Protocol):
-    def resolve(self, commitment: WakeupCommitment) -> TargetT:
-        """접수자의 현재 권한을 확인한다. 권한을 잃었으면 PermissionDenied 를 낸다."""
-        ...
-
-
-class ManagerWakeupRunPort[TargetT](Protocol):
-    def create(self, target: TargetT, commitment: WakeupCommitment) -> str:
-        """회차마다 같은 멱등 키로 run 을 만들거나 기존 run 을 돌려준다. run_id 를 반환한다."""
-        ...
-
-
-class ManagerRecheckTargetPort(ManagerWakeupTargetPort[RecheckTarget], Protocol):
-    """K06 재확인과 K08-A 재판단의 대상 해석기."""
-
-
-class ManagerRecheckRunPort(ManagerWakeupRunPort[RecheckTarget], Protocol):
-    """K06 재확인과 K08-A 재판단의 run 생성기."""
-
-
-class ManagerRecheckHandoverPort(Protocol):
-    def hand_over(self, due: DueWakeup, *, reason_code: str) -> None:
-        """claim 을 사람 확인으로 닫는다.
-
-        업무 회차는 같은 transaction 에서 업무를 needs_takeover 로 옮긴다. 반복 책임 회차는
-        부모를 쓰지 않으므로 claim 만 닫는다.
-        """
         ...

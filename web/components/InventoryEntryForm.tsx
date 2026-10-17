@@ -2,7 +2,7 @@
 
 import { NEEDED } from '@/lib/hint-glyph';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import type { InventoryEntryContext } from '@/lib/feature-views';
 import {
@@ -19,7 +19,11 @@ import {
   type PolicyDraft,
 } from '@/lib/inventory-entry';
 import { useWriteAction } from '@/lib/use-write-action';
+import { useHydrated } from '@/lib/use-hydrated';
 import { WRITE_SUBJECTS } from '@/lib/write-action';
+import { InventoryMovementForm } from '@/components/InventoryMovementForm';
+import { StockReservationSection } from '@/components/StockReservationSection';
+import { InventoryDemandSection } from '@/components/InventoryDemandSection';
 
 /**
  * 재고와 발주 정책을 **넣는** 화면 (PLAN_54 C8 Phase 4 · PLAN_18).
@@ -40,6 +44,7 @@ export function InventoryEntryForm({
   inventory: InventoryEntryContext | undefined;
 }) {
   const [tab, setTab] = useState<'none' | 'count' | 'policy'>('none');
+  const hydrated = useHydrated();
 
   return (
     <>
@@ -54,6 +59,7 @@ export function InventoryEntryForm({
           <button
             className="button secondary"
             type="button"
+            disabled={!hydrated}
             onClick={() => setTab(tab === 'count' ? 'none' : 'count')}
           >
             재고 적기
@@ -61,20 +67,24 @@ export function InventoryEntryForm({
           <button
             className="button secondary"
             type="button"
+            disabled={!hydrated}
             onClick={() => setTab(tab === 'policy' ? 'none' : 'policy')}
           >
             발주 규칙 정하기
           </button>
         </div>
       </section>
-      {tab === 'count' && <CountForm storeId={storeId} />}
+      {tab === 'count' && <CountForm storeId={storeId} ledgerRevision={inventory?.ledgerRevision} />}
       {tab === 'policy' && <PolicyForm storeId={storeId} inventory={inventory} />}
+      <InventoryMovementForm storeId={storeId} inventory={inventory} />
+      <StockReservationSection key={storeId} storeId={storeId} inventory={inventory} />
+      <InventoryDemandSection key={`demand:${storeId}`} storeId={storeId} />
     </>
   );
 }
 
 /** 재고 스냅샷 — 여러 품목을 한 번에 보낸다(백엔드가 한 스냅샷을 통째로 받는다). */
-function CountForm({ storeId }: { storeId: string }) {
+function CountForm({ storeId, ledgerRevision }: { storeId: string; ledgerRevision?: number }) {
   const router = useRouter();
   const [lines, setLines] = useState<InventoryLineDraft[]>([EMPTY_LINE]);
   const write = useWriteAction({
@@ -82,6 +92,7 @@ function CountForm({ storeId }: { storeId: string }) {
     subject: WRITE_SUBJECTS.inventory,
   });
   const issues = snapshotIssues(lines);
+  const pending = useRef<{ fingerprint: string; body: Record<string, unknown> } | null>(null);
 
   function edit(index: number, patch: Partial<InventoryLineDraft>) {
     setLines((current) =>
@@ -90,18 +101,19 @@ function CountForm({ storeId }: { storeId: string }) {
   }
 
   async function submit() {
+    const fingerprint = JSON.stringify({ storeId, ledgerRevision, lines });
+    if (pending.current?.fingerprint !== fingerprint) {
+      pending.current = { fingerprint, body: snapshotBody({
+        storeId, ledgerRevision, observedAt: new Date().toISOString(), lines,
+        idempotencyKey: `inventory-count-${crypto.randomUUID()}`,
+      }) };
+    }
     const { outcome } = await write.send({
       url: '/api/inventory/snapshots',
-      body: snapshotBody({
-        storeId,
-        // 🔒 **지금 센 것**이라고 기록한다. 관측 시각을 지어내면 신선도 경고가
-        //    거짓말을 하게 되고, 그 경고가 이 화면의 차단 사유 셋 중 하나다.
-        observedAt: new Date().toISOString(),
-        lines,
-        idempotencyKey: `inventory-count-${crypto.randomUUID()}`,
-      }),
+      body: pending.current.body,
     });
     if (outcome.kind !== 'applied') return;
+    pending.current = null;
     write.finish('재고를 기록했습니다. 발주 후보를 다시 계산합니다.');
     setLines([EMPTY_LINE]);
     router.refresh();
@@ -143,7 +155,7 @@ function CountForm({ storeId }: { storeId: string }) {
           <input
             id={`quantity-${index}`}
             type="text"
-            inputMode="numeric"
+            inputMode="decimal"
             value={line.quantity}
             onChange={(event) => edit(index, { quantity: event.target.value })}
           />

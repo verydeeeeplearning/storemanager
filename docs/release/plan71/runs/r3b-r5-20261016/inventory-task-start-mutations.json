@@ -1,0 +1,18 @@
+[
+  {
+    "mutation": "intake_consumer_removed",
+    "target": "test/integration/test_inventory_task_activation_pg.py::test_standing_inventory_task_is_due_once_without_another_owner_command",
+    "killed": true,
+    "original_sha256": "accb2f29240bda9cdf77d8da28ad0ba8d3b7c6529db68706d9f3646e9b3b7b6f",
+    "exit_code": 1,
+    "log": "tmp\\r3b-task-mutation-intake_consumer_removed.log"
+  },
+  {
+    "mutation": "task_recovery_removed",
+    "target": "test/integration/test_inventory_task_activation_pg.py::test_recovery_finds_the_same_accepted_inventory_task_without_fabricating_a_check",
+    "killed": true,
+    "original_sha256": "07c2c0c651b4cb71f00e2b5a9c6af3bd59bf7dbfb7854d55a41b599cd83908d3",
+    "exit_code": 1,
+    "log": "tmp\\r3b-task-mutation-task_recovery_removed.log"
+  }
+]

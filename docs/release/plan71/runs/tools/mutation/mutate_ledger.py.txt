@@ -1,0 +1,263 @@
+"""수요 할당 장부의 변이 점검. 규칙을 하나씩 깨뜨리고 시험이 실패하는지 본다.
+
+사용: MUT_ROOT=<트리> MUT_TAG=<이름> python mutate_ledger.py [--check] [라벨 일부...]
+도메인 변이는 단위 시험, 어댑터와 SQL 변이는 PG 시험으로 본다. 끝나면 원본 바이트를 복원한다.
+"""
+
+import os
+import pathlib
+import subprocess
+import sys
+
+ROOT = pathlib.Path(os.environ["MUT_ROOT"])
+VENV_PY = (
+    r"C:\Users\aquap\.codex\worktrees\plan70-phase6\내 가게 매니저\.venv\Scripts\python.exe"
+)
+TAG = os.environ.get("MUT_TAG", "x")
+SCRATCH = pathlib.Path(__file__).parent
+LF, CRLF = chr(10), chr(13) + chr(10)
+
+DOM = "src/domain/entities/demand_allocation.py"
+ADP = "src/infrastructure/persistence/demand_ledger.py"
+SQL = "src/infrastructure/persistence/migrations/0314_p71_demand_allocations.sql"
+T_DOM = "test/unit/domain/test_demand_allocation.py"
+T_PG = "test/integration/test_demand_ledger_pg.py"
+
+MUTATIONS = []
+
+
+def m(label, rel, old, new, tests):
+    MUTATIONS.append((label, rel, [(old, new)], tests))
+
+
+# ── 도메인 ──────────────────────────────────────────────────────────────────────────────
+D = [T_DOM]
+m("도메인: 수량 0 허용", DOM, "        and (value >= 0 if allow_zero else value > 0)\n",
+  "        and value >= 0\n", D)
+m("도메인: 수량 상한 경계", DOM, "        and value <= MAX_QUANTITY\n", "        and value < MAX_QUANTITY\n", D)
+m("도메인: 받은 양과 푼 양의 합이 같으면 거절", DOM,
+  "        if self.received + self.released > self.quantity:",
+  "        if self.received + self.released >= self.quantity:", D)
+m("도메인: 받은 양은 점유로 세지 않음", DOM,
+  "        return self.quantity - self.released\n",
+  "        return self.quantity - self.released - self.received\n", D)
+m("도메인: 대기량이 푼 양을 무시", DOM,
+  "        return self.quantity - self.received - self.released\n",
+  "        return self.quantity - self.received\n", D)
+m("도메인: 종료가 시작과 같으면 거절", DOM,
+  "        if self.needed_until < self.needed_from:", "        if self.needed_until <= self.needed_from:", D)
+m("도메인: 점유가 허용량과 같으면 거절", DOM,
+  "        if self.occupied > self.quantity + self.allowed_surplus:",
+  "        if self.occupied >= self.quantity + self.allowed_surplus:", D)
+m("도메인: 같은 출처 중복 허용", DOM,
+  "        if len(set(refs)) != len(refs) or len(set(ids)) != len(ids):",
+  "        if len(set(ids)) != len(ids):", D)
+m("도메인: 미충족에 초과 허용량 포함", DOM,
+  "        return max(Decimal(0), self.quantity - self.occupied)",
+  "        return max(Decimal(0), self.quantity + self.allowed_surplus - self.occupied)", D)
+m("도메인: 남은 자리에 초과 허용량 제외", DOM,
+  "        return max(Decimal(0), self.quantity + self.allowed_surplus - self.occupied)",
+  "        return max(Decimal(0), self.quantity - self.occupied)", D)
+m("도메인: 충족 경계", DOM, "        return self.received >= self.quantity", "        return self.received > self.quantity", D)
+m("도메인: 같은 출처 재전송에서 수량 대조 제거", DOM,
+  "            held.quantity == request.quantity\n            and held.available_at",
+  "            held.available_at", D)
+m("도메인: 같은 출처 재전송에서 도착 시각 대조 제거", DOM,
+  "            and held.available_at == request.available_at\n", "", D)
+m("도메인: 같은 출처 재전송에서 할당 ID 대조 제거", DOM,
+  "            and held.allocation_id == request.allocation_id\n", "", D)
+m("도메인: 기한과 같은 도착을 늦다고 봄", DOM,
+  "    if request.available_at > demand.needed_until:", "    if request.available_at >= demand.needed_until:", D)
+m("도메인: 남은 자리와 같은 요청을 초과로 봄", DOM,
+  "    if request.quantity > demand.room:", "    if request.quantity >= demand.room:", D)
+m("도메인: 도착량 전부를 충족으로 셈", DOM,
+  "    counted = min(quantity, item.pending)", "    counted = quantity", D)
+m("도메인: 충족 없는 도착도 적용", DOM,
+  "    if counted == 0:\n        return AllocationUpdate(\n            False, AllocationRefusal.ALREADY_SETTLED, demand, item, surplus_received=surplus",
+  "    if counted < 0:\n        return AllocationUpdate(\n            False, AllocationRefusal.ALREADY_SETTLED, demand, item, surplus_received=surplus", D)
+m("도메인: 전부 풀린 참조를 재전송으로 취급", DOM,
+  "        if held.occupied == 0:", "        if False:", D)
+m("도메인: 일부 풀린 참조도 재전송으로 취급하지 않음", DOM,
+  "        if held.occupied == 0:", "        if held.released > 0:", D)
+m("도메인: 도착해도 확정으로 바꾸지 않음", DOM,
+  "    updated = replace(item, received=item.received + counted, state=AllocationState.CONFIRMED)",
+  "    updated = replace(item, received=item.received + counted)", D)
+m("도메인: 정산된 할당도 해제", DOM,
+  "    if item.settled:\n        return AllocationUpdate(False, AllocationRefusal.ALREADY_SETTLED, demand, item)\n    amount",
+  "    amount", D)
+m("도메인: 남은 양과 같은 해제를 초과로 봄", DOM,
+  "    if amount > item.pending:", "    if amount >= item.pending:", D)
+m("도메인: 해제 수량 무시", DOM,
+  "    amount = item.pending if quantity is None else quantity", "    amount = item.pending", D)
+m("도메인: 정산된 할당도 확정", DOM,
+  "    if item.settled:\n        return AllocationUpdate(False, AllocationRefusal.ALREADY_SETTLED, demand, item)\n    updated = replace(item, state=AllocationState.CONFIRMED)",
+  "    updated = replace(item, state=AllocationState.CONFIRMED)", D)
+
+# ── 어댑터 ──────────────────────────────────────────────────────────────────────────────
+P = [T_PG]
+m("어댑터: 재전송에서 수요 종류 대조 제거", ADP, "        and held.kind is wanted.kind\n", "", P)
+m("어댑터: 재전송에서 대상 이름 대조 제거", ADP, "        and held.subject == wanted.subject\n", "", P)
+m("어댑터: 재전송에서 필요 시작 대조 제거", ADP, "        and held.needed_from == wanted.needed_from\n", "", P)
+m("어댑터: 재전송에서 필요 종료 대조 제거", ADP, "        and held.needed_until == wanted.needed_until\n", "", P)
+m("어댑터: 재전송에서 수량 대조 제거", ADP, "        and held.quantity == wanted.quantity\n", "", P)
+m("어댑터: 재전송에서 허용 초과량 대조 제거", ADP,
+  "        and held.allowed_surplus == wanted.allowed_surplus\n", "", P)
+m("어댑터: 재전송도 다시 삽입", ADP,
+  "        if decision.allocated and not decision.replayed and decision.allocation is not None:",
+  "        if decision.allocated and decision.allocation is not None:", P)
+m("어댑터: 거절된 갱신도 기록", ADP,
+  "        if update.applied and update.allocation is not None:",
+  "        if update.allocation is not None:", P)
+m("어댑터: 할당 작성자 이름 대신 테넌트를 기록", ADP,
+  "                    writer.actor_id,\n                    writer.run_id,\n                    now,\n                    now,",
+  "                    writer.tenant_id,\n                    writer.run_id,\n                    now,\n                    now,", P)
+m("어댑터: 할당 run 기록 제거", ADP,
+  "                    writer.actor_id,\n                    writer.run_id,\n                    now,\n                    now,",
+  "                    writer.actor_id,\n                    None,\n                    now,\n                    now,", P)
+m("어댑터: 없는 수요 거절 제거", ADP,
+  "        if demand is None:\n            raise PermissionDenied(\"this store has no such demand\")",
+  "        if False:\n            raise PermissionDenied(\"this store has no such demand\")", P)
+m("어댑터: 사례 연결 확인 제거", ADP,
+  "        if not isinstance(case_id, str) or not case_id:\n            raise PermissionDenied(\"a demand is handled from its server-bound Case\")",
+  "        if False:\n            raise PermissionDenied(\"a demand is handled from its server-bound Case\")", P)
+m("어댑터: 수요 잠금 제거", ADP, "        if lock:\n", "        if False:\n", P)
+m("어댑터: 읽을 때 매장 조건 제거", ADP,
+  "manager_demands WHERE tenant_id=%s AND store_id=%s \"",
+  "manager_demands WHERE tenant_id=%s AND %s::text IS NOT NULL \"", P)
+
+# ── SQL ─────────────────────────────────────────────────────────────────────────────────
+m("SQL: 초과 점유 경계", SQL,
+  "IF occupied+NEW.quantity>d.quantity+d.allowed_surplus THEN",
+  "IF occupied+NEW.quantity>=d.quantity+d.allowed_surplus THEN", P)
+m("SQL: 받은 양을 점유에서 뺌", SQL,
+  "SELECT COALESCE(sum(quantity-released),0) INTO occupied",
+  "SELECT COALESCE(sum(quantity-released-received),0) INTO occupied", P)
+m("SQL: 초과 허용량 무시", SQL,
+  "IF occupied+NEW.quantity>d.quantity+d.allowed_surplus THEN",
+  "IF occupied+NEW.quantity>d.quantity THEN", P)
+m("SQL: 늦은 도착 경계", SQL,
+  "IF NEW.available_at>d.needed_until THEN", "IF NEW.available_at>=d.needed_until THEN", P)
+m("SQL: 새 할당의 받은 양 검사 제거", SQL,
+  "IF NEW.state<>'potential' OR NEW.received<>0 OR NEW.released<>0 THEN",
+  "IF NEW.state<>'potential' OR NEW.released<>0 THEN", P)
+m("SQL: 새 할당의 푼 양 검사 제거", SQL,
+  "IF NEW.state<>'potential' OR NEW.received<>0 OR NEW.released<>0 THEN",
+  "IF NEW.state<>'potential' OR NEW.received<>0 THEN", P)
+m("SQL: 새 할당의 상태 검사 제거", SQL,
+  "IF NEW.state<>'potential' OR NEW.received<>0 OR NEW.released<>0 THEN",
+  "IF NEW.received<>0 OR NEW.released<>0 THEN", P)
+m("SQL: 다른 매장 수요 연결 허용", SQL,
+  "IF d.demand_id IS NULL OR d.store_id<>NEW.store_id THEN", "IF d.demand_id IS NULL THEN", P)
+m("SQL: 수량 변경 허용", SQL,
+  "OR NEW.source_ref IS DISTINCT FROM OLD.source_ref OR NEW.quantity IS DISTINCT FROM OLD.quantity\n",
+  "OR NEW.source_ref IS DISTINCT FROM OLD.source_ref\n", P)
+m("SQL: 출처 변경 허용", SQL,
+  "OR NEW.source_ref IS DISTINCT FROM OLD.source_ref OR NEW.quantity IS DISTINCT FROM OLD.quantity\n",
+  "OR NEW.quantity IS DISTINCT FROM OLD.quantity\n", P)
+m("SQL: 도착 시각 변경 허용", SQL,
+  "    OR NEW.available_at IS DISTINCT FROM OLD.available_at\n", "", P)
+m("SQL: 받은 양 감소 허용", SQL, "IF NEW.received<OLD.received OR NEW.released<OLD.released",
+  "IF NEW.released<OLD.released", P)
+m("SQL: 푼 양 감소 허용", SQL, "IF NEW.received<OLD.received OR NEW.released<OLD.released",
+  "IF NEW.received<OLD.received", P)
+m("SQL: 확정 되돌림 허용", SQL,
+  "    OR (OLD.state='confirmed' AND NEW.state<>'confirmed')\n", "", P)
+m("SQL: 정산된 할당 변경 허용", SQL,
+  "    OR (OLD.received+OLD.released=OLD.quantity) THEN", "    THEN", P)
+m("SQL: 받은 양과 푼 양의 합 제한 제거", SQL,
+  "  CHECK(received+released<=quantity)\n", "  CHECK(true)\n", P)
+m("SQL: 할당 삭제 금지 제거", SQL,
+  "CREATE TRIGGER manager_demand_allocation_no_delete BEFORE DELETE ON manager_demand_allocations\n"
+  "  FOR EACH ROW EXECUTE FUNCTION app.reject_demand_ledger_delete();", "SELECT 1;", P)
+m("SQL: 수요 삭제 금지 제거", SQL,
+  "CREATE TRIGGER manager_demand_no_delete BEFORE DELETE ON manager_demands\n"
+  "  FOR EACH ROW EXECUTE FUNCTION app.reject_demand_ledger_delete();", "SELECT 1;", P)
+m("SQL: 수요 불변 제거", SQL,
+  "CREATE TRIGGER manager_demand_immutable BEFORE UPDATE ON manager_demands\n"
+  "  FOR EACH ROW EXECUTE FUNCTION app.reject_demand_update();", "SELECT 1;", P)
+m("SQL: 수요 읽기 정책 개방", SQL,
+  "CREATE POLICY manager_demand_rw ON manager_demands FOR ALL TO app\n"
+  "  USING(tenant_id=app.current_tenant_id() AND app.manager_conversation_member(tenant_id,store_id))",
+  "CREATE POLICY manager_demand_rw ON manager_demands FOR ALL TO app\n  USING(true)", P)
+m("SQL: 할당 읽기 정책 개방", SQL,
+  "CREATE POLICY manager_demand_allocation_rw ON manager_demand_allocations FOR ALL TO app\n"
+  "  USING(tenant_id=app.current_tenant_id() AND app.manager_conversation_member(tenant_id,store_id))",
+  "CREATE POLICY manager_demand_allocation_rw ON manager_demand_allocations FOR ALL TO app\n  USING(true)", P)
+m("SQL: 수요를 여는 run 확인 제거", SQL,
+  "  IF NEW.opened_by_run_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM graph_runs r",
+  "  IF FALSE AND NEW.opened_by_run_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM graph_runs r", P)
+m("SQL: 할당을 만드는 run 확인 제거", SQL,
+  "    IF NEW.created_by_run_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM graph_runs r",
+  "    IF FALSE AND NEW.created_by_run_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM graph_runs r", P)
+m("SQL: 수요를 여는 담당자 이름 확인 제거", SQL,
+  "    OR NEW.opened_by_actor_id IS DISTINCT FROM app.current_actor_id()\n", "", P)
+m("SQL: 할당을 만드는 담당자 이름 확인 제거", SQL,
+  "    IF NEW.created_by_actor_id IS DISTINCT FROM app.current_actor_id() THEN",
+  "    IF FALSE THEN", P)
+m("SQL: 할당 작성자 변경 허용", SQL,
+  "    OR NEW.created_by_actor_id IS DISTINCT FROM OLD.created_by_actor_id\n", "", P)
+m("SQL: 할당 작성 run 변경 허용", SQL,
+  "    OR NEW.created_by_run_id IS DISTINCT FROM OLD.created_by_run_id\n", "", P)
+m("SQL: 수요 단위 잠금 제거", SQL,
+  "  PERFORM pg_advisory_xact_lock(hashtextextended(\n    NEW.tenant_id::text||':demand:'||NEW.demand_id::text,0));\n", "", P)
+
+
+def pytest(tests):
+    cmd = [VENV_PY, "-m", "pytest", *tests, "-p", "no:cacheprovider", "-q", "--no-header", "-x"]
+    run = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    (SCRATCH / f"mutation-ledger-last-{TAG}.log").write_text(run.stdout[-6000:], encoding="utf-8")
+    failed = [ln for ln in run.stdout.splitlines() if ln.startswith(("FAILED test", "ERROR test"))]
+    # 첫 실패가 FAILED(시험 단언)일 때만 죽은 것이다. ERROR(설정 단계 실패)는 환경 문제이다.
+    killed = run.returncode != 0 and bool(failed) and failed[0].startswith("FAILED")
+    if run.returncode != 0 and not killed:
+        return None, failed[:1]
+    return killed, failed[:1]
+
+
+def apply(text, edits, crlf):
+    mutated = text
+    for old, new in edits:
+        if crlf:
+            old, new = old.replace(LF, CRLF), new.replace(LF, CRLF)
+        count = mutated.count(old)
+        if count != 1:
+            return None, count
+        mutated = mutated.replace(old, new)
+    return mutated, 1
+
+
+def run_one(label, rel, edits, tests, check):
+    path = ROOT / rel
+    raw = path.read_bytes()
+    text = raw.decode("utf-8")
+    mutated, count = apply(text, edits, CRLF in text)
+    if mutated is None:
+        print(f"앵커 {count}개:", label, flush=True)
+        return "anchor"
+    if check:
+        return "ok"
+    path.write_bytes(mutated.encode("utf-8"))
+    try:
+        killed, failed = pytest(tests)
+    finally:
+        path.write_bytes(raw)
+    if killed is None:
+        print("환경오류", label, failed, flush=True)
+        return "env"
+    print(("죽음 " if killed else "생존 ") + label, failed, flush=True)
+    return "killed" if killed else "survived"
+
+
+args = [a for a in sys.argv[1:] if a != "--check"]
+check = "--check" in sys.argv[1:]
+selected = [item for item in MUTATIONS if not args or any(token in item[0] for token in args)]
+part, parts = (int(x) for x in os.environ.get("MUT_SLICE", "0/1").split("/"))
+selected = selected[part::parts]
+print("선택", len(selected), flush=True)
+bad = []
+for label, rel, edits, tests in selected:
+    outcome = run_one(label, rel, edits, tests, check)
+    if outcome not in ("killed", "ok"):
+        bad.append((label, outcome))
+print("총", len(MUTATIONS), "| 생존/앵커 실패:", bad, flush=True)
+sys.exit(1 if bad else 0)

@@ -1,0 +1,51 @@
+[
+  {
+    "mutation": "wrong_inventory_grant",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-native-reallocation-mutant-wrong_inventory_grant.xml",
+    "restored_sha256": "3c1bfd6fb67c4c9ff537988c7cb8220160565927ef99d89d88b2f38dabb6586e"
+  },
+  {
+    "mutation": "objective_bound_to_destination",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-native-reallocation-mutant-objective_bound_to_destination.xml",
+    "restored_sha256": "3c1bfd6fb67c4c9ff537988c7cb8220160565927ef99d89d88b2f38dabb6586e"
+  },
+  {
+    "mutation": "stale_worker_accepted",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-native-reallocation-mutant-stale_worker_accepted.xml",
+    "restored_sha256": "3c1bfd6fb67c4c9ff537988c7cb8220160565927ef99d89d88b2f38dabb6586e"
+  },
+  {
+    "mutation": "old_run_version_accepted",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-native-reallocation-mutant-old_run_version_accepted.xml",
+    "restored_sha256": "3c1bfd6fb67c4c9ff537988c7cb8220160565927ef99d89d88b2f38dabb6586e"
+  },
+  {
+    "mutation": "forged_policy_refs_accepted",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-native-reallocation-mutant-forged_policy_refs_accepted.xml",
+    "restored_sha256": "3c1bfd6fb67c4c9ff537988c7cb8220160565927ef99d89d88b2f38dabb6586e"
+  },
+  {
+    "mutation": "native_scope_not_activated",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-native-reallocation-mutant-native_scope_not_activated.xml",
+    "restored_sha256": "6324b26fef622f4f97ba5401af1734a35f6909b82d5da65809386601b86ed674"
+  },
+  {
+    "mutation": "pending_move_claims_receipt_goal",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-native-reallocation-mutant-pending_move_claims_receipt_goal.xml",
+    "restored_sha256": "3689e98bbebcba9b9b6f2fa6ed323830f93de8e4714d957b7cbec475bb54e68f"
+  }
+]

@@ -1,0 +1,9 @@
+[
+  {
+    "mutation": "unknown_order_freed",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-partial-mutant-unknown_order_freed.xml",
+    "restored_sha256": "d735ad5aef1a54722c1c4466d50f85a4d04fcdef11a1132af96cb4860d36173c"
+  }
+]

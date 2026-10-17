@@ -1,0 +1,6 @@
+{
+  "mutation": "native_promise_returns_to_deep_order_nesting",
+  "returncode": 1,
+  "killed_by_assertion": true,
+  "restored_sha256": "f834afb109b15f50956495119562a6fe070eca40c1f1573f290138ea7758f76f"
+}

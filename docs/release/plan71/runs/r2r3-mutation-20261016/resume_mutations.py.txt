@@ -1,0 +1,83 @@
+"""인계의 생존 변이를 해당 규칙의 PG 시험으로 재확인합니다. 제품 코드는 복사본에서만 바꿉니다."""
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+WORK = Path(os.environ["STOREOS_WORK_TREE"]).resolve()
+ROOT = Path(os.environ["MUT_ROOT"]).resolve()
+OUT = Path(__file__).resolve().parent
+PYTHON = WORK / ".venv/Scripts/python.exe"
+assert ROOT != WORK and not ROOT.is_relative_to(WORK)
+assert "127.0.0.1:55470/storeos_mut_b" in os.environ["STOREOS_TEST_ADMIN_DSN"]
+
+
+def definitions(name):
+    path = WORK / "docs/release/plan71/runs/tools/mutation" / name
+    namespace = {"__file__": str(path)}
+    source = path.read_text(encoding="utf-8").split("args = [a for a in sys.argv", 1)[0]
+    exec(compile(source, str(path), "exec"), namespace)
+    return {item[0]: item for item in namespace["MUTATIONS"]}
+
+
+ledger = definitions("mutate_ledger.py.txt")
+plans = definitions("mutate_snap.py.txt")
+TEST = "test/integration/test_demand_ledger_pg.py::"
+PLAN_TEST = "test/integration/test_manager_goal_plan_guards_pg.py::"
+cases = [
+    ("계획 저장: head 잠금 제거", plans, PLAN_TEST + "test_distinct_runs_competing_for_one_goal_return_a_stale_plan_without_partial_writes", None),
+    ("어댑터: 할당 run 기록 제거", ledger, TEST + "test_a_demand_and_a_claim_made_by_a_run_record_that_run", None),
+    ("어댑터: 사례 연결 확인 제거", ledger, TEST + "test_a_call_without_its_server_bound_case_is_refused", None),
+    ("어댑터: 수요 잠금 제거", ledger, TEST + "test_distinct_runs_competing_for_supply_return_a_clean_over_allocation_refusal", None),
+    ("어댑터: 읽을 때 매장 조건 제거", ledger, TEST + "test_a_demand_is_found_only_through_the_store_it_belongs_to", None),
+    ("SQL: 받은 양을 점유에서 뺌", ledger, TEST + "test_the_database_counts_received_supply_as_still_occupying_the_demand", None),
+    ("SQL: 늦은 도착 경계", ledger, TEST + "test_supply_at_the_exact_deadline_is_on_time_and_one_microsecond_later_is_not", None),
+    ("SQL: 새 할당의 푼 양 검사 제거", ledger, TEST + "test_a_new_allocation_cannot_start_with_a_quantity_already_released", None),
+    ("SQL: 다른 매장 수요 연결 허용", ledger, TEST + "test_an_allocation_cannot_point_at_the_demand_of_another_store", None),
+    *[(label, ledger, TEST + "test_an_allocation_keeps_its_quantity_source_and_supply_time", key) for label, key in (
+        ("SQL: 수량 변경 허용", "quantity"), ("SQL: 출처 변경 허용", "source_ref"),
+        ("SQL: 도착 시각 변경 허용", "available_at"),
+        ("SQL: 할당 작성자 변경 허용", "created_by_actor_id"),
+        ("SQL: 할당 작성 run 변경 허용", "created_by_run_id"),
+    )],
+    ("SQL: 받은 양 감소 허용", ledger, TEST + "test_a_received_quantity_never_goes_back", None),
+    ("SQL: 푼 양 감소 허용", ledger, TEST + "test_a_released_quantity_never_goes_back", None),
+    ("SQL: 확정 되돌림 허용", ledger, TEST + "test_a_confirmed_allocation_is_not_reopened", None),
+    ("SQL: 정산된 할당 변경 허용", ledger, TEST + "test_a_settled_allocation_does_not_change_even_toward_confirmed", None),
+    ("SQL: 받은 양과 푼 양의 합 제한 제거", ledger, TEST + "test_received_and_released_together_never_exceed_the_quantity", None),
+    ("SQL: 수요 삭제 금지 제거", ledger, TEST + "test_a_demand_without_any_allocation_is_still_never_deleted", None),
+    ("SQL: 수요 단위 잠금 제거", ledger, TEST + "test_the_database_serializes_competing_supply_even_without_the_adapter", None),
+]
+results = []
+for index, (label, mutations, node, keyword) in enumerate(cases, 1):
+    item = mutations[label]
+    path = ROOT / item[1]
+    original = path.read_bytes()
+    candidate = original.decode("utf-8")
+    for old, new in item[2]:
+        if b"\r\n" in original:
+            old, new = old.replace("\n", "\r\n"), new.replace("\n", "\r\n")
+        assert candidate.count(old) == 1, label
+        candidate = candidate.replace(old, new)
+    command = [str(PYTHON), "-m", "pytest", node, "-p", "no:cacheprovider", "--tb=short", "-x"]
+    if keyword:
+        command += ["-k", keyword]
+    try:
+        path.write_bytes(candidate.encode("utf-8"))
+        run = subprocess.run(command, cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace", timeout=120)
+    finally:
+        path.write_bytes(original)
+    log = OUT / f"resume-mutation-{index:02d}.log"
+    log.write_text(run.stdout + run.stderr + f"\nPYTEST_EXIT={run.returncode}\n", encoding="utf-8")
+    failed = [line for line in run.stdout.splitlines() if line.startswith(("FAILED test", "ERROR test"))]
+    outcome = "killed" if run.returncode == 1 and failed and failed[0].startswith("FAILED test") else "survived" if run.returncode == 0 else "environment_error"
+    result = {"label": label, "outcome": outcome, "test": node, "keyword": keyword, "log": log.name,
+              "original_sha256": hashlib.sha256(original).hexdigest(),
+              "restored": path.read_bytes() == original, "failure": failed[:1]}
+    results.append(result)
+    (OUT / "resume-mutation-results.json").write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"{index}/{len(cases)} {outcome}: {label}", flush=True)
+sys.exit(0 if all(result["outcome"] == "killed" and result["restored"] for result in results) else 1)

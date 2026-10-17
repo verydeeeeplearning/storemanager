@@ -27,13 +27,13 @@ import { cssRules, resolveVars } from './css-tokens';
 const css = readFileSync(join(process.cwd(), 'app/globals.css'), 'utf8');
 
 const SELECTED_ROW = ".tbl tr[data-selected='true']";
-const PROPOSAL_CARD = ".asst-card[data-kind='proposal']";
 
 /** [글자 규칙, 그 글자를 담는 틴트 면 규칙] */
 const TINTED_TEXT: readonly (readonly [string, string])[] = [
   ['.briefing-normal span', '.briefing-normal'],
   ['.pos-storepick-list button[aria-current] .reg-hint', '.pos-storepick-list button[aria-current]'],
   [`${SELECTED_ROW} .tbl-sub`, SELECTED_ROW],
+  [".tbl--stacked tr[data-selected='true'] td::before", SELECTED_ROW],
   [`${SELECTED_ROW} .approval-basis dt`, SELECTED_ROW],
   [`${SELECTED_ROW} .approval-basis dd[data-wait='aging']`, SELECTED_ROW],
   [`${SELECTED_ROW} .tbl-grace`, SELECTED_ROW],
@@ -46,11 +46,9 @@ const TINTED_TEXT: readonly (readonly [string, string])[] = [
   ['.sched-blockers .reg-hint', '.sched-blockers'],
   ['.reg-skeleton .reg-hint', '.reg-skeleton'],
   ['.reg-similar .reg-hint', '.reg-similar'],
-  [`${PROPOSAL_CARD} .asst-evi-toggle`, PROPOSAL_CARD],
-  [`${PROPOSAL_CARD} .asst-evi-cue`, PROPOSAL_CARD],
-  [`${PROPOSAL_CARD} .asst-evi-links a`, PROPOSAL_CARD],
-  ['.asst-send:disabled', '.asst-send:disabled'],
   ['.urgent-interrupt .reg-hint', '.urgent-interrupt'],
+  [".mgr-message[data-role='user'] .mgr-time", ".mgr-message[data-role='user']"],
+  ['.deep-state--transient .button.secondary', '.deep-state--transient'],
 ];
 
 function channel(value: number): number {

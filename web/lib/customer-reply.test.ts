@@ -92,16 +92,27 @@ describe('종결 사유는 도메인 게이트를 따른다', () => {
     expect(resolutionLockReason(context())).toContain('기록하기 전에는');
   });
 
-  it('게시 진술이 있으면 답변류가 열린다', () => {
-    const withProof = context({ hasManualAttestation: true });
-    expect(allowedResolutionCodes(withProof)).toEqual([
+  it('🔴 게시 진술만으로는 답변류가 열리지 않는다 — 고객 회신이 기록돼야 한다', () => {
+    // `resolve_customer_case` 는 마지막 응답 뒤에 고객 채널로 들어온 상호작용이 없으면
+    // answered·corrected·replaced_manually·refunded_manually 를 422 로 거절한다.
+    const waiting = context({ hasManualAttestation: true, state: 'waiting_customer' });
+    expect(allowedResolutionCodes(waiting)).toEqual(['no_response', 'invalid']);
+    expect(resolutionLockReason(waiting)).toContain('고객 회신');
+  });
+
+  it('고객 회신이 기록되면 답변류가 열린다', () => {
+    const confirmed = context({
+      hasManualAttestation: true,
+      customerRepliedSinceResponse: true,
+    });
+    expect(allowedResolutionCodes(confirmed)).toEqual([
       'answered',
       'corrected',
       'replaced_manually',
       'refunded_manually',
       'invalid',
     ]);
-    expect(resolutionLockReason(withProof)).toBeNull();
+    expect(resolutionLockReason(confirmed)).toBeNull();
   });
 
   it('🔒 고객 회신 없음은 회신 대기 상태에서만 고를 수 있다', () => {
@@ -113,6 +124,63 @@ describe('종결 사유는 도메인 게이트를 따른다', () => {
     expect(CUSTOMER_RESOLUTION_CODES).toHaveLength(6);
     expect(MANUAL_RESPONSE_KINDS).toHaveLength(2);
     expect(CUSTOMER_RESOLUTION_CODES.every((code) => code.hint.length > 0)).toBe(true);
+  });
+});
+
+describe('고객 회신 확인 (마지막 응답 뒤의 고객 채널 상호작용)', () => {
+  const RESPONDED = {
+    ...PAYLOAD,
+    state: 'waiting_customer',
+    interactions: [
+      { direction: 'inbound', channel: 'kakao', occurredAt: '2026-08-22T01:00:00Z' },
+    ],
+    manualPublishAttestations: [
+      { externalReference: 'manual:1', publishedAt: '2026-08-22T03:00:00Z' },
+    ],
+  };
+
+  it('응답 뒤에 들어온 고객 상호작용이 없으면 거짓이다', () => {
+    expect(parseCustomerReplyContext(RESPONDED)?.customerRepliedSinceResponse).toBe(false);
+  });
+
+  it('응답 뒤에 고객 채널로 들어온 상호작용이 있으면 참이다', () => {
+    const replied = parseCustomerReplyContext({
+      ...RESPONDED,
+      interactions: [
+        ...RESPONDED.interactions,
+        { direction: 'inbound', channel: 'kakao', occurredAt: '2026-08-22T04:00:00Z' },
+      ],
+    });
+    expect(replied?.customerRepliedSinceResponse).toBe(true);
+  });
+
+  it('🔒 내부 사실 확인 답변과 우리가 보낸 상호작용은 고객 회신이 아니다', () => {
+    const noise = parseCustomerReplyContext({
+      ...RESPONDED,
+      interactions: [
+        ...RESPONDED.interactions,
+        { direction: 'inbound', channel: 'internal_fact_response:staff', occurredAt: '2026-08-22T04:00:00Z' },
+        { direction: 'inbound', channel: 'internal_fact_response_evidence', occurredAt: '2026-08-22T04:00:00Z' },
+        { direction: 'outbound', channel: 'kakao', occurredAt: '2026-08-22T04:00:00Z' },
+      ],
+    });
+    expect(noise?.customerRepliedSinceResponse).toBe(false);
+  });
+
+  it('응답을 기록하지 않았다면 항상 거짓이다', () => {
+    expect(parseCustomerReplyContext(PAYLOAD)?.customerRepliedSinceResponse).toBe(false);
+  });
+
+  it('전달 영수증의 시각도 마지막 응답으로 센다', () => {
+    const delivered = parseCustomerReplyContext({
+      ...PAYLOAD,
+      interactions: [
+        { direction: 'inbound', channel: 'kakao', occurredAt: '2026-08-22T01:00:00Z' },
+        { direction: 'inbound', channel: 'kakao', occurredAt: '2026-08-22T02:00:00Z' },
+      ],
+      providerReceipts: [{ state: 'delivered', occurredAt: '2026-08-22T03:00:00Z' }],
+    });
+    expect(delivered?.customerRepliedSinceResponse).toBe(false);
   });
 });
 
@@ -190,5 +258,28 @@ describe('bodyDigest', () => {
 
   it('소문자 64자리 sha256 이다 — 계약이 그 모양만 받는다', async () => {
     expect(await bodyDigest('답변합니다')).toMatch(/^[0-9a-f]{64}$/);
+  });
+});
+
+describe('재오픈 본문 (customer-reopen)', () => {
+  const REOPEN = {
+    expectedVersion: 5,
+    channel: 'kakao',
+    redactedBodyRef: REF,
+    sourceRef: 'inquiry:case-1:reply',
+    occurredAt: '2026-08-23T01:00:00Z',
+  };
+
+  it('고객 회신 본문은 신호 없이 BFF 검사를 지난다', () => {
+    expect(featureMutation('customer-reopen', REOPEN)).not.toBeNull();
+    expect(
+      featureMutation('customer-reopen', { ...REOPEN, externalMessageId: 'kakao-msg-1' }),
+    ).not.toBeNull();
+  });
+
+  it('🔒 본문이 신호를 고르려 하면 BFF 에서 막힌다 — 신호는 서버가 유도한다', () => {
+    expect(
+      featureMutation('customer-reopen', { ...REOPEN, reopenSignalRef: 'customer_reply:anything' }),
+    ).toBeNull();
   });
 });

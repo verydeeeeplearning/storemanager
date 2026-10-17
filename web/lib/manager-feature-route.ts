@@ -18,6 +18,7 @@ async function proxyFeatureWrite(
   kind: FeatureMutationKind,
   query?: Readonly<Record<string, string>>,
   e2eFixture?: () => Promise<Response | undefined>,
+  upstreamDetails?: ReadonlySet<string>,
 ) {
   let payload: unknown;
   try {
@@ -39,7 +40,14 @@ async function proxyFeatureWrite(
   if (fixture) return fixture;
   const context = await managerProxyContext();
   if (!context.ok) return context.response;
-  return forward({ ...context, path, requestSignal: request.signal, query, body });
+  return forward({
+    ...context,
+    path,
+    requestSignal: request.signal,
+    query,
+    body,
+    upstreamDetails,
+  });
 }
 
 export async function proxyFeaturePost(
@@ -48,8 +56,17 @@ export async function proxyFeaturePost(
   kind: FeatureMutationKind,
   query?: Readonly<Record<string, string>>,
   e2eFixture?: () => Promise<Response | undefined>,
+  upstreamDetails?: ReadonlySet<string>,
 ) {
-  return proxyFeatureWrite(proxyManagerJson, request, path, kind, query, e2eFixture);
+  return proxyFeatureWrite(
+    proxyManagerJson,
+    request,
+    path,
+    kind,
+    query,
+    e2eFixture,
+    upstreamDetails,
+  );
 }
 
 /**
@@ -69,6 +86,7 @@ export async function proxyFeaturePostAt(input: {
   kind: FeatureMutationKind;
   query?: Readonly<Record<string, string>>;
   e2eFixture?: () => Promise<Response | undefined>;
+  upstreamDetails?: ReadonlySet<string>;
 }) {
   return proxyFeatureWrite(
     proxyManagerJson,
@@ -77,6 +95,7 @@ export async function proxyFeaturePostAt(input: {
     input.kind,
     input.query,
     input.e2eFixture,
+    input.upstreamDetails,
   );
 }
 

@@ -35,13 +35,25 @@ const GOAL_LABEL: Record<string, string> = {
   'goal:operation-session:close': '마감 점검을 끝냅니다',
 };
 
+// 🔒 원천 ID를 붙여 만드는 목표의 접두어. 정확한 키 표에는 넣을 수 없으므로 따로 둔다.
+//    `manager_agent_case_wakeups.py` 의 native 마감 Case 가 `goal:grant-deadline:<원천 UUID>` 를 세운다.
+const GOAL_PREFIX_LABEL: Record<string, string> = {
+  'goal:grant-deadline:': '지원사업 신청 마감을 놓치지 않습니다',
+  // 기본 아침 점검(PLAN_70 7.8)은 매장 설정마다 목표를 하나 세운다.
+  'goal:morning-check:': '매일 아침 가게 상태를 점검합니다',
+};
+
 export function goalLabel(ref: string | null | undefined): string {
   if (!ref) return '목표가 지정되지 않았습니다';
   const known = GOAL_LABEL[ref];
   if (known) return known;
+  for (const [prefix, label] of Object.entries(GOAL_PREFIX_LABEL)) {
+    if (ref.startsWith(prefix) && ref.length > prefix.length) return label;
+  }
   // 🔒 원문을 남긴다 — 계약에 새 목표가 생긴 것과 값이 비어 있는 것을 구별할 수 있어야 한다.
   return `확인이 필요합니다 (${ref})`;
 }
 
 /** 🔒 센서가 대조하는 표면 — 여기서 재구성하지 않고 **위 상수를 그대로** 내보낸다. */
 export const GOAL_LABEL_FOR_TEST = GOAL_LABEL;
+export const GOAL_PREFIX_LABEL_FOR_TEST = GOAL_PREFIX_LABEL;

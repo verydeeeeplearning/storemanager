@@ -128,11 +128,8 @@ export function createBody(
     goal_ref: DOSSIER_GOAL_REF,
     consent_ref: consentRef(input.consentId),
     retention_until: retentionUntil(context.deadline, now),
-    // 🔒 **비워서 보낸다.** 질문을 만들면 `answer_safe_facts` 로만 답할 수 있는데, 그
-    //    본문이 요구하는 `safe-fact:` 참조를 **만드는 생산자가 이 제품에 없다**(전 트리
-    //    확인). 질문을 만들어 두면 점주가 영원히 못 넘기는 벽이 되고, 조사 착수 조건이
-    //    *"미답변 질문 0건"* 이라 준비실이 통째로 멈춘다.
-    //    그 공백은 `test_dossier_action_coverage.py` 에 등재돼 있다.
+    // 서버가 현재 매장 정보에서 누락 질문을 정합니다. 답변 폼은 실제 값을 보내고,
+    // 서버가 준비실·동의·항목·값에 묶인 근거 참조를 만듭니다.
     missing_fact_fields: [],
     document_candidates: [],
     idempotency_key: input.idempotencyKey,
@@ -153,22 +150,55 @@ export type DossierActionContext = {
   readonly actions: readonly string[];
   /** 아직 안 고른 승인 문서들. */
   readonly unselectedDocuments: readonly string[];
+  readonly missingFactFields?: readonly DossierFactField[];
+  readonly storeId?: string;
+  readonly nextRoundContext?: DossierStartContext | null;
+  readonly parentPreparationCaseId?: string | null;
+  readonly nextPreparationCaseIds?: readonly string[];
 };
 
 /**
  * 화면이 **실제로 부를 수 있는** 조치.
  *
- * 🔒 `answer_safe_facts` 가 빠져 있다 — 본문이 `safe-fact:` 참조와 그 원본 해시를
- *    요구하는데 그것을 만드는 생산자가 이 제품에 없다. 없는 값을 지어내 보내면 DB
- *    트리거가 목적·동의·보존을 대조하다 거절한다(`0060` 의 안전사실 게이트).
+ * 실제 답변 값은 서버가 검증하고 값·출처·목적에 결속된 참조를 만듭니다.
+ * 화면은 값과 멱등 키를 보내며, 동의·보존·Case 버전 검사는 서버가 유지합니다.
  */
 export const SUPPORTED_ACTIONS = [
+  'answer_safe_facts',
+  'prepare_next_round',
   'select_approved_document',
   'review_for_manual_submission',
   'record_manual_submission',
   'record_supplement_request',
   'cancel',
 ] as const;
+
+export const DOSSIER_FACT_FIELDS = ['biz_type', 'region', 'annual_revenue_krw', 'employee_count'] as const;
+export type DossierFactField = (typeof DOSSIER_FACT_FIELDS)[number];
+export const DOSSIER_FACT_INPUT_LABEL: Record<DossierFactField, string> = {
+  biz_type: '업종', region: '지역', annual_revenue_krw: '연 매출 (원)', employee_count: '직원 수 (명)',
+};
+
+export function factAnswerIssues(context: DossierActionContext, values: Partial<Record<DossierFactField, string>>): DossierIssue[] {
+  return (context.missingFactFields ?? []).flatMap((field) => {
+    const value = (values[field] ?? '').trim();
+    if (!value) return [{ field, message: `${DOSSIER_FACT_INPUT_LABEL[field]}를 입력해 주세요.` }];
+    if (field === 'annual_revenue_krw' || field === 'employee_count') {
+      const maximum = field === 'employee_count' ? 2147483647n : 9223372036854775807n;
+      if (!/^[0-9]{1,19}$/.test(value) || BigInt(value) > maximum) {
+        return [{ field, message: `${DOSSIER_FACT_INPUT_LABEL[field]}는 단위와 쉼표 없이 0 이상의 정수로 입력해 주세요.` }];
+      }
+    } else if (new TextEncoder().encode(value).length > 512) {
+      return [{ field, message: `${DOSSIER_FACT_INPUT_LABEL[field]}가 너무 깁니다.` }];
+    }
+    return [];
+  });
+}
+
+export function factAnswersBody(context: DossierActionContext, values: Partial<Record<DossierFactField, string>>, key: string): Record<string, unknown> {
+  return { expected_version: context.version, idempotency_key: key,
+    answers: (context.missingFactFields ?? []).map((field) => ({ field, value: (values[field] ?? '').trim() })) };
+}
 
 export function openActions(context: DossierActionContext): string[] {
   if (context.version === null) return [];
@@ -180,6 +210,8 @@ export function openActions(context: DossierActionContext): string[] {
 export function actionPath(context: DossierActionContext, action: string): string | null {
   const base = `/api/grants/dossiers/${encodeURIComponent(context.caseId)}`;
   switch (action) {
+    case 'answer_safe_facts':
+      return `${base}/answers`;
     case 'cancel':
       return `${base}/cancel`;
     case 'review_for_manual_submission':
@@ -283,6 +315,10 @@ export function supplementBody(
 
 /** 버튼 문구 — 🔒 어휘 표(`dossierActionLabel`)와 달리 **무엇이 일어나는지**를 적는다. */
 export const DOSSIER_ACTION_COPY: Record<string, { title: string; effect: string }> = {
+  prepare_next_round: {
+    title: '새 준비실 만들기',
+    effect: '기존 초안·검토·접수 기록을 보존하고 현재 공고와 매장 정보로 새로 준비합니다.',
+  },
   select_approved_document: {
     title: '이 서류를 쓰겠습니다',
     effect: '고른 서류만 초안에 들어갑니다. 외부로 나가는 것은 없습니다.',

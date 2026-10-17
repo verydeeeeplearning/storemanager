@@ -11,7 +11,9 @@ from uuid import uuid4
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
+from scripts.dev.manager_plan70_demo import guard_plan70_dsn  # noqa: E402
 from scripts.dev.run_local_dev_api import DEV_STORE_ID, DEV_TENANT_ID  # noqa: E402
+from scripts.e2e.manager_native_oracle import native_work  # noqa: E402
 from scripts.e2e.manager_test_profile import connect, guard  # noqa: E402
 from src.domain.entities.manager_case import CaseChange  # noqa: E402
 from src.domain.value_objects.manager import CaseLifecycle, EffectCapability  # noqa: E402
@@ -72,6 +74,16 @@ def main() -> None:
     guard(dsn)
     if command == "seed":
         print(json.dumps(seed(dsn)))
+    elif command == "native-probe":
+        from psycopg.rows import dict_row
+
+        guard_plan70_dsn(dsn)
+        from uuid import UUID
+
+        case_id = str(UUID(sys.argv[3]))
+        with connect(dsn, row_factory=dict_row) as conn:
+            conn.execute("SET TRANSACTION READ ONLY")
+            print(json.dumps(native_work(conn, case_id), default=str))
     elif command in {"heartbeat-live", "heartbeat-missing"}:
         with connect(dsn) as conn:
             if command == "heartbeat-live":

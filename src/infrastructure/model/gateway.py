@@ -30,6 +30,7 @@ from src.domain.services.safe_model_data import (
     contains_person_name_field,
     contains_sensitive_identity_data,
 )
+from src.domain.value_objects.decision import DECISION_MODELS
 from src.infrastructure.model.budget_ledger import InMemoryModelBudgetLedger
 
 _log = logging.getLogger(__name__)
@@ -1364,6 +1365,11 @@ class StaticModelGateway:
                 return ModelDecision.BLOCK, "embedding provider differs from frozen policy"
             if selected_model != policy.embedding_model:
                 return ModelDecision.BLOCK, "embedding model differs from frozen policy"
+        elif model_route == "decision":
+            # Decisions API 슬롯(D2-2). 지원 모델이 하나라 policy 필드를 늘리지 않고, 정책의
+            # allowed_models 가 그 모델을 허용할 때만 연다. identity 모델과 같을 필요는 없다.
+            if selected_model not in DECISION_MODELS or selected_model not in policy.allowed_models:
+                return ModelDecision.BLOCK, f"model {selected_model} not allowed"
         elif model_route == "review":
             # 🔒 슬롯이 없으면 **차단**한다 — identity로 되돌아가면 판정자가 자기 판정을
             # 검토하게 되고, 그것이 정확히 막으려던 상태다(도너 설계서 7.1).

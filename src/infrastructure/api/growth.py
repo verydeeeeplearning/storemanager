@@ -7,10 +7,13 @@ Google/Meta/Kakao adapter, OAuth, publish, or send operation.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal, InvalidOperation
 from typing import Annotated, Any, Literal, NoReturn, cast
 from uuid import UUID, uuid4
 
@@ -37,15 +40,34 @@ from src.domain.entities.phase2_growth import (
     Customer,
     LocationBrief,
     LocationFact,
+    LocationFreshness,
+    LocationSourceRef,
     Review,
     ReviewPlatform,
     SnsDraft,
+    evaluate_location_freshness,
     make_location_brief,
 )
 from src.domain.errors import CrossTenantAccess, InvalidValue, PermissionDenied
+from src.domain.services.campaign_audience import (
+    AudienceProfile,
+    opt_out_rate,
+    opt_out_rate_blocks_campaign,
+    resolve_opt_out,
+    withdrawn_profile_ids,
+)
 from src.domain.services.campaign_opportunity import (
+    INVENTORY_BASIS_ACKNOWLEDGEMENT_REQUIRED,
+    INVENTORY_BASIS_REFERENCE_ONLY,
+    MIXED_UNIT_ACK_ROLES,
+    MIXED_UNIT_ACK_STATEMENT,
     CampaignOpportunityInputs,
+    StockLine,
+    StockUnitSummary,
     compose_campaign_opportunity,
+    decide_inventory_basis,
+    summarize_stock_by_unit,
+    unit_composition_fingerprint,
 )
 from src.domain.services.campaign_send_window import (
     CAMPAIGN_CANDIDATE_WINDOW,
@@ -55,7 +77,7 @@ from src.domain.services.campaign_send_window import (
     window_is_quiet_hours_blocked,
 )
 from src.domain.services.case_ownership import CaseOwnership, resolve_case_ownership
-from src.domain.services.korea_time import KST
+from src.domain.services.korea_time import KST, kst_date
 from src.domain.services.manager_case_projection import FeatureCaseProjection
 from src.domain.value_objects.approval import canonical_payload_hash
 from src.domain.value_objects.manager import (
@@ -72,6 +94,7 @@ from src.infrastructure.api.authz import (
     is_tenant_wide,
     require_store_exists,
 )
+from src.infrastructure.api.feature_entitlements import require_store_feature
 from src.infrastructure.api.finance import PostgresFinanceService
 from src.infrastructure.api.internal_operations import PostgresInternalOperationsService
 from src.infrastructure.api.manager_contracts import (
@@ -112,6 +135,18 @@ CAMPAIGN_AUDIENCE_EXCLUSIONS: tuple[str, ...] = (
 _F10_FREQUENCY_CAP = 1
 
 
+def _audience_profiles(rows: list[dict[str, Any]]) -> list[AudienceProfile]:
+    """`_active_customer_rows` 결과를 도메인의 연락 가능 판단 입력으로 바꾼다."""
+    return [
+        AudienceProfile(
+            str(row["profile_id"]),
+            bool(str(row.get("consent_ref") or "")),
+            bool(row["opted_out"]),
+        )
+        for row in rows
+    ]
+
+
 def _ownership(identity: ProductIdentity) -> CaseOwnership:
     """행위자 역할에서 케이스 소유(종류+참조)를 도메인 정본으로 정한다(진단 #21)."""
     return resolve_case_ownership(identity.role, actor_id=identity.actor_id)
@@ -126,6 +161,14 @@ class GrowthConflict(Exception):
 
 class GrowthNotFound(Exception):
     """A local growth record is absent from the caller's tenant scope."""
+
+
+class InventoryUnitAcknowledgementRequired(InvalidValue):
+    """Mixed inventory units need an owner's acknowledgement before a plan can be created."""
+
+
+class InventoryUnitCompositionChanged(GrowthConflict):
+    """The inventory unit composition differs from the one the opportunity was judged on."""
 
 
 class BrandVoiceBody(BaseModel):
@@ -339,6 +382,37 @@ class CampaignPlanBody(BaseModel):
         return self
 
 
+class InventoryUnitAcknowledgementBody(BaseModel):
+    """점주가 '단위가 섞여 재고 비교는 참고용임'을 확인한다. 확인할 구성의 지문을 함께 보낸다."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    unit_fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$")
+    statement: Literal["mixed_unit_inventory_reference_only"]
+
+
+class InventoryUnitCompositionLineDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    sku: str
+    unit: str
+    unit_verified: bool
+
+
+class InventoryUnitAcknowledgementDTO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    opportunity_id: str
+    store_id: str
+    unit_fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$")
+    unit_composition: tuple[InventoryUnitCompositionLineDTO, ...]
+    statement: Literal["mixed_unit_inventory_reference_only"]
+    acknowledged_by: str
+    acknowledged_role: Literal["owner", "hq_admin"]
+    acknowledged_at: datetime
+
+
 class AudienceSnapshotDTO(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -372,6 +446,10 @@ class CampaignPlanDTO(BaseModel):
     delivery_evidence_level: Literal["LOCAL_INTEGRATED"] = "LOCAL_INTEGRATED"
     effect_capability: Literal["PROPOSAL_ONLY"] = "PROPOSAL_ONLY"
     external_effect_count: Literal[0] = 0
+    #: 단위가 섞인 재고를 점주가 확인하고 연 계획이면 참이다. 이 계획의 쿠폰 상한과 재고
+    #: 수량 비교는 참고용이다. 거짓은 '표시 없음'이며 정확한 비교를 보증하지는 않는다.
+    inventory_reference_only: bool = False
+    inventory_unit_acknowledgement_id: str | None = None
     created_at: datetime
 
 
@@ -496,6 +574,8 @@ class LocationFactBody(BaseModel):
     households: int = Field(ge=0)
     avg_rent_krw: int = Field(alias="avgRentKrw", ge=0)
     source: str = Field(min_length=1, max_length=300)
+    # 이 자료를 조사·발표한 날짜. 모르면 비워 두며, 비우면 응답에 '기준일 없음'으로 나온다.
+    observed_on: date | None = Field(default=None, alias="observedOn")
 
 
 class LocationBriefBody(BaseModel):
@@ -581,6 +661,13 @@ class PostgresGrowthService:
         self._clock = clock or (lambda: datetime.now(UTC))
         self._stale_after = stale_after
         self._case_projector = PostgresFeatureCaseProjector(conn_factory)
+
+    def _today(self) -> date:
+        """자료 기준일의 경과를 재는 서울 기준 오늘 날짜(서비스 시계로 주입)."""
+        now = self._clock()
+        if now.tzinfo is None:
+            raise InvalidValue("location freshness clock must be timezone-aware")
+        return kst_date(now)
 
     @staticmethod
     def _require_role(identity: ProductIdentity, roles: frozenset[str]) -> None:
@@ -929,21 +1016,31 @@ class PostgresGrowthService:
                 valid_consent = self._verify_marketing_consent(
                     cur, identity, customer_ref, consent_id
                 )
+                effective_opted_out, opted_out_at = self._resolve_profile_opt_out(
+                    cur,
+                    identity,
+                    store_id,
+                    customer_ref,
+                    requested_opted_out=opted_out,
+                    consent_id=valid_consent,
+                )
                 customer = Customer(
                     identity.tenant_id,
                     customer_ref,
                     visits,
                     valid_consent or "",
-                    opted_out,
+                    effective_opted_out,
                     sends_in_period,
                 )
                 cur.execute(
                     "INSERT INTO customer_profiles("
                     "id, tenant_id, store_id, customer_ref, visits, consent_record_id, "
-                    "opted_out, sends_in_period) VALUES (%s,%s,%s,%s,%s,%s,%s,%s) "
+                    "opted_out, opted_out_at, sends_in_period) "
+                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) "
                     "ON CONFLICT (tenant_id, store_id, customer_ref) DO UPDATE SET "
                     "visits=EXCLUDED.visits, consent_record_id=EXCLUDED.consent_record_id, "
-                    "opted_out=EXCLUDED.opted_out, sends_in_period=EXCLUDED.sends_in_period, "
+                    "opted_out=EXCLUDED.opted_out, opted_out_at=EXCLUDED.opted_out_at, "
+                    "sends_in_period=EXCLUDED.sends_in_period, "
                     "updated_at=now() RETURNING *",
                     (
                         str(uuid4()),
@@ -953,12 +1050,62 @@ class PostgresGrowthService:
                         customer.visits,
                         valid_consent,
                         customer.opted_out,
+                        opted_out_at,
                         customer.sends_in_period,
                     ),
                 )
                 row = cur.fetchone()
                 assert row is not None
                 return _customer_item(dict(row))
+
+    def _resolve_profile_opt_out(
+        self,
+        cur: Any,
+        identity: ProductIdentity,
+        store_id: str,
+        customer_ref: str,
+        *,
+        requested_opted_out: bool,
+        consent_id: str | None,
+    ) -> tuple[bool, datetime | None]:
+        """수신거부를 되돌리지 않는다. 해제는 거부 이후에 기록된 현재 동의로만 한다.
+
+        프로필 저장은 방문 수 동기화에도 쓰이고 `optedOut` 기본값은 false 이므로, 요청 값을
+        그대로 덮어쓰면 일반 동기화가 고객의 수신거부를 조용히 해제한다.
+        """
+        now = self._clock()
+        cur.execute(
+            "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+            (f"customer-profile:{identity.tenant_id}:{store_id}:{customer_ref}",),
+        )
+        cur.execute(
+            "SELECT opted_out, opted_out_at, updated_at FROM customer_profiles "
+            "WHERE tenant_id=%s AND store_id=%s AND customer_ref=%s",
+            (identity.tenant_id, store_id, customer_ref),
+        )
+        stored = cur.fetchone()
+        stored_opted_out = bool(stored["opted_out"]) if stored is not None else False
+        # 거부 시각이 없는 옛 행은 마지막 갱신 시각을 보수적인 대용 시각으로 쓴다.
+        stored_since = (
+            (stored["opted_out_at"] or stored["updated_at"])
+            if stored is not None and stored_opted_out
+            else None
+        )
+        consent_recorded_at = None
+        if consent_id is not None:
+            cur.execute(
+                "SELECT recorded_at FROM current_consent_records WHERE tenant_id=%s AND id=%s",
+                (identity.tenant_id, consent_id),
+            )
+            consent_row = cur.fetchone()
+            consent_recorded_at = consent_row["recorded_at"] if consent_row is not None else None
+        return resolve_opt_out(
+            stored_opted_out=stored_opted_out,
+            stored_opted_out_since=stored_since,
+            requested_opted_out=requested_opted_out,
+            consent_recorded_at=consent_recorded_at,
+            now=now,
+        )
 
     @staticmethod
     def _verify_marketing_consent(
@@ -1166,19 +1313,18 @@ class PostgresGrowthService:
 
         snapshot = inventory.get("snapshot")
         inventory_available: bool | None = None
-        inventory_total_units: int | None = None
+        inventory_stock: StockUnitSummary | None = None
         if isinstance(snapshot, dict):
             inventory_items = inventory.get("items")
             inventory_items = inventory_items if isinstance(inventory_items, list) else []
-            inventory_total_units = sum(
-                max(int(item.get("quantity") or 0), 0)
-                for item in inventory_items
-                if isinstance(item, dict)
-            )
+            # 🔒 단위가 다른 품목은 더하지 않는다. 단위 규칙은 F032(재고·발주)의 것을 그대로
+            #    따른다(`_stock_lines` 참조).
+            inventory_stock = summarize_stock_by_unit(_stock_lines(inventory_items))
             inventory_available = bool(inventory_items) and all(
                 isinstance(item, dict)
                 and item.get("status") == "proposal_ready"
-                and int(item.get("quantity") or 0) > 0
+                and _available_stock(item) is not None
+                and cast(Decimal, _available_stock(item)) > 0
                 for item in inventory_items
             )
             evidence.append(
@@ -1186,11 +1332,32 @@ class PostgresGrowthService:
                     source_ref=f"inventory_snapshot:{store_id}",
                     source_mode=_f10_source_mode(snapshot.get("source_mode")),
                     observed_at=snapshot["observed_at"],
-                    watermark=f"inventory:{snapshot['source_watermark']}",
+                    watermark=(
+                        f"inventory:{snapshot['source_watermark']}:"
+                        f"ledger:{inventory.get('ledger_revision', 'legacy')}"
+                        f":stock:{_stock_state_signature(inventory_items)}"
+                    ),
                     now=now,
                     stale_after=self._stale_after,
-                    missing_fields=() if inventory_items else ("inventory_lines",),
-                    completeness_ratio=1.0 if inventory_items else 0.0,
+                    missing_fields=(
+                        ("inventory_lines",)
+                        if not inventory_items
+                        else ("inventory_reconciliation",)
+                        if any(
+                            not isinstance(item, dict) or _available_stock(item) is None
+                            for item in inventory_items
+                        )
+                        else ()
+                    ),
+                    completeness_ratio=(
+                        sum(
+                            isinstance(item, dict) and _available_stock(item) is not None
+                            for item in inventory_items
+                        )
+                        / len(inventory_items)
+                        if inventory_items
+                        else 0.0
+                    ),
                 )
             )
 
@@ -1231,10 +1398,7 @@ class PostgresGrowthService:
             else:
                 eligible_profile_refs.append(str(row["profile_id"]))
         total_profiles = len(customer_rows)
-        recent_opt_out_rate = round(
-            sum(bool(row["opted_out"]) for row in customer_rows) / max(total_profiles, 1),
-            6,
-        )
+        recent_opt_out_rate = opt_out_rate(_audience_profiles(customer_rows))
         complaint_count = int(complaint_row.get("case_count") or 0)
         recent_complaint_rate = round(min(complaint_count / max(total_profiles, 1), 1.0), 6)
 
@@ -1328,7 +1492,33 @@ class PostgresGrowthService:
             "capacity_units": capacity_units,
             "capacity_basis": "forecast_peak_units_proxy",
             "inventory_available": inventory_available,
-            "inventory_total_units": inventory_total_units,
+            # 총량은 모든 줄이 같은 단위로 검증될 때만 있다. 그렇지 않으면 `None` 이고,
+            # 단위별 합계와 합산 불가 품목이 이유를 드러낸다.
+            "inventory_total_units": inventory_stock.total_units if inventory_stock else None,
+            "inventory_unit": inventory_stock.unit if inventory_stock else None,
+            "inventory_summable": inventory_stock.summable if inventory_stock else False,
+            "inventory_totals_by_unit": (inventory_stock.totals_by_unit if inventory_stock else {}),
+            "inventory_unsummable_skus": (
+                list(inventory_stock.unsummable_skus) if inventory_stock else []
+            ),
+            # 단위가 섞였을 때 점주가 확인하는 대상이다(P71-F040b). 구성에는 수량이 없고,
+            # 지문은 구성이 바뀌면 달라진다. 참고 합계는 단위를 무시한 값이라 정확하지 않다.
+            "inventory_unit_composition": (
+                [
+                    {"sku": sku, "unit": unit, "unit_verified": verified}
+                    for sku, unit, verified in inventory_stock.composition
+                ]
+                if inventory_stock
+                else []
+            ),
+            "inventory_unit_fingerprint": (
+                unit_composition_fingerprint(inventory_stock.composition)
+                if inventory_stock
+                else None
+            ),
+            "inventory_reference_total_units": (
+                inventory_stock.reference_total_units if inventory_stock else None
+            ),
             "direct_cost_margin_rate": direct_cost_margin_rate,
             "direct_cost_margin_floor_rate": _F10_MARGIN_FLOOR,
             "direct_cost_margin_floor_met": direct_cost_margin_floor_met,
@@ -1600,6 +1790,23 @@ class PostgresGrowthService:
             }
         )
 
+    @classmethod
+    def _require_frozen_audience_still_contactable(
+        cls, cur: Any, identity: ProductIdentity, plan: dict[str, Any]
+    ) -> None:
+        """얼린 대상 중 철회·수신거부한 고객이 있으면 옛 대상 목록을 다시 내보내지 않는다.
+
+        계획 행은 바뀌지 않으므로 옛 스냅숏은 그대로 남는다. 다만 멱등 재요청의 응답으로
+        그 목록이 정상처럼 나가면 철회한 고객이 대상으로 읽힌다. 발송 경로가 생기면 발송
+        직전 재검사도 `withdrawn_profile_ids` 로 같은 판단을 해야 한다.
+        """
+        frozen = [
+            str(ref) for ref in dict(plan["audience_snapshot"]).get("eligible_subject_refs", [])
+        ]
+        rows = cls._active_customer_rows(cur, identity, str(plan["store_id"]), profile_ids=frozen)
+        if withdrawn_profile_ids(frozen, _audience_profiles(rows)):
+            raise GrowthConflict("campaign plan audience changed after a withdrawal")
+
     def create_campaign_plan(
         self,
         identity: ProductIdentity,
@@ -1636,8 +1843,10 @@ class PostgresGrowthService:
                     if existing is not None:
                         row = dict(existing)
                         self._store_access(cur, identity, str(row["store_id"]))
+                        require_store_feature(cur, identity, str(row["store_id"]), feature="F10")
                         if row["request_hash"] != request_hash:
                             raise GrowthConflict("campaign plan idempotency key payload mismatch")
+                        self._require_frozen_audience_still_contactable(cur, identity, row)
                         return _campaign_plan_item(row)
 
                     cur.execute(
@@ -1650,6 +1859,7 @@ class PostgresGrowthService:
                     opportunity = dict(opportunity_row)
                     store_id = str(opportunity["store_id"])
                     self._store_access(cur, identity, store_id)
+                    require_store_feature(cur, identity, store_id, feature="F10")
                     if opportunity["outcome"] != "recommend_campaign":
                         raise InvalidValue(
                             "only a recommend_campaign opportunity can create a plan"
@@ -1686,9 +1896,23 @@ class PostgresGrowthService:
                         or float(margin_rate) < body.offer.margin_floor_rate
                     ):
                         raise InvalidValue("offer violates the frozen direct-cost margin floor")
-                    inventory_total = facts.get("inventory_total_units")
-                    if inventory_total is None or body.offer.inventory_cap > int(inventory_total):
+                    # 단위가 섞였거나 환산할 수 없는 재고는 발행 상한과 정확히 비교할 수 없다.
+                    # 단위가 하나이면 그 총량과, 섞였으면 점주가 확인한 경우에 한해 단위를
+                    # 무시한 참고 합계와 비교한다. 비교 규칙(`cap > 재고`이면 거절)은 같다.
+                    acknowledgement_id, inventory_total = self._plan_inventory_comparison(
+                        cur, identity, store_id, facts
+                    )
+                    if inventory_total is None or body.offer.inventory_cap > inventory_total:
                         raise InvalidValue("offer inventory cap exceeds fresh inventory facts")
+
+                    # 기회는 만들어진 시점의 수신거부율로 판단됐다. 그 뒤 수신거부가 늘었다면
+                    # 옛 판단이 아니라 지금 상태로 다시 막아야 한다.
+                    if opt_out_rate_blocks_campaign(
+                        opt_out_rate(
+                            _audience_profiles(self._active_customer_rows(cur, identity, store_id))
+                        )
+                    ):
+                        raise GrowthConflict("opt-out rate exceeds the limit since the opportunity")
 
                     audience = self._campaign_audience_snapshot(cur, identity, campaign, now=now)
                     preview_payload = {
@@ -1704,6 +1928,10 @@ class PostgresGrowthService:
                         "expected_cost_krw": body.expected_cost_krw,
                         "status": body.status,
                     }
+                    if acknowledgement_id is not None:
+                        # 참고용 비교로 열린 계획만 확인 기록이 해시에 들어간다.
+                        # 단위가 하나인 계획의 해시는 이전과 같다.
+                        preview_payload["inventory_unit_acknowledgement_id"] = acknowledgement_id
                     preview_hash = canonical_payload_hash(preview_payload)
                     cur.execute(
                         "INSERT INTO campaign_plan_versions("
@@ -1711,8 +1939,8 @@ class PostgresGrowthService:
                         "audience_snapshot,template_version,template_approved,message_body,"
                         "offer_facts,"
                         "scheduled_at,expected_cost_krw,preview_hash,request_hash,status,"
-                        "idempotency_key,created_by) VALUES ("
-                        "%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) "
+                        "idempotency_key,created_by,inventory_unit_acknowledgement_id) VALUES ("
+                        "%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) "
                         "RETURNING *",
                         (
                             str(uuid4()),
@@ -1733,6 +1961,7 @@ class PostgresGrowthService:
                             body.status,
                             body.idempotency_key,
                             identity.actor_id,
+                            acknowledgement_id,
                         ),
                     )
                     inserted_plan = cur.fetchone()
@@ -1740,6 +1969,141 @@ class PostgresGrowthService:
                     return _campaign_plan_item(dict(inserted_plan))
         except UniqueViolation as exc:
             raise GrowthConflict("campaign plan already exists") from exc
+
+    @staticmethod
+    def _mixed_unit_acknowledgement(
+        cur: Any, identity: ProductIdentity, store_id: str, fingerprint: str
+    ) -> dict[str, Any] | None:
+        """이 매장의 이 단위 구성에 대한 확인 기록. 다른 매장, 테넌트, 구성의 것은 찾지 않는다."""
+
+        cur.execute(
+            "SELECT * FROM campaign_inventory_unit_acknowledgements "
+            "WHERE tenant_id=%s AND store_id=%s AND unit_fingerprint=%s",
+            (identity.tenant_id, store_id, fingerprint),
+        )
+        row = cur.fetchone()
+        return dict(row) if row is not None else None
+
+    def _live_unit_fingerprint(self, identity: ProductIdentity, store_id: str) -> str | None:
+        """지금 재고 스냅숏의 단위 구성 지문. 스냅숏이 없으면 `None` 이다."""
+
+        inventory = PostgresInternalOperationsService(
+            self._connect, clock=self._clock
+        ).inventory_status(identity, store_id=store_id)
+        if not isinstance(inventory.get("snapshot"), dict):
+            return None
+        return unit_composition_fingerprint(
+            summarize_stock_by_unit(_stock_lines(inventory.get("items"))).composition
+        )
+
+    def _plan_inventory_comparison(
+        self, cur: Any, identity: ProductIdentity, store_id: str, facts: dict[str, Any]
+    ) -> tuple[str | None, int | None]:
+        """계획의 쿠폰 상한과 비교할 재고 수량과, 그 비교를 연 확인 기록 id 를 정한다.
+
+        단위가 하나면 확인이 필요 없다. 단위가 섞였으면 이 매장에서 이 구성을 점주가
+        확인했고 지금도 그 구성일 때만 단위를 무시한 참고 합계를 쓴다.
+        """
+
+        if facts.get("inventory_summable") is True:
+            total = facts.get("inventory_total_units")
+            return None, int(total) if total is not None else None
+        summary = _stock_summary_from_facts(facts)
+        if summary is None:
+            # 단위 사실이 없는 옛 기회 행은 확인할 구성을 알 수 없다. 기회를 다시 조회해야 한다.
+            raise InvalidValue("inventory facts have mixed or unverified units")
+        fingerprint = unit_composition_fingerprint(summary.composition)
+        if facts.get("inventory_unit_fingerprint") != fingerprint:
+            raise InvalidValue("inventory unit fingerprint does not match its composition")
+        acknowledgement = self._mixed_unit_acknowledgement(cur, identity, store_id, fingerprint)
+        basis = decide_inventory_basis(summary, acknowledged=acknowledgement is not None)
+        if basis == INVENTORY_BASIS_ACKNOWLEDGEMENT_REQUIRED:
+            raise InventoryUnitAcknowledgementRequired(
+                "mixed inventory units need an owner acknowledgement"
+            )
+        if basis != INVENTORY_BASIS_REFERENCE_ONLY or acknowledgement is None:
+            raise InvalidValue("inventory facts have mixed or unverified units")
+        if self._live_unit_fingerprint(identity, store_id) != fingerprint:
+            raise InventoryUnitCompositionChanged(
+                "inventory unit composition changed since the opportunity"
+            )
+        return str(acknowledgement["id"]), summary.reference_total_units
+
+    def acknowledge_mixed_unit_inventory(
+        self,
+        identity: ProductIdentity,
+        *,
+        opportunity_id: str,
+        body: InventoryUnitAcknowledgementBody,
+    ) -> InventoryUnitAcknowledgementDTO:
+        """점주가 '단위가 섞여 재고 비교는 참고용임'을 확인한 기록을 남긴다.
+
+        확인은 이 매장의 이 단위 구성(지문)에 묶인다. 구성이 이미 바뀌었으면 남기지 않는다.
+        같은 구성에 이미 기록이 있으면 새로 쓰지 않고 그 기록을 돌려준다.
+        """
+
+        self._require_role(identity, MIXED_UNIT_ACK_ROLES)
+        now = self._clock()
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT * FROM campaign_opportunities WHERE tenant_id=%s AND id=%s",
+                    (identity.tenant_id, opportunity_id),
+                )
+                opportunity_row = cur.fetchone()
+                if opportunity_row is None:
+                    raise GrowthNotFound("campaign opportunity does not exist")
+                opportunity = dict(opportunity_row)
+                store_id = str(opportunity["store_id"])
+                self._store_access(cur, identity, store_id)
+                require_store_feature(cur, identity, store_id, feature="F10")
+                if opportunity["outcome"] != "recommend_campaign":
+                    raise InvalidValue("only a recommend_campaign opportunity can be acknowledged")
+                facts = dict(opportunity["facts"])
+                summary = _stock_summary_from_facts(facts)
+                if summary is None or (
+                    decide_inventory_basis(summary, acknowledged=False)
+                    != INVENTORY_BASIS_ACKNOWLEDGEMENT_REQUIRED
+                ):
+                    raise InvalidValue("opportunity has no mixed-unit inventory to acknowledge")
+                fingerprint = unit_composition_fingerprint(summary.composition)
+                if body.unit_fingerprint != fingerprint:
+                    raise InvalidValue("acknowledgement must name the opportunity unit composition")
+                existing = self._mixed_unit_acknowledgement(cur, identity, store_id, fingerprint)
+                if existing is not None:
+                    return _inventory_unit_acknowledgement_item(existing)
+                if self._live_unit_fingerprint(identity, store_id) != fingerprint:
+                    raise InventoryUnitCompositionChanged(
+                        "inventory unit composition changed since the opportunity"
+                    )
+                cur.execute(
+                    "INSERT INTO campaign_inventory_unit_acknowledgements("
+                    "id,tenant_id,store_id,opportunity_id,unit_fingerprint,unit_composition,"
+                    "statement_code,acknowledged_by,acknowledged_role,acknowledged_at) "
+                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) "
+                    "ON CONFLICT (tenant_id,store_id,unit_fingerprint) DO NOTHING RETURNING *",
+                    (
+                        str(uuid4()),
+                        identity.tenant_id,
+                        store_id,
+                        opportunity_id,
+                        fingerprint,
+                        Jsonb(facts["inventory_unit_composition"]),
+                        MIXED_UNIT_ACK_STATEMENT,
+                        identity.actor_id,
+                        identity.role,
+                        now,
+                    ),
+                )
+                inserted = cur.fetchone()
+                if inserted is None:
+                    inserted = self._mixed_unit_acknowledgement(
+                        cur, identity, store_id, fingerprint
+                    )
+                assert inserted is not None
+                return _inventory_unit_acknowledgement_item(dict(inserted))
 
     def attest_manual_campaign_result(
         self,
@@ -1780,6 +2144,7 @@ class PostgresGrowthService:
                     if existing is not None:
                         row = dict(existing)
                         self._store_access(cur, identity, str(row["store_id"]))
+                        require_store_feature(cur, identity, str(row["store_id"]), feature="F10")
                         if row["result_hash"] != result_hash:
                             raise GrowthConflict("manual result idempotency key payload mismatch")
                         return _manual_campaign_result_item(row)
@@ -1794,6 +2159,7 @@ class PostgresGrowthService:
                     campaign = dict(campaign_row)
                     store_id = str(campaign["store_id"])
                     self._store_access(cur, identity, store_id)
+                    require_store_feature(cur, identity, store_id, feature="F10")
                     cur.execute(
                         "SELECT scheduled_at FROM campaign_plan_versions WHERE tenant_id=%s "
                         "AND id=%s AND store_id=%s AND campaign_id=%s",
@@ -1904,6 +2270,9 @@ class PostgresGrowthService:
     ) -> dict[str, Any]:
         self._require_role(identity, _WRITE_ROLES)
         brief = make_location_brief(identity.tenant_id, tuple(facts))
+        today = self._today()
+        # 오늘 이후로 적힌 기준일은 입력 오류이므로 저장 전에 거절한다.
+        evaluate_location_freshness(brief.sources, today=today)
         payload = _location_brief_payload(brief, source_mode="supplied_facts")
         scope = GucTenantScope(identity.tenant_id)
         with self._connect() as conn, conn.transaction():
@@ -1925,7 +2294,7 @@ class PostgresGrowthService:
                 )
                 row = cur.fetchone()
                 assert row is not None
-                return _location_item(dict(row))
+                return _location_item(dict(row), today=today)
 
     def list_location_briefs(
         self, identity: ProductIdentity, *, store_id: str
@@ -1941,7 +2310,8 @@ class PostgresGrowthService:
                     "ORDER BY created_at DESC, id DESC LIMIT 100",
                     (identity.tenant_id, store_id),
                 )
-                return [_location_item(dict(row)) for row in cur.fetchall()]
+                today = self._today()
+                return [_location_item(dict(row), today=today) for row in cur.fetchall()]
 
     def create_location_scenario(
         self,
@@ -1981,6 +2351,7 @@ class PostgresGrowthService:
                         int(payload["avg_rent_krw"]),
                         int(payload["source_count"]),
                         str(payload["limitation"]),
+                        _sources_from_payload(payload),
                     )
                 except (KeyError, TypeError, ValueError) as exc:
                     raise InvalidValue("location brief payload is invalid") from exc
@@ -2006,7 +2377,7 @@ class PostgresGrowthService:
                 )
                 row = cur.fetchone()
                 assert row is not None
-                return _location_scenario_item(dict(row))
+                return _location_scenario_item(dict(row), today=self._today())
 
     def list_location_scenarios(
         self, identity: ProductIdentity, *, store_id: str, location_id: str | None
@@ -2029,7 +2400,8 @@ class PostgresGrowthService:
                         "AND location_id=%s ORDER BY created_at DESC, id DESC LIMIT 100",
                         (identity.tenant_id, store_id, location_id),
                     )
-                return [_location_scenario_item(dict(row)) for row in cur.fetchall()]
+                today = self._today()
+                return [_location_scenario_item(dict(row), today=today) for row in cur.fetchall()]
 
 
 def _review_item(row: dict[str, Any]) -> dict[str, Any]:
@@ -2133,8 +2505,109 @@ def _campaign_plan_item(row: dict[str, Any]) -> CampaignPlanDTO:
         expected_cost_krw=int(row["expected_cost_krw"]),
         preview_hash=str(row["preview_hash"]),
         status=row["status"],
+        inventory_reference_only=row.get("inventory_unit_acknowledgement_id") is not None,
+        inventory_unit_acknowledgement_id=(
+            str(row["inventory_unit_acknowledgement_id"])
+            if row.get("inventory_unit_acknowledgement_id") is not None
+            else None
+        ),
         created_at=row["created_at"],
     )
+
+
+def _inventory_unit_acknowledgement_item(row: dict[str, Any]) -> InventoryUnitAcknowledgementDTO:
+    return InventoryUnitAcknowledgementDTO(
+        id=str(row["id"]),
+        opportunity_id=str(row["opportunity_id"]),
+        store_id=str(row["store_id"]),
+        unit_fingerprint=str(row["unit_fingerprint"]),
+        unit_composition=tuple(
+            InventoryUnitCompositionLineDTO.model_validate(line) for line in row["unit_composition"]
+        ),
+        statement=row["statement_code"],
+        acknowledged_by=str(row["acknowledged_by"]),
+        acknowledged_role=row["acknowledged_role"],
+        acknowledged_at=row["acknowledged_at"],
+    )
+
+
+def _available_stock(item: dict[str, Any]) -> Decimal | None:
+    value = item.get("available_quantity", item.get("quantity"))
+    if value is None:
+        return None
+    try:
+        quantity = Decimal(str(value))
+    except InvalidOperation:
+        return None
+    return quantity if quantity.is_finite() and quantity >= 0 else None
+
+
+def _stock_state_signature(items: list[Any]) -> str:
+    # Expiry changes a hold without a write; a per-SKU count may not be the latest store count.
+    states = sorted(
+        (
+            str(item.get("sku", "")),
+            str(item.get("snapshot_ref", "")),
+            str(item.get("reservation_signature", "")),
+        )
+        for item in items
+        if isinstance(item, dict)
+    )
+    return hashlib.sha256(json.dumps(states).encode()).hexdigest()
+
+
+def _stock_lines(items: Any) -> Iterator[StockLine]:
+    """`inventory_status` 항목을 단위 합계 입력으로 옮긴다.
+
+    단위 규칙은 F032(재고·발주)의 것을 그대로 따른다. 재고 줄의 단위가 발주 정책의 단위와
+    다르면 서버에는 환산 규칙이 없고, `inventory_status` 가 그 줄에
+    `unit_conversion_unavailable` 을 붙인다.
+    """
+
+    for item in items if isinstance(items, list) else []:
+        if isinstance(item, dict):
+            available = _available_stock(item)
+            yield StockLine(
+                sku=str(item.get("sku") or ""),
+                unit=str(item.get("unit") or ""),
+                # 기존 캠페인 합계는 정수 계약이다. 소수를 실행 가능 수량으로 올리지 않는다.
+                quantity=int(available) if available is not None else 0,
+                unit_verified=(
+                    available is not None
+                    and available == int(available)
+                    and "unit_conversion_unavailable" not in (item.get("warnings") or [])
+                ),
+            )
+
+
+def _stock_summary_from_facts(facts: dict[str, Any]) -> StockUnitSummary | None:
+    """저장된 기회 사실에서 단위 합계를 복원한다. 단위 사실이 없는 옛 기회 행이면 `None` 이다."""
+
+    composition = facts.get("inventory_unit_composition")
+    totals = facts.get("inventory_totals_by_unit")
+    unsummable = facts.get("inventory_unsummable_skus")
+    reference = facts.get("inventory_reference_total_units")
+    if (
+        not isinstance(composition, list)
+        or not isinstance(totals, dict)
+        or not isinstance(unsummable, list)
+        or not isinstance(reference, int)
+        or isinstance(reference, bool)
+    ):
+        return None
+    try:
+        lines = tuple(
+            (str(line["sku"]), str(line["unit"]), bool(line["unit_verified"]))
+            for line in composition
+        )
+        return StockUnitSummary(
+            {str(unit): int(quantity) for unit, quantity in totals.items()},
+            tuple(str(sku) for sku in unsummable),
+            reference_total_units=reference,
+            composition=lines,
+        )
+    except (KeyError, TypeError, ValueError):
+        return None
 
 
 def _manual_campaign_result_item(row: dict[str, Any]) -> ManualCampaignResultDTO:
@@ -2189,15 +2662,62 @@ def _location_brief_payload(brief: LocationBrief, *, source_mode: str) -> dict[s
         "source_count": brief.source_count,
         "limitation": brief.limitation,
         "source_mode": source_mode,
+        "data_as_of": _iso_or_none(brief.data_as_of),
+        "sources": _sources_payload(brief.sources),
     }
 
 
-def _location_item(row: dict[str, Any]) -> dict[str, Any]:
+def _iso_or_none(value: date | None) -> str | None:
+    return value.isoformat() if value is not None else None
+
+
+def _sources_payload(sources: tuple[LocationSourceRef, ...]) -> list[dict[str, Any]]:
+    return [{"source": ref.source, "observed_on": _iso_or_none(ref.observed_on)} for ref in sources]
+
+
+def _sources_from_payload(payload: dict[str, Any]) -> tuple[LocationSourceRef, ...]:
+    """저장된 payload의 출처 목록. 기준일 도입 전 행은 `sources`가 없어 빈 튜플이다.
+
+    읽지 못하는 기준일은 날짜를 지어내지 않고 `None`(기준일 없음)으로 둔다.
+    """
+    raw = payload.get("sources")
+    if not isinstance(raw, list):
+        return ()
+    refs: list[LocationSourceRef] = []
+    for entry in raw:
+        if not isinstance(entry, dict) or not isinstance(entry.get("source"), str):
+            continue
+        observed: date | None = None
+        if isinstance(entry.get("observed_on"), str):
+            try:
+                observed = date.fromisoformat(entry["observed_on"])
+            except ValueError:
+                observed = None
+        refs.append(LocationSourceRef(entry["source"], observed))
+    return tuple(refs)
+
+
+def _freshness_payload(row_payload: Any, *, today: date) -> dict[str, Any]:
+    payload = dict(row_payload) if isinstance(row_payload, dict) else {}
+    freshness: LocationFreshness = evaluate_location_freshness(
+        _sources_from_payload(payload), today=today
+    )
+    return {
+        "data_as_of": _iso_or_none(freshness.data_as_of),
+        "age_days": freshness.age_days,
+        "stale": freshness.stale,
+        "date_coverage": freshness.date_coverage,
+    }
+
+
+def _location_item(row: dict[str, Any], *, today: date) -> dict[str, Any]:
     return {
         "id": str(row["id"]),
         "store_id": str(row["store_id"]) if row["store_id"] else None,
         "address": row["address"],
         "payload": row["payload"],
+        # 기준일·경과 일수·오래됨 여부. 기준일은 payload의 자료 행에서만 계산한다.
+        "freshness": _freshness_payload(row["payload"], today=today),
         "created_at": row["created_at"],
         "external_effect": False,
     }
@@ -2210,15 +2730,19 @@ def _location_scenario_payload(scenario: Any) -> dict[str, Any]:
         "monthly_rent_krw": scenario.monthly_rent_krw,
         "operating_margin_krw": scenario.operating_margin_krw,
         "assumptions": list(scenario.assumptions),
+        "estimate_basis": scenario.estimate_basis,
+        "data_as_of": _iso_or_none(scenario.data_as_of),
+        "sources": _sources_payload(scenario.sources),
     }
 
 
-def _location_scenario_item(row: dict[str, Any]) -> dict[str, Any]:
+def _location_scenario_item(row: dict[str, Any], *, today: date) -> dict[str, Any]:
     return {
         "id": str(row["id"]),
         "store_id": str(row["store_id"]),
         "location_id": str(row["location_id"]),
         "payload": row["payload"],
+        "freshness": _freshness_payload(row["payload"], today=today),
         "created_at": row["created_at"],
         "external_effect": False,
         "execution_performed": False,
@@ -2249,6 +2773,16 @@ def create_growth_router(
             raise HTTPException(status_code=403, detail="forbidden") from exc
         if isinstance(exc, GrowthNotFound):
             raise HTTPException(status_code=404, detail="growth_record_not_found") from exc
+        # 하위 예외를 먼저 본다. 일반 충돌, 일반 입력 오류와 달리 화면이 다음 걸음을
+        # 정할 수 있도록 이유 코드를 그대로 준다.
+        if isinstance(exc, InventoryUnitAcknowledgementRequired):
+            raise HTTPException(
+                status_code=422, detail="inventory_unit_acknowledgement_required"
+            ) from exc
+        if isinstance(exc, InventoryUnitCompositionChanged):
+            raise HTTPException(
+                status_code=409, detail="inventory_unit_composition_changed"
+            ) from exc
         if isinstance(exc, GrowthConflict):
             raise HTTPException(status_code=409, detail="record_conflict") from exc
         if isinstance(exc, InvalidValue):
@@ -2426,6 +2960,23 @@ def create_growth_router(
             _translate(exc)
 
     @router.post(
+        "/campaign-opportunities/{opportunity_id}/inventory-unit-acknowledgements",
+        response_model=InventoryUnitAcknowledgementDTO,
+        status_code=201,
+    )
+    def acknowledge_mixed_unit_inventory(
+        opportunity_id: UUID, body: InventoryUnitAcknowledgementBody, request: Request
+    ) -> InventoryUnitAcknowledgementDTO:
+        try:
+            return _configured().acknowledge_mixed_unit_inventory(
+                _identity(request),
+                opportunity_id=str(opportunity_id),
+                body=body,
+            )
+        except Exception as exc:
+            _translate(exc)
+
+    @router.post(
         "/campaigns/{campaign_id}/manual-result-attestations",
         response_model=ManualCampaignResultDTO,
         status_code=201,
@@ -2470,6 +3021,7 @@ def create_growth_router(
                         fact.households,
                         fact.avg_rent_krw,
                         fact.source,
+                        fact.observed_on,
                     )
                     for fact in body.facts
                 ],

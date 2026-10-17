@@ -1,0 +1,44 @@
+{
+  "candidate": "p71-finish-20261014-f031-entry",
+  "manifest_digest": "69a7b00e3980b8076f7db11101586950a3cfe9fc152bb7527668c0941f686a8b",
+  "manifest_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-entry\\manifest.json",
+  "created_utc": "2026-10-13T16:13:58.936924+00:00",
+  "status": "verification_in_progress",
+  "scope": "F031 real web entry admitted profile facts; C04 executable digest recheck; internal evidence separated from URL citations",
+  "pg": {
+    "status": "passed",
+    "session_id": 45595,
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-entry\\pg.log",
+    "junit_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-entry\\pg.xml",
+    "database": "owned loopback storeos_plan71_eval_resume_c07",
+    "exit_code": 0,
+    "passed": 104,
+    "skipped": 0,
+    "source_changed": [],
+    "log_sha256": "3125d898e2b0c396739118d880aae39c7f4980d43f246eb0175c23828bb66cfb"
+  },
+  "full_gate": {
+    "status": "running",
+    "session_id": 90212,
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-entry\\full-gate.log",
+    "command": "pnpm run verify:full",
+    "test_dsn": "closed loopback port 1",
+    "failure_indicator_seen": true,
+    "failure_diagnosis": "awaiting final traceback; no source changes during verification"
+  },
+  "review": {
+    "code": "APPROVE for scoped fix",
+    "architecture": "CLEAR for scoped citation and digest fix",
+    "full_plan71": "not_complete"
+  },
+  "limitations": [
+    "provider and file storage are synthetic",
+    "no new browser run or operating provider receipt",
+    "supplement linked child Case and admitted document content remain unresolved"
+  ],
+  "full_objective_achieved": false,
+  "document_check": {
+    "passed": 28,
+    "log_ref": "docs\\release\\plan71\\runs\\finish-20261014-f031-entry\\document-check.log"
+  }
+}

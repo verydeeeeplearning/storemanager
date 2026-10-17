@@ -14,13 +14,15 @@
 
 import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
-import { AssistantPanel } from '@/components/assistant/AssistantPanel';
 import { BrandMark } from '@/components/BrandMark';
 import { Icon } from '@/components/Icon';
+import { ManagerAskEntry } from '@/components/ManagerAskEntry';
 import { ScrollMemory } from '@/components/ScrollMemory';
 import { StoreScopeNotice } from '@/components/StoreScopeNotice';
 import { StoreSwitcher } from '@/components/StoreSwitcher';
 import { UrgentInterrupt } from '@/components/UrgentInterrupt';
+import { showManagerAskEntry } from '@/lib/agent-entry-routing';
+import { getVerifiedIdentity } from '@/lib/auth';
 import { triage } from '@/lib/briefing-triage';
 import { loadTodayBriefing } from '@/lib/manager-server';
 import { DetailPane } from '@/components/ui/DetailPane';
@@ -36,6 +38,7 @@ export async function AppShell({
   banner,
   detail,
   detailTitle,
+  hideManagerEntry = false,
   children,
 }: {
   active: NavKey;
@@ -52,11 +55,18 @@ export async function AppShell({
    */
   detail?: ReactNode;
   detailTitle?: string;
+  /**
+   * `/manager` 가 닫혀 있다는 안내 화면처럼 입구가 자기 자신으로 돌아오는 화면에서만 켠다.
+   * 🔒 역할 판정을 우회하는 값이 아니다. 켜면 입구를 **더 숨길** 뿐 보이게 하지 않는다.
+   */
+  hideManagerEntry?: boolean;
   children: ReactNode;
 }) {
   // 🔒 **셸이 직접 읽는다.** 호출자가 넘기게 하면 27개 화면 중 하나는 반드시 잊고,
   //    그 화면만 스위처 없이 늘 1호점을 보여 준다 — 오류 없이(`E0` · `42` §1.1 상시 셸).
   const { stores, selected } = await loadStoreContext();
+  // 🔒 입구를 보일지는 표시용 라벨(`identity.role`)이 아니라 검증된 원래 역할로 정한다.
+  const session = await getVerifiedIdentity();
   /*
     🔴 **긴급 배너가 17화면 중 3장에만 있었다** (리뷰 A-20). 화면을 옮기면
        사라져서, 그 긴급함이 화면의 속성인지 매장의 속성인지 알 수 없었다 —
@@ -172,18 +182,15 @@ export async function AppShell({
           4곳에만 존재하다 Phase 5.C 에서야 발견된 것과 같은 형태다. */}
       {hasDetail && <DetailPane title={detailTitle ?? '상세'}>{detail}</DetailPane>}
 
-      {/* 🔒 **대화 입구는 셸이 소유한다** — 화면마다 붙이면 34개 중 하나는 반드시 잊는다
-          (`assistant-surfaces.test.ts`). 바뀐 것은 소유가 아니라 **앵커**다.
+      {/* 🔒 **매니저 입구는 셸이 소유한다** — 화면마다 붙이면 34개 중 하나는 반드시 잊는다
+          (`assistant-surfaces.test.ts`). 질문 패널이 서 있던 우하단 자리에
+          '매니저에게 물어보기' 링크(`/manager`)를 둔다 (PLAN70 Phase 8 8.7 2단계).
 
-          🔴 **우하단으로 옮겼다** (사용자 결정 2026-08-26 · PLAN_58 §2.3). 종전 주석은
-             우하단을 *"상담 위젯의 형태"* 라며 거부했는데, 그 형태를 만드는 것은 위치가
-             아니라 **라벨 없는 원형 버블**이다 — 무엇을 물을 수 있는지 안 알려 주니까.
-             그래서 위치만 옮기고 **라벨은 그대로 들고 갔다**(`entryLabelFor(active)`).
-
-          🔒 `.pos-head` 밖으로 나온 것이 중요하다. 헤더 안에 두고 `transform` 으로만
-             내리면 기하 단언은 통과하는데 헤더 폭을 계속 먹어 제목이 좁아진다.
-             `assistant-panel.spec.ts` 가 좌표가 아니라 **소속**을 따로 단언한다. */}
-      <AssistantPanel screenKey={active} />
+          🔒 매니저 대화를 쓸 수 있는 역할(owner, hq_admin, store_manager)에게만 보인다.
+             staff 의 매장 조회는 없앴고 대체 경로를 만들지 않는다(사용자 결정 2026-10-12).
+          🔒 `.pos-head` 밖에 둔다. 헤더 안에 두고 `transform` 으로만 내리면 헤더 폭을 계속
+             먹어 제목이 좁아진다. */}
+      {!hideManagerEntry && showManagerAskEntry(session?.role) ? <ManagerAskEntry /> : null}
     </div>
   );
 }

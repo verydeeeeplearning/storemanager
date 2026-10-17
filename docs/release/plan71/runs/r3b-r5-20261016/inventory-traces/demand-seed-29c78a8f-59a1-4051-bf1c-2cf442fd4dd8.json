@@ -1,0 +1,20 @@
+{
+  "sku": "R3B 합성 행사 원두 29c78a8f",
+  "demand_id": "74186877-5747-5d20-bcc8-bf704e6fd382",
+  "proposal_id": "f123d87e-16b5-403c-9d66-a3fbc18113fd",
+  "allocation_id": "8ee029c3-1559-5f0d-a69b-b501592fe4b3",
+  "arrival_event_id": "a55e7e99-7039-4bf1-a0ac-bd5220686eb2",
+  "basis": "synthetic_manual_facts_not_provider_receipts",
+  "provider_receipt": false,
+  "recorded_expected_arrival": "2026-10-26T22:25:18.530919+00:00",
+  "expected": {
+    "quantity": "7",
+    "received_quantity": "2",
+    "occupied_quantity": "7",
+    "potential_pending_quantity": "4",
+    "confirmed_pending_quantity": "1",
+    "unallocated_supply_quantity": "2",
+    "effective_room_quantity": "0",
+    "fulfilled": false
+  }
+}

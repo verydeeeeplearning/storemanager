@@ -1,0 +1,54 @@
+{
+  "candidate": "p71-finish-20261014-c04-async",
+  "head": "e036b9b1575cd2786ac126712387906d92522945",
+  "manifest_digest": "162ec34c4c963661d7a9b02f2e140713239884ab52c8aaeedfb019023a755005",
+  "file_count": 1316,
+  "full_gate": {
+    "status": "passed",
+    "command": "pnpm run verify:full",
+    "tool_session_id": 15625,
+    "log": "full-gate.log",
+    "exit_file": "full-gate-exit.txt",
+    "environment": "UV_NO_SYNC=1 UV_FROZEN=1; all STOREOS_TEST_*_DSN closed loopback port 1; REQUIRE_PG removed",
+    "exit_code": 0,
+    "completed_utc": "2026-10-13T15:34:44.060163+00:00",
+    "log_sha256": "85da7fb183bda32232e74eb805fa2a1a4ac9e7880a37995e11c9d1405028a512",
+    "backend": {
+      "passed": 11011,
+      "skipped": 3755,
+      "xfailed": 1,
+      "warnings": 342,
+      "seconds": 811.58
+    },
+    "web": {
+      "passed": 3986,
+      "skipped": 6
+    },
+    "security": {
+      "passed": 1031,
+      "skipped": 798,
+      "deselected": 12938,
+      "warnings": 1,
+      "seconds": 60.97
+    }
+  },
+  "focused_pg": {
+    "passed": 39,
+    "failed": 0,
+    "skipped": 0,
+    "log": "p71-c04-async-final-pg2.log",
+    "junit": "p71-c04-async-final-pg2.xml",
+    "database": "storeos_plan71_eval_resume_c07",
+    "sdk_transport": "synthetic; actual SDK and queue; no external receipt"
+  },
+  "focused_unit": {
+    "passed": 391,
+    "log": "p71-c04-async-unit-regression.log"
+  },
+  "doc_checks": {
+    "passed": 45,
+    "log": "p71-c04-async-doc-check.log"
+  },
+  "overall_plan71_complete": false,
+  "source_changed_during_verification": []
+}

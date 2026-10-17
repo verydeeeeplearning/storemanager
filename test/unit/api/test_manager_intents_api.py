@@ -1,7 +1,7 @@
 """PLAN68 U04: intent review/dismiss HTTP contract with a controlled service, never PostgreSQL."""
 
 from dataclasses import replace
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from types import SimpleNamespace
 from uuid import UUID
 
@@ -183,9 +183,6 @@ def test_private_native_review_exposes_exact_goal_and_conditions_without_changin
     original_hash = intent_preview_hash(proposed)
 
     class NativeService(Service):
-        def get(self, identity, intent_id):
-            return proposed
-
         def review_details(self, identity, drafts):
             assert identity == ProductIdentity(TENANT, ACTOR, "owner")
             assert drafts == (proposed,)
@@ -198,16 +195,14 @@ def test_private_native_review_exposes_exact_goal_and_conditions_without_changin
 
     service = NativeService()
     service.items = (ManagerIntentReviewItem(proposed, IntentReviewState.OPEN, None),)
-    api = client(service)
-    for response, listed in (
-        (api.get(f"/v1/manager/intents/{proposed.intent_id}", headers=HEADERS), False),
-        (api.get("/v1/manager/intents", params={"message_id": MESSAGE}, headers=HEADERS), True),
-    ):
-        assert response.status_code == 200
-        body = response.json()["items"][0] if listed else response.json()
-        assert body["goal_title"] == "private 목표 원문"
-        assert body["declared_completion_conditions"] == ["서류를 확인합니다", "점주 확인"]
-        assert body["preview_hash"] == original_hash == intent_preview_hash(proposed)
+    response = client(service).get(
+        "/v1/manager/intents", params={"message_id": MESSAGE}, headers=HEADERS
+    )
+    assert response.status_code == 200
+    body = response.json()["items"][0]
+    assert body["goal_title"] == "private 목표 원문"
+    assert body["declared_completion_conditions"] == ["서류를 확인합니다", "점주 확인"]
+    assert body["preview_hash"] == original_hash == intent_preview_hash(proposed)
 
 
 def test_legacy_review_has_nullable_new_metadata_without_new_payload_fields():
@@ -221,3 +216,55 @@ def test_legacy_review_has_nullable_new_metadata_without_new_payload_fields():
     body = response.json()["items"][0]
     assert body["goal_title"] is None and body["declared_completion_conditions"] is None
     assert body["preview_hash"] == intent_preview_hash(original)
+
+
+@pytest.mark.parametrize(
+    "native,declared,expected",
+    [(True, "check", "check"), (False, "check", "task"), (True, "task", "task")],
+)
+def test_review_kind_preserves_native_check_without_rewriting_stored_task(
+    native, declared, expected
+):
+    original = draft()
+    proposed = replace(
+        original,
+        payload=replace(
+            original.payload,
+            due_at=original.created_at + timedelta(minutes=5),
+            tool_arguments={"autonomous_declaration": {"kind": declared}},
+        ),
+        producer_run_id=str(UUID(int=42)) if native else None,
+        producer_run_version=1 if native else None,
+    )
+    original_hash = intent_preview_hash(proposed)
+
+    service = Service()
+    service.items = (ManagerIntentReviewItem(proposed, IntentReviewState.OPEN, None),)
+    response = client(service).get(f"/v1/manager/intents?message_id={MESSAGE}", headers=HEADERS)
+    assert response.status_code == 200, response.text
+    item = response.json()["items"][0]
+    assert item["kind"] == expected
+    assert item["preview_hash"] == original_hash
+    assert item["due_at"] is not None
+    assert proposed.payload.kind.value == "task"
+    assert intent_preview_hash(proposed) == original_hash
+
+
+def test_native_check_missing_reviewed_time_is_not_presented_as_a_valid_review():
+    original = draft()
+    proposed = replace(
+        original,
+        payload=replace(
+            original.payload,
+            tool_arguments={"autonomous_declaration": {"kind": "check"}},
+        ),
+        producer_run_id=str(UUID(int=42)),
+        producer_run_version=1,
+    )
+    service = Service()
+    service.items = (ManagerIntentReviewItem(proposed, IntentReviewState.OPEN, None),)
+    response = client(service).get(
+        "/v1/manager/intents", params={"message_id": MESSAGE}, headers=HEADERS
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"] == "invalid_intent_request"

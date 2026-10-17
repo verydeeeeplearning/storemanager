@@ -1,0 +1,44 @@
+[
+  {
+    "mutation": "unknown_supply_not_held",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-inbound-mutant-unknown_supply_not_held.xml",
+    "restored_sha256": "c3d289932232e29450234f3d2ad5c26bcfab0992ca79ef0984aebfa1b95307b4"
+  },
+  {
+    "mutation": "confirmed_source_clamped_to_released_allocation",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-inbound-mutant-confirmed_source_clamped_to_released_allocation.xml",
+    "restored_sha256": "967e72b4211ff958181c067663a97b8553d1edb594264a7a2d1438633b89b224"
+  },
+  {
+    "mutation": "historical_unit_order_dropped",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-inbound-mutant-historical_unit_order_dropped.xml",
+    "restored_sha256": "967e72b4211ff958181c067663a97b8553d1edb594264a7a2d1438633b89b224"
+  },
+  {
+    "mutation": "discrepancy_frees_unknown_order",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-inbound-mutant-discrepancy_frees_unknown_order.xml",
+    "restored_sha256": "967e72b4211ff958181c067663a97b8553d1edb594264a7a2d1438633b89b224"
+  },
+  {
+    "mutation": "cancelled_discrepancy_never_clears",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-inbound-mutant-cancelled_discrepancy_never_clears.xml",
+    "restored_sha256": "967e72b4211ff958181c067663a97b8553d1edb594264a7a2d1438633b89b224"
+  },
+  {
+    "mutation": "physical_receipt_not_deducted_from_confirmation",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-inbound-mutant-physical_receipt_not_deducted_from_confirmation.xml",
+    "restored_sha256": "33813f28951f2944637413cd08275890f9d1df305bc21834a6bbcf5ea7e9e812"
+  }
+]

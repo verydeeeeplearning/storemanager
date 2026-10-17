@@ -39,6 +39,7 @@ export async function CampaignPlanSection({
       storeId={storeId}
       opportunityId={plan?.opportunityId ?? null}
       recommended={plan?.recommended === true}
+      mixedUnits={plan?.mixedUnits}
       menus={menus}
     />
   );

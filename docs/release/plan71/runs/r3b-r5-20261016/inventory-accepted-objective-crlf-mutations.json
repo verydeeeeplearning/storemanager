@@ -1,0 +1,34 @@
+[
+  {
+    "mutation": "accepted_objective_quantity_not_checked",
+    "target": "test/integration/test_inventory_task_activation_pg.py::test_sql_rejects_a_lowered_accepted_inventory_goal",
+    "killed": true,
+    "original_sha256": "8dcdda6c142052035464cfd12b822513deb50de01adda22498825fa9617469e8",
+    "exit_code": 1,
+    "log": "tmp\\r3b-accepted-objective-crlf-mutation-accepted_objective_quantity_not_checked.log"
+  },
+  {
+    "mutation": "accepted_partial_completion_allowed",
+    "target": "test/integration/test_inventory_task_activation_pg.py::test_accepted_inventory_target_uses_its_own_scope_and_ledger_completion[True]",
+    "killed": true,
+    "original_sha256": "8dcdda6c142052035464cfd12b822513deb50de01adda22498825fa9617469e8",
+    "exit_code": 1,
+    "log": "tmp\\r3b-accepted-objective-crlf-mutation-accepted_partial_completion_allowed.log"
+  },
+  {
+    "mutation": "accepted_scope_ignores_write_grant",
+    "target": "test/integration/test_inventory_task_activation_pg.py::test_accepted_inventory_target_uses_its_own_scope_and_ledger_completion[False]",
+    "killed": true,
+    "original_sha256": "7cbd9d758b333dbc092428fe6934a198dd242066b08da8618be76300670aa2b8",
+    "exit_code": 1,
+    "log": "tmp\\r3b-accepted-objective-crlf-mutation-accepted_scope_ignores_write_grant.log"
+  },
+  {
+    "mutation": "installed_crlf_not_normalized",
+    "target": "test/integration/test_inventory_migration_source_pg.py::test_forward_inventory_authority_accepts_crlf_installed_bodies",
+    "killed": true,
+    "original_sha256": "8dcdda6c142052035464cfd12b822513deb50de01adda22498825fa9617469e8",
+    "exit_code": 1,
+    "log": "tmp\\r3b-accepted-objective-crlf-mutation-installed_crlf_not_normalized.log"
+  }
+]

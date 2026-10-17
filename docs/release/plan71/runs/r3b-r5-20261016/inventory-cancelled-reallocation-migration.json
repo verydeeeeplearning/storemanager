@@ -1,0 +1,18 @@
+{
+  "storeos_dev": {
+    "applied": [
+      "0341_p71_cancelled_order_pending_reallocation.sql"
+    ],
+    "skipped": 280,
+    "filename": "0341_p71_cancelled_order_pending_reallocation.sql",
+    "sha256": "ffce5f38cc406b6607123ba9320d55f4a272c853cdf8b8ec36a34e70129ccf94"
+  },
+  "storeos_dev_plan70_e2e": {
+    "applied": [
+      "0341_p71_cancelled_order_pending_reallocation.sql"
+    ],
+    "skipped": 280,
+    "filename": "0341_p71_cancelled_order_pending_reallocation.sql",
+    "sha256": "ffce5f38cc406b6607123ba9320d55f4a272c853cdf8b8ec36a34e70129ccf94"
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "schema": "storeos.redesign_document_validation.v1",
+  "date": "2026-10-15",
+  "scope": "documentation_only",
+  "design_version": "3.0",
+  "status": "passed",
+  "counts": {
+    "product_features": 64,
+    "enablers": 7,
+    "feature_acceptance_design_ids": 142,
+    "cross_feature_design_ids": 15,
+    "decision_question_groups": 12,
+    "auto_design_ids": 14,
+    "memory_design_ids": 8,
+    "decision_design_ids": 10
+  },
+  "checks": {
+    "feature_and_enabler_ids_exact": true,
+    "normal_and_edge_ids_exact": true,
+    "cross_feature_and_question_ids_exact": true,
+    "coverage_json_parsed_and_matched": true,
+    "fences_balanced": true,
+    "replacement_characters_absent": true,
+    "trailing_whitespace_absent": true,
+    "local_link_targets_checked": 190,
+    "external_links_listed": 10,
+    "broken_local_links": [],
+    "router_scope": "new top notices and PLAN_71 registry row only"
+  },
+  "independent_review": {
+    "mode": "read_only_requirements_and_design_review",
+    "findings": 6,
+    "resolved_and_rechecked": 6,
+    "remaining_blocking_in_review_scope": 0,
+    "not_a_product_verification": true
+  },
+  "boundaries": {
+    "product_code_changes_by_this_task": false,
+    "product_execution": false,
+    "live_model_calls": false,
+    "database_migrations": false,
+    "external_effects": false,
+    "tests_rerun": false,
+    "markdown_visual_render_verified": false,
+    "product_acceptance_changed": false,
+    "existing_stop_and_W_P_split_preserved": true
+  },
+  "artifacts": [
+    {
+      "path": "docs/design/store-os-autonomous-redesign-20261015.md",
+      "sha256": "68f4d4c535c469af237666a060f1b55c7b10e0da48eb84f0f5f6bfcc277bbd84",
+      "bytes": 64900,
+      "lines": 575
+    },
+    {
+      "path": "docs/design/store-os-autonomous-feature-contracts-20261015.md",
+      "sha256": "89f986233dafa724e61328cc1566b5f58e4f28aa5d2fbe6fbb6e15df139390e8",
+      "bytes": 86636,
+      "lines": 692
+    },
+    {
+      "path": "docs/release/plan71/AUTONOMOUS_REDESIGN_EXECUTION_20261015.md",
+      "sha256": "942d1ac5a1d1d938abf7bac9a60928844e2d3ef70404dcea750ae77217cb78d2",
+      "bytes": 34680,
+      "lines": 362
+    },
+    {
+      "path": ".omx/plans/store-os-autonomous-redesign-20261015.md",
+      "sha256": "ef0602743021213fa1ab15da59009fe261a01e803c5f422b909304fe45c2b56f",
+      "bytes": 1082,
+      "lines": 10
+    },
+    {
+      "path": "docs/design/store-os-autonomous-redesign-coverage-20261015.json",
+      "sha256": "f3e2d2221c5ed190809578eebaf74de3dd1c73faf687a6c6e7cd5d87e597e172",
+      "bytes": 52865,
+      "lines": 1593
+    }
+  ]
+}

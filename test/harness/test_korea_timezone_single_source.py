@@ -56,6 +56,12 @@ _SQL_SITES = frozenset(
         # korea_time.KST와 같은 월 경계이며 서버/호출자의 시간대를 사용하지 않는다.
         "src/infrastructure/model/monthly_budget.py",
         "src/infrastructure/runtime/tenant_quota.py",  # 테넌트 일일 사용량 usage_date
+        # P71-F051 매출 원천 대사: finance.py 의 영업일 버킷과 같은 식
+        # `COALESCE(business_date, timezone('Asia/Seoul', sold_at)::date)` 로 날짜를 묶는다.
+        "src/infrastructure/persistence/sales_import_repository.py",
+        # P71-F027 세무 전달 파일: 입고 시각의 영업일을 `timezone('Asia/Seoul', arrived_at)::date`로
+        # 묶는다. 매출 일별 값은 finance.py 의 같은 함수를 호출하므로 같은 경계다.
+        "src/infrastructure/persistence/tax_handoff_repository.py",
     }
 )
 

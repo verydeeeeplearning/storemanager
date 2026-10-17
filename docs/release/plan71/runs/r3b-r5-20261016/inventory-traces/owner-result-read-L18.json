@@ -1,0 +1,107 @@
+{
+  "case": {
+    "case_id": "85067032-de0b-57ca-a3ca-aa5d832e9910",
+    "store_id": "22222222-2222-4222-8222-222222222222",
+    "feature_id": "F07",
+    "primary_capability_id": "exe02",
+    "kind": "task",
+    "title": "맡긴 업무",
+    "lifecycle": "needs_takeover",
+    "severity": "info",
+    "user_attention": "none",
+    "confidence": 1.0,
+    "freshness": {
+      "source_mode": "USER_INPUT",
+      "observed_at": "2026-10-16T06:15:47.588370Z",
+      "watermark": "accepted-intent:4b875b7f-3748-5478-8d38-9d9273c02297",
+      "stale_after": "2026-10-23T06:15:47.588370Z",
+      "is_stale": false,
+      "missing_fields": [],
+      "completeness_ratio": 1.0
+    },
+    "delivery_evidence_level": "LOCAL_INTEGRATED",
+    "data_source_mode": "USER_INPUT",
+    "effect_capability": "INTERNAL_WRITE",
+    "execution_status": "failed_takeover",
+    "status_basis": "INTERNAL_STATE",
+    "retry_state": "MANUAL_REQUIRED",
+    "cancel_outcome": "NONE",
+    "available_actions": [
+      "assign",
+      "revise-plan",
+      "resume-monitoring"
+    ],
+    "evidence_count": 4,
+    "version": 4,
+    "updated_at": "2026-10-16T06:16:34.452606Z"
+  },
+  "summary": "맡긴 업무",
+  "goal": "manager-goal:3af53c7b-9098-554a-984b-bfcbd2e589ad",
+  "reviewed_goal": "취소 뒤 실제 도착한 나머지 5kg 입고 전표를 현재 행사 원두 수요에 배정해 필요량을 채운다. 배정 뒤 수요 장부의 받은 양과 실재고를 다시 확인해 결과를 기록하고, 주문·공급자 연락·결제는 하지 않는다.",
+  "operational_result": {
+    "result_ref": "manager-operational-output:1e720be8-48f8-55c8-beec-37dc70a720e3",
+    "body": "행사 원두 수요에 늦게 도착한 5kg 입고 전표를 배정해 필요량을 채웠습니다. 수요의 받은 양은 2kg에서 7kg으로 늘었고, 부족분은 5kg에서 0kg으로 줄었으며, 배정되지 않은 잔량도 0kg이 되었습니다. 물리 재고는 7kg 그대로여서 같은 물량이 두 번 늘어나지 않았습니다. 주문·공급자 연락·결제는 하지 않았고 외부 효과도 없습니다. 다만 업무 종료(완료 처리) 도구는 이번 실행 한도에 걸려 호출되지 못했으므로, 배정과 결과 기록까지는 확인됐지만 업무 완료 처리는 아직 되지 않은 상태입니다.",
+    "created_at": "2026-10-16T06:16:28.394154Z"
+  },
+  "state": "needs_takeover",
+  "state_reason": "",
+  "plan_steps": [
+    {
+      "run_ref": "manager-run:380bd36e-f41a-5f7b-a2da-7c38dcd0b02b",
+      "status": "linked_not_inferred"
+    }
+  ],
+  "canonical_facts": [
+    {
+      "ref": "accepted-intent:4b875b7f-3748-5478-8d38-9d9273c02297"
+    }
+  ],
+  "evidence": [
+    {
+      "ref": "accepted-intent:4b875b7f-3748-5478-8d38-9d9273c02297"
+    },
+    {
+      "ref": "intent-command:77f43a33-9166-5f14-96f3-9e87a90f8c22"
+    },
+    {
+      "ref": "manager-agent-case-result:3b7f69ad-ccb9-51b9-9301-6d7dc9bc9b21"
+    },
+    {
+      "ref": "manager-agent-due-attention:56dfc275-36c4-5e7c-a3dd-d2cddc4eff68"
+    }
+  ],
+  "policy_snapshot_summary": {
+    "refs": []
+  },
+  "approvals": [],
+  "execution_receipts": [],
+  "execution_status": "failed_takeover",
+  "retry_state": "MANUAL_REQUIRED",
+  "execution_next_check_at": "2026-10-16T06:15:47.588371Z",
+  "next_check_state": "unregistered",
+  "next_check_commitment_id": null,
+  "next_check_display": "unregistered",
+  "stop_progress": {
+    "state": "none",
+    "delivery": "none"
+  },
+  "due_at": null,
+  "waiting_for": null,
+  "reassessment_pending": false,
+  "cancel_outcome": "NONE",
+  "status_basis": "INTERNAL_STATE",
+  "last_receipt_at": null,
+  "timeline_cursor": "56dfc275-36c4-5e7c-a3dd-d2cddc4eff68",
+  "available_actions": [
+    "assign",
+    "revise-plan",
+    "resume-monitoring"
+  ],
+  "privacy_notice": null,
+  "completion_status": "not_satisfied",
+  "forbidden_claims": [
+    "provider_delivery_without_normalized_receipt",
+    "business_completion_without_completion_predicate"
+  ],
+  "limitations": []
+}

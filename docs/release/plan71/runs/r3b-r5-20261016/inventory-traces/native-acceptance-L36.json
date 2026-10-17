@@ -1,0 +1,33 @@
+{
+  "rep": 36,
+  "verdict": "actual_effect_and_case_completed_but_outer_run_failed",
+  "root_trace_id": "e0738c79-bfe7-5804-ab73-fdcfea1bda63",
+  "operational_trace_id": "fd224928-8743-5525-be94-bb9cd82db93a",
+  "exact_received_events": 81,
+  "model_calls": 12,
+  "actual_cost_krw": 164,
+  "cumulative_cost_krw": 6136,
+  "received_quantity": "7",
+  "apportioned_quantity": "5",
+  "physical_stock": "7",
+  "reserved_stock": "5",
+  "available_stock": "2",
+  "case_state": "resolved",
+  "operational_run_state": "failed",
+  "failure_origin": "committed_END_at_piece_limit_after_terminal_tool_message",
+  "root_answer_rows": 1,
+  "operational_output_rows": 1,
+  "no_duplicate_movement": true,
+  "no_external_order_contact_payment": true,
+  "evidence": [
+    "native-content-review-L36.json",
+    "owner-message-read-L36.json"
+  ],
+  "remaining": [
+    "outer run END boundary repair and regression",
+    "browser hydration repair and final gate",
+    "R3B/R4/R5 overall incomplete",
+    "Decision mode off",
+    "no stockout/waste outcome or real supplier effects observed"
+  ]
+}

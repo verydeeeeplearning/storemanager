@@ -1,0 +1,23 @@
+[
+  {
+    "mutation": "arrival_quantity_hidden",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-arrival-basis-mutant-arrival_quantity_hidden.xml",
+    "restored_sha256": "f85a5e934e63deb9cb9416ed558a0e70a1a74352d3232328fae6f926b648a244"
+  },
+  {
+    "mutation": "arrival_reference_wrong",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-arrival-basis-mutant-arrival_reference_wrong.xml",
+    "restored_sha256": "f85a5e934e63deb9cb9416ed558a0e70a1a74352d3232328fae6f926b648a244"
+  },
+  {
+    "mutation": "ambiguous_stock_flag_restored",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-arrival-basis-mutant-ambiguous_stock_flag_restored.xml",
+    "restored_sha256": "352b404254be79feb022e7dee88d372bbb6127cb3802531e8fc1316517165393"
+  }
+]

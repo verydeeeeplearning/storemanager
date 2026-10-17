@@ -26,7 +26,7 @@ import {
  *
  * ## 실행
  *
- *     MANAGER_WAKEUPS_ENABLED=1 MANAGER_SOURCE_EVENTS_ENABLED=1 MANAGER_REASSESSMENT_ENABLED=0 pnpm run e2e:manager
+ *     pnpm run e2e:manager
  *
  * 선행 조건: 전용 `storeos_dev_plan68_e2e`가 마이그레이션되고 `seed_local_dev.py`가 실행된 상태.
  * 매니저 시연 시드는 `seed` 프로젝트가 넣는다. 기본 서버는 loopback 55468이다.

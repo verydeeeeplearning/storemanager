@@ -1,0 +1,38 @@
+{
+  "returncode": 0,
+  "test_files": [
+    "test/integration/test_inventory_cancelled_reallocation_pg.py",
+    "test/integration/test_inventory_demand_timing_pg.py",
+    "test/integration/test_inventory_demands_pg.py",
+    "test/integration/test_inventory_derived_followup_guards_pg.py",
+    "test/integration/test_inventory_edited_reallocation_pg.py",
+    "test/integration/test_inventory_increased_reallocation_pg.py",
+    "test/integration/test_inventory_lifecycle_pg.py",
+    "test/integration/test_inventory_pagination_pg.py",
+    "test/integration/test_inventory_reallocation_period_pg.py",
+    "test/integration/test_inventory_reallocation_reservations_pg.py",
+    "test/integration/test_inventory_reallocations_pg.py",
+    "test/integration/test_inventory_supply_timing_pg.py",
+    "test/integration/test_manager_inventory_apportion_graph_pg.py",
+    "test/integration/test_manager_inventory_reallocation_graph_pg.py",
+    "test/integration/test_manager_inventory_reallocation_pg.py"
+  ],
+  "suites": [
+    {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "107",
+      "time": "438.507",
+      "timestamp": "2026-10-17T06:40:42.876456+09:00",
+      "hostname": "WIN-LD9DCRP3E9N"
+    }
+  ],
+  "restored_source_sha256": {
+    "src\\infrastructure\\persistence\\inventory_pending_reallocations.py": "e0334bcbf2795044cbfca860606cacb435e95e0c61d9870979c2842279fd120d",
+    "src\\infrastructure\\persistence\\migrations\\0341_p71_cancelled_order_pending_reallocation.sql": "ffce5f38cc406b6607123ba9320d55f4a272c853cdf8b8ec36a34e70129ccf94",
+    "web\\components\\InventoryPendingReallocationForm.tsx": "2841bfdd99fa807b6cfe928a458c764bca2b35c35e1831e02e79c0a0a76db874",
+    "web\\components\\ui\\primitives.tsx": "2765d94ccd5bafe86f08b969fbf60bbe575167a726fd8cd92724408d2f49b4d1"
+  }
+}

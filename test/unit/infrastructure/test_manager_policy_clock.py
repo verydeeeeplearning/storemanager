@@ -8,7 +8,6 @@ from uuid import uuid4
 
 import pytest
 import src.infrastructure.policy.postgres_policy_provider as provider_module
-from src.domain.entities.manager_responsibility import ManagerWorkScope
 from src.domain.errors import InvalidValue
 from src.domain.services.delegation_policy import (
     DelegationScope,
@@ -18,9 +17,7 @@ from src.infrastructure.kernel.policy_hook import StaticToolRegistry
 from src.infrastructure.persistence.delegation_policy_repository import (
     PostgresDelegationPolicyRepository,
 )
-from src.infrastructure.persistence.manager_decision_repository import (
-    PostgresManagerDecisionRepository,
-)
+from src.infrastructure.persistence.wakeup_claim_repository import db_now
 from src.infrastructure.policy.postgres_policy_provider import PostgresPolicyProvider
 from src.infrastructure.runtime.canary import RuntimeCanaryAssignment, RuntimeVariant
 from src.infrastructure.runtime.run_factory import PostgresAgentRunFactory
@@ -139,16 +136,13 @@ def provider():
 
 
 def review(cursor, identity, capability="mgr01"):
-    repository = object.__new__(PostgresManagerDecisionRepository)
-    repository._policies = provider()
-    repository._runtime = SimpleNamespace(resolve=lambda *_args, **_kwargs: "runtime-binding")
-    return repository.review_binding(
-        cursor,
-        identity,
-        ManagerWorkScope(identity.tenant_id, identity.store_id),
-        "F05",
-        capability,
-    )[0]
+    """The current-policy read every manager review makes: mgr01 observes the DB clock."""
+    policies = provider()
+    if capability == "mgr01":
+        return policies.snapshot_from_cursor(
+            cursor, identity, capability=capability, feature_id="F05", observe_now=db_now
+        )
+    return policies.snapshot_from_cursor(cursor, identity, capability=capability, feature_id="F05")
 
 
 @pytest.mark.parametrize("minutes", [-15, 15])
@@ -161,7 +155,6 @@ def test_current_review_selects_db_effective_policy_despite_host_skew(monkeypatc
     assert value.delegation_policy_ref == f"delegation-policy:{policy.policy_id}"
     assert cursor.compiled_at == [DB_TIME]
     assert cursor.events.index("tenant_fetched") < cursor.events.index("db_observed")
-    assert cursor.events.count("advisory") == 3  # tenant/feature stream + revocation
 
 
 def live_factory(cursor, identity, policy, capability="mgr01"):

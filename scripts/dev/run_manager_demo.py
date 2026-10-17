@@ -29,17 +29,18 @@ postgres 계정으로 정한다.
 
 빈 값은 미설정으로 보고 아래 기본값을 넣는다. 명시한 값은 바꾸지 않는다.
 `DATABASE_URL`(기본 `storeos_dev` app 계정), `MANAGER_MESSAGE_MAINTENANCE_DSN`(같은 DB의
-postgres 계정), `MANAGER_RUN_ADMISSION=dev`, 플래그 4개(`MANAGER_CONVERSATIONS_ENABLED`,
-`MANAGER_MESSAGE_PROCESSING_ENABLED`, `MANAGER_INTENTS_ENABLED`, `MANAGER_DECISIONS_ENABLED`),
-`MANAGER_CURSOR_SECRET`, `MANAGER_DECISION_VALIDATION_KEYS_JSON`,
+postgres 계정), `MANAGER_RUN_ADMISSION=dev`, 플래그 3개(`MANAGER_CONVERSATIONS_ENABLED`,
+`MANAGER_MESSAGE_PROCESSING_ENABLED`, `MANAGER_INTENTS_ENABLED`),
+`MANAGER_CURSOR_SECRET`,
 `MANAGER_SOURCE_FRESHNESS_SECONDS`, `MANAGER_RETENTION_*`, `MANAGER_ACCEPTED_INTENT_RETENTION_*`,
 그리고 `run_local_dev_api.enable_local_run_producer(include_manager=True)`가 정하는
 `RUNTIME_ARTIFACT_MANIFEST_JSON`, `SERVICE_VERSION`, `RUNTIME_CANARY_SALT_VERSION`.
 
 ## 운영 차단과 합성 값
 
-`SYNTHETIC_DECISION_KEY`와 `SYNTHETIC_CURSOR_SECRET`은 비밀이 아니라 로컬 재현용 공개
-상수이다. 따라서 다음 3겹으로 운영에서 쓰이지 않게 한다.
+`SYNTHETIC_CURSOR_SECRET`은 비밀이 아니라 로컬 재현용 공개 상수이다. 따라서 다음 3겹으로
+운영에서 쓰이지 않게 한다. (옛 `SYNTHETIC_DECISION_KEY`는 판단 서명 키 표와 함께 PLAN_70 8.3 후속
+migration 0291에서 사라졌다.)
 
 1. 이 파일과 Gateway, 시드는 배포 이미지 COPY 목록에 없다.
 2. `enable_manager_demo`, `ManagerDemoGateway`, `build_manager_demo_tick`은 `APP_ENV=prod`이면
@@ -47,7 +48,7 @@ postgres 계정), `MANAGER_RUN_ADMISSION=dev`, 플래그 4개(`MANAGER_CONVERSAT
    기동 실패로 처리한다.
 3. CLI는 상태 DB 이름이 `LOCAL_DEV_DATABASES`에 없으면 실행하지 않는다.
 
-`test/unit/test_manager_demo_guard.py`가 1, 2와 '합성 키 값이 `src/`에 없다'를 고정한다.
+`test/unit/test_manager_demo_guard.py`가 1, 2와 '합성 비밀 값이 `src/`에 없다'를 고정한다.
 
 ## tick이 다른 run을 건드리지 않게 하는 방법
 
@@ -92,16 +93,9 @@ __all__ = [
     "ManagerDemoInProduction",
     "OtherRunsPending",
     "SYNTHETIC_CURSOR_SECRET",
-    "SYNTHETIC_DECISION_KEY",
     "build_manager_demo_tick",
     "enable_manager_demo",
 ]
-
-SYNTHETIC_DECISION_KEY = b"local-dev-synthetic-manager-decision-key"
-"""dev 전용 합성 결정 검증 키(40바이트).
-
-시드가 `manager_decision_signing_keys`에 같은 값을 넣는다.
-"""
 
 SYNTHETIC_CURSOR_SECRET = "local-dev-synthetic-manager-cursor-secret"
 """dev 전용 합성 대화 커서 비밀. `_required_secret_bytes`의 32바이트 하한을 넘는다."""
@@ -135,15 +129,12 @@ def manager_demo_defaults(app_dsn: str) -> dict[str, str]:
     week = str(7 * 24 * 3600)
     return {
         "MANAGER_RUN_ADMISSION": "dev",
+        "MANAGER_AGENT_ENABLED": "1",
         "MANAGER_CONVERSATIONS_ENABLED": "1",
         "MANAGER_MESSAGE_PROCESSING_ENABLED": "1",
         "MANAGER_INTENTS_ENABLED": "1",
-        "MANAGER_DECISIONS_ENABLED": "1",
         "MANAGER_MESSAGE_MAINTENANCE_DSN": maintenance_dsn_for(app_dsn),
         "MANAGER_CURSOR_SECRET": SYNTHETIC_CURSOR_SECRET,
-        "MANAGER_DECISION_VALIDATION_KEYS_JSON": json.dumps(
-            {DEV_TENANT_ID: SYNTHETIC_DECISION_KEY.hex()}
-        ),
         # 메시지 입력과 결정 근거의 유효 시간. 메시지 전송 뒤 하루 안에 tick과 확정을 하면 된다.
         "MANAGER_SOURCE_FRESHNESS_SECONDS": str(24 * 3600),
         "MANAGER_RETENTION_POLICY_REF": "retention:local-manager-demo",
@@ -169,11 +160,6 @@ def enable_manager_demo(env: dict[str, str] | None = None) -> MutableMapping[str
 
         configure_plan70_demo(target)
     for name, value in manager_demo_defaults(app_dsn).items():
-        if urlsplit(app_dsn).path == "/storeos_dev_plan70_e2e" and name in {
-            "MANAGER_DECISIONS_ENABLED",
-            "MANAGER_DECISION_VALIDATION_KEYS_JSON",
-        }:
-            continue
         if _blank(target.get(name)):
             target[name] = value
     enable_local_run_producer(env, include_manager=True)
@@ -211,7 +197,7 @@ def build_manager_demo_tick(
     gateway: Any | None = None,
     worker_id: str = "manager-demo-tick",
 ) -> Callable[[], dict[str, object]]:
-    """`test_manager_message_tick_e2e_pg._start_worker`와 같은 조립으로 tick 1회 함수를 만든다.
+    """native 매니저 조립(`build_manager_message_runtime`)으로 tick 1회 함수를 만든다.
 
     `env`는 운영 거부 판정에만 쓴다. 조립은 `enable_manager_demo()`가 채운 `os.environ`을 읽는다.
     """
@@ -254,7 +240,8 @@ def build_manager_demo_tick(
     )
     if manager is None:
         raise SystemExit(
-            "매니저 메시지 runtime 을 조립하지 못했다. 위 경고 로그가 빠진 설정을 알려 준다."
+            "매니저 runtime 을 조립하지 못했다. MANAGER_AGENT_ENABLED 가 꺼져 있으면 옛 단계로 "
+            "돌아가지 않고 아무것도 조립하지 않는다. 위 경고 로그가 빠진 설정을 알려 준다."
         )
     driver = build_agent_tick_driver(
         resolve_context=RunContextResolver(
@@ -267,10 +254,6 @@ def build_manager_demo_tick(
         checkpointer_for=_only_manager_runs,
         prepared_decision_for=_only_manager_runs,
         kernel_tools_for=_only_manager_runs,
-        manager_intake_for=manager.intake_for,
-        manager_plan_for=manager.plan_for,
-        manager_recheck_for=manager.recheck_for,
-        manager_reassess_for=manager.reassess_for,
         manager_agent_for=manager.agent_for,
         tracer=tracer,
     )

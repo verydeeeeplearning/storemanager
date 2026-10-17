@@ -1,0 +1,16 @@
+[
+  {
+    "mutation": "allocation_planning_time_impersonates_order_eta",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-timing-mutant-allocation_planning_time_impersonates_order_eta.xml",
+    "restored_sha256": "99f958ce0db708d3b74dc51f6d399f479c1cd7bd8c29b3d9a94abd7ea5df6b8e"
+  },
+  {
+    "mutation": "missing_eta_fabricated_from_allocation",
+    "killed_by_assertion": true,
+    "returncode": 1,
+    "xml": "tmp\\r3b-timing-mutant-missing_eta_fabricated_from_allocation.xml",
+    "restored_sha256": "99f958ce0db708d3b74dc51f6d399f479c1cd7bd8c29b3d9a94abd7ea5df6b8e"
+  }
+]

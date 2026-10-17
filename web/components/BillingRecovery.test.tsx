@@ -14,6 +14,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
 const subscription = {
   state: 'CANCELLED', billableStores: 5, billingRevision: 6,
+  planRef: 'plan_standard', hasPaymentMethod: false, nextBillingAt: null,
   operationKind: 'SUBSCRIPTION_CANCEL', operationState: 'UNKNOWN',
   pendingChargeCount: 1, adjustmentRequiredCount: 1,
   recentCharges: [{

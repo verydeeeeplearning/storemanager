@@ -24,6 +24,7 @@ import {
   CANCEL_LABEL,
   CONFIDENCE_BASIS_LABEL,
   DATA_SOURCE_LABEL,
+  DELIVERY_STAGE_LABEL,
   EFFECT_LABEL,
   EXECUTION_LABEL,
   RETRY_LABEL,
@@ -82,6 +83,8 @@ export type InboxItemView = {
   readonly retry: string | null;
   /** 취소 요청이 있었을 때만. */
   readonly cancel: string | null;
+  /** 에이전트 알림이 카드에 올랐을 때만. 그 알림이 어디까지 전달됐는지 말한다. */
+  readonly delivery: string | null;
   /** 다음에 다시 볼 시각. 실행 쪽 예정이 있으면 그것이 우선한다. */
   readonly nextCheckAt: string | null;
   /** 마지막으로 바깥에서 무언가를 받은 시각. */
@@ -132,6 +135,7 @@ export function inboxItemView(item: ManagerBriefingItem, nowIso: string): InboxI
     //    실제로 재시도 중인 한 건이 그 소음에 묻힌다.
     retry: optional(RETRY_LABEL, item.retry_state),
     cancel: optional(CANCEL_LABEL, item.cancel_outcome),
+    delivery: optional(DELIVERY_STAGE_LABEL, item.agent_note_delivery_stage),
     // 🔒 실행 쪽 예정이 더 구체적이다 — 있으면 그것을 쓴다.
     nextCheckAt: item.next_check_state === 'scheduled' || item.next_check_state === 'overdue'
       ? item.execution_next_check_at ?? item.next_check_at ?? null

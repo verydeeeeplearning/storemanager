@@ -1,0 +1,149 @@
+{
+  "started_at": "2026-10-14T14:36:24.136736+00:00",
+  "scope": "anonymous_public_file_parse_synthetic_policy_no_database",
+  "notice_url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000117819",
+  "database_written": false,
+  "requirements_admitted": false,
+  "form_completed": false,
+  "files": [
+    {
+      "key": "FILE_000000000741742:0",
+      "content_sha256": "fe6e74761831f8b0be26af6a2baefa253d91d71377a811f923cbf6e67f0b8630",
+      "size_bytes": 15080826,
+      "status": "parsed",
+      "digest": "5617a1f8234f63b8a1ebf3c7139623147ce939e7645b0841def75f622d84a603",
+      "parts": [
+        {
+          "member_path": [
+            "(║░├╖1) 2026│Γ╡╡ ├╩▒Γ├ó╛≈╞╨┼░┴÷(└╧╣▌╟ⁿ) ╗τ╛≈░Φ╚╣╝¡ ╛τ╜─.hwp"
+          ],
+          "format": "hwp",
+          "content_sha256": "4ffec1003611ebdb58448ddedab8b9ac2a68e77b27e5cdc6390ccd96e73b9be3",
+          "parser_ref": "syhwp:0.0.8",
+          "units": 47,
+          "tables": 21,
+          "text_characters": 4945,
+          "unread_reasons": [
+            "unrendered_layout",
+            "unsupported_structure"
+          ]
+        },
+        {
+          "member_path": [
+            "(║░├╖2) 2026│Γ╡╡ ├╩▒Γ├ó╛≈╞╨┼░┴÷(└╧╣▌╟ⁿ) ├ó╛≈▒Γ╛≈ ┴⌡║∙╝¡╖∙ ┴ª├Γ╕±╖╧ ╛╚│╗.hwp"
+          ],
+          "format": "hwp",
+          "content_sha256": "a34f7d764b09a568583bf51ab6131cf3f914d27fc824459fc12ead008bf7ec25",
+          "parser_ref": "syhwp:0.0.8",
+          "units": 22,
+          "tables": 17,
+          "text_characters": 10094,
+          "unread_reasons": [
+            "unrendered_layout",
+            "unsupported_structure"
+          ]
+        },
+        {
+          "member_path": [
+            "(║░├╖3) 2026│Γ ├╩▒Γ├ó╛≈╞╨┼░┴÷(└╧╣▌╟ⁿ) ┴╓░ⁿ▒Γ░ⁿ ╝╥░│└┌╖ß.pdf"
+          ],
+          "format": "pdf",
+          "content_sha256": "8cd9a497c4f0cec4eeec31c48fef809ad5e7349f93162a58028bdf893d7a5cf2",
+          "parser_ref": "pypdf:6.20.1",
+          "units": 41,
+          "tables": 0,
+          "text_characters": 53316,
+          "unread_reasons": [
+            "non_text_content",
+            "unrendered_layout"
+          ]
+        },
+        {
+          "member_path": [
+            "(║░├╖4) ╚╕┐°░í└╘ ╣╫ ┴ñ║╕╡ε╖╧ ╕┼┤║╛≤.pdf"
+          ],
+          "format": "pdf",
+          "content_sha256": "0698fc6c454780830237e8a804adc2ca6edd1fcc95661fb7b0bc68d70177e617",
+          "parser_ref": "pypdf:6.20.1",
+          "units": 20,
+          "tables": 0,
+          "text_characters": 63,
+          "unread_reasons": [
+            "non_text_content",
+            "unrendered_layout"
+          ]
+        },
+        {
+          "member_path": [
+            "(║░├╖5) '26│Γ ├╩▒Γ├ó╛≈╞╨┼░┴÷(└╧╣▌╟ⁿ) ├ó╛≈▒Γ╛≈ ╗τ╛≈╜┼├╗ ╕┼┤║╛≤.pdf"
+          ],
+          "format": "pdf",
+          "content_sha256": "165790cbdaa7068ede25b2e313babd800df45b1bcc8414c0d6ac005781c42c95",
+          "parser_ref": "pypdf:6.20.1",
+          "units": 15,
+          "tables": 0,
+          "text_characters": 10817,
+          "unread_reasons": [
+            "non_text_content",
+            "unrendered_layout"
+          ]
+        },
+        {
+          "member_path": [
+            "(║░├╖6) ░°░° ╕╢└╠╡Ñ└╠┼═ ╕┼┤║╛≤.pdf"
+          ],
+          "format": "pdf",
+          "content_sha256": "d5918048f9622d77028aee69cc2333e059d1ca6c37a4ec588d85c3e5e7046a01",
+          "parser_ref": "pypdf:6.20.1",
+          "units": 19,
+          "tables": 0,
+          "text_characters": 74,
+          "unread_reasons": [
+            "non_text_content",
+            "unrendered_layout"
+          ]
+        },
+        {
+          "member_path": [
+            "(║░├╖7) ┴▀╝╥▒Γ╛≈├ó╛≈ ┴÷┐°╗τ╛≈ ┼δ╟╒░ⁿ╕«┴÷─º ┴ª14┬≈.hwp"
+          ],
+          "format": "hwp",
+          "content_sha256": "441fdf837e54b3480ad74cb271fc4cd3b926f8710fce49677c10a0d7ef2fa78a",
+          "parser_ref": "syhwp:0.0.8",
+          "units": 672,
+          "tables": 35,
+          "text_characters": 55764,
+          "unread_reasons": [
+            "non_text_content",
+            "unrendered_layout",
+            "unsupported_structure"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "FILE_000000000741741:0",
+      "content_sha256": "63830ca9c5d2a4c8f578610a9894e68ea1c7d441cfa9e2234488763ef56e2632",
+      "size_bytes": 178176,
+      "status": "parsed",
+      "digest": "0d663660c9e59388fdf1ed4e52806b1dd53474ea7d8cf80a27c23f72735f843c",
+      "parts": [
+        {
+          "member_path": [],
+          "format": "hwp",
+          "content_sha256": "63830ca9c5d2a4c8f578610a9894e68ea1c7d441cfa9e2234488763ef56e2632",
+          "parser_ref": "syhwp:0.0.8",
+          "units": 180,
+          "tables": 43,
+          "text_characters": 28083,
+          "unread_reasons": [
+            "unrendered_layout",
+            "unsupported_structure"
+          ]
+        }
+      ]
+    }
+  ],
+  "status": "observed",
+  "completed_at": "2026-10-14T14:36:50.480010+00:00"
+}

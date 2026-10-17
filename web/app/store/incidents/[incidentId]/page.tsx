@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { CaseDetailShell } from '@/components/CaseDetailShell';
 import { IncidentCloseForm } from '@/components/IncidentCloseForm';
+import { IncidentFactTakeover } from '@/components/IncidentFactTakeover';
+import { getVerifiedIdentity } from '@/lib/auth';
 import { parseIncidentDetail } from '@/lib/case-detail';
 
 /**
@@ -12,6 +14,9 @@ import { parseIncidentDetail } from '@/lib/case-detail';
  *    만들면 100% 409 다.
  *
  * 🔒 **외부 연락은 여전히 없다.** 119·업체 연락은 사람이 직접 한다.
+ *
+ * P71-F017: 사실 추가와 직접 인수 조치(`IncidentFactTakeover`)를 더했다. 두 컴포넌트 모두
+ * 서버가 확인한 역할을 받아, 사고를 변경할 수 없는 역할(직원·감사)에는 쓰기 버튼을 그리지 않는다.
  */
 
 export const dynamic = 'force-dynamic';
@@ -23,6 +28,8 @@ export default async function IncidentDetailPage({
   params: Promise<{ incidentId: string }>;
 }) {
   const { incidentId } = await params;
+  const identity = await getVerifiedIdentity();
+  const role = identity?.role ?? null;
   return (
     <CaseDetailShell
       caseId={incidentId}
@@ -32,12 +39,22 @@ export default async function IncidentDetailPage({
       back="/store/incidents"
       parse={parseIncidentDetail}
       footer={({ storeId, detail }) => (
-        <IncidentCloseForm
-          incidentId={detail.id}
-          storeId={storeId}
-          version={detail.version}
-          stateCode={detail.stateCode}
-        />
+        <>
+          <IncidentCloseForm
+            incidentId={detail.id}
+            storeId={storeId}
+            version={detail.version}
+            stateCode={detail.stateCode}
+            role={role}
+          />
+          <IncidentFactTakeover
+            incidentId={detail.id}
+            storeId={storeId}
+            version={detail.version}
+            stateCode={detail.stateCode}
+            role={role}
+          />
+        </>
       )}
     />
   );

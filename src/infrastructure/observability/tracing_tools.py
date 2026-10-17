@@ -62,9 +62,15 @@ class TracingToolExecutor:
         key = getattr(call, "tool_call_id", "unknown")
         try:
             result = self.inner.execute(call, policy, handler)
-        except ToolPolicyViolation:
-            # 🔒 거부는 발화가 아니다 — `tool.call` 없이 차단만 남긴다.
-            self._emit(ctx, "guardrail.block", f"tool:{key}:denied")
+        except ToolPolicyViolation as exc:
+            # 🔒 거부는 발화가 아니다 — `tool.call` 없이 차단만 남긴다. 사유는 닫힌 어휘의
+            #    코드만 싣는다. 거부 문장은 도구 이름 같은 값을 담을 수 있어 싣지 않는다.
+            self._emit(
+                ctx,
+                "guardrail.block",
+                f"tool:{key}:denied",
+                termination_reason=exc.reason_code,
+            )
             raise
         except Exception:
             # 실행 중 실패 — 발화는 있었으므로 둘 다 남긴다.
@@ -77,6 +83,8 @@ class TracingToolExecutor:
             f"tool:{key}:call",
             payload_ref=_result_ref(getattr(result, "payload_ref", None)),
         )
+        if not result.success:
+            self._emit(ctx, "guardrail.block", f"tool:{key}:failed")
         return result
 
     def _emit(self, ctx: Any, event_name: str, logical_key: str, **kwargs: Any) -> None:

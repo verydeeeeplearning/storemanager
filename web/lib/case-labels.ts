@@ -168,6 +168,19 @@ export const NEXT_CHECK_LABEL: Record<string, string> = {
 };
 
 /** `CancelOutcome` — 취소 요청이 **어떻게 됐는가.** */
+/**
+ * 에이전트 알림의 전달 단계 (P71-F014, `DeliveryStage`). 🔒 도달·열람은 증거가 있을 때만
+ * 백엔드가 보낸다. `unknown` 을 도달로 바꿔 말하지 않는다.
+ */
+export const DELIVERY_STAGE_LABEL: Record<string, string> = {
+  prepared: '준비됨 · 아직 게시 전',
+  app_published: '앱에 게시됨',
+  provider_accepted: '발송 업체가 받음',
+  reached: '도달 확인됨',
+  read: '열람 확인됨',
+  unknown: '전달 결과를 확인하지 못함',
+};
+
 export const CANCEL_LABEL: Record<string, string> = {
   NONE: '없음',
   REQUESTED: '취소 요청됨',

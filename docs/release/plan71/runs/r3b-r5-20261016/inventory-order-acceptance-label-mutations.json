@@ -1,0 +1,26 @@
+[
+  {
+    "mutation": "restore_ambiguous_order_quantity",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-order-acceptance-mutant-restore_ambiguous_order_quantity.xml",
+    "restored_sha256": "9e7fd242d697ef86bef379a52116b1c2f342de8e131ce168b5b514d06682a86a"
+  },
+  {
+    "mutation": "label_manual_order_as_acceptance",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-order-acceptance-mutant-label_manual_order_as_acceptance.xml",
+    "restored_sha256": "9e7fd242d697ef86bef379a52116b1c2f342de8e131ce168b5b514d06682a86a"
+  },
+  {
+    "mutation": "replace_acceptance_with_order_quantity",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-order-acceptance-mutant-replace_acceptance_with_order_quantity.xml",
+    "restored_sha256": "6af8379ecb90c01096c3e1bf3aa2fd83661a344a7f5421639ce2561f427d86d8"
+  },
+  {
+    "mutation": "call_unknown_acceptance_zero",
+    "killed_by_assertion": true,
+    "xml": "tmp\\r3b-order-acceptance-mutant-call_unknown_acceptance_zero.xml",
+    "restored_sha256": "6af8379ecb90c01096c3e1bf3aa2fd83661a344a7f5421639ce2561f427d86d8"
+  }
+]

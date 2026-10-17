@@ -3,7 +3,7 @@ import { AppShell } from '@/components/AppShell';
 import { BillingPanel } from '@/components/BillingPanel';
 import { GraceBanner } from '@/components/GraceBanner';
 import { StoreRegistrationBoard } from '@/components/StoreRegistrationBoard';
-import { loadOnboardingStatus } from '@/lib/onboarding-server';
+import { loadIndustryOptions, loadOnboardingStatus } from '@/lib/onboarding-server';
 import { loadShellIdentity } from '@/lib/shell-identity';
 
 /**
@@ -21,7 +21,11 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '등록 진행' };
 
 export default async function OnboardingPage() {
-  const [identity, status] = await Promise.all([loadShellIdentity(), loadOnboardingStatus()]);
+  const [identity, status, industries] = await Promise.all([
+    loadShellIdentity(),
+    loadOnboardingStatus(),
+    loadIndustryOptions(),
+  ]);
 
   return (
     <AppShell
@@ -35,6 +39,7 @@ export default async function OnboardingPage() {
         <>
           <StoreRegistrationBoard
             stores={status.stores}
+            industries={industries}
             paid={status.billingState === 'PAYMENT_ACTIVE'}
           />
           <BillingPanel state={status.billingState} billableStores={status.billableStores} />

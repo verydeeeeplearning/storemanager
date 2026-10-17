@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from src.application.use_cases.customer_cases import (
     attest_manual_case_response,
+    await_customer_response,
     close_customer_case,
     intake_manual_customer_case,
     record_customer_response,
@@ -12,6 +13,7 @@ from src.application.use_cases.customer_cases import (
     triage_customer_case,
 )
 from src.domain.entities.customer_case import (
+    CUSTOMER_REPLY_SIGNAL,
     CustomerCaseSensitivity,
     CustomerCaseState,
     CustomerCaseType,
@@ -185,6 +187,12 @@ def test_fact_response_links_redacted_evidence_and_completes_request_lifecycle()
         )
 
 
+def _waiting(case):
+    return await_customer_response(
+        case, tenant_id=TENANT, store_id=STORE, occurred_at=case.updated_at
+    )
+
+
 def _manual_attested(case):
     return attest_manual_case_response(
         case,
@@ -271,17 +279,17 @@ def test_manual_attestation_is_response_evidence_but_never_provider_receipt():
 
 
 def test_manual_response_and_human_closure_satisfy_exact_completion_contract():
-    case = _manual_attested(_draft(_manual_case()))
+    case = _waiting(_manual_attested(_draft(_manual_case())))
     contract = CompletionContract(
         required_facts=frozenset({"response_draft_saved", "manual_response_attested"}),
         human_attestation_required=True,
-        reopen_signals=frozenset({"customer-response:2"}),
+        reopen_signals=frozenset({CUSTOMER_REPLY_SIGNAL}),
     )
     resolved = close_customer_case(
         case,
         tenant_id=TENANT,
         store_id=STORE,
-        code=CustomerResolutionCode.ANSWERED,
+        code=CustomerResolutionCode.NO_RESPONSE,
         actor_ref="actor:manager-1",
         human_attestation_ref="attestation:closure-1",
         occurred_at=NOW + timedelta(minutes=4),
@@ -289,7 +297,7 @@ def test_manual_response_and_human_closure_satisfy_exact_completion_contract():
     )
 
     assert resolved.state is CustomerCaseState.RESOLVED
-    assert resolved.resolutions[-1].code is CustomerResolutionCode.ANSWERED
+    assert resolved.resolutions[-1].code is CustomerResolutionCode.NO_RESPONSE
     assert resolved.resolutions[-1].human_attestation_ref == "attestation:closure-1"
 
 
@@ -380,11 +388,14 @@ def test_provider_delivered_receipt_can_satisfy_exact_completion_contract():
             1,
         ),
     )
+    waiting = await_customer_response(
+        case, tenant_id=TENANT, store_id=STORE, occurred_at=NOW + timedelta(minutes=5)
+    )
     resolved = close_customer_case(
-        case,
+        waiting,
         tenant_id=TENANT,
         store_id=STORE,
-        code=CustomerResolutionCode.ANSWERED,
+        code=CustomerResolutionCode.NO_RESPONSE,
         actor_ref="actor:manager-1",
         human_attestation_ref="attestation:closure-1",
         occurred_at=NOW + timedelta(minutes=6),
@@ -400,13 +411,13 @@ def test_customer_response_reopens_resolved_case_and_preserves_prior_history():
     contract = CompletionContract(
         required_facts=frozenset({"manual_response_attested"}),
         human_attestation_required=True,
-        reopen_signals=frozenset({"customer-response:2"}),
+        reopen_signals=frozenset({CUSTOMER_REPLY_SIGNAL}),
     )
     resolved = close_customer_case(
-        _manual_attested(_draft(_manual_case())),
+        _waiting(_manual_attested(_draft(_manual_case()))),
         tenant_id=TENANT,
         store_id=STORE,
-        code=CustomerResolutionCode.ANSWERED,
+        code=CustomerResolutionCode.NO_RESPONSE,
         actor_ref="actor:manager-1",
         human_attestation_ref="attestation:closure-1",
         occurred_at=NOW + timedelta(minutes=4),
@@ -421,7 +432,6 @@ def test_customer_response_reopens_resolved_case_and_preserves_prior_history():
         redacted_body_ref="redacted:response-2",
         source_ref="review:google:google-review-1:response-2",
         occurred_at=NOW + timedelta(minutes=5),
-        reopen_signal_ref="customer-response:2",
         completion_contract=contract,
         external_message_id="google-response-2",
     )
@@ -429,7 +439,7 @@ def test_customer_response_reopens_resolved_case_and_preserves_prior_history():
     assert reopened.state is CustomerCaseState.REOPENED
     assert reopened.resolutions == resolved.resolutions
     assert reopened.manual_publish_attestations == resolved.manual_publish_attestations
-    assert reopened.reopen_signal_refs == ("customer-response:2",)
+    assert reopened.reopen_signal_refs == ("customer_reply:google:google-response-2",)
     assert len(reopened.interactions) == 2
 
 
@@ -437,13 +447,13 @@ def test_only_registered_reopen_signal_is_accepted():
     contract = CompletionContract(
         required_facts=frozenset({"manual_response_attested"}),
         human_attestation_required=True,
-        reopen_signals=frozenset({"customer-response:2"}),
+        reopen_signals=frozenset({"model-similarity-only"}),
     )
     resolved = close_customer_case(
-        _manual_attested(_draft(_manual_case())),
+        _waiting(_manual_attested(_draft(_manual_case()))),
         tenant_id=TENANT,
         store_id=STORE,
-        code=CustomerResolutionCode.ANSWERED,
+        code=CustomerResolutionCode.NO_RESPONSE,
         actor_ref="actor:manager-1",
         human_attestation_ref="attestation:closure-1",
         occurred_at=NOW + timedelta(minutes=4),
@@ -459,7 +469,6 @@ def test_only_registered_reopen_signal_is_accepted():
             redacted_body_ref="redacted:response-2",
             source_ref="review:response-2",
             occurred_at=NOW + timedelta(minutes=5),
-            reopen_signal_ref="model-similarity-only",
             completion_contract=contract,
         )
 

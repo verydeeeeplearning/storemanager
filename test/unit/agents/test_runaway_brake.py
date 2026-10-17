@@ -38,6 +38,7 @@ from src.domain.agents.errors import (
     NoProgressLimitReachedError,
     RepeatedToolCallLimitReachedError,
     RunLimitReachedError,
+    SubagentCallLimitReachedError,
 )
 from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import RuntimeControlKnobs
@@ -259,6 +260,7 @@ def test_the_repeat_limit_catches_a_loop_whose_results_keep_changing() -> None:
     [
         (RepeatedToolCallLimitReachedError, "repeated_tool_calls"),
         (NoProgressLimitReachedError, "no_progress_turns"),
+        (SubagentCallLimitReachedError, "subagent_calls"),
     ],
 )
 def test_each_brake_names_its_limit_kind(error: type[RunLimitReachedError], kind: str) -> None:
@@ -374,3 +376,161 @@ def test_the_container_places_the_brake_right_after_the_run_guard() -> None:
         RunawayBrakeMiddleware,
         ReviewGate,
     ]
+
+
+# ---------------------------------------------------------------------------
+# 하위 에이전트 `task` 호출 수 (정책 `max_subagents`, P71 loop)
+# ---------------------------------------------------------------------------
+#
+# 정책의 `max_subagents` 는 값만 있고 집행하는 코드가 없었다. 하위 에이전트마다 모델 호출 상한(20)은
+# 있었지만 `task` 를 몇 번 부르는지는 부모 모델 호출 수(400)에만 기댔다. 인자를 조금씩 바꿔
+# `task` 를 부르면 같은 호출 반복 제동도 피해 가므로, 횟수 자체를 센다.
+
+
+def _task_tool(log: list[dict[str, Any]]) -> Any:
+    def task(description: str, subagent_type: str) -> str:
+        log.append({"description": description, "subagent_type": subagent_type})
+        return f"조사 {len(log)}"
+
+    return StructuredTool.from_function(func=task, name="task", description="하위 에이전트")
+
+
+def _task_agent(log: list[dict[str, Any]], calls: int, *, limit: int | None) -> Any:
+    model = ScriptedChatModel(
+        responses=[
+            *(
+                tool_call_message(
+                    "task",
+                    {"description": f"조사 {n}", "subagent_type": "margin-research"},
+                    f"t{n}",
+                )
+                for n in range(calls)
+            ),
+            final_message("끝"),
+        ],
+        calls=[],
+    )
+    return create_agent(
+        model=model,
+        tools=[_task_tool(log)],
+        middleware=[
+            RunawayBrakeMiddleware(
+                max_repeated_tool_calls=_UNBOUNDED,
+                max_no_progress_turns=_UNBOUNDED,
+                max_subagent_calls=limit,
+            )
+        ],
+    )
+
+
+def test_the_task_call_after_the_allowed_subagent_calls_is_refused() -> None:
+    log: list[dict[str, Any]] = []
+
+    with pytest.raises(SubagentCallLimitReachedError):
+        _run(_task_agent(log, 6, limit=3))
+
+    assert len(log) == 3, "허용한 3번까지 실행하고 4번째 요청에서 멈춘다"
+
+
+def test_task_calls_with_different_descriptions_still_count() -> None:
+    """설명을 바꿔 가며 불러도 같은 호출 반복 제동만 피할 뿐 횟수는 센다."""
+    log: list[dict[str, Any]] = []
+
+    with pytest.raises(SubagentCallLimitReachedError):
+        _run(_task_agent(log, 10, limit=2))
+
+    assert len({entry["description"] for entry in log}) == 2
+
+
+def test_calls_within_the_task_limit_finish_normally() -> None:
+    log: list[dict[str, Any]] = []
+
+    outcome = _run(_task_agent(log, 3, limit=3))
+
+    assert len(log) == 3 and outcome["messages"][-1].content == "끝"
+
+
+def test_other_tools_do_not_use_up_the_subagent_calls() -> None:
+    log: list[dict[str, Any]] = []
+    queries = [f"질의 {n}" for n in range(8)]
+    agent = create_agent(
+        model=ScriptedChatModel(responses=[*_calls(queries), final_message("끝")], calls=[]),
+        tools=[_tool(log)],
+        middleware=[
+            RunawayBrakeMiddleware(
+                max_repeated_tool_calls=_UNBOUNDED,
+                max_no_progress_turns=_UNBOUNDED,
+                max_subagent_calls=1,
+            )
+        ],
+    )
+
+    outcome = _run(agent)
+
+    assert len(log) == 8 and outcome["messages"][-1].content == "끝"
+
+
+def test_parallel_task_calls_in_one_message_count_each() -> None:
+    log: list[dict[str, Any]] = []
+    parallel = tool_call_message("task", {"description": "a", "subagent_type": "x"}, "p0")
+    for index in (1, 2):
+        parallel.tool_calls.append(
+            {
+                "name": "task",
+                "args": {"description": f"b{index}", "subagent_type": "x"},
+                "id": f"p{index}",
+                "type": "tool_call",
+            }
+        )
+    agent = create_agent(
+        model=ScriptedChatModel(responses=[parallel, final_message("끝")], calls=[]),
+        tools=[_task_tool(log)],
+        middleware=[
+            RunawayBrakeMiddleware(
+                max_repeated_tool_calls=_UNBOUNDED,
+                max_no_progress_turns=_UNBOUNDED,
+                max_subagent_calls=2,
+            )
+        ],
+    )
+
+    with pytest.raises(SubagentCallLimitReachedError):
+        _run(agent)
+
+
+def test_without_a_subagent_limit_the_direct_constructor_does_not_cap_task_calls() -> None:
+    log: list[dict[str, Any]] = []
+
+    outcome = _run(_task_agent(log, 12, limit=None))
+
+    assert len(log) == 12 and outcome["messages"][-1].content == "끝"
+
+
+def test_the_brake_reads_max_subagents_from_the_run_control() -> None:
+    brake = RunawayBrakeMiddleware.from_control(
+        RuntimeControlKnobs(max_no_progress_turns=7, max_repeated_tool_calls=11, max_subagents=2)
+    )
+
+    assert brake.max_subagent_calls == 2
+
+
+def test_a_control_without_max_subagents_uses_the_work_kind_default_not_unlimited() -> None:
+    """0 은 '이 스냅샷에 값이 없다'는 뜻이다. 제한 없음으로 읽지 않고 작업 종류의 기본값을 쓴다."""
+    from src.domain.services.loop_limits import WorkKind, run_limits
+
+    control = RuntimeControlKnobs(max_no_progress_turns=7, max_repeated_tool_calls=11)
+
+    default = RunawayBrakeMiddleware.from_control(control)
+    operational = RunawayBrakeMiddleware.from_control(control, kind=WorkKind.MANAGER_OPERATIONAL)
+
+    assert default.max_subagent_calls == run_limits(WorkKind.ONLINE_AGENT).subagent_tasks
+    assert operational.max_subagent_calls == run_limits(WorkKind.MANAGER_OPERATIONAL).subagent_tasks
+    assert default.max_subagent_calls > 0
+
+
+@pytest.mark.parametrize("bad", [0, -1, True])
+def test_a_non_positive_subagent_limit_refuses_to_assemble(bad: Any) -> None:
+    with pytest.raises(InvalidValue):
+        RunawayBrakeMiddleware(
+            max_repeated_tool_calls=5, max_no_progress_turns=5, max_subagent_calls=bad
+        )

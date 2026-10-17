@@ -8,7 +8,7 @@
 HTTP 요청 핸들러에서는 구조적으로 불가능하다.
 
 **무엇을 조사하나(이름이 오해를 부른다).** 웹 검색이 아니다. 점주가 답한
-`safe-fact:`와 승인된 `document:approved:`를 공고 요건의 **항목마다 근거와 함께
+`safe-fact:`와 동의 범위 안의 기존 매장 프로필을 공고 요건의 **항목마다 근거와 함께
 매핑**하고 공식 출처를 인용하는 일이다. `DossierArtifact`가 이 전부를 코드로 강제한다.
 그래서 specialist에 도구를 주지 않는다(도너 원본도 `tool_names=()`였다) — 새 정보를
 캐오는 것이 아니라 **admitted된 것만** 쓴다.
@@ -21,17 +21,22 @@ HTTP 요청 핸들러에서는 구조적으로 불가능하다.
 from __future__ import annotations
 
 import hashlib
+import json
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import AgentContextProjection, ContextFact, RunContext
+from src.domain.services.dossier_result_contract import DOSSIER_DRAFT_SCHEMA
+from src.domain.services.grant_answer_facts import grant_answer_fact
+from src.domain.services.grant_profile_facts import grant_profile_facts as _profile_facts
 from src.infrastructure.agents.deep_agent_jobs import DeepAgentSpecialist
 from src.infrastructure.agents.model_seam import build_agent_model_request
 
 DOSSIER_TASK_REF = "task:mon03-grant-dossier"
-DOSSIER_OUTPUT_SCHEMA = "schema:mon03-dossier-draft.v1"
+DOSSIER_OUTPUT_SCHEMA = DOSSIER_DRAFT_SCHEMA
 _ESTIMATOR_VERSION = "dossier-projection.v1"
 
 _MAX_FACTS = 40
@@ -61,6 +66,7 @@ def dossier_specialist() -> DeepAgentSpecialist:
             "항목별 근거 필수. 인용은 공식 출처 URL만. 충돌은 숨기지 말고 남긴다."
         ),
         input_schema_ref="schema:mon03-dossier-input.v1",
+        output_schema_ref=DOSSIER_OUTPUT_SCHEMA,
     )
 
 
@@ -140,6 +146,8 @@ class DossierResearchProducer:
         projection = build_dossier_projection(
             case_id=case_id, facts=facts, citation_refs=citation_refs
         )
+        if not projection.facts:
+            raise InvalidValue("dossier research requires admitted facts")
         request = build_agent_model_request(
             self.ctx,
             purpose="store_monitor",
@@ -190,30 +198,67 @@ class PostgresResearchReadyCases:
 
         state == MATCHED_CANDIDATE  AND  missing_facts == ()
 
-    즉 "점주가 필요한 사실을 다 답한 matched 케이스"가 곧 조사 대상이다. 그래서 모델에게
+    즉 미답변 질문이 없고 admitted 사실을 가진 matched 케이스가 조사 대상입니다. 기존 매장
+    프로필도 같은 테넌트·매장·목적 동의 아래에서 실제 값과 출처를 가진 사실로 투영합니다.
+    프로필은 새 답변이나 기관이 확인한 사실로 표시하지 않습니다. 그래서 모델에게
     "지금 조사할까"를 묻는 툴을 붙이지 않는다 — 물으면 결정론적 조건을 확률적 판단으로
     바꾸는 것이고, 지시문 변경 때문에 아티팩트 승격 경로까지 열린다.
 
     `missing_facts`는 컬럼이 아니라 **미답변 질문**이다(`grant_dossier_questions`에 있고
     `grant_dossier_answers`에 없는 field). 그래서 NOT EXISTS로 판정한다.
+
+    🔒 **현재 기준도 여기서 확인한다**(P71-F031). tick 은 제품 API 를 거치지 않으므로 서비스의
+    `_require_current_source` 가 닿지 않는다. 확인하지 않으면 개정된 공고, 철회된 동의, 만료된
+    보존 기한의 준비실에 대해 모델 예산을 쓰는 job 이 만들어진다. 동의와 보존 기한은 질의에서,
+    공고 버전은 서비스와 같은 `_version` 으로 비교한다. 보존·마감에는 같은 현재 시각을 사용한다.
+    운영 기본값은 DB 시각이며, 고정 시각의 합성 시험은 서비스와 같은 시계를 주입한다.
     """
 
-    def __init__(self, conn_factory: Callable[[], Any]) -> None:
+    def __init__(
+        self, conn_factory: Callable[[], Any], *, clock: Callable[[], datetime] | None = None
+    ) -> None:
         self._connect = conn_factory
+        self._clock = clock
 
     def __call__(
         self, store_id: str, scope: Any, *, limit: int = 20
     ) -> tuple[ResearchReadyCase, ...]:
         from psycopg.rows import dict_row
 
+        from src.infrastructure.api.grants import PostgresGrantService, _version
+        from src.infrastructure.okf.dossier_documents import PostgresDossierDocuments
+
         with self._connect() as conn, conn.transaction():
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
+                if self._clock is None:
+                    cur.execute("SELECT clock_timestamp() AS now")
+                    now = cur.fetchone()["now"]
+                else:
+                    now = self._clock()
+                if not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() is None:
+                    raise InvalidValue("dossier selection clock must be timezone-aware")
                 cur.execute(
-                    "SELECT c.case_id, c.store_id::text AS store_id, c.source_ref "
-                    "FROM grant_dossier_cases c "
+                    "SELECT c.case_id, c.tenant_id,c.store_id::text AS store_id,c.source_ref, "
+                    "c.opportunity_id::text AS opportunity_id,c.opportunity_version,"
+                    "c.consent_record_id,c.purpose,c.created_by,"
+                    "s.biz_type,s.region,s.annual_revenue_krw,s.employee_count "
+                    "FROM grant_dossier_cases c JOIN stores s "
+                    "ON s.tenant_id=c.tenant_id AND s.id=c.store_id "
                     "WHERE c.tenant_id=%s AND c.store_id=%s AND c.state='matched_candidate' "
                     "  AND c.deep_agent_job_id IS NULL "
+                    # 동의가 철회됐거나 보존 기한이 지난 케이스는 대상이 아니다.
+                    "  AND c.retention_until > %s AND c.deadline >= %s "
+                    "  AND EXISTS (SELECT 1 FROM current_consent_records consent "
+                    "    WHERE consent.tenant_id=c.tenant_id AND consent.id=c.consent_record_id "
+                    "      AND consent.purpose=c.purpose AND consent.channel='product' "
+                    "      AND consent.status='granted') "
+                    "  AND EXISTS (SELECT 1 FROM tenant_memberships m "
+                    "    WHERE m.tenant_id=c.tenant_id AND m.user_id=c.created_by "
+                    "      AND m.status='active' "
+                    "      AND m.role IN ('owner','hq_admin','store_manager') "
+                    "      AND (m.store_id=c.store_id OR (m.store_id IS NULL "
+                    "        AND m.role IN ('owner','hq_admin')))) "
                     # 미답변 질문이 하나라도 있으면 아직 아니다.
                     "  AND NOT EXISTS ("
                     "    SELECT 1 FROM grant_dossier_questions q "
@@ -221,30 +266,65 @@ class PostgresResearchReadyCases:
                     "      AND a.case_id=q.case_id AND a.field_name=q.field_name "
                     "    WHERE q.tenant_id=c.tenant_id AND q.case_id=c.case_id "
                     "      AND a.safe_fact_ref IS NULL) "
-                    "ORDER BY c.deadline, c.case_id LIMIT %s",
-                    (scope.tenant_id, store_id, limit),
+                    "ORDER BY c.deadline, c.case_id",
+                    (scope.tenant_id, store_id, now, now),
                 )
                 cases = [dict(row) for row in cur.fetchall()]
                 ready: list[ResearchReadyCase] = []
                 for case in cases:
+                    if len(ready) >= limit:
+                        break
+                    # 공고가 개정됐거나 사라졌으면 준비실은 옛 내용에 묶여 있다. 개수 상한은
+                    # 이 확인 뒤에 적용한다. 앞에서 자르면 낡은 케이스가 정상 케이스를 밀어낸다.
+                    source = PostgresGrantService._catalog_row(
+                        cur, scope.tenant_id, str(case["opportunity_id"])
+                    )
+                    if source is None or _version(source) != str(case["opportunity_version"]):
+                        continue
+                    if (
+                        PostgresGrantService(self._connect)._fact_eligibility(cur, case, source)
+                        != "pass"
+                    ):
+                        continue
                     cur.execute(
-                        "SELECT q.field_name, a.safe_fact_ref "
+                        "SELECT q.field_name, a.safe_fact_ref,v.fact_text "
                         "FROM grant_dossier_questions q JOIN grant_dossier_answers a "
                         "ON a.tenant_id=q.tenant_id AND a.case_id=q.case_id "
                         "AND a.field_name=q.field_name "
+                        "JOIN grant_dossier_fact_values v ON v.tenant_id=a.tenant_id "
+                        "AND v.case_id=a.case_id AND v.field_name=a.field_name "
+                        "AND v.safe_fact_ref=a.safe_fact_ref "
                         "WHERE q.tenant_id=%s AND q.case_id=%s ORDER BY q.field_name",
                         (scope.tenant_id, case["case_id"]),
                     )
-                    facts = tuple(
-                        ContextFact(
-                            fact_ref=str(row["safe_fact_ref"]),
-                            text=str(row["field_name"]),
-                            citation_ref=str(case["source_ref"]),
-                            data_class="internal",
-                            trust_level="trusted",
+                    answers = cur.fetchall()
+                    admitted_answers = []
+                    for row in answers:
+                        try:
+                            field = row["field_name"]
+                            fact = grant_answer_fact(
+                                case, field, json.loads(row["fact_text"])[field]
+                            )
+                        except (InvalidValue, KeyError, ValueError, TypeError):
+                            continue
+                        if fact.fact_ref == row["safe_fact_ref"]:
+                            admitted_answers.append(fact)
+                    answered_fields = {
+                        json.loads(fact.text).popitem()[0] for fact in admitted_answers
+                    }
+                    facts = (
+                        tuple(
+                            fact
+                            for fact in _profile_facts(case)
+                            if not any(
+                                f":{field}:sha256:" in fact.fact_ref for field in answered_fields
+                            )
                         )
-                        for row in cur.fetchall()
+                        + tuple(admitted_answers)
+                        + PostgresDossierDocuments(self._connect).facts(case)
                     )
+                    if not facts:
+                        continue
                     ready.append(
                         ResearchReadyCase(
                             case_id=str(case["case_id"]),

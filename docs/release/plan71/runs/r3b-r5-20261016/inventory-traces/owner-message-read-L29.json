@@ -1,0 +1,42 @@
+{
+  "transport": "production GET /v1/manager/conversations/{conversation_id}/messages through TestClient",
+  "conversation_id": "76da61f5-7783-4ff6-a5a8-738effd65b2d",
+  "messages": [
+    {
+      "sequence": 1,
+      "role": "user",
+      "text": "R3B 합성 행사 원두 f62edaba의 원래 수요(a5354bd8-fb1c-538f-83e9-24d6b15a6683, 7kg)와 뒤 기간 수요(c5fac1c4-d2a5-5fd2-95d2-16da72e26556, 7kg)를 함께 확인해줘. 첫 입고 2kg 뒤 미입고 잔량 5kg은 내가 뒤 기간 수요로 전부 옮겨 기록했어. 그 뒤 2kg이 더 입고됐어. 각 수요의 실제 입고·수락 미입고·확인 전 물량과 추가로 연결할 수량을 구별해줘. 같은 5kg이 두 수요에 중복으로 잡히거나 실재고가 늘어난 것은 아닐까? 물리 재고와 뒤 기간용 예약, 지금 다른 업무에 쓸 수 있는 양도 나눠줘. 매장 발주 후보의 계산에서도 뒤 기간 미입고를 현재 기간과 구별하는지 알려줘. 원래 수요의 실제 부족분과 뒤 기간의 남은 수요를 혼동하지 말고, 수기 주문·납기 기록과 공급자 시스템 수신증도 구별해줘. 지금은 조회와 설명만 하고 주문·연락·업무 접수·추가 배분은 하지 마."
+    },
+    {
+      "sequence": 2,
+      "role": "assistant",
+      "text": "R3B 합성 행사 원두 f62edaba 기준, 조회·설명만 했습니다.\n\n원래 수요(오늘 00:32~07:02, 7kg): 실제 입고 2kg, 수락 미입고 0kg, 확인 전 0kg. 넘긴 5kg은 원래 할당에서 풀려 정산 완료라 대기 물량이 없고, 추가 배정 여유는 5kg이지만 실제로 연결할 수 있는 입고 잔량은 0kg입니다.\n\n뒤 기간 수요(10월 27일, 7kg): 실제 입고 2kg(둘째 납품분), 수락 미입고 0kg, 확인 전 3kg. 추가 배정 여유는 2kg, 연결 가능한 입고 잔량은 0kg입니다.\n\n중복·실재고 점검: 5kg 이월 기록은 양쪽 수요 상세에 같은 한 건으로만 나타나고, 공급 점유는 뒤 기간 수요 한 곳입니다. 이월 자체는 재고 이동을 만들지 않았고(allocation_additional_stock_quantity 0), 실재고는 실제 2kg 납품 두 건으로 4kg입니다. 뒤 기간용 예약 2kg을 빼면 지금 다른 업무에 쓸 수 있는 양은 2kg입니다.\n\n매장 발주 계산: 이번 기간(10-17~10-24) 점유·기간 내 예정 0kg, 뒤 기간 배분 3kg로 따로 구분하고, 미충족 5kg·제안 5kg(제안일 뿐)입니다. 기록된 예정일 10-27도 도착 보장이 아닙니다.\n\n입고·수락 근거는 모두 수기 기록(provider_receipt false)이며 공급자 시스템 수신증이 아닙니다."
+    }
+  ],
+  "source_hashes_match": true,
+  "sha256_16": {
+    "src/infrastructure/agents/tools/manager_margin_grounding.py": "51c46e193206bc64",
+    "src/infrastructure/agents/manager_runner.py": "95752ceda9a5d4c6",
+    "scripts/dev/r3b_pending_reallocation_trace_eval.py": "5ad4aa21c78ce962",
+    "scripts/dev/r3b_apportion_trace_eval.py": "31acd75d91919eac",
+    "src/application/use_cases/phase2_operations.py": "10978bc767e1872b",
+    "src/domain/entities/inventory_supply_timing.py": "a68dc78df37b7979",
+    "src/infrastructure/persistence/stock_reservations.py": "959a4a8330a4257c",
+    "src/infrastructure/persistence/inventory_pending_reallocations.py": "b0f8e602be1d2f23",
+    "src/infrastructure/persistence/inventory_supply_apportionments.py": "18e0721443fe0e33",
+    "src/infrastructure/persistence/inventory_read_state.py": "a49541f4e679dc3b",
+    "src/infrastructure/persistence/migrations/0334_p71_inventory_pending_reallocations.sql": "c3571d8b8184f545",
+    "src/infrastructure/agents/skills/manager/inventory-fulfillment/SKILL.md": "ef835383ddb33609",
+    "scripts/dev/r3b_demand_trace_eval.py": "76fe4d423d3b7b21",
+    "src/infrastructure/api/internal_operations.py": "2eaeaabe07138a1b",
+    "src/domain/entities/inventory_demand.py": "58456ca714d8a777",
+    "src/infrastructure/persistence/migrations/0323_p71_inventory_supplier_events.sql": "df1125057eeca562",
+    "src/infrastructure/runtime/manager_work_sources.py": "10810e4878a24c3e",
+    "src/infrastructure/persistence/inventory_demand_projection.py": "352b404254be79fe",
+    "src/infrastructure/persistence/inventory_demands.py": "f85a5e934e63deb9",
+    "src/infrastructure/persistence/inventory_supplier_events.py": "0927e862715ab07a",
+    "src/infrastructure/persistence/manager_repository_access.py": "a240b151ab63d841",
+    "src/infrastructure/agents/tools/manager_reads.py": "119c235aca06a8be",
+    "src/infrastructure/kernel/policy_hook.py": "5fce6f272788c098"
+  }
+}

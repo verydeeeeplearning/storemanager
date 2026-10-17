@@ -54,7 +54,7 @@ describe('UI 아이콘 스프라이트', () => {
     expect(() => check()).not.toThrow();
   });
 
-  it('정본 31종을 빠짐없이 담는다', () => {
+  it('정본 32종을 빠짐없이 담는다', () => {
     const text = sprite();
     /*
       🔴 **28 이었다.** 리뷰 F-11 이 세 자리를 지목했다 — `결제 · 구독` 이
@@ -65,7 +65,8 @@ describe('UI 아이콘 스프라이트', () => {
          막으려던 실패다. `card` · `register` · `account` 를 그려 넣고 상한을 그만큼
          올린다. ⚠️ 늘릴 때는 *뜻이 없어서* 여야 한다 — 모양이 예뻐서가 아니다.
     */
-    expect(ICON_NAMES.length, '정본 아이콘은 31종이다').toBe(31);
+    // 정산 비교는 결제·구독과 다른 뜻이므로 별도 글리프를 둡니다.
+    expect(ICON_NAMES.length, '정본 아이콘은 32종이다').toBe(32);
     for (const name of ICON_NAMES) {
       expect(text, `#ic-${name} 누락`).toContain(`id="ic-${name}"`);
     }

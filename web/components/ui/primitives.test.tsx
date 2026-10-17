@@ -18,7 +18,7 @@
  * 마크업 모양이 아니라 **계약**이다. 클래스 이름을 바꿔도 안 깨지고, 의미가 바뀌면 깨진다.
  */
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   BulkBar,
@@ -127,6 +127,21 @@ describe('ProgressBar — 진행률', () => {
 });
 
 describe('Timeline — 실행 상태', () => {
+  it('같은 시각의 입고 기록을 모두 표시하고 갱신해도 키가 충돌하지 않는다', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const first = { title: '10월 17일 06:29', detail: '입고 2kg', done: true };
+      const second = { title: '10월 17일 06:29', detail: '입고 3kg', done: true };
+      const { rerender } = render(<Timeline label="입고 기록" items={[first, second]} />);
+      rerender(<Timeline label="입고 기록" items={[first, second,
+        { title: '10월 17일 06:29', detail: '입고 1kg', done: true }]} />);
+      expect(within(screen.getByRole('list', { name: '입고 기록' })).getAllByRole('listitem')).toHaveLength(3);
+      expect(screen.getByText('입고 2kg')).toBeTruthy();
+      expect(screen.getByText('입고 3kg')).toBeTruthy();
+      expect(screen.getByText('입고 1kg')).toBeTruthy();
+      expect(errors).not.toHaveBeenCalled();
+    } finally { errors.mockRestore(); }
+  });
   const ITEMS = [
     { title: '초안 생성 완료', detail: '08-12 06:00', done: true },
     { title: '점주 승인 대기', detail: '기한 오늘 18:00' },

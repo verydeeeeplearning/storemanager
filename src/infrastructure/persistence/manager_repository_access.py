@@ -38,8 +38,12 @@ class PostgresManagerRepositoryAccess:
         self._connect = conn_factory
 
     @contextmanager
-    def _tenant_session(self, tenant_id: str) -> Iterator[tuple[Any, Any]]:
+    def _tenant_session(
+        self, tenant_id: str, *, repeatable_read: bool = False
+    ) -> Iterator[tuple[Any, Any]]:
         with self._connect() as conn, conn.transaction():
+            if repeatable_read:
+                conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
                     "SELECT rolname,rolsuper,rolbypassrls FROM pg_roles WHERE rolname=current_user"
@@ -176,8 +180,14 @@ class PostgresManagerRepositoryAccess:
             cur.execute("SELECT set_config(%s,%s,true)", (name, value))
 
     @contextmanager
-    def session(self, scope: ManagerWorkScope, actor: ManagerRepositoryActor) -> Iterator[Any]:
+    def session(
+        self,
+        scope: ManagerWorkScope,
+        actor: ManagerRepositoryActor,
+        *,
+        repeatable_read: bool = False,
+    ) -> Iterator[Any]:
         actor.require_scope(scope)
-        with self._tenant_session(scope.tenant_id) as (_, cur):
+        with self._tenant_session(scope.tenant_id, repeatable_read=repeatable_read) as (_, cur):
             self.bind_in_transaction(cur, scope, actor)
             yield cur

@@ -1,0 +1,29 @@
+{
+  "created_at": "2026-10-09T16:13:24.886281+00:00",
+  "user_authorization": "Codex implements first under PLAN71, then hands off to Claude; subagents GPT-6.1 Sol",
+  "preservation": {
+    "created_at": "2026-10-09T16:11:37.083553+00:00",
+    "backup_root": "C:\\Users\\aquap\\Desktop\\내 가게 매니저\\tmp\\plan71-intake-20261009T161131Z",
+    "roots": [
+      {
+        "label": "main",
+        "files": 16,
+        "bytes": 1440859,
+        "manifest_sha256": "eff09bdb04d74f7bb7101bf3918901636de262167ec032ab6441c5ce68f9d038",
+        "manifest": "C:\\Users\\aquap\\Desktop\\내 가게 매니저\\tmp\\plan71-intake-20261009T161131Z\\main\\manifest.json",
+        "head": "e052d86d79e3e9a11e1865c28fadbac18c81d1ec"
+      },
+      {
+        "label": "phase6",
+        "files": 195,
+        "bytes": 2673714,
+        "manifest_sha256": "2df65f5a3bc03688f43e9f05481ec57295bcccaf0716e303a2e566f14725f67b",
+        "manifest": "C:\\Users\\aquap\\Desktop\\내 가게 매니저\\tmp\\plan71-intake-20261009T161131Z\\phase6\\manifest.json",
+        "head": "e036b9b1575cd2786ac126712387906d92522945"
+      }
+    ]
+  },
+  "active_root": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저",
+  "tracked_and_untracked_preserved": true,
+  "runtime_test_results": []
+}

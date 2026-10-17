@@ -53,6 +53,7 @@ Allowed transfer/storage decisions:
 | `trace-redacted-v1` | redacted trace with payload refs | local telemetry, OTel, LangSmith if tenant policy permits | redacted metadata + ACL payload refs only |
 | `trace-debug-v1` | temporary debug trace | local/test or approved debug sink | no restricted raw payload; short retention; break-glass/audit required in production |
 | `trace-metadata-only-v1` | minimal metadata for restricted data | local audit, metrics-only external sink if permitted | no external raw payload or preview |
+| `metrics-only-v1` | autonomous manager (mgr01) run | local audit, self-host Langfuse unless the tenant opts out | usage and opaque refs only; payload mode `none`; no `actor_id` (decision 2026-10-10) |
 | `trace-off-v1` | tenant or incident trace opt-out | local audit only | no external trace export |
 
 ### Redaction Policy Refs

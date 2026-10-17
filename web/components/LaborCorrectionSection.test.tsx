@@ -137,3 +137,43 @@ describe('근태 예외 검토 — 직원 열', () => {
     expect(screen.getByText(PARK)).toBeTruthy();
   });
 });
+
+describe('근태 예외 검토 - 기록 없음 후보 (P71-F020)', () => {
+  it('확정 근무에 기록이 없는 후보를 결근이 아닌 확인 필요로 보이고 정정 버튼을 만들지 않는다', async () => {
+    const withCandidate = {
+      data: {
+        ...EXCEPTIONS.data,
+        exceptions: [
+          {
+            record_ref: 'state:shifts:3b750b4d-a174-5b23-b308-8bae0e625e1d',
+            shift_ref: 'state:shifts:3b750b4d-a174-5b23-b308-8bae0e625e1d',
+            candidate_basis: 'committed_shift_without_record',
+            work_date: '2026-08-27',
+            staff_id: CHOI,
+            type: 'missing_in_or_record',
+            status: 'record_missing',
+            deterministic_basis: { late_minutes: 0, early_minutes: 0, planned_hours: 8, worked_hours: 0 },
+            payroll_impact: true,
+            employee_fault_confirmed: false,
+            correction: null,
+          },
+        ],
+      },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) =>
+        new Response(
+          JSON.stringify(String(input).includes('/api/assignable-members') ? MEMBERS : withCandidate),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      ),
+    );
+    render(<LaborCorrectionSection storeId={STORE} month="2026-08" />);
+
+    expect(await screen.findByText('기록 누락 · 확인 필요')).toBeTruthy();
+    expect(screen.getByText(/확정 근무가 있었는데 출퇴근 기록이 없어요/)).toBeTruthy();
+    expect(screen.queryByText(/결근/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /정정 검토/ })).toBeNull();
+  });
+});
