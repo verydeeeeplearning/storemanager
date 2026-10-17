@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="0" tests="5" time="7.894" timestamp="2026-10-17T10:34:48.163941+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.harness.test_memory_citations_resolve" name="test_the_index_counts_match_the_citations" time="0.675"><failure message="AssertionError: 색인의 인용 수가 실물과 다르다: ['readers-without-a-writer: 색인 60 / 실제 61', 'self-reported-progress-slips-one-step: 색인 13 / 실제 14', 'wiring-exists-vs-wiring-runs: 색인 38 / 실제 39']. 색인을 실측으로 고쳐라 - 이 칸은 손으로 세는 것이 아니라 이 센서가 재는 것이다.&#10;assert not ['readers-without-a-writer: 색인 60 / 실제 61', 'self-reported-progress-slips-one-step: 색인 13 / 실제 14', 'wiring-exists-vs-wiring-runs: 색인 38 / 실제 39']">def test_the_index_counts_match_the_citations() -&gt; None:
+        """🚨 **정본 RED**: 색인이 적은 인용 수가 실물과 같아야 한다.
+    
+        🔴 실측 2026-09-06. 73행 중 **11행**의 숫자가 틀려 있었다(1~3 씩 어긋남). 인용이 늘 때
+           행은 더하면서 숫자는 갱신하지 않으니 조용히 벌어진다. 아무도 그 칸을 재지 않았다.
+    
+        🔒 이 숫자는 *"이 근거가 얼마나 넓게 쓰이는가"* 를 말한다. 틀리면 읽는 사람이 영향
+           범위를 잘못 가늠하고, 특히 **작다고 적힌 것을 가볍게 지운다.**
+    
+        ⚠️ 손으로 세지 않는다. `_citations()` 가 규칙·대조가 함께 쓰는 판정이고, 이 대조는
+           그것을 그대로 부른다([[register-is-not-falsifiable]] 과 같은 부류다 - 적어 둔 수는
+           주장이지 측정이 아니다).
+        """
+        actual = _citations()
+        claimed = _index_counts()
+        wrong = sorted(
+            f"{slug}: 색인 {count} / 실제 {actual.get(slug, 0)}"
+            for slug, count in claimed.items()
+            if actual.get(slug, 0) != count
+        )
+&gt;       assert not wrong, (
+            f"색인의 인용 수가 실물과 다르다: {wrong}. 색인을 실측으로 고쳐라 - "
+            "이 칸은 손으로 세는 것이 아니라 이 센서가 재는 것이다."
+        )
+E       AssertionError: 색인의 인용 수가 실물과 다르다: ['readers-without-a-writer: 색인 60 / 실제 61', 'self-reported-progress-slips-one-step: 색인 13 / 실제 14', 'wiring-exists-vs-wiring-runs: 색인 38 / 실제 39']. 색인을 실측으로 고쳐라 - 이 칸은 손으로 세는 것이 아니라 이 센서가 재는 것이다.
+E       assert not ['readers-without-a-writer: 색인 60 / 실제 61', 'self-reported-progress-slips-one-step: 색인 13 / 실제 14', 'wiring-exists-vs-wiring-runs: 색인 38 / 실제 39']
+
+test\harness\test_memory_citations_resolve.py:198: AssertionError</failure></testcase><testcase classname="test.harness.test_memory_citations_resolve" name="test_the_header_totals_match_the_rows" time="0.444"><failure message="AssertionError: 머리말은 인용 850건이라 적었지만 실제는 853건이다&#10;assert 850 == 853&#10; +  where 853 = sum(dict_values([43, 1, 24, 57, 55, 32, 14, 65, 39, 10, 26, 61, 14, 12, 3, 13, 2, 5, 5, 6, 75, 5, 1, 3, 16, 4, 1, 6, 17, 4...4, 11, 1, 15, 3, 8, 12, 8, 7, 2, 1, 3, 1, 1, 3, 3, 5, 1, 12, 5, 13, 3, 5, 2, 2, 1, 7, 1, 1, 1, 4, 8, 3, 3, 1, 1, 2, 1]))&#10; +    where dict_values([43, 1, 24, 57, 55, 32, 14, 65, 39, 10, 26, 61, 14, 12, 3, 13, 2, 5, 5, 6, 75, 5, 1, 3, 16, 4, 1, 6, 17, 4...4, 11, 1, 15, 3, 8, 12, 8, 7, 2, 1, 3, 1, 1, 3, 3, 5, 1, 12, 5, 13, 3, 5, 2, 2, 1, 7, 1, 1, 1, 4, 8, 3, 3, 1, 1, 2, 1]) = &lt;built-in method values of Counter object at 0x000002A52FF4BCF0&gt;()&#10; +      where &lt;built-in method values of Counter object at 0x000002A52FF4BCF0&gt; = Counter({'register-gaps-as-sensors': 75, 'sync-list-cannot-count-itself': 65, 'readers-without-a-writer': 61, 'grep-sh...s-scope-is-not-evidence': 1, 'capability-mismatch-answers-confidently': 1, 'enumerating-state-cannot-see-the-door': 1}).values">def test_the_header_totals_match_the_rows() -&gt; None:
+        """🔒 머리말의 총계도 같은 실물을 가리켜야 한다. 표는 맞는데 총계만 낡는 일이 흔하다."""
+        match = _HEADER_TOTALS.search(_INDEX.read_text("utf-8"))
+        assert match, (
+            "머리말에서 총계 문장을 못 찾았다. 문장을 지웠다면 이 대조도 함께 지워라 - "
+            "찾지 못하는 센서는 아무것도 지키지 않는다."
+        )
+    
+        actual = _citations()
+        slugs, cites = int(match.group(1)), int(match.group(2))
+        assert slugs == len(actual), (
+            f"머리말은 슬러그 {slugs}종이라 적었지만 실제는 {len(actual)}종이다"
+        )
+&gt;       assert cites == sum(actual.values()), (
+            f"머리말은 인용 {cites}건이라 적었지만 실제는 {sum(actual.values())}건이다"
+        )
+E       AssertionError: 머리말은 인용 850건이라 적었지만 실제는 853건이다
+E       assert 850 == 853
+E        +  where 853 = sum(dict_values([43, 1, 24, 57, 55, 32, 14, 65, 39, 10, 26, 61, 14, 12, 3, 13, 2, 5, 5, 6, 75, 5, 1, 3, 16, 4, 1, 6, 17, 4...4, 11, 1, 15, 3, 8, 12, 8, 7, 2, 1, 3, 1, 1, 3, 3, 5, 1, 12, 5, 13, 3, 5, 2, 2, 1, 7, 1, 1, 1, 4, 8, 3, 3, 1, 1, 2, 1]))
+E        +    where dict_values([43, 1, 24, 57, 55, 32, 14, 65, 39, 10, 26, 61, 14, 12, 3, 13, 2, 5, 5, 6, 75, 5, 1, 3, 16, 4, 1, 6, 17, 4...4, 11, 1, 15, 3, 8, 12, 8, 7, 2, 1, 3, 1, 1, 3, 3, 5, 1, 12, 5, 13, 3, 5, 2, 2, 1, 7, 1, 1, 1, 4, 8, 3, 3, 1, 1, 2, 1]) = &lt;built-in method values of Counter object at 0x000002A52FF4BCF0&gt;()
+E        +      where &lt;built-in method values of Counter object at 0x000002A52FF4BCF0&gt; = Counter({'register-gaps-as-sensors': 75, 'sync-list-cannot-count-itself': 65, 'readers-without-a-writer': 61, 'grep-sh...s-scope-is-not-evidence': 1, 'capability-mismatch-answers-confidently': 1, 'enumerating-state-cannot-see-the-door': 1}).values
+
+test\harness\test_memory_citations_resolve.py:217: AssertionError</failure></testcase><testcase classname="test.harness.test_removed_stage_tables_are_not_named_in_code" name="test_removed_sql_functions_are_not_named_in_code" time="2.299"><failure message="AssertionError: assert ['test/integr...result_claim'] == []&#10;  &#10;  Left contains one more item: 'test/integration/test_manager_inventory_sources_pg.py:208:require_manager_plan_result_claim'&#10;  Use -v to get more diff">def test_removed_sql_functions_are_not_named_in_code() -&gt; None:
+&gt;       assert hits(REMOVED_FUNCTIONS, scan_paths()) == []
+E       AssertionError: assert ['test/integr...result_claim'] == []
+E         
+E         Left contains one more item: 'test/integration/test_manager_inventory_sources_pg.py:208:require_manager_plan_result_claim'
+E         Use -v to get more diff
+
+test\harness\test_removed_stage_tables_are_not_named_in_code.py:130: AssertionError</failure></testcase><testcase classname="test.harness.test_removed_stage_tables_are_not_named_in_code" name="test_removed_ledger_functions_are_not_named_in_code" time="2.068"><failure message="AssertionError: assert ['test/integr...lity_binding'] == []&#10;  &#10;  Left contains one more item: 'test/integration/test_manager_inventory_sources_pg.py:206:validate_manager_business_capability_binding'&#10;  Use -v to get more diff">def test_removed_ledger_functions_are_not_named_in_code() -&gt; None:
+&gt;       assert hits(REMOVED_LEDGER_FUNCTIONS, scan_paths()) == []
+E       AssertionError: assert ['test/integr...lity_binding'] == []
+E         
+E         Left contains one more item: 'test/integration/test_manager_inventory_sources_pg.py:206:validate_manager_business_capability_binding'
+E         Use -v to get more diff
+
+test\harness\test_removed_stage_tables_are_not_named_in_code.py:161: AssertionError</failure></testcase><testcase classname="test.harness.test_removed_stage_tables_are_not_named_in_code" name="test_removed_work_evidence_objects_are_not_named_in_code" time="1.971"><failure message="AssertionError: assert ['test/integr...dence_source'] == []&#10;  &#10;  Left contains one more item: 'test/integration/test_manager_inventory_sources_pg.py:207:require_manager_work_evidence_source'&#10;  Use -v to get more diff">def test_removed_work_evidence_objects_are_not_named_in_code() -&gt; None:
+        names = (
+            REMOVED_WORK_EVIDENCE_TABLE,
+            REMOVED_WORK_EVIDENCE_FUNCTION,
+            REMOVED_WORK_EVIDENCE_TRIGGER[1],
+            *REMOVED_WORK_EVIDENCE_POLICIES,
+        )
+        assert len(set(names)) == len(names) == 5
+&gt;       assert hits(names, scan_paths()) == []
+E       AssertionError: assert ['test/integr...dence_source'] == []
+E         
+E         Left contains one more item: 'test/integration/test_manager_inventory_sources_pg.py:207:require_manager_work_evidence_source'
+E         Use -v to get more diff
+
+test\harness\test_removed_stage_tables_are_not_named_in_code.py:185: AssertionError</failure></testcase></testsuite></testsuites>

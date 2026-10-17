@@ -1,0 +1,34 @@
+{
+  "checked_at": "2026-10-17T01:27:45.746500+00:00",
+  "selected_sink": "self_host_langfuse_only",
+  "existing_L42_receipts": [
+    {
+      "trace_id": "trace:1719fa0f-f599-5d23-a0b1-df8b6a6b1af3",
+      "http_status": 200,
+      "observations": 43
+    },
+    {
+      "trace_id": "trace:636649fd-277a-503b-8a4f-8f7a39f1bf49",
+      "http_status": 200,
+      "observations": 34
+    }
+  ],
+  "databases": [
+    {
+      "database": "storeos_dev",
+      "count": 281,
+      "last": "0341_p71_cancelled_order_pending_reallocation.sql",
+      "all_checksums_match": true
+    },
+    {
+      "database": "storeos_dev_plan70_e2e",
+      "count": 281,
+      "last": "0341_p71_cancelled_order_pending_reallocation.sql",
+      "all_checksums_match": true
+    }
+  ],
+  "actual_cost_krw": 7044.0,
+  "remaining_krw": 2956.0,
+  "new_model_execution_started": false,
+  "earlier_lookup_correction": "A raw run UUID was initially mapped as a trace ID and returned 404. This check uses exact trace-prefixed identifiers from the saved accepted candidate; no product run was replayed."
+}

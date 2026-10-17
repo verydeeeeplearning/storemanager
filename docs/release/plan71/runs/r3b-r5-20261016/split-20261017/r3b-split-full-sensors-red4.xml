@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="6" skipped="0" tests="6" time="1.102" timestamp="2026-10-17T10:44:54.407269+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.unit.domain.test_manager_conversation_label_parity" name="test_completion_result_labels_match_the_work_evidence_results" time="0.009"><failure message="AssertionError: assert {'grant_asses...g_assessment'} == {'grant_asses...g_assessment'}&#10;  &#10;  Extra items in the right set:&#10;  'inventory_assessment'&#10;  Use -v to get more diff">def test_completion_result_labels_match_the_work_evidence_results() -&gt; None:
+        """U04: the review card names exactly the result facts work evidence can require."""
+        from src.domain.services.manager_workload_catalog import MANAGER_RESULT_FACTS
+    
+        labels = _label_map(_VIEW, "COMPLETION_RESULT_LABELS")
+        assert labels, "COMPLETION_RESULT_LABELS was not parsed; an empty table is not parity"
+        assert all(fact.startswith("result:") for fact in MANAGER_RESULT_FACTS.values())
+&gt;       assert set(labels) == {fact.removeprefix("result:") for fact in MANAGER_RESULT_FACTS.values()}
+E       AssertionError: assert {'grant_asses...g_assessment'} == {'grant_asses...g_assessment'}
+E         
+E         Extra items in the right set:
+E         'inventory_assessment'
+E         Use -v to get more diff
+
+test\unit\domain\test_manager_conversation_label_parity.py:95: AssertionError</failure></testcase><testcase classname="test.unit.evaluation.test_feature_scope_links" name="test_workload_route_status_follows_only_the_manager_catalog" time="0.026"><failure message="AssertionError: assert 'routed' == 'unrouted'&#10;  &#10;  - unrouted&#10;  ? --&#10;  + routed">def test_workload_route_status_follows_only_the_manager_catalog():
+        catalog = registry()
+        design = read(DESIGN)["feature_applications"]
+        status = workload_route_status(catalog)
+        assert list(status) == [row["view_key"] for row in design]
+        supported = set(MANAGER_WORKLOAD_ROUTES)
+        for row in design:
+            ids = {i for i in row["canonical_ids"] if re.fullmatch(r"F\d\d", i)}
+            expected = (
+                "no_workload_id"
+                if not ids
+                else "routed"
+                if ids &lt;= supported
+                else "partial"
+                if ids &amp; supported
+                else "unrouted"
+            )
+            assert status[row["view_key"]] == expected, row["view_key"]
+        assert {v for v in status.values() if v in {"routed", "partial"}} == {"routed", "partial"}
+&gt;       assert status["view-032"] == "unrouted"
+E       AssertionError: assert 'routed' == 'unrouted'
+E         
+E         - unrouted
+E         ? --
+E         + routed
+
+test\unit\evaluation\test_feature_scope_links.py:168: AssertionError</failure></testcase><testcase classname="test.unit.evaluation.test_feature_scope_links" name="test_authoring_or_naming_a_view_never_creates_workload_support" time="0.010"><failure message="AssertionError: assert 'routed' == 'unrouted'&#10;  &#10;  - unrouted&#10;  ? --&#10;  + routed">def test_authoring_or_naming_a_view_never_creates_workload_support():
+        catalog = registry()
+        before = workload_route_status(catalog)
+        unsupported = replace(
+            case(),
+            case_id="view-032.normal",
+            view_key="view-032",
+            canonical_ids=catalog.feature("view-032").canonical_ids,
+        )
+        authored = catalog.with_authored_cases((unsupported,))
+        assert workload_route_status(authored) == before
+&gt;       assert before["view-032"] == "unrouted"
+E       AssertionError: assert 'routed' == 'unrouted'
+E         
+E         - unrouted
+E         ? --
+E         + routed
+
+test\unit\evaluation\test_feature_scope_links.py:183: AssertionError</failure></testcase><testcase classname="test.unit.infrastructure.test_manager_confirmation_source" name="test_model_input_describes_the_verified_current_confirmation_without_actor_authority" time="0.009"><failure message="AttributeError: 'types.SimpleNamespace' object has no attribute 'inventory_objective'">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000002054423AC40&gt;
+
+    def test_model_input_describes_the_verified_current_confirmation_without_actor_authority(
+        monkeypatch,
+    ):
+        producer_adapter, identity, args, produced = producer(monkeypatch)
+        proof = producer_adapter.confirm(identity, **args)
+        snapshot = producer_adapter._snapshot(None, None, None)
+        context = SimpleNamespace(
+            identity=SimpleNamespace(
+                tenant_id=proof.tenant_id,
+                store_id=proof.store_id,
+                authority_context={"manager_case_id": proof.case_id},
+            )
+        )
+        source_value = SimpleNamespace(
+            wakeup=SimpleNamespace(
+                kind=ManagerAgentWakeupKind.SOURCE_RECEIPT, source_id="server-source"
+            ),
+            accepted_snapshot=snapshot,
+            current_case=producer_adapter._cases.lock_in_transaction(None),
+            model_input=lambda: '{"case_id":"bound-case"}',
+        )
+        calls = []
+        operational = PostgresManagerAgentOperationalSources(lambda: None, access_resolver=None)
+        operational.resolve_access = lambda ctx: identity
+        operational.session = producer_adapter._access.session
+    
+        def current(cur, access, ctx, *, case_id, lock):
+            assert cur is produced and case_id == proof.case_id and lock is True
+            calls.append("current")
+            return source_value
+    
+        def verified(cur, wake, accepted, *, finalize_only):
+            assert cur is produced and accepted is snapshot and not finalize_only
+            calls.append("verified-proof")
+            return proof
+    
+        monkeypatch.setattr(operational, "_validate", current)
+        monkeypatch.setattr(operational, "_require_confirmation_source", verified)
+&gt;       view = json.loads(operational.load_input(context))
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test\unit\infrastructure\test_manager_confirmation_source.py:395: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;src.infrastructure.persistence.manager_agent_operational_sources.PostgresManagerAgentOperationalSources object at 0x000002054422D940&gt;
+context = namespace(identity=namespace(tenant_id='00000000-0000-4000-8000-000000000001', store_id='00000000-0000-4000-8000-000000000002', authority_context={'manager_case_id': '00000000-0000-4000-8000-000000000012'}))
+
+    def load_input(self, context: RunContext) -&gt; str:
+        access = self.resolve_access(context)
+        case_id = context.identity.authority_context.get("manager_case_id")
+        if not isinstance(case_id, str) or context.identity.store_id is None:
+            raise PermissionDenied("operational input has no bound Case")
+        with self.session(access, context.identity.store_id) as cur:
+            source = self._validate(cur, access, context, case_id=case_id, lock=True)
+            view = json.loads(source.model_input())
+&gt;           objective = source.inventory_objective
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'types.SimpleNamespace' object has no attribute 'inventory_objective'
+
+src\infrastructure\persistence\manager_agent_operational_sources.py:777: AttributeError</failure></testcase><testcase classname="test.unit.infrastructure.test_manager_shared_symbol_owners" name="test_result_fact_table_is_a_domain_constant" time="0.001"><failure message="AssertionError: assert {'F03': 'resu...y_assessment'} == {'F03': 'resu...t_assessment'}&#10;  &#10;  Omitting 3 identical items, use -vv to show&#10;  Left contains 1 more item:&#10;  {'F07': 'result:inventory_assessment'}&#10;  Use -v to get more diff">def test_result_fact_table_is_a_domain_constant() -&gt; None:
+        """`MANAGER_RESULT_FACTS`는 domain 계층에 있고 값은 바뀌지 않는다."""
+        from src.domain.services.manager_workload_catalog import MANAGER_RESULT_FACTS
+    
+&gt;       assert dict(MANAGER_RESULT_FACTS) == {
+            "F03": "result:staffing_assessment",
+            "F05": "result:margin_assessment",
+            "F06": "result:grant_assessment",
+        }
+E       AssertionError: assert {'F03': 'resu...y_assessment'} == {'F03': 'resu...t_assessment'}
+E         
+E         Omitting 3 identical items, use -vv to show
+E         Left contains 1 more item:
+E         {'F07': 'result:inventory_assessment'}
+E         Use -v to get more diff
+
+test\unit\infrastructure\test_manager_shared_symbol_owners.py:27: AssertionError</failure></testcase><testcase classname="test.unit.test_standing_acceptance_sql_mapping" name="test_the_database_trigger_uses_the_same_feature_action_pairs_as_the_code" time="0.002"><failure message="AssertionError: assert {'F03': 'acce...t_grant_work'} == {'F03': 'acce...ventory_work'}&#10;  &#10;  Omitting 3 identical items, use -vv to show&#10;  Right contains 1 more item:&#10;  {'F07': 'accept_inventory_work'}&#10;  Use -v to get more diff">def test_the_database_trigger_uses_the_same_feature_action_pairs_as_the_code():
+&gt;       assert sql_pairs(MIGRATION.read_text(encoding="utf-8")) == dict(ACCEPT_ACTION_BY_FEATURE)
+E       AssertionError: assert {'F03': 'acce...t_grant_work'} == {'F03': 'acce...ventory_work'}
+E         
+E         Omitting 3 identical items, use -vv to show
+E         Right contains 1 more item:
+E         {'F07': 'accept_inventory_work'}
+E         Use -v to get more diff
+
+test\unit\test_standing_acceptance_sql_mapping.py:28: AssertionError</failure></testcase></testsuite></testsuites>

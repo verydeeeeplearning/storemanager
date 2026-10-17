@@ -1103,6 +1103,8 @@ export function featureMutation(
         targetDemandId: uuid,
         expectedPendingQuantity: candidate => typeof candidate === 'string' && demandAmount(candidate, 21) !== null,
         unit: text(1, 30), sourceRef: text(1, 500), idempotencyKey: text(1, 200),
+      }, {
+        transferQuantity: candidate => candidate === null || (typeof candidate === 'string' && demandAmount(candidate, 21) !== null),
       });
       case 'forecast-actuals': return shape(value, {
         sourceRef: text(1, 500), idempotencyKey: text(1, 200),

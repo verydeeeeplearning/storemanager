@@ -139,6 +139,7 @@ from src.domain.interfaces.ports.manager_goal_progress import (
     ManagerGoalProgressReadPort,
     ManagerGoalRoundReadPort,
 )
+from src.domain.interfaces.ports.manager_inventory import ManagerInventoryPort
 from src.domain.interfaces.ports.manager_memory import ManagerMemoryRepositoryPort
 from src.domain.interfaces.ports.manager_message_input import (
     ManagerMessageInputSourcePort,
@@ -275,6 +276,7 @@ from src.domain.value_objects.knowledge import (
 from src.domain.value_objects.model import ModelPurpose
 
 __all__ = [
+    "ManagerInventoryPort",
     "APPLICATION_SOURCE_MAX_BYTES",
     "ApplicationSourceCapturePort",
     "ApplicationSourceRequest",

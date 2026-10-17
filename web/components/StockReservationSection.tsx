@@ -90,7 +90,7 @@ export function StockReservationSection({ storeId, inventory }: {
       <button type="button" className="button" disabled={!complete || write.sending} onClick={() => void submit()}>재고 예약하기</button>
       {write.notice && <p role={write.phase.kind === 'blocked' ? 'alert' : 'status'}>{write.notice}</p>}
     </fieldset>
-    <button type="button" className="button secondary" disabled={loading} onClick={() => void load()}>{loading ? '불러오는 중' : '예약 기록 새로 불러오기'}</button>
+    <button type="button" className="button secondary" disabled={loading} aria-busy={loading} onClick={() => void load()}>{loading ? '불러오는 중' : '예약 기록 새로 불러오기'}</button>
     {loadNotice && <p role="status">{loadNotice}</p>}
     {holds?.length === 0 && <p>기록된 재고 예약이 없습니다.</p>}
     {holds?.map(hold => <ReservationEventForm key={hold.id} hold={hold} onApplied={async () => { await load(); router.refresh(); }} />)}

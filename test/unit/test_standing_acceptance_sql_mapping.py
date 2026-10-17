@@ -12,7 +12,7 @@ from src.domain.services.standing_acceptance import ACCEPT_ACTION_BY_FEATURE
 
 MIGRATION = (
     Path(__file__).resolve().parents[2]
-    / "src/infrastructure/persistence/migrations/0307_p71_standing_acceptance.sql"
+    / "src/infrastructure/persistence/migrations/0317_p71_manager_inventory_observation.sql"
 )
 PAIR = re.compile(r"WHEN '(F\d{2})' THEN '([a-z_]+)'")
 

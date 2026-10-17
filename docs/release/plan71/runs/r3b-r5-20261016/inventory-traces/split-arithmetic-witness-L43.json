@@ -1,0 +1,23 @@
+{
+  "verdict": "arithmetic_and_persisted_scope_match_awaiting_full_semantic_review",
+  "exact_received_events": 93,
+  "model_calls": 13,
+  "actual_cost_krw": 187,
+  "cumulative_cost_krw": 7231.0,
+  "source_hashes_match": true,
+  "original_received": "2",
+  "original_missing": "5",
+  "target_pending": {
+    "41cb03c7-46bd-53a3-956a-f5b60d3b5461": "3",
+    "c90a3821-3f05-5117-a135-6cc4a96543bc": "2"
+  },
+  "total_confirmed_pending": "1",
+  "physical_stock_reserved_available": [
+    "2",
+    "0",
+    "2"
+  ],
+  "case_id": "4a48a8fa-0f76-563e-a39a-200dbc408db1",
+  "next_check_at": "2026-10-17 02:40:00+00:00",
+  "owner_get_matches": true
+}

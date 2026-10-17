@@ -130,7 +130,7 @@ export function InventoryDemandSection({ storeId }: { storeId: string }) {
     </fieldset>
     <p>{preview.sku ? `${preview.sku}의 ` : ''}최근 수요 {preview.limit}건까지 불러옵니다. 이전 기록은 품목을 지정해 찾을 수 있습니다.</p>
     <button type="button" className="button secondary" disabled={loading} onClick={() => void load()}>수요 기록 새로 불러오기</button>
-    {loading && <p role="status">수요 기록을 불러오는 중입니다.</p>}
+    {loading && <p role="status" aria-busy="true">수요 기록을 불러오는 중입니다.</p>}
     {truncated && preview.limit < 100 && <button type="button" className="button secondary" disabled={loading} onClick={() => void load({ sku: preview.sku, limit: Math.min(100, preview.limit + 20) })}>최근 수요 더 보기</button>}
     {truncated && preview.limit === 100 && <p>최근 수요 100건입니다. 이전 수요는 이 목록에 포함되지 않습니다.</p>}
     {notice && <p role="status">{notice}</p>}

@@ -103,7 +103,9 @@ def transfer_pending_balance(  # noqa: PLR0913
             "FROM inventory_pending_reallocations x WHERE x.tenant_id=b.tenant_id "
             "AND x.source_allocation_id=b.allocation_id),0) AS prior_release,"
             "app.inventory_transferable_pending(b.tenant_id,b.store_id,b.allocation_id) "
-            "AS actual_pending "
+            "AS actual_pending,(SELECT x.demand_id FROM inventory_pending_reallocations x "
+            "WHERE x.tenant_id=b.tenant_id AND x.source_allocation_id=b.allocation_id "
+            "ORDER BY x.created_at DESC,x.id DESC LIMIT 1) AS risk_demand_id "
             "FROM inventory_order_allocations b JOIN inventory_demand_specs s "
             "ON s.tenant_id=b.tenant_id AND s.demand_id=b.demand_id "
             "JOIN manager_demands d ON d.tenant_id=b.tenant_id AND d.demand_id=b.demand_id "
@@ -126,17 +128,21 @@ def transfer_pending_balance(  # noqa: PLR0913
         with localcontext() as ctx:
             ctx.prec = 48
             additional = max(Decimal(0), quantity - source.pending)
+            target_risk = target[1]["unallocated_supply_quantity"]
+            # This move consumes its own unassigned pending source; other orders
+            # and unassigned physical receipts still occupy the target's room.
+            if str(bound["risk_demand_id"]) == target_demand_id:
+                target_risk -= max(Decimal(0), bound["actual_pending"] - source.pending)
         if unit != bound["demand_unit"] or target[1]["unit"] != unit:
             raise InvalidValue("pending reassignment keeps the same canonical unit")
         if (
             original_id == target_demand_id
             or source.released != bound["prior_release"]
-            or additional < 0
             or bound["actual_pending"] != expected_pending_quantity
             or bound["sku"] != bound["demand_sku"]
             or bound["demand_sku"] != target[1]["sku"]
             or target[0].needed_from <= original[0].needed_until
-            or quantity > target[0].room - target[1]["unallocated_supply_quantity"]
+            or quantity > target[0].room - target_risk
         ):
             raise ManagerContractConflict("pending source or independent target basis changed")
         promise = cur.execute(

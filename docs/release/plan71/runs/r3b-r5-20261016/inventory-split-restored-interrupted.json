@@ -1,0 +1,9 @@
+{
+  "verdict": "interrupted_not_a_gate",
+  "reason": "preserve failing prefix and reproduce focused failures before candidate repair",
+  "log": "tmp/r3b-split-restored.log",
+  "runner_log": "tmp/r3b-split-restored-runner.log",
+  "junit_written": false,
+  "gate_accepted": false,
+  "source_manifest": "inventory-split-final-candidate.json"
+}

@@ -1,0 +1,67 @@
+{
+  "r3b-split-full-sensors-red.xml": {
+    "original": "tmp/r3b-split-full-sensors-red.xml",
+    "sha256": "59d298ab92df2f26452bb95b981d7f8af815ca0f130c65393f03e6fe98da40f4",
+    "bytes": 9454
+  },
+  "r3b-split-full-sensors-red2.xml": {
+    "original": "tmp/r3b-split-full-sensors-red2.xml",
+    "sha256": "e9008f6e4180994368a715081752062ae1717c327dce017299b8ba37d680dd00",
+    "bytes": 9228
+  },
+  "r3b-split-full-sensors-red3.xml": {
+    "original": "tmp/r3b-split-full-sensors-red3.xml",
+    "sha256": "a50f4165d38d764dd24cbf1344b5aed4aca9a09b06e232ae450f4b1d5f043bc7",
+    "bytes": 18098
+  },
+  "r3b-split-full-sensors-red4.xml": {
+    "original": "tmp/r3b-split-full-sensors-red4.xml",
+    "sha256": "d1b14736b99102d7b41be3b8fa7b36394e7c237a0be7200727f88bc7b92e057a",
+    "bytes": 9909
+  },
+  "r3b-split-full-fixes-green2.xml": {
+    "original": "tmp/r3b-split-full-fixes-green2.xml",
+    "sha256": "05dc54c52a35407c8292241750a397598f86cff2f01c5ac7995f61e5d84cb51d",
+    "bytes": 3860
+  },
+  "r3b-split-restored3.xml": {
+    "original": "tmp/r3b-split-restored3.xml",
+    "sha256": "e9d9d2f9c5a2130132f3f77ce43f93aa8e380f2d636a366ec4060ac5148b73ef",
+    "bytes": 60851
+  },
+  "r3b-split-fixture-helper-red.xml": {
+    "original": "tmp/r3b-split-fixture-helper-red.xml",
+    "sha256": "7524ca0748c0b86e318129b17392ae38ecb1aa3727ace5a54a1c322f4f94f54f",
+    "bytes": 1807
+  },
+  "r3b-split-fixture-restored5.xml": {
+    "original": "tmp/r3b-split-fixture-restored5.xml",
+    "sha256": "d02a82b4739218642f36723bfe8bb0225c8fe37aea11dda5ae24df86f8db2cf5",
+    "bytes": 4770
+  },
+  "r3b-split-publication-isolated.json": {
+    "original": "tmp/r3b-split-publication-isolated.json",
+    "sha256": "b235b4e337c7af1e74e17299dcb46d27294692a8b79171cd06a2e61a3b8661e3",
+    "bytes": 5963
+  },
+  "r3b-split-verify-web5.log": {
+    "original": "tmp/r3b-split-verify-web5.log",
+    "sha256": "443a1dfdfc7ac4c2ccd2a5332a16b79f05256042b610db1103cb6d86b13eef3e",
+    "bytes": 61113
+  },
+  "r3b-split-verify-full.log": {
+    "original": "tmp/r3b-split-verify-full.log",
+    "sha256": "ce9763c2e34e68396a3fccfcb2b75ae676a4f23fd1cd7522c7d750ec8fb738a5",
+    "bytes": 82028
+  },
+  "r3b-split-verify-full3.log": {
+    "original": "tmp/r3b-split-verify-full3.log",
+    "sha256": "601783130b9a643afbf2ec0e2f8f757266ed05741542946a28375a9e5fc51245",
+    "bytes": 82598
+  },
+  "verification-tools.zip": {
+    "sha256": "b30a61a36b808ab810cb96aa3645c53c320dc3ccb6f559e2dc4ff4d43d278b37",
+    "bytes": 18185,
+    "warning": "0342 and earlier are applied and immutable; never rerun corresponding SQL mutation drivers or replay L43 Case. Scripts preserve original failed attempts."
+  }
+}

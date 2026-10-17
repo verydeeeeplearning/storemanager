@@ -1,0 +1,60 @@
+{
+  "migration": "0342_p71_split_pending_inventory.sql",
+  "sha256": "1081fab0ca8ef3dbaf376a667efcd206f953c58dfefbbc6b285bd74a8ddf526f",
+  "databases": [
+    {
+      "database": "storeos_dev",
+      "applied": [
+        "0342_p71_split_pending_inventory.sql"
+      ],
+      "skipped": 281,
+      "tracked_count": 282,
+      "all_checksums_match": true,
+      "read_functions": [
+        [
+          "inventory_confirmed_pending",
+          "s",
+          false
+        ],
+        [
+          "inventory_demand_unallocated_supply",
+          "s",
+          false
+        ],
+        [
+          "inventory_transferable_pending",
+          "s",
+          false
+        ]
+      ]
+    },
+    {
+      "database": "storeos_dev_plan70_e2e",
+      "applied": [
+        "0342_p71_split_pending_inventory.sql"
+      ],
+      "skipped": 281,
+      "tracked_count": 282,
+      "all_checksums_match": true,
+      "read_functions": [
+        [
+          "inventory_confirmed_pending",
+          "s",
+          false
+        ],
+        [
+          "inventory_demand_unallocated_supply",
+          "s",
+          false
+        ],
+        [
+          "inventory_transferable_pending",
+          "s",
+          false
+        ]
+      ]
+    }
+  ],
+  "source_hashes_match": true,
+  "immutable_from_now": true
+}

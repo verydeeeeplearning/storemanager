@@ -1,0 +1,63 @@
+{
+  "rep": 43,
+  "observed_at": "2026-10-17T02:29:39.249199+00:00",
+  "runs": [
+    {
+      "run_id": "af6e2e3a-4869-5464-b31d-e2a74da499b6",
+      "status": "created",
+      "events": [
+        {
+          "event_name": "agent.run",
+          "count": 1
+        },
+        {
+          "event_name": "agent.step",
+          "count": 1
+        },
+        {
+          "event_name": "eval.sample_decision",
+          "count": 2
+        },
+        {
+          "event_name": "model.turn",
+          "count": 2
+        },
+        {
+          "event_name": "output.sanitize",
+          "count": 2
+        },
+        {
+          "event_name": "privacy.policy_decision",
+          "count": 3
+        },
+        {
+          "event_name": "redaction.apply",
+          "count": 3
+        },
+        {
+          "event_name": "tool.call",
+          "count": 5
+        }
+      ],
+      "usage": [
+        {
+          "status": "reserved",
+          "count": 1,
+          "cost": null
+        },
+        {
+          "status": "settled",
+          "count": 2,
+          "cost": "21"
+        }
+      ],
+      "sink_receipts": [
+        {
+          "trace_id": "trace:af6e2e3a-4869-5464-b31d-e2a74da499b6",
+          "http_status": 200,
+          "received_observations": 11
+        }
+      ]
+    }
+  ]
+}

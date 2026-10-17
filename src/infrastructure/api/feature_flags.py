@@ -163,6 +163,7 @@ def required_plan40_flag(method: str, path: str) -> str | None:
         (
             "/v1/inventory",
             "/v1/ops/order-recommendations",
+            "/v1/ops/demand-forecasts",
             "/v1/order-proposals",
         )
     ):

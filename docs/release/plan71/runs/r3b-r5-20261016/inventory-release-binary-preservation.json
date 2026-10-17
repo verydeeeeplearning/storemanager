@@ -1,0 +1,1987 @@
+{
+  "restored_png_count": 393,
+  "working_originals_unchanged": true,
+  "all_restored_png_chunk_crcs_valid": true,
+  "git_index_exactly_matches_original_bytes": true,
+  "raw_witness_manifest_files": 25,
+  "all_raw_witness_manifest_bytes_match_index": true,
+  "renormalization_required_for_cached_existing_files": true,
+  "explicitly_included_proof_logs": [
+    "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/r3b-split-browser5.log",
+    "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/r3b-split-verify-full.log",
+    "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/r3b-split-verify-full3.log",
+    "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/r3b-split-verify-full5.log",
+    "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/r3b-split-verify-web5.log"
+  ],
+  "files": [
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/attachments-1440.png",
+      "sha256": "344cc07e998654219bd0ede6f7a8092579191e163aee640230b632c23bb490c2",
+      "bytes": 91368
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/attachments-320.png",
+      "sha256": "0e7e97614dd9052f02dddaba5294f0d3841567a5f86c7e6be505c16492abe586",
+      "bytes": 119134
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/attachments-390.png",
+      "sha256": "c4d5d36558da42d6f2c9b41f67041089fbc156273c0c929a1181062a94160640",
+      "bytes": 117326
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/attachments-downloaded-320.png",
+      "sha256": "7ca12ca4f77aa569c8adadc4f38b0d3cc4dc9d22b91964ea4f45354e6a025100",
+      "bytes": 126228
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/attachments-text200-320.png",
+      "sha256": "357364aa531bfba6219f2fda3a4a118f39b8f4ab20b3b43cc6a91c75d1226a6b",
+      "bytes": 159536
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/attachments-withdrawn-320.png",
+      "sha256": "f04ca88541814ab84d525aea969ce7405b66481ac56ea60b32b2b7886e83b9ad",
+      "bytes": 86038
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r3/attachments-1440.png",
+      "sha256": "20bcccd2e509ae92664da1000ca450edef20628a484c4ab783d3900974270d78",
+      "bytes": 81595
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r3/attachments-320.png",
+      "sha256": "05a97ce0197ac05e835ccaf258cbe72866bbd141de6a5bd407329126f8eda243",
+      "bytes": 120639
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r3/attachments-390.png",
+      "sha256": "eebd84f2557ee1e2fbb34c69d5cd320c6f9cd9a525b533677e6eb2a047230ec9",
+      "bytes": 125713
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r3/attachments-downloaded-320.png",
+      "sha256": "793313aa59f4fb25e8a0de39a7e1e43580f02389b5551d1ee4c59be86603bb7b",
+      "bytes": 132419
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r3/attachments-ready-320.png",
+      "sha256": "a18fd3522d1b5ce2c9cc2bb96976fc1b091ae6fb4376a6528561ce4a62c4ced7",
+      "bytes": 36331
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r3/attachments-refused-list-320.png",
+      "sha256": "76f03bd23a960ac4289a78abaf2c2673ea8ccef78e6af3a1551c482cf1e0c8d3",
+      "bytes": 35896
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r3/attachments-text200-320.png",
+      "sha256": "5ee7460b579e20d83993039a77289562a166faa07953a2e1cd0848c26a5b553e",
+      "bytes": 162495
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r3/attachments-transient-320.png",
+      "sha256": "ffa55a5bffd1a23ebe645902402409d146f8bdbd35ab0ecf2f7579cb1874273f",
+      "bytes": 39340
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r3/attachments-withdrawn-320.png",
+      "sha256": "ddcda09a23d437184c811274738e604fc263e59cf90054c4a314752410e44e1b",
+      "bytes": 36136
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r3/b-confirmation-font200-320.png",
+      "sha256": "43b0dc9befac60e6a967e2a12bdf2c817427a6940b8c5d3da1abb886db958fa8",
+      "bytes": 158957
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r3/b-confirmation-overlap-320.png",
+      "sha256": "3e60b7d36fac5c7ae4f6c8ef94dd9801d461dc15fd42252ea5163831758fca22",
+      "bytes": 46841
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r3/b-confirmation-overlay-1440.png",
+      "sha256": "cc8a6400c63620c1503d2ef2ad70e5e060290228362a1bd1042c43c4ccc7a432",
+      "bytes": 91796
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-attachment-download/r3/b-confirmation-ready-320.png",
+      "sha256": "09672ccefa4ed55002dd22f2fe51306e1272ea6ba882ed65a84f4cf5b5c40322",
+      "bytes": 43332
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-documents/captures/desktop.png",
+      "sha256": "faf03a1fc34db6f5b1fe3d8d5c34cb9968c471aba2c3f3118e7add56b95e9ea1",
+      "bytes": 105303
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-documents/captures/mobile-text-200.png",
+      "sha256": "ccebc48573694756b22211b69d0f75dc81ca25c6a63685e6fd7a1a7dd5812b32",
+      "bytes": 42238
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-documents/captures/mobile.png",
+      "sha256": "b8216ae6c1c629800ce723d5c2ed08918278dd88bae09569ff97e35caf4c6074",
+      "bytes": 89234
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-documents/captures/withdrawn-mobile.png",
+      "sha256": "98d1f794f0a194bd66e1e865b37a5487175570ef8c080d926e6fa696675af7b3",
+      "bytes": 74295
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-fact-answers/filled-keyboard-390.png",
+      "sha256": "0ae1505fb8fa0a766dc14761fb566f94dc6409eb68cf57dfe4e9d5931ae0bee3",
+      "bytes": 76332
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-fact-answers/lost-response-390.png",
+      "sha256": "8171aaef7619bfeb544c59a3bb584a4ccab01b68da48e6e44f4ee51b5669876f",
+      "bytes": 85699
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-fact-answers/questions-1440.png",
+      "sha256": "a81141bf0471fba59750380a1ded35f15cc883844d2ac0024c171b21c30e358a",
+      "bytes": 78835
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-fact-answers/questions-320.png",
+      "sha256": "c93fd49bd36bc4ade4589f398273c97b7638ded76646930c3af6ba17b65d9030",
+      "bytes": 73993
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-fact-answers/questions-390.png",
+      "sha256": "93cfb0faac69d87ea7f0aed918d809187f314a99ad050fa569eff33936e66b0c",
+      "bytes": 71155
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-fact-answers/questions-text200-320.png",
+      "sha256": "c93fd49bd36bc4ade4589f398273c97b7638ded76646930c3af6ba17b65d9030",
+      "bytes": 73993
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-fact-answers/r2/filled-keyboard-390.png",
+      "sha256": "78b6c073dab28ca46637cc02871e6876ed3de408feb1e98e5ed9a7ba817bf6f6",
+      "bytes": 76713
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-fact-answers/r2/lost-response-390.png",
+      "sha256": "96c9f13f615b250ab3dfefba138645dfd135c91a0f6ded0073c8eb68c1e9b2b5",
+      "bytes": 88279
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-fact-answers/r2/questions-1440.png",
+      "sha256": "28acf7ebbee8bbc3072ee18a06daa25803a787f6d5166b4b4621ea6e06963d68",
+      "bytes": 79176
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-fact-answers/r2/questions-320.png",
+      "sha256": "dc63ea62ba5a20d671ba54d84440f36c4acea687e0cd00554b1eeb2293b5dae0",
+      "bytes": 74362
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-fact-answers/r2/questions-390.png",
+      "sha256": "96f627362305da548a295daca78b6fc1f488dc2eac1f9a6947918a6073a577ea",
+      "bytes": 71497
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-fact-answers/r2/questions-text200-320.png",
+      "sha256": "dc63ea62ba5a20d671ba54d84440f36c4acea687e0cd00554b1eeb2293b5dae0",
+      "bytes": 74362
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-fact-answers/r2/saved-390.png",
+      "sha256": "9572bb75f6268a9c91784f8c3944c3e85f37605464a3352956767a39c067da5e",
+      "bytes": 47550
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-fact-answers/saved-390.png",
+      "sha256": "a0c13c41c56450313fe7c3d680823de06213d7df3245679b01e361fb24bc3014",
+      "bytes": 47220
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-rejected-results/child-390.png",
+      "sha256": "dd29ff46cead7dcb258da12cd8574ab67b049f2097bec2337c6203616b338c21",
+      "bytes": 46894
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-rejected-results/lost-response-390.png",
+      "sha256": "7076e23cbf94703a9d136d52ba32f3bc87833f3b0f430eb1dceb014b27a363bd",
+      "bytes": 104228
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-rejected-results/new-round-consent-390.png",
+      "sha256": "0d2a081d0566f89dfd9332df4f384aa4b4680dda501de47761c5e5ff2441fcd8",
+      "bytes": 93452
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-rejected-results/rejected-1440.png",
+      "sha256": "fa2f1ab06967a7c08c2cb767cfd4347385c1d8d8fc70776047f60f1c07fab9a4",
+      "bytes": 76185
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-rejected-results/rejected-320.png",
+      "sha256": "1dccea37eca5b8d2ef0304e8c1b25f1de4511f5b2ec2c7442b267e16e9130652",
+      "bytes": 63745
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-rejected-results/rejected-390.png",
+      "sha256": "8d7fe712ba359e3a3f47d22c2a996f9d1f6c2d7278c0752fcbfef0131b64031b",
+      "bytes": 62935
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-rejected-results/rejected-final-1440.png",
+      "sha256": "9a900eb162ca396512b06e2cbe0922bab62546ff3e8c6a174249dc16250ebc9c",
+      "bytes": 73053
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-rejected-results/rejected-final-320.png",
+      "sha256": "c88587cb154d540c379523c878feabbb3ace95c5acd402ba1e2be1614c380d7b",
+      "bytes": 60533
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-rejected-results/rejected-final-390.png",
+      "sha256": "86403437c80aa9778427a909ab539703c61df5ad1e835fdaea589c5870668451",
+      "bytes": 61637
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-rejected-results/rejected-final-text200-320.png",
+      "sha256": "e4448181511c02628b38afe502adb2408d69496cd4f032f4cf0d4b888221a201",
+      "bytes": 101957
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-rejected-results/rejected-text200-320.png",
+      "sha256": "e0a77df68ff4a087a69d42c5af2faf75960fd8ae129d83dadb408936476f3c25",
+      "bytes": 110295
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-rounds/captures/f031-round-child-320-actual-text200.png",
+      "sha256": "00eb4ca5ecfd9e761a35155f6ec9c4b8b29e65f5cd656f87993ee4ae63484788",
+      "bytes": 85569
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-rounds/captures/f031-round-child-375.png",
+      "sha256": "03175cabf9c0162d62b80cf56a9f5cacd6791e38f5f54695c15adcdfff693430",
+      "bytes": 47179
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-rounds/captures/f031-round-final-child-320-text200.png",
+      "sha256": "db2a708a68fe75f3598f292f3cfe326512d2586afa630106528a45c177027a9c",
+      "bytes": 46693
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-rounds/captures/f031-round-final-held-child-320.png",
+      "sha256": "960128b1e62910b40b97cb99c03d48ad71dba1f032825766931f163b62a0ffa6",
+      "bytes": 46698
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-rounds/captures/f031-round-final-lost-375.png",
+      "sha256": "288b319c0d63d8959075ce9c1288c28fb0ac658da1a5af52f0300c85f6dabe46",
+      "bytes": 57900
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261014-f031-rounds/captures/f031-round-lost-response-375.png",
+      "sha256": "51f087da01fe4768e143e6e5353a54e6d4ddc0252d607c53dd65ba7ee1e56373",
+      "bytes": 50878
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261015-f031-interpretation-results/captures/desktop-final.png",
+      "sha256": "51d4402f20c8817342eee5557afbd083038384de024c0e2441f61d5d7093a7ef",
+      "bytes": 96368
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261015-f031-interpretation-results/captures/mobile-320-final.png",
+      "sha256": "bf83aacf88b13a28bec84354a3ad8204bcdadea266d5f4ef6b3f5c404d61c124",
+      "bytes": 152447
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261015-f031-interpretation-results/captures/mobile-final.png",
+      "sha256": "ab898cb4fdb0619a37c2fa0af9de38ecfd3645f046a638304f310bd5232ee8fb",
+      "bytes": 153648
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261015-f031-interpretation-results/captures/purged-320.png",
+      "sha256": "03337acce9c382025f84d387c007867fe00618adbdfbcc2b30bf63685c3e5757",
+      "bytes": 133183
+    },
+    {
+      "path": "docs/release/plan71/runs/finish-20261015-f031-interpretation-results/captures/text200-320-final.png",
+      "sha256": "9bd783649d6ab925374aeaedbd82d8e0f574c52d1678ba22ea2df64f99db6e87",
+      "bytes": 212354
+    },
+    {
+      "path": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/inventory-reallocation-5-0-mvbsselj133-mobile.png",
+      "sha256": "e1d83ea26bb3fa7ab765648985abdf180244f929adee6fe61b561d196e8f4c24",
+      "bytes": 76053
+    },
+    {
+      "path": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/inventory-reallocation-7-0-mvbsselj133-mobile.png",
+      "sha256": "1186166399bfb1de1e21797243b2233deed595ee0a4b871cb4f474f3754e0f8e",
+      "bytes": 76189
+    },
+    {
+      "path": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/inventory-reallocation-9-0-mvbsselj133-mobile.png",
+      "sha256": "bd1e8b8b88a84571cba7fee43ddd361547c07d081c9a91de58bb6ba3b1a51b11",
+      "bytes": 76690
+    },
+    {
+      "path": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/inventory-reallocation-9-1-mvbsselj133-mobile.png",
+      "sha256": "4c9e461eb718497a9d98f697a2c44afb6b6e6011cda4010bb0554f5a141c0e29",
+      "bytes": 75490
+    },
+    {
+      "path": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/inventory-split-mobile-mvbsselj133.png",
+      "sha256": "2410ef1351fe6f604a1daf1ea838c77bf2b890bade2c852fca66c57ca7ee80fb",
+      "bytes": 64512
+    },
+    {
+      "path": "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/inventory-supply-timing-mobile-after-mvbsselj133.png",
+      "sha256": "de6bdc7b9e7bef70d770007269fd5f02879376c87e1ca6d9b0e6dd1ee9587d39",
+      "bytes": 68182
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux--manager-1440-20261013.png",
+      "sha256": "54177136ddc70c3d1a9ec4841cac69f6b1cf270bc242f1201af51a8977c9fcf3",
+      "bytes": 41906
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux--manager-320-20261013.png",
+      "sha256": "7f77a26d9db78449c8ea87853e59663d8fdc5abdfdd2c990a80a251480f9ff6e",
+      "bytes": 32051
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux--manager-375-20261013.png",
+      "sha256": "279d673c91aa88556a47256ea6043a5f3215b0a0f6d852778d5788fa00246f47",
+      "bytes": 32322
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux--manager-context-1440-20261013.png",
+      "sha256": "856baad375eee91e2fd324f439b40e32fd1191d5ffc08c7281f777b996d482e7",
+      "bytes": 50710
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux--manager-context-320-20261013.png",
+      "sha256": "e759cbd0130970e9047b75adaba47af9eed63f77df98e4ad6c4733a1465a1b13",
+      "bytes": 40531
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux--manager-context-375-20261013.png",
+      "sha256": "aebe61b0d14624a09ed1b74ac3a8e8d4e0c1803f7034a325bf5cbc6e3f817aed",
+      "bytes": 41021
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux--manager-work-1440-20261013.png",
+      "sha256": "a53bdd16673764c487c72961c586ae4e0c2eebba0e3ac4b39a92b970cdb98982",
+      "bytes": 88094
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux--manager-work-320-20261013.png",
+      "sha256": "7428c4ae903dc20ea1bdf20b9be4af60cabef75a9c8aad56bd07e41f6890df4f",
+      "bytes": 152695
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux--manager-work-375-20261013.png",
+      "sha256": "70f080810fbeb0f96212d4bec91cb49301fc16cbbab98cb899223708e4c44702",
+      "bytes": 155157
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux--notifications-approvals-1440-20261013.png",
+      "sha256": "29ce2041e421da8344d5283839bce040c8dd3b75acbf1b4accaef9ba865bc49b",
+      "bytes": 35920
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux--notifications-approvals-320-20261013.png",
+      "sha256": "5815bb9fc6e08ab14c1579d9c0ff9e5caaa1de1884d6dd185674cb266f0d7fb3",
+      "bytes": 23118
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux--notifications-approvals-375-20261013.png",
+      "sha256": "b7b4a0a194579a76925776e4917e944d3fa6728e56caad79c7d7c21ec1173458",
+      "bytes": 23580
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux--today-1440-20261013.png",
+      "sha256": "86baa1bd9b5f1b6c0fb075334a739a6e816c4892038d18d934fb113a1308504a",
+      "bytes": 94873
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux--today-320-20261013.png",
+      "sha256": "0b53075d60a548a06f25078e67e223c8e60936262fde88c5ca8ab6c44564306c",
+      "bytes": 85674
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux--today-375-20261013.png",
+      "sha256": "3c357352e8430bc8b93edabbd5a5b039be353140d16405ff82561e2e3ae68135",
+      "bytes": 92256
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-c3-browser-failed-artifacts/test-failed-1.png",
+      "sha256": "53a8f48f22663927c1f10aaa67700f432a93731e46a3a8f6a4cc80ee204a76ea",
+      "bytes": 51057
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-c4-browser-failed-artifacts/test-failed-1.png",
+      "sha256": "53a8f48f22663927c1f10aaa67700f432a93731e46a3a8f6a4cc80ee204a76ea",
+      "bytes": 51057
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/approvals-1440-full.png",
+      "sha256": "951c7e3a45f2c52da569cbc1f66b35b571740d045fe34e590eb0f7b81872bc47",
+      "bytes": 43556
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/approvals-1440.png",
+      "sha256": "951c7e3a45f2c52da569cbc1f66b35b571740d045fe34e590eb0f7b81872bc47",
+      "bytes": 43556
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/approvals-320-full.png",
+      "sha256": "06c95044a47209272aa66dd16c486b4a587ff4d3e2e8d674eeddce5952425137",
+      "bytes": 30399
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/approvals-320-text200-full.png",
+      "sha256": "c4fe97686863ac6396996f33df46b78e44d248b07e78bc652b8ff89d3e1c682d",
+      "bytes": 45540
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/approvals-320-text200.png",
+      "sha256": "c4fe97686863ac6396996f33df46b78e44d248b07e78bc652b8ff89d3e1c682d",
+      "bytes": 45540
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/approvals-320.png",
+      "sha256": "06c95044a47209272aa66dd16c486b4a587ff4d3e2e8d674eeddce5952425137",
+      "bytes": 30399
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/approvals-375-full.png",
+      "sha256": "fcdbf8b798af65befad7990fe22aef314bd2eab5355d8063f0ff1580b6c7a708",
+      "bytes": 30899
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/approvals-375-text200-full.png",
+      "sha256": "f4b9c62fb47b70b4320de2b4e0eb687024e73ad56e6ba50fa651d03d591b4a47",
+      "bytes": 46709
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/approvals-375-text200.png",
+      "sha256": "f4b9c62fb47b70b4320de2b4e0eb687024e73ad56e6ba50fa651d03d591b4a47",
+      "bytes": 46709
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/approvals-375.png",
+      "sha256": "fcdbf8b798af65befad7990fe22aef314bd2eab5355d8063f0ff1580b6c7a708",
+      "bytes": 30899
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/approvals-footer-overlap-320-text200.png",
+      "sha256": "c4fe97686863ac6396996f33df46b78e44d248b07e78bc652b8ff89d3e1c682d",
+      "bytes": 45540
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/approvals-footer-overlap-375-text200.png",
+      "sha256": "f4b9c62fb47b70b4320de2b4e0eb687024e73ad56e6ba50fa651d03d591b4a47",
+      "bytes": 46709
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/context-1440-full.png",
+      "sha256": "3729f35d50bb9dccf046b06efd50929dddd6ea9ff0ae5b4286fe3d4c11e3e4a1",
+      "bytes": 46325
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/context-1440.png",
+      "sha256": "3729f35d50bb9dccf046b06efd50929dddd6ea9ff0ae5b4286fe3d4c11e3e4a1",
+      "bytes": 46325
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/context-320-full.png",
+      "sha256": "7c4912a932c6978949c610d7fbf926aee5544c170db4a53d2a8629a358423c14",
+      "bytes": 36227
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/context-320-text200-full.png",
+      "sha256": "bbbea8cd9a641af687d81c2e8f190e6d857de1fc08ff11a9bce35eea502df8ad",
+      "bytes": 62693
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/context-320-text200.png",
+      "sha256": "69adac7f24efd6b0e1a8ea050ad1df66086a13cf0be68e408bdbb163b45b494b",
+      "bytes": 46550
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/context-320.png",
+      "sha256": "7c4912a932c6978949c610d7fbf926aee5544c170db4a53d2a8629a358423c14",
+      "bytes": 36227
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/context-375-full.png",
+      "sha256": "9eae58bca0ab16c90808d285a9c58a0356f80bc1d5ad6648822c9e589243b041",
+      "bytes": 36712
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/context-375-text200-full.png",
+      "sha256": "89b6046c23899b375f2431f66f8cafc186ed16b8d228de0a09befdb406d95ee6",
+      "bytes": 63507
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/context-375-text200.png",
+      "sha256": "d217482d683ec816fc2d0cbddfafb3697e42890ccc51d186aa6b63addf026c29",
+      "bytes": 49901
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/context-375.png",
+      "sha256": "9eae58bca0ab16c90808d285a9c58a0356f80bc1d5ad6648822c9e589243b041",
+      "bytes": 36712
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/context-memory-open-320.png",
+      "sha256": "99c576df1747f52f38ab63c10b2f15ed176a59ff56fd227e96b8ff4ef8675100",
+      "bytes": 44951
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/manager-375-native.png",
+      "sha256": "9a4375fd4119ccc276798059e61638056038650ceef948ef787af2908094754b",
+      "bytes": 152344
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/manager-fixture-1440-full.png",
+      "sha256": "9ef04b199e4da186f1cf808d622bdcbc0cbc568a79846d291d438e2d9c01dc98",
+      "bytes": 81623
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/manager-fixture-1440.png",
+      "sha256": "9ef04b199e4da186f1cf808d622bdcbc0cbc568a79846d291d438e2d9c01dc98",
+      "bytes": 81623
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/manager-fixture-320-full.png",
+      "sha256": "c940564a11e8c8e576e9a49585877914074c33b51834a70a0ecd8cfe6460fa01",
+      "bytes": 181516
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/manager-fixture-320-text200-full.png",
+      "sha256": "37ef2dc11103a8b404deea73c4f4b15371f6065be1673f73ef4b971e9526d578",
+      "bytes": 401752
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/manager-fixture-320-text200.png",
+      "sha256": "17251e559d64de874986653de77909e1baed18d999a080b7718700710a6fbc94",
+      "bytes": 44584
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/manager-fixture-320.png",
+      "sha256": "67628123d5a020eb76123c60f7805ce4e12561f486f2bc313d81820219cefda1",
+      "bytes": 44280
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/manager-fixture-375-full.png",
+      "sha256": "6b228fb32d4b38fe7229762107a0c2195a82bafb87dd0e3dbc34dd478ff06ba9",
+      "bytes": 185118
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/manager-fixture-375-text200-full.png",
+      "sha256": "8b5422c35d2adcf4c8ed08e782a4fbeb5b0d915e7f352e2ca6551b32a6e5fa05",
+      "bytes": 399170
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/manager-fixture-375-text200.png",
+      "sha256": "70856c4ca960f300ba04aefbab74a9f8cf18a0b2ad325f4ac7e4fad2f321e656",
+      "bytes": 48713
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/manager-fixture-375.png",
+      "sha256": "316e5db9fc4c32388fe01186322b1ce658e80b99761e2581ec1f0fc59689fe23",
+      "bytes": 54666
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/manager-history-bottom-375.png",
+      "sha256": "28ebbc4c5d6acb85bde1422d21746b9c3bb1c3a5077c89d8d3dd03ae5a4baa59",
+      "bytes": 59753
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/manager-history-return-375.png",
+      "sha256": "eec938a67f5a4c120912fa7b78a4764e9aba9d429995260c6f9ecab411322a14",
+      "bytes": 57448
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/manager-question-320-text200.png",
+      "sha256": "0a244ea58afb821d775d09a958d4ec7a4eb0e0f17e704bbc21c96eb67e439a0f",
+      "bytes": 40523
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/manager-question-375-text200.png",
+      "sha256": "7750a997c5e30c8b783dfbf1f79af28e8586295fc3b59637a984574b4e506d29",
+      "bytes": 46317
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/manager-question-375.png",
+      "sha256": "c0e862740cec28f03571c7a43b768907d7043906bbf7aacbde3b7070d4d1e790",
+      "bytes": 49630
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/today-1440-full.png",
+      "sha256": "66426f52fa2834f8c60bbcec1e93bac3bdd8fb135bc43c43a148baea17bf91af",
+      "bytes": 102256
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/today-1440.png",
+      "sha256": "66426f52fa2834f8c60bbcec1e93bac3bdd8fb135bc43c43a148baea17bf91af",
+      "bytes": 102256
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/today-320-full.png",
+      "sha256": "86b498e9894dff265dbe57a369c04067d872a6b15c2fa7d95e589d3787ffd09e",
+      "bytes": 127062
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/today-320-text200-full.png",
+      "sha256": "f687ed1d935c8a70d4ab858d9047be0d0a013f30a8c5bb8bd7a29019eac41056",
+      "bytes": 232724
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/today-320-text200.png",
+      "sha256": "467aa4b407b888726165f3ce990027bb8e52bf62c2a42165b29c55df489f64d6",
+      "bytes": 39201
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/today-320.png",
+      "sha256": "77c64d63499d2260ff0bbaa63767b359eda5c38f933fc88ed25f95a484bb2ffa",
+      "bytes": 45631
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/today-375-full.png",
+      "sha256": "d6a66a7126f23ce4d1af728b4d3d74fb42227176dc7d87ab74188dca3bcb81e9",
+      "bytes": 130089
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/today-375-text200-full.png",
+      "sha256": "b07005006570bb4286513605e96959d62380058a425d7255b57619b5c6be50c5",
+      "bytes": 237277
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/today-375-text200.png",
+      "sha256": "d6cc2ce0b4a3ffbdb49735287dc2aa96e1ff6e67223ee106887e67656d76c9d3",
+      "bytes": 50643
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/today-375.png",
+      "sha256": "3ae6cbd7083a46a5b2cc8b3588c343f1c228ca76d2a84650f868276b50f03538",
+      "bytes": 46920
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/today-decisions-320-text200.png",
+      "sha256": "e701390c6f098ed1a9812004ed2546cb9d966f3ae75086014d459c3d002c4480",
+      "bytes": 48609
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/today-decisions-375-text200.png",
+      "sha256": "0e455ead8e8b4bc5be3386cd21e03e00cc926bd70e2db492f859c4f0de43e4de",
+      "bytes": 49537
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/today-decisions-375.png",
+      "sha256": "b1f6bae74b07738dafcb5d4ab5268e378d14319107d9cf63114c374065911ff9",
+      "bytes": 52143
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/today-footer-overlap-320-text200.png",
+      "sha256": "467aa4b407b888726165f3ce990027bb8e52bf62c2a42165b29c55df489f64d6",
+      "bytes": 39201
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/today-footer-overlap-375-text200.png",
+      "sha256": "cdddb151becdf05fd5f70f5aed7452b6530ddf8083b8b16cca92b63921d4c48b",
+      "bytes": 50638
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/work-1440-full.png",
+      "sha256": "45eed33264d77ca1d6086fb98d89f3f2fc70e9a1b5875f4cdb10b8cc76bab593",
+      "bytes": 98809
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/work-1440.png",
+      "sha256": "45eed33264d77ca1d6086fb98d89f3f2fc70e9a1b5875f4cdb10b8cc76bab593",
+      "bytes": 98809
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/work-320-full.png",
+      "sha256": "d5d05d0913e5afb2be3353a7895fc9e95905ee79f3c3bef12de5f559ddf80381",
+      "bytes": 209092
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/work-320-text200-full.png",
+      "sha256": "ee2d4caef0a58ce9fe8efa98289e88960bdc6b0b8fa3eec0037e48d419398929",
+      "bytes": 442716
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/work-320-text200.png",
+      "sha256": "557bbb6d6427cbb03d2b3ba2c5611b4185edd0355a361e595385afcda0509950",
+      "bytes": 40974
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/work-320.png",
+      "sha256": "a6ca352abeff02a054463e3b929e604564cda08fc5e6da0b5098d427fe51eb39",
+      "bytes": 60537
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/work-375-full.png",
+      "sha256": "5a12af41a804858a23638b22f63be4b006b1113cc1446936518c6e045ea8dcbd",
+      "bytes": 214482
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/work-375-text200-full.png",
+      "sha256": "31c0bee43b09e67bc0ae3bcaf2b5f416431dd01f2ece91df13103369e0b16df1",
+      "bytes": 436013
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/work-375-text200.png",
+      "sha256": "bad8dd984573e566cfd45bddc772ab9e6ec69ce02149e63e7a443f20fccf181b",
+      "bytes": 54261
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/work-375.png",
+      "sha256": "303b551db08c894e1b491599036348cf0a073a273b801502fbf1c521e34aed71",
+      "bytes": 71344
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/work-attention-expanded-375.png",
+      "sha256": "776dfba122bbe8a9a30c2b36d89e20a7e67aaa71f6668b4daf5d92deb844d42b",
+      "bytes": 253392
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-a-captures-20261013/work-header-stable-375.png",
+      "sha256": "303b551db08c894e1b491599036348cf0a073a273b801502fbf1c521e34aed71",
+      "bytes": 71344
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-approval-actions-1440-text1.png",
+      "sha256": "2980648689cb1c3ddebd5be702215d5001b18746195144e7e3c7432bbc597ae2",
+      "bytes": 157601
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-approval-actions-1440-text2.png",
+      "sha256": "3de2dddf6cf8254a62b2a5764a3be0130cb77b573f1aad2eba59149c2b9ba7cd",
+      "bytes": 154460
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-approval-actions-320-text1.png",
+      "sha256": "5203b254e8e12a0eeed15a6f50bccb6ae7cc84ba8db84e11019064a3093e95ab",
+      "bytes": 148621
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-approval-actions-320-text2.png",
+      "sha256": "42366e70c1a6ef2431cc926421774cff7c4d0d9b34269468140e5d21e50af123",
+      "bytes": 291811
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-approval-actions-375-text1.png",
+      "sha256": "d896049c90a0c44a7f2f180c1d199316f62ab17ef11b1ec78102485a81fc7734",
+      "bytes": 148602
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-approval-actions-375-text2.png",
+      "sha256": "4623312d618d875b11fd428c4446b1a37c35c3ae5bb7b2f3b98e23d4897f3b42",
+      "bytes": 293033
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-approvals-stress-1440-text1.png",
+      "sha256": "2980648689cb1c3ddebd5be702215d5001b18746195144e7e3c7432bbc597ae2",
+      "bytes": 157601
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-approvals-stress-1440-text2.png",
+      "sha256": "1d0d89fbd18fb0c93d52ef6467e5561c1e832084aeb9e5f08b25c9edd6a3839b",
+      "bytes": 148986
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-approvals-stress-320-text1.png",
+      "sha256": "7c4c449113c0fa473060f16123787f1d0cd5f2f0f9c8865fcca1394d24727c22",
+      "bytes": 142727
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-approvals-stress-320-text2.png",
+      "sha256": "b5f66c583f80cd57ebc28262808fb4beff49533c670372c77d4d1e8667f77673",
+      "bytes": 281190
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-approvals-stress-375-text1.png",
+      "sha256": "5e26f2022d4402ad19ec219f74ec9778cecc6a9f3c6ff98917e82e62b3002dd5",
+      "bytes": 145330
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-approvals-stress-375-text2.png",
+      "sha256": "036c77ccbb17f30be65bc1d8e89bb4cf916bc5da570102da843a1f4e57a5eb73",
+      "bytes": 284096
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-detector-overlay.png",
+      "sha256": "a77b7874508ab771c3a6ccf0cb2e946a20056dfeaa0b6b830895d43f941c2c4a",
+      "bytes": 46815
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-manager-1440-text1.png",
+      "sha256": "cd47ce13fb5942c9b5932f4d7da15d28bfaadca6fa9042c488c8de5eba993393",
+      "bytes": 77405
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-manager-1440-text2.png",
+      "sha256": "87c9f8c8d73ce87d4eca008bd067dec9c4d6ee5699ced46e4dde5f9c27d235aa",
+      "bytes": 89692
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-manager-320-text1.png",
+      "sha256": "b3ca7a767d313ee59134497ca1565d18854e3a11465845479f1f2227a2214d60",
+      "bytes": 154973
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-manager-320-text2.png",
+      "sha256": "ad63434da0b5bb217b8c700d36f074f4b9b29b7d317920f0853f25b433d8f881",
+      "bytes": 339021
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-manager-375-text1.png",
+      "sha256": "9a4375fd4119ccc276798059e61638056038650ceef948ef787af2908094754b",
+      "bytes": 152344
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-manager-375-text2.png",
+      "sha256": "bf8f3db642d80285e3ca5f5a1bf2411368d59fcc3d880c596a7f623a88d281f6",
+      "bytes": 336650
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-manager-context-1440-text1.png",
+      "sha256": "3729f35d50bb9dccf046b06efd50929dddd6ea9ff0ae5b4286fe3d4c11e3e4a1",
+      "bytes": 46325
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-manager-context-1440-text2.png",
+      "sha256": "afcc699a20d2202b00383d6aca0fe1a82b163961d84265925f6b5ba5b1c9d52b",
+      "bytes": 77222
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-manager-context-320-text1.png",
+      "sha256": "7c4912a932c6978949c610d7fbf926aee5544c170db4a53d2a8629a358423c14",
+      "bytes": 36227
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-manager-context-320-text2.png",
+      "sha256": "bbbea8cd9a641af687d81c2e8f190e6d857de1fc08ff11a9bce35eea502df8ad",
+      "bytes": 62693
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-manager-context-375-text1.png",
+      "sha256": "9eae58bca0ab16c90808d285a9c58a0356f80bc1d5ad6648822c9e589243b041",
+      "bytes": 36712
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-manager-context-375-text2.png",
+      "sha256": "89b6046c23899b375f2431f66f8cafc186ed16b8d228de0a09befdb406d95ee6",
+      "bytes": 63507
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-manager-work-1440-text1.png",
+      "sha256": "45eed33264d77ca1d6086fb98d89f3f2fc70e9a1b5875f4cdb10b8cc76bab593",
+      "bytes": 98809
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-manager-work-1440-text2.png",
+      "sha256": "0857d465dfd0f033e17e5e2ff7366a8647700da4f6976457b807b61cdf0783a9",
+      "bytes": 156186
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-manager-work-320-text1.png",
+      "sha256": "d5d05d0913e5afb2be3353a7895fc9e95905ee79f3c3bef12de5f559ddf80381",
+      "bytes": 209092
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-manager-work-320-text2.png",
+      "sha256": "0bdd2224a71f8de6467b8d92e27f3821903b7bc007ac01001197064e572d0520",
+      "bytes": 442701
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-manager-work-375-text1.png",
+      "sha256": "5a12af41a804858a23638b22f63be4b006b1113cc1446936518c6e045ea8dcbd",
+      "bytes": 214482
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-manager-work-375-text2.png",
+      "sha256": "f3926ac3233e69212ccd748c181fa834c53b5186019b753ec12b6bf4eaa5527d",
+      "bytes": 436014
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-nav-cover-320-text2.png",
+      "sha256": "467aa4b407b888726165f3ce990027bb8e52bf62c2a42165b29c55df489f64d6",
+      "bytes": 39201
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-notifications-approvals-1440-text1.png",
+      "sha256": "951c7e3a45f2c52da569cbc1f66b35b571740d045fe34e590eb0f7b81872bc47",
+      "bytes": 43556
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-notifications-approvals-1440-text2.png",
+      "sha256": "92cf312639a7c8593d9bd017ea829c7cc23e9d8884942b8eeda1326389ed8780",
+      "bytes": 64989
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-notifications-approvals-320-text1.png",
+      "sha256": "06c95044a47209272aa66dd16c486b4a587ff4d3e2e8d674eeddce5952425137",
+      "bytes": 30399
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-notifications-approvals-320-text2.png",
+      "sha256": "c4fe97686863ac6396996f33df46b78e44d248b07e78bc652b8ff89d3e1c682d",
+      "bytes": 45540
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-notifications-approvals-375-text1.png",
+      "sha256": "fcdbf8b798af65befad7990fe22aef314bd2eab5355d8063f0ff1580b6c7a708",
+      "bytes": 30899
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-notifications-approvals-375-text2.png",
+      "sha256": "f4b9c62fb47b70b4320de2b4e0eb687024e73ad56e6ba50fa651d03d591b4a47",
+      "bytes": 46709
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-question-1440-text1.png",
+      "sha256": "9c24b53aca144625d111ac83a7b35b701cab5bd50fb4f558c0f0a9a083d89856",
+      "bytes": 103188
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-question-1440-text2.png",
+      "sha256": "973eb258e9e812694a16d4259005f66d17a214b6712c877ef8850957c7ecdbb9",
+      "bytes": 148995
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-question-320-text1.png",
+      "sha256": "b738ac5ba9b3f3e57e88a4469ab07feb954512bcfb56e98b8df59e96690aed40",
+      "bytes": 61210
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-question-320-text2.png",
+      "sha256": "65daee5e3e1e7398f27007a209018190c3d27f205b4fb346e7d7ada2cca1b16e",
+      "bytes": 60039
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-question-375-text1.png",
+      "sha256": "df93396752754b0461219181b785a46e3b251457728eb41ae0999dcd9e2ec195",
+      "bytes": 66145
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-question-375-text2.png",
+      "sha256": "ba09f1622cfd69d122e63d75804f25c419ec8691378f37d9793938090728a14c",
+      "bytes": 63618
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-question-stress-320-text1.png",
+      "sha256": "b4ce1df2460c63089992c1f42cf09ed2cb7c9d6f40ca95134633e789ffa692cd",
+      "bytes": 56829
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-question-stress-320-text2.png",
+      "sha256": "e20d8ec76269a3338dddcc49444bb8196dc6ced4a0a4fa707b24cda864d02eaf",
+      "bytes": 44488
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-today-1440-text1.png",
+      "sha256": "7af22c8bc62fd179f63d72af45efb7820f1f9a15f01ef24d770920f03f25e4a1",
+      "bytes": 102390
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-today-1440-text2.png",
+      "sha256": "a7174e68e2f06e643c5e2bc81efa50c8f2f531622f36099568c2a97878cead17",
+      "bytes": 131963
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-today-320-text1.png",
+      "sha256": "86b498e9894dff265dbe57a369c04067d872a6b15c2fa7d95e589d3787ffd09e",
+      "bytes": 127062
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-today-320-text2.png",
+      "sha256": "8d4990801753081bb31a43797d65635074176fc455bb7c421483c7d6c49e1683",
+      "bytes": 232082
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-today-375-text1.png",
+      "sha256": "63eaec83eed288f19dc66bc52e6e548e2ff5c3f2850d019983e73d8220ea20ed",
+      "bytes": 130240
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-final-b-today-375-text2.png",
+      "sha256": "9f8b86394f6ec9e21b0f065fcb385230152393258a96dee7754d2e83c32e01be",
+      "bytes": 236510
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-last-a-captures-20261013/approvals-1440.png",
+      "sha256": "951c7e3a45f2c52da569cbc1f66b35b571740d045fe34e590eb0f7b81872bc47",
+      "bytes": 43556
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-last-a-captures-20261013/approvals-320-text200.png",
+      "sha256": "b873b121a769e99824a631933cd23e30ef7a175ddbd5f395517e8204a5acf6e6",
+      "bytes": 46172
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-last-a-captures-20261013/approvals-375-text200.png",
+      "sha256": "22f7f52fec0613904bffd9c384f14d44d5ed8d78df9ef568ebfbba384d191312",
+      "bytes": 47257
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-last-a-captures-20261013/approvals-returned-desktop-1440.png",
+      "sha256": "951c7e3a45f2c52da569cbc1f66b35b571740d045fe34e590eb0f7b81872bc47",
+      "bytes": 43556
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-last-a-captures-20261013/today-1440.png",
+      "sha256": "47f2b13500ba784b63e4572d88f0f266c09957b763f3f1f6bd113401bd96ee76",
+      "bytes": 102522
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-last-a-captures-20261013/today-320-text200.png",
+      "sha256": "23fab56c5d94dd1cd9c56c3d650d0283d847cb715991e57c1cf54934f897aac7",
+      "bytes": 39937
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-last-a-captures-20261013/today-375-text200.png",
+      "sha256": "9d9eb910ac1f5ef557a6776881622139824124eeb9ce1f90864fa2f460ab35f2",
+      "bytes": 48514
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-last-b-notifications-approvals-320-text1.png",
+      "sha256": "0394db536607b429bb0fa4c5dcdac3768e4d0b60f93b9c7434abe70339e15864",
+      "bytes": 30413
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-last-b-notifications-approvals-320-text2.png",
+      "sha256": "b873b121a769e99824a631933cd23e30ef7a175ddbd5f395517e8204a5acf6e6",
+      "bytes": 46172
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-last-b-notifications-approvals-375-text1.png",
+      "sha256": "596ab1e3807e0fc94ef4004162eab288a4ff8e5829393e782335c0f6fa53bec6",
+      "bytes": 30901
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-last-b-notifications-approvals-375-text2.png",
+      "sha256": "22f7f52fec0613904bffd9c384f14d44d5ed8d78df9ef568ebfbba384d191312",
+      "bytes": 47257
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-last-b-selected-label-contrast-375.png",
+      "sha256": "1944f6bc3e7406617892d8315473bbe9ab3be49ea6843a7cd7c2f4f105f23126",
+      "bytes": 145779
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-last-b-today-320-text1.png",
+      "sha256": "ee4b17eee7ba38826a09902bd2969a81e01579c5706fdbe6e61882e0960c280c",
+      "bytes": 45887
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-last-b-today-320-text2.png",
+      "sha256": "23fab56c5d94dd1cd9c56c3d650d0283d847cb715991e57c1cf54934f897aac7",
+      "bytes": 39937
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-last-b-today-375-text1.png",
+      "sha256": "33572347e27f0de1cd933e96c4c65557b317d6e696bcc642397a37d141fe1d6c",
+      "bytes": 47163
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-last-b-today-375-text2.png",
+      "sha256": "dc1e73e1f598a63aa57e90e1309657ced55b41eda1fc0166aa844242a73d7fd4",
+      "bytes": 48523
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-question-lost-response-375-20261013.png",
+      "sha256": "bfe4b3355e62092300602b976b1651c58f79dbb08cfc2d96de43f2d1607a5122",
+      "bytes": 177654
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-question-recorded-375-20261013.png",
+      "sha256": "6f6959f08e0eb07ece07d9b00f4c31c87652734bfc497ccfd0584f4f6f8d374c",
+      "bytes": 135395
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-ready--manager-1440-20261013.png",
+      "sha256": "acfd4f0a4199370ef0404758549a9ca11291b262a0f50bc5d466e5e2e794987d",
+      "bytes": 75940
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-ready--manager-320-20261013.png",
+      "sha256": "6070774a406b77e34f90225e70c0d40b2f5d00367d47130e76a73fa352e212e0",
+      "bytes": 151059
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-ready--manager-375-20261013.png",
+      "sha256": "7b40a88cbee7c24529d1d7c5875d4da726503f3888eb07e24f7d6dabd025037e",
+      "bytes": 148457
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-ready--manager-context-1440-20261013.png",
+      "sha256": "139c6f66ee8cce1788a5b7eb993480d4dd1071c137f344615789dd917dbf134b",
+      "bytes": 46073
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-ready--manager-context-320-20261013.png",
+      "sha256": "bc6eaf9bf4e2d6a61204a4403ff23618efc4157fbca3e4b18b14763cdc4cad94",
+      "bytes": 36004
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-ready--manager-context-375-20261013.png",
+      "sha256": "48c4c2366a7281230674d14347d6206f3e9c635075a623775ea41476b8f65a0d",
+      "bytes": 36508
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-ready--manager-work-1440-20261013.png",
+      "sha256": "4fab0e3c64dfc4bed29a8d1f8796fc67f94f05768f2fe480119ea308591098f2",
+      "bytes": 97669
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-ready--manager-work-320-20261013.png",
+      "sha256": "aead270db7a7523e19ab5b403e535e580e9bae33d2695b9acf49379e9ef1e576",
+      "bytes": 206263
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-ready--manager-work-375-20261013.png",
+      "sha256": "2530c78bd5fe181fdd9efaa5723d1ed397211af34f11f59665025dbbdd3c2715",
+      "bytes": 211457
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-ready--notifications-approvals-1440-20261013.png",
+      "sha256": "b13e6324b1c7d32f0c50756b136892af0528a161c21d5ab6682fbc2f8266c29f",
+      "bytes": 43703
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-ready--notifications-approvals-320-20261013.png",
+      "sha256": "bac8f583ad9425e7fe53298ba8662aa9f493fedb0739c7fd812876f427494519",
+      "bytes": 30457
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-ready--notifications-approvals-375-20261013.png",
+      "sha256": "0f29f9ee002e54c43e9aac1177fad475e72fe17dd677b9de8ad5caa3c9a3c513",
+      "bytes": 30922
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-ready--today-1440-20261013.png",
+      "sha256": "8bf39507360cef849c1392b0caf2f99955aefe07444ef62ca1d6e652d35f4739",
+      "bytes": 101286
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-ready--today-320-20261013.png",
+      "sha256": "6d31a2c589e4a7dc158a321f535f874fc24b90f3ddb01ba228c2dd8f05a0f2cb",
+      "bytes": 125881
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-ready--today-375-20261013.png",
+      "sha256": "4dd3f54935891c2a88ca1f81d75764b793f82c64b751cabefa1ae71316e23d72",
+      "bytes": 128831
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/approvals-1440-full.png",
+      "sha256": "951c7e3a45f2c52da569cbc1f66b35b571740d045fe34e590eb0f7b81872bc47",
+      "bytes": 43556
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/approvals-1440.png",
+      "sha256": "951c7e3a45f2c52da569cbc1f66b35b571740d045fe34e590eb0f7b81872bc47",
+      "bytes": 43556
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/approvals-320-full.png",
+      "sha256": "5389c90c52da0c95b722f504b7a993c59c747d00a3cda5d43ddf7da7394acc54",
+      "bytes": 30399
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/approvals-320-text200-full.png",
+      "sha256": "fcf8ad5fddcf61865ecace2bdeb376faf58a71273b60c1ab43d40c149fa97bc3",
+      "bytes": 44264
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/approvals-320-text200.png",
+      "sha256": "fcf8ad5fddcf61865ecace2bdeb376faf58a71273b60c1ab43d40c149fa97bc3",
+      "bytes": 44264
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/approvals-320.png",
+      "sha256": "5389c90c52da0c95b722f504b7a993c59c747d00a3cda5d43ddf7da7394acc54",
+      "bytes": 30399
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/approvals-375-full.png",
+      "sha256": "c6328f64089d59dcac4cd14124d4505c7040a45828c0131751592e7d3156e395",
+      "bytes": 30900
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/approvals-375-text200-full.png",
+      "sha256": "651409b5e2b759e50d8f6d5b9b7fe62657331d48492898b78a1f9b9653511e1e",
+      "bytes": 46004
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/approvals-375-text200.png",
+      "sha256": "651409b5e2b759e50d8f6d5b9b7fe62657331d48492898b78a1f9b9653511e1e",
+      "bytes": 46004
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/approvals-375.png",
+      "sha256": "c6328f64089d59dcac4cd14124d4505c7040a45828c0131751592e7d3156e395",
+      "bytes": 30900
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/context-1440-full.png",
+      "sha256": "3729f35d50bb9dccf046b06efd50929dddd6ea9ff0ae5b4286fe3d4c11e3e4a1",
+      "bytes": 46325
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/context-1440.png",
+      "sha256": "3729f35d50bb9dccf046b06efd50929dddd6ea9ff0ae5b4286fe3d4c11e3e4a1",
+      "bytes": 46325
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/context-320-full.png",
+      "sha256": "aa47fa04c6ef2d079186817205ae2b3c285133314be63a5a6b57c637c586ff1c",
+      "bytes": 36336
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/context-320-text200-full.png",
+      "sha256": "854692699a094841e252f19529110dd95d5d9e82b3c20c7c0be687aa42a4dfc8",
+      "bytes": 62745
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/context-320-text200.png",
+      "sha256": "28c2d02274872cc3c8a5c16458c1271aec94569620de1e0123cad1717fcebc81",
+      "bytes": 40994
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/context-320.png",
+      "sha256": "aa47fa04c6ef2d079186817205ae2b3c285133314be63a5a6b57c637c586ff1c",
+      "bytes": 36336
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/context-375-full.png",
+      "sha256": "928e005ffe48e1647b9f9b76109b4dd96cb89f50d1b4721cc6abafc07f17765e",
+      "bytes": 36815
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/context-375-memory-open.png",
+      "sha256": "ad7933c463dbb9245af75f57d1163a3106c219c2cd0f75ebda51b516e1d1ca7b",
+      "bytes": 45233
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/context-375-text200-full.png",
+      "sha256": "883e277666d925cea8e1bb6fcbb6b054e96dcde6578c00714b7bc789d9f0e115",
+      "bytes": 64032
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/context-375-text200.png",
+      "sha256": "a4464b0642223c2d4051ccc7ef8c50b93dcc21b82b7fe41deb418cb9b6c3f468",
+      "bytes": 50306
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/context-375.png",
+      "sha256": "928e005ffe48e1647b9f9b76109b4dd96cb89f50d1b4721cc6abafc07f17765e",
+      "bytes": 36815
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/environment-failure-375.png",
+      "sha256": "81491bc85c64069f56ca01be423f48334dc3d04676eb39b39720e2698daf234a",
+      "bytes": 32814
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/manager-1440-full.png",
+      "sha256": "4e072eaff2c85914a1f694b3f58b55cff4e0650f1b246be418297391d23d743f",
+      "bytes": 79063
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/manager-1440.png",
+      "sha256": "4e072eaff2c85914a1f694b3f58b55cff4e0650f1b246be418297391d23d743f",
+      "bytes": 79063
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/manager-320-full.png",
+      "sha256": "122bf8175643b93e4da94566d00ca83821fea230d61f3580674c3d0aeae578b1",
+      "bytes": 166678
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/manager-320-text200-full.png",
+      "sha256": "75cd62565faafc174fb2da534f52fb3decf66a9bbca3eba8c0d9f3362df10686",
+      "bytes": 358883
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/manager-320-text200.png",
+      "sha256": "da250a8eb51d80d901d46b2a9039c05acb1bd9f329fa2feca938ffba6c33c2c6",
+      "bytes": 31089
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/manager-320.png",
+      "sha256": "68945b8cb7de5a138fad1ba667c24a320b3f20e40d0d86037393b58d02cb1488",
+      "bytes": 47670
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/manager-375-full.png",
+      "sha256": "f94251f9ca250bbc979e97a66accba338be9c4dafac76621d37e010f602c2cff",
+      "bytes": 168877
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/manager-375-history-bottom.png",
+      "sha256": "906a7ad08c25a4a6b078b807bdeb832164e528cea180aad0cc5acb556ddb3a56",
+      "bytes": 60902
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/manager-375-message-focus.png",
+      "sha256": "b1f1a390e91359653388614956907a8a2c0cf200970a357e4f52da60baa9364a",
+      "bytes": 65118
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/manager-375-store-selector.png",
+      "sha256": "032dd2a0863b2caed12d9dae6e887f9141da57208fc88b4e383e92784cc7e1a7",
+      "bytes": 62458
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/manager-375-text200-full.png",
+      "sha256": "7ac50fad55a03a255422ae3a1d963512c2c1043c41714e0e253d448fdb58a226",
+      "bytes": 366700
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/manager-375-text200.png",
+      "sha256": "666509cbd106aaa4f649dd797db3d9f34f76a29b99852fd380ccd8b6c853c275",
+      "bytes": 40253
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/manager-375.png",
+      "sha256": "67706497e0a73047d421ef64dd55f93324d97443f8d4fac4ef3f353e8f382766",
+      "bytes": 55425
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/today-1440-full.png",
+      "sha256": "87a4ee6351ed3a2b05faf4eb02f92ae44aa775157af45ea8b42da86a8d572581",
+      "bytes": 96958
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/today-1440.png",
+      "sha256": "781c42740b2aeabfcaad7bff3c3d31e54f4fa88ee4cbb9174c7febb37654d260",
+      "bytes": 96333
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/today-320-full.png",
+      "sha256": "69f32aee860f216352074b96fdcb615b888405c7305b5f988b6c26020f5369b7",
+      "bytes": 87495
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/today-320-text200-full.png",
+      "sha256": "e51eab4d511574575e8241e9612a438f16ceabcf5266baea3452cb470c025ecb",
+      "bytes": 162374
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/today-320-text200.png",
+      "sha256": "0d06d60c8679061f188a54c8f12a93cb03fbeb0d1b0a01aff8e5a54de08b42cf",
+      "bytes": 38592
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/today-320.png",
+      "sha256": "8c3a54353f01ff2b517fd529dc9ec9bb0f51d0c88ed599cd577cf50baa7cd09d",
+      "bytes": 45959
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/today-375-decisions.png",
+      "sha256": "60d2bab94a1927921b6dfc334b3b170b2962b292fdae365af8d9fb0bf1670fae",
+      "bytes": 55430
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/today-375-full.png",
+      "sha256": "db31a7a511f67db129d2a94b75a4d5e64116d9fc3842fee01ffd144f3eeb274a",
+      "bytes": 94269
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/today-375-text200-full.png",
+      "sha256": "925d9619b78fbe377d1426c7d2968832e7fc75156d2e9cb3874e258fd8f55fb4",
+      "bytes": 178755
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/today-375-text200.png",
+      "sha256": "87f65e177305f06770ed752bf50f69e06becc8806a08a643e416fbff820b34b3",
+      "bytes": 51861
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/today-375.png",
+      "sha256": "43bc39edd7c8a1df3272d66920f1ca7232a65aa29ac98c8d68418675e8b09849",
+      "bytes": 47410
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/work-1440-full.png",
+      "sha256": "4bbfa900061bbc78dae92b00c7e5543377c81999c6bba74cee205e2fdae1e0f9",
+      "bytes": 85917
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/work-1440.png",
+      "sha256": "4bbfa900061bbc78dae92b00c7e5543377c81999c6bba74cee205e2fdae1e0f9",
+      "bytes": 85917
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/work-320-full.png",
+      "sha256": "c271f45a59295b6c900c525ad49f212435bf0b2c2b1219edd3c3c2f4f438aef8",
+      "bytes": 219782
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/work-320-text200-full.png",
+      "sha256": "4392532898452eb2a2bbc29e8e37828426e729ec76dc1449f25096ce8dd9546d",
+      "bytes": 443269
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/work-320-text200.png",
+      "sha256": "b3283a439959f321cc5fdd07a926e89ff005eaac45aa1551095b31b60dc3545c",
+      "bytes": 32620
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/work-320.png",
+      "sha256": "824386642eb9aaef8d28512f804623910f590a7c9824c2a484422a6c52caa241",
+      "bytes": 61445
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/work-375-full.png",
+      "sha256": "b24f2c2ded3692500ece12419e62712c1cb356b76a37464b952ae188b436a6c8",
+      "bytes": 222024
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/work-375-text200-full.png",
+      "sha256": "f93a5793db1b43b7d06865cdd173a8b61122150750e24366b637248c078f57d2",
+      "bytes": 437790
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/work-375-text200.png",
+      "sha256": "03bc46af71f7554587d37bf8b26a2165dd601b384f0410f5efaabebe74cc672a",
+      "bytes": 48626
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-a-captures-20261013/work-375.png",
+      "sha256": "9876196c1eaefcb6076e8f41a5fce9ae1899fce47970295d618cb057d45f3a0e",
+      "bytes": 61128
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-approvals-stress-1440-text1.png",
+      "sha256": "2980648689cb1c3ddebd5be702215d5001b18746195144e7e3c7432bbc597ae2",
+      "bytes": 157601
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-approvals-stress-1440-text2.png",
+      "sha256": "1d0d89fbd18fb0c93d52ef6467e5561c1e832084aeb9e5f08b25c9edd6a3839b",
+      "bytes": 148986
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-approvals-stress-320-text1.png",
+      "sha256": "64d758e3ba5dd03e7cedfc73bb746963c89d5ca67aa17882895758e00ae00424",
+      "bytes": 68390
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-approvals-stress-320-text2.png",
+      "sha256": "813743ac1c83cba23627a29006b226adbc2e63a682b151273958bb92044f6ced",
+      "bytes": 127925
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-approvals-stress-375-text1.png",
+      "sha256": "09f6c96ce3d4c21b0cca75853c62f9e95e23d5a7a54285ae982867805aebd6b1",
+      "bytes": 86545
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-approvals-stress-375-text2.png",
+      "sha256": "6b33765da15151f5341d1e31e5e25927d0a3bd12c721d5bb6b854341125e946a",
+      "bytes": 157287
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-detector-overlay.png",
+      "sha256": "a77b7874508ab771c3a6ccf0cb2e946a20056dfeaa0b6b830895d43f941c2c4a",
+      "bytes": 46815
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-manager-1440-text1.png",
+      "sha256": "b52038bb9ea7b928a2103f9c91a32646ed6371041f5ec66e03d6c55677b41053",
+      "bytes": 80523
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-manager-1440-text2.png",
+      "sha256": "4377e33b00b7e71ac07f4062ac7c0a2472912c6f0949b8ace3d9131106be0ede",
+      "bytes": 99762
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-manager-320-text1.png",
+      "sha256": "6127152dce9ca8379b82ef4552957fa3b378547e229326e3de65d19375be468f",
+      "bytes": 168092
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-manager-320-text2.png",
+      "sha256": "1824023f91f8d7881c8a9dea948ef7b67d3ddff8c3cb0caf991ca0a1e9047757",
+      "bytes": 364879
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-manager-375-text1.png",
+      "sha256": "2daa2b9ecc0b39d6821986928668be7fe05ac15ee8e61c3b0d6e24c6f765f395",
+      "bytes": 170579
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-manager-375-text2.png",
+      "sha256": "bdd9b7fec86d454cf03deda6755e8c3ab59bea2df0cc11330a4ee44f1316bbf8",
+      "bytes": 372349
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-manager-context-1440-text1.png",
+      "sha256": "3729f35d50bb9dccf046b06efd50929dddd6ea9ff0ae5b4286fe3d4c11e3e4a1",
+      "bytes": 46325
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-manager-context-1440-text2.png",
+      "sha256": "afcc699a20d2202b00383d6aca0fe1a82b163961d84265925f6b5ba5b1c9d52b",
+      "bytes": 77222
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-manager-context-320-text1.png",
+      "sha256": "aa47fa04c6ef2d079186817205ae2b3c285133314be63a5a6b57c637c586ff1c",
+      "bytes": 36336
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-manager-context-320-text2.png",
+      "sha256": "854692699a094841e252f19529110dd95d5d9e82b3c20c7c0be687aa42a4dfc8",
+      "bytes": 62745
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-manager-context-375-text1.png",
+      "sha256": "928e005ffe48e1647b9f9b76109b4dd96cb89f50d1b4721cc6abafc07f17765e",
+      "bytes": 36815
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-manager-context-375-text2.png",
+      "sha256": "883e277666d925cea8e1bb6fcbb6b054e96dcde6578c00714b7bc789d9f0e115",
+      "bytes": 64032
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-manager-work-1440-text1.png",
+      "sha256": "4bbfa900061bbc78dae92b00c7e5543377c81999c6bba74cee205e2fdae1e0f9",
+      "bytes": 85917
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-manager-work-1440-text2.png",
+      "sha256": "96f01992f88cbe7ac4a604ff5a10986ca5de795d214ad03a5b18c97195552d15",
+      "bytes": 136255
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-manager-work-320-text1.png",
+      "sha256": "c271f45a59295b6c900c525ad49f212435bf0b2c2b1219edd3c3c2f4f438aef8",
+      "bytes": 219782
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-manager-work-320-text2.png",
+      "sha256": "426e349973623e02a82837807df87c30dd464f6eee2e2b411d3b7c588b7f1edb",
+      "bytes": 443264
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-manager-work-375-text1.png",
+      "sha256": "b24f2c2ded3692500ece12419e62712c1cb356b76a37464b952ae188b436a6c8",
+      "bytes": 222024
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-manager-work-375-text2.png",
+      "sha256": "f218d22f379652590e59e6b8229c66979cff8cc9083754491e6dfebc7d3b014e",
+      "bytes": 437790
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-notifications-approvals-1440-text1.png",
+      "sha256": "951c7e3a45f2c52da569cbc1f66b35b571740d045fe34e590eb0f7b81872bc47",
+      "bytes": 43556
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-notifications-approvals-1440-text2.png",
+      "sha256": "92cf312639a7c8593d9bd017ea829c7cc23e9d8884942b8eeda1326389ed8780",
+      "bytes": 64989
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-notifications-approvals-320-text1.png",
+      "sha256": "5389c90c52da0c95b722f504b7a993c59c747d00a3cda5d43ddf7da7394acc54",
+      "bytes": 30399
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-notifications-approvals-320-text2.png",
+      "sha256": "fcf8ad5fddcf61865ecace2bdeb376faf58a71273b60c1ab43d40c149fa97bc3",
+      "bytes": 44264
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-notifications-approvals-375-text1.png",
+      "sha256": "c6328f64089d59dcac4cd14124d4505c7040a45828c0131751592e7d3156e395",
+      "bytes": 30900
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-notifications-approvals-375-text2.png",
+      "sha256": "651409b5e2b759e50d8f6d5b9b7fe62657331d48492898b78a1f9b9653511e1e",
+      "bytes": 46004
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-question-input-320.png",
+      "sha256": "344e4deef1c80289e0a0768bd20568b3ca35f1754c91f9e88f35c3af67c0a257",
+      "bytes": 57660
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-question-stress-320-text1.png",
+      "sha256": "4f6c54b352b9c1555a542a283aefef359910e47a545e708c8b42cf478b0e6d80",
+      "bytes": 54020
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-question-stress-320-text2.png",
+      "sha256": "abb309d157f4de063db0fe144d0dfc473c5d8063bda52fcab3b246f3139abcd4",
+      "bytes": 52737
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-today-1440-text1.png",
+      "sha256": "d28e631b6a0f2da592adabe2edd11a10eade218ed648af0f68cc20283a0a8760",
+      "bytes": 96942
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-today-1440-text2.png",
+      "sha256": "c1a855a4b6465825970671ce03f7df0fd8a1087affb8b35b9144526339ea437a",
+      "bytes": 123749
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-today-320-text1.png",
+      "sha256": "de8476dcef57f4e2054e9766bf3aabaa6e063aee8ce691b1cce6997d9dda94c3",
+      "bytes": 87293
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-today-320-text2.png",
+      "sha256": "71fa3f9b3d2af3aa83767cc13d05f2e986574562f06dc2a09395082c9e88837c",
+      "bytes": 161705
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-today-375-text1.png",
+      "sha256": "7f27d6d79f493311f5c1c93eee57993858868e756ac6a1a4df912a7b13aa7c3b",
+      "bytes": 94036
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-reassessment-b-today-375-text2.png",
+      "sha256": "7a3142b275982070818c1a4ca0fd262330a54c757522644a82f058f3ca7dd08b",
+      "bytes": 178163
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-settlement-320-20261013.png",
+      "sha256": "85d8583e04d2c5a3bc59caf21854b3113c3c7df6bf0da96eaf3e4a4a9070a53d",
+      "bytes": 159748
+    },
+    {
+      "path": "docs/release/plan71/runs/uiux-implementation-20261013/p71-ux-settlement-375-20261013.png",
+      "sha256": "90dfd4f11c345f4c66286055e53e5643d78a475823ee9ad18af48c7000dbfa36",
+      "bytes": 160692
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/a/ux-a-manager-context-desktop-20261013.png",
+      "sha256": "e4e8dc10a8f76b8d0b19f326937060d4c751dbbe9c46dddd2dd95b1d99f09046",
+      "bytes": 41747
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/a/ux-a-manager-context-mobile-20261013.png",
+      "sha256": "6b1d5812e82c71a49eb047f0febb1602c74b22ee5592db597f45293993332413",
+      "bytes": 31998
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/a/ux-a-manager-desktop-20261013.png",
+      "sha256": "107a189f7a4d0ada32095a4c8b5681bab8ae93c38bcf0a3ce6bcc8625586b1b2",
+      "bytes": 104091
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/a/ux-a-manager-memory-desktop-20261013.png",
+      "sha256": "2bb87f01226f1fe6743cb9624c37c068918e9772fc4421b783a053cfbdcc47b9",
+      "bytes": 106849
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/a/ux-a-manager-mobile-20261013.png",
+      "sha256": "83be83dcf7c53ba6546b1d753fe647ed83e2845ac204f03a71a85e72ad9cb13a",
+      "bytes": 241590
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/a/ux-a-manager-mobile-top-20261013.png",
+      "sha256": "3d61b3c968957e24e4fce05b2df3fe0098e45cd0ad6eed89024c89e3d7f8d1ae",
+      "bytes": 62642
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/a/ux-a-manager-responsibilities-desktop-20261013.png",
+      "sha256": "6bf2e95a62ecdce98e7d85fd3700f64900d3287b7be8862802de4a0dcf576e5b",
+      "bytes": 58302
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/a/ux-a-manager-responsibilities-mobile-20261013.png",
+      "sha256": "3077ca710088ee9abacdf5aca25f9e9d49314a0bb3c4dc0b050160f7f0dc199f",
+      "bytes": 47397
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/a/ux-a-manager-work-desktop-20261013.png",
+      "sha256": "16fe4b5611f2108c77b7bf16794cdea159dd3de9f65c2b8ad510ebc58a54551a",
+      "bytes": 94166
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/a/ux-a-manager-work-mobile-20261013.png",
+      "sha256": "daadc42acda887ed23dee5c2da3f13bc712fdf93f391685f138df11ca717db43",
+      "bytes": 68958
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/a/ux-a-manager-work-mobile-bottom-20261013.png",
+      "sha256": "dcb1c623ab02b1c7e09be298a16fdb38ad513fd7674b6b0d37ee9a147871ed89",
+      "bytes": 46895
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/a/ux-a-notifications-approvals-desktop-20261013.png",
+      "sha256": "1aa9dbf1c75fd72c36c06de322d75fe9dfd4276cb96026abd9b368f505fb26dc",
+      "bytes": 45729
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/a/ux-a-ops-desktop-20261013.png",
+      "sha256": "10d590d949e6b66543a105b6ae05c4339f93501d57f90c38b92f6197b1a92ea1",
+      "bytes": 122789
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/a/ux-a-question-case-mobile-20261013.png",
+      "sha256": "36ecff17ceebe89b6160c3c44f7c8c5e004254c80a384fc8c3dfc0a92658fd50",
+      "bytes": 50426
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/a/ux-a-question-case-plan-form-mobile-20261013.png",
+      "sha256": "fdc838e62669d034634cb3fa76802fd110c2c874bc2ff5a9f0963662e5e56a4a",
+      "bytes": 44600
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/a/ux-a-settings-settlement-desktop-20261013.png",
+      "sha256": "5b0112c5ae94e748b1585138366ab2aa3486f45c86d1eb9433dced69bf6775d4",
+      "bytes": 86852
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/a/ux-a-settings-settlement-mobile-20261013.png",
+      "sha256": "2d57a1e91b529f4e01d8a1963e926b669e8a564f94932b1fd3e4614beb035a88",
+      "bytes": 51382
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/a/ux-a-store-desktop-20261013.png",
+      "sha256": "e22884c969fc7ce138f06059ea2c612a73e9273a9f39e316819926df1f6489ce",
+      "bytes": 91429
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/a/ux-a-today-desktop-20261013.png",
+      "sha256": "eaca37b0275e1eee6087992b6cf21b4dc2aa220b636acf9e9dc4dc5cf377de12",
+      "bytes": 114090
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/a/ux-a-today-mobile-20261013.png",
+      "sha256": "9aba17d8f2ec856f0cdab74f9d429da2c0029ccee595c3f87770172c6bc6dece",
+      "bytes": 51278
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/a/ux-a-work-desktop-20261013.png",
+      "sha256": "760bc042d91f7d0323dd62e331de610d0417bcfdfd4bfcd5ac4b39939ad80a02",
+      "bytes": 52507
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/a/ux-a-work-staff-mobile-20261013.png",
+      "sha256": "8708b2fc221e9652fea6e93be08c0d44d137b5dbad5eb85e49aee582b95e8f94",
+      "bytes": 34831
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/approvals-empty-320.png",
+      "sha256": "f82a5b68900123f986b8eccbe82792ed2a2910b9cdc7d582aa4e161ba710ebc1",
+      "bytes": 32278
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/approvals-error-320.png",
+      "sha256": "361a98b3b5d6a7caded533daccdaad371045a84210668deb0a9d43cf9d6be58f",
+      "bytes": 33932
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/approvals-worst-1440.png",
+      "sha256": "94d01e3be183f0533470fdcf3314991201f2fa4a1fcb4717218787fd3f624530",
+      "bytes": 137199
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/approvals-worst-320.png",
+      "sha256": "f741c0102ff30e026a9e665c5ca402b958a2301f091a4a6135e73d5fce325916",
+      "bytes": 57824
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/approvals-worst-375.png",
+      "sha256": "8b54974cf45f6d3c45c586b12a8c395b9fac479f58ed4a74a6823c7c1aa6b749",
+      "bytes": 72955
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/final-overlay-manager-375.png",
+      "sha256": "5ae80f2169f7566a62d460dbacd2ac7d7476ddc980bb9d3594c3993e24a78957",
+      "bytes": 62662
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/manager-1440.png",
+      "sha256": "2d74841eda60af8c00f6e1a92747a403628aaf5680cc7c1f2a8b18cf578bc7d7",
+      "bytes": 92638
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/manager-320.png",
+      "sha256": "197c7c3cadc3c5e5c726ac224e389b471c8b2607b805b398e6be666a60016493",
+      "bytes": 245343
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/manager-375.png",
+      "sha256": "2fc140e5012fcf08e034032241468e020845217715f1b0a604cf2d43660cf677",
+      "bytes": 242156
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/manager-empty-320.png",
+      "sha256": "3e0c34497ed7b343f0647b037f15eb80dc4798e3ceb902fe1a700c88d13aca02",
+      "bytes": 65545
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/manager-error-320.png",
+      "sha256": "4d48969013ef755a13ce7ff5f16079fbc5e9b6783688b3a3eea1c481dbe5f400",
+      "bytes": 69555
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/manager-huge-320.png",
+      "sha256": "0eca558a2362328018b1522d4406ddd9ab0489e7076098e3918d761338d1b36b",
+      "bytes": 56025
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/manager-one-320.png",
+      "sha256": "65530d4f245f16462957764a74456d57ae8d78a5c6f9864fb06d2deec9fc871c",
+      "bytes": 143065
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/manager-overlay-320.png",
+      "sha256": "353544b3015c3a008d5c8de733dcc5bdc912acc7fdd732bb76191e4a4de652ee",
+      "bytes": 58102
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/manager-text200-375.png",
+      "sha256": "904d9f75078202060bf42b23cdaf73c11989c86449700a279a15082dc0858f38",
+      "bytes": 305369
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/manager-work-1440.png",
+      "sha256": "a49d7636b998ff6eb4565330542f54198f3ac3853934caf216c7c93faee5cdbc",
+      "bytes": 89719
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/manager-work-320.png",
+      "sha256": "e0588ae3770bfbdf88cf310fa4ef69bde737b258a5096f56a896118835a3aca5",
+      "bytes": 213188
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/manager-work-375.png",
+      "sha256": "080cacdb66bdb53158b4cac2b09fdd172519149edeb0f26bea3bee2103ea98ff",
+      "bytes": 212790
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/manager-work-text200-375.png",
+      "sha256": "f592db44bb988c98715f089e8d5a19f519d2217c8d7eba477da08d51212d3227",
+      "bytes": 420563
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/manager-worst-320.png",
+      "sha256": "5d913fda43108e5aec810a07563dc811b766bc44e2eb2b0beb562d9281dc9556",
+      "bytes": 157392
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/notifications-approvals-1440.png",
+      "sha256": "ded62183cfdec56ef7c32e66b9ad79d8ad7944d75d42fe7315cd788d25417242",
+      "bytes": 44950
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/notifications-approvals-320.png",
+      "sha256": "f82a5b68900123f986b8eccbe82792ed2a2910b9cdc7d582aa4e161ba710ebc1",
+      "bytes": 32278
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/notifications-approvals-375.png",
+      "sha256": "548b298dea01d030aa17eca81de2098ace07ba7afaa61229be6a4b6f78a73365",
+      "bytes": 32782
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/notifications-approvals-text200-375.png",
+      "sha256": "44826e0114d472090844ffee1c2ed98441ac607a01fd07b3419cdd2bb8b34542",
+      "bytes": 47857
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/settings-settlement-1440.png",
+      "sha256": "282228a531b34e4c46cf1c1853dff9d0ba78b82f9a62888bbc42bd5a96be4fda",
+      "bytes": 76803
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/settings-settlement-320.png",
+      "sha256": "bbd1615ca0fb30505fd4d0c3d24d1726093e820b0fa00e2bbc201f690ba416f0",
+      "bytes": 113117
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/settings-settlement-375.png",
+      "sha256": "4ca2b5f6f34d5975bb58a782dfc4852e51725a1e5da6af7cf266ab37804dc8aa",
+      "bytes": 110953
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/settings-settlement-text200-375.png",
+      "sha256": "12b0cfc430d06ac2d15099aa6a55f8bc51f463174ef927ccdfb489bd0a99ff1b",
+      "bytes": 203279
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/settlement-empty-320.png",
+      "sha256": "5e152201fea68835357a31c7a73f9878ef62991f42c0533020ed6859bf918736",
+      "bytes": 132228
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/settlement-error-320.png",
+      "sha256": "6722544745468af112e2df2e6ad5f9ffc2f73f608a579175fccbb528a70c0db3",
+      "bytes": 117399
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/settlement-huge-320.png",
+      "sha256": "617872cdfdd91b9d5aec04e715859b76f17d6303a852e71f35cd6bf523de24a6",
+      "bytes": 48884
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/settlement-native-date-focus.png",
+      "sha256": "66b0fedbde93cfb6a1311d58fee06af007c98dfd6f9027d2cae65f8ba0ec27e5",
+      "bytes": 34402
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/settlement-worst-320.png",
+      "sha256": "529a2565b4561044d2fc23f43246fc5864083c07eebe90a4af414e4e711da820",
+      "bytes": 280194
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/staff-empty-320.png",
+      "sha256": "8f29be39ebc7855d7a77960942b0fa2ac8b37298da00b8a5b6112ea2776cc20f",
+      "bytes": 24782
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/staff-happy-nav-occlusion-375.png",
+      "sha256": "b056610818e9c8e359a8846b9fc3fc5cf7de84c14eff7eb5916d7bd5af5a29e7",
+      "bytes": 46841
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/staff-work-1440.png",
+      "sha256": "65cf61e61621bf632d8dbdfc050272bf1fefc6b3d97fa69eecfef0021fd2c8b2",
+      "bytes": 40799
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/staff-work-320.png",
+      "sha256": "62a74c2533ac6490ac4e09e2fdc3fe714a9926b631d5153e9d2ab77a657b74eb",
+      "bytes": 34319
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/staff-work-375.png",
+      "sha256": "594237a21f082de5137d37143b73e5c5131fff63cb41025bd88daf27cc7369b8",
+      "bytes": 34617
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/staff-worst-320.png",
+      "sha256": "6d5cb4fca506f3f784746da5d65e5ec140466777e8524ccc2e62b0cfd41b7bbb",
+      "bytes": 78223
+    },
+    {
+      "path": "docs/release/plan71/uiux-evidence-20261013/b/work-text200-375.png",
+      "sha256": "7bbc02f2b628c8f1955b164be18b8274bc84c01ae2a9cd7ec465bbea251889a0",
+      "bytes": 143810
+    }
+  ],
+  "older_already_invalid_working_png_not_modified": [
+    "docs/release/plan68/evidence/owner-review-20261005/owner-result.png",
+    "docs/release/plan68/evidence/owner-review-20261005/staff-result.png"
+  ]
+}

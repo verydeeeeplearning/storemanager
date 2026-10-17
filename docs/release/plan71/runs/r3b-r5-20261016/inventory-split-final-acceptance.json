@@ -1,0 +1,45 @@
+{
+  "accepted_at": "2026-10-17T02:55:59.575476+00:00",
+  "verdict": "accepted_internal_split_and_repeat_pending_allocation",
+  "source_manifest": "inventory-split-final-candidate5.json",
+  "same45source_hashes_for_full_native_browser": true,
+  "full_gate": "inventory-split-full5-summary.json",
+  "native": "inventory-traces/native-acceptance-L43.json",
+  "browser": "inventory-split-browser-acceptance.json",
+  "browser_passed": 9,
+  "visual_review": {
+    "artifact": "split-20261017/inventory-split-mobile-mvbsselj133.png",
+    "width": 320,
+    "inspected": true,
+    "observed": "First target shows need3/received3/no pending/no missing and truthful separate stockout-waste outcome text. Korean quantities and unit wrap visibly. Browser asserts document horizontal bounds. Input form was interacted with at desktop width; mobile form state is not claimed independently checked."
+  },
+  "mobile_screenshots": {
+    "inventory-reallocation-5-0-mvbsselj133-mobile.png": "e1d83ea26bb3fa7ab765648985abdf180244f929adee6fe61b561d196e8f4c24",
+    "inventory-reallocation-7-0-mvbsselj133-mobile.png": "1186166399bfb1de1e21797243b2233deed595ee0a4b871cb4f474f3754e0f8e",
+    "inventory-reallocation-9-0-mvbsselj133-mobile.png": "bd1e8b8b88a84571cba7fee43ddd361547c07d081c9a91de58bb6ba3b1a51b11",
+    "inventory-reallocation-9-1-mvbsselj133-mobile.png": "4c9e461eb718497a9d98f697a2c44afb6b6e6011cda4010bb0554f5a141c0e29",
+    "inventory-split-mobile-mvbsselj133.png": "2410ef1351fe6f604a1daf1ea838c77bf2b890bade2c852fca66c57ca7ee80fb",
+    "inventory-supply-timing-mobile-after-mvbsselj133.png": "de6bdc7b9e7bef70d770007269fd5f02879376c87e1ca6d9b0e6dd1ee9587d39"
+  },
+  "databases": [
+    {
+      "database": "storeos_dev",
+      "tracked_count": 282,
+      "all_checksums_match": true,
+      "latest": "0342_p71_split_pending_inventory.sql"
+    },
+    {
+      "database": "storeos_dev_plan70_e2e",
+      "tracked_count": 282,
+      "all_checksums_match": true,
+      "latest": "0342_p71_split_pending_inventory.sql"
+    }
+  ],
+  "no_real_supplier_order_contact_payment": true,
+  "actual_model_total_cost_krw": 7231,
+  "remaining_model_cap_krw": 2769,
+  "known_issue": "L43 root reads inventory after TASK handoff and hits read quota twice; no false success and operational execution succeeds. Retained regression remains open.",
+  "pg_boundary": "343 wide passes/one fixture clock setup error; repaired fixture direct/indirect26 passes. Counts overlap and are not represented as one clean real PG run.",
+  "next_slice": "Assigned pending share retarget RED2 (403 for whole/partial fresh requests), no0343 or production change yet.",
+  "overall_R3B_R4_R5_complete": false
+}

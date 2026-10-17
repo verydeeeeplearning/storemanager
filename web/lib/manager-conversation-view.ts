@@ -147,6 +147,7 @@ export const COMPLETION_RESULT_LABELS: Record<string, string> = {
   margin_assessment: '상품별 마진 판단 결과',
   staffing_assessment: '근무 배치 판단 결과',
   grant_assessment: '지원사업 판단 결과',
+  inventory_assessment: '재고·납기·입고 확인 결과',
 };
 
 const RESULT_FACT_PREFIX = 'result:';

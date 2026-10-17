@@ -41,7 +41,13 @@ def test_operational_graph_reallocates_once_and_schedules_an_unfulfilled_need(pr
     run_pending_graph(production)
 
 
-def run_pending_graph(production, *, wait_seconds=3600):
+def test_operational_graph_splits_with_current_authority_and_nullable_remaining_quantity(
+    production,
+):
+    run_pending_graph(production, split=True)
+
+
+def run_pending_graph(production, *, wait_seconds=3600, split=False):
     services = derived_services(production)
     services = replace(services, inventory=PostgresManagerInventory(services.derived_tasks))
     value = production[-1]
@@ -80,6 +86,7 @@ def run_pending_graph(production, *, wait_seconds=3600):
                 "source_allocation_id": item.original,
                 "target_demand_id": item.move.target_demand_id,
                 "expected_pending_quantity": "5",
+                **({"transfer_quantity": "3"} if split else {}),
             },
             "move-pending",
         ),
@@ -99,6 +106,20 @@ def run_pending_graph(production, *, wait_seconds=3600):
             "answer-move",
         ),
     ]
+    if split:
+        steps[3:3] = [
+            ("manager_inventory_context", {"demand_id": item.request.demand_id}, "read-remainder"),
+            (
+                "manager_reallocate_pending_stock",
+                {
+                    "source_allocation_id": item.original,
+                    "target_demand_id": item.move.target_demand_id,
+                    "expected_pending_quantity": "2",
+                    "transfer_quantity": None,
+                },
+                "move-remainder",
+            ),
+        ]
     gateway, calls = gateway_for(
         child,
         [
@@ -110,7 +131,10 @@ def run_pending_graph(production, *, wait_seconds=3600):
     assert outcome.done
     assert "manager_reallocate_pending_stock" in str(calls[0])
     admin = value["admin"]
-    [move] = admin.execute("SELECT * FROM inventory_pending_reallocations").fetchall()
+    moves = admin.execute("SELECT * FROM inventory_pending_reallocations").fetchall()
+    assert len(moves) == (2 if split else 1)
+    assert sorted(row["canonical_quantity"] for row in moves) == ([2, 3] if split else [5])
+    move = moves[0]
     assert str(move["created_by_run_id"]) == child[1].run_id
     case = admin.execute(
         "SELECT lifecycle,next_check_at FROM manager_cases WHERE case_id=%s", (move["case_id"],)

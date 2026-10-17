@@ -1,0 +1,29 @@
+{
+  "mutations": [
+    {
+      "mutation": "drop_partial_quantity_at_bff",
+      "detected": true,
+      "setup_errors": 0,
+      "kind": "assertion",
+      "xml": "tmp\\r3b-split-web-mutant-drop_partial_quantity_at_bff.xml",
+      "restored_sha256": "c0248cca140f220b4fc0e6ad0b2848a90f6d3301d54a0b563cf273a858532922"
+    },
+    {
+      "mutation": "drop_demand_loading_accessibility",
+      "detected": true,
+      "setup_errors": 0,
+      "kind": "assertion",
+      "xml": "tmp\\r3b-split-web-mutant-drop_demand_loading_accessibility.xml",
+      "restored_sha256": "4becbce5b858096e29b4b65836c7965549498f5b0c1a768aa20d4c519ed28d31"
+    },
+    {
+      "mutation": "drop_reservation_loading_accessibility",
+      "detected": true,
+      "setup_errors": 0,
+      "kind": "assertion",
+      "xml": "tmp\\r3b-split-web-mutant-drop_reservation_loading_accessibility.xml",
+      "restored_sha256": "b9f8c8a6bac593c48583fbb2450cf183edc02a7ca7497818ec5be267b565e6a2"
+    }
+  ],
+  "all_sources_restored": true
+}

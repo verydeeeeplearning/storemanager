@@ -4408,7 +4408,7 @@ def create_internal_operations_router(
             )
         except Exception as exc:
             _translate(exc)
-        return {"status": "created", **result, "external_effect": False}
+        return {"status": "created", **result, "item": result["item"], "external_effect": False}
 
     @router.post("/v1/inventory/allocations/{allocation_id}/reallocations", status_code=201)
     def reallocate_inventory_pending(
@@ -4420,7 +4420,7 @@ def create_internal_operations_router(
             )
         except Exception as exc:
             _translate(exc)
-        return {"status": "created", **result, "external_effect": False}
+        return {"status": "created", **result, "item": result["item"], "external_effect": False}
 
     @router.post("/v1/inventory/allocations/{allocation_id}/supplier-events", status_code=201)
     def record_inventory_supplier_event(
@@ -4432,7 +4432,7 @@ def create_internal_operations_router(
             )
         except Exception as exc:
             _translate(exc)
-        return {"status": "created", **result, "external_effect": False}
+        return {"status": "created", **result, "item": result["item"], "external_effect": False}
 
     @router.post("/v1/inventory/allocations/{allocation_id}/delivery-promises", status_code=201)
     def record_inventory_delivery_promise(
@@ -4444,7 +4444,7 @@ def create_internal_operations_router(
             )
         except Exception as exc:
             _translate(exc)
-        return {"status": "created", **result, "external_effect": False}
+        return {"status": "created", **result, "item": result["item"], "external_effect": False}
 
     @router.post("/v1/inventory/reservations", status_code=201)
     def create_stock_reservation(body: StockReservationBody, request: Request) -> dict[str, Any]:

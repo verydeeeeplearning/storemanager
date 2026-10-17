@@ -95,3 +95,9 @@ docs/release/plan68/evidence/staff-source-20261006/** -text
 docs/release/plan68/evidence/staff-source-routing-fix-20261006/** -text
 docs/release/plan68/evidence/review-recovery-20261006/** -text
 docs/release/plan68/evidence/recurring-review-20261006/** -text
+
+# Binary evidence must override the release-wide text rule.
+docs/release/**/*.png -text -eol
+docs/release/**/*.zip -text -eol
+# The copied logs/XML carry original-byte checksums in their manifest.
+docs/release/plan71/runs/r3b-r5-20261016/split-20261017/** -text -eol -diff

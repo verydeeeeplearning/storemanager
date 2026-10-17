@@ -7,8 +7,7 @@ from src.domain.entities.manager_inventory import (
     InventoryApportionRequest,
     InventoryReallocationRequest,
 )
-from src.domain.interfaces.ports import RunContext
-from src.domain.interfaces.ports.manager_inventory import ManagerInventoryPort
+from src.domain.interfaces.ports import ManagerInventoryPort, RunContext
 
 
 class ManagerInventory:

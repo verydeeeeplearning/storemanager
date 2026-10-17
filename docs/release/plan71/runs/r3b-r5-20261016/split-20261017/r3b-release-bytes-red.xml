@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="0" tests="3" time="0.452" timestamp="2026-10-17T12:00:19.265526+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.harness.test_release_binary_evidence_is_lossless" name="test_git_preserves_the_original_release_witness_bytes[docs/release/plan71/proof.png-\x89PNG\r\n\x1a\n\x00proof\r\n]" time="0.034"><failure message="AssertionError: Git changed original evidence bytes for docs/release/plan71/proof.png&#10;assert '20875ca43c0b...15ed6aa5ccc90' == '3ff10d235771...4092a31945376'&#10;  &#10;  - 3ff10d235771938686ec01d7f894092a31945376&#10;  + 20875ca43c0b56def3c76bb351515ed6aa5ccc90">path = 'docs/release/plan71/proof.png'
+content = b'\x89PNG\r\n\x1a\n\x00proof\r\n'
+
+    @pytest.mark.parametrize(
+        ("path", "content"),
+        [
+            ("docs/release/plan71/proof.png", b"\x89PNG\r\n\x1a\n\x00proof\r\n"),
+            ("docs/release/plan71/proof.zip", b"PK\x03\x04\x00proof\r\n"),
+            (
+                "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/proof.log",
+                b"exact runtime witness\r\nsecond line\r\n",
+            ),
+        ],
+    )
+    def test_git_preserves_the_original_release_witness_bytes(path, content):
+        expected = hashlib.sha1(b"blob " + str(len(content)).encode() + b"\0" + content).hexdigest()
+        actual = subprocess.check_output(
+            ["git", "hash-object", f"--path={path}", "--stdin"], input=content, cwd=ROOT
+        ).decode().strip()
+&gt;       assert actual == expected, f"Git changed original evidence bytes for {path}"
+E       AssertionError: Git changed original evidence bytes for docs/release/plan71/proof.png
+E       assert '20875ca43c0b...15ed6aa5ccc90' == '3ff10d235771...4092a31945376'
+E         
+E         - 3ff10d235771938686ec01d7f894092a31945376
+E         + 20875ca43c0b56def3c76bb351515ed6aa5ccc90
+
+test\harness\test_release_binary_evidence_is_lossless.py:28: AssertionError</failure></testcase><testcase classname="test.harness.test_release_binary_evidence_is_lossless" name="test_git_preserves_the_original_release_witness_bytes[docs/release/plan71/proof.zip-PK\x03\x04\x00proof\r\n]" time="0.032"><failure message="AssertionError: Git changed original evidence bytes for docs/release/plan71/proof.zip&#10;assert '77d72a9c30c1...24ec1e619be4a' == '85693d8eca70...80c7f4f46a9b4'&#10;  &#10;  - 85693d8eca70e5813ce5ff1167e80c7f4f46a9b4&#10;  + 77d72a9c30c1524757dc41e2bee24ec1e619be4a">path = 'docs/release/plan71/proof.zip', content = b'PK\x03\x04\x00proof\r\n'
+
+    @pytest.mark.parametrize(
+        ("path", "content"),
+        [
+            ("docs/release/plan71/proof.png", b"\x89PNG\r\n\x1a\n\x00proof\r\n"),
+            ("docs/release/plan71/proof.zip", b"PK\x03\x04\x00proof\r\n"),
+            (
+                "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/proof.log",
+                b"exact runtime witness\r\nsecond line\r\n",
+            ),
+        ],
+    )
+    def test_git_preserves_the_original_release_witness_bytes(path, content):
+        expected = hashlib.sha1(b"blob " + str(len(content)).encode() + b"\0" + content).hexdigest()
+        actual = subprocess.check_output(
+            ["git", "hash-object", f"--path={path}", "--stdin"], input=content, cwd=ROOT
+        ).decode().strip()
+&gt;       assert actual == expected, f"Git changed original evidence bytes for {path}"
+E       AssertionError: Git changed original evidence bytes for docs/release/plan71/proof.zip
+E       assert '77d72a9c30c1...24ec1e619be4a' == '85693d8eca70...80c7f4f46a9b4'
+E         
+E         - 85693d8eca70e5813ce5ff1167e80c7f4f46a9b4
+E         + 77d72a9c30c1524757dc41e2bee24ec1e619be4a
+
+test\harness\test_release_binary_evidence_is_lossless.py:28: AssertionError</failure></testcase><testcase classname="test.harness.test_release_binary_evidence_is_lossless" name="test_git_preserves_the_original_release_witness_bytes[docs/release/plan71/runs/r3b-r5-20261016/split-20261017/proof.log-exact runtime witness\r\nsecond line\r\n]" time="0.031"><failure message="AssertionError: Git changed original evidence bytes for docs/release/plan71/runs/r3b-r5-20261016/split-20261017/proof.log&#10;assert '9bc8017889a3...d7417c9dc3847' == '55622f2a4de8...a9e79914e0790'&#10;  &#10;  - 55622f2a4de8c4491db693c68d1a9e79914e0790&#10;  + 9bc8017889a3c06b30b110bde76d7417c9dc3847">path = 'docs/release/plan71/runs/r3b-r5-20261016/split-20261017/proof.log'
+content = b'exact runtime witness\r\nsecond line\r\n'
+
+    @pytest.mark.parametrize(
+        ("path", "content"),
+        [
+            ("docs/release/plan71/proof.png", b"\x89PNG\r\n\x1a\n\x00proof\r\n"),
+            ("docs/release/plan71/proof.zip", b"PK\x03\x04\x00proof\r\n"),
+            (
+                "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/proof.log",
+                b"exact runtime witness\r\nsecond line\r\n",
+            ),
+        ],
+    )
+    def test_git_preserves_the_original_release_witness_bytes(path, content):
+        expected = hashlib.sha1(b"blob " + str(len(content)).encode() + b"\0" + content).hexdigest()
+        actual = subprocess.check_output(
+            ["git", "hash-object", f"--path={path}", "--stdin"], input=content, cwd=ROOT
+        ).decode().strip()
+&gt;       assert actual == expected, f"Git changed original evidence bytes for {path}"
+E       AssertionError: Git changed original evidence bytes for docs/release/plan71/runs/r3b-r5-20261016/split-20261017/proof.log
+E       assert '9bc8017889a3...d7417c9dc3847' == '55622f2a4de8...a9e79914e0790'
+E         
+E         - 55622f2a4de8c4491db693c68d1a9e79914e0790
+E         + 9bc8017889a3c06b30b110bde76d7417c9dc3847
+
+test\harness\test_release_binary_evidence_is_lossless.py:28: AssertionError</failure></testcase></testsuite></testsuites>

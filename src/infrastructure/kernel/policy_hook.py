@@ -314,6 +314,7 @@ TOOL_SCHEMAS: Mapping[str, ToolArgumentSchema] = MappingProxyType(
                 "source_allocation_id": "string",
                 "target_demand_id": "string",
                 "expected_pending_quantity": "string",
+                "transfer_quantity": "string",
             },
             required=("source_allocation_id", "target_demand_id", "expected_pending_quantity"),
         ),

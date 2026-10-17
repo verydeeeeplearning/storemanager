@@ -1,0 +1,32 @@
+{
+  "observed_at": "2026-10-17T02:14:56.976012+00:00",
+  "readiness_only_not_current_candidate_acceptance": true,
+  "selected_sink": "http://localhost:3001",
+  "old_L42_receipts": [
+    {
+      "exact_trace_id": "trace:1719fa0f-f599-5d23-a0b1-df8b6a6b1af3",
+      "observations": 43
+    },
+    {
+      "exact_trace_id": "trace:636649fd-277a-503b-8a4f-8f7a39f1bf49",
+      "observations": 34
+    }
+  ],
+  "databases": [
+    {
+      "database": "storeos_dev",
+      "tracked_count": 281,
+      "all_checksums_match": true,
+      "latest": "0341_p71_cancelled_order_pending_reallocation.sql"
+    },
+    {
+      "database": "storeos_dev_plan70_e2e",
+      "tracked_count": 281,
+      "all_checksums_match": true,
+      "latest": "0341_p71_cancelled_order_pending_reallocation.sql"
+    }
+  ],
+  "actual_cost_krw": 7044.0,
+  "remaining_cap_krw": 2956.0,
+  "no_new_model_or_product_execution": true
+}

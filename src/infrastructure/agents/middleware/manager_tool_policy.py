@@ -57,6 +57,7 @@ _Response = ToolMessage | Command[Any]
 
 #: 모델이 null로 보내도 생략과 같은 뜻인 선택 인자. 정책 스키마는 값이 있을 때만 형식을 본다.
 _OPTIONAL_NULLABLE_ARGUMENTS = {
+    "manager_reallocate_pending_stock": ("transfer_quantity",),
     "manager_set_goal_outcome": ("goal_id", "expected_version"),
     "manager_refine_goal_outcome": ("definition_updates", "auxiliary_metrics"),
     "manager_revise_plan": ("add", "cancel"),

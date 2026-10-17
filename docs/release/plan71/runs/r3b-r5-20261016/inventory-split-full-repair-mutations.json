@@ -1,0 +1,37 @@
+{
+  "mutations": [
+    {
+      "mutation": "forecast_loses_inventory_gate",
+      "detected": true,
+      "kind": "test_body_failure",
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-split-full-repair-mutant-forecast_loses_inventory_gate.xml",
+      "restored_sha256": "319690c532c312e7fde0fd8fa6ef88d61e70fa17999837f692e31c5d85c473a7"
+    },
+    {
+      "mutation": "parent_context_delegated",
+      "detected": true,
+      "kind": "test_body_failure",
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-split-full-repair-mutant-parent_context_delegated.xml",
+      "restored_sha256": "6de17f24ad2d448aa09325c0c252919104e830d8ee35ebcc37ba243b399f693b"
+    },
+    {
+      "mutation": "new_inventory_refusal_missing",
+      "detected": true,
+      "kind": "test_body_failure",
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-split-full-repair-mutant-new_inventory_refusal_missing.xml",
+      "restored_sha256": "5b1d426f71b5f12e5978a7d6f7f0c6491b3e51a137446f1176e511f1bceb10a3"
+    },
+    {
+      "mutation": "conditional_formula_inputs_ignored",
+      "detected": true,
+      "kind": "test_body_failure",
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-split-full-repair-mutant-conditional_formula_inputs_ignored.xml",
+      "restored_sha256": "39a404c0364d89ccb40155c8cce5ea9f2fd3647ec973fb005395649816f336c8"
+    }
+  ],
+  "all_sources_restored": true
+}

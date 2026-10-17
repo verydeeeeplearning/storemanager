@@ -28,6 +28,7 @@ def test_result_fact_table_is_a_domain_constant() -> None:
         "F03": "result:staffing_assessment",
         "F05": "result:margin_assessment",
         "F06": "result:grant_assessment",
+        "F07": "result:inventory_assessment",
     }
     with pytest.raises(TypeError):
         MANAGER_RESULT_FACTS["F99"] = "result:x"  # type: ignore[index]

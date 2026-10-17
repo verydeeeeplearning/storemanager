@@ -19,6 +19,9 @@ from src.infrastructure.api.internal_operations import (
 from src.infrastructure.runtime.tool_execution import _projected_result
 
 from test.integration.test_manager_work_sources_pg import work_sources as work_sources
+from test.support.removed_ledger_objects import REMOVED_LEDGER_FUNCTIONS
+from test.support.removed_stage_objects import REMOVED_FUNCTIONS
+from test.support.removed_work_evidence_objects import REMOVED_WORK_EVIDENCE_FUNCTION
 
 pytestmark = pytest.mark.integration
 
@@ -202,11 +205,11 @@ def test_inventory_observation_does_not_restore_retired_typed_pipeline(pg_admin)
         "SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace "
         "WHERE n.nspname='app' AND p.proname=ANY(%s)",
         (
-            [
-                "validate_manager_business_capability_binding",
-                "require_manager_work_evidence_source",
-                "require_manager_plan_result_claim",
-            ],
+            sorted(
+                set(REMOVED_FUNCTIONS)
+                | set(REMOVED_LEDGER_FUNCTIONS)
+                | {REMOVED_WORK_EVIDENCE_FUNCTION}
+            ),
         ),
     ).fetchall()
     assert rows == []

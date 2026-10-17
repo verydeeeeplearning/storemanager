@@ -1,0 +1,21 @@
+{
+  "mutations": [
+    {
+      "mutation": "remove_partial_policy_field",
+      "detected": true,
+      "kind": "test_body_policy_denied_valid_request",
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-split-policy-mutant-remove_partial_policy_field.xml",
+      "restored_sha256": "74a01f96a264ad84152576a6ccccc1070ac0da9481af8010006eb963d46e6fa5"
+    },
+    {
+      "mutation": "remove_null_canonicalization",
+      "detected": true,
+      "kind": "test_body_policy_denied_valid_request",
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-split-policy-mutant-remove_null_canonicalization.xml",
+      "restored_sha256": "6c2ac183e99db0bbee8c0dce3b50815fd53404d376c3b9bff9b4a4d6b79513ce"
+    }
+  ],
+  "all_sources_restored": true
+}

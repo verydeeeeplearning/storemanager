@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="3" time="0.383" timestamp="2026-10-17T12:03:09.283499+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.harness.test_release_binary_evidence_is_lossless" name="test_git_preserves_the_original_release_witness_bytes[docs/release/plan71/proof.png-\x89PNG\r\n\x1a\n\x00proof\r\n]" time="0.033"><failure message="AssertionError: Git changed original evidence bytes for docs/release/plan71/proof.png&#10;assert '20875ca43c0b...15ed6aa5ccc90' == '3ff10d235771...4092a31945376'&#10;  &#10;  - 3ff10d235771938686ec01d7f894092a31945376&#10;  + 20875ca43c0b56def3c76bb351515ed6aa5ccc90">path = 'docs/release/plan71/proof.png'
+content = b'\x89PNG\r\n\x1a\n\x00proof\r\n'
+
+    @pytest.mark.parametrize(
+        ("path", "content"),
+        [
+            ("docs/release/plan71/proof.png", b"\x89PNG\r\n\x1a\n\x00proof\r\n"),
+            ("docs/release/plan71/proof.zip", b"PK\x03\x04\x00proof\r\n"),
+            (
+                "docs/release/plan71/runs/r3b-r5-20261016/split-20261017/proof.log",
+                b"exact runtime witness\r\nsecond line\r\n",
+            ),
+        ],
+    )
+    def test_git_preserves_the_original_release_witness_bytes(path, content):
+        expected = hashlib.sha1(b"blob " + str(len(content)).encode() + b"\0" + content).hexdigest()
+        actual = (
+            subprocess.check_output(
+                ["git", "hash-object", f"--path={path}", "--stdin"], input=content, cwd=ROOT
+            )
+            .decode()
+            .strip()
+        )
+&gt;       assert actual == expected, f"Git changed original evidence bytes for {path}"
+E       AssertionError: Git changed original evidence bytes for docs/release/plan71/proof.png
+E       assert '20875ca43c0b...15ed6aa5ccc90' == '3ff10d235771...4092a31945376'
+E         
+E         - 3ff10d235771938686ec01d7f894092a31945376
+E         + 20875ca43c0b56def3c76bb351515ed6aa5ccc90
+
+test\harness\test_release_binary_evidence_is_lossless.py:32: AssertionError</failure></testcase><testcase classname="test.harness.test_release_binary_evidence_is_lossless" name="test_git_preserves_the_original_release_witness_bytes[docs/release/plan71/proof.zip-PK\x03\x04\x00proof\r\n]" time="0.032" /><testcase classname="test.harness.test_release_binary_evidence_is_lossless" name="test_git_preserves_the_original_release_witness_bytes[docs/release/plan71/runs/r3b-r5-20261016/split-20261017/proof.log-exact runtime witness\r\nsecond line\r\n]" time="0.031" /></testsuite></testsuites>

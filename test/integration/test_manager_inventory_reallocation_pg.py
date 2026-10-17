@@ -29,6 +29,7 @@ from src.infrastructure.persistence.manager_agent_operational_output import (
     PostgresManagerAgentOperationalOutput,
 )
 from src.infrastructure.persistence.manager_case_repository import PostgresManagerCaseRepository
+from src.infrastructure.persistence.wakeup_claim_repository import db_now
 from src.infrastructure.persistence.wakeup_repository import PostgresWakeupLedger
 from src.infrastructure.runtime.manager_work_sources import PostgresManagerWorkSources
 
@@ -58,13 +59,15 @@ def pending(parent):
 
 def seed_pending(item):
     item = seed_inventory(item, pending=True)
-    eta = datetime.now(UTC) + timedelta(days=3)
+    with item.env["admin"].cursor() as cur:
+        observed_at = db_now(cur)
+    eta = observed_at + timedelta(days=3)
     item.product.record_inventory_delivery_promise(
         item.owner,
         allocation_id=item.original,
         body=InventoryDeliveryPromiseBody(
             expectedArrival=eta,
-            occurredAt=datetime.now(UTC),
+            occurredAt=observed_at,
             sourceRef="synthetic:later-delivery",
             idempotencyKey="native:later-delivery",
         ),
@@ -85,6 +88,7 @@ def seed_pending(item):
         source_allocation_id=item.original,
         target_demand_id=target["demand_id"],
         expected_pending_quantity=Decimal(5),
+        transfer_quantity=None,
     )
     return item
 

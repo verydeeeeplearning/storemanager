@@ -1,12 +1,15 @@
 """Current delegated inventory writes in the operational run's transaction."""
 
-from typing import Any, Protocol
+from __future__ import annotations
 
-from src.domain.entities.manager_inventory import (
-    InventoryApportionRequest,
-    InventoryReallocationRequest,
-)
-from src.domain.interfaces.ports.sense import RunContext
+from typing import TYPE_CHECKING, Any, Protocol
+
+if TYPE_CHECKING:
+    from src.domain.entities.manager_inventory import (
+        InventoryApportionRequest,
+        InventoryReallocationRequest,
+    )
+    from src.domain.interfaces.ports.sense import RunContext
 
 
 class ManagerInventoryPort(Protocol):

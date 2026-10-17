@@ -1,7 +1,7 @@
 # 레포 밖 근거 인용 색인 (`[[슬러그]]`)
 
 > `docs/` 와 `src/` 의 주석·계획서가 `[[슬러그]]` 로 인용하는 실측 기록의 **한 줄 색인**이다.
-> 실측 2026-10-12: 고유 슬러그 **75종**, 인용 **850건**. 🔒 이 숫자와 아래 표의 인용 수는
+> 실측 2026-10-17: 고유 슬러그 **75종**, 인용 **853건**. 🔒 이 숫자와 아래 표의 인용 수는
 > `test/harness/test_memory_citations_resolve.py` 가 실물과 대조한다 — 손으로 세지 않는다.
 
 🔴 **이 파일은 색인이지 본문이 아니다.** 인용된 기록의 전문은 이 기계의 에이전트 메모리
@@ -57,7 +57,7 @@
 | `graceful-degradation-hides-a-500` | 14 | e2e:live 가 40 passed 인데 서버가 296번 500 이었다 - 정문(/today)을 여는 spec 이 없었고, 화면은 조용히 저하 문구를 그렸다 |
 | `zero-firings-looks-like-idle` | 32 | 주기 Job 이 '0건 처리' 를 보고할 때, 일이 없는 것과 입력을 만드는 코드가 없는 것이 같은 얼굴이다 |
 | **검증이 증명하지 못하는 것** |  | 작업 완료를 선언하기 전에. 무엇을 재야 그 주장이 성립하는가. |
-| `wiring-exists-vs-wiring-runs` | 38 | 웹 BFF 60경로가 백엔드에 전부 실재하고 E2E 31개가 그린인데, 그 배선은 한 번도 실행된 적이 없었다 - 전부 mock 분기로 단락하거나 API_URL 미설정 503에 걸려 저하 경로만 봤다. '테스트 수'가 아니라 '그 코드가 몇 번 실행됐나'를 세라 |
+| `wiring-exists-vs-wiring-runs` | 39 | 웹 BFF 60경로가 백엔드에 전부 실재하고 E2E 31개가 그린인데, 그 배선은 한 번도 실행된 적이 없었다 - 전부 mock 분기로 단락하거나 API_URL 미설정 503에 걸려 저하 경로만 봤다. '테스트 수'가 아니라 '그 코드가 몇 번 실행됐나'를 세라 |
 | `true-return-value-is-not-delivery` | 8 | 성공 반환값이 배달 증거가 아니다 - 비동기 큐 뒤의 실패는 True 뒤에서 일어난다. 계측은 실제 I/O를 하는 층 안쪽에 |
 | `fakes-cannot-say-it-runs` | 13 | 대역만으로 초록인 컴포넌트는 '만들었다'까지고 '돈다'가 아니다 - 실 경로를 태우면 그 자리에서 벽 넷이 나왔고 하나는 내 단언이 틀린 것이었다 |
 | `rendered-output-needs-human-eyes` | 4 | 산출물(캡처·차트·범례)을 눈으로 열어야만 보이는 결함이 있다 - 파일 사실·DOM 사실 센서는 '그림이 말하는 내용'을 검사하지 않는다 |
@@ -67,7 +67,7 @@
 | `narrow-test-runs-hide-broken-doubles` | 17 | 호출 지점의 메서드 이름을 바꾸면 다른 디렉터리의 대역(fake)이 깨진다 - 기능별 좁은 실행은 그것을 못 본다 |
 | `green-without-its-scope-is-not-evidence` | 1 | '전체 게이트'라 이름 붙은 실행이 실제로 무엇을 돌렸는지 말하지 않으면, 통과는 증거가 아니다 - `pnpm run verify` 가 test/harness 와 test/unit/deploy 만 돌아 test/security 의 빨강을 두 번 지나쳤고, 추적 전 파일은 `git ls-files` 기반 센서에 아예 보이지 않는다 |
 | `service-role-fixture-skips-rls` | 2 | 실 DB 를 쓰는 통합테스트도 admin_conn_factory 면 RLS 층이 미실행이다 - 제품은 app 역할로 열리고 GUC 는 트랜잭션 로컬이라, 어댑터가 새 연결을 열면 0행이 오고 그 화면은 정상 상태와 글자 하나 다르지 않다 |
-| `self-reported-progress-slips-one-step` | 13 | 자기신고 진척표는 인접한 사실로 한 칸 미끄러진다 - '게이트 해제'를 '기능 열람'으로, '셸 교체'를 '표면 이관'으로. 앞 절은 참이라 쓰는 사람도 못 느낀다 |
+| `self-reported-progress-slips-one-step` | 14 | 자기신고 진척표는 인접한 사실로 한 칸 미끄러진다 - '게이트 해제'를 '기능 열람'으로, '셸 교체'를 '표면 이관'으로. 앞 절은 참이라 쓰는 사람도 못 느낀다 |
 | **테스트 환경 · 주변 상태** |  | 테스트가 대량으로 실패하거나 같은 커밋이 기계마다 다른 결과를 낼 때. |
 | `reused-dev-server-bypasses-the-guard` | 1 | 남겨 둔 dev 서버를 Playwright가 재사용해 72건이 제품 결함처럼 실패했다 - 설정의 방어는 'Playwright가 띄운 서버'만 지킨다 |
 | `edits-during-a-running-suite` | 3 | 18분짜리 pytest 가 도는 동안 src/ 를 고쳤더니 readiness 2건이 실패했다 - 결함이 아니라 부모 프로세스의 lru_cache 된 digest 와 자식이 새로 계산한 digest 가 갈린 것. 증상이 내가 방금 고친 파일을 정확히 가리켜서 진짜처럼 보였다 |
@@ -79,7 +79,7 @@
 | `ambient-state-makes-local-green-lie` | 12 | 로컬 full run 초록 + CI 7건 실패 - 테스트 전제를 내가 예전에 수동으로 만들어 뒀었다(라이브러리가 런타임에 만드는 테이블) |
 | `windows-loopback-splitbrain-20260718` | 3 | test_b 플레이크 최종 결론 - 주원인=uuid4가 PII 전화 휴리스틱에 ~0.3% 오탐(sense 무음 실패, hex 마스킹으로 수정). 로컬 추가 교란=같은 docker DB를 만지는 동시 pytest 세션 간섭(split-brain 아님) |
 | **설계 결함의 모양** |  | 포트·라우트·상태 전이·인가 경계를 새로 설계하거나 고칠 때. |
-| `readers-without-a-writer` | 60 | 인가 근거 행을 읽는 곳만 있고 만드는 곳이 없었다 - 고친 뒤에도 readers 가 요구하는 행의 '모양'이 달라 절반만 열렸다 |
+| `readers-without-a-writer` | 61 | 인가 근거 행을 읽는 곳만 있고 만드는 곳이 없었다 - 고친 뒤에도 readers 가 요구하는 행의 '모양'이 달라 절반만 열렸다 |
 | `one-field-two-questions` | 16 | 한 필드가 두 축에 함께 답하면, 두 축이 정당하게 갈리는 경로 하나만 통과 불가가 된다 - 검사 둘 다 개별로는 옳아 보인다 |
 | `two-guards-cancel-each-other` | 12 | 승인 경계가 둘이면 앞의 것이 뒤의 것을 실행 못 하게 막아 교착이 된다 - 양쪽 다 자기 관점에서 참을 보고해 화면으로는 진단 불가 |
 | `permanent-block-vs-transient-failure` | 10 | 영구 차단(기능 플래그 꺼짐·권한 없음)을 일시 장애로 접으면 '잠시 후 다시' 라는 거짓말이 나간다 - 로드 결과는 2상태가 아니라 3상태다 |

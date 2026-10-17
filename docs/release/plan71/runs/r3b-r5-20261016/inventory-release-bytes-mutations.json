@@ -1,0 +1,27 @@
+{
+  "mutations": [
+    {
+      "mutation": "release_png",
+      "detected": true,
+      "failure_count": 1,
+      "setup_errors": 0,
+      "xml": "tmp/r3b-release-bytes-mutant-release_png.xml"
+    },
+    {
+      "mutation": "release_zip",
+      "detected": true,
+      "failure_count": 1,
+      "setup_errors": 0,
+      "xml": "tmp/r3b-release-bytes-mutant-release_zip.xml"
+    },
+    {
+      "mutation": "raw_copied_witness",
+      "detected": true,
+      "failure_count": 1,
+      "setup_errors": 0,
+      "xml": "tmp/r3b-release-bytes-mutant-raw_copied_witness.xml"
+    }
+  ],
+  "original_bytes_restored": true,
+  "sha256": "5f9e4946af0e477294be62901fe5e527b819546d9947b3b2f841eae5928a2427"
+}

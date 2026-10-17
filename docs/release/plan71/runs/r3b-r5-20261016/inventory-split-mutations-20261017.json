@@ -1,0 +1,125 @@
+{
+  "mutations": [
+    {
+      "mutation": "duplicate_confirmed_share",
+      "detected": true,
+      "failure_kinds": [
+        "assertion"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-split-mutant-duplicate_confirmed_share.xml",
+      "restored_sha256": "1081fab0ca8ef3dbaf376a667efcd206f953c58dfefbbc6b285bd74a8ddf526f"
+    },
+    {
+      "mutation": "ignore_existing_pending_shares",
+      "detected": true,
+      "failure_kinds": [
+        "assertion"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-split-mutant-ignore_existing_pending_shares.xml",
+      "restored_sha256": "1081fab0ca8ef3dbaf376a667efcd206f953c58dfefbbc6b285bd74a8ddf526f"
+    },
+    {
+      "mutation": "remove_sql_shared_source_cap",
+      "detected": true,
+      "failure_kinds": [
+        "assertion"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-split-mutant-remove_sql_shared_source_cap.xml",
+      "restored_sha256": "1081fab0ca8ef3dbaf376a667efcd206f953c58dfefbbc6b285bd74a8ddf526f"
+    },
+    {
+      "mutation": "drop_snapshot_at_api_boundary",
+      "detected": true,
+      "failure_kinds": [
+        "assertion"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-split-mutant-drop_snapshot_at_api_boundary.xml",
+      "restored_sha256": "f5a7ccf8f9caf8ca9fa9ca951a787eb9d179af2855fbec752ce545bf09baf859"
+    },
+    {
+      "mutation": "reuse_receipt_for_each_share",
+      "detected": true,
+      "failure_kinds": [
+        "exact_settlement_guard"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-split-mutant-reuse_receipt_for_each_share.xml",
+      "restored_sha256": "dcae9b6a2b7627eaf6ec7d3a0035d2b7a39e07f251a6b78c76104895159a196e"
+    },
+    {
+      "mutation": "cancel_original_pending_twice",
+      "detected": true,
+      "failure_kinds": [
+        "exact_settlement_guard"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-split-mutant-cancel_original_pending_twice.xml",
+      "restored_sha256": "dcae9b6a2b7627eaf6ec7d3a0035d2b7a39e07f251a6b78c76104895159a196e"
+    },
+    {
+      "mutation": "cancel_earlier_need_first",
+      "detected": true,
+      "failure_kinds": [
+        "assertion"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-split-mutant-cancel_earlier_need_first.xml",
+      "restored_sha256": "dcae9b6a2b7627eaf6ec7d3a0035d2b7a39e07f251a6b78c76104895159a196e"
+    },
+    {
+      "mutation": "lose_second_forecast_assignment",
+      "detected": true,
+      "failure_kinds": [
+        "assertion"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-split-mutant-lose_second_forecast_assignment.xml",
+      "restored_sha256": "f5a7ccf8f9caf8ca9fa9ca951a787eb9d179af2855fbec752ce545bf09baf859"
+    },
+    {
+      "mutation": "discard_native_partial_quantity",
+      "detected": true,
+      "failure_kinds": [
+        "assertion"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-split-mutant-discard_native_partial_quantity.xml",
+      "restored_sha256": "27d66b127719266fcb153f235a66e0150ec71163983488dfc63433b65b5f2122"
+    },
+    {
+      "mutation": "discard_screen_partial_quantity",
+      "detected": true,
+      "failure_kinds": [
+        "assertion",
+        "assertion",
+        "assertion",
+        "assertion"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-split-mutant-discard_screen_partial_quantity.xml",
+      "restored_sha256": "a5e9e427c63de47a3fd529df1a16109a98d4cee39ca0e9f664ff1456c1ccdc62"
+    },
+    {
+      "mutation": "count_own_pending_as_competition",
+      "detected": true,
+      "failure_kinds": [
+        "assertion"
+      ],
+      "setup_errors": 0,
+      "xml": "tmp\\r3b-split-mutant-count_own_pending_as_competition.xml",
+      "restored_sha256": "dcae9b6a2b7627eaf6ec7d3a0035d2b7a39e07f251a6b78c76104895159a196e"
+    }
+  ],
+  "all_sources_restored": true,
+  "source_sha256": {
+    "src\\infrastructure\\persistence\\migrations\\0342_p71_split_pending_inventory.sql": "1081fab0ca8ef3dbaf376a667efcd206f953c58dfefbbc6b285bd74a8ddf526f",
+    "src\\infrastructure\\api\\internal_operations.py": "f5a7ccf8f9caf8ca9fa9ca951a787eb9d179af2855fbec752ce545bf09baf859",
+    "src\\infrastructure\\persistence\\inventory_pending_reallocations.py": "dcae9b6a2b7627eaf6ec7d3a0035d2b7a39e07f251a6b78c76104895159a196e",
+    "src\\infrastructure\\agents\\tools\\manager_inventory.py": "27d66b127719266fcb153f235a66e0150ec71163983488dfc63433b65b5f2122",
+    "web\\components\\InventoryPendingReallocationForm.tsx": "a5e9e427c63de47a3fd529df1a16109a98d4cee39ca0e9f664ff1456c1ccdc62"
+  }
+}

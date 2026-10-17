@@ -61,6 +61,10 @@ _PLAN_REFUSAL_MESSAGES = {
     PlanRefusal.TOO_MANY_STEPS: f"활성 단계는 {MAX_ACTIVE_STEPS}개까지입니다. 취소한 뒤 더합니다.",
 }
 _OPENING_REFUSAL_MESSAGES = {
+    DerivedTaskRefusal.INVENTORY_TARGET_UNAVAILABLE: (
+        "현재 매장에서 재고 수요를 확인할 수 없어 단계를 더하지 않았습니다. "
+        "수요 ID와 현재 상태를 다시 조회합니다."
+    ),
     DerivedTaskRefusal.NOT_DELEGATED: (
         "점주가 이 종류의 업무를 자동으로 맡기지 않아 단계를 더하지 않았습니다. 같은 요청을 "
         "반복하지 않습니다."

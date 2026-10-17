@@ -106,6 +106,10 @@ def seal_subagent(spec: Mapping[str, Any]) -> dict[str, Any]:
 
 def _assert_tool_is_delegable(tool: Any, *, subagent: str) -> None:
     tool_name = _tool_name(tool)
+    if tool_name == "manager_inventory_context":
+        raise SubagentPolicyError(
+            "inventory context is bound to the parent's current Case and cannot be delegated"
+        )
     effect = effect_of(tool_name)
     if effect is None:
         raise SubagentPolicyError(

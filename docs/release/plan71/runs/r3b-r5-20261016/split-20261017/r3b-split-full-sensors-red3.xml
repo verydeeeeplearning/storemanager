@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="0" tests="5" time="6.918" timestamp="2026-10-17T10:40:13.054444+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.harness.test_tracked_binary_assets_stay_bounded" name="test_tracked_binary_assets_do_not_grow_past_the_frozen_ceiling" time="0.102"><failure message="AssertionError: 추적 이진 자산이 62.47MB 로 상한 30.0MB 를 넘었다 (파일 536개). 큰 것부터: archive/design/캐릭터/Graphics/Revision-Glasses-No-Headset/mypieso-glasses-rev6-app-icon.png 2.88MB, archive/design/캐릭터/Graphics/Revision-Glasses-No-Headset/Generated-Icon-Set/mypieso-glasses-icon-app-v1.png 2.88MB, archive/design/캐릭터/Graphics/Revision-Glasses-No-Headset/mypieso-glasses-rev1-round-panto-thumbsup.png 2.01MB, web/app/fonts/PretendardVariable.woff2 1.96MB, docs/design/assets/mypaiso-3d-manager-avatar-v1.png 1.81MB. 산출물이라면 추적에서 빼고, 실어야 한다면 이 파일의 상한을 근거와 함께 올려라.&#10;assert 62.4662389755249 &lt;= 30.0">def test_tracked_binary_assets_do_not_grow_past_the_frozen_ceiling() -&gt; None:
+        """🚨 **정본 RED**: 추적 이진 자산의 합계가 상한을 넘으면 안 된다.
+    
+        🔴 실측 2026-09-05. 정리 전 177.5MB 였던 추적 트리에서 참조되지 않는 렌더 123 개
+           124.8MB 를 뺐고, 남은 이진 자산은 71개 20.14MB 다.
+        """
+        assets = _binary_assets()
+        total_mb = sum(size for size, _ in assets) / _MB
+    
+        biggest = sorted(assets, reverse=True)[:5]
+        detail = ", ".join(f"{path} {size / _MB:.2f}MB" for size, path in biggest)
+    
+&gt;       assert total_mb &lt;= _TOTAL_CEILING_MB, (
+            f"추적 이진 자산이 {total_mb:.2f}MB 로 상한 {_TOTAL_CEILING_MB}MB 를 넘었다 "
+            f"(파일 {len(assets)}개). 큰 것부터: {detail}. "
+            "산출물이라면 추적에서 빼고, 실어야 한다면 이 파일의 상한을 근거와 함께 올려라."
+        )
+E       AssertionError: 추적 이진 자산이 62.47MB 로 상한 30.0MB 를 넘었다 (파일 536개). 큰 것부터: archive/design/캐릭터/Graphics/Revision-Glasses-No-Headset/mypieso-glasses-rev6-app-icon.png 2.88MB, archive/design/캐릭터/Graphics/Revision-Glasses-No-Headset/Generated-Icon-Set/mypieso-glasses-icon-app-v1.png 2.88MB, archive/design/캐릭터/Graphics/Revision-Glasses-No-Headset/mypieso-glasses-rev1-round-panto-thumbsup.png 2.01MB, web/app/fonts/PretendardVariable.woff2 1.96MB, docs/design/assets/mypaiso-3d-manager-avatar-v1.png 1.81MB. 산출물이라면 추적에서 빼고, 실어야 한다면 이 파일의 상한을 근거와 함께 올려라.
+E       assert 62.4662389755249 &lt;= 30.0
+
+test\harness\test_tracked_binary_assets_stay_bounded.py:173: AssertionError</failure></testcase><testcase classname="test.harness.test_write_envelope_parity" name="test_the_web_declares_the_envelope_the_backend_actually_sends" time="1.171"><failure message="AssertionError: inventory: 백엔드 /v1/inventory/ 에 ['bare'] 봉투가 섞였다(실제 ['bare', 'item']). 한 서술자로 계열 전체를 읽을 수 없다 — 화면별로 골라야 한다.&#10;assert not {'bare'}">def test_the_web_declares_the_envelope_the_backend_actually_sends() -&gt; None:
+        for family, (path, name, prefix) in _WEB_DESCRIPTORS.items():
+            declared = _declared(path, name)
+            assert declared is not None, f"{family}: {path.name} 에 `{name}: WriteEnvelope` 선언이 없다"
+            backend = _backend_envelope_for(prefix)
+            assert backend, f"{family}: 백엔드에 {prefix} 쓰기 라우트가 없다 — 접두사를 확인하라"
+            # ⚠️ `unknown` 은 **모른다**는 뜻이지 봉투가 없다는 뜻이 아니다(모듈 머리말).
+            #    그래서 정확 일치를 요구하지 않는다 — 대신 **다른 봉투가 섞여 있지 않은가**를
+            #    묻는다. 그것이 이 대조가 실제로 지키려는 사실이다.
+            assert declared in backend, (
+                f"{family}: 웹은 '{declared}' 라고 적었는데 백엔드 {prefix} 에 그 봉투가 없다"
+                f"(실제 {sorted(backend)})."
+            )
+            mixed = backend - {declared, "unknown"}
+&gt;           assert not mixed, (
+                f"{family}: 백엔드 {prefix} 에 {sorted(mixed)} 봉투가 섞였다(실제 {sorted(backend)}). "
+                "한 서술자로 계열 전체를 읽을 수 없다 — 화면별로 골라야 한다."
+            )
+E           AssertionError: inventory: 백엔드 /v1/inventory/ 에 ['bare'] 봉투가 섞였다(실제 ['bare', 'item']). 한 서술자로 계열 전체를 읽을 수 없다 — 화면별로 골라야 한다.
+E           assert not {'bare'}
+
+test\harness\test_write_envelope_parity.py:401: AssertionError</failure></testcase><testcase classname="test.unit.agents.test_manager_plan_tools" name="test_a_refusal_to_open_a_step_names_its_reason_and_leaves_the_plan_unchanged[inventory_target_unavailable]" time="0.018"><failure message="KeyError: &lt;DerivedTaskRefusal.INVENTORY_TARGET_UNAVAILABLE: 'inventory_target_unavailable'&gt;&#10;During task with name 'tools' and id 'da25e4c0-d931-fdc9-4a54-6f1cbfdaeb5d'">refusal = &lt;DerivedTaskRefusal.INVENTORY_TARGET_UNAVAILABLE: 'inventory_target_unavailable'&gt;
+
+    @pytest.mark.parametrize("refusal", list(DerivedTaskRefusal))
+    def test_a_refusal_to_open_a_step_names_its_reason_and_leaves_the_plan_unchanged(refusal):
+        repository = FakePlans(
+            result=PlanResult(False, snapshot(1), opening_refusal=refusal),
+        )
+&gt;       result, _ = run_script(
+            tool_for(build_manager_revise_plan_tool, REVISE, repository),
+            REVISE,
+            [revise_call({"expected_revision": 1, "add": [ADD]})],
+        )
+
+test\unit\agents\test_manager_plan_tools.py:228: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test\unit\agents\test_manager_plan_tools.py:109: in run_script
+    result = graph.invoke(
+.venv\Lib\site-packages\langgraph\pregel\main.py:3913: in invoke
+    for chunk in self.stream(
+.venv\Lib\site-packages\langgraph\pregel\main.py:2967: in stream
+    for _ in runner.tick(
+.venv\Lib\site-packages\langgraph\pregel\_runner.py:207: in tick
+    run_with_retry(
+.venv\Lib\site-packages\langgraph\pregel\_retry.py:617: in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:707: in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\_internal\_runnable.py:447: in invoke
+    ret = self.func(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\prebuilt\tool_node.py:822: in _func
+    outputs = list(
+..\..\..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py:619: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py:317: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+..\..\..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+..\..\..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py:401: in __get_result
+    raise self._exception
+..\..\..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\thread.py:59: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\runnables\config.py:650: in _wrapped_fn
+    return contexts.pop().run(fn, *args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\prebuilt\tool_node.py:1061: in _run_one
+    content = _handle_tool_error(e, flag=self._handle_tool_errors)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\prebuilt\tool_node.py:434: in _handle_tool_error
+    content = flag(e)  # type: ignore [assignment, call-arg]
+              ^^^^^^^
+.venv\Lib\site-packages\langgraph\prebuilt\tool_node.py:391: in _default_handle_tool_errors
+    raise e
+.venv\Lib\site-packages\langgraph\prebuilt\tool_node.py:1055: in _run_one
+    return self._wrap_tool_call(tool_request, execute)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\langsmith\run_helpers.py:781: in wrapper
+    function_result = run_container["context"].run(
+src\infrastructure\agents\middleware\manager_tool_policy.py:266: in wrap_tool_call
+    return self._execute(request, handler)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\agents\middleware\manager_tool_policy.py:206: in _execute
+    self._executor.execute(call, self._ctx.policy, execute)
+src\infrastructure\kernel\policy_hook.py:1269: in execute
+    result = handler(prepared.arguments)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\agents\middleware\manager_tool_policy.py:200: in execute
+    else handler(canonical)
+         ^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\prebuilt\tool_node.py:1051: in execute
+    return self._execute_tool_sync(req, input_type, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\prebuilt\tool_node.py:1006: in _execute_tool_sync
+    content = _handle_tool_error(e, flag=self._handle_tool_errors)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langgraph\prebuilt\tool_node.py:434: in _handle_tool_error
+    content = flag(e)  # type: ignore [assignment, call-arg]
+              ^^^^^^^
+.venv\Lib\site-packages\langgraph\prebuilt\tool_node.py:391: in _default_handle_tool_errors
+    raise e
+.venv\Lib\site-packages\langgraph\prebuilt\tool_node.py:958: in _execute_tool_sync
+    response = tool.invoke(call_args, config)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\tools\base.py:766: in invoke
+    return self.run(tool_input, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\tools\base.py:1128: in run
+    raise error_to_raise
+.venv\Lib\site-packages\langchain_core\tools\base.py:1094: in run
+    response = context.run(self._run, *tool_args, **tool_kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\langchain_core\tools\structured.py:97: in _run
+    return self.func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+expected_revision = 1
+runtime = ToolRuntime(state={'messages': [HumanMessage(content='계획을 정리해 주세요', additional_kwargs={}, response_metadata={}, id='0b...1cbfdaeb5d', thread_id=None, run_id=None, node_attempt=1, node_first_attempt_time=1792201217.517396), server_info=None)
+add = [StepRequestArgument(feature_id='F05', work_summary='원두 마진 점검', completion_conditions=['원가표 확인'])]
+cancel = None
+
+    def manager_revise_plan(
+        expected_revision: int,
+        runtime: ToolRuntime[StoreOsContext],
+        add: list[StepRequestArgument] | None = None,
+        cancel: list[str] | None = None,
+    ) -&gt; str:
+        call_id = _check_store(runtime, context)
+        try:
+            change = PlanChange(
+                add=tuple(
+                    DerivedTaskRequest(
+                        step.feature_id,
+                        step.work_summary.strip(),
+                        tuple(step.completion_conditions or ()),
+                    )
+                    for step in (
+                        s if isinstance(s, StepRequestArgument) else StepRequestArgument(**s)
+                        for s in (add or [])
+                    )
+                ),
+                cancel=tuple(cancel or ()),
+            )
+        except InvalidValue as exc:
+            return _body("rejected", reason="invalid_request", message=str(exc))
+        try:
+            result = service.adopt(
+                context, change, expected_revision=expected_revision, adoption_key=call_id
+            )
+        except ManagerContractConflict:
+            return _body(
+                "rejected",
+                reason="call_changed",
+                message="같은 도구 호출에서 계획 수정이 달라졌습니다. 새 수정은 새 호출로 냅니다.",
+            )
+        if result.adopted:
+            return _body(
+                "adopted",
+                already_adopted=result.replayed,
+                message="계획 수정을 채택했습니다. 건드리지 않은 단계는 그대로 이어집니다. "
+                "점주가 접수했다고 말하지 않습니다.",
+                **_plan_fields(result.plan),
+            )
+        if result.opening_refusal is not None:
+            reason = result.opening_refusal.value
+&gt;           message = _OPENING_REFUSAL_MESSAGES[result.opening_refusal]
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           KeyError: &lt;DerivedTaskRefusal.INVENTORY_TARGET_UNAVAILABLE: 'inventory_target_unavailable'&gt;
+E           During task with name 'tools' and id 'da25e4c0-d931-fdc9-4a54-6f1cbfdaeb5d'
+
+src\infrastructure\agents\tools\manager_plan.py:198: KeyError</failure></testcase><testcase classname="test.unit.agents.test_subagent_authority" name="test_the_set_of_tools_a_subagent_may_receive_is_exactly_the_read_tools" time="0.001"><failure message="AssertionError: assert {'check_manua...vidence', ...} == frozenset({'c...ontext', ...})&#10;  &#10;  Extra items in the left set:&#10;  'manager_inventory_context'&#10;  Use -v to get more diff">@pytest.mark.security
+    def test_the_set_of_tools_a_subagent_may_receive_is_exactly_the_read_tools() -&gt; None:
+        """🔒 하위 에이전트가 받을 수 있는 도구 전체를 한 번에 고정한다.
+    
+        규칙(등록부, 효과 '없음', 등급 R1 이하, 읽기 범주)이 계산한 집합이 아래 표와 같아야 한다.
+        새 도구가 등록부에 오르면 이 시험이 빨개져 하위 에이전트에게 줄지를 사람이 정하게 한다.
+        규칙을 따라 돌지 않고 표를 따로 적은 것은 규칙 자체가 틀렸을 때 시험도 같이 틀리는 일을
+        막기 위해서다.
+        """
+        from src.infrastructure.agents.external_effects import registered_tool_effects
+    
+        accepted: set[str] = set()
+        for name in registered_tool_effects():
+            try:
+                seal_subagent(_spec(tools=[_Tool(name)]))
+            except SubagentPolicyError:
+                continue
+            accepted.add(name)
+    
+&gt;       assert accepted == _DELEGABLE_TOOLS
+E       AssertionError: assert {'check_manua...vidence', ...} == frozenset({'c...ontext', ...})
+E         
+E         Extra items in the left set:
+E         'manager_inventory_context'
+E         Use -v to get more diff
+
+test\unit\agents\test_subagent_authority.py:189: AssertionError</failure></testcase><testcase classname="test.unit.api.test_feature_gate_families" name="test_no_new_sibling_slips_outside_its_family_gate" time="2.170"><failure message="AssertionError: 게이트 있는 형제 옆에 잠기지 않은 경로가 새로 생겼다:&#10;    /v1/ops/demand-forecasts/{forecast_id}/actuals&#10;  &#10;  형제와 같은 민감도면 접두사를 넓혀라. 아니면 이유와 함께 등재하라.&#10;assert not ['/v1/ops/demand-forecasts/{forecast_id}/actuals']">def test_no_new_sibling_slips_outside_its_family_gate() -&gt; None:
+        """🚨 **본문** — 섞인 자리가 목록 그대로인가.
+    
+        🔴 늘어나면 빨개진다. 그때 물어야 할 것은 *"이 경로가 형제와 같은 민감도인가"* 다.
+        같다면 `feature_flags.py` 의 접두사를 넓혀라(형제 하나만 적으면 또 갈린다).
+        다르다면 위 목록에 **이유와 함께** 등재하라.
+    
+        ⚠️ 줄어들어도 빨개진다 — 게이트가 넓어졌다는 뜻이니 좋은 소식이지만, 목록에 남은
+        낡은 항목은 *"검토했다"* 로 읽히므로 함께 지운다.
+        """
+        observed = {path for paths in _mixed_families().values() for path in paths}
+        # 🔒 양성 대조 — 순회가 빗나가 빈 집합이면 아래 비교가 저절로 통과한다.
+        assert observed, "게이트 혼합 가족이 0건이다 — 경로 순회나 플래그 조회를 확인하라"
+    
+        unregistered = sorted(observed - set(_UNGATED_IN_A_GATED_FAMILY))
+        stale = sorted(set(_UNGATED_IN_A_GATED_FAMILY) - observed)
+&gt;       assert not unregistered, (
+            "게이트 있는 형제 옆에 잠기지 않은 경로가 새로 생겼다:\n  "
+            + "\n  ".join(unregistered)
+            + "\n\n형제와 같은 민감도면 접두사를 넓혀라. 아니면 이유와 함께 등재하라."
+        )
+E       AssertionError: 게이트 있는 형제 옆에 잠기지 않은 경로가 새로 생겼다:
+E           /v1/ops/demand-forecasts/{forecast_id}/actuals
+E         
+E         형제와 같은 민감도면 접두사를 넓혀라. 아니면 이유와 함께 등재하라.
+E       assert not ['/v1/ops/demand-forecasts/{forecast_id}/actuals']
+
+test\unit\api\test_feature_gate_families.py:123: AssertionError</failure></testcase></testsuite></testsuites>

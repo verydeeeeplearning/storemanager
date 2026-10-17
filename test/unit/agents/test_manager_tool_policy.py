@@ -129,6 +129,28 @@ def test_optional_null_goal_is_omitted_before_canonical_schema_and_actual_handle
     assert received == [{"items": []}] and gateway.audit[-1]["success"] == "True"
 
 
+@pytest.mark.parametrize("quantity", [None, "3"])
+def test_partial_inventory_quantity_reaches_the_same_policy_handler(quantity):
+    name = "manager_reallocate_pending_stock"
+    _, gateway, _, middleware = setup(name=name)
+    arguments = {
+        "source_allocation_id": "source",
+        "target_demand_id": "target",
+        "expected_pending_quantity": "5",
+        "transfer_quantity": quantity,
+    }
+    received = []
+    middleware.wrap_tool_call(
+        request(name, arguments),
+        lambda call: (
+            received.append(call.tool_call["args"])
+            or ToolMessage("ok", tool_call_id="runtime-call-one")
+        ),
+    )
+    expected = {k: v for k, v in arguments.items() if v is not None}
+    assert received == [expected] and gateway.audit[-1]["success"] == "True"
+
+
 def test_existing_read_tool_boundary_is_not_admitted_or_audited_twice():
     _, gateway, _, middleware = setup()
     actual = ToolMessage("ok", tool_call_id="runtime-call-one")

@@ -1,0 +1,83 @@
+{
+  "rep": 43,
+  "verdict": "accepted_internal_split_reallocation_with_root_read_inefficiency",
+  "root_trace_id": "af6e2e3a-4869-5464-b31d-e2a74da499b6",
+  "operational_trace_id": "05c68896-3893-5772-bdaa-e7792394743c",
+  "case_id": "4a48a8fa-0f76-563e-a39a-200dbc408db1",
+  "exact_received_events": 93,
+  "model_calls": 13,
+  "actual_cost_krw": 187,
+  "cumulative_cost_krw": 7231.0,
+  "boundary": "actual_deepseek_v4_flash_local_product_synthetic_supplier_facts_decision_off_manual_worker_tick",
+  "base_commit": "5b4b157af7e1bf0adcd3f2b7334c6709b689e334",
+  "versions": {
+    "langchain": "1.3.15",
+    "langchain-core": "1.5.4",
+    "langgraph": "1.2.11",
+    "deepagents": "0.7.5"
+  },
+  "source_manifest": "../inventory-split-final-candidate5.json",
+  "recorded_order_quantity": "7",
+  "recorded_supplier_accepted_quantity": "3",
+  "original_target_received_quantity": "7",
+  "original_received": "2",
+  "original_pending_before": "5",
+  "original_pending_after": "0",
+  "original_missing_received": "5",
+  "moves": [
+    {
+      "quantity": "3",
+      "target_demand_id": "41cb03c7-46bd-53a3-956a-f5b60d3b5461",
+      "confirmed_pending": "1",
+      "potential_pending": "2"
+    },
+    {
+      "quantity": "2",
+      "target_demand_id": "c90a3821-3f05-5117-a135-6cc4a96543bc",
+      "confirmed_pending": "0",
+      "potential_pending": "2"
+    }
+  ],
+  "physical_stock_reserved_available": [
+    "2",
+    "0",
+    "2"
+  ],
+  "stock_movements_after_seed": 0,
+  "case_state": "monitoring",
+  "next_check_kst": "2026-10-17T11:40:00+09:00",
+  "root_and_operational_run_completed": true,
+  "outer_failure_count": 0,
+  "owner_get_matches_persisted_answers_and_source_hashes": true,
+  "no_false_case_completion": true,
+  "no_external_order_contact_payment": true,
+  "semantic_review": "Read all model inputs, full tool arguments/results, selected-sink event bindings, saved answers, source and destination demand journals, physical movements and owner GET. Root records a source-bound delegation and one inventory TASK, truthfully distinguishes acceptance from execution. Operational run rereads five, moves three, rereads two, moves two, then checks all three demands and physical stock. One accepted pending unit is shared once, never duplicated. Original receipt two and missing five remain. Result and next check precede the final answer. No extra model call follows publication.",
+  "known_behavior_issues": [
+    {
+      "id": "L43-root-redundant-inventory-reads",
+      "scope": "root intake efficiency and later R5 experience",
+      "observed": "After accepting the TASK, root makes four additional inventory reads; two return tool_quota_exceeded. It stops without falsely claiming execution or a saved check. Operational execution independently succeeds.",
+      "expected_regression": "For the same intake shape with a fresh synthetic demand, root should hand off after accepted receipt and use saved task state instead of requerying inventory while waiting for the worker. Preserve existing quota; no authority or budget expansion.",
+      "input_message_indexes": [
+        15,
+        17
+      ],
+      "not_claimed_resolved": true
+    }
+  ],
+  "evidence": [
+    "candidate-L-43.json",
+    "active-observation-L43.json",
+    "native-content-review-L43.json",
+    "owner-message-read-L43.json",
+    "split-arithmetic-witness-L43.json",
+    "../inventory-split-migration.json"
+  ],
+  "remaining": [
+    "Final full5 gate running; split browser pending",
+    "Assigned-child retargeting and substitutions",
+    "Provider UNKNOWN, order/outbox, business budget, invoice and settlement",
+    "Actual supplier, stockout/waste outcomes and Decision behavior remain unverified",
+    "R3B/R4/R5 overall incomplete"
+  ]
+}

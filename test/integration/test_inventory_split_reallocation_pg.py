@@ -19,6 +19,7 @@ from test.integration.test_inventory_demands_pg import (
     demand_body,
     supplier_event,
 )
+from test.integration.test_inventory_increased_reallocation_pg import increased_pending
 from test.integration.test_inventory_reallocations_pg import _seed as _seed
 from test.integration.test_inventory_reallocations_pg import client as client
 from test.integration.test_inventory_reallocations_pg import demand, prepare, transfer_body, url
@@ -98,6 +99,9 @@ def test_split_receipts_follow_deadline_once_and_reserve_only_received_stock(cli
                 f"/v1/order-proposals/{proposal}/arrival-events", headers=AUTH, json=body
             )
             assert response.status_code == 201, response.text
+        if quantity == "4":
+            assert demand(client, first)["received_quantity"] == "3"
+            assert demand(client, second)["received_quantity"] == "1"
     assert [demand(client, d)["received_quantity"] for d in (original, first, second)] == [
         "2",
         "3",
@@ -281,3 +285,50 @@ def test_sql_cannot_assign_an_already_used_physical_share(client, app_conn_facto
             else:
                 insert()
                 cur.execute("SET CONSTRAINTS ALL IMMEDIATE")
+
+
+def test_a_second_share_can_use_its_own_unallocated_order_in_the_same_target(client):
+    original, proposal, allocation, target = increased_pending(client)
+    first = move(client, allocation, target, "7", "3", "same-target-first")
+    assert first.status_code == 201, first.text
+    assert demand(client, target)["unallocated_supply_quantity"] == "2"
+    second = move(client, allocation, target, "4", "4", "same-target-second")
+    assert second.status_code == 201, second.text
+    assert second.json()["item"]["source_unallocated_before"] == "2"
+    assert demand(client, target)["unallocated_supply_quantity"] == "0"
+    assert demand(client, target)["occupied_quantity"] == "7"
+    assert demand(client, original)["received_quantity"] == "2"
+    received = client.post(
+        f"/v1/order-proposals/{proposal}/arrival-events",
+        headers=AUTH,
+        json={
+            **arrival_body("same-target-final"),
+            "receivedLines": [{"sku": "beans", "quantity": "7", "unit": "kg"}],
+        },
+    )
+    assert received.status_code == 201, received.text
+    assert demand(client, target)["received_quantity"] == "7"
+    stock = client.get(
+        "/v1/inventory/status", headers=AUTH, params={"store_id": DB_STORE_A}
+    ).json()["items"][0]
+    assert stock["known_on_hand_quantity"] == "9" and stock["reserved_quantity"] == "7"
+
+
+def test_late_acceptance_can_be_assigned_again_without_reopening_old_shares(client):
+    original, _, allocation, first, second = split(client)
+    endpoint = f"/v1/inventory/allocations/{allocation}/supplier-events"
+    for kind in ("cancelled", "accepted"):
+        response = client.post(
+            endpoint, headers=AUTH, json=supplier_event(kind, "reassign:" + kind)
+        )
+        assert response.status_code == 201, response.text
+    assert demand(client, second)["unallocated_supply_quantity"] == "5"
+    response = move(client, allocation, second, "5", "5", "late-acceptance-new-share")
+    assert response.status_code == 201, response.text
+    assert response.json()["item"]["source_unallocated_before"] == "5"
+    assert demand(client, original)["received_quantity"] == "2"
+    assert demand(client, first)["occupied_quantity"] == "0"
+    latest = demand(client, second)
+    assert latest["confirmed_pending_quantity"] == "5"
+    assert latest["unallocated_supply_quantity"] == "0"
+    assert sorted(a["released"] for a in latest["allocations"]) == ["0", "2"]

@@ -190,6 +190,12 @@ def test_the_set_of_tools_a_subagent_may_receive_is_exactly_the_read_tools() -> 
 
 
 @pytest.mark.security
+def test_inventory_case_context_stays_with_the_bound_parent() -> None:
+    with pytest.raises(SubagentPolicyError, match="parent's current Case"):
+        seal_subagent(_spec(tools=[_Tool("manager_inventory_context")]))
+
+
+@pytest.mark.security
 @pytest.mark.parametrize("key", ["checkpointer", "store", "subagents", "runnable"])
 def test_authority_carrying_keys_are_refused(key: str) -> None:
     """🔒 격리를 깨는 키가 spec에 실리면 거부한다.

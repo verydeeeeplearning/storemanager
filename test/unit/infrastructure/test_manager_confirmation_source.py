@@ -368,6 +368,8 @@ def test_model_input_describes_the_verified_current_confirmation_without_actor_a
         )
     )
     source_value = SimpleNamespace(
+        feature_id="F05",
+        inventory_objective=None,
         wakeup=SimpleNamespace(
             kind=ManagerAgentWakeupKind.SOURCE_RECEIPT, source_id="server-source"
         ),

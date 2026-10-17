@@ -1640,3 +1640,19 @@ def test_settlement_setting_contract_uses_the_public_port_surface():
     assert callable(SettlementLedgerStore.read_business_day_cutoff)
     assert callable(SettlementLedgerStore.resolve_expected_cutoff)
     assert callable(SettlementLedgerStore.set_business_day_cutoff)
+
+
+def test_inventory_assignment_uses_the_public_port_surface():
+    import inspect
+
+    from src.domain.interfaces.ports import ManagerInventoryPort
+    from src.domain.interfaces.ports.manager_inventory import ManagerInventoryPort as Definition
+
+    assert ManagerInventoryPort is Definition
+    for method in (ManagerInventoryPort.apportion, ManagerInventoryPort.reallocate):
+        assert tuple(inspect.signature(method).parameters) == (
+            "self",
+            "context",
+            "request",
+            "tool_call_id",
+        )

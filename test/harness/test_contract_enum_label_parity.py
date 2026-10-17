@@ -1405,6 +1405,20 @@ def _kwarg_dict_keys(path: Path, function: str, kwarg: str) -> set[str]:
     ⚠️ 여기서 기대 키를 손으로 적으면 검사가 아니라 정의가 된다. 계산식이 입력을
        하나 더 싣기 시작하면 그 순간 이 집합이 커지고, 라벨이 없으면 아래가 빨개진다.
     """
+
+    def literal_keys(value: ast.expr) -> set[str]:
+        if isinstance(value, ast.IfExp):
+            return literal_keys(value.body) | literal_keys(value.orelse)
+        if not isinstance(value, ast.Dict):
+            return set()
+        result = {
+            k.value for k in value.keys if isinstance(k, ast.Constant) and isinstance(k.value, str)
+        }
+        for key, unpacked in zip(value.keys, value.values, strict=True):
+            if key is None:
+                result |= literal_keys(unpacked)
+        return result
+
     tree = ast.parse(path.read_text(encoding="utf-8"))
     for node in ast.walk(tree):
         if not isinstance(node, ast.FunctionDef) or node.name != function:
@@ -1415,11 +1429,7 @@ def _kwarg_dict_keys(path: Path, function: str, kwarg: str) -> set[str]:
                 continue
             if not isinstance(inner.value, ast.Dict):
                 continue
-            keys |= {
-                key.value
-                for key in inner.value.keys
-                if isinstance(key, ast.Constant) and isinstance(key.value, str)
-            }
+            keys |= literal_keys(inner.value)
         return keys
     return set()
 
@@ -1554,12 +1564,7 @@ def test_inventory_warning_vocabulary_covers_what_the_endpoint_emits() -> None:
 
 
 def test_order_formula_inputs_have_korean_labels() -> None:
-    """발주 수량의 **근거 네 칸**이 사람 말로 떨어지는지 (C8 Phase 1).
-
-    🔒 이 제품은 발주를 대신 넣지 않고 숫자를 **제안**한다. 그러면 점주가 그 숫자를
-       받아들일 근거가 있어야 하는데, 근거는 `target_period_demand` 같은 영문 키로만
-       내려오고 있었다 — 근거를 준 것이 아니라 준 척한 것이다.
-    """
+    """기본 근거와 조건부 기간 배분 근거가 모두 한글로 표시됩니다."""
     backend = _kwarg_dict_keys(_PHASE2_OPS_PY, "recommend_order_with_policy", "formula_inputs")
     assert backend == {
         "target_period_demand",
@@ -1570,13 +1575,27 @@ def test_order_formula_inputs_have_korean_labels() -> None:
         "potential_inbound",
         "recorded_order_balance_quantity",
         "uncovered_without_potential_inbound",
+        "other_period_inbound_quantity",
+        "period_confirmed_inbound_quantity",
+        "period_potential_inbound_quantity",
+        "period_occupied_inbound_quantity",
     }, f"계산 입력이 {sorted(backend)} 로 바뀌었다 — `FORMULA_INPUT_LABEL` 을 함께 갱신하라."
 
     web = _label_map(_FEATURE_VOCAB, "FORMULA_INPUT_LABEL")
-    assert len(web) == 8, f"`FORMULA_INPUT_LABEL` 이 8개가 아니라 {len(web)}개다: {sorted(web)}"
+    assert len(web) == 12, f"`FORMULA_INPUT_LABEL` 이 12개가 아니라 {len(web)}개다: {sorted(web)}"
     assert set(web) == backend, (
         f"계산 근거 어휘가 어긋났다 — 웹 {sorted(web)} vs 백엔드 {sorted(backend)}"
     )
+
+
+def test_formula_label_scan_reads_conditional_unpacking_without_nested_value_keys(tmp_path):
+    source = tmp_path / "formula.py"
+    source.write_text(
+        'def calculate():\n return result(formula_inputs={"base": {"private": 1}, '
+        '**({"period": 2} if enabled else {})})\n',
+        encoding="utf8",
+    )
+    assert _kwarg_dict_keys(source, "calculate", "formula_inputs") == {"base", "period"}
 
 
 def test_rounding_reason_is_readable_in_both_shapes() -> None:

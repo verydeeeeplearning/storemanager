@@ -60,12 +60,20 @@ _UNGATED_IN_A_GATED_FAMILY: Final = {
     "/v1/growth/social-posts": "미판정",
     "/v1/growth/social-posts/drafts": "미판정",
     "/v1/growth/social-posts/{post_id}/schedule": "미판정",
-    # `/v1/ops/order-proposals` 계열은 F07 뒤. 아래 넷은 밖이다.
-    "/v1/ops/demand-forecasts": "미판정",
+    # 수요 예측과 실제값 기록은 F07 뒤에 함께 둡니다. 아래 셋은 밖입니다.
     "/v1/ops/franchise-roadmaps": "미판정",
     "/v1/ops/monitor": "미판정",
     "/v1/ops/store-metrics": "미판정",
 }
+
+
+def test_forecast_and_its_actuals_use_the_inventory_feature_gate():
+    for method, path in (
+        ("POST", "/v1/ops/demand-forecasts"),
+        ("GET", "/v1/ops/demand-forecasts/id"),
+        ("POST", "/v1/ops/demand-forecasts/id/actuals"),
+    ):
+        assert required_plan40_flag(method, path) == "F07_ORDER_PROPOSALS"
 
 
 def _surface_paths(app: Any) -> set[str]:

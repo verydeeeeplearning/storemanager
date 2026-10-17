@@ -6,7 +6,7 @@
 
 **trace 기반 ADLC는 필수입니다.** [구현 계획 v3.3 §2.1~2.3](docs/release/plan71/AUTONOMOUS_REDESIGN_EXECUTION_20261015.md)의 반복 개발·평가·배포·관측을 따릅니다. 실제 trace 수신·내용·결과 대조 없이 Agent 동작을 인수하지 않습니다. 계획 작성과 제품 실행 재개는 구분합니다.
 
-`MEMORY.md`는 개발 철학이며 제품 런타임 기억·위임·완료 상태와 다릅니다. 현재 구현·중지는 최신 인계를 따릅니다. 목표 변경은 사용자 근거·이유·영향·전환을 기록하고, 일반적인 구현 선택마다 새 승인을 요구하지 않습니다.
+`MEMORY.md`는 개발 철학입니다. 런타임 기억·위임·완료 상태는 최신 인계를 따릅니다. 목표 변경의 사용자 근거·이유·영향·전환을 기록하며, 일반 구현 선택은 재승인하지 않습니다.
 
 기술 선택 전 [2026-10-15 점검](docs/design/langchain-ecosystem-audit-20261015.md)과 [생태계 규약](docs/agents/langchain-ecosystem.md)을 읽고 설치본·lock·공식 release를 다시 확인합니다. 옛 스킬 예시보다 설치본·현재 공식 문서가 우선합니다.
 
@@ -18,7 +18,7 @@
 [최신 공통 인계](docs/release/plan71/HANDOFF_next_agent_20261017.md)에서 후보·증거·사용자 결정·남은 일을 확인합니다. 도구별 인계를 만들지 않습니다.
 
 - PLAN71은 제품 기능 64개와 공통 기반 7개를 유지합니다. 현재 R0~R5 재설계는 최신 인계, 이전 PLAN70 진행은 [10월 11일 인계](docs/release/plan71/HANDOFF_next_agent_20261011.md), 기능 인수는 [실행 대장](docs/release/plan71/implementation-status.json)을 따릅니다. 근거 없이 범위를 줄이거나 완료로 표시하지 않습니다.
-- 2026-10-17 사용자가 다른 PC에서 이어가기 위해 W 후보의 원격 push를 지시했습니다. 새 PC에서는 이 브랜치의 checkout을 사용합니다. 기존 W 절대경로는 이전 PC의 실행 이력입니다.
+- 현재 구현은 이 브랜치의 checkout에 있습니다. 이전 W 절대경로는 실행 이력입니다.
 
 > 이 디렉토리에서 작업하는 모든 종류의 코딩 에이전트 공통 지침. Claude Code 는 CLAUDE.md(→ 본 파일 import)로 읽는다.
 > 단일 출처: 테스트 운영 규칙은 `e2e/SSOT.md`(웹 E2E) + 루트 `TESTING.md`(Agent Kernel).

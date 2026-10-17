@@ -6,6 +6,13 @@ it('다른 기간 배분은 전체 잔량 기준과 대상만 받고 실행 권�
   const body = { targetDemandId: '22222222-2222-4222-8222-222222222222',
     expectedPendingQuantity: '5', unit: 'kg', sourceRef: '다음 행사 배분', idempotencyKey: 'move:1' };
   expect(featureMutation('inventory-pending-reallocation', body)).toEqual(body);
+  for (const quantity of ['3', '0.000000000000000000001', null]) {
+    const partial = { ...body, transferQuantity: quantity };
+    expect(featureMutation('inventory-pending-reallocation', partial)).toEqual(partial);
+  }
+  for (const quantity of ['0', '-1', 'NaN', '1000001', '0.0000000000000000000001', 3]) {
+    expect(featureMutation('inventory-pending-reallocation', { ...body, transferQuantity: quantity })).toBeNull();
+  }
   for (const field of ['tenantId', 'storeId', 'actorId', 'runId', 'receivedQuantity', 'approved']) {
     expect(featureMutation('inventory-pending-reallocation', { ...body, [field]: 'forged' })).toBeNull();
   }

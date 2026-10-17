@@ -1,0 +1,100 @@
+{
+  "baseline_commit": "e036b9b1",
+  "checkpoint_commit": "5b4b157a",
+  "current_includes_regenerated_font_subsets": true,
+  "old_files": 149,
+  "old_bytes": 26568076,
+  "current_files": 536,
+  "current_bytes": 65500599,
+  "single_file_max_bytes": 3017010,
+  "groups": [
+    {
+      "directory": "docs/release/plan71",
+      "old_files": 0,
+      "old_bytes": 0,
+      "current_files": 391,
+      "current_bytes": 39106672,
+      "delta_bytes": 39106672
+    },
+    {
+      "directory": "docs/release/plan68",
+      "old_files": 75,
+      "old_bytes": 4970854,
+      "current_files": 71,
+      "current_bytes": 4795061,
+      "delta_bytes": -175793
+    },
+    {
+      "directory": "web/app/fonts",
+      "old_files": 4,
+      "old_bytes": 3889256,
+      "current_files": 4,
+      "current_bytes": 3890900,
+      "delta_bytes": 1644
+    },
+    {
+      "directory": "archive/design/캐릭터",
+      "old_files": 37,
+      "old_bytes": 9492957,
+      "current_files": 37,
+      "current_bytes": 9492957,
+      "delta_bytes": 0
+    },
+    {
+      "directory": "docs/biz/AWS 기술블로그.docx",
+      "old_files": 1,
+      "old_bytes": 954201,
+      "current_files": 1,
+      "current_bytes": 954201,
+      "delta_bytes": 0
+    },
+    {
+      "directory": "docs/biz/F&B_경쟁지형_분석.docx",
+      "old_files": 1,
+      "old_bytes": 17818,
+      "current_files": 1,
+      "current_bytes": 17818,
+      "delta_bytes": 0
+    },
+    {
+      "directory": "docs/biz/제품_기능_전략.docx",
+      "old_files": 1,
+      "old_bytes": 46854,
+      "current_files": 1,
+      "current_bytes": 46854,
+      "delta_bytes": 0
+    },
+    {
+      "directory": "docs/design/assets",
+      "old_files": 1,
+      "old_bytes": 1900107,
+      "current_files": 1,
+      "current_bytes": 1900107,
+      "delta_bytes": 0
+    },
+    {
+      "directory": "docs/research/assets",
+      "old_files": 27,
+      "old_bytes": 5253676,
+      "current_files": 27,
+      "current_bytes": 5253676,
+      "delta_bytes": 0
+    },
+    {
+      "directory": "docs/회의록/회의록_20260610.docx",
+      "old_files": 1,
+      "old_bytes": 30328,
+      "current_files": 1,
+      "current_bytes": 30328,
+      "delta_bytes": 0
+    },
+    {
+      "directory": "docs/회의록/회의록_20260617.docx",
+      "old_files": 1,
+      "old_bytes": 12025,
+      "current_files": 1,
+      "current_bytes": 12025,
+      "delta_bytes": 0
+    }
+  ]
+}

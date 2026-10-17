@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="1" failures="0" skipped="0" tests="1" time="6.611" timestamp="2026-10-17T11:23:57.981041+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.integration.test_manager_inventory_reallocation_pg" name="test_database_rejects_inventory_wait_without_both_current_effect_and_result[effect]" time="5.075"><error message="failed on setup with &quot;AttributeError: 'Connection' object has no attribute 'fetchone'&quot;">parent = namespace(env={'repo': &lt;src.infrastructure.persistence.conversation_repository.PostgresManagerConversationRepository o...de27', role='owner', store_id='aaaaaaaa-1111-1111-1111-111111111111'), proposal='3f37cb86-0506-43a3-93c7-b3004087fdfb')
+
+    @pytest.fixture
+    def pending(parent):
+&gt;       return seed_pending(parent)
+               ^^^^^^^^^^^^^^^^^^^^
+
+test\integration\test_manager_inventory_reallocation_pg.py:57: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test\integration\test_manager_inventory_reallocation_pg.py:62: in seed_pending
+    observed_at = db_now(item.env["admin"])
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+cur = &lt;psycopg.Connection [IDLE] (host=127.0.0.1 port=55570 user=postgres database=storeos) at 0x11d3aede520&gt;
+
+    def db_now(cur: Any) -&gt; datetime:
+        cur.execute("SELECT clock_timestamp() AS now")
+&gt;       value: datetime = cur.fetchone()["now"]
+                          ^^^^^^^^^^^^
+E       AttributeError: 'Connection' object has no attribute 'fetchone'
+
+src\infrastructure\persistence\wakeup_claim_repository.py:75: AttributeError</error></testcase></testsuite></testsuites>

@@ -13,7 +13,7 @@ from src.domain.entities.manager_inventory import (
 )
 from src.domain.entities.manager_responsibility import ManagerContractConflict
 from src.domain.errors import InvalidValue, PermissionDenied
-from src.domain.interfaces.ports import RunContext
+from src.domain.interfaces.ports import ManagerInventoryPort, RunContext
 from src.infrastructure.api.feature_entitlements import require_store_feature
 from src.infrastructure.persistence.delegation_policy_repository import (
     PostgresDelegationPolicyRepository,
@@ -35,7 +35,7 @@ from src.infrastructure.persistence.stock_reservations import (
 from src.infrastructure.persistence.wakeup_claim_repository import db_now
 
 
-class PostgresManagerInventory:
+class PostgresManagerInventory(ManagerInventoryPort):
     def __init__(self, commands: PostgresManagerDerivedTasks) -> None:
         self._commands = commands
 

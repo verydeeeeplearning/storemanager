@@ -165,7 +165,7 @@ def test_workload_route_status_follows_only_the_manager_catalog():
         )
         assert status[row["view_key"]] == expected, row["view_key"]
     assert {v for v in status.values() if v in {"routed", "partial"}} == {"routed", "partial"}
-    assert status["view-032"] == "unrouted"
+    assert status["view-032"] == "routed"
     assert status["view-033"] == "partial"
 
 
@@ -174,11 +174,11 @@ def test_authoring_or_naming_a_view_never_creates_workload_support():
     before = workload_route_status(catalog)
     unsupported = replace(
         case(),
-        case_id="view-032.normal",
-        view_key="view-032",
-        canonical_ids=catalog.feature("view-032").canonical_ids,
+        case_id="view-035.normal",
+        view_key="view-035",
+        canonical_ids=catalog.feature("view-035").canonical_ids,
     )
     authored = catalog.with_authored_cases((unsupported,))
     assert workload_route_status(authored) == before
-    assert before["view-032"] == "unrouted"
-    assert set(MANAGER_WORKLOAD_ROUTES) == {"F03", "F05", "F06"}
+    assert before["view-035"] == "unrouted"
+    assert set(MANAGER_WORKLOAD_ROUTES) == {"F03", "F05", "F06", "F07"}

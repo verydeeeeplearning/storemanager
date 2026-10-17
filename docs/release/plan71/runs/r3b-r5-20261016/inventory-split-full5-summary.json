@@ -1,0 +1,34 @@
+{
+  "candidate": "inventory-split-final-candidate5.json",
+  "command": "pnpm run verify:full",
+  "returncode": 0,
+  "elapsed_s": 1230.802,
+  "frozen_files": 45,
+  "source_hashes_match": true,
+  "backend": {
+    "passed": 12012,
+    "skipped": 4485,
+    "xfailed": 1,
+    "seconds": 892.3
+  },
+  "web": {
+    "passed": 4082,
+    "skipped": 6
+  },
+  "frozen_mobile": {
+    "passed": 61
+  },
+  "security_rerun": {
+    "passed": 1061,
+    "skipped": 1022,
+    "deselected": 14415,
+    "seconds": 66.57
+  },
+  "build": "passed",
+  "static": "Ruff 2533, mypy953, lock and formatter pass",
+  "openapi": "current",
+  "counts_overlap_do_not_sum": true,
+  "external_boundary": "General gates explicitly use unserved loopback port1 for unavailable PG/KP/live dependencies. Changed actual PG path separately has 343 passed/one setup error, repaired direct and indirect consumers26 passed; not one clean combined PG run. No live model/provider acceptance inferred from skips.",
+  "log": "split-20261017\\r3b-split-verify-full5.log",
+  "log_sha256": "ca55e49f3badd6abf5d97ced03cfe3e1e9c432c98b54261844fdeb5761db6ad4"
+}

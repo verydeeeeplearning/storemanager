@@ -1,0 +1,18 @@
+{
+  "status": "next_slice_red_only_no_production_edit",
+  "scenarios": [
+    "whole delayed assigned share",
+    "partial delayed assigned share"
+  ],
+  "valid_requests_returned": 403,
+  "expected_status": 201,
+  "test_body_failures": 2,
+  "setup_errors": 0,
+  "prior_attempt": "tmp/r3b-pending-retarget-red.xml: two missing _seed fixture setup errors, not counted as feature RED",
+  "candidate5_source_hashes_match": true,
+  "applied_sql_through": "0342",
+  "new0343_exists": false,
+  "script": "tmp/r3b-r5-20261016/test_pending_retarget_red.py",
+  "script_sha256": "7c15b4c759e7561571804e412ada75cf584c84800665f5c34de7642520219a82",
+  "xml": "split-20261017/r3b-pending-retarget-red2.xml"
+}

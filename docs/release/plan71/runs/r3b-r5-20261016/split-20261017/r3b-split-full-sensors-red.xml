@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="4" time="9.520" timestamp="2026-10-17T10:32:48.994554+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.harness.test_agent_docs_routing" name="test_auto_loaded_context_stays_within_budget" time="0.002"><failure message="AssertionError: 자동 적재 지침이 예산을 넘었다: 20,097 &gt; 20,000 bytes&#10;    AGENTS.md: 19,027 bytes&#10;    CLAUDE.md: 1,070 bytes&#10;  &#10;  🔴 이 사슬은 **모든 세션**이 전량 싣는다. 특정 작업에서만 필요한 내용이라면 `docs/agents/` 로 내리고 `AGENTS.md` 의 라우팅 표에 트리거 한 줄을 더하라.&#10;  ⚠️ `@import` 를 새로 추가하는 것은 곧 그 파일을 매 세션 싣는 것이다.&#10;assert 20097 &lt;= 20000">def test_auto_loaded_context_stays_within_budget() -&gt; None:
+        """🚨 **본문** — 세션마다 실리는 지침의 총량이 예산을 넘지 않는다.
+    
+        🥇 이것이 빨개졌다면 계층 1 에 문단을 더한 것이다. 할 일은 상한을 올리는 것이 아니라,
+        그 문단을 `docs/agents/` 로 내리고 `AGENTS.md` 라우팅 표에 **언제 여는가** 한 줄을
+        더하는 것이다.
+        """
+        sizes = _auto_loaded()
+        total = sum(sizes.values())
+        breakdown = "\n  ".join(f"{name}: {size:,} bytes" for name, size in sorted(sizes.items()))
+    
+&gt;       assert total &lt;= _BUDGET_BYTES, (
+            f"자동 적재 지침이 예산을 넘었다: {total:,} &gt; {_BUDGET_BYTES:,} bytes\n  {breakdown}\n\n"
+            "🔴 이 사슬은 **모든 세션**이 전량 싣는다. 특정 작업에서만 필요한 내용이라면 "
+            "`docs/agents/` 로 내리고 `AGENTS.md` 의 라우팅 표에 트리거 한 줄을 더하라.\n"
+            "⚠️ `@import` 를 새로 추가하는 것은 곧 그 파일을 매 세션 싣는 것이다."
+        )
+E       AssertionError: 자동 적재 지침이 예산을 넘었다: 20,097 &gt; 20,000 bytes
+E           AGENTS.md: 19,027 bytes
+E           CLAUDE.md: 1,070 bytes
+E         
+E         🔴 이 사슬은 **모든 세션**이 전량 싣는다. 특정 작업에서만 필요한 내용이라면 `docs/agents/` 로 내리고 `AGENTS.md` 의 라우팅 표에 트리거 한 줄을 더하라.
+E         ⚠️ `@import` 를 새로 추가하는 것은 곧 그 파일을 매 세션 싣는 것이다.
+E       assert 20097 &lt;= 20000
+
+test\harness\test_agent_docs_routing.py:124: AssertionError</failure></testcase><testcase classname="test.harness.test_contract_enum_label_parity" name="test_order_formula_inputs_have_korean_labels" time="0.003"><failure message="AssertionError: `FORMULA_INPUT_LABEL` 이 8개가 아니라 12개다: ['confirmed_inbound', 'other_period_inbound_quantity', 'period_confirmed_inbound_quantity', 'period_occupied_inbound_quantity', 'period_potential_inbound_quantity', 'potential_inbound', 'recorded_order_balance_quantity', 'safety_stock', 'supplier_confirmed_inbound', 'target_period_demand', 'uncovered_without_potential_inbound', 'usable_on_hand']&#10;assert 12 == 8&#10; +  where 12 = len({'target_period_demand': '주문해서 받고 버틸 기간 동안 팔릴 양', 'safety_stock': '안전 재고 — 예상보다 더 팔릴 때를 위한 여유', 'usable_on_hand': '지금 남아 있는 양', 'confirmed_inbound': '기록된 주문의 남은 물량', ...})">def test_order_formula_inputs_have_korean_labels() -&gt; None:
+        """발주 수량의 **근거 네 칸**이 사람 말로 떨어지는지 (C8 Phase 1).
+    
+        🔒 이 제품은 발주를 대신 넣지 않고 숫자를 **제안**한다. 그러면 점주가 그 숫자를
+           받아들일 근거가 있어야 하는데, 근거는 `target_period_demand` 같은 영문 키로만
+           내려오고 있었다 — 근거를 준 것이 아니라 준 척한 것이다.
+        """
+        backend = _kwarg_dict_keys(_PHASE2_OPS_PY, "recommend_order_with_policy", "formula_inputs")
+        assert backend == {
+            "target_period_demand",
+            "safety_stock",
+            "usable_on_hand",
+            "confirmed_inbound",
+            "supplier_confirmed_inbound",
+            "potential_inbound",
+            "recorded_order_balance_quantity",
+            "uncovered_without_potential_inbound",
+        }, f"계산 입력이 {sorted(backend)} 로 바뀌었다 — `FORMULA_INPUT_LABEL` 을 함께 갱신하라."
+    
+        web = _label_map(_FEATURE_VOCAB, "FORMULA_INPUT_LABEL")
+&gt;       assert len(web) == 8, f"`FORMULA_INPUT_LABEL` 이 8개가 아니라 {len(web)}개다: {sorted(web)}"
+E       AssertionError: `FORMULA_INPUT_LABEL` 이 8개가 아니라 12개다: ['confirmed_inbound', 'other_period_inbound_quantity', 'period_confirmed_inbound_quantity', 'period_occupied_inbound_quantity', 'period_potential_inbound_quantity', 'potential_inbound', 'recorded_order_balance_quantity', 'safety_stock', 'supplier_confirmed_inbound', 'target_period_demand', 'uncovered_without_potential_inbound', 'usable_on_hand']
+E       assert 12 == 8
+E        +  where 12 = len({'target_period_demand': '주문해서 받고 버틸 기간 동안 팔릴 양', 'safety_stock': '안전 재고 — 예상보다 더 팔릴 때를 위한 여유', 'usable_on_hand': '지금 남아 있는 양', 'confirmed_inbound': '기록된 주문의 남은 물량', ...})
+
+test\harness\test_contract_enum_label_parity.py:1576: AssertionError</failure></testcase><testcase classname="test.harness.test_declared_surface_has_a_runtime_path" name="test_no_new_port_is_declared_without_an_adapter" time="8.986"><failure message="AssertionError: infrastructure 구현이 없는 포트가 새로 생겼다: ['ManagerInventoryPort']. 어댑터를 붙이거나, 왜 지금 붙일 수 없는지 측정된 사실과 함께 `_PORTS_WITHOUT_AN_ADAPTER` 에 등재하라.&#10;assert not ['ManagerInventoryPort']">def test_no_new_port_is_declared_without_an_adapter() -&gt; None:
+        """🚨 **정본 RED**: 구현이 없는 포트를 새로 선언하지 않는다.
+    
+        포트는 계약이고 계약은 지킬 쪽이 있어야 성립한다. 구현 없는 포트는 use case 가 기대는
+        지점처럼 보이지만 실행하면 조립 시점에 아무것도 꽂히지 않는다.
+        """
+        registered = set(_PORTS_WITHOUT_AN_ADAPTER)
+        surprises = sorted(_ports_without_an_infrastructure_reference() - registered)
+&gt;       assert not surprises, (
+            f"infrastructure 구현이 없는 포트가 새로 생겼다: {surprises}. "
+            "어댑터를 붙이거나, 왜 지금 붙일 수 없는지 측정된 사실과 함께 "
+            "`_PORTS_WITHOUT_AN_ADAPTER` 에 등재하라."
+        )
+E       AssertionError: infrastructure 구현이 없는 포트가 새로 생겼다: ['ManagerInventoryPort']. 어댑터를 붙이거나, 왜 지금 붙일 수 없는지 측정된 사실과 함께 `_PORTS_WITHOUT_AN_ADAPTER` 에 등재하라.
+E       assert not ['ManagerInventoryPort']
+
+test\harness\test_declared_surface_has_a_runtime_path.py:553: AssertionError</failure></testcase><testcase classname="test.harness.test_domain_import_order" name="test_ports_does_not_import_entities_at_runtime" time="0.068"><failure message="AssertionError: ports 가 실행 시점에 entities 를 import 한다 → 순환: ['manager_inventory.py']. 포트가 쓰는 값객체는 ports 안에 두고 entities 에서 재수출해라 (타입만 필요하면 `if TYPE_CHECKING:` 아래로).&#10;assert ['manager_inventory.py'] == []&#10;  &#10;  Left contains one more item: 'manager_inventory.py'&#10;  Use -v to get more diff">def test_ports_does_not_import_entities_at_runtime() -&gt; None:
+        """🔒 **방향 자체를 고정한다.** 위 테스트는 *지금* 순환이 없다는 것만 말하고,
+        새 포트 모듈이 같은 실수를 하면 그때 가서야 빨개진다. 여기서 edge 를 막는다.
+    
+        ⚠️ 양성 대조 둘: 반대 방향(`entities → ports`)이 **실재**해야 하고, `TYPE_CHECKING`
+           예외도 **실재**해야 한다. 둘 중 하나라도 0건이면 이 검사는 공허하게 참이다.
+        """
+        ports_dir = _ROOT / "src" / "domain" / "interfaces" / "ports"
+        offenders = sorted(
+            path.name
+            for path in ports_dir.glob("*.py")
+            if any(mod.startswith("src.domain.entities") for mod in _runtime_imports(path))
+        )
+&gt;       assert offenders == [], (
+            f"ports 가 실행 시점에 entities 를 import 한다 → 순환: {offenders}. "
+            "포트가 쓰는 값객체는 ports 안에 두고 entities 에서 재수출해라 "
+            "(타입만 필요하면 `if TYPE_CHECKING:` 아래로)."
+        )
+E       AssertionError: ports 가 실행 시점에 entities 를 import 한다 → 순환: ['manager_inventory.py']. 포트가 쓰는 값객체는 ports 안에 두고 entities 에서 재수출해라 (타입만 필요하면 `if TYPE_CHECKING:` 아래로).
+E       assert ['manager_inventory.py'] == []
+E         
+E         Left contains one more item: 'manager_inventory.py'
+E         Use -v to get more diff
+
+test\harness\test_domain_import_order.py:106: AssertionError</failure></testcase></testsuite></testsuites>

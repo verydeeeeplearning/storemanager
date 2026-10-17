@@ -23,6 +23,8 @@ const alias = { '@': fileURLToPath(new URL('.', import.meta.url)) };
 export default defineConfig({
   resolve: { alias },
   test: {
+    // Bound DOM workers so the full suite does not starve individual tests.
+    maxWorkers: 4,
     restoreMocks: true,
     projects: [
       {

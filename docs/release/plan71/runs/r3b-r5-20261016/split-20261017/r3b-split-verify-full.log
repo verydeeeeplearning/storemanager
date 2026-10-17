@@ -1,0 +1,1218 @@
+
+> naega-store-manager-e2e@0.1.0 verify:full C:\Users\aquap\.codex\worktrees\plan70-phase6\내 가게 매니저
+> pnpm run verify && pnpm --dir web build && uv run pytest -m security
+
+
+> naega-store-manager-e2e@0.1.0 verify C:\Users\aquap\.codex\worktrees\plan70-phase6\내 가게 매니저
+> pnpm run verify:static && pnpm run verify:sensors && pnpm run verify:web
+
+
+> naega-store-manager-e2e@0.1.0 verify:static C:\Users\aquap\.codex\worktrees\plan70-phase6\내 가게 매니저
+> uv lock --check && uv run ruff check . && uv run ruff format --check . && uv run mypy
+
+Resolved 146 packages in 22ms
+All checks passed!
+2533 files already formatted
+Success: no issues found in 953 source files
+
+> naega-store-manager-e2e@0.1.0 verify:sensors C:\Users\aquap\.codex\worktrees\plan70-phase6\내 가게 매니저
+> uv run pytest test
+
+sssssss...........ssssssssssssssssssss.............sssss........ss...... [  0%]
+..........................s............................F................ [  0%]
+........................................................................ [  1%]
+........................................................................ [  1%]
+........................................................................ [  2%]
+........................................................................ [  2%]
+................F............................................F.......... [  3%]
+....................F................................................... [  3%]
+........................................................................ [  3%]
+.................................................................ss..... [  4%]
+................................FF...................................... [  4%]
+........................................................................ [  5%]
+..............F....F..F................................................. [  5%]
+........................................................................ [  6%]
+...........................F............................................ [  6%]
+..F..................................................................... [  6%]
+........................................................................ [  7%]
+...............................ssssss.......ssssssssssssssssssssssssssss [  7%]
+sssssssssssssssssssssssssssss.ss..ssssssssssssssssssssssssssssssssssssss [  8%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss..ssssssss [  8%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [  9%]
+ssssssssssssss.sssssssssssssssssssssssssssssssssssssssssssssssssssssssss [  9%]
+..sssssssssssssssssssssssssssssssssssssss.ssssssssssssssssssssssssssssss [ 10%]
+ssssssssssssssssssssssssssssssss.....sssssssssssssssssssssssssssssssssss [ 10%]
+sssssssssssssssssssssssssssssssssssssssssss.ssssssssssssssssssssssssssss [ 10%]
+sssssssssssssssssssssssssssss..sssssssssssssssssssssssssssss.......sssss [ 11%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 11%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 12%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 12%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 13%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 13%]
+ssssssssssssssssssssssssssssssss..sssssssssssssssssssssss.ssssssssssssss [ 13%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 14%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 14%]
+sssssssssssssssssssssssssssssssssssssssssssssssssss.........ssssssssssss [ 15%]
+ssssssssssssssssssssssssssssssssssssssssss.......sssssssssssssssssssssss [ 15%]
+sssssssssssssssssssssssssssssssssssss....sssssssssssssssssss........ssss [ 16%]
+sssssssssssssssssssssssssssssssssssssssssssssss..sssssssssssssssssssssss [ 16%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 17%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 17%]
+ssssssssss...........sssssssssssssssssssssssssssssssssssssssssssssssssss [ 17%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 18%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 18%]
+ssssssssssssssssssssssssss......ssss.sssssssssssssssssssssssssssssssssss [ 19%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 19%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 20%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 20%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 20%]
+.ssssssss.ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 21%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 21%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 22%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 22%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 23%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 23%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 24%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 24%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 24%]
+...sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 25%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 25%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 26%]
+sssssssssssssssssssssssssssssssssssss..sss.........ssssss.......ssssssss [ 26%]
+ss.........s..............sssssssssssss......sssssssssssssssssssssssssss [ 27%]
+ssssssssssssssssssssssss..sssssssssssssssssssssssssssssssssssssssss.ssss [ 27%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 27%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 28%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss.. [ 28%]
+..........ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 29%]
+sssssssssssssssssssssssssssssssssssssssss.ssssssssssssssssssssssssssssss [ 29%]
+sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss. [ 30%]
+ssssssssssssssssssss..ssssssssssssssssssssssssssssssssssssssssssssssssss [ 30%]
+sssssssssssssssssssssssssssssssssssssssssssss........s.s.s.s.s.s.s.s.s.s [ 30%]
+.s.s.ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss. [ 31%]
+...sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 31%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 32%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 32%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 33%]
+sssssssssssssssssssssssssssssssssssssssssssssssss.ssssssss.sssssssssssss [ 33%]
+s...................sssssssssssssssssssssssssssssssssssssss....sssssssss [ 34%]
+ssssssssss.ssssssssssss.......ssssssssssssssssssssssss.....ssssssssssss. [ 34%]
+.ssssss.ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 34%]
+ssssssssssssss....................................................sss... [ 35%]
+.............s...ssssss..s.ss....s.sss..sssssss.........ssssssssssssss.. [ 35%]
+.....................sssss..sssss...............sssssss................. [ 36%]
+..............ss........................................................ [ 36%]
+....................................s.ssssssssssssssssssssssssss........ [ 37%]
+...ssssss....ssssssssssss............................................... [ 37%]
+................................ssss...........sssss.ssss......s........ [ 37%]
+s.........ssss................................ss........................ [ 38%]
+......................................................sssssssss........s [ 38%]
+ssss.s.................................................................. [ 39%]
+........................................................................ [ 39%]
+.............................................................sssssss.... [ 40%]
+........................................................................ [ 40%]
+........................................................................ [ 41%]
+........................................................................ [ 41%]
+........................................................................ [ 41%]
+........................................................................ [ 42%]
+........................................................................ [ 42%]
+........................................................................ [ 43%]
+........................................................................ [ 43%]
+........................................................................ [ 44%]
+........................................................................ [ 44%]
+........................................................................ [ 44%]
+........................................................................ [ 45%]
+.......F................................................................ [ 45%]
+........................................................................ [ 46%]
+........................................................................ [ 46%]
+........................................................................ [ 47%]
+........................................................................ [ 47%]
+........................................................................ [ 48%]
+...............F........................................................ [ 48%]
+........................................................................ [ 48%]
+........................................................................ [ 49%]
+.............................F.......................................... [ 49%]
+........................................................................ [ 50%]
+........................................................................ [ 50%]
+........................................................................ [ 51%]
+........................................................................ [ 51%]
+........................................................................ [ 51%]
+........................................................................ [ 52%]
+........................................................................ [ 52%]
+........................................................................ [ 53%]
+........................................................................ [ 53%]
+........................................................................ [ 54%]
+........................................................................ [ 54%]
+........................................................................ [ 55%]
+........................................................................ [ 55%]
+........................................................................ [ 55%]
+........................................................................ [ 56%]
+........................................................................ [ 56%]
+........................................................................ [ 57%]
+........................................................................ [ 57%]
+........................................................................ [ 58%]
+........................................................................ [ 58%]
+........................................................................ [ 58%]
+........................................................................ [ 59%]
+........................................................................ [ 59%]
+........................................................................ [ 60%]
+........................................................................ [ 60%]
+........................................................................ [ 61%]
+........................................................................ [ 61%]
+........................................................................ [ 61%]
+.......................................x................................ [ 62%]
+........................................................................ [ 62%]
+........................................................................ [ 63%]
+........................................................................ [ 63%]
+........................................................................ [ 64%]
+........................................................................ [ 64%]
+........................................................................ [ 65%]
+........................................................................ [ 65%]
+........................................................................ [ 65%]
+........................................................................ [ 66%]
+........................................................................ [ 66%]
+........................................................................ [ 67%]
+...........................................F............................ [ 67%]
+........................................................................ [ 68%]
+........................................................................ [ 68%]
+........................................................................ [ 68%]
+........................................................................ [ 69%]
+........................................................................ [ 69%]
+........................................................................ [ 70%]
+........................................................................ [ 70%]
+........................................................................ [ 71%]
+........................................................................ [ 71%]
+........................................................................ [ 72%]
+........................................................................ [ 72%]
+........................................................................ [ 72%]
+........................................................................ [ 73%]
+........................................................................ [ 73%]
+........................................................................ [ 74%]
+........................................................................ [ 74%]
+........................................................................ [ 75%]
+........................................................................ [ 75%]
+........................................................................ [ 75%]
+........................................................................ [ 76%]
+........................................................................ [ 76%]
+........................................................................ [ 77%]
+........................................................................ [ 77%]
+........................................................................ [ 78%]
+........................................................................ [ 78%]
+........................................................................ [ 79%]
+.............................FF......................................... [ 79%]
+........................................................................ [ 79%]
+........................................................................ [ 80%]
+........................................................................ [ 80%]
+........................................................................ [ 81%]
+........................................................................ [ 81%]
+........................................................................ [ 82%]
+....................................s................................... [ 82%]
+........................................................................ [ 82%]
+........................................................................ [ 83%]
+.....F.................................................................. [ 83%]
+........................................................................ [ 84%]
+........................................................................ [ 84%]
+........................................................................ [ 85%]
+..........F............................................................. [ 85%]
+........................................................................ [ 85%]
+........................................................................ [ 86%]
+........................................................................ [ 86%]
+........................................................................ [ 87%]
+........................................................................ [ 87%]
+........................................................................ [ 88%]
+........................................................................ [ 88%]
+........................................................................ [ 89%]
+........................................................................ [ 89%]
+........................................................................ [ 89%]
+........................................................................ [ 90%]
+........................................................................ [ 90%]
+........................................................................ [ 91%]
+........................................................................ [ 91%]
+........................................................................ [ 92%]
+........................................................................ [ 92%]
+........................................................................ [ 92%]
+........................................................................ [ 93%]
+........................................................................ [ 93%]
+........................................................................ [ 94%]
+........................................................................ [ 94%]
+........................................................s............... [ 95%]
+........................................................................ [ 95%]
+........................................................................ [ 96%]
+........................................................................ [ 96%]
+........................................................................ [ 96%]
+........................................................................ [ 97%]
+........................................................................ [ 97%]
+........................................................................ [ 98%]
+........................................................................ [ 98%]
+........................................................................ [ 99%]
+........................................................................ [ 99%]
+....................................................F................... [ 99%]
+......                                                                   [100%]
+================================== FAILURES ===================================
+________________ test_auto_loaded_context_stays_within_budget _________________
+
+    def test_auto_loaded_context_stays_within_budget() -> None:
+        """🚨 **본문** — 세션마다 실리는 지침의 총량이 예산을 넘지 않는다.
+    
+        🥇 이것이 빨개졌다면 계층 1 에 문단을 더한 것이다. 할 일은 상한을 올리는 것이 아니라,
+        그 문단을 `docs/agents/` 로 내리고 `AGENTS.md` 라우팅 표에 **언제 여는가** 한 줄을
+        더하는 것이다.
+        """
+        sizes = _auto_loaded()
+        total = sum(sizes.values())
+        breakdown = "\n  ".join(f"{name}: {size:,} bytes" for name, size in sorted(sizes.items()))
+    
+>       assert total <= _BUDGET_BYTES, (
+            f"자동 적재 지침이 예산을 넘었다: {total:,} > {_BUDGET_BYTES:,} bytes\n  {breakdown}\n\n"
+            "🔴 이 사슬은 **모든 세션**이 전량 싣는다. 특정 작업에서만 필요한 내용이라면 "
+            "`docs/agents/` 로 내리고 `AGENTS.md` 의 라우팅 표에 트리거 한 줄을 더하라.\n"
+            "⚠️ `@import` 를 새로 추가하는 것은 곧 그 파일을 매 세션 싣는 것이다."
+        )
+E       AssertionError: 자동 적재 지침이 예산을 넘었다: 20,097 > 20,000 bytes
+E           AGENTS.md: 19,027 bytes
+E           CLAUDE.md: 1,070 bytes
+E         
+E         🔴 이 사슬은 **모든 세션**이 전량 싣는다. 특정 작업에서만 필요한 내용이라면 `docs/agents/` 로 내리고 `AGENTS.md` 의 라우팅 표에 트리거 한 줄을 더하라.
+E         ⚠️ `@import` 를 새로 추가하는 것은 곧 그 파일을 매 세션 싣는 것이다.
+E       assert 20097 <= 20000
+
+test\harness\test_agent_docs_routing.py:124: AssertionError
+________________ test_order_formula_inputs_have_korean_labels _________________
+
+    def test_order_formula_inputs_have_korean_labels() -> None:
+        """발주 수량의 **근거 네 칸**이 사람 말로 떨어지는지 (C8 Phase 1).
+    
+        🔒 이 제품은 발주를 대신 넣지 않고 숫자를 **제안**한다. 그러면 점주가 그 숫자를
+           받아들일 근거가 있어야 하는데, 근거는 `target_period_demand` 같은 영문 키로만
+           내려오고 있었다 — 근거를 준 것이 아니라 준 척한 것이다.
+        """
+        backend = _kwarg_dict_keys(_PHASE2_OPS_PY, "recommend_order_with_policy", "formula_inputs")
+        assert backend == {
+            "target_period_demand",
+            "safety_stock",
+            "usable_on_hand",
+            "confirmed_inbound",
+            "supplier_confirmed_inbound",
+            "potential_inbound",
+            "recorded_order_balance_quantity",
+            "uncovered_without_potential_inbound",
+        }, f"계산 입력이 {sorted(backend)} 로 바뀌었다 — `FORMULA_INPUT_LABEL` 을 함께 갱신하라."
+    
+        web = _label_map(_FEATURE_VOCAB, "FORMULA_INPUT_LABEL")
+>       assert len(web) == 8, f"`FORMULA_INPUT_LABEL` 이 8개가 아니라 {len(web)}개다: {sorted(web)}"
+E       AssertionError: `FORMULA_INPUT_LABEL` 이 8개가 아니라 12개다: ['confirmed_inbound', 'other_period_inbound_quantity', 'period_confirmed_inbound_quantity', 'period_occupied_inbound_quantity', 'period_potential_inbound_quantity', 'potential_inbound', 'recorded_order_balance_quantity', 'safety_stock', 'supplier_confirmed_inbound', 'target_period_demand', 'uncovered_without_potential_inbound', 'usable_on_hand']
+E       assert 12 == 8
+E        +  where 12 = len({'target_period_demand': '주문해서 받고 버틸 기간 동안 팔릴 양', 'safety_stock': '안전 재고 — 예상보다 더 팔릴 때를 위한 여유', 'usable_on_hand': '지금 남아 있는 양', 'confirmed_inbound': '기록된 주문의 남은 물량', ...})
+
+test\harness\test_contract_enum_label_parity.py:1576: AssertionError
+_______________ test_no_new_port_is_declared_without_an_adapter _______________
+
+    def test_no_new_port_is_declared_without_an_adapter() -> None:
+        """🚨 **정본 RED**: 구현이 없는 포트를 새로 선언하지 않는다.
+    
+        포트는 계약이고 계약은 지킬 쪽이 있어야 성립한다. 구현 없는 포트는 use case 가 기대는
+        지점처럼 보이지만 실행하면 조립 시점에 아무것도 꽂히지 않는다.
+        """
+        registered = set(_PORTS_WITHOUT_AN_ADAPTER)
+        surprises = sorted(_ports_without_an_infrastructure_reference() - registered)
+>       assert not surprises, (
+            f"infrastructure 구현이 없는 포트가 새로 생겼다: {surprises}. "
+            "어댑터를 붙이거나, 왜 지금 붙일 수 없는지 측정된 사실과 함께 "
+            "`_PORTS_WITHOUT_AN_ADAPTER` 에 등재하라."
+        )
+E       AssertionError: infrastructure 구현이 없는 포트가 새로 생겼다: ['ManagerInventoryPort']. 어댑터를 붙이거나, 왜 지금 붙일 수 없는지 측정된 사실과 함께 `_PORTS_WITHOUT_AN_ADAPTER` 에 등재하라.
+E       assert not ['ManagerInventoryPort']
+
+test\harness\test_declared_surface_has_a_runtime_path.py:553: AssertionError
+_______________ test_ports_does_not_import_entities_at_runtime ________________
+
+    def test_ports_does_not_import_entities_at_runtime() -> None:
+        """🔒 **방향 자체를 고정한다.** 위 테스트는 *지금* 순환이 없다는 것만 말하고,
+        새 포트 모듈이 같은 실수를 하면 그때 가서야 빨개진다. 여기서 edge 를 막는다.
+    
+        ⚠️ 양성 대조 둘: 반대 방향(`entities → ports`)이 **실재**해야 하고, `TYPE_CHECKING`
+           예외도 **실재**해야 한다. 둘 중 하나라도 0건이면 이 검사는 공허하게 참이다.
+        """
+        ports_dir = _ROOT / "src" / "domain" / "interfaces" / "ports"
+        offenders = sorted(
+            path.name
+            for path in ports_dir.glob("*.py")
+            if any(mod.startswith("src.domain.entities") for mod in _runtime_imports(path))
+        )
+>       assert offenders == [], (
+            f"ports 가 실행 시점에 entities 를 import 한다 → 순환: {offenders}. "
+            "포트가 쓰는 값객체는 ports 안에 두고 entities 에서 재수출해라 "
+            "(타입만 필요하면 `if TYPE_CHECKING:` 아래로)."
+        )
+E       AssertionError: ports 가 실행 시점에 entities 를 import 한다 → 순환: ['manager_inventory.py']. 포트가 쓰는 값객체는 ports 안에 두고 entities 에서 재수출해라 (타입만 필요하면 `if TYPE_CHECKING:` 아래로).
+E       assert ['manager_inventory.py'] == []
+E         
+E         Left contains one more item: 'manager_inventory.py'
+E         Use -v to get more diff
+
+test\harness\test_domain_import_order.py:106: AssertionError
+__________________ test_the_index_counts_match_the_citations __________________
+
+    def test_the_index_counts_match_the_citations() -> None:
+        """🚨 **정본 RED**: 색인이 적은 인용 수가 실물과 같아야 한다.
+    
+        🔴 실측 2026-09-06. 73행 중 **11행**의 숫자가 틀려 있었다(1~3 씩 어긋남). 인용이 늘 때
+           행은 더하면서 숫자는 갱신하지 않으니 조용히 벌어진다. 아무도 그 칸을 재지 않았다.
+    
+        🔒 이 숫자는 *"이 근거가 얼마나 넓게 쓰이는가"* 를 말한다. 틀리면 읽는 사람이 영향
+           범위를 잘못 가늠하고, 특히 **작다고 적힌 것을 가볍게 지운다.**
+    
+        ⚠️ 손으로 세지 않는다. `_citations()` 가 규칙·대조가 함께 쓰는 판정이고, 이 대조는
+           그것을 그대로 부른다([[register-is-not-falsifiable]] 과 같은 부류다 - 적어 둔 수는
+           주장이지 측정이 아니다).
+        """
+        actual = _citations()
+        claimed = _index_counts()
+        wrong = sorted(
+            f"{slug}: 색인 {count} / 실제 {actual.get(slug, 0)}"
+            for slug, count in claimed.items()
+            if actual.get(slug, 0) != count
+        )
+>       assert not wrong, (
+            f"색인의 인용 수가 실물과 다르다: {wrong}. 색인을 실측으로 고쳐라 - "
+            "이 칸은 손으로 세는 것이 아니라 이 센서가 재는 것이다."
+        )
+E       AssertionError: 색인의 인용 수가 실물과 다르다: ['readers-without-a-writer: 색인 60 / 실제 61', 'self-reported-progress-slips-one-step: 색인 13 / 실제 14', 'wiring-exists-vs-wiring-runs: 색인 38 / 실제 39']. 색인을 실측으로 고쳐라 - 이 칸은 손으로 세는 것이 아니라 이 센서가 재는 것이다.
+E       assert not ['readers-without-a-writer: 색인 60 / 실제 61', 'self-reported-progress-slips-one-step: 색인 13 / 실제 14', 'wiring-exists-vs-wiring-runs: 색인 38 / 실제 39']
+
+test\harness\test_memory_citations_resolve.py:198: AssertionError
+____________________ test_the_header_totals_match_the_rows ____________________
+
+    def test_the_header_totals_match_the_rows() -> None:
+        """🔒 머리말의 총계도 같은 실물을 가리켜야 한다. 표는 맞는데 총계만 낡는 일이 흔하다."""
+        match = _HEADER_TOTALS.search(_INDEX.read_text("utf-8"))
+        assert match, (
+            "머리말에서 총계 문장을 못 찾았다. 문장을 지웠다면 이 대조도 함께 지워라 - "
+            "찾지 못하는 센서는 아무것도 지키지 않는다."
+        )
+    
+        actual = _citations()
+        slugs, cites = int(match.group(1)), int(match.group(2))
+        assert slugs == len(actual), (
+            f"머리말은 슬러그 {slugs}종이라 적었지만 실제는 {len(actual)}종이다"
+        )
+>       assert cites == sum(actual.values()), (
+            f"머리말은 인용 {cites}건이라 적었지만 실제는 {sum(actual.values())}건이다"
+        )
+E       AssertionError: 머리말은 인용 850건이라 적었지만 실제는 853건이다
+E       assert 850 == 853
+E        +  where 853 = sum(dict_values([43, 1, 24, 57, 55, 32, 14, 65, 39, 10, 26, 61, 14, 12, 3, 13, 2, 5, 5, 6, 75, 5, 1, 3, 16, 4, 1, 6, 17, 4...4, 11, 1, 15, 3, 8, 12, 8, 7, 2, 1, 3, 1, 1, 3, 3, 5, 1, 12, 5, 13, 3, 5, 2, 2, 1, 7, 1, 1, 1, 4, 8, 3, 3, 1, 1, 2, 1]))
+E        +    where dict_values([43, 1, 24, 57, 55, 32, 14, 65, 39, 10, 26, 61, 14, 12, 3, 13, 2, 5, 5, 6, 75, 5, 1, 3, 16, 4, 1, 6, 17, 4...4, 11, 1, 15, 3, 8, 12, 8, 7, 2, 1, 3, 1, 1, 3, 3, 5, 1, 12, 5, 13, 3, 5, 2, 2, 1, 7, 1, 1, 1, 4, 8, 3, 3, 1, 1, 2, 1]) = <built-in method values of Counter object at 0x00000236FFC80410>()
+E        +      where <built-in method values of Counter object at 0x00000236FFC80410> = Counter({'register-gaps-as-sensors': 75, 'sync-list-cannot-count-itself': 65, 'readers-without-a-writer': 61, 'grep-sh...s-scope-is-not-evidence': 1, 'capability-mismatch-answers-confidently': 1, 'enumerating-state-cannot-see-the-door': 1}).values
+
+test\harness\test_memory_citations_resolve.py:217: AssertionError
+______________ test_removed_sql_functions_are_not_named_in_code _______________
+
+    def test_removed_sql_functions_are_not_named_in_code() -> None:
+>       assert hits(REMOVED_FUNCTIONS, scan_paths()) == []
+E       AssertionError: assert ['test/integr...result_claim'] == []
+E         
+E         Left contains one more item: 'test/integration/test_manager_inventory_sources_pg.py:208:require_manager_plan_result_claim'
+E         Use -v to get more diff
+
+test\harness\test_removed_stage_tables_are_not_named_in_code.py:130: AssertionError
+_____________ test_removed_ledger_functions_are_not_named_in_code _____________
+
+    def test_removed_ledger_functions_are_not_named_in_code() -> None:
+>       assert hits(REMOVED_LEDGER_FUNCTIONS, scan_paths()) == []
+E       AssertionError: assert ['test/integr...lity_binding'] == []
+E         
+E         Left contains one more item: 'test/integration/test_manager_inventory_sources_pg.py:206:validate_manager_business_capability_binding'
+E         Use -v to get more diff
+
+test\harness\test_removed_stage_tables_are_not_named_in_code.py:161: AssertionError
+__________ test_removed_work_evidence_objects_are_not_named_in_code ___________
+
+    def test_removed_work_evidence_objects_are_not_named_in_code() -> None:
+        names = (
+            REMOVED_WORK_EVIDENCE_TABLE,
+            REMOVED_WORK_EVIDENCE_FUNCTION,
+            REMOVED_WORK_EVIDENCE_TRIGGER[1],
+            *REMOVED_WORK_EVIDENCE_POLICIES,
+        )
+        assert len(set(names)) == len(names) == 5
+>       assert hits(names, scan_paths()) == []
+E       AssertionError: assert ['test/integr...dence_source'] == []
+E         
+E         Left contains one more item: 'test/integration/test_manager_inventory_sources_pg.py:207:require_manager_work_evidence_source'
+E         Use -v to get more diff
+
+test\harness\test_removed_stage_tables_are_not_named_in_code.py:185: AssertionError
+_______ test_tracked_binary_assets_do_not_grow_past_the_frozen_ceiling ________
+
+    def test_tracked_binary_assets_do_not_grow_past_the_frozen_ceiling() -> None:
+        """🚨 **정본 RED**: 추적 이진 자산의 합계가 상한을 넘으면 안 된다.
+    
+        🔴 실측 2026-09-05. 정리 전 177.5MB 였던 추적 트리에서 참조되지 않는 렌더 123 개
+           124.8MB 를 뺐고, 남은 이진 자산은 71개 20.14MB 다.
+        """
+        assets = _binary_assets()
+        total_mb = sum(size for size, _ in assets) / _MB
+    
+        biggest = sorted(assets, reverse=True)[:5]
+        detail = ", ".join(f"{path} {size / _MB:.2f}MB" for size, path in biggest)
+    
+>       assert total_mb <= _TOTAL_CEILING_MB, (
+            f"추적 이진 자산이 {total_mb:.2f}MB 로 상한 {_TOTAL_CEILING_MB}MB 를 넘었다 "
+            f"(파일 {len(assets)}개). 큰 것부터: {detail}. "
+            "산출물이라면 추적에서 빼고, 실어야 한다면 이 파일의 상한을 근거와 함께 올려라."
+        )
+E       AssertionError: 추적 이진 자산이 62.47MB 로 상한 30.0MB 를 넘었다 (파일 536개). 큰 것부터: archive/design/캐릭터/Graphics/Revision-Glasses-No-Headset/mypieso-glasses-rev6-app-icon.png 2.88MB, archive/design/캐릭터/Graphics/Revision-Glasses-No-Headset/Generated-Icon-Set/mypieso-glasses-icon-app-v1.png 2.88MB, archive/design/캐릭터/Graphics/Revision-Glasses-No-Headset/mypieso-glasses-rev1-round-panto-thumbsup.png 2.01MB, web/app/fonts/PretendardVariable.woff2 1.96MB, docs/design/assets/mypaiso-3d-manager-avatar-v1.png 1.81MB. 산출물이라면 추적에서 빼고, 실어야 한다면 이 파일의 상한을 근거와 함께 올려라.
+E       assert 62.4662389755249 <= 30.0
+
+test\harness\test_tracked_binary_assets_stay_bounded.py:173: AssertionError
+________ test_the_web_declares_the_envelope_the_backend_actually_sends ________
+
+    def test_the_web_declares_the_envelope_the_backend_actually_sends() -> None:
+        for family, (path, name, prefix) in _WEB_DESCRIPTORS.items():
+            declared = _declared(path, name)
+            assert declared is not None, f"{family}: {path.name} 에 `{name}: WriteEnvelope` 선언이 없다"
+            backend = _backend_envelope_for(prefix)
+            assert backend, f"{family}: 백엔드에 {prefix} 쓰기 라우트가 없다 — 접두사를 확인하라"
+            # ⚠️ `unknown` 은 **모른다**는 뜻이지 봉투가 없다는 뜻이 아니다(모듈 머리말).
+            #    그래서 정확 일치를 요구하지 않는다 — 대신 **다른 봉투가 섞여 있지 않은가**를
+            #    묻는다. 그것이 이 대조가 실제로 지키려는 사실이다.
+            assert declared in backend, (
+                f"{family}: 웹은 '{declared}' 라고 적었는데 백엔드 {prefix} 에 그 봉투가 없다"
+                f"(실제 {sorted(backend)})."
+            )
+            mixed = backend - {declared, "unknown"}
+>           assert not mixed, (
+                f"{family}: 백엔드 {prefix} 에 {sorted(mixed)} 봉투가 섞였다(실제 {sorted(backend)}). "
+                "한 서술자로 계열 전체를 읽을 수 없다 — 화면별로 골라야 한다."
+            )
+E           AssertionError: inventory: 백엔드 /v1/inventory/ 에 ['bare'] 봉투가 섞였다(실제 ['bare', 'item']). 한 서술자로 계열 전체를 읽을 수 없다 — 화면별로 골라야 한다.
+E           assert not {'bare'}
+
+test\harness\test_write_envelope_parity.py:401: AssertionError
+_ test_a_refusal_to_open_a_step_names_its_reason_and_leaves_the_plan_unchanged[inventory_target_unavailable] _
+
+refusal = <DerivedTaskRefusal.INVENTORY_TARGET_UNAVAILABLE: 'inventory_target_unavailable'>
+
+    @pytest.mark.parametrize("refusal", list(DerivedTaskRefusal))
+    def test_a_refusal_to_open_a_step_names_its_reason_and_leaves_the_plan_unchanged(refusal):
+        repository = FakePlans(
+            result=PlanResult(False, snapshot(1), opening_refusal=refusal),
+        )
+>       result, _ = run_script(
+            tool_for(build_manager_revise_plan_tool, REVISE, repository),
+            REVISE,
+            [revise_call({"expected_revision": 1, "add": [ADD]})],
+        )
+
+test\unit\agents\test_manager_plan_tools.py:228: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test\unit\agents\test_manager_plan_tools.py:109: in run_script
+    result = graph.invoke(
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph\pregel\main.py:3913: in invoke
+    for chunk in self.stream(
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph\pregel\main.py:2967: in stream
+    for _ in runner.tick(
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph\pregel\_runner.py:207: in tick
+    run_with_retry(
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph\pregel\_retry.py:617: in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph\_internal\_runnable.py:707: in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph\_internal\_runnable.py:447: in invoke
+    ret = self.func(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph\prebuilt\tool_node.py:822: in _func
+    outputs = list(
+..\..\..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py:619: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py:317: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+..\..\..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py:449: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+..\..\..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\_base.py:401: in __get_result
+    raise self._exception
+..\..\..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\thread.py:59: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\langchain_core\runnables\config.py:650: in _wrapped_fn
+    return contexts.pop().run(fn, *args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph\prebuilt\tool_node.py:1061: in _run_one
+    content = _handle_tool_error(e, flag=self._handle_tool_errors)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph\prebuilt\tool_node.py:434: in _handle_tool_error
+    content = flag(e)  # type: ignore [assignment, call-arg]
+              ^^^^^^^
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph\prebuilt\tool_node.py:391: in _default_handle_tool_errors
+    raise e
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph\prebuilt\tool_node.py:1055: in _run_one
+    return self._wrap_tool_call(tool_request, execute)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\langsmith\run_helpers.py:781: in wrapper
+    function_result = run_container["context"].run(
+src\infrastructure\agents\middleware\manager_tool_policy.py:266: in wrap_tool_call
+    return self._execute(request, handler)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\agents\middleware\manager_tool_policy.py:206: in _execute
+    self._executor.execute(call, self._ctx.policy, execute)
+src\infrastructure\kernel\policy_hook.py:1269: in execute
+    result = handler(prepared.arguments)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\infrastructure\agents\middleware\manager_tool_policy.py:200: in execute
+    else handler(canonical)
+         ^^^^^^^^^^^^^^^^^^
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph\prebuilt\tool_node.py:1051: in execute
+    return self._execute_tool_sync(req, input_type, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph\prebuilt\tool_node.py:1006: in _execute_tool_sync
+    content = _handle_tool_error(e, flag=self._handle_tool_errors)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph\prebuilt\tool_node.py:434: in _handle_tool_error
+    content = flag(e)  # type: ignore [assignment, call-arg]
+              ^^^^^^^
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph\prebuilt\tool_node.py:391: in _default_handle_tool_errors
+    raise e
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph\prebuilt\tool_node.py:958: in _execute_tool_sync
+    response = tool.invoke(call_args, config)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\langchain_core\tools\base.py:766: in invoke
+    return self.run(tool_input, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\langchain_core\tools\base.py:1128: in run
+    raise error_to_raise
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\langchain_core\tools\base.py:1094: in run
+    response = context.run(self._run, *tool_args, **tool_kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\langchain_core\tools\structured.py:97: in _run
+    return self.func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+expected_revision = 1
+runtime = ToolRuntime(state={'messages': [HumanMessage(content='계획을 정리해 주세요', additional_kwargs={}, response_metadata={}, id='4a...e580f91c7', thread_id=None, run_id=None, node_attempt=1, node_first_attempt_time=1792201069.3759172), server_info=None)
+add = [StepRequestArgument(feature_id='F05', work_summary='원두 마진 점검', completion_conditions=['원가표 확인'])]
+cancel = None
+
+    def manager_revise_plan(
+        expected_revision: int,
+        runtime: ToolRuntime[StoreOsContext],
+        add: list[StepRequestArgument] | None = None,
+        cancel: list[str] | None = None,
+    ) -> str:
+        call_id = _check_store(runtime, context)
+        try:
+            change = PlanChange(
+                add=tuple(
+                    DerivedTaskRequest(
+                        step.feature_id,
+                        step.work_summary.strip(),
+                        tuple(step.completion_conditions or ()),
+                    )
+                    for step in (
+                        s if isinstance(s, StepRequestArgument) else StepRequestArgument(**s)
+                        for s in (add or [])
+                    )
+                ),
+                cancel=tuple(cancel or ()),
+            )
+        except InvalidValue as exc:
+            return _body("rejected", reason="invalid_request", message=str(exc))
+        try:
+            result = service.adopt(
+                context, change, expected_revision=expected_revision, adoption_key=call_id
+            )
+        except ManagerContractConflict:
+            return _body(
+                "rejected",
+                reason="call_changed",
+                message="같은 도구 호출에서 계획 수정이 달라졌습니다. 새 수정은 새 호출로 냅니다.",
+            )
+        if result.adopted:
+            return _body(
+                "adopted",
+                already_adopted=result.replayed,
+                message="계획 수정을 채택했습니다. 건드리지 않은 단계는 그대로 이어집니다. "
+                "점주가 접수했다고 말하지 않습니다.",
+                **_plan_fields(result.plan),
+            )
+        if result.opening_refusal is not None:
+            reason = result.opening_refusal.value
+>           message = _OPENING_REFUSAL_MESSAGES[result.opening_refusal]
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           KeyError: <DerivedTaskRefusal.INVENTORY_TARGET_UNAVAILABLE: 'inventory_target_unavailable'>
+E           During task with name 'tools' and id '65b403cb-c4c6-c93d-d3d8-b3ee580f91c7'
+
+src\infrastructure\agents\tools\manager_plan.py:198: KeyError
+___ test_the_set_of_tools_a_subagent_may_receive_is_exactly_the_read_tools ____
+
+    @pytest.mark.security
+    def test_the_set_of_tools_a_subagent_may_receive_is_exactly_the_read_tools() -> None:
+        """🔒 하위 에이전트가 받을 수 있는 도구 전체를 한 번에 고정한다.
+    
+        규칙(등록부, 효과 '없음', 등급 R1 이하, 읽기 범주)이 계산한 집합이 아래 표와 같아야 한다.
+        새 도구가 등록부에 오르면 이 시험이 빨개져 하위 에이전트에게 줄지를 사람이 정하게 한다.
+        규칙을 따라 돌지 않고 표를 따로 적은 것은 규칙 자체가 틀렸을 때 시험도 같이 틀리는 일을
+        막기 위해서다.
+        """
+        from src.infrastructure.agents.external_effects import registered_tool_effects
+    
+        accepted: set[str] = set()
+        for name in registered_tool_effects():
+            try:
+                seal_subagent(_spec(tools=[_Tool(name)]))
+            except SubagentPolicyError:
+                continue
+            accepted.add(name)
+    
+>       assert accepted == _DELEGABLE_TOOLS
+E       AssertionError: assert {'check_manua...vidence', ...} == frozenset({'c...ontext', ...})
+E         
+E         Extra items in the left set:
+E         'manager_inventory_context'
+E         Use -v to get more diff
+
+test\unit\agents\test_subagent_authority.py:189: AssertionError
+______________ test_no_new_sibling_slips_outside_its_family_gate ______________
+
+    def test_no_new_sibling_slips_outside_its_family_gate() -> None:
+        """🚨 **본문** — 섞인 자리가 목록 그대로인가.
+    
+        🔴 늘어나면 빨개진다. 그때 물어야 할 것은 *"이 경로가 형제와 같은 민감도인가"* 다.
+        같다면 `feature_flags.py` 의 접두사를 넓혀라(형제 하나만 적으면 또 갈린다).
+        다르다면 위 목록에 **이유와 함께** 등재하라.
+    
+        ⚠️ 줄어들어도 빨개진다 — 게이트가 넓어졌다는 뜻이니 좋은 소식이지만, 목록에 남은
+        낡은 항목은 *"검토했다"* 로 읽히므로 함께 지운다.
+        """
+        observed = {path for paths in _mixed_families().values() for path in paths}
+        # 🔒 양성 대조 — 순회가 빗나가 빈 집합이면 아래 비교가 저절로 통과한다.
+        assert observed, "게이트 혼합 가족이 0건이다 — 경로 순회나 플래그 조회를 확인하라"
+    
+        unregistered = sorted(observed - set(_UNGATED_IN_A_GATED_FAMILY))
+        stale = sorted(set(_UNGATED_IN_A_GATED_FAMILY) - observed)
+>       assert not unregistered, (
+            "게이트 있는 형제 옆에 잠기지 않은 경로가 새로 생겼다:\n  "
+            + "\n  ".join(unregistered)
+            + "\n\n형제와 같은 민감도면 접두사를 넓혀라. 아니면 이유와 함께 등재하라."
+        )
+E       AssertionError: 게이트 있는 형제 옆에 잠기지 않은 경로가 새로 생겼다:
+E           /v1/ops/demand-forecasts/{forecast_id}/actuals
+E         
+E         형제와 같은 민감도면 접두사를 넓혀라. 아니면 이유와 함께 등재하라.
+E       assert not ['/v1/ops/demand-forecasts/{forecast_id}/actuals']
+
+test\unit\api\test_feature_gate_families.py:123: AssertionError
+________ test_completion_result_labels_match_the_work_evidence_results ________
+
+    def test_completion_result_labels_match_the_work_evidence_results() -> None:
+        """U04: the review card names exactly the result facts work evidence can require."""
+        from src.domain.services.manager_workload_catalog import MANAGER_RESULT_FACTS
+    
+        labels = _label_map(_VIEW, "COMPLETION_RESULT_LABELS")
+        assert labels, "COMPLETION_RESULT_LABELS was not parsed; an empty table is not parity"
+        assert all(fact.startswith("result:") for fact in MANAGER_RESULT_FACTS.values())
+>       assert set(labels) == {fact.removeprefix("result:") for fact in MANAGER_RESULT_FACTS.values()}
+E       AssertionError: assert {'grant_asses...g_assessment'} == {'grant_asses...g_assessment'}
+E         
+E         Extra items in the right set:
+E         'inventory_assessment'
+E         Use -v to get more diff
+
+test\unit\domain\test_manager_conversation_label_parity.py:95: AssertionError
+_________ test_workload_route_status_follows_only_the_manager_catalog _________
+
+    def test_workload_route_status_follows_only_the_manager_catalog():
+        catalog = registry()
+        design = read(DESIGN)["feature_applications"]
+        status = workload_route_status(catalog)
+        assert list(status) == [row["view_key"] for row in design]
+        supported = set(MANAGER_WORKLOAD_ROUTES)
+        for row in design:
+            ids = {i for i in row["canonical_ids"] if re.fullmatch(r"F\d\d", i)}
+            expected = (
+                "no_workload_id"
+                if not ids
+                else "routed"
+                if ids <= supported
+                else "partial"
+                if ids & supported
+                else "unrouted"
+            )
+            assert status[row["view_key"]] == expected, row["view_key"]
+        assert {v for v in status.values() if v in {"routed", "partial"}} == {"routed", "partial"}
+>       assert status["view-032"] == "unrouted"
+E       AssertionError: assert 'routed' == 'unrouted'
+E         
+E         - unrouted
+E         ? --
+E         + routed
+
+test\unit\evaluation\test_feature_scope_links.py:168: AssertionError
+_______ test_authoring_or_naming_a_view_never_creates_workload_support ________
+
+    def test_authoring_or_naming_a_view_never_creates_workload_support():
+        catalog = registry()
+        before = workload_route_status(catalog)
+        unsupported = replace(
+            case(),
+            case_id="view-032.normal",
+            view_key="view-032",
+            canonical_ids=catalog.feature("view-032").canonical_ids,
+        )
+        authored = catalog.with_authored_cases((unsupported,))
+        assert workload_route_status(authored) == before
+>       assert before["view-032"] == "unrouted"
+E       AssertionError: assert 'routed' == 'unrouted'
+E         
+E         - unrouted
+E         ? --
+E         + routed
+
+test\unit\evaluation\test_feature_scope_links.py:183: AssertionError
+_ test_model_input_describes_the_verified_current_confirmation_without_actor_authority _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000236872630E0>
+
+    def test_model_input_describes_the_verified_current_confirmation_without_actor_authority(
+        monkeypatch,
+    ):
+        producer_adapter, identity, args, produced = producer(monkeypatch)
+        proof = producer_adapter.confirm(identity, **args)
+        snapshot = producer_adapter._snapshot(None, None, None)
+        context = SimpleNamespace(
+            identity=SimpleNamespace(
+                tenant_id=proof.tenant_id,
+                store_id=proof.store_id,
+                authority_context={"manager_case_id": proof.case_id},
+            )
+        )
+        source_value = SimpleNamespace(
+            wakeup=SimpleNamespace(
+                kind=ManagerAgentWakeupKind.SOURCE_RECEIPT, source_id="server-source"
+            ),
+            accepted_snapshot=snapshot,
+            current_case=producer_adapter._cases.lock_in_transaction(None),
+            model_input=lambda: '{"case_id":"bound-case"}',
+        )
+        calls = []
+        operational = PostgresManagerAgentOperationalSources(lambda: None, access_resolver=None)
+        operational.resolve_access = lambda ctx: identity
+        operational.session = producer_adapter._access.session
+    
+        def current(cur, access, ctx, *, case_id, lock):
+            assert cur is produced and case_id == proof.case_id and lock is True
+            calls.append("current")
+            return source_value
+    
+        def verified(cur, wake, accepted, *, finalize_only):
+            assert cur is produced and accepted is snapshot and not finalize_only
+            calls.append("verified-proof")
+            return proof
+    
+        monkeypatch.setattr(operational, "_validate", current)
+        monkeypatch.setattr(operational, "_require_confirmation_source", verified)
+>       view = json.loads(operational.load_input(context))
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test\unit\infrastructure\test_manager_confirmation_source.py:395: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <src.infrastructure.persistence.manager_agent_operational_sources.PostgresManagerAgentOperationalSources object at 0x00000236880E1150>
+context = namespace(identity=namespace(tenant_id='00000000-0000-4000-8000-000000000001', store_id='00000000-0000-4000-8000-000000000002', authority_context={'manager_case_id': '00000000-0000-4000-8000-000000000012'}))
+
+    def load_input(self, context: RunContext) -> str:
+        access = self.resolve_access(context)
+        case_id = context.identity.authority_context.get("manager_case_id")
+        if not isinstance(case_id, str) or context.identity.store_id is None:
+            raise PermissionDenied("operational input has no bound Case")
+        with self.session(access, context.identity.store_id) as cur:
+            source = self._validate(cur, access, context, case_id=case_id, lock=True)
+            view = json.loads(source.model_input())
+>           objective = source.inventory_objective
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'types.SimpleNamespace' object has no attribute 'inventory_objective'
+
+src\infrastructure\persistence\manager_agent_operational_sources.py:777: AttributeError
+_________________ test_result_fact_table_is_a_domain_constant _________________
+
+    def test_result_fact_table_is_a_domain_constant() -> None:
+        """`MANAGER_RESULT_FACTS`는 domain 계층에 있고 값은 바뀌지 않는다."""
+        from src.domain.services.manager_workload_catalog import MANAGER_RESULT_FACTS
+    
+>       assert dict(MANAGER_RESULT_FACTS) == {
+            "F03": "result:staffing_assessment",
+            "F05": "result:margin_assessment",
+            "F06": "result:grant_assessment",
+        }
+E       AssertionError: assert {'F03': 'resu...y_assessment'} == {'F03': 'resu...t_assessment'}
+E         
+E         Omitting 3 identical items, use -vv to show
+E         Left contains 1 more item:
+E         {'F07': 'result:inventory_assessment'}
+E         Use -v to get more diff
+
+test\unit\infrastructure\test_manager_shared_symbol_owners.py:27: AssertionError
+__ test_the_database_trigger_uses_the_same_feature_action_pairs_as_the_code ___
+
+    def test_the_database_trigger_uses_the_same_feature_action_pairs_as_the_code():
+>       assert sql_pairs(MIGRATION.read_text(encoding="utf-8")) == dict(ACCEPT_ACTION_BY_FEATURE)
+E       AssertionError: assert {'F03': 'acce...t_grant_work'} == {'F03': 'acce...ventory_work'}
+E         
+E         Omitting 3 identical items, use -vv to show
+E         Right contains 1 more item:
+E         {'F07': 'accept_inventory_work'}
+E         Use -v to get more diff
+
+test\unit\test_standing_acceptance_sql_mapping.py:28: AssertionError
+============================== warnings summary ===============================
+..\..\..\..\Desktop\내 가게 매니저\.venv\Lib\site-packages\langsmith\evaluation\_key_extraction.py:20
+  C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langsmith\evaluation\_key_extraction.py:20: DeprecationWarning: ast.Str is deprecated and will be removed in Python 3.14; use ast.Constant instead
+    (ast.Str, ast.Constant) if hasattr(ast, "Str") else (ast.Constant,)
+
+test/unit/evaluation/test_sdk_feature_eval.py::test_each_frozen_case_runs_exactly_once_locally_and_comes_back_as_server_rows
+  C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langsmith\evaluation\_runner.py:396: LangSmithBetaWarning: 'upload_results' parameter is in beta.
+    _warn_once("'upload_results' parameter is in beta.")
+
+test/unit/evaluation/test_sdk_feature_eval.py: 136 warnings
+  C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langsmith\evaluation\_key_extraction.py:37: DeprecationWarning: ast.Str is deprecated and will be removed in Python 3.14; use ast.Constant instead
+    if isinstance(key, _AST_STR_TYPES):
+
+test/unit/evaluation/test_sdk_feature_eval.py: 68 warnings
+  C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langsmith\evaluation\_key_extraction.py:39: DeprecationWarning: ast.Str is deprecated and will be removed in Python 3.14; use ast.Constant instead
+    if key_str == "key" and isinstance(value, _AST_STR_TYPES):
+
+test/unit/evaluation/test_sdk_feature_eval.py: 136 warnings
+  C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langsmith\evaluation\_key_extraction.py:80: DeprecationWarning: ast.Str is deprecated and will be removed in Python 3.14; use ast.Constant instead
+    if isinstance(key, _AST_STR_TYPES) and _get_str_value(key) == "results":
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================ slowest 10 durations =============================
+33.18s setup    test/readiness/test_prod_assembly.py::test_reviewed_mcp_manifest_satisfies_the_prod_contract
+22.93s setup    test/readiness/test_external_absence_matrix.py::test_every_case_actually_ran
+21.54s call     test/harness/test_composition_patch_targets_are_real.py::test_the_scan_finds_the_patch_sites
+11.06s call     test/harness/test_manual_check_write_path_is_wired.py::test_the_write_path_has_real_callers
+10.01s call     test/unit/ops/test_emergency_stop_cli.py::test_a_connection_failure_never_prints_the_dsn
+9.77s call     test/harness/test_declared_surface_has_a_runtime_path.py::test_the_port_scan_actually_finds_ports
+9.23s call     test/harness/test_declared_surface_has_a_runtime_path.py::test_no_new_port_is_declared_without_an_adapter
+9.19s call     test/harness/test_declared_surface_has_a_runtime_path.py::test_the_adapterless_port_register_does_not_outlive_the_problem
+9.15s call     test/harness/test_text_io_names_its_encoding.py::test_text_reads_and_writes_name_their_encoding
+8.78s call     test/harness/test_removed_stage_tables_are_not_named_in_code.py::test_the_detector_sees_a_name_that_is_really_there
+=========================== short test summary info ===========================
+FAILED test/harness/test_agent_docs_routing.py::test_auto_loaded_context_stays_within_budget
+FAILED test/harness/test_contract_enum_label_parity.py::test_order_formula_inputs_have_korean_labels
+FAILED test/harness/test_declared_surface_has_a_runtime_path.py::test_no_new_port_is_declared_without_an_adapter
+FAILED test/harness/test_domain_import_order.py::test_ports_does_not_import_entities_at_runtime
+FAILED test/harness/test_memory_citations_resolve.py::test_the_index_counts_match_the_citations
+FAILED test/harness/test_memory_citations_resolve.py::test_the_header_totals_match_the_rows
+FAILED test/harness/test_removed_stage_tables_are_not_named_in_code.py::test_removed_sql_functions_are_not_named_in_code
+FAILED test/harness/test_removed_stage_tables_are_not_named_in_code.py::test_removed_ledger_functions_are_not_named_in_code
+FAILED test/harness/test_removed_stage_tables_are_not_named_in_code.py::test_removed_work_evidence_objects_are_not_named_in_code
+FAILED test/harness/test_tracked_binary_assets_stay_bounded.py::test_tracked_binary_assets_do_not_grow_past_the_frozen_ceiling
+FAILED test/harness/test_write_envelope_parity.py::test_the_web_declares_the_envelope_the_backend_actually_sends
+FAILED test/unit/agents/test_manager_plan_tools.py::test_a_refusal_to_open_a_step_names_its_reason_and_leaves_the_plan_unchanged[inventory_target_unavailable]
+FAILED test/unit/agents/test_subagent_authority.py::test_the_set_of_tools_a_subagent_may_receive_is_exactly_the_read_tools
+FAILED test/unit/api/test_feature_gate_families.py::test_no_new_sibling_slips_outside_its_family_gate
+FAILED test/unit/domain/test_manager_conversation_label_parity.py::test_completion_result_labels_match_the_work_evidence_results
+FAILED test/unit/evaluation/test_feature_scope_links.py::test_workload_route_status_follows_only_the_manager_catalog
+FAILED test/unit/evaluation/test_feature_scope_links.py::test_authoring_or_naming_a_view_never_creates_workload_support
+FAILED test/unit/infrastructure/test_manager_confirmation_source.py::test_model_input_describes_the_verified_current_confirmation_without_actor_authority
+FAILED test/unit/infrastructure/test_manager_shared_symbol_owners.py::test_result_fact_table_is_a_domain_constant
+FAILED test/unit/test_standing_acceptance_sql_mapping.py::test_the_database_trigger_uses_the_same_feature_action_pairs_as_the_code
+20 failed, 11988 passed, 4485 skipped, 1 xfailed, 342 warnings in 966.34s (0:16:06)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 155, in gather
+Message: "couldn't stop thread %r within %s seconds"
+Arguments: ('pool-1-worker-0', 5.0)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 157, in gather
+Message: 'hint: %s'
+Arguments: ("you can try to call 'close()' explicitly or to use the pool as context manager",)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 155, in gather
+Message: "couldn't stop thread %r within %s seconds"
+Arguments: ('pool-1-worker-1', 5.0)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 157, in gather
+Message: 'hint: %s'
+Arguments: ("you can try to call 'close()' explicitly or to use the pool as context manager",)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 155, in gather
+Message: "couldn't stop thread %r within %s seconds"
+Arguments: ('pool-1-worker-2', 5.0)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 157, in gather
+Message: 'hint: %s'
+Arguments: ("you can try to call 'close()' explicitly or to use the pool as context manager",)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 155, in gather
+Message: "couldn't stop thread %r within %s seconds"
+Arguments: ('pool-1-scheduler', 5.0)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 157, in gather
+Message: 'hint: %s'
+Arguments: ("you can try to call 'close()' explicitly or to use the pool as context manager",)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 155, in gather
+Message: "couldn't stop thread %r within %s seconds"
+Arguments: ('pool-2-worker-0', 5.0)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 157, in gather
+Message: 'hint: %s'
+Arguments: ("you can try to call 'close()' explicitly or to use the pool as context manager",)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 155, in gather
+Message: "couldn't stop thread %r within %s seconds"
+Arguments: ('pool-2-worker-1', 5.0)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 157, in gather
+Message: 'hint: %s'
+Arguments: ("you can try to call 'close()' explicitly or to use the pool as context manager",)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 155, in gather
+Message: "couldn't stop thread %r within %s seconds"
+Arguments: ('pool-2-worker-2', 5.0)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 157, in gather
+Message: 'hint: %s'
+Arguments: ("you can try to call 'close()' explicitly or to use the pool as context manager",)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 155, in gather
+Message: "couldn't stop thread %r within %s seconds"
+Arguments: ('pool-2-scheduler', 5.0)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 157, in gather
+Message: 'hint: %s'
+Arguments: ("you can try to call 'close()' explicitly or to use the pool as context manager",)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 155, in gather
+Message: "couldn't stop thread %r within %s seconds"
+Arguments: ('pool-3-worker-0', 5.0)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 157, in gather
+Message: 'hint: %s'
+Arguments: ("you can try to call 'close()' explicitly or to use the pool as context manager",)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 155, in gather
+Message: "couldn't stop thread %r within %s seconds"
+Arguments: ('pool-3-worker-1', 5.0)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 157, in gather
+Message: 'hint: %s'
+Arguments: ("you can try to call 'close()' explicitly or to use the pool as context manager",)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 155, in gather
+Message: "couldn't stop thread %r within %s seconds"
+Arguments: ('pool-3-worker-2', 5.0)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 157, in gather
+Message: 'hint: %s'
+Arguments: ("you can try to call 'close()' explicitly or to use the pool as context manager",)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 155, in gather
+Message: "couldn't stop thread %r within %s seconds"
+Arguments: ('pool-3-scheduler', 5.0)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 157, in gather
+Message: 'hint: %s'
+Arguments: ("you can try to call 'close()' explicitly or to use the pool as context manager",)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 155, in gather
+Message: "couldn't stop thread %r within %s seconds"
+Arguments: ('pool-4-worker-0', 5.0)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 157, in gather
+Message: 'hint: %s'
+Arguments: ("you can try to call 'close()' explicitly or to use the pool as context manager",)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 155, in gather
+Message: "couldn't stop thread %r within %s seconds"
+Arguments: ('pool-4-worker-1', 5.0)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 157, in gather
+Message: 'hint: %s'
+Arguments: ("you can try to call 'close()' explicitly or to use the pool as context manager",)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 155, in gather
+Message: "couldn't stop thread %r within %s seconds"
+Arguments: ('pool-4-worker-2', 5.0)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 157, in gather
+Message: 'hint: %s'
+Arguments: ("you can try to call 'close()' explicitly or to use the pool as context manager",)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 155, in gather
+Message: "couldn't stop thread %r within %s seconds"
+Arguments: ('pool-4-scheduler', 5.0)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\logging\__init__.py", line 1154, in emit
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 157, in gather
+Message: 'hint: %s'
+Arguments: ("you can try to call 'close()' explicitly or to use the pool as context manager",)
+ ELIFECYCLE  Command failed with exit code 1.
+ ELIFECYCLE  Command failed with exit code 1.
+ ELIFECYCLE  Command failed with exit code 1.

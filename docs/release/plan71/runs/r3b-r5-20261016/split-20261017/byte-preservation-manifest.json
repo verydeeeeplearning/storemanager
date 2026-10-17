@@ -1,0 +1,30 @@
+{
+  "r3b-release-bytes-red.xml": {
+    "sha256": "3593bf4016fd17b6123f4cdb884296f4db74e2eee9463e3501f7a8858bdb3285",
+    "bytes": 5918
+  },
+  "r3b-release-bytes-green.xml": {
+    "sha256": "e532cc228e7533c3048143888abe841f65a7ce95f651ffb2927a9169da803ae6",
+    "bytes": 2231
+  },
+  "r3b-release-bytes-mutant-release_png.xml": {
+    "sha256": "b02c204e7c84ca1e0c07c397578f2df9287bfb979fc3c49e5609261b010b2183",
+    "bytes": 2619
+  },
+  "r3b-release-bytes-mutant-release_zip.xml": {
+    "sha256": "efd9b8fb057f76c827dd19db2582b050e8dfe7ea2de45a70fce51a1b978c933b",
+    "bytes": 2612
+  },
+  "r3b-release-bytes-mutant-raw_copied_witness.xml": {
+    "sha256": "e978300037e59e49f373c855954529b4aa5f04d17e4cc6540215886f0efc4b5b",
+    "bytes": 2737
+  },
+  "r3b-split-static-post-evidence.log": {
+    "sha256": "63a6610145668e0ae2c064b52e762897ccafa8ee45d9ce73b3aa63ded3bd4daa",
+    "bytes": 334
+  },
+  "release-byte-tools.zip": {
+    "sha256": "b6668b577842fb031ec142d9f8245575b7c2d299593dde1711ab02adc98d5ce1",
+    "bytes": 1324
+  }
+}
