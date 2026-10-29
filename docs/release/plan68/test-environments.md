@@ -1,3 +1,5 @@
+> 2026-10-29 정리: 종료 고객과 폐쇄 환경의 식별정보를 제거했습니다. 아래 내용은 작성 당시의 기록입니다.
+
 # PLAN68 시험 환경 인벤토리
 
 작성일 2026-10-04. 근거는 `docs/plans/PLAN_68C_agent_manager_verification.md` §4(P68-Q01)다. 이 문서는 PLAN68 검증에 쓰는 시험 환경을 층별로 정리하고, PLAN_68C §4 작업 4의 L1 preflight 항목을 각 환경이 실제로 확인하는지 적는다. 이 문서의 서술은 저장소의 설정 파일, 하네스 코드, 실행 기록을 읽어 확인한 사실이며, 이 문서를 작성하면서 PG·브라우저 시험은 실행하지 않았다. 따라서 '현재 상태' 열의 통과 기록은 각 행에 적은 기존 기록을 인용한 것이고, 작성 시점의 재실행 결과가 아니다.
@@ -13,7 +15,7 @@
 | 웹 vitest | L0 | `cd web; pnpm vitest run <파일>` (전체는 `pnpm --dir web test:unit`) | 없음. `web/vitest.config.ts`가 `.test.ts`는 node, `.test.tsx`는 jsdom 프로젝트로 실행한다 | 없음. 네트워크·DB를 쓰지 않는다 | 상시 실행 대상(`pnpm run verify:web`). 이 작업에서는 실행하지 않았다 |
 | Playwright manager suite | L1 | `pnpm run e2e:manager` (= `playwright test --config=playwright.manager.config.ts`) | 웹 3120, API 8120(`STOREOS_MANAGER_E2E_WEB_PORT`, `STOREOS_MANAGER_E2E_API_PORT`로 변경 가능). DB 기본값은 `e2e/manager/harness.ts`의 `postgresql://app:app@127.0.0.1:5433/storeos_dev`(app)와 `postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev`(admin)이며, 다른 서버는 `STOREOS_MANAGER_E2E_APP_DSN`, `STOREOS_MANAGER_E2E_ADMIN_DSN`으로 지정한다. 모델은 고정 응답 `ManagerDemoGateway`다 | `storeos_dev`가 마이그레이션되고 `seed_local_dev.py`, `seed_franchise_demo.py`가 실행된 상태여야 한다. `seed` 프로젝트가 `seed_manager_demo.py`를 실행하고 `/api/test/session`으로 점주 세션을 만든다. 실행 중인 `pnpm dev`를 먼저 중지해야 한다 | 2026-10-04 55468 서버의 `storeos_dev`에서 시드 1개와 흐름 5개 통과 기록이 `m1-text-demo-execution-plan-20261004.md` 103행에 있다. 기계가 읽는 결과 파일은 확인하지 못했다. CI에서는 실행하지 않는다 |
 | 기존 live E2E | L1 | `pnpm run e2e:live` (= `playwright test --config=playwright.live.config.ts`) | 웹 3100, API 8100. DB `postgresql://postgres:postgres@127.0.0.1:5433/storeos_live`(`STOREOS_LIVE_ADMIN_DSN`, `STOREOS_LIVE_APP_DSN`로 변경 가능) | 리셋 setup이 `scripts/e2e/reset_live_e2e.py`로 테넌트 단위 정리를 하고, `scripts/e2e/live_e2e_probe.py`로 DB를 되읽는다. 매니저 허가 플래그를 켜지 않으므로 PLAN68 매니저 흐름은 이 스위트로 검증할 수 없다 | PLAN68 요구사항에 연결된 live 시험은 아직 없다. 이 작업에서는 실행하지 않았다 |
-| L2 GCP | L2 | 미정 | 목표 배포 환경. 인계 문서는 `docs/operations/HANDOFF_20260904_계정교체.md`다 | 미정 | 보류. PLAN68 기능의 목표 환경 배포와 시험 기록은 없다 |
+| L2 GCP | L2 | 미정 | 목표 배포 환경. 인계 문서는 `docs/operations/GCP_ENVIRONMENT_STATUS.md`다 | 미정 | 보류. PLAN68 기능의 목표 환경 배포와 시험 기록은 없다 |
 | 실기 모바일 | L3 | 미정(PLAN_68C §5 'M1 모바일 텍스트 smoke' 절차) | 실제 iOS Safari, Android Chrome 기기 | 기기 종류, OS·브라우저, IME, 화면 녹화 또는 절차 기록, 접수 ID, 별도 DB 되읽기를 남겨야 한다 | 미검증. desktop Playwright의 좁은 화면 결과로 대체하지 않는다 |
 
 ## 2. L1 preflight 항목별 확인 현황

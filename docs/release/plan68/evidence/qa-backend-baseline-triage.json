@@ -85,7 +85,7 @@
     "plan66_missing_evidence_reference": {
       "category": "existing PLAN66 evidence reference missing; origin unclassified",
       "confidence": "high for missing path; unknown for origin",
-      "explanation": "hq-c704-local-evidence.json references missing docs/biz/청솔로9_주문앱_20260909/html-source/build_report.py. Initial baseline has no entry for that path; do not assert when it disappeared.",
+      "explanation": "hq-c704-local-evidence.json references missing docs/biz/종료 고객_주문앱_20260909/html-source/build_report.py. Initial baseline has no entry for that path; do not assert when it disappeared.",
       "test_nodeids": [
         "test/harness/test_plan66_evidence_roots_are_declared.py::test_citations_into_the_tracked_tree_actually_resolve"
       ],
@@ -188,43 +188,43 @@
       "nodeid": "test/harness/test_memory_citations_resolve.py::test_both_sides_are_actually_read",
       "outcome": "failure",
       "group": "preexisting_deleted_meeting_docs",
-      "message_excerpt": "FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\aquap\\\\Desktop\\\\내 가게 매니저\\\\docs\\\\biz\\\\청솔로9_미팅_20260822\\\\01_미팅운영_브리핑_내부용.md'"
+      "message_excerpt": "FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\aquap\\\\Desktop\\\\내 가게 매니저\\\\docs\\\\biz\\\\종료 고객_미팅_20260822\\\\01_미팅운영_브리핑_내부용.md'"
     },
     {
       "nodeid": "test/harness/test_memory_citations_resolve.py::test_every_cited_slug_has_a_row_in_the_index",
       "outcome": "failure",
       "group": "preexisting_deleted_meeting_docs",
-      "message_excerpt": "FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\aquap\\\\Desktop\\\\내 가게 매니저\\\\docs\\\\biz\\\\청솔로9_미팅_20260822\\\\01_미팅운영_브리핑_내부용.md'"
+      "message_excerpt": "FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\aquap\\\\Desktop\\\\내 가게 매니저\\\\docs\\\\biz\\\\종료 고객_미팅_20260822\\\\01_미팅운영_브리핑_내부용.md'"
     },
     {
       "nodeid": "test/harness/test_memory_citations_resolve.py::test_the_index_does_not_outlive_the_citations",
       "outcome": "failure",
       "group": "preexisting_deleted_meeting_docs",
-      "message_excerpt": "FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\aquap\\\\Desktop\\\\내 가게 매니저\\\\docs\\\\biz\\\\청솔로9_미팅_20260822\\\\01_미팅운영_브리핑_내부용.md'"
+      "message_excerpt": "FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\aquap\\\\Desktop\\\\내 가게 매니저\\\\docs\\\\biz\\\\종료 고객_미팅_20260822\\\\01_미팅운영_브리핑_내부용.md'"
     },
     {
       "nodeid": "test/harness/test_memory_citations_resolve.py::test_the_index_counts_match_the_citations",
       "outcome": "failure",
       "group": "preexisting_deleted_meeting_docs",
-      "message_excerpt": "FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\aquap\\\\Desktop\\\\내 가게 매니저\\\\docs\\\\biz\\\\청솔로9_미팅_20260822\\\\01_미팅운영_브리핑_내부용.md'"
+      "message_excerpt": "FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\aquap\\\\Desktop\\\\내 가게 매니저\\\\docs\\\\biz\\\\종료 고객_미팅_20260822\\\\01_미팅운영_브리핑_내부용.md'"
     },
     {
       "nodeid": "test/harness/test_memory_citations_resolve.py::test_the_header_totals_match_the_rows",
       "outcome": "failure",
       "group": "preexisting_deleted_meeting_docs",
-      "message_excerpt": "FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\aquap\\\\Desktop\\\\내 가게 매니저\\\\docs\\\\biz\\\\청솔로9_미팅_20260822\\\\01_미팅운영_브리핑_내부용.md'"
+      "message_excerpt": "FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\aquap\\\\Desktop\\\\내 가게 매니저\\\\docs\\\\biz\\\\종료 고객_미팅_20260822\\\\01_미팅운영_브리핑_내부용.md'"
     },
     {
       "nodeid": "test/harness/test_merge_gate_claims_match_reality.py::test_the_repo_wide_scan_actually_reads_files",
       "outcome": "failure",
       "group": "preexisting_deleted_meeting_docs",
-      "message_excerpt": "AssertionError: 목록에 있으나 실재하지 않는 경로가 있다: ['docs/biz/청솔로9_미팅_20260822/01_미팅운영_브리핑_내부용.md', 'docs/biz/청솔로9_미팅_20260822/02_고객제시자료_청솔로9.md', 'docs/biz/청솔로9_미팅_20260822/03_디스커버리_질문지.md', 'docs/biz/청솔로9_미팅_20260822/04_파일럿_협의_워크시트.md', 'docs/biz/청솔로9_미팅_20260822/05_역제안_기능제안서.md']. git 이 비ASCII 경로를 따옴표로 감쌌을 가능성이 높다(`-z` 를 쓰는지 확인하라).\nassert not ['docs/biz/청솔로9_미팅_20260822/01_미팅운영_브리핑_내부용.md', 'docs/biz/청솔로9_미팅_20260822/02_고객제시자료_청솔로9.md', 'docs/biz/청솔로9_미팅_2026...0822/04_파일럿_협의_워크시트.md', 'docs/biz/청솔로9_미팅_20260822/05_역제안_기능제안서.md', 'docs/biz/청솔로9_미팅_20260822/06_역제안_내부판정표.md', ...]"
+      "message_excerpt": "AssertionError: 목록에 있으나 실재하지 않는 경로가 있다: ['docs/biz/종료 고객_미팅_20260822/01_미팅운영_브리핑_내부용.md', 'docs/biz/종료 고객_미팅_20260822/02_고객제시자료_종료 고객.md', 'docs/biz/종료 고객_미팅_20260822/03_디스커버리_질문지.md', 'docs/biz/종료 고객_미팅_20260822/04_파일럿_협의_워크시트.md', 'docs/biz/종료 고객_미팅_20260822/05_역제안_기능제안서.md']. git 이 비ASCII 경로를 따옴표로 감쌌을 가능성이 높다(`-z` 를 쓰는지 확인하라).\nassert not ['docs/biz/종료 고객_미팅_20260822/01_미팅운영_브리핑_내부용.md', 'docs/biz/종료 고객_미팅_20260822/02_고객제시자료_종료 고객.md', 'docs/biz/종료 고객_미팅_2026...0822/04_파일럿_협의_워크시트.md', 'docs/biz/종료 고객_미팅_20260822/05_역제안_기능제안서.md', 'docs/biz/종료 고객_미팅_20260822/06_역제안_내부판정표.md', ...]"
     },
     {
       "nodeid": "test/harness/test_plan66_evidence_roots_are_declared.py::test_citations_into_the_tracked_tree_actually_resolve",
       "outcome": "failure",
       "group": "plan66_missing_evidence_reference",
-      "message_excerpt": "AssertionError: 추적 트리를 가리키는 증거 경로가 실물을 못 찾는다, 파일이 옮겨졌거나 지워졌다. 경로를 고치거나, 증거가 무효가 됐다면 §8.5 대로 superseded 로 표시하라:\n    hq-c704-local-evidence.json ← ['docs/biz/청솔로9_주문앱_20260909/html-source/build_report.py']\nassert not {'hq-c704-local-evidence.json': ['docs/biz/청솔로9_주문앱_20260909/html-source/build_report.py']}"
+      "message_excerpt": "AssertionError: 추적 트리를 가리키는 증거 경로가 실물을 못 찾는다, 파일이 옮겨졌거나 지워졌다. 경로를 고치거나, 증거가 무효가 됐다면 §8.5 대로 superseded 로 표시하라:\n    hq-c704-local-evidence.json ← ['docs/biz/종료 고객_주문앱_20260909/html-source/build_report.py']\nassert not {'hq-c704-local-evidence.json': ['docs/biz/종료 고객_주문앱_20260909/html-source/build_report.py']}"
     },
     {
       "nodeid": "test/harness/test_web_label_tables_are_registered.py::test_no_new_label_table_lands_outside_every_sensor",

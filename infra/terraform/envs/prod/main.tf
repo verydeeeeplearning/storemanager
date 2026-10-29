@@ -6,7 +6,7 @@ provider "google" {
   #    ADC 의 `quota_project_id` 를 자동으로 쓰지 않는다. 이 둘이 없으면 요청이 gcloud CLI
   #    자신의 프로젝트(`764086051850`)로 청구되고 `SERVICE_DISABLED` 로 거부된다.
   #
-  #    ⚠️ 증상이 원인을 닮지 않는다. API 는 `store-os-prod` 에 분명히 켜져 있는데도 응답은
+  #    ⚠️ 증상이 원인을 닮지 않는다. API 는 `approved-project` 에 분명히 켜져 있는데도 응답은
   #    "꺼져 있다" 이고, 오류에 찍히는 프로젝트 번호는 우리 것이 아니다. 2026-09-03 실측.
   user_project_override = true
   billing_project       = var.project_id

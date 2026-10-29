@@ -30,7 +30,7 @@ import pytest
 BACKEND_WORKFLOW = Path(".github/workflows/backend-deploy.yml")
 WEB_WORKFLOW = Path(".github/workflows/web-deploy.yml")
 RUNTIME_TF = Path("infra/terraform/modules/runtime/main.tf")
-TFVARS = Path("infra/terraform/envs/prod/terraform.tfvars")
+TFVARS = Path("infra/terraform/envs/prod/terraform.tfvars.example")
 
 # 워크플로 env 에서 리소스 이름을 담는 키. 이름이 `vars.X || 'default'` 형태다.
 _SERVICE_KEYS = ("API_SERVICE", "WORKER_SERVICE", "SANDBOX_CONTROL_SERVICE")

@@ -1,6 +1,8 @@
+> 2026-10-29 정리: 종료 고객과 폐쇄 환경의 식별정보를 제거했습니다. 아래 내용은 작성 당시의 기록입니다.
+
 # AUDIT_agent_ready_20260904. Agent-Ready 관점 레포지토리 감사
 
-> **감사 대상**: 레포 전체 (브랜치 `demo/cheongsolro9`, 커밋 `a07f6bfc` 시점)
+> **감사 대상**: 레포 전체 (브랜치 `종료된 시연 브랜치`, 커밋 `a07f6bfc` 시점)
 > **감사 일자**: 2026-09-04
 > **발단**: 외부 참조 문서 「Repository Modernization & Agent-Ready Engineering」의 요구사항을
 > 이 레포에 적용할 수 있는지 판정하기 위해 실시했다.
@@ -91,7 +93,7 @@
   - ⚠️ **처음에 "그중 셋은 잠재적 실행 결함" 이라고 적었는데 과장이었다**(독립 검토가 잡았다).
     셋 다 지금은 도달하지 않는다. `reset_live_e2e.py` 의 질의는 `SELECT count(*)` 이고
     `reset_demo_runs.py` 는 `SELECT current_database()` 라 둘 다 언제나 정확히 한 행을 준다.
-    `seed_cheongsolro9_demo.py` 의 역할 값은 `0015_phase2_platform.sql:68` 의
+    `seed_franchise_demo.py` 의 역할 값은 `0015_phase2_platform.sql:68` 의
     `CHECK (role IN ('owner','hq_admin','store_manager','staff','auditor'))` 가 `ProductRole`
     과 정확히 같은 집합으로 막는다. 정확한 형태는 *"방어가 없던 자리 셋"* 이지
     *"실행 결함 셋"* 이 아니다. 세 번째 자리의 도달 불가능성은 **DB 제약 하나에만** 근거하며,

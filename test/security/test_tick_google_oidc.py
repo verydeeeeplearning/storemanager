@@ -14,7 +14,7 @@ def _claims(**overrides: Any) -> dict[str, object]:
     values: dict[str, object] = {
         "iss": "https://accounts.google.com",
         "aud": "https://store-os.internal/tick",
-        "email": "scheduler@store-os-prod.iam.gserviceaccount.com",
+        "email": "scheduler@test-project.iam.gserviceaccount.com",
         "email_verified": True,
         "sub": "1029384756",
     }
@@ -29,7 +29,7 @@ def _verifier(claims: dict[str, object]) -> GoogleOIDCTokenVerifier:
 
     return GoogleOIDCTokenVerifier(
         audience="https://store-os.internal/tick",
-        service_account="scheduler@store-os-prod.iam.gserviceaccount.com",
+        service_account="scheduler@test-project.iam.gserviceaccount.com",
         verify_token=verify,  # type: ignore[arg-type]
     )
 
@@ -37,7 +37,7 @@ def _verifier(claims: dict[str, object]) -> GoogleOIDCTokenVerifier:
 def test_google_oidc_verifier_accepts_only_exact_scheduler_identity() -> None:
     assert _verifier(_claims())("signed-token")
     assert not _verifier(_claims(aud="https://other.internal/tick"))("signed-token")
-    assert not _verifier(_claims(email="other@store-os-prod.iam.gserviceaccount.com"))(
+    assert not _verifier(_claims(email="other@test-project.iam.gserviceaccount.com"))(
         "signed-token"
     )
     assert not _verifier(_claims(email_verified=False))("signed-token")
@@ -52,7 +52,7 @@ def test_google_oidc_verifier_fails_closed_on_jwk_or_transport_error() -> None:
 
     verifier = GoogleOIDCTokenVerifier(
         audience="https://store-os.internal/tick",
-        service_account="scheduler@store-os-prod.iam.gserviceaccount.com",
+        service_account="scheduler@test-project.iam.gserviceaccount.com",
         verify_token=unavailable,  # type: ignore[arg-type]
     )
     assert not verifier("signed-token")

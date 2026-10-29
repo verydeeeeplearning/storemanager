@@ -161,8 +161,7 @@ uv run python scripts/seed/seed_local_dev.py
 ```bash
 DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_APP_DSN=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_SERVICE_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev STOREOS_PHONE_HASH_PEPPER=local-dev-pepper-at-least-16-chars uv run --env-file .env python scripts/seed/seed_franchise_demo.py
 ```
-🔒 **2026-09-15 에 시연 시드의 이름과 식별자 네임스페이스를 바꿨다.** 파일은 `seed_cheongsolro9_demo.py`
-에서 `seed_franchise_demo.py` 로 바뀌었고, 이전 계획서에 남은 옛 이름은 이 파일을 가리킨다. 그 전에
+🔒 **2026-09-15에 고객 전용 시드를 범용 프랜차이즈 시드로 바꿨습니다.** 현재 파일은 `seed_franchise_demo.py`입니다. 그 전에
 시드한 `storeos_dev` 는 시드와 시연 리셋(`reset_demo_runs.py`)이 거부하므로, 아래 **`storeos_dev` 재생성**
 절차를 따른 뒤 시드해야 한다. 또한 지도 후보에 보이는 브랜드 이름은 `DEMO_BRAND_NAME` 으로 바꾼다.
 

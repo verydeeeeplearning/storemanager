@@ -1,3 +1,5 @@
+> 2026-10-29 정리: 종료 고객과 폐쇄 환경의 식별정보를 제거했습니다. 아래 내용은 작성 당시의 기록입니다.
+
 # PLAN_66 구현 인계 — 2026-09-09
 
 > **2026-09-10 정정:** 이 문서 아래의 로컬 완료·외부 검증만 잔여라는 표현은 [완료 주장 감사](completion-claim-audit.md)로 정정한다. 17개 완료 판정을 철회했고, 기존 제품 caller 미연결과 파기 효과 미검증 등 구현 작업이 남아 있다. 과거 테스트 수치는 당시 국소 증거이며 최신 변경 전체 회귀 결과가 아니다.
@@ -55,7 +57,7 @@ Owner는 tenant-wide, manager는 자기 매장의 staff만 종료한다. 동일 
 - `storeos-db`는 localhost:5433에서 실행 중이다. pytest는 `storeos`, live E2E는 `storeos_live`다. PG 테스트에는 `STOREOS_REQUIRE_PG=1`을 설정했고 `.env`를 로드하지 않았다.
 - 기존 `storeos_live`는 93개 migration ledger 중 내용/줄바꿈 checksum 불일치가 있었다. 접속 세션 0을 확인한 뒤 **DB 전체를 `storeos_live_plan66_preserved_20260909`로 보존**했고, 새 `storeos_live`에 107 migration·checkpoint RLS·합성 시드를 적용했다. 삭제한 DB는 없다. `.omx/plan66/live-db-isolation.json`에 기록했다.
 - 기존 `storeos_dev`와 로컬 8080 API는 변경·종료하지 않았다. live 하네스의 3100/8100 서버는 테스트가 소유한다.
-- `docs/biz/청솔로9_주문앱_20260909/`는 별도 작업이다. 전체 정적 검사 오류를 지우기 위해 변경하지 않는다.
+- `제거된 고객 자료`는 별도 작업이다. 전체 정적 검사 오류를 지우기 위해 변경하지 않는다.
 - 실제 GCP rollout·시크릿 회전·LAB 전문가 서명의 기존 보류는 유지한다. 로컬 검증을 외부 증거로 올리지 않는다.
 
 ## 2026-09-10 로컬 구현 증거

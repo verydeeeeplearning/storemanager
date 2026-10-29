@@ -4,7 +4,7 @@
 **Started**: 2026-08-25
 **Last Updated**: 2026-08-25
 **선행**: `PLAN_55` (셸·표·프리미티브 재설계) — Phase 6 까지 완료
-**대상 브랜치**: `demo/cheongsolro9`
+**대상 브랜치**: `종료된 시연 브랜치`
 
 **CRITICAL INSTRUCTIONS**: 각 Phase 종료 시 ① 체크박스 갱신 ② 품질게이트 명령 실행
 ③ 전 항목 통과 확인 ④ Last Updated 갱신 ⑤ Notes 에 배운 것 기록 ⑥ 그 다음에만 진행.
@@ -237,7 +237,7 @@ CSS/인라인 SVG 로 만든다(`.margin-trend-bar` 가 이미 그 방식이다)
 
 ### Required Before Starting
 - [ ] **D1~D5 사용자 결정** (Phase 3 · Phase 7 일부만 차단)
-- [ ] 시연 DB 정상: `uv run python scripts/seed/seed_cheongsolro9_demo.py` → 전 검사 ✅
+- [ ] 시연 DB 정상: `uv run python scripts/seed/seed_franchise_demo.py` → 전 검사 ✅
 - [ ] `pnpm run e2e:demo` 68 passed 기준선 (2026-08-25 확인)
 
 ### External Dependencies
@@ -522,7 +522,7 @@ CSS/인라인 SVG 로 만든다(`.margin-trend-bar` 가 이미 그 방식이다)
   `DIGEST_SCHEDULE_LABEL`·`ESCALATION_ROLE_LABEL`·`DELEGATION_SCOPE_LABEL`
 - [x] 4.6b 🔴 **시연 데이터를 실제로 상세하게 심었다**(사용자 지시). 화면을 두껍게 만들어도
   데이터가 얇으면 화면은 그대로 얇다 — 실측으로 시연 테넌트의 한도·묶음 상한·보고 주기·
-  보관 기간이 **전부 비어 있었다**. `seed_cheongsolro9_demo.py` 가 이제 TENANT v1→v2 와
+  보관 기간이 **전부 비어 있었다**. `seed_franchise_demo.py` 가 이제 TENANT v1→v2 와
   **F02·F05·F07·F08·F10 전용 정책**을 심는다(발주 30만원·품목 5·마진 3%p·대상 200명·응답 4시간).
 
 #### REFACTOR
@@ -752,7 +752,7 @@ uuid** 였다. 검사 3개가 0행을 세며 빨개졌고 화면은 멀쩡했다
 > 살아 있었다. 캡처 대상에 넣을 때 검사 대상에도 넣어라
 > ([[register-gaps-as-sensors]] · [[sync-list-cannot-count-itself]]).
 
-> 🔴 **실측 2026-08-25 — `docs/biz/청솔로9_미팅_20260822/21_화면캡처/` 29장이 전부 낡았다.**
+> 🔴 **실측 2026-08-25 — `제거된 고객 자료` 29장이 전부 낡았다.**
 > `03_마진_칠곡점.png` 을 열어 보면 **어두운 좌측 레일 · 카드 목록 · 구 아이콘**이다 —
 > PLAN_55 재설계 이전 화면이다. 지금 제품은 밝은 레일 + 표다. 시연 자료와 실물이
 > 다른 제품처럼 보인다.
@@ -850,7 +850,7 @@ uuid** 였다. 검사 3개가 0행을 세며 빨개졌고 화면은 멀쩡했다
 겪었다 — 17필드를 그리는 화면을 만들고 보니 시연 테넌트의 한도·묶음 상한·보고 주기·
 보관 기간이 **전부 비어 있어서**, 새로 만든 일곱 자리에 "없음" 만 찍혔을 것이다.
 
-🔒 그래서 각 Phase 의 GREEN 에는 **`scripts/seed/seed_cheongsolro9_demo.py` 갱신**이 포함된다:
+🔒 그래서 각 Phase 의 GREEN 에는 **`scripts/seed/seed_franchise_demo.py` 갱신**이 포함된다:
 
 | Phase | 화면이 요구하는 데이터 |
 |---|---|

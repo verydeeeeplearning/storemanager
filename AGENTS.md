@@ -21,8 +21,8 @@
 | 회의록을 쓰거나 액션아이템을 추출한다 | `docs/agents/team-and-meetings.md` | 1.7KB |
 | 계획서·주석의 `[[슬러그]]` 인용이 무엇을 주장하는지 확인한다 | `docs/agents/memory-index.md` | 19KB |
 | 테스트 마커·RED 스텁 인벤토리를 확인한다 | `TESTING.md` | 102KB |
-| GCP 배포를 이어받는다 | `docs/operations/HANDOFF_20260904_계정교체.md` | — |
-| 옛 계정(`orchardlab1`) 시절의 배포 이력을 본다 | `docs/operations/HANDOFF_20260819_GCP배포.md` | — |
+| GCP 배포를 이어받는다 | `docs/operations/GCP_ENVIRONMENT_STATUS.md` | — |
+| 옛 계정(`retired-operator`) 시절의 배포 이력을 본다 | `docs/operations/HANDOFF_20260819_GCP배포.md` | — |
 
 ⚠️ **`docs/agents/e2e-control.md` 는 크다.** 전체를 읽지 않아도 된다. 그 파일 머리말의 표에서
 필요한 절(§A~§E)만 고른 뒤 `grep -n` 으로 제목을 찾아 그 범위만 읽는다.

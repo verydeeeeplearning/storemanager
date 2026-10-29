@@ -43,13 +43,13 @@ variable "wif_provider_id" {
 variable "network_name" {
   description = "VPC 이름. 부트스트랩과 같아야 한다."
   type        = string
-  default     = "store-os-prod"
+  default     = "mypaiso-prod"
 }
 
 variable "subnet_name" {
   description = "Cloud Run 직접 VPC 접속용 서브넷 이름."
   type        = string
-  default     = "store-os-prod-run"
+  default     = "mypaiso-prod-run"
 }
 
 variable "subnet_cidr" {

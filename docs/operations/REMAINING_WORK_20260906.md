@@ -7,7 +7,7 @@
 > **선행 문서.** `docs/operations/REMAINING_WORK_20260903.md` 를 대체하지 않고 갱신한다.
 > 그 문서의 그룹 1 항목 1.1(누락 env 7개)은 이미 해소됐고, 시크릿 총수는 그 문서 안에서
 > 21과 22로 어긋난다. 계정 교체 절차의 정본은 여전히
-> `docs/operations/HANDOFF_20260904_계정교체.md` 다.
+> `docs/operations/GCP_ENVIRONMENT_STATUS.md` 다.
 >
 > **근거 규약.** 각 항목의 `근거` 줄은 파일 경로와 줄번호, 또는 실행한 명령과 그 출력이다.
 > 계획서의 자기신고는 근거로 세지 않았다. 확인하지 못한 것은 그렇다고 적었다.
@@ -121,8 +121,8 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 
 - [ ] **[gcp-deploy-1] 새 GCP 계정에 프로젝트·결제·상태 버킷이 아직 하나도 없다**
   - 🔴 차단 · 외부 인프라 · 사용자 0.5일 + 할당량 승인 대기(불확실)
-  - 남은 것: 인계 문서 §2 의 6단계(계정 선택, 결제 계정 생성, 프로젝트 생성, 결제 연결, Terraform 상태 버킷 생성과 버전 관리 켜기, ADC 로그인)가 전부 미착수다. 오늘 직접 재 보니 옛 소유 계정은 여전히 토큰이 죽어 있고, 접근 가능한 두 계정 어디에도 store-os-prod 가 없으며 새 프로젝트도 만들어져 있지 않다. 따라서 이 축의 다른 모든 작업이 여기서 막힌다. 또한 신규 계정은 기본 할당량이 낮아 Cloud SQL·GCE 생성이 지원 요청 대기에 걸릴 수 있고, 그 대기는 예측할 수 없다.
-  - 근거: 실행 2026-09-06: `gcloud projects list --account=orchardlab1@gmail.com --filter=projectId:store-os-prod` → `ERROR: ... invalid_grant: Bad Request`. `gcloud projects list --account=aquaphobian123@gmail.com` → `acp-demo-2026`, `project-16ebd30d-c78c-4fa3-b16` 만 반환. `gcloud projects list --account=aquaphobian1@gmail.com` → `ds-agent-oauth`, `linear-aviary-493601-q3`, `gen-lang-client-0634802150`, `arched-album-457202-n3`, `e-analogy-395514`, `r-practice-329611`. 절차 정본: docs/operations/HANDOFF_20260904_계정교체.md:51-75
+  - 남은 것: 인계 문서 §2 의 6단계(계정 선택, 결제 계정 생성, 프로젝트 생성, 결제 연결, Terraform 상태 버킷 생성과 버전 관리 켜기, ADC 로그인)가 전부 미착수다. 오늘 직접 재 보니 옛 소유 계정은 여전히 토큰이 죽어 있고, 접근 가능한 두 계정 어디에도 retired-project 가 없으며 새 프로젝트도 만들어져 있지 않다. 따라서 이 축의 다른 모든 작업이 여기서 막힌다. 또한 신규 계정은 기본 할당량이 낮아 Cloud SQL·GCE 생성이 지원 요청 대기에 걸릴 수 있고, 그 대기는 예측할 수 없다.
+  - 근거: 실행 2026-09-06: `gcloud projects list --account=retired-operator@example.invalid --filter=projectId:retired-project` → `ERROR: ... invalid_grant: Bad Request`. `gcloud projects list --account=aquaphobian123@gmail.com` → `acp-demo-2026`, `project-16ebd30d-c78c-4fa3-b16` 만 반환. `gcloud projects list --account=aquaphobian1@gmail.com` → `ds-agent-oauth`, `linear-aviary-493601-q3`, `gen-lang-client-0634802150`, `arched-album-457202-n3`, `e-analogy-395514`, `r-practice-329611`. 절차 정본: docs/operations/GCP_ENVIRONMENT_STATUS.md:51-75
 
 - [ ] **[gcp-deploy-10] 인프라 코드 전체가 main 에 없어서 배포 워크플로가 인증조차 하지 못한다**
   - 🔴 차단 · 코드 구현 · 1~2일
@@ -139,7 +139,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 - [ ] **[gcp-deploy-12] 부트스트랩 스크립트와 Terraform 이 같은 리소스를 두 주인으로 만든다**
   - 🔴 차단 · 코드 구현 · 0.5~1일
   - 남은 것: 인계 문서 §4 는 부트스트랩을 먼저 돌려 서비스 계정·VPC·Artifact Registry·Workload Identity·시크릿 껍데기를 만든 뒤 terraform apply 를 하라고 지시한다. 그런데 Terraform 이 같은 리소스를 선언하고 있고 import 나 moved 블록이 하나도 없으므로, 그 순서대로 하면 apply 가 이미 존재하는 자원에서 충돌로 거절된다. 부트스트랩과 Terraform 은 tick 청중 값도 서로 다르게 적고 있어 어느 쪽이 정본인지 코드가 말하지 못한다. 인계 순서를 Terraform 단독으로 정정하거나, 부트스트랩이 만든 것을 import 블록으로 받아들이게 하는 결정이 필요하다.
-  - 근거: deploy/gcp/bootstrap-production.sh:310(서비스 계정), :326·:339(VPC·서브넷), :354(Artifact Registry), :368-400(WIF 풀·공급자), :418(시크릿). 같은 것의 Terraform 선언: infra/terraform/modules/identity/main.tf:47,80,86 · modules/network/main.tf · modules/registry/main.tf · modules/secrets/main.tf. `grep -rn --include=*.tf "^import\|moved {" infra/terraform/` → 0건. 순서 지시: docs/operations/HANDOFF_20260904_계정교체.md:128. 청중 불일치: deploy/gcp/bootstrap-production.sh:16 `https://store-os.internal/tick` 대 infra/terraform/envs/prod/terraform.tfvars:18 `https://store-os-tick.storeos.internal`
+  - 근거: deploy/gcp/bootstrap-production.sh:310(서비스 계정), :326·:339(VPC·서브넷), :354(Artifact Registry), :368-400(WIF 풀·공급자), :418(시크릿). 같은 것의 Terraform 선언: infra/terraform/modules/identity/main.tf:47,80,86 · modules/network/main.tf · modules/registry/main.tf · modules/secrets/main.tf. `grep -rn --include=*.tf "^import\|moved {" infra/terraform/` → 0건. 순서 지시: docs/operations/GCP_ENVIRONMENT_STATUS.md:128. 청중 불일치: deploy/gcp/bootstrap-production.sh:16 `https://store-os.internal/tick` 대 infra/terraform/envs/prod/terraform.tfvars:18 `https://store-os-tick.storeos.internal`
   - 검증자 정정: 청중 불일치는 두 곳이 아니라 세 곳으로 갈린다. 부트스트랩(:16)과 워크플로 기본값이 `https://store-os.internal/tick` 로 같고, terraform.tfvars:18 만 `https://store-os-tick.storeos.internal` 이다. 파생기는 Terraform 출력에서 GCP_TICK_AUDIENCE 를 만들므로, 변수를 채우면 tfvars 쪽이 이기고 채우지 않으면 부트스트랩 쪽이 이긴다.
 
 - [ ] **[gcp-deploy-13] Identity Toolkit 쓰기 권한이 어느 서비스 계정에도 붙어 있지 않다**
@@ -154,15 +154,15 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 
 - [ ] **[gcp-deploy-2] Terraform 이 선언한 162개 리소스가 새 프로젝트 기준으로 전부 미생성이다**
   - 🔴 차단 · 외부 인프라 · 0.5~1일(대부분 Cloud SQL 생성 대기)
-  - 남은 것: 원장이 apply 0회를 기록하고 PLAN_62 진척표의 적용(GCP) 열이 Phase 1~8 전부 보류다. 레포 안의 .terraform/terraform.tfstate 는 백엔드 설정 포인터일 뿐 리소스 state 를 담지 않으며, 실제 state 는 잃어버린 계정의 gs://store-os-tfstate 에 있다. 따라서 어느 리소스가 apply 됐는지를 state 로 대조할 방법이 없고, 새 프로젝트에서는 처음부터 162개를 전부 만들어야 한다. 실행 자체는 명령 세 줄이지만 Cloud SQL 인스턴스 생성이 대부분의 시간을 차지한다.
+  - 남은 것: 원장이 apply 0회를 기록하고 PLAN_62 진척표의 적용(GCP) 열이 Phase 1~8 전부 보류다. 레포 안의 .terraform/terraform.tfstate 는 백엔드 설정 포인터일 뿐 리소스 state 를 담지 않으며, 실제 state 는 잃어버린 계정의 gs://retired-state-bucket 에 있다. 따라서 어느 리소스가 apply 됐는지를 state 로 대조할 방법이 없고, 새 프로젝트에서는 처음부터 162개를 전부 만들어야 한다. 실행 자체는 명령 세 줄이지만 Cloud SQL 인스턴스 생성이 대부분의 시간을 차지한다.
   - 근거: .infra/ledger.yaml:56 `total: 162`, .infra/ledger.yaml:59 "프로젝트는 2026-09-03 에 만들었고 결제를 연결했다. apply 는 아직 0회다"; docs/plans/PLAN_62_production_platform_v2.md:894-901 적용(GCP) 열 전부 `⏸ 보류`; infra/terraform/envs/prod/.terraform/terraform.tfstate 는 `"backend": {"type": "gcs"}` 포인터만 담고 resources 키가 없다
   - 검증자 정정: 수치와 차단 사유는 맞으나 한 가지가 빠졌다. Terraform 이 이미지 태그를 `:bootstrap` 으로 고정해 두었는데(infra/terraform/envs/prod/main.tf:290-292 의 store-os-api:bootstrap·store-os-okf-worker:bootstrap·store-os-web:bootstrap, :361 의 ops-relay 용 store-os-api:bootstrap) 그 태그를 만드는 곳이 레포 어디에도 없다. 워크플로는 `:${GITHUB_SHA}` 로만 빌드한다(.github/workflows/backend-deploy.yml:362,380). 따라서 새 프로젝트에서의 첫 `terraform apply` 는 Cloud Run 서비스 4개와 Job 9개를 만들 때 이미지를 당겨오지 못해 거절된다. 즉 이 항목의 잔여는 '명령 세 줄'이 아니라 부트스트랩 이미지를 먼저 밀어 넣는 단계를 포함한다.
 
 - [ ] **[gcp-deploy-3] 레포와 GitHub 설정의 프로젝트 식별자 9곳이 접근 불가한 옛 프로젝트를 가리킨다**
   - 🔴 차단 · 코드 구현 · 0.5일
-  - 남은 것: 인계 문서가 레포에서 고칠 8곳을 표로 적어 두었고 그 값이 전부 아직 `store-os-prod` 다. 여기에 더해 GitHub production 환경 변수 `GCP_PROJECT_ID` 도 같은 값이라 실제로는 9곳이다. 운영 스크립트 3개는 프로젝트 id 를 모듈 상수로 박아 두어, 두 프로젝트에 모두 접근할 수 있는 상태에서 돌리면 성공한 채로 엉뚱한 곳에 시크릿과 설정을 쓴다. 원장을 읽게 바꾸면 다음 교체 때 같은 함정이 사라지므로, 새 id 를 정하는 시점에 함께 하는 편이 낫다.
-  - 근거: infra/terraform/envs/prod/terraform.tfvars:8, infra/terraform/envs/prod/variables.tf:46,52, infra/terraform/envs/prod/backend.tf:14, deploy/gcp/bootstrap-production.sh:4,8,9, scripts/ops/put_secrets.py:32, scripts/ops/provision_db_credentials.py:70, scripts/ops/seed_structural_config.py:38, .infra/ledger.yaml:65. 실행 2026-09-06: `gh variable list --repo verydeeeeplearning/storemanager --env production` → `GCP_PROJECT_ID  store-os-prod  2026-07-13`
-  - 검증자 정정: 자리 수를 세는 방식만 느슨하다. backend.tf:14 의 값은 프로젝트 식별자가 아니라 상태 버킷 이름(`store-os-tfstate`)이므로, 엄밀히는 '프로젝트 식별자 9곳'이 아니라 '옛 계정에 묶인 식별자가 박힌 파일 8개 + GitHub 변수 1개'다. 실제 줄 수로 세면 레포 안에서 11줄이다.
+  - 남은 것: 인계 문서가 레포에서 고칠 8곳을 표로 적어 두었고 그 값이 전부 아직 `retired-project` 다. 여기에 더해 GitHub production 환경 변수 `GCP_PROJECT_ID` 도 같은 값이라 실제로는 9곳이다. 운영 스크립트 3개는 프로젝트 id 를 모듈 상수로 박아 두어, 두 프로젝트에 모두 접근할 수 있는 상태에서 돌리면 성공한 채로 엉뚱한 곳에 시크릿과 설정을 쓴다. 원장을 읽게 바꾸면 다음 교체 때 같은 함정이 사라지므로, 새 id 를 정하는 시점에 함께 하는 편이 낫다.
+  - 근거: infra/terraform/envs/prod/terraform.tfvars:8, infra/terraform/envs/prod/variables.tf:46,52, infra/terraform/envs/prod/backend.tf:14, deploy/gcp/bootstrap-production.sh:4,8,9, scripts/ops/put_secrets.py:32, scripts/ops/provision_db_credentials.py:70, scripts/ops/seed_structural_config.py:38, .infra/ledger.yaml:65. 실행 2026-09-06: `gh variable list --repo verydeeeeplearning/storemanager --env production` → `GCP_PROJECT_ID  retired-project  2026-07-13`
+  - 검증자 정정: 자리 수를 세는 방식만 느슨하다. backend.tf:14 의 값은 프로젝트 식별자가 아니라 상태 버킷 이름(`retired-state-bucket`)이므로, 엄밀히는 '프로젝트 식별자 9곳'이 아니라 '옛 계정에 묶인 식별자가 박힌 파일 8개 + GitHub 변수 1개'다. 실제 줄 수로 세면 레포 안에서 11줄이다.
 
 - [ ] **[gcp-deploy-4] worker Cloud Run 서비스를 배포하는 경로가 없고 tick Scheduler 가 api 를 가리킨다**
   - 🔴 차단 · 코드 구현 · 1~2일
@@ -221,8 +221,8 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 
 - [ ] **[secret-1] Secret Manager 시크릿 22개 전부에 값이 없다 — 값을 담고 있던 GCP 프로젝트가 정지됐다**
   - 🔴 차단 · 외부 인프라 · 새 프로젝트 생성·부트스트랩 후 값 입력 1일 (외부 발급 대기 별도)
-  - 남은 것: Terraform 은 시크릿 그릇 22개를 선언한다(런타임 18 + 마이그레이션 전용 3 + ops 전용 1). 문서는 그중 16개가 채워졌다고 적지만, 그 값은 전부 `store-os-prod` 프로젝트 안에 있고 그 프로젝트는 지금 정지 상태다. 따라서 새 프로젝트를 만든 뒤 22개를 처음부터 다시 만들고 값을 다시 넣어야 한다. 문서가 말하는 '남은 시크릿 6개'는 더 이상 참이 아니며, 실제로 남은 것은 22개 전부다.
-  - 근거: 실행: `gcloud secrets list --project=store-os-prod` → `ERROR ... Permission denied: Consumer 'projects/store-os-prod' has been suspended. reason: CONSUMER_SUSPENDED, consumer: projects/254715048040`. 실행: `gcloud projects list --format="value(projectId,lifecycleState)"` → `acp-demo-2026 ACTIVE` / `project-16ebd30d-c78c-4fa3-b16 ACTIVE` (store-os-prod 없음). 선언 위치: infra/terraform/envs/prod/main.tf:145-195 (runtime_secret_by_env 18 + migration_only 3 + ops_only 1). 문서의 종전 주장: docs/operations/PRODUCTION_READINESS_20260903.md:402 "남은 시크릿 6개 (22개 중 16개 찼다)" — 대조 결과 무효.
+  - 남은 것: Terraform 은 시크릿 그릇 22개를 선언한다(런타임 18 + 마이그레이션 전용 3 + ops 전용 1). 문서는 그중 16개가 채워졌다고 적지만, 그 값은 전부 `retired-project` 프로젝트 안에 있고 그 프로젝트는 지금 정지 상태다. 따라서 새 프로젝트를 만든 뒤 22개를 처음부터 다시 만들고 값을 다시 넣어야 한다. 문서가 말하는 '남은 시크릿 6개'는 더 이상 참이 아니며, 실제로 남은 것은 22개 전부다.
+  - 근거: 실행: `gcloud secrets list --project=retired-project` → `ERROR ... Permission denied: Consumer 'projects/retired-project' has been suspended. reason: CONSUMER_SUSPENDED, consumer: projects/000000000000`. 실행: `gcloud projects list --format="value(projectId,lifecycleState)"` → `acp-demo-2026 ACTIVE` / `project-16ebd30d-c78c-4fa3-b16 ACTIVE` (retired-project 없음). 선언 위치: infra/terraform/envs/prod/main.tf:145-195 (runtime_secret_by_env 18 + migration_only 3 + ops_only 1). 문서의 종전 주장: docs/operations/PRODUCTION_READINESS_20260903.md:402 "남은 시크릿 6개 (22개 중 16개 찼다)" — 대조 결과 무효.
 
 - [ ] **[secret-10] 대상이 없어 값을 만들 수 없는 시크릿 3개 — 샌드박스 제어 서비스가 미착수다**
   - 🔴 차단 · ~~코드 구현 · 3~5일~~ → **값 입력 · 반나절** (2026-09-06 갱신)
@@ -231,7 +231,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
     시크릿이 셋에서 **다섯**으로 늘었다 — `sandbox-control-shared-secret` 과
     `sandbox-control-dsn` 이 새로 생겼고, 둘 다 값은 사람이 넣는다.
   - 남은 것: `sandbox-control-endpoint`·`mcp-manifest-json`·`storeos-scoped-credentials-json` 셋은 가리킬 대상이 없어 값을 지어낼 수 없다. 특히 샌드박스 제어 서비스는 Cloud Run Jobs 로 짓기로 정했으나 착수하지 않았고, 그것이 서야 엔드포인트 값이 생긴다. 같은 공백이 GitHub 변수 쪽에도 나타나 `SANDBOX_CONTROL_CREDENTIAL_REF`·`SANDBOX_ALLOWED_NETWORK_HOSTS_JSON`·`SANDBOX_ALLOWED_SECRET_REFS_JSON`·`SANDBOX_EXECUTION_PROFILES_JSON`·`RUNTIME_LIVE_DEPENDENCY_PROBES_JSON` 다섯이 파생 불가로 등재돼 있다. `storeos-scoped-credentials-json` 은 동시에 회전 B묶음 대상이므로 안에 담긴 개별 자격증명도 각각 회전해야 한다.
-  - 근거: docs/operations/HANDOFF_20260904_계정교체.md:175 "⚠️ 대상 부재 | mcp-manifest-json · sandbox-control-endpoint · storeos-scoped-credentials-json | 대상이 없어 값을 만들 수 없다", :220-221 "샌드박스 제어 서비스. Cloud Run Jobs 기반으로 짓기로 정했으나 미착수다". scripts/ops/emit_github_variables.py:66-82 (SANDBOX 4종 + RUNTIME_LIVE_DEPENDENCY_PROBES_JSON 파생 불가 사유). docs/runbooks/key-rotation-20260815-leak.md:69.
+  - 근거: docs/operations/GCP_ENVIRONMENT_STATUS.md:175 "⚠️ 대상 부재 | mcp-manifest-json · sandbox-control-endpoint · storeos-scoped-credentials-json | 대상이 없어 값을 만들 수 없다", :220-221 "샌드박스 제어 서비스. Cloud Run Jobs 기반으로 짓기로 정했으나 미착수다". scripts/ops/emit_github_variables.py:66-82 (SANDBOX 4종 + RUNTIME_LIVE_DEPENDENCY_PROBES_JSON 파생 불가 사유). docs/runbooks/key-rotation-20260815-leak.md:69.
   - 검증자 정정: 한 가지만 정밀하게 한다. 조립 자체는 실제로 도는 서비스를 요구하지 않는다 — `_prod_env()` 의 SANDBOX_CONTROL_ENDPOINT 값은 `https://sandbox.invalid` 다. 진짜 차단은 두 겹이다. 첫째, backend-deploy.yml 이 SANDBOX_ENABLED=true 를 하드코딩하므로 끌 수 없다. 둘째, SANDBOX_EXECUTION_PROFILES_JSON 과 RUNTIME_LIVE_DEPENDENCY_PROBES_JSON 은 워크플로가 jq 로 계약을 검사하므로 임의값이 거부된다.
 
 - [ ] **[secret-11] LANGFUSE 변수 3개가 배포 필수인데 self-host Langfuse 가 아직 없다**
@@ -247,12 +247,12 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 - [ ] **[secret-13] lab01-trusted-reviewer-keys 시크릿은 외부 노무사 서명 없이는 채울 수 없다**
   - 🔴 차단 · 사람 서명 · 외부 대기 · 개발 0일
   - 남은 것: 마이그레이션 Job 이 이 시크릿을 마운트하므로 값이 없으면 Job 이 서지 못한다. 값의 출처는 `docs/release/lab01/2026-approval.json` 인데 어느 브랜치에도 없고, README 는 독립 노무 전문가가 자신의 Ed25519 개인키로 서명해야 하며 그 개인키를 저장소·GitHub·GCP 에 올리지 않는다고 못박는다. 코딩 에이전트가 만들면 안 되는 값이다. 배포 워크플로도 `LAB_REVIEW_KEYS_SECRET_REF` 를 필수 변수로 요구한다.
-  - 근거: docs/operations/HANDOFF_20260904_계정교체.md:198-201. docs/operations/PRODUCTION_READINESS_20260903.md:244-254. infra/terraform/envs/prod/main.tf:181-185 (`migration_only_secret_ids` 에 `lab01-trusted-reviewer-keys`). .github/workflows/backend-deploy.yml:146 (`LAB_REVIEW_KEYS_SECRET_REF` 필수).
+  - 근거: docs/operations/GCP_ENVIRONMENT_STATUS.md:198-201. docs/operations/PRODUCTION_READINESS_20260903.md:244-254. infra/terraform/envs/prod/main.tf:181-185 (`migration_only_secret_ids` 에 `lab01-trusted-reviewer-keys`). .github/workflows/backend-deploy.yml:146 (`LAB_REVIEW_KEYS_SECRET_REF` 필수).
 
 - [ ] **[secret-2] 무작위 시크릿 4개를 만들어 주는 스크립트가 없다 — 사람이 직접 생성해 넣어야 한다**
   - 🔴 차단 · 시크릿 값 · 0.5일
   - 남은 것: `at-rest-key`·`storeos-phone-hash-pepper`·`outbox-dispatch-hmac-key`·`tool-receipt-hmac-key` 넷은 외부 발급처가 없는 무작위 값이고, 레포의 어떤 스크립트도 만들어 주지 않는다. `put_secrets.py` 가 다루는 것은 벤더 키 5개뿐이다. 넷 중 HMAC 키 둘은 유출 목록에도 있으므로 옛 값을 재사용하면 안 되고 새 난수여야 한다. 인계 문서가 적은 파이프 형태 명령을 사람이 네 번 실행해야 한다.
-  - 근거: docs/operations/HANDOFF_20260904_계정교체.md:170 "🙋 손으로 만든다 | at-rest-key · storeos-phone-hash-pepper · outbox-dispatch-hmac-key · tool-receipt-hmac-key | 무작위 값. **레포의 어떤 스크립트도 만들어 주지 않는다**(실측)". scripts/ops/put_secrets.py:35-45 (WANTED 튜플에 openai-api-key·deepseek-api-key·naver-client-secret·bizinfo-crtfc-key·ops-issue-tracker-token 5개만 있다).
+  - 근거: docs/operations/GCP_ENVIRONMENT_STATUS.md:170 "🙋 손으로 만든다 | at-rest-key · storeos-phone-hash-pepper · outbox-dispatch-hmac-key · tool-receipt-hmac-key | 무작위 값. **레포의 어떤 스크립트도 만들어 주지 않는다**(실측)". scripts/ops/put_secrets.py:35-45 (WANTED 튜플에 openai-api-key·deepseek-api-key·naver-client-secret·bizinfo-crtfc-key·ops-issue-tracker-token 5개만 있다).
 
 - [ ] **[secret-3] 회전 B묶음 3건이 미완이고 그 값은 origin/main 히스토리에 그대로 살아 있다**
   - 🔴 차단 · 시크릿 값 · 0.5일 (HMAC 전환 확인 포함)
@@ -268,7 +268,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 - [ ] **[secret-7] GitHub 변수 53개 중 실재 2개 — 배포 워크플로가 첫 검증 스텝에서 죽는다**
   - 🔴 차단 · 외부 인프라 · 파생 35개는 스크립트 1회 · 사람 입력 17개는 0.5일 (선행 항목 해소 후)
   - 남은 것: `backend-deploy.yml` 은 기본값 없이 변수 47개를 요구하고 하나라도 비면 즉시 종료한다. `web-deploy.yml` 은 11개를 요구하며 5개가 겹치므로 필요한 서로 다른 변수는 53개다. 실측하면 저장소 변수는 0개이고 `production` 환경 변수가 둘뿐이며, 그 둘의 값도 정지된 옛 프로젝트를 가리킨다. 35개는 `emit_github_variables.py` 가 Terraform 출력에서 파생하므로 `terraform apply` 이후 자동으로 채워지지만, 17개는 파생할 수 없어 사람이 직접 넣어야 한다. 같은 공백 때문에 `infra-drift` 워크플로가 매일 실패하고 있다.
-  - 근거: 실행: `gh variable list --repo verydeeeeplearning/storemanager` → 빈 결과. 실행: `gh api repos/.../environments/production/variables` → `GCP_PROJECT_ID=store-os-prod` · `GCP_REGION=asia-northeast3` 둘뿐. .github/workflows/backend-deploy.yml:133-158 (required 47개 이름과 `exit 1`). 실행: `grep -ohE "vars\.[A-Z0-9_]+" .github/workflows/backend-deploy.yml | sort -u | wc -l` → 47. scripts/ops/emit_github_variables.py:51-98 (UNDERIVABLE 17개). 실행: `gh run view 33991651050 --log-failed` → `google-github-actions/auth failed with: the GitHub Action workflow must specify exactly one of "workload_identity_provider" or "credentials_json"`.
+  - 근거: 실행: `gh variable list --repo verydeeeeplearning/storemanager` → 빈 결과. 실행: `gh api repos/.../environments/production/variables` → `GCP_PROJECT_ID=retired-project` · `GCP_REGION=asia-northeast3` 둘뿐. .github/workflows/backend-deploy.yml:133-158 (required 47개 이름과 `exit 1`). 실행: `grep -ohE "vars\.[A-Z0-9_]+" .github/workflows/backend-deploy.yml | sort -u | wc -l` → 47. scripts/ops/emit_github_variables.py:51-98 (UNDERIVABLE 17개). 실행: `gh run view 33991651050 --log-failed` → `google-github-actions/auth failed with: the GitHub Action workflow must specify exactly one of "workload_identity_provider" or "credentials_json"`.
 
 - [ ] **[secret-14] PAYMENT_GATEWAY_WEBHOOK_SECRET 은 코드가 읽는데 어느 배포 설정에도 공급자가 없다**
   - 코드 구현 · 0.5시간
@@ -303,14 +303,14 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 
 - [ ] **[data-plane-1] 프로덕션 Cloud SQL 인스턴스와 지식 플레인 VM 이 접근 불가 프로젝트에 있어 데이터 평면을 처음부터 다시 세워야 한다**
   - 🔴 차단 · 외부 인프라 · 사람 개입 0.5~1일 + 할당량 승인 대기(예측 불가)
-  - 남은 것: 주 DB(Cloud SQL)와 지식 플레인 DB(GCE)는 `store-os-prod` 프로젝트에 만들어졌으나, 그 프로젝트의 소유 계정(`orchardlab1@gmail.com`)에 접근할 수 없다. 따라서 새 구글 계정과 새 프로젝트를 만들고, 결제 계정을 연결하고, Terraform 상태 버킷을 만든 뒤 `terraform apply` 로 리소스 57개를 다시 세워야 한다. Terraform 선언 자체는 완성돼 있으므로 이 작업은 코드 작성이 아니라 콘솔 조작과 대기다. 신규 계정은 기본 할당량이 낮아 Cloud SQL 이나 GCE 생성이 막히면 지원 요청과 대기가 추가된다.
-  - 근거: docs/operations/HANDOFF_20260904_계정교체.md:12-24 (계정 3개 모두에서 `gcloud projects list --filter=projectId:store-os-prod` 가 실패하거나 빈 결과) · 같은 파일 41-45 ("옛 프로젝트를 지울 수 없다 … 이 문서에서 유일하게 되돌릴 수 없는 손해다") · infra/terraform/modules/data/main.tf:26-96(Cloud SQL), 100-176(GCE kp VM)
+  - 남은 것: 주 DB(Cloud SQL)와 지식 플레인 DB(GCE)는 `retired-project` 프로젝트에 만들어졌으나, 그 프로젝트의 소유 계정(`retired-operator@example.invalid`)에 접근할 수 없다. 따라서 새 구글 계정과 새 프로젝트를 만들고, 결제 계정을 연결하고, Terraform 상태 버킷을 만든 뒤 `terraform apply` 로 리소스 57개를 다시 세워야 한다. Terraform 선언 자체는 완성돼 있으므로 이 작업은 코드 작성이 아니라 콘솔 조작과 대기다. 신규 계정은 기본 할당량이 낮아 Cloud SQL 이나 GCE 생성이 막히면 지원 요청과 대기가 추가된다.
+  - 근거: docs/operations/GCP_ENVIRONMENT_STATUS.md:12-24 (계정 3개 모두에서 `gcloud projects list --filter=projectId:retired-project` 가 실패하거나 빈 결과) · 같은 파일 41-45 ("옛 프로젝트를 지울 수 없다 … 이 문서에서 유일하게 되돌릴 수 없는 손해다") · infra/terraform/modules/data/main.tf:26-96(Cloud SQL), 100-176(GCE kp VM)
   - 검증자 정정: 핵심 주장(데이터 평면을 새 프로젝트에 다시 세워야 한다)은 유지된다. 다만 세 가지를 정정한다. 첫째, '리소스 57개'는 HANDOFF 산문의 값이고, `.infra/ledger.yaml:40-54` 는 2026-09-03 `terraform plan` 실측으로 **162개**(IAM 바인딩 67 · 관측 18 포함)를 적는다. 공수를 57 로 잡으면 3배 작다. 둘째, 같은 원장이 'apply 는 아직 0회다' 라고 적지만 커밋 `616c0fbc`(2026-09-04)가 지식 플레인 VM 을 실제로 세웠으므로 그 줄은 낡았다. 셋째, HANDOFF 자신이 §0 에서 '`invalid_grant` 는 대개 계정 상실이 아니라 리프레시 토큰 만료다 … 브라우저 로그인이 된다면 이 문서 전체가 필요 없다' 고 적는다. 즉 이 항목의 전제(계정 상실)는 아직 확정 사실이 아니며 나는 GCP 상태를 직접 확인할 수 없다. 그럼에도 '데이터베이스가 서야 한다' 는 잔여는 프로젝트 소속과 무관하게 성립한다.
 
 - [ ] **[data-plane-2] 레포가 아직 죽은 프로젝트 id 를 가리키므로 여덟 자리를 새 값으로 바꿔야 한다**
   - 🔴 차단 · 코드 구현 · 0.5일
-  - 남은 것: `terraform.tfvars` 와 `.infra/ledger.yaml` 이 `store-os-prod` 를 정본으로 고정하고 있고, 운영 스크립트 3개는 `PROJECT = "store-os-prod"` 를 모듈 상수로 박아 두었다. 두 프로젝트에 모두 접근할 수 있는 상태에서 그 스크립트를 돌리면 오류 없이 성공한 채로 옛 프로젝트에 값이 들어간다. 원장과 tfvars 의 일치는 센서가 강제하므로 한쪽만 고치면 그 자리에서 실패한다. 다음 교체를 대비해 세 스크립트가 원장을 읽게 바꾸는 작업도 함께 남아 있다.
-  - 근거: infra/terraform/envs/prod/terraform.tfvars:8 `project_id = "store-os-prod"` · scripts/ops/provision_db_credentials.py:70 · scripts/ops/put_secrets.py:32 · scripts/ops/seed_structural_config.py:38 (모두 `PROJECT = "store-os-prod"`) · docs/operations/HANDOFF_20260904_계정교체.md:88-118
+  - 남은 것: `terraform.tfvars` 와 `.infra/ledger.yaml` 이 `retired-project` 를 정본으로 고정하고 있고, 운영 스크립트 3개는 `PROJECT = "retired-project"` 를 모듈 상수로 박아 두었다. 두 프로젝트에 모두 접근할 수 있는 상태에서 그 스크립트를 돌리면 오류 없이 성공한 채로 옛 프로젝트에 값이 들어간다. 원장과 tfvars 의 일치는 센서가 강제하므로 한쪽만 고치면 그 자리에서 실패한다. 다음 교체를 대비해 세 스크립트가 원장을 읽게 바꾸는 작업도 함께 남아 있다.
+  - 근거: infra/terraform/envs/prod/terraform.tfvars:8 `project_id = "retired-project"` · scripts/ops/provision_db_credentials.py:70 · scripts/ops/put_secrets.py:32 · scripts/ops/seed_structural_config.py:38 (모두 `PROJECT = "retired-project"`) · docs/operations/GCP_ENVIRONMENT_STATUS.md:88-118
   - 검증자 정정: 사실이다. 다만 evidence 가 네 자리만 들었고 실제 여덟 자리는 `.infra/ledger.yaml`(project_id·billing_account·tfstate_bucket) · `terraform.tfvars:8` · `variables.tf:46,52`(VPC 이름 기본값 둘) · `backend.tf`(bucket) · `bootstrap-production.sh:4,8,9` · 운영 스크립트 셋이다. 여기에 **아홉 번째**가 있다 — `deploy/gcp/production.env` 는 추적되지 않고 `.example` 만 있는데 HANDOFF §4 의 부트스트랩 명령이 그 파일을 인자로 받는다. 센서 주장도 확인했다: `test_the_environment_pins_the_project_the_ledger_records` 가 실재하고 지금 초록이다(원장과 tfvars 가 둘 다 아직 죽은 id 라서 초록이다 — 한쪽만 고치면 그 자리에서 빨개진다).
 
 - [ ] **[data-plane-3] 프로덕션에 적용해야 할 마이그레이션은 106건이며 계약 2건과 지식 플레인 4건이 별도로 있다**
@@ -421,9 +421,9 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 
 - [ ] **[auth-7] GCP 계정 교체가 실행되지 않아 Phase A 의 apply 결과가 접근 불가 프로젝트에 있다**
   - 🔴 차단 · 외부 인프라 · 사용자 반나절 + 재적용 0.5일
-  - 남은 것: PLAN_63 Phase A 는 2026-09-03 에 `apply` 38개 성공을 기록하지만, 그 대상 프로젝트 `store-os-prod` 는 소유 계정 토큰이 죽어 접근할 수 없고 Terraform 상태 버킷도 그 안에 있다. 인계 문서는 새 계정·새 프로젝트·새 상태 버킷으로 다시 시작하라고 적는데, tfvars 와 ledger 는 여전히 옛 project_id 를 가리킨다. 따라서 Identity Platform 리소스 3종은 새 프로젝트에서 처음부터 다시 세워야 한다.
-  - 근거: docs/operations/HANDOFF_20260904_계정교체.md:9-24 (계정별 `invalid_grant`·빈 결과 표), 42-48 ("Terraform 상태… 버리고 새로 시작한다") · infra/terraform/envs/prod/terraform.tfvars:9 (`project_id = "store-os-prod"`) · .infra/ledger.yaml:65-66 (project_id: store-os-prod · billing_account orchardlab1 소유)
-  - 검증자 정정: 두 가지를 덧붙여야 한다. 첫째, 인계 문서 자신이 §0 끝에서 '🔴 한 번 더 확인할 것. invalid_grant 는 대개 계정 상실이 아니라 리프레시 토큰 만료다. orchardlab1 으로 브라우저 로그인이 된다면 이 문서 전체가 필요 없다'라고 적는다. 따라서 '접근할 수 없다'는 확정 사실이 아니라 재확인이 남은 상태다. 둘째, PLAN_63:190 은 'apply 38개 성공'을 적지만 .infra/ledger.yaml:59 은 'apply 는 아직 0회다'로 적어 두 정본이 어긋난다. 어느 쪽이든 새 프로젝트에서 리소스를 다시 세워야 한다는 결론은 같다.
+  - 남은 것: PLAN_63 Phase A 는 2026-09-03 에 `apply` 38개 성공을 기록하지만, 그 대상 프로젝트 `retired-project` 는 소유 계정 토큰이 죽어 접근할 수 없고 Terraform 상태 버킷도 그 안에 있다. 인계 문서는 새 계정·새 프로젝트·새 상태 버킷으로 다시 시작하라고 적는데, tfvars 와 ledger 는 여전히 옛 project_id 를 가리킨다. 따라서 Identity Platform 리소스 3종은 새 프로젝트에서 처음부터 다시 세워야 한다.
+  - 근거: docs/operations/GCP_ENVIRONMENT_STATUS.md:9-24 (계정별 `invalid_grant`·빈 결과 표), 42-48 ("Terraform 상태… 버리고 새로 시작한다") · infra/terraform/envs/prod/terraform.tfvars:9 (`project_id = "retired-project"`) · .infra/ledger.yaml:65-66 (project_id: retired-project · billing_account retired-operator 소유)
+  - 검증자 정정: 두 가지를 덧붙여야 한다. 첫째, 인계 문서 자신이 §0 끝에서 '🔴 한 번 더 확인할 것. invalid_grant 는 대개 계정 상실이 아니라 리프레시 토큰 만료다. retired-operator 으로 브라우저 로그인이 된다면 이 문서 전체가 필요 없다'라고 적는다. 따라서 '접근할 수 없다'는 확정 사실이 아니라 재확인이 남은 상태다. 둘째, PLAN_63:190 은 'apply 38개 성공'을 적지만 .infra/ledger.yaml:59 은 'apply 는 아직 0회다'로 적어 두 정본이 어긋난다. 어느 쪽이든 새 프로젝트에서 리소스를 다시 세워야 한다는 결론은 같다.
 
 - [ ] **[auth-11] 네이버 로그인은 백엔드만 선언돼 있고 웹에 시작 경로가 없다**
   - 코드 구현 · 0.5일
@@ -481,7 +481,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 - [ ] **[billing-7] 토스페이먼츠 상점 계약·심사가 끝나지 않았다 — 실 키를 받을 출처가 없다**
   - 🔴 차단 · 외부 인프라 · 외부 대기(심사 수 영업일) · 개발 0일
   - 남은 것: 운영 문서가 남은 사람 몫으로 '토스 상점 계약 뒤 시크릿 키를 넣는다'를 적고 있고, 그 계약에는 사업자등록증·통신판매업 신고 등 서류 심사가 붙는다. 계약이 끝나야 `live_sk_…`(API 개별 연동 시크릿 키)와 `live_ck_…`(클라이언트 키)가 나온다. 개발 작업은 없고 순수 대기다. 다만 이것이 끝나기 전에는 billing-8(실 API 관통 검증)을 테스트 키로도 시작할 수 없다 — 테스트 키 발급 역시 토스 개발자센터 가입이 선행한다.
-  - 근거: docs/operations/PRODUCTION_READINESS_20260903.md:223-226 "남은 것 (사람): 토스 상점 계약 뒤 API 개별 연동 시크릿 키(`live_sk_…`)를 `payment-gateway-api-key` 에 넣고, 클라이언트 키(`live_ck_…`)를 웹 빌드 변수 `NEXT_PUBLIC_TOSS_CLIENT_KEY` 에 넣는다" · docs/operations/REMAINING_WORK_20260903.md:237 "🙋 사용자 (09-04 추가) | `payment-gateway-api-key` | 토스페이먼츠 API 개별 연동 시크릿 키" · docs/operations/HANDOFF_20260904_계정교체.md:173 "🙋 콘솔에서 가져온다 | `naver-client-id` · `payment-gateway-api-key`"
+  - 근거: docs/operations/PRODUCTION_READINESS_20260903.md:223-226 "남은 것 (사람): 토스 상점 계약 뒤 API 개별 연동 시크릿 키(`live_sk_…`)를 `payment-gateway-api-key` 에 넣고, 클라이언트 키(`live_ck_…`)를 웹 빌드 변수 `NEXT_PUBLIC_TOSS_CLIENT_KEY` 에 넣는다" · docs/operations/REMAINING_WORK_20260903.md:237 "🙋 사용자 (09-04 추가) | `payment-gateway-api-key` | 토스페이먼츠 API 개별 연동 시크릿 키" · docs/operations/GCP_ENVIRONMENT_STATUS.md:173 "🙋 콘솔에서 가져온다 | `naver-client-id` · `payment-gateway-api-key`"
   - 검증자 정정: 토스 상점 계약·심사가 끝났는지 아닌지는 레포 밖의 사실이라 여기서 확인할 수 없다. 제시된 evidence 셋은 전부 운영 문서의 산문 자기신고이며, 그중 확인 가능한 부분(실 키가 어디에도 없다)은 billing-8 과 같은 사실이다. 즉 이 항목은 billing-8 의 사유 설명이지 독립적으로 검증된 잔여 작업이 아니다. 항목을 유지하려면 토스 개발자센터 계정 상태를 사람이 확인해 근거를 남겨야 한다.
 
 - [ ] **[billing-8] 결제 키 실값이 어디에도 없다 — 값이 없으면 API 도 웹도 뜨지 않는다**
@@ -530,7 +530,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
   - 🔴 차단 · 외부 인프라 · GCP 새 프로젝트가 선 뒤 0.5일 (그 전에는 외부 대기 · 개발 0일)
   - 남은 것: 웹 배포 워크플로는 완성돼 있으나 실행 이력이 0건이다. 첫 스텝이 PROJECT_ID·REGION·WIF_PROVIDER·DEPLOY_SERVICE_ACCOUNT·WEB_RUNTIME_SERVICE_ACCOUNT·ARTIFACT_REPOSITORY·WEB_SERVICE·STOREOS_API_URL·NEXT_PUBLIC_SUPABASE_URL·NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY·NEXT_PUBLIC_TOSS_CLIENT_KEY 중 하나라도 비면 exit 1 로 끝나는데, 레포 변수 목록이 비어 있다. 따라서 지금 workflow_dispatch 를 눌러도 첫 스텝에서 죽는다. 새 GCP 프로젝트가 서서 emit_github_variables.py 가 값을 뽑아내고, 파생 불가 3개(NEXT_PUBLIC_SUPABASE_URL·NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY·NEXT_PUBLIC_TOSS_CLIENT_KEY)를 사람이 넣어야 한다.
   - 근거: 실행: `gh run list --workflow=web-deploy.yml --json databaseId,conclusion,createdAt` → `[]` (비교: backend-deploy.yml 은 1건 2026-07-13 failure). 실행: `gh variable list --json name` → `[]`. 코드: .github/workflows/web-deploy.yml:69-78 (11개 변수 루프, 빈 값이면 `missing required production configuration` 후 exit 1). scripts/ops/emit_github_variables.py:51-97 UNDERIVABLE 표에 NEXT_PUBLIC_SUPABASE_URL·NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY·NEXT_PUBLIC_TOSS_CLIENT_KEY·STOREOS_API_URL 이 사유와 함께 등재돼 있다.
-  - 검증자 정정: 결론은 맞으나 세 가지를 정정한다. (1) 레포 변수는 0건이 맞지만 `production` **환경 변수는 2건 존재한다** — `GCP_PROJECT_ID=store-os-prod`, `GCP_REGION=asia-northeast3`. 다만 web-deploy.yml:31-36 이 스스로 '이 레포에서 environment 변수는 런타임에 빈 문자열이다(무료 플랜, 2026-08-19 실측)' 라고 적어 두었으므로 실효는 0이다. 게다가 `store-os-prod` 는 **계정 교체 전 프로젝트 id** 라 값이 남아 있는 편이 오히려 더 나쁘다(환경 스코프가 읽히는 순간 죽은 프로젝트로 배포를 시도한다). (2) 보고서가 적은 이름 11개는 워크플로 **내부 env 이름**이고 실제 GitHub 변수 이름은 `GCP_` 접두가 붙는다(`GCP_PROJECT_ID`·`GCP_WORKLOAD_IDENTITY_PROVIDER`·`GCP_DEPLOY_SERVICE_ACCOUNT`·`GCP_WEB_RUNTIME_SERVICE_ACCOUNT`·`GCP_ARTIFACT_REPOSITORY`·`GCP_WEB_SERVICE`). (3) `REGION`(`|| 'asia-northeast3'`)과 `WEB_SERVICE`(`|| 'store-os-web'`)는 기본값이 있어 절대 비지 않으므로, 사람이 실제로 채워야 하는 변수는 11개가 아니라 **9개**다.
+  - 검증자 정정: 결론은 맞으나 세 가지를 정정한다. (1) 레포 변수는 0건이 맞지만 `production` **환경 변수는 2건 존재한다** — `GCP_PROJECT_ID=retired-project`, `GCP_REGION=asia-northeast3`. 다만 web-deploy.yml:31-36 이 스스로 '이 레포에서 environment 변수는 런타임에 빈 문자열이다(무료 플랜, 2026-08-19 실측)' 라고 적어 두었으므로 실효는 0이다. 게다가 `retired-project` 는 **계정 교체 전 프로젝트 id** 라 값이 남아 있는 편이 오히려 더 나쁘다(환경 스코프가 읽히는 순간 죽은 프로젝트로 배포를 시도한다). (2) 보고서가 적은 이름 11개는 워크플로 **내부 env 이름**이고 실제 GitHub 변수 이름은 `GCP_` 접두가 붙는다(`GCP_PROJECT_ID`·`GCP_WORKLOAD_IDENTITY_PROVIDER`·`GCP_DEPLOY_SERVICE_ACCOUNT`·`GCP_WEB_RUNTIME_SERVICE_ACCOUNT`·`GCP_ARTIFACT_REPOSITORY`·`GCP_WEB_SERVICE`). (3) `REGION`(`|| 'asia-northeast3'`)과 `WEB_SERVICE`(`|| 'store-os-web'`)는 기본값이 있어 절대 비지 않으므로, 사람이 실제로 채워야 하는 변수는 11개가 아니라 **9개**다.
 
 - [ ] **[web-wire-2] 웹 인증이 아직 Supabase 이고 Identity Platform 교체(PLAN_63 Phase C)가 0% 다**
   - 🔴 차단 · 코드 구현 · 3~5일 (PLAN_63 은 2일로 잡았으나 Q63-04 카카오 이메일 미제공 사용자 경로가 온보딩 성립 문제라 늘어난다)
@@ -656,7 +656,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
   - 🔴 차단 · 시크릿 값 · 공개키 수령 후 0.5일
   - 남은 것: 서명 검증은 `LAB01_TRUSTED_REVIEWER_KEYS_JSON` 환경변수에서 신뢰 keyring 을 읽는다. 형식은 `{"<reviewer_key_id>":"<base64 raw 32바이트 Ed25519 공개키>"}` 이고, 기본값을 허용하지 않으므로 비어 있으면 즉시 예외가 난다. Secret Manager 컨테이너는 Terraform 이 이미 선언했고 배포 워크플로가 마이그레이션 Job 에 마운트하지만, 값은 비어 있다. 따라서 검토자의 공개키를 받아 숫자 version 으로 등록하고 `GCP_LAB_REVIEW_KEYS_SECRET_REF` 변수를 `<이름>:<버전>` 형식으로 고정해야 한다. gate-1 의 서명 파일과 짝이므로 둘 중 하나만 있으면 아무것도 열리지 않는다.
   - 근거: `src/infrastructure/persistence/lab01_rules.py:130-147`(env 파싱, 기본값 거부), `:163-181`(keyring 대조와 서명 검증). 시크릿 선언 `infra/terraform/envs/prod/main.tf:184`, 참조 매핑 `:315`. 마운트 `.github/workflows/backend-deploy.yml:445`, 형식 검사 `:325`(`^[A-Za-z0-9_./-]+:[1-9][0-9]*$`). 값 부재 실측 기록 `docs/operations/REMAINING_WORK_20260903.md:238`(`⛔ 건드리지 않음 | lab01-trusted-reviewer-keys | 외부 Ed25519 서명`). 변수 이미터 `scripts/ops/emit_github_variables.py:211`.
-  - 검증자 정정: 잔여라는 결론은 맞지만 근거를 바꿔야 한다. 조사자가 든 근거는 문서의 자기신고(`REMAINING_WORK_20260903.md:238`)이고, Secret Manager 값 자체는 이 기계에서 확인할 수 없다. 대신 더 강한 사실을 실측했다. 첫째로 `GCP_LAB_REVIEW_KEYS_SECRET_REF` 는 GitHub 에 아예 없다. 둘째로 그 시크릿 컨테이너는 `store-os-prod` 프로젝트 안에 있는데, 2026-09-04 인계 문서가 그 프로젝트에 접근할 수 없어 새 계정에 새로 세운다고 적었으므로 컨테이너 자체를 다시 만들어야 한다. 따라서 잔여 범위는 '공개키 수령 후 0.5일'보다 크며, 새 프로젝트 부트스트랩 이후로 순서가 밀린다.
+  - 검증자 정정: 잔여라는 결론은 맞지만 근거를 바꿔야 한다. 조사자가 든 근거는 문서의 자기신고(`REMAINING_WORK_20260903.md:238`)이고, Secret Manager 값 자체는 이 기계에서 확인할 수 없다. 대신 더 강한 사실을 실측했다. 첫째로 `GCP_LAB_REVIEW_KEYS_SECRET_REF` 는 GitHub 에 아예 없다. 둘째로 그 시크릿 컨테이너는 `retired-project` 프로젝트 안에 있는데, 2026-09-04 인계 문서가 그 프로젝트에 접근할 수 없어 새 계정에 새로 세운다고 적었으므로 컨테이너 자체를 다시 만들어야 한다. 따라서 잔여 범위는 '공개키 수령 후 0.5일'보다 크며, 새 프로젝트 부트스트랩 이후로 순서가 밀린다.
 
 - [ ] **[gate-3] `prod_assembly_from_reviewed_artifacts` 는 코드가 아니라 매니페스트 값 한 칸이 남았다**
   - 🔴 차단 · 사업 판단 · 0.5일 (값 변경 + 센서 두 곳 갱신 + 재검증)
@@ -666,34 +666,34 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 - [ ] **[gate-5] 약관·개인정보 동의 문구가 초안이며 화면이 미확정 배지를 띄운다**
   - 🔴 차단 · 법무 · 법무 대기 · 개발 0.5일
   - 남은 것: `CONSENT_VERSION` 이 `draft-2026-08-17` 이고 `isDraftTerms` 가 접두사로 초안을 판정해 동의 화면에 '문구 확정 대기' 안내를 띄운다. 이 상태에서 실 매장이 가입하면 감사 기록에는 존재하지 않는 확정 약관에 동의한 것으로 남지 않도록 버전이 자기 상태를 말하고 있을 뿐이며, 확정 문안 자체는 아직 없다. 따라서 법무가 서비스 이용약관, 개인정보 수집·이용 동의, 마케팅 수신 동의 문안을 확정해 주어야 한다. 확정 문안이 오면 `web/lib/consent-terms.ts` 한 파일을 갈아 끼우고 버전을 `2026-09-01` 같은 접두사 없는 값으로 올리면 되며, 버전이 바뀌면 기존 사용자에게 자동으로 다시 노출된다. 파일럿 워크시트도 동의 문구를 양측이 함께 정할 항목으로 남겨 두었다.
-  - 근거: `web/lib/consent-terms.ts:27`(`export const CONSENT_VERSION = 'draft-2026-08-17';`), `:74-76`(`isDraftTerms`), `:1-20`(문구는 개발 결정사항이 아니라는 선언). 화면 `web/components/ConsentTermsForm.tsx:80-82`(`문구 확정 대기 — 확정 문안이 오면 다시 안내합니다`). 소유 선언 `docs/plans/PLAN_25_phase1_wbs.md:285`. 파일럿 요건 `docs/biz/청솔로9_미팅_20260822/04_파일럿_협의_워크시트.md:138-141`.
-  - ⚫ 파일럿 요건으로 인용한 청솔로9 협의 워크시트는 2026-09-15 에 삭제했으며, 원문은 커밋 `4a171237` 에 있다. 반면 확정 문안이 없다는 사실은 고객사와 무관하게 그대로다.
+  - 근거: `web/lib/consent-terms.ts:27`(`export const CONSENT_VERSION = 'draft-2026-08-17';`), `:74-76`(`isDraftTerms`), `:1-20`(문구는 개발 결정사항이 아니라는 선언). 화면 `web/components/ConsentTermsForm.tsx:80-82`(`문구 확정 대기 — 확정 문안이 오면 다시 안내합니다`). 소유 선언 `docs/plans/PLAN_25_phase1_wbs.md:285`. 파일럿 요건 `docs/biz/종료 고객_미팅_20260822/04_파일럿_협의_워크시트.md:138-141`.
+  - ⚫ 파일럿 요건으로 인용한 종료 고객 협의 워크시트는 2026-09-15 에 삭제했으며, 원문은 커밋 `4a171237` 에 있다. 반면 확정 문안이 없다는 사실은 고객사와 무관하게 그대로다.
 
 - [ ] **[gate-6] 파일럿(W8/W13) 협의 워크시트가 전 항목 미기입이다**
   - 🔴 차단 · 사업 판단 · 협의 1~2주 · 개발 0일
-  - ⚫ 청솔로9 프로젝트가 2026-09-14 에 종료됐다. 파일럿 협의 워크시트의 협의 상대가 사라졌고, 새 파일럿 고객사는 아직 정해지지 않았다. 근거 문서는 2026-09-15 에 삭제했으며, 원문은 커밋 `4a171237` 에 있다.
-  - 남은 것: PLAN_25 는 파일럿 현장 확인을 사람 개입 항목으로 등재하고 M6(파일럿 라이브)을 W13말로 잡았지만, 협의 워크시트의 모든 표가 비어 있다. 구체적으로 매장 3곳의 이름·위치·오픈 시기·점주 성향이 공란이고, 준비·운영 1차·중간 점검·운영 2차·종료 판단의 기간과 날짜가 공란이며, 성공 지표 7종의 현재값과 목표값이 공란이고, 역할표의 파일럿 총괄·매장 담당·기술 지원의 이름과 연락처가 공란이다. 시작 전 선행 항목 16개도 전부 미체크다. 여기에는 청솔로9 가 준비할 오픈·마감 체크 항목 확정, 본사가 볼 데이터 범위 확정, 개인정보 동의 절차, 근무 규칙 정보, 매출 데이터 제공 방식이 포함된다. 이 값들이 정해지지 않으면 파일럿을 시작할 수도, 출시 판단을 내릴 수도 없다.
-  - 근거: `docs/biz/청솔로9_미팅_20260822/04_파일럿_협의_워크시트.md:56-58`(매장 3행 전부 공란), `:70-74`(기간·날짜 공란), `:90-97`(지표 현재값·목표 공란), `:107-110`(역할 이름·연락처 공란), `:118-141`(선행 체크박스 16개 전부 미체크). 사람 개입 등재 `docs/plans/PLAN_25_phase1_wbs.md:290`. 마일스톤 `:622`(`M6 파일럿 라이브 | W13말 | 서리단·청솔로 실사용`), 주차 항목 `:606-609`.
-  - 검증자 정정: 본문은 맞지만 숫자 둘이 어긋난다. 첫째로 선행 체크박스는 16개가 아니라 15개다(청솔로9 6개, 저희 6개, 양측 3개). 둘째로 역할표가 전부 공란은 아니다 — 제품 담당 칸에 '김태환' 이 적혀 있고, 공란인 것은 파일럿 총괄·매장 담당·기술 지원 셋이다(보고서 본문은 이 셋만 적었으므로 본문은 정확하고 제목의 '전 항목 미기입' 이 과장이다).
+  - ⚫ 종료 고객 프로젝트가 2026-09-14 에 종료됐다. 파일럿 협의 워크시트의 협의 상대가 사라졌고, 새 파일럿 고객사는 아직 정해지지 않았다. 근거 문서는 2026-09-15 에 삭제했으며, 원문은 커밋 `4a171237` 에 있다.
+  - 남은 것: PLAN_25 는 파일럿 현장 확인을 사람 개입 항목으로 등재하고 M6(파일럿 라이브)을 W13말로 잡았지만, 협의 워크시트의 모든 표가 비어 있다. 구체적으로 매장 3곳의 이름·위치·오픈 시기·점주 성향이 공란이고, 준비·운영 1차·중간 점검·운영 2차·종료 판단의 기간과 날짜가 공란이며, 성공 지표 7종의 현재값과 목표값이 공란이고, 역할표의 파일럿 총괄·매장 담당·기술 지원의 이름과 연락처가 공란이다. 시작 전 선행 항목 16개도 전부 미체크다. 여기에는 종료 고객 가 준비할 오픈·마감 체크 항목 확정, 본사가 볼 데이터 범위 확정, 개인정보 동의 절차, 근무 규칙 정보, 매출 데이터 제공 방식이 포함된다. 이 값들이 정해지지 않으면 파일럿을 시작할 수도, 출시 판단을 내릴 수도 없다.
+  - 근거: `docs/biz/종료 고객_미팅_20260822/04_파일럿_협의_워크시트.md:56-58`(매장 3행 전부 공란), `:70-74`(기간·날짜 공란), `:90-97`(지표 현재값·목표 공란), `:107-110`(역할 이름·연락처 공란), `:118-141`(선행 체크박스 16개 전부 미체크). 사람 개입 등재 `docs/plans/PLAN_25_phase1_wbs.md:290`. 마일스톤 `:622`(`M6 파일럿 라이브 | W13말 | 서리단·종료 고객 실사용`), 주차 항목 `:606-609`.
+  - 검증자 정정: 본문은 맞지만 숫자 둘이 어긋난다. 첫째로 선행 체크박스는 16개가 아니라 15개다(종료 고객 6개, 저희 6개, 양측 3개). 둘째로 역할표가 전부 공란은 아니다 — 제품 담당 칸에 '김태환' 이 적혀 있고, 공란인 것은 파일럿 총괄·매장 담당·기술 지원 셋이다(보고서 본문은 이 셋만 적었으므로 본문은 정확하고 제목의 '전 항목 미기입' 이 과장이다).
 
 - [ ] **[gate-7] 점검 기준의 정본이 시연 시드다 (파일럿 설정 항목 확정과 제품 writer 부재)**
   - 🔴 차단 · 사업 판단 · 항목 확정 외부 대기 · 표와 설정 화면 개발 2~3일
-  - ⚫ 청솔로9 프로젝트가 2026-09-14 에 종료됐다. 기준 항목을 함께 확정할 파일럿 고객사가 아직 정해지지 않았다. 반면 제품 writer 가 없다는 공백은 고객사와 무관하게 그대로다. 근거 문서는 2026-09-15 에 삭제했으며, 원문은 커밋 `4a171237` 에 있다.
-  - 남은 것: 관찰 투영기가 받는 사실 네 가지 중 `CriterionFact` 만 제품 표에서 읽지 못한다. 점검 기준을 담는 표도, 그것을 만드는 설정 화면도 없어서 현재 정본은 시연 시드의 `DEMO_CRITERIA` 다. 기준이 없으면 에이전트는 지시문대로 아무 요청도 만들지 않고 넘어가며, 그것은 예외도 빈 목록 배지도 아니라 정상 갈래로 처리되므로 화면에 아무 신호가 남지 않는다. 비즈 문서가 이 항목을 개발 없이 값만 넣는 파일럿 준비 설정 항목으로 분류했으므로, 먼저 청솔로9 와 점검 항목을 확정한 뒤에 표와 설정 화면을 만들고 `observation_source` 에 `read_criteria_facts` 를 더한 다음 시드의 `DEMO_CRITERIA` 를 지워야 한다.
-  - 근거: `test/unit/agents/test_criteria_have_no_product_writer.py:1-30`(공백 등재와 해소 절차). 진단 기록 `docs/plans/PLAN_60_production_transition.md:617-623`. 파일럿 선행 항목으로서의 위치 `docs/biz/청솔로9_미팅_20260822/04_파일럿_협의_워크시트.md:120-124`(오픈·마감 체크 항목 확정).
+  - ⚫ 종료 고객 프로젝트가 2026-09-14 에 종료됐다. 기준 항목을 함께 확정할 파일럿 고객사가 아직 정해지지 않았다. 반면 제품 writer 가 없다는 공백은 고객사와 무관하게 그대로다. 근거 문서는 2026-09-15 에 삭제했으며, 원문은 커밋 `4a171237` 에 있다.
+  - 남은 것: 관찰 투영기가 받는 사실 네 가지 중 `CriterionFact` 만 제품 표에서 읽지 못한다. 점검 기준을 담는 표도, 그것을 만드는 설정 화면도 없어서 현재 정본은 시연 시드의 `DEMO_CRITERIA` 다. 기준이 없으면 에이전트는 지시문대로 아무 요청도 만들지 않고 넘어가며, 그것은 예외도 빈 목록 배지도 아니라 정상 갈래로 처리되므로 화면에 아무 신호가 남지 않는다. 비즈 문서가 이 항목을 개발 없이 값만 넣는 파일럿 준비 설정 항목으로 분류했으므로, 먼저 종료 고객 와 점검 항목을 확정한 뒤에 표와 설정 화면을 만들고 `observation_source` 에 `read_criteria_facts` 를 더한 다음 시드의 `DEMO_CRITERIA` 를 지워야 한다.
+  - 근거: `test/unit/agents/test_criteria_have_no_product_writer.py:1-30`(공백 등재와 해소 절차). 진단 기록 `docs/plans/PLAN_60_production_transition.md:617-623`. 파일럿 선행 항목으로서의 위치 `docs/biz/종료 고객_미팅_20260822/04_파일럿_협의_워크시트.md:120-124`(오픈·마감 체크 항목 확정).
   - 검증자 정정: 차단 유형이 `business_decision` 하나로 적혔지만 실제로는 결정과 개발이 함께 남았다. 지금 기준을 만드는 코드는 시연 시드 하나뿐이고 그 시드는 매장 12곳을 하드코딩한 `DEMO_CRITERIA` 를 넣으므로, 항목을 확정해도 실 매장에 넣을 제품 경로가 없다. 즉 표와 설정 화면 개발 2~3일은 선택이 아니라 필수 경로다.
 
 - [ ] **[gate-9] GCP 배포 사인오프가 미완이며 PLAN_39 체크박스가 열려 있다**
   - 🔴 차단 · 사람 서명 · 사인오프 대기 · 개발 0일
   - 남은 것: PLAN_25 가 배포 사인오프를 사람 개입 항목으로 등재했고, 로컬 계약은 GREEN 이지만 실제 rollout 은 사인오프 후에 진행한다고 못박았다. PLAN_39 도 외부 production project·secret·endpoint 설정 후 GitHub deployment 가 GREEN 이 되는 항목을 미완 체크박스로 남겨 두었다. 사용자 결정(2026-08-19)이 이 사인오프를 나중으로 미뤘으므로 개발 잔여는 없고 사람의 승인만 남았다. 다만 사인오프가 나더라도 gate-1·gate-2·gate-3 이 먼저 풀려야 `backend-deploy` 의 gate 잡이 통과한다.
   - 근거: `docs/plans/PLAN_25_phase1_wbs.md:289`(배포 사인오프 행), `:607`(`Production rollout — ... 사람 사인오프 후 실제 배선한다`). `docs/plans/PLAN_39_agent_system_evolution.md:138`(`- [ ] 외부 production project/secret/endpoint 설정 후 GitHub deployment GREEN`), `:5`(상태: 외부 release 입력 대기). 배포 게이트 결속 `.github/workflows/backend-deploy.yml:15-21`(`gate: uses: ./.github/workflows/backend-tests.yml`, `deploy: if needs.gate.result == 'success'`).
-  - 검증자 정정: 인용한 문장 셋은 실물과 맞지만 결론이 틀렸다. '개발 잔여는 없고 사람의 승인만 남았다' 는 거짓이다. 실측으로 남은 것은 다음과 같다. 첫째로 `backend-deploy.yml` 이 참조하는 GitHub 변수는 47개인데 레포에 설정된 Actions 변수는 0개이고, production environment 에는 `GCP_PROJECT_ID`·`GCP_REGION` 둘뿐이며 그마저 이 플랜에서는 워크플로에 전달되지 않는다고 같은 파일이 적어 두었다. 워크플로 첫 스텝이 45개 이름을 전수 검사하고 하나라도 비면 exit 1 이므로, 사인오프가 나와도 배포는 첫 스텝에서 멈춘다. 둘째로 `store-os-prod` 프로젝트에 접근할 수 없어 새 계정·새 프로젝트·결제 연결·Terraform 상태 버킷을 사람이 먼저 만들고 부트스트랩을 다시 돌려야 한다. 셋째로 env 7개가 Terraform 에 아예 없고 시크릿 22개 중 15개가 비어 있으며 MCP 진입점이 `SystemExit` 를 던진다. 따라서 이 항목은 '사인오프 대기 · 개발 0일' 이 아니라 며칠 단위의 인프라 재구축과 사용자 결정 여러 건을 포함한다.
+  - 검증자 정정: 인용한 문장 셋은 실물과 맞지만 결론이 틀렸다. '개발 잔여는 없고 사람의 승인만 남았다' 는 거짓이다. 실측으로 남은 것은 다음과 같다. 첫째로 `backend-deploy.yml` 이 참조하는 GitHub 변수는 47개인데 레포에 설정된 Actions 변수는 0개이고, production environment 에는 `GCP_PROJECT_ID`·`GCP_REGION` 둘뿐이며 그마저 이 플랜에서는 워크플로에 전달되지 않는다고 같은 파일이 적어 두었다. 워크플로 첫 스텝이 45개 이름을 전수 검사하고 하나라도 비면 exit 1 이므로, 사인오프가 나와도 배포는 첫 스텝에서 멈춘다. 둘째로 `retired-project` 프로젝트에 접근할 수 없어 새 계정·새 프로젝트·결제 연결·Terraform 상태 버킷을 사람이 먼저 만들고 부트스트랩을 다시 돌려야 한다. 셋째로 env 7개가 Terraform 에 아예 없고 시크릿 22개 중 15개가 비어 있으며 MCP 진입점이 `SystemExit` 를 던진다. 따라서 이 항목은 '사인오프 대기 · 개발 0일' 이 아니라 며칠 단위의 인프라 재구축과 사용자 결정 여러 건을 포함한다.
 
 - [ ] **[gate-4] PLAN_63 두 행은 release_claim 을 열지 않지만 게이트도 막지 않는다 (라이브 확인 대기)**
   - 외부 인프라 · Phase A·C·D·E 합계 3~5일 + 공급자 콘솔 등록(사람)
   - 남은 것: `prod_assembly_runs_without_supabase` 와 `prod_assembly_payment_vendor_fails_closed` 는 `implementation_state=passing` 인데 `release_claim_allowed=false` 다. `readiness_gate` 는 `blocking=true` 인 행만 순회하므로 이 둘은 출시 게이트를 막지 않는다. 두 행이 재는 것은 조립이 성립하는가일 뿐이고 실제 동작은 아니다. 따라서 남은 것은 PLAN_63 의 라이브 확인이다. Phase A(Identity Platform 공급자 실등록과 실로그인, 40%), Phase C(웹 인증 교체, 0%), Phase D(GCS 버킷 왕복 1회, 80%), Phase E(Supabase 잔재 제거와 프로젝트 폐기, 0%)가 남아 있다. Supabase 를 유지한 채로도 앱은 뜨므로 이 축은 출시를 막지 않는다.
   - 근거: 매니페스트 행 `test/readiness/readiness_manifest.json:645`·`:660`(`release_claim_allowed: false`, `blocking: false`, `implementation_state: passing`). 게이트가 blocking 만 본다: `src/domain/services/release_gates.py:230`(`blocking = [entry for entry in entries if entry.get("blocking")]`). 조립과 동작의 구별 `test/readiness/test_prod_assembly.py:400-404`. 진행률 `docs/plans/PLAN_63_supabase_exit_to_gcp.md:360-366`, Phase E 항목 `:317-340`.
-  - 검증자 정정: 게이트를 막지 않는다는 판정은 맞다. 다만 잔여 범위가 실제보다 작게 적혔다. 첫째로 인용한 진행률(Phase A 40%·B 85%·D 80%)은 2026-09-03 기준 자기신고이고, 그 다음 날 GCP 계정 교체가 결정되면서 `store-os-prod` 에 적용한 Terraform 38개와 GCS 버킷, 상태 버킷 `gs://store-os-tfstate` 가 모두 접근 불가가 됐다. 따라서 Phase A·D 의 라이브 결과는 새 프로젝트에서 다시 만들어야 하며 3~5일 산정은 근거를 잃었다. 둘째로 Phase B 에 남은 두 차단을 보고가 빠뜨렸다 — Identity Toolkit 쓰기에 필요한 `firebaseauth.users.update` IAM 권한이 어느 서비스 계정에도 없고, `IDENTITY_PLATFORM_PROJECT_ID` 를 배포 워크플로에 싣지 않았다(싣는 순간 웹이 아직 Supabase 토큰을 보내므로 전 사용자 로그인이 거부된다).
+  - 검증자 정정: 게이트를 막지 않는다는 판정은 맞다. 다만 잔여 범위가 실제보다 작게 적혔다. 첫째로 인용한 진행률(Phase A 40%·B 85%·D 80%)은 2026-09-03 기준 자기신고이고, 그 다음 날 GCP 계정 교체가 결정되면서 `retired-project` 에 적용한 Terraform 38개와 GCS 버킷, 상태 버킷 `gs://retired-state-bucket` 가 모두 접근 불가가 됐다. 따라서 Phase A·D 의 라이브 결과는 새 프로젝트에서 다시 만들어야 하며 3~5일 산정은 근거를 잃었다. 둘째로 Phase B 에 남은 두 차단을 보고가 빠뜨렸다 — Identity Toolkit 쓰기에 필요한 `firebaseauth.users.update` IAM 권한이 어느 서비스 계정에도 없고, `IDENTITY_PLATFORM_PROJECT_ID` 를 배포 워크플로에 싣지 않았다(싣는 순간 웹이 아직 Supabase 토큰을 보내므로 전 사용자 로그인이 거부된다).
 
 - [ ] **[gate-8] 요금·플랜 수치가 어디에도 없다 (founder 사인오프)**
   - 사업 판단 · 결정 대기 · 개발 0.5일
@@ -710,7 +710,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 - [ ] **[obs-14] 선언된 관측 리소스 18개가 실물로 존재하지 않는다 (GCP 계정 교체로 apply 0회)**
   - 🔴 차단 · 외부 인프라 · 외부 대기 · 개발 0.5일
   - 남은 것: 로그 기반 지표 6·알림 정책 6·업타임 1·알림 채널 1·Pub/Sub 4 = 관측 리소스 18개가 Terraform 에 선언돼 있으나 새 계정·새 프로젝트에서는 한 번도 적용되지 않았다. 사람이 새 구글 계정·결제 계정·프로젝트·tfstate 버킷을 만들고 프로젝트 id 를 레포 여덟 자리에 반영한 뒤 `terraform apply` 를 돌려야 관측 스택이 실재하게 된다. 개발 작업이 아니라 사람 손과 외부 콘솔 작업이 선행한다.
-  - 근거: 명령 `gcloud projects list --filter="projectId:store-os-prod" --format="value(projectId)"` (계정 aquaphobian123@gmail.com, 2026-09-06 실행) → 빈 결과 / docs/plans/PLAN_62_production_platform_v2.md:891-903 진척표 — 관측 Phase 4 코드 100% · 적용(GCP) ⏸ 보류, 합계 적용 0% / .infra/ledger.yaml:56-58 managed_resources.observability: 18 / docs/operations/HANDOFF_20260904_계정교체.md:35 "프로덕션은 한 번도 부팅에 성공한 적이 없다"
+  - 근거: 명령 `gcloud projects list --filter="projectId:retired-project" --format="value(projectId)"` (계정 aquaphobian123@gmail.com, 2026-09-06 실행) → 빈 결과 / docs/plans/PLAN_62_production_platform_v2.md:891-903 진척표 — 관측 Phase 4 코드 100% · 적용(GCP) ⏸ 보류, 합계 적용 0% / .infra/ledger.yaml:56-58 managed_resources.observability: 18 / docs/operations/GCP_ENVIRONMENT_STATUS.md:35 "프로덕션은 한 번도 부팅에 성공한 적이 없다"
   - 검증자 정정: 관측 리소스 18개라는 숫자를 원장 자기신고로 두지 않고 Terraform 에서 직접 세어 대조했다 — 로그 지표 6(counting 5 + heartbeat 1) · 알림 정책 6(alerting_metrics 4[unhandled_exception 은 threshold=-1 로 제외] + heartbeat_absent 1 + uptime 1) · 업타임 1 · 알림 채널 1 · Pub/Sub 4(알림 토픽·죽은편지 토픽·죽은편지 보류 구독·ops 구독) = 18 로 맞다. gcloud 조회는 내가 재현하지 못했으므로(계정 자격증명 없음) 그 한 줄은 대조하지 못했고, 대신 세 문서가 같은 결론을 준다.
 
 - [ ] **[obs-2] LANGFUSE_SECRET_KEY 가 네 곳에서 빠져 있어 Langfuse 를 세우는 배포에서 함께 되살려야 한다**
@@ -744,7 +744,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 - [ ] **[obs-13] 시크릿 백업·에스크로 절차가 없다**
   - 시크릿 값 · 0.5일
   - 남은 것: 무작위 시크릿 4종(`at-rest-key`·`storeos-phone-hash-pepper`·`outbox-dispatch-hmac-key`·`tool-receipt-hmac-key`)은 레포의 어떤 스크립트도 만들어 주지 않고 사람이 손으로 넣는다. 그 값의 보관·복구 절차가 문서로 없다. 지금은 프로덕션에 데이터가 없어 무해하지만, 실매장 데이터가 들어간 뒤 `at-rest-key` 를 잃으면 암호화된 데이터를 되돌릴 수 없다. 값 보관 위치와 재해 시 복구 경로를 정해 문서화해야 한다.
-  - 근거: docs/operations/HANDOFF_20260904_계정교체.md:170 — "🙋 손으로 만든다 | at-rest-key · storeos-phone-hash-pepper · outbox-dispatch-hmac-key · tool-receipt-hmac-key | 무작위 값. **레포의 어떤 스크립트도 만들어 주지 않는다**(실측)" / 명령 `grep -rn -i "secret.*백업|백업.*시크릿" docs/` → 0건
+  - 근거: docs/operations/GCP_ENVIRONMENT_STATUS.md:170 — "🙋 손으로 만든다 | at-rest-key · storeos-phone-hash-pepper · outbox-dispatch-hmac-key · tool-receipt-hmac-key | 무작위 값. **레포의 어떤 스크립트도 만들어 주지 않는다**(실측)" / 명령 `grep -rn -i "secret.*백업|백업.*시크릿" docs/` → 0건
 
 - [ ] **[obs-15] 트레이스 속성 값에 대한 PII 스캔 센서가 없다 (PLAN_51 SC-8 미완)**
   - 코드 구현 · 0.5일
@@ -811,7 +811,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 - [ ] **[okf-5] 지식 플레인 VM 과 OKF Job·Scheduler 가 새 GCP 프로젝트에 아직 없다**
   - 🔴 차단 · 외부 인프라 · 외부 대기(신규 계정 할당량) + 개발 1~2일
   - 남은 것: kp-db(PG16+AGE+pgvector) GCE VM 은 2026-09-04 에 한 번 세워 마이그레이션만 돌렸으나, 같은 날 계정 교체 결정으로 프로젝트와 Terraform 상태를 버렸다. Terraform 은 VM·스냅숏·방화벽과 okf-ingest·okf-purge Job 을 선언하고 있지만 apply 는 0회이며, backend-deploy.yml 이 요구하는 GitHub production 변수 `GCP_KP_INGEST_SECRET_REF`(기본값 없음)와 `GCP_OKF_*` 4개도 채워져야 한다. 새 계정에서 프로젝트 생성부터 다시 시작하는 외부 작업이다.
-  - 근거: docs/operations/HANDOFF_20260904_계정교체.md:33-34 "프로덕션은 한 번도 부팅에 성공한 적이 없다. 지식 플레인 VM 은 09-04 에 세워 마이그레이션만 돌린 상태다" · 같은 파일 :46-49(Terraform 상태·프로젝트 id 상실) · .infra/ledger.yaml:59 "프로젝트는 2026-09-03 에 만들었고 결제를 연결했다. apply 는 아직 0회다" · infra/terraform/modules/data/main.tf:100-268(kp VM·디스크·스냅숏·방화벽 선언) · infra/terraform/modules/runtime/main.tf:169-195(okf-ingest·okf-purge Job 선언) · .github/workflows/backend-deploy.yml:86 `KP_INGEST_SECRET_REF: ${{ vars.GCP_KP_INGEST_SECRET_REF }}`(기본값 없음)
+  - 근거: docs/operations/GCP_ENVIRONMENT_STATUS.md:33-34 "프로덕션은 한 번도 부팅에 성공한 적이 없다. 지식 플레인 VM 은 09-04 에 세워 마이그레이션만 돌린 상태다" · 같은 파일 :46-49(Terraform 상태·프로젝트 id 상실) · .infra/ledger.yaml:59 "프로젝트는 2026-09-03 에 만들었고 결제를 연결했다. apply 는 아직 0회다" · infra/terraform/modules/data/main.tf:100-268(kp VM·디스크·스냅숏·방화벽 선언) · infra/terraform/modules/runtime/main.tf:169-195(okf-ingest·okf-purge Job 선언) · .github/workflows/backend-deploy.yml:86 `KP_INGEST_SECRET_REF: ${{ vars.GCP_KP_INGEST_SECRET_REF }}`(기본값 없음)
   - 검증자 정정: 'GCP_OKF_* 4개도 채워져야 한다' 는 틀렸다. 넷 다 backend-deploy.yml 에서 리터럴 기본값을 갖는다 — :74 GCP_OKF_INGEST_JOB || 'store-os-okf-ingest', :75 GCP_OKF_PURGE_JOB || 'store-os-okf-purge', :78 GCP_OKF_INGEST_SCHEDULE || '*/10 * * * *', :82 GCP_OKF_PURGE_SCHEDULE || '*/5 * * * *'. 따라서 비워 두어도 배포가 돈다. 기본값이 없어 반드시 채워야 하는 것은 :86 GCP_KP_INGEST_SECRET_REF 하나다. 나머지(VM·Job·Scheduler 가 새 프로젝트에 없다, Terraform apply 0회, 프로젝트·상태 상실)는 사실이다.
 
 - [ ] **[okf-6] cid 충돌로 조문 26건이 덮어써지고 적재 배치가 항상 실패로 끝난다**
@@ -846,7 +846,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 - [ ] **[ci-14] CI 개선분 48커밋이 푸시도 머지도 되지 않아 검증된 적이 없다**
   - 🔴 차단 · 코드 구현 · 0.5~1일
   - 남은 것: 작업 브랜치의 HEAD 는 원격 브랜치보다도 48커밋 앞서 있고, 300개 파일에 17,622행이 추가된 상태다. backend-tests 와 e2e 는 pull_request 와 main 으로의 push 에서만 돌기 때문에, PR 을 열기 전까지 이 변경은 CI 를 한 번도 통과하지 않는다. 이 브랜치의 마지막 CI 실행은 2026-09-03 이며 그 이후의 모든 작업이 미검증이다. 여기에는 harness 잡 분리, eslint 게이트, dependabot 설정처럼 CI 자체를 고치는 변경이 포함돼 있다.
-  - 근거: git rev-list --count origin/demo/cheongsolro9..HEAD → 48; git rev-list --count origin/main..HEAD → 48; git diff --stat origin/main..HEAD → '300 files changed, 17622 insertions(+), 3921 deletions(-)'. gh pr list --state open → 빈 목록. gh run list --branch demo/cheongsolro9 --limit 5 → 최근 실행이 전부 2026-09-03
+  - 근거: git rev-list --count origin/종료된 시연 브랜치..HEAD → 48; git rev-list --count origin/main..HEAD → 48; git diff --stat origin/main..HEAD → '300 files changed, 17622 insertions(+), 3921 deletions(-)'. gh pr list --state open → 빈 목록. gh run list --branch 종료된 시연 브랜치 --limit 5 → 최근 실행이 전부 2026-09-03
 
 - [ ] **[ci-5] 컨테이너 이미지 취약점 게이트가 한 번도 실행된 적이 없다**
   - 🔴 차단 · 코드 구현 · 0.5~1일
@@ -882,7 +882,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
   - 사업 판단 · 결제 0.5시간 · 개발 0일
   - 남은 것: 2026-08-30 의 실행 3건은 3~6초 만에 죽었고 원인은 코드가 아니라 결제 한도였다. backend-deploy 와 web-deploy 는 gate 잡에서 backend-tests·e2e 워크플로 전체를 uses 로 호출하므로, 분이 없으면 배포를 시작조차 할 수 없다. pytest 잡 하나가 26분이고 e2e 가 8분이라 PR 한 건이 약 35분을 쓰므로, 무료 2,000분으로는 월 50여 건이 상한이다. 따라서 출시 전에 지출 한도를 올리거나 유료 플랜으로 전환하는 결정이 필요하다.
   - 근거: gh run view 33316934188 (2026-08-30 main push, backend-tests) → 주석 'The job was not started because recent account payments have failed or your spending limit needs to be increased'; pytest 3초·quality 4초·release-readiness skipped. .github/workflows/backend-deploy.yml:14-16 (gate: uses: ./.github/workflows/backend-tests.yml)
-  - 검증자 정정: 사실 관계는 전부 맞으나 blocks_launch=true 가 근거를 넘어선다. 분 소진은 2026-08-30 의 과거 사건이고 현재는 분이 있다. gh run list --branch demo/cheongsolro9 → 2026-09-03 의 backend-tests 가 27m52s 를 완주했고, gh run list --branch main → 2026-09-04·09-05 의 schedule 실행도 정상 기동했다. 따라서 이것은 되풀이되는 비용 위험이자 사업 판단이며, 지금 배포를 막고 있는 상태가 아니다. 다만 배포 게이트가 같은 분을 쓴다는 구조적 지적은 맞다(backend-deploy.yml:15-16 'gate: uses: ./.github/workflows/backend-tests.yml', web-deploy.yml:23-24 'uses: ./.github/workflows/e2e.yml').
+  - 검증자 정정: 사실 관계는 전부 맞으나 blocks_launch=true 가 근거를 넘어선다. 분 소진은 2026-08-30 의 과거 사건이고 현재는 분이 있다. gh run list --branch 종료된 시연 브랜치 → 2026-09-03 의 backend-tests 가 27m52s 를 완주했고, gh run list --branch main → 2026-09-04·09-05 의 schedule 실행도 정상 기동했다. 따라서 이것은 되풀이되는 비용 위험이자 사업 판단이며, 지금 배포를 막고 있는 상태가 아니다. 다만 배포 게이트가 같은 분을 쓴다는 구조적 지적은 맞다(backend-deploy.yml:15-16 'gate: uses: ./.github/workflows/backend-tests.yml', web-deploy.yml:23-24 'uses: ./.github/workflows/e2e.yml').
 
 - [ ] **[ci-3] 의존성 취약점 점검이 CI 에도 GitHub 설정에도 없다**
   - 외부 인프라 · 설정 0.5시간 · CI 스캔 추가 0.5일
@@ -1068,15 +1068,15 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 
 - [ ] **[biz-2] 개인정보 처리위탁(위수탁) 계약서 실물이 없는데 파일럿 착수의 선행 조건이다**
   - 🔴 차단 · 법무 · 4주(외부 검토 포함)
-  - ⚫ 근거로 인용한 청솔로9 영업 자료가 사라졌다. 근거 문서는 2026-09-15 에 삭제했으며, 원문은 커밋 `4a171237` 에 있다. 반면 위수탁 계약서가 없다는 사실은 고객사와 무관하게 그대로다.
+  - ⚫ 근거로 인용한 종료 고객 영업 자료가 사라졌다. 근거 문서는 2026-09-15 에 삭제했으며, 원문은 커밋 `4a171237` 에 있다. 반면 위수탁 계약서가 없다는 사실은 고객사와 무관하게 그대로다.
   - 남은 것: 영업 자료가 위수탁 계약을 '대체 경로 없음, 4주 소요' 로 못박고 실매장 투입 전체를 막는 항목으로 적고 있다. 그런데 계약서 초안도, 수탁 항목·재위탁·보유기간을 정리한 문서도 레포에 없다. 근태와 사진과 매출은 개인정보이자 영업정보이므로 이 계약 없이는 실매장 데이터를 한 건도 받을 수 없다. 초안 작성과 상대측 검토를 지금 시작해야 4주 뒤에 끝난다.
-  - 근거: docs/biz/청솔로9_미팅_20260822/29_스토리보드_v4.md:211 '개인정보 위수탁 계약 4주 … 위수탁 계약만 대체 방안이 없어 착수 전에 끝나야 합니다'. docs/biz/청솔로9_미팅_20260822/33_와이어프레임_수행계획덱.md:225 같은 취지. 계약서 실물 파일은 검색되지 않는다.
+  - 근거: docs/biz/종료 고객_미팅_20260822/29_스토리보드_v4.md:211 '개인정보 위수탁 계약 4주 … 위수탁 계약만 대체 방안이 없어 착수 전에 끝나야 합니다'. docs/biz/종료 고객_미팅_20260822/33_와이어프레임_수행계획덱.md:225 같은 취지. 계약서 실물 파일은 검색되지 않는다.
 
 - [ ] **[onb-1] 기존 데이터를 일괄로 가져오는 경로가 0건이라 실매장 초기 설정을 손으로 해야 한다**
   - 🔴 차단 · 코드 구현 · 1주
-  - ⚫ 근거로 인용한 청솔로9 영업 자료가 사라졌다. 근거 문서는 2026-09-15 에 삭제했으며, 원문은 커밋 `4a171237` 에 있다. 반면 일괄 가져오기 경로가 0건이라는 사실은 고객사와 무관하게 그대로다.
+  - ⚫ 근거로 인용한 종료 고객 영업 자료가 사라졌다. 근거 문서는 2026-09-15 에 삭제했으며, 원문은 커밋 `4a171237` 에 있다. 반면 일괄 가져오기 경로가 0건이라는 사실은 고객사와 무관하게 그대로다.
   - 남은 것: 직원 명부, 근무표, 매출 이력, 원가 자료를 엑셀이나 CSV 로 올려 넣는 기능이 제품에 없다. 그런데 영업 자료는 POS 연동이 늦어져도 '엑셀 업로드와 수기 입력으로 파일럿은 진행됩니다' 라고 약속했으므로 약속과 실물이 어긋난다. 매장 한 곳당 초기 입력량이 크므로 이 공백은 도입 첫 주의 이탈 사유가 된다. 최소한 직원 명부와 매출 일별 실적 두 가지의 일괄 등록을 만들어야 한다.
-  - 근거: `grep -rniE "엑셀|xlsx|csv 업로드|일괄 등록|bulk import|가져오기" web/app web/components src/infrastructure/api` 결과 0건. docs/biz/청솔로9_미팅_20260822/29_스토리보드_v4.md:211 의 약속 문장.
+  - 근거: `grep -rniE "엑셀|xlsx|csv 업로드|일괄 등록|bulk import|가져오기" web/app web/components src/infrastructure/api` 결과 0건. docs/biz/종료 고객_미팅_20260822/29_스토리보드_v4.md:211 의 약속 문장.
 
 - [ ] **[perf-2] LLM 월 누적 지출 상한이 집행되지 않아 비용이 구조적으로 열려 있다**
   - 🔴 차단 · 코드 구현 · 2~3일
@@ -1266,7 +1266,7 @@ MODEL_PROVIDER_SMOKE_PASS model=deepseek-v4-flash tokens=114 dimension=1536
 ### 7.6 이 브랜치 2건
 
 - [ ] **PR 을 열어 CI 를 태운다.** 백엔드·E2E 워크플로는 `pull_request` 와 `push: [main]`
-      에서만 돈다. `demo/cheongsolro9` 에 열린 PR 이 없어 PLAN_65 Phase 3·4 커밋
+      에서만 돈다. `종료된 시연 브랜치` 에 열린 PR 이 없어 PLAN_65 Phase 3·4 커밋
       (`13bed71a`·`1ed39052`)에 대한 CI 기록이 **없다.** 지금 있는 증거는 로컬 전체 스위트
       (6,854 passed · 84 skipped)뿐이다.
 - [ ] **머지 전에 `gh run list --branch <브랜치>` 로 직접 확인한다.** 무료 플랜이라 필수

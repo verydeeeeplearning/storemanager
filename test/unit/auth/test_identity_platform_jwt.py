@@ -36,7 +36,7 @@ from src.infrastructure.auth.identity_platform_jwt import (
     identity_platform_issuer,
 )
 
-_PROJECT = "store-os-prod"
+_PROJECT = "test-project"
 _SUBJECT = "kR3nQ0pLm9XcVb2As5Df7Gh1Jk4Z"
 _TENANT = "11111111-1111-1111-1111-111111111111"
 _STORE = "22222222-2222-2222-2222-222222222222"
@@ -133,7 +133,7 @@ def test_only_rs256_is_accepted(alg: str) -> None:
     [
         pytest.param(_claims(sub=""), id="empty-subject"),
         pytest.param(_claims(sub=None), id="null-subject"),
-        pytest.param(_claims(iss="https://evil.example/store-os-prod"), id="wrong-issuer-host"),
+        pytest.param(_claims(iss="https://evil.example/test-project"), id="wrong-issuer-host"),
         pytest.param(_claims(iss=""), id="no-issuer"),
         pytest.param(_claims(auth_time=int(time.time()) + 3600), id="auth-time-in-the-future"),
     ],

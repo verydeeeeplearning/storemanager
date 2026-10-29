@@ -36,7 +36,7 @@ _TENANT = "tenant-alpha"
 _RUN = "run-alpha"
 _REQUEST = "sandbox-request-1"
 _LIMITS = SandboxLimits(1000, 512, 16, 10_000, 32_768, 1_048_576)
-_OPERATION = "projects/store-os-prod/locations/asia-northeast3/operations/op-1"
+_OPERATION = "projects/test-project/locations/asia-northeast3/operations/op-1"
 
 
 def _record() -> WorkspaceRecord:
@@ -102,7 +102,7 @@ def _executor(job_storage: Any, client: Any, **kwargs: Any) -> CloudRunJobSandbo
         "job_storage": job_storage,
         "client": client,
         "token_provider": lambda: "job-control-token",
-        "project_id": "store-os-prod",
+        "project_id": "test-project",
         "region": "asia-northeast3",
         "job_name": "store-os-sandbox-runner",
         "poll_interval_s": 0.0,
@@ -158,7 +158,7 @@ def test_the_job_is_triggered_with_this_runs_overrides_only() -> None:
 
     url, payload, headers = client.posts[0]
     assert url.endswith(
-        "/v2/projects/store-os-prod/locations/asia-northeast3/jobs/store-os-sandbox-runner:run"
+        "/v2/projects/test-project/locations/asia-northeast3/jobs/store-os-sandbox-runner:run"
     )
     assert headers["Authorization"] == "Bearer job-control-token"
     override = payload["overrides"]["containerOverrides"][0]
