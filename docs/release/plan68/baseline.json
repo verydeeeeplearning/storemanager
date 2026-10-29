@@ -7,7 +7,9 @@
   "head": "4a1712377e071e781c706c2e06f3a57ae63c3241",
   "branch": "main",
   "status_format": "git status --porcelain=v1 -z --untracked-files=all",
-  "git_status_sha256": "3c15ebeb1c3e0c6ab6cada08ca62dee15d02f599b9d26f2fac70dc17fb61f268",
+  "git_status_sha256_before_redaction": "3c15ebeb1c3e0c6ab6cada08ca62dee15d02f599b9d26f2fac70dc17fb61f268",
+  "git_status_sha256": "6afc4ec0b6e6c7ac74f95dcaafe0574db22bc1c9d439c8f8e5bfae8c5f0b09ab",
+  "git_status_redaction": "2026-10-29: retired customer path identifiers neutralized; NUL-delimited status structure retained",
   "dirty_entries": [
     {
       "status": " M",
