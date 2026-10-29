@@ -127,7 +127,7 @@ Phase A1 이 셸(`globals.css`·`AppShell.tsx`)을 고쳤으므로, 문서의 �
 **지금 제품이 아니다**(대화 입구가 아직 우측 상단에 있는 화면들이다).
 
 ```bash
-uv run python scripts/seed/seed_cheongsolro9_demo.py && pnpm run e2e:demo:capture
+uv run python scripts/seed/seed_franchise_demo.py && pnpm run e2e:demo:capture
 ```
 
 ⚠️ **지금은 돌릴 수 없다.** 캡처 spec 의 시간대 가드가 막는다 — 서울 **02시**에는
@@ -703,7 +703,7 @@ budget=TokenBudget(max_input_tokens=8000, max_output_tokens=512, max_cost_krw=50
 |---|---|
 | `src/infrastructure/agents/persistence/observation_projection.py` | 사실 → 스토어 **단방향 투영**. 구획마다 문서 하나를 통째로 덮어쓴다 |
 | `src/infrastructure/agents/persistence/observation_source.py` | 제품 표(`stores`·`manual_checks`+판정·`grants_catalog`) → 사실 |
-| `scripts/seed/seed_cheongsolro9_demo.py::seed_agent_observations` | 진입점. 기준은 **내가 쓴 `DEMO_CRITERIA`** |
+| `scripts/seed/seed_franchise_demo.py::seed_agent_observations` | 진입점. 기준은 **내가 쓴 `DEMO_CRITERIA`** |
 | `test/unit/agents/test_observation_projection.py` | 14 tests — 소비자 쪽에서, 모양마다 하나씩 |
 | `test/unit/agents/test_criteria_have_no_product_writer.py` | 기준에 제품 writer 가 없다는 **공백 등재** |
 
@@ -993,7 +993,7 @@ run 은 `waiting_approval`, 검토함은 0행, 양쪽 다 참([[hard-fail-defaul
 - [ ] 8.3 `00-preflight` 확장 — 모델 라우트·체크포인트 스키마·**관측 투영** 부재를 실패로
 
 #### GREEN
-- [ ] 8.4 `seed_cheongsolro9_demo.py` — **데이터 인벤토리 §9.1 을 전부 채운다**
+- [ ] 8.4 `seed_franchise_demo.py` — **데이터 인벤토리 §9.1 을 전부 채운다**
   - [ ] 8.4a 🔴 **`menu_costs` 를 12곳 전부로** (지금 칠곡점 1곳뿐 — §9.2). 매장마다 값을 달리
         둔다. **갈래 A·B 와 무관하게 단독으로 할 수 있고, 지금 시연 대본의 결함을 고친다**
   - [x] 8.4b 관측 투영 호출(Phase 5) — `seed_agent_observations` 가 main() 맨 끝에서 돈다
@@ -1117,7 +1117,7 @@ D-2(점검 기준 문장)를 사용자 대기에서 **내 작업으로 옮긴다
 2. **에이전트가 그 3곳을 스스로 골라야 한다.** 시드는 **사실**(점검 기록·기준)을 심고,
    *케이스*는 에이전트가 만든다. 그것이 시연의 주장이다.
 3. 🔴 **그래서 지금 시드와 충돌한다.** 현 시드는 `manager_cases` 3건을 **직접** 심는다
-   (`seed_cases`, actor=`seed:cheongsolro9-demo`). 갈래 B 가 완성되면 그 3건은
+   (`seed_cases`, actor=`seed:franchise-demo`). 갈래 B 가 완성되면 그 3건은
    **에이전트가 만들어야** 하고, 둘 다 두면 ① 카드가 6장이 되거나 ② 에이전트 산출물이
    시드 카드에 묻혀 *"AI 가 골랐다"* 가 거짓말이 된다.
    👉 **Phase 8 에서 시드 케이스를 걷어내고 에이전트 산출로 대체한다**(§D-1 과 함께 결정).
@@ -1125,7 +1125,7 @@ D-2(점검 기준 문장)를 사용자 대기에서 **내 작업으로 옮긴다
 ### 9.4 내가 쓸 문장 — 기준(`/store/criteria/`)
 
 에이전트는 기준에 대고 판단한다. 기준이 없으면 규칙대로 아무것도 안 한다.
-**시연용 운영 기준을 내가 작성**하고, 실제 청솔로9 정책과 다를 수 있음을 시드 주석에 명시한다.
+**시연용 운영 기준을 내가 작성**하고, 실제 종료 고객 정책과 다를 수 있음을 시드 주석에 명시한다.
 
 - 마감 체크리스트: 사진 제출 마감 시각 · 필수 항목
 - 오픈 체크리스트: 제출 마감 시각

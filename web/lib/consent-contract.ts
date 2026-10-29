@@ -115,6 +115,8 @@ export async function loadConsentContext(): Promise<{ terms: PublishedConsentTer
 /** Synthetic fixture metadata is only returned by the existing non-production E2E branch. */
 export const E2E_CONSENT_TERMS: PublishedConsentTerm[] = [
   ...CONSENT_TERMS.map((term) => ({ purpose: term.purpose, channel: 'web' })),
+  ...['attendance_tracking', 'location_verification', 'photo_evidence', 'work_notifications']
+    .map((purpose) => ({ purpose, channel: 'web' })),
   { purpose: 'grant_application_preparation', channel: 'product' },
 ].map((term) => ({ ...term, version: 'e2e-only-v1', content_digest: 'a'.repeat(64),
   source_ref: 'https://example.invalid/e2e-only-consent', approval_state: 'approved' }));

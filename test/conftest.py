@@ -50,6 +50,7 @@ _DB_TABLES = (
     "agent_source_event_receipts",
     "agent_manager_worker_heartbeats",
     "agent_manager_recheck_results",
+    "agent_manager_reassessment_results",
     "agent_wakeup_claims",
     "agent_wakeup_commitments",
     "agent_manager_message_item_results",

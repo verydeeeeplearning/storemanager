@@ -1,3 +1,5 @@
+> 2026-10-29 정리: 종료 고객과 폐쇄 환경의 식별정보를 제거했습니다. 아래 내용은 작성 당시의 기록입니다.
+
 # PLAN68 다른 Agent 인계 — 2026-10-04
 
 ## 2026-10-04 병합 후 갱신 (이 절이 아래 내용보다 우선한다)
@@ -7,7 +9,7 @@
 - **migration 번호가 바뀌었다.** 배포한 적 없는 0139~0153은 `0139_manager_conversation_foundation.sql`(원본 0139~0143)과 `0140_manager_intent_pipeline.sql`(원본 0144~0153)로 통합했다. 통합 전후 스키마는 pg_dump와 카탈로그 22개 범주 비교로 같다. 아래 본문과 이전 기록의 0139~0154 번호는 통합 전 번호다. 원본 15개를 이미 적용한 DB는 초기화한 뒤 사용해야 한다.
 - **mixed-item WIP는 main에 없다.** 로컬 브랜치 `wip/plan68-mixed-item`에 있으며, migration은 `0141_manager_mixed_item_results.sql`로 이름을 바꿨다. 정적 오류(Ruff 22, mypy 1)는 고쳤으므로 아래 '현재 정적 진단' 문단은 더 이상 맞지 않는다. 작업 트리에도 같은 파일을 복원해 두었다. settlement 연결, 실 PG 적용, RED 시험 통과는 아직 하지 않았다.
 - **3D 범위를 추가했다.** 아래 6단계의 'Muse UI·3D MyPAISO'는 정식 작업 P68-U17(실시간 3D 매니저 아바타, 요구 R68-21, 결정 D68-14)로 대체한다. 실행 대장은 49개 작업·21개 요구다.
-- **전체 게이트를 다시 실행할 수 있다.** 루트 `tmp/`와 `docs/biz/*/.build/`를 ruff 대상에서 제외해 lint 182건을 해소했다. 청솔로9 문서 삭제를 커밋해 하네스 실패 7건도 해소했다.
+- **전체 게이트를 다시 실행할 수 있다.** 루트 `tmp/`와 `docs/biz/*/.build/`를 ruff 대상에서 제외해 lint 182건을 해소했다. 종료 고객 문서 삭제를 커밋해 하네스 실패 7건도 해소했다.
 - **병합 시점 검증(통합 브랜치의 커밋된 트리 기준, synthetic PG 연결):** 정적 검사(ruff, format, mypy, `uv lock --check`, `api:check`) 통과. `pnpm run verify:web` 통과(eslint 경고 33건, vitest 2,698 통과·6 skip). `pnpm --dir web build` 통과. pytest는 두 번으로 나눠 실행했다. integration·security 제외분은 6,137건 중 실패 3·skip 30이고, integration·security는 3,204건 중 실패 3·오류 34·skip 20이다.
 - **남은 실패 6건과 오류 34건은 이번 병합 전부터 있던 것이며 아직 고치지 않았다.**
   1. `test_feature_gate_families`, `test_plan40_route_gate_coverage`: `/v1/manager/*` 경로 6개가 기능 게이트 등록 센서에 없다.

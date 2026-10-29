@@ -4,7 +4,7 @@
 **Started**: 2026-08-25
 **Last Updated**: 2026-08-25
 **선행**: `PLAN_56`(화면 정보밀도 — Phase 1~8 Complete) · `PLAN_02`(업로드 드라이버) · `PLAN_03`(사진 수신 use case)
-**대상 브랜치**: `demo/cheongsolro9`
+**대상 브랜치**: `종료된 시연 브랜치`
 
 **CRITICAL INSTRUCTIONS**: 각 Phase 종료 시 ① 체크박스 갱신 ② 품질게이트 명령 실행
 ③ 전 항목 통과 확인 ④ Last Updated 갱신 ⑤ Notes 에 배운 것 기록 ⑥ 그 다음에만 진행.
@@ -26,7 +26,7 @@
 화면이 근거 없이 **"에이전트가 자동으로 처리했다"** 고 말한다. 시연에서 그 문장을
 설명하려는 순간 뒷받침할 것이 없다.
 
-⚠️ 이 둘은 새 진단이 아니다. `docs/biz/청솔로9_미팅_20260822/14_업무묶음_구현진단.md`
+⚠️ 이 둘은 새 진단이 아니다. `제거된 고객 자료`
 가 이미 🔴/높음 으로 적어 뒀다 — *"읽는 쪽만 있고 **쓰는 쪽이 통째로 없다**"*.
 이 계획은 그 진단의 **집행**이다.
 
@@ -547,7 +547,7 @@
 못하게 보여준다. 위 가드가 이제 그 시각의 재생성을 막으므로, 09~23시(서울)에:
 
 ```bash
-uv run python scripts/e2e/reset_demo_runs.py && uv run python scripts/seed/seed_cheongsolro9_demo.py && pnpm run e2e:demo:capture
+uv run python scripts/e2e/reset_demo_runs.py && uv run python scripts/seed/seed_franchise_demo.py && pnpm run e2e:demo:capture
 ```
 
 그리고 **찍은 그림을 다시 눈으로 연다.**

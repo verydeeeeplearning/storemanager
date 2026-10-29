@@ -1,3 +1,5 @@
+> 2026-10-29 정리: 종료 고객과 폐쇄 환경의 식별정보를 제거했습니다. 아래 내용은 작성 당시의 기록입니다.
+
 # Production readiness 실측 (2026-08-27)
 
 STATUS: 완료
@@ -70,7 +72,7 @@ if prod and drive is None and deep_runtime is None:
 - 즉 실제 프로덕션 엔트리포인트를 통하는 한, 이 raise는 **env로 우회할 방법이 없는 무조건 실패**다. 실측(위 #14)으로 재현했다.
 - **테스트 스위트도 이 경로를 검증하지 않는다.** `test/unit/api/test_app.py`·`test_app_hardening.py`의 모든 `create_app(...)` 호출은 `readiness_probe=`·`tick_runner=` 등을 **항상 명시적으로 주입**한다 — "아무 인자 없이 `APP_ENV=prod`로 실제 조립되는" 경로를 통과시키는 테스트가 0건이다. `test_app_hardening.py:49`의 사람이 직접 남긴 주석: *"(APP_ENV 분기 마운트가 도입되면 prod 분기를 직접 토글하는 테스트로 강화한다.)"* — 이 정확한 공백을 이미 알고 있었다는 자기 증거다.
 - `build_authorized_tick_dispatcher`(:2192-2194)도 별도로 `sandbox_runtime is None`이면 prod에서 "production /tick requires the remote sandbox runtime"을 던진다 — `/tick`은 **(a) 실제 remote sandbox 서비스 (b) MON-03 Deep Agent 런타임 주입** 둘 다 필요한데, (b)를 주입하는 production 호출자가 코드베이스 어디에도 없다.
-- `build_automation_event_worker()`(`composition.py:443`)도 같은 패턴: 정의는 있지만 실제 호출자는 `scripts/seed/seed_cheongsolro9_demo.py`(시연용 시드 스크립트) **하나뿐**이다. Cloud Scheduler·Cloud Run Job 등 운영 트리거가 이 함수를 부르는 자리는 0건 — "자율 자동화가 승인 요청을 만드는 경로" 자체가 프로덕션에 배선돼 있지 않다.
+- `build_automation_event_worker()`(`composition.py:443`)도 같은 패턴: 정의는 있지만 실제 호출자는 `scripts/seed/seed_franchise_demo.py`(시연용 시드 스크립트) **하나뿐**이다. Cloud Scheduler·Cloud Run Job 등 운영 트리거가 이 함수를 부르는 자리는 0건 — "자율 자동화가 승인 요청을 만드는 경로" 자체가 프로덕션에 배선돼 있지 않다.
 - `backend-deploy.yml`이 실제로 주입하는 `runtime_env`(§4에서 원문 확인)에도 결제 게이트웨이나 `deep_agent_runtime`에 대응하는 변수가 전혀 없다 — 즉 실제 배포가 이 지점까지 갔다면 **파이프라인 자체도** 이 두 크래시를 피할 방법이 없었다.
 
 ### 1.2 나머지 `_is_prod()`/`APP_ENV` 게이트 전수 (정적 확인, `composition.py` 기준)

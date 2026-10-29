@@ -27,7 +27,7 @@ from src.infrastructure.auth.identity_platform_directory import (
     IdentityPlatformAuthDirectory,
 )
 
-_PROJECT = "store-os-prod"
+_PROJECT = "test-project"
 _SUBJECT = "kR3nQ0pLm9XcVb2As5Df7Gh1Jk4Z"
 _TENANT = "11111111-1111-1111-1111-111111111111"
 _STORE = "22222222-2222-2222-2222-222222222222"

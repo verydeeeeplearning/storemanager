@@ -1,3 +1,5 @@
+> 현재 운영 환경은 미지정 상태입니다. 이전 환경 폐쇄와 새 배포 조건은 [운영 환경 상태](../docs/operations/GCP_ENVIRONMENT_STATUS.md)를 따릅니다.
+
 # .infra/context.md — 사실 SOT
 
 ```yaml
@@ -111,7 +113,7 @@ repo: verydeeeeplearning/storemanager (github, https remote)
 | 미처리 예외 | `_log.exception(...)` 후 sanitized 500 `{"detail":"internal_error"}` | `main.py:363-369` |
 | 도메인 에러 | 타입→상태코드 매핑(403/409/422/429), `_log.warning`. 미매핑은 `_log.exception`+500 | `main.py:374-402` |
 | 로거 | `logging.getLogger("storeos.api")`, **basicConfig/Formatter 설정 없음** | `main.py:150` |
-| LangSmith | `LANGSMITH_TRACING=true`, project `store-os-prod` (배포 env로 주입) | `backend-deploy.yml:537`, `.env.example:50-53` |
+| LangSmith | `LANGSMITH_TRACING=true`, project `retired-project` (배포 env로 주입) | `backend-deploy.yml:537`, `.env.example:50-53` |
 | OTel | `OtelTraceExporter` — tracer 미주입 시 no-op. `OTEL_EXPORTER_OTLP_ENDPOINT` **미설정이 기본** | `otel_exporter.py:19-69`, `.env.example:161` |
 | trace redaction | `prepare_trace_export`가 fail-closed redaction 경계 | `otel_exporter.py:50-54` |
 | drain flush | SIGTERM 시 `force_flush`/`shutdown` | `otel_exporter.py:30-39`, `main.py:181-201` |

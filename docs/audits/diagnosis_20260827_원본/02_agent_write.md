@@ -1,3 +1,5 @@
+> 2026-10-29 정리: 종료 고객과 폐쇄 환경의 식별정보를 제거했습니다. 아래 내용은 작성 당시의 기록입니다.
+
 # AI Agent 쓰기 도구 경로 실측 (2026-08-27)
 
 ## 0. 측정 방법과 한계
@@ -268,7 +270,7 @@ agent_execute(exe01만) + web_search(subagent, Tavily 키 있을 때만)** 뿐�
    - 모듈 자체 docstring: *"Minimal scheduler/event-worker adapter; **intentionally not an
      HTTP surface**."*
    - `grep "build_automation_event_worker" 전체 레포` → 정의 자신 + `scripts/seed_
-     cheongsolro9_demo.py`(데모 시드, 1회성 수동 호출) + 계획서 2건 + 보안 테스트 1건.
+     retired-customer_demo.py`(데모 시드, 1회성 수동 호출) + 계획서 2건 + 보안 테스트 1건.
      **API 라우트·`/tick`·Cloud Scheduler 어디에서도 호출되지 않는다.**
    - `test/integration/test_automation_to_graph_run_pg.py`(§0, GREEN)는 이 메커니즘이
      **작동은 한다**는 것을 라이브 PG로 증명하지만, **누가 그것을 부르는지는 증명하지

@@ -1,4 +1,6 @@
-# 프로덕션 운영 감사 · store-os-prod
+> 2026-10-29 정리: 종료 고객과 폐쇄 환경의 식별정보를 제거했습니다. 아래 내용은 작성 당시의 기록입니다.
+
+# 프로덕션 운영 감사 · retired-project
 
 감사 방식: Terraform 전수 정독 + 라이브 gcloud / Monitoring REST / Secret Manager REST 조회.
 읽기 전용을 유지했다. 파일을 고치지 않았고 상태를 바꾸는 명령을 실행하지 않았다.
@@ -22,8 +24,8 @@
 ### [치명적] 알림 토픽에 구독자가 0이다 · 발생한 알림이 전부 폐기되고 있다
 
 - 근거
-  - gcloud pubsub topics list-subscriptions storeos-ops-alerts --project=store-os-prod -> "Listed 0 items."
-  - gcloud pubsub subscriptions list --project=store-os-prod -> 프로젝트 전체에 storeos-ops-alerts-dead-letter-hold 하나뿐이고, 그것은 죽은편지 토픽에 붙어 있다.
+  - gcloud pubsub topics list-subscriptions storeos-ops-alerts --project=retired-project -> "Listed 0 items."
+  - gcloud pubsub subscriptions list --project=retired-project -> 프로젝트 전체에 storeos-ops-alerts-dead-letter-hold 하나뿐이고, 그것은 죽은편지 토픽에 붙어 있다.
   - 선언 위치: infra/terraform/modules/ops/main.tf:101-130 (google_pubsub_subscription "alerts"). 적용되지 않았다.
   - Monitoring REST timeSeries 조회: logging.googleapis.com/user/storeos/job_failed 가 9건 기록돼 있다. 알림 정책 임계는 900초 창에서 0 초과(modules/observability/main.tf:67-75)이므로 이미 발화했다.
 - 지금 상태: 알림 정책 5개와 채널 1개가 활성이다. 채널은 storeos-ops-alerts 토픽으로 발행한다. 그 토픽에는 구독자가 없다. Pub/Sub 은 구독자 없는 토픽의 메시지를 즉시 버린다. 죽은편지 경로도 존재하지 않는 구독에 붙어 있으므로 작동하지 않는다(num_undelivered_messages = 0).
@@ -82,8 +84,8 @@
 ### [치명적] 선언된 자원 19개가 실재하지 않는다 · Cloud Scheduler 7개 전부 포함
 
 - 근거
-  - state 인벤토리(gs://store-os-tfstate/envs/prod/default.tfstate, serial 19, 인스턴스 152개)에 google_cloud_scheduler_job 0건.
-  - gcloud scheduler jobs list --project=store-os-prod --location=asia-northeast3 비어 있다. asia-northeast1, us-central1 도 비어 있다.
+  - state 인벤토리(gs://retired-state-bucket/envs/prod/default.tfstate, serial 19, 인스턴스 152개)에 google_cloud_scheduler_job 0건.
+  - gcloud scheduler jobs list --project=retired-project --location=asia-northeast3 비어 있다. asia-northeast1, us-central1 도 비어 있다.
 
   | 자원 | 선언 | 실재 | 누락 | 선언 위치 |
   |---|---|---|---|---|
@@ -101,7 +103,7 @@
 ### [치명적] api 서비스에 invoker 바인딩이 없다 · 앱이 떠도 누구도 호출할 수 없다
 
 - 근거
-  - gcloud run services get-iam-policy store-os-api --region=asia-northeast3 --project=store-os-prod -> bindings: null
+  - gcloud run services get-iam-policy store-os-api --region=asia-northeast3 --project=retired-project -> bindings: null
   - 같은 명령을 store-os-web 에 실행하면 allUsers / roles/run.invoker 가 나온다.
   - 선언 위치: modules/runtime/main.tf:367-375(api allUsers), :386-392(worker->tick SA), modules/ops/main.tf:93-99(relay->push SA).
 - 지금 상태: 공개돼야 할 api 가 비공개이고 web 만 공개다. worker 와 ops-relay 의 호출자 바인딩도 없다.
@@ -115,8 +117,8 @@
 ### [치명적] 지식 플레인 DB에 백업이 하나도 없다 · 프로비저닝 코드 부재와 겹쳐 복구 경로가 양방향으로 없다
 
 - 근거
-  - gcloud compute resource-policies list --project=store-os-prod -> "Listed 0 items."
-  - gcloud compute snapshots list --project=store-os-prod -> "Listed 0 items."
+  - gcloud compute resource-policies list --project=retired-project -> "Listed 0 items."
+  - gcloud compute snapshots list --project=retired-project -> "Listed 0 items."
   - gcloud compute disks describe storeos-kp-db-data --zone=asia-northeast3-a -> resourcePolicies 필드 자체가 없다. 크기 50GB, pd-ssd.
   - gcloud compute instances describe storeos-kp-db -> deletionProtection: false
   - Terraform 전수 grep(--include=*.tf, snapshot_schedule|resource_policy) -> 0건.
@@ -133,8 +135,8 @@
 
 ### [높음] Terraform state 버킷에 버전 관리가 없다
 
-- 근거: gcloud storage buckets describe gs://store-os-tfstate --format=json(versioning,lifecycle,retentionPolicy,softDeletePolicy,iamConfiguration) -> null. 객체는 envs/prod/default.tfstate 하나(369KiB, serial 19).
-- 원장과 어긋난다: .infra/ledger.yaml 이 tfstate_bucket: store-os-tfstate 에 "버전 관리 켬" 이라 적었으나 라이브 사실과 다르다.
+- 근거: gcloud storage buckets describe gs://retired-state-bucket --format=json(versioning,lifecycle,retentionPolicy,softDeletePolicy,iamConfiguration) -> null. 객체는 envs/prod/default.tfstate 하나(369KiB, serial 19).
+- 원장과 어긋난다: .infra/ledger.yaml 이 tfstate_bucket: retired-state-bucket 에 "버전 관리 켬" 이라 적었으나 라이브 사실과 다르다.
 - 프로덕션에서 무엇이 터지나: apply 중단·네트워크 단절·동시 실행 충돌 중 하나로 state 가 손상되면 되돌릴 판본이 없다. state 를 잃으면 자원 152개의 소유권을 잃고, 전부 terraform import 로 손수 되찾거나 이름을 바꿔 재생성해야 한다. 후자는 Cloud SQL 재생성을 뜻하므로 데이터 이전이 함께 필요하다.
 - 고치는 법: 버킷에 객체 버전 관리를 켠다. 버킷은 Terraform 이 소유하지 않으므로(envs/prod/backend.tf:10-11 순환 회피) 수동 조치이며, 그 사실을 PLAN_62 의 수동 절차 목록에 넣는다.
 
@@ -201,7 +203,7 @@
 
 - 근거
   - .github/workflows/backend-deploy.yml:33,35,36 이 PROJECT_ID·WIF_PROVIDER·DEPLOY_SERVICE_ACCOUNT 를 전부 vars.GCP_* 에서 읽는다. 그 변수들이 비어 있으므로 워크플로는 인증 단계에 닿지 못한다. :127 의 사전 검사 반복문이 이 값들을 확인하고 빠르게 실패시킨다.
-  - 독립 확인: gcloud run services list 의 LAST DEPLOYED BY 가 서비스 4종 전부 orchardlab1@gmail.com 이다. 배포 서비스 계정 store-os-deploy@store-os-prod.iam.gserviceaccount.com 이 아니다.
+  - 독립 확인: gcloud run services list 의 LAST DEPLOYED BY 가 서비스 4종 전부 retired-operator@example.invalid 이다. 배포 서비스 계정 store-os-deploy@retired-project.iam.gserviceaccount.com 이 아니다.
 - 지금 상태: 프로덕션에 올라간 모든 것이 작업자 개인 계정으로 손으로 올라갔다. 카나리도, 롤백 스냅숏도, digest 고정도, 동시성 잠금도 그 경로에는 없었다.
 - 프로덕션에서 무엇이 터지나: 앞으로도 손으로 올리면 위 안전장치가 전부 우회된다. 잘못된 이미지를 즉시 100% 로 밀 수 있고 되돌릴 스냅숏이 없다.
 - 고치는 법: 저장소 변수를 설정하고, 시크릿을 채워 재배포하는 시점부터는 CI 경로로만 올린다.
@@ -230,7 +232,7 @@
 ### [중간] 도메인·부하분산기·Cloud Armor 가 없고 인증 도메인이 localhost 다
 
 - 근거: Terraform grep(domain_mapping|managed_ssl|security_policy|url_map|backend_service) -> 0건. infra/terraform/envs/prod/terraform.tfvars:28 auth_authorized_domains = ["localhost"].
-- 프로덕션에서 무엇이 터지나: 사용자가 https://store-os-web-254715048040.asia-northeast3.run.app 로 접속한다. Identity Platform 은 localhost 만 리디렉트를 허용하므로 실제 배포 도메인에서 소셜 로그인이 거부된다. 앱을 띄워도 로그인이 안 된다. 그리고 WAF·속도 제한·IP 차단 수단이 전혀 없다.
+- 프로덕션에서 무엇이 터지나: 사용자가 https://retired-deployment.invalid 로 접속한다. Identity Platform 은 localhost 만 리디렉트를 허용하므로 실제 배포 도메인에서 소셜 로그인이 거부된다. 앱을 띄워도 로그인이 안 된다. 그리고 WAF·속도 제한·IP 차단 수단이 전혀 없다.
 - 고치는 법: 도메인 확정 후 google_cloud_run_domain_mapping 또는 외부 HTTPS 부하분산기 + google_compute_security_policy(Cloud Armor 속도 제한)를 세우고 auth_authorized_domains 를 갱신한다. 대가는 월 약 20달러 고정비다.
 
 ### [중간] 공개 표면의 요청 타임아웃이 900초다
@@ -251,7 +253,7 @@
 
 ### [높음] 예산 알림이 없다 · 공개 LLM 표면에 지출 상한이 없다
 
-- 근거: Terraform 전수 grep(--include=*.tf, billing_budget) -> 0건. gcloud billing projects describe store-os-prod -> billingEnabled: True, 계정 01E5F2-F7BA02-71BD4E.
+- 근거: Terraform 전수 grep(--include=*.tf, billing_budget) -> 0건. gcloud billing projects describe retired-project -> billingEnabled: True, 계정 retired-billing-account.
 - 프로덕션에서 무엇이 터지나: api 는 INGRESS_TRAFFIC_ALL 과 allUsers 로 설계됐고 요청 타임아웃이 900초이며 뒤에 DeepSeek 과 OpenAI 호출이 있다. 앞단에 Cloud Armor 도 속도 제한도 없다. 악의적이든 버그든 호출이 폭주하면 모델 비용이 상한 없이 늘어나고 그것을 알리는 장치가 없다.
 - 고치는 법: google_billing_budget 을 선언하고 50%·90%·100% 임계에서 Pub/Sub 로 알린다. GCP 는 예산으로 지출을 차단하지 않지만, 도달 사실을 아는 것과 모르는 것의 차이가 크다.
 

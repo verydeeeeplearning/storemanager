@@ -1,9 +1,9 @@
 # 프로덕션 가동까지 남은 작업 · 전수 목록
 
-> 🔴 **2026-09-04 정정 — GCP 계정을 바꾼다.** `orchardlab1@gmail.com` 의 토큰이 죽어
-> `store-os-prod` 에 접근할 수 없다. 사용자 결정으로 새 계정에 새 프로젝트를 세운다.
+> 🔴 **2026-09-04 정정 — GCP 계정을 바꾼다.** `retired-operator@example.invalid` 의 토큰이 죽어
+> `retired-project` 에 접근할 수 없다. 사용자 결정으로 새 계정에 새 프로젝트를 세운다.
 > 아래 표의 GCP 관련 항목은 **새 프로젝트 기준으로 다시 읽어야 한다.** 옮기는 절차와
-> 다시 해야 하는 일의 정본은 `docs/operations/HANDOFF_20260904_계정교체.md` 다.
+> 다시 해야 하는 일의 정본은 `docs/operations/GCP_ENVIRONMENT_STATUS.md` 다.
 >
 > ⚠️ 계정과 무관한 항목(LAB-01 서명·Identity Toolkit 권한·웹 인증 교체)은 그대로 남는다.
 

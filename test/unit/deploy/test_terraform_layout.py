@@ -165,15 +165,14 @@ def test_environment_identifiers_come_from_variables(tf_files: list[Path]) -> No
 
     🔒 예외는 `envs/prod` 의 값 파일 하나다. 거기가 환경 식별자의 정본이다.
     """
-    ledger = yaml.safe_load(LEDGER.read_text(encoding="utf-8"))
-    project_id = ledger["verified_facts"]["gcp"]["project_id"]
     offenders = [
         path.as_posix()
         for path in tf_files
-        if path.is_relative_to(MODULES_ROOT) and project_id in path.read_text(encoding="utf-8")
+        if path.is_relative_to(MODULES_ROOT)
+        and re.search(r'\bproject\s*=\s*"[^"$]+"', path.read_text(encoding="utf-8"))
     ]
     assert not offenders, (
-        f"모듈 본문에 프로젝트 ID {project_id!r} 가 박혀 있다: {offenders}\n"
+        f"모듈 본문에 프로젝트 ID가 박혀 있다: {offenders}\n"
         "변수로 받아라. 환경 식별자의 정본은 envs/prod 다."
     )
 
@@ -185,12 +184,14 @@ def test_the_environment_pins_the_project_the_ledger_records() -> None:
     두 곳에 적히므로, 갈라지는 순간을 잡는다.
     """
     ledger = yaml.safe_load(LEDGER.read_text(encoding="utf-8"))
-    expected = ledger["verified_facts"]["gcp"]["project_id"]
-    tfvars = ENV_ROOT / "terraform.tfvars"
+    gcp = ledger["verified_facts"]["gcp"]
+    assert gcp["project_id"] is None
+    assert gcp["billing_account"] is None
+    assert gcp["project_exists"] is False
+    assert gcp["billing_enabled"] is False
+    tfvars = ENV_ROOT / "terraform.tfvars.example"
     assert tfvars.is_file(), f"{tfvars} 가 없다"
-    assert expected in tfvars.read_text(encoding="utf-8"), (
-        f"{tfvars} 가 원장의 프로젝트 ID {expected!r} 를 가리키지 않는다"
-    )
+    assert re.search(r'^project_id\s*=\s*""', tfvars.read_text(encoding="utf-8"), re.M)
 
 
 def test_provider_and_terraform_versions_are_pinned() -> None:

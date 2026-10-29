@@ -26,10 +26,11 @@
 from __future__ import annotations
 
 import getpass
+import os
 import subprocess
 import sys
 
-PROJECT = "store-os-prod"
+PROJECT = os.environ.get("GCP_PROJECT_ID", "").strip()
 
 #: (시크릿 이름, 설명, 회전이 선행되는가)
 WANTED: tuple[tuple[str, str, bool], ...] = (
@@ -79,6 +80,8 @@ def put(name: str, value: str) -> None:
 
 
 def main(argv: list[str]) -> int:
+    if not PROJECT:
+        raise SystemExit("GCP_PROJECT_ID must name an approved deployment project")
     only = set(argv[1:])
     targets = [item for item in WANTED if not only or item[0] in only]
     if only and not targets:
