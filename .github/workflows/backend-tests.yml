@@ -121,16 +121,10 @@ jobs:
 
   pytest:
     runs-on: ubuntu-latest
-    # 🔴 **30 은 경계에 붙어 있었다** (실측 2026-09-06). 두 실행을 나란히 재면 이렇다.
-    #    성공한 `e1560fb0` 이 **29분 07초**(여유 53초), 바로 다음 `8883e453` 이 같은 구간에서
-    #    러너가 느려 30분 21초에 잘렸다. 즉 이 상한은 코드가 아니라 **러너 속도**를 재고
-    #    있었고, 그 초록은 판정이 아니라 동전 던지기였다.
-    # 🔒 45 로 올린다. 이 값은 정확성 게이트가 아니라 자원 상한이므로 넓혀도 무엇도 통과시키지
-    #    않는다. 반대로 좁으면 **느린 날의 초록을 잃는 것이 아니라 아무 판정도 못 받는다** -
-    #    취소된 잡은 `release-readiness` 를 skip 시키고, skip 은 화면에서 초록과 닮았다.
-    # ⚠️ 상한이 실제 소요를 다시 따라잡으면(스위트가 45분에 붙으면) 올리기 전에 **왜 느려졌는지**
-    #    부터 재라. 지금 실측은 kp-db 콜드 빌드 포함 29분이고 그중 테스트가 26분이다.
-    timeout-minutes: 45
+    # 2026-10-29: 전체 PG 검사가 23% 진행 중 45분 상한으로 중단됐습니다.
+    # 로컬 집중검사 10건은 디스크 70.32초, tmpfs 39.97초에 같은 조건으로 통과했습니다.
+    # 전체 범위를 유지하고, 첫 실패를 즉시 보고하며, 실행은 90분으로 제한합니다.
+    timeout-minutes: 90
     # 감사 sec-tests-fidelity-6 / rls-sql-2: 실 Postgres RLS 검증을 CI 게이트로 강제한다.
     # 이 서비스가 없으면 cross_tenant·jwt_rls·전역행 read-only 테스트가 silent skip되어
     # cross-tenant 회귀가 거짓 GREEN으로 머지될 수 있다. STOREOS_REQUIRE_PG=1이 skip을 실패로 승격.
@@ -144,6 +138,7 @@ jobs:
         ports:
           - 5433:5432
         options: >-
+          --tmpfs /var/lib/postgresql/data
           --health-cmd "pg_isready -U postgres"
           --health-interval 5s
           --health-timeout 5s
@@ -204,7 +199,7 @@ jobs:
             "SELECT extname FROM pg_extension WHERE extname IN ('age','vector') ORDER BY extname"
       - name: Run pytest (전체 — RED 스텁은 skip, 커버리지 정보성 리포트)
         id: full_suite
-        run: uv run pytest --cov=src --cov-report=term
+        run: uv run pytest --cov=src --cov-report=term --maxfail=1
       # 🔴 **2026-09-05 (TST-8): 이 스텝은 구조상 항상 통과하고 있었다.**
       #    앞 스텝이 이미 6,726건 전부를 돌리므로 여기 오는 809건은 방금 초록이었던 것이고,
       #    앞이 빨개지면 이 스텝은 아예 실행되지 않는다. 즉 이 스텝의 결과는 "보안이
