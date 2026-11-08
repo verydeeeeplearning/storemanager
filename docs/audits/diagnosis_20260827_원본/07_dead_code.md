@@ -1,3 +1,5 @@
+> 2026-10-29 정리: 종료 고객과 폐쇄 환경의 식별정보를 제거했습니다. 아래 내용은 작성 당시의 기록입니다.
+
 # 시연 잔재·죽은 코드 실측 (2026-08-27)
 
 > 상태: 완료 — D-1~D-5 전 섹션 실측 완료, §8에 한계·미검증 항목 명시
@@ -5,7 +7,7 @@
 ## 0. 측정 방법과 한계
 
 **정정 (조율자 지적, 작업 중 수신 — 즉시 반영)**: 프롬프트 D-2 배경에 적힌
-"`docs/biz/청솔로9_미팅_20260822/`에 `.omc/state/` 에이전트 하네스 산출물 5개가 실수로
+"`제거된 고객 자료`에 `.omc/state/` 에이전트 하네스 산출물 5개가 실수로
 커밋돼 있다"는 **틀린 출발점**이었다. 독립적으로 재확인함:
 
 ```
@@ -37,7 +39,7 @@
   `@router.get/post/put/patch/delete` 데코레이터 수(218)를 근사치로 썼고, 이 수가
   프롬프트가 인용한 라이브 수치와 정확히 일치해 신뢰도를 보강했다. **엔드포인트 함수
   단위 BFF/테스트 소비 대조는 하지 않았다** — §4.6·§8에 한계로 명시.
-- 브랜드 오염: `청솔로9`·`청솔로 9` 문자열 grep 전수 + 테스트 파일 내 리터럴 여부 확인.
+- 브랜드 오염: `종료 고객`·`종료 고객 9` 문자열 grep 전수 + 테스트 파일 내 리터럴 여부 확인.
 
 **한계**: 서버는 기동하지 않았다(품질 게이트 실행 없음 — 이 작업은 인벤토리이지 검증이 아님).
 정적 그래프는 동적 import·문자열로 조립된 경로·재수출 체인을 놓칠 수 있다 — 각 D-3 판정에
@@ -49,10 +51,10 @@
 ```
 증거: git ls-files | grep "백업화면"  → 0건 (bash grep, 한글 패턴)
 증거: python -c "'백업화면' in f for f in git-ls-files-output" → 9건 실재
-      (docs/biz/청솔로9_미팅_20260822/백업화면/*.png ×8 + 백업화면.pdf)
+      (docs/biz/종료 고객_미팅_20260822/백업화면/*.png ×8 + 백업화면.pdf)
 ```
 원인은 **검색어(패턴)가 한글일 때**로 좁혀진다 — grep 패턴이 ASCII(`demo`·`omc`·
-`cheongsolro` 등)면 UTF-8 바이트 스트림 안에서 정상 매치된다(ASCII 바이트는 UTF-8
+`retired-customerro` 등)면 UTF-8 바이트 스트림 안에서 정상 매치된다(ASCII 바이트는 UTF-8
 연속 바이트와 절대 겹치지 않으므로). 이번 세션부터 **한글 리터럴 검색은 전부 Python
 `in` 연산자로 재검증**했다(git 자체의 pathspec 매칭은 C 레벨이라 영향 없음 — 문제는
 grep 프로세스 인자로 넘어가는 한글 패턴 자체다). 이 교정 **이전에** 내가 낸 "0건"
@@ -66,13 +68,13 @@ Python으로 파싱해 상태 코드를 앞 2바이트로 정확히 갈랐다.
 
 ## 1. 요약 (유형별 건수·용량)
 
-**브랜치 규모**: `demo/cheongsolro9` vs `main` — 148 커밋, 795 files changed,
+**브랜치 규모**: `종료된 시연 브랜치` vs `main` — 148 커밋, 795 files changed,
 +113,137/−2,330 (merge-base `e30979f0`).
 
 | 유형 | 건수/용량 | 위치 | 상태 |
 |---|---|---|---|
 | 원 출발점 오류 정정 | 1건 | `.omc/state/` | **정정**: 커밋된 적 없음(gitignore가 막음) |
-| 시연 전용 스크립트 | 3개(총 3,557줄) | `scripts/{seed_cheongsolro9_demo,reset_demo_runs}.py`, `build_demo_backup.mjs` | 보존 또는 판단 필요(§2) |
+| 시연 전용 스크립트 | 3개(총 3,557줄) | `scripts/{seed_retired-customer_demo,reset_demo_runs}.py`, `build_demo_backup.mjs` | 보존 또는 판단 필요(§2) |
 | 시연/QA Playwright 자산 | 설정 5개 + spec 34개 | `playwright.*.config.ts`, `e2e/{demo,qa,live}/**` | 1개 중복(죽음), 나머지 정상(§2,§4) |
 | 로컬 디스크 잔재(미추적) | **3.2GB·12,263파일** | `web/.next-broken/` | 안전하게 삭제 가능(§3.1) |
 | 이미 자체 교정된 항목 | `.gitignore` 9줄 | 루트 | 조치 불요(§3.2) |
@@ -100,7 +102,7 @@ main...HEAD` 요약 줄 = **795 files changed, 113137(+), 2330(-)**(merge-base
 두 줄로 잡힘) · src 76 · e2e 64 · scripts 14 · prototypes 4 · design 2 · 루트 설정
 파일 다수.
 
-### 2.1 `scripts/seed/seed_cheongsolro9_demo.py` (3,022줄)
+### 2.1 `scripts/seed/seed_franchise_demo.py` (3,022줄)
 - 증거: `wc -l` → 3022. 클라이언트명이 파일명에 박혀 있다.
 - 증거: `test/unit/test_demo_seed_uses_the_product_path.py`가 AST로 이 파일을 파싱해
   `manual_checks`/`manual_check_judgments`에 raw `INSERT`가 없는지, 대신
@@ -108,10 +110,10 @@ main...HEAD` 요약 줄 = **795 files changed, 113137(+), 2330(-)**(merge-base
   메서드)를 실제로 호출하는지 검증한다 — **양성 대조 포함**(꾸며낸 INSERT는 잡고,
   docstring 인용은 안 잡는다는 것까지 그 테스트 파일 자체가 확인한다).
 - 판정: **판단 필요** — 메커니즘(제품 경로로 시드)은 재사용 가치가 있고 회귀 센서
-  역할도 겸하지만, 파일명·주석에 클라이언트명(청솔로9)이 전면에 박혀 있어 그대로 다음
+  역할도 겸하지만, 파일명·주석에 클라이언트명(종료 고객)이 전면에 박혀 있어 그대로 다음
   시연에 재사용하기엔 브랜드가 새고, 삭제하면 그 회귀 센서(`test_demo_seed_uses_the_
   product_path.py`)가 깨진다(그 테스트가 이 파일 경로를 하드코딩해서 가리킨다 —
-  `_SEED = ... / "seed_cheongsolro9_demo.py"`). 즉 **이 스크립트를 지우려면 그 테스트도
+  `_SEED = ... / "seed_franchise_demo.py"`). 즉 **이 스크립트를 지우려면 그 테스트도
   함께 다뤄야 한다** — 사용자 판단 필요.
 
 ### 2.2 `scripts/e2e/reset_demo_runs.py` (285줄)
@@ -126,7 +128,7 @@ main...HEAD` 요약 줄 = **795 files changed, 113137(+), 2330(-)**(merge-base
 ### 2.3 `scripts/e2e/build_demo_backup.mjs` (250줄, Aug 24 21:24)
 - 증거: 헤더 docstring — 노트북이 안 켜져도 미팅이 되도록 `test-results-demo/`
   스크린샷을 골라 `docs/biz/…/백업화면/`로 옮기고 PDF 한 장으로 묶는다.
-- 증거: `docs/biz/청솔로9_미팅_20260822/백업화면/` **9개 파일(PNG 8 + PDF 1)이 이미
+- 증거: `제거된 고객 자료` **9개 파일(PNG 8 + PDF 1)이 이미
   git에 추적**돼 있다 (`git ls-files` 로 확인 — 최초 bash grep은 한글 패턴 문제로
   0건을 오보했다, §0 참고). mtime **2026-08-21** — 오늘(08-27)보다 6일 전, 화면이
   바뀌었으면 재생성해야 한다는 스크립트 자체 경고와 맞물려 **최신이 아닐 가능성**.
@@ -182,12 +184,12 @@ fixtures 2 + harness 1 + `.auth/`(gitignore))
   문서화하고 있어 **의도된 수동 하네스**(e2e:live와 같은 패턴)로 판단.
 - 판정: **보존(자산)** — 클라이언트 무관, 제품 전반 QA 하네스.
 
-### 2.7 `docs/biz/청솔로9_미팅_20260822/` — 실측 재정정
+### 2.7 `제거된 고객 자료` — 실측 재정정
 - 🔴 **원 출발점(15MB·121파일)은 디스크(`find`) 기준이었다.** git 추적 기준(`git
   ls-tree`)으로 재측정: **9.31 MB · 89 파일**(38 png·22 svg·17 md·8 pdf·3 pptx·1 docx).
   다른 32개(디스크 121 − 추적 89)는 아래 두 갈래:
-  - **untracked 27개** — `22_커스터마이징_제안_청솔로9.md` ~ `35_커스터마이징_수행계획_
-    청솔로9_v2.pptx` 등 22~35번 문서(고객 커스터마이징 제안서 v2·v3 반복본, `.zip` 실행
+  - **untracked 27개** — `22_커스터마이징_제안_종료 고객.md` ~ `35_커스터마이징_수행계획_
+    종료 고객_v2.pptx` 등 22~35번 문서(고객 커스터마이징 제안서 v2·v3 반복본, `.zip` 실행
     계획 포함). 오늘(08-27) 이전 세션들이 작업하다 아직 커밋 안 한 것으로 보임.
   - **modified 30개** — 전부 `21_화면캡처/*.png`(오늘 재캡처된 시연 스크린샷,
     이 대화 시작 시점의 git status에도 동일하게 나타남).
@@ -225,7 +227,7 @@ AGENTS.md 명시)이라는 것도 원 프롬프트·AGENTS.md 서술과 일치.
 ## 3. D-2 실수로 들어간 것 (즉시 정리 가능한 것 먼저)
 
 ### 3.0 정정 — 원 출발점에서 틀렸던 항목
-🔴 프롬프트가 제시한 "`docs/biz/청솔로9_미팅_20260822/.omc/state/` 에이전트 하네스 산출물
+🔴 프롬프트가 제시한 "`제거된 고객 자료` 에이전트 하네스 산출물
 5개가 실수로 커밋" 는 **틀렸다** — `.omc/state/`는 `.gitignore:2:.omc/`로 이미 막혀
 있고 `git ls-files`에 0건이다(§0 상세). **커밋된 적이 없으므로 정리할 것도 없다.**
 
@@ -547,9 +549,9 @@ runtime 실행승인은 미완료"라고 문서화해서, BFF가 아직 안 부�
 
 ### 6.1 측정 방법 (한글 리터럴 — Python으로 재검증, §0 교훈 적용)
 ```
-증거: git ls-files -z를 Python으로 파싱 후 '청솔로9'/'청솔로 9' in path/content로 판정
+증거: git ls-files -z를 Python으로 파싱 후 '종료 고객'/'종료 고객 9' in path/content로 판정
       (bash grep 한글 패턴 함정 회피)
-경로에 브랜드명 포함: 89개 파일(=docs/biz/청솔로9_미팅_20260822/ 디렉터리 자체 — §2.7 참고)
+경로에 브랜드명 포함: 89개 파일(=docs/biz/종료 고객_미팅_20260822/ 디렉터리 자체 — §2.7 참고)
 내용에 브랜드명 포함: 50개 파일 — docs/ 26 · web/ 12 · e2e/ 6 · scripts/ 2 ·
                       playwright.{capture,demo,rehearsal}.config.ts 3 · test/ 1
 ```
@@ -559,7 +561,7 @@ runtime 실행승인은 미완료"라고 문서화해서, BFF가 아직 안 부�
 |---|---|---|
 | `web/app/layout.tsx:93,96` | `<title>` 기본값·템플릿, meta description | 쉬움(문자열 치환) |
 | `web/app/manifest.ts:9-10` | PWA `name`·`short_name`·`description` | 쉬움 |
-| `web/app/login/page.tsx:27,29,34` | 로그인 히어로 문구·저작권 표기 | 쉬움~중간(문구 자체가 청솔로9 인용을 전제로 쓰임) |
+| `web/app/login/page.tsx:27,29,34` | 로그인 히어로 문구·저작권 표기 | 쉬움~중간(문구 자체가 종료 고객 인용을 전제로 쓰임) |
 | `web/components/AppNav.tsx` (5곳) | 사이드바·모바일메뉴 브랜드 텍스트 | 쉬움 |
 | `web/components/AppShell.tsx:83` | 앱 셸 태그라인 | 쉬움 |
 | `web/components/BrandSprite.tsx` | **생성물** — 브랜드 심볼/락업 SVG | **쉬움, 이미 문서화됨(6.3)** |
@@ -570,7 +572,7 @@ runtime 실행승인은 미완료"라고 문서화해서, BFF가 아직 안 부�
 ### 6.3 로고/심볼 되돌림 — 이미 셀프 문서화되어 있음(모범 사례)
 ```
 증거(web/scripts/build-brand-sprite.mjs:29-32, 코드 주석 원문):
-"🔴 demo/cheongsolro9 전용 — 브랜드 심볼·락업만 청솔로9 소나무로 갈아끼웠다.
+"🔴 종료된 시연 브랜치 전용 — 브랜드 심볼·락업만 종료 고객 소나무로 갈아끼웠다.
  원본 마이파이소 에셋(H1-sly-face-mark·H3-horizontal-lockup)은 지우지 않았다;
  main 복귀는 이 두 줄을 되돌리고 재생성하면 끝난다. 심볼 id를 그대로 둔 덕에
  BrandMark 호출처를 한 곳도 건드리지 않는다."
@@ -584,37 +586,37 @@ runtime 실행승인은 미완료"라고 문서화해서, BFF가 아직 안 부�
 
 ### 6.4 색상·형태 토큰 되돌림 — **단순 문자열 치환이 아니다**
 ```
-증거(web/app/globals.css:227, 원문): "그래서 값만 청솔로9 BI GREEN(#009c3d)으로 갈면
+증거(web/app/globals.css:227, 원문): "그래서 값만 종료 고객 BI GREEN(#009c3d)으로 갈면
       후자가 조용히 깨진다" — 색상값 교체가 다른 무언가(대비비 등)를 조용히 깨뜨릴 수
       있음을 코드가 스스로 경고.
-증거(web/app/globals.css:1012, 원문): "🔒 라운드를 지우지 않는다. 청솔로9는 둥근 형태가
+증거(web/app/globals.css:1012, 원문): "🔒 라운드를 지우지 않는다. 종료 고객는 둥근 형태가
       브랜드고 직각은 마이파이소의 [것이다]" — **버튼 라운드(pill) 형태 자체가 브랜드
       귀속으로 코드에 명시**돼 있다. 색상만이 아니라 **형태 토큰까지 브랜드 전환의
       대상**이라는 뜻이다.
 ```
-→ 되돌림은 "청솔로9"라는 글자만 치환해서 끝나지 않는다. **색상 hex 값**과 **border-radius
+→ 되돌림은 "종료 고객"라는 글자만 치환해서 끝나지 않는다. **색상 hex 값**과 **border-radius
 계열 형태 토큰**을 마이파이소 원래 값으로 함께 되돌려야 하며, globals.css 스스로 "값만
 바꾸면 조용히 깨지는" 상호의존을 경고하고 있다 — 정확히 무엇이 깨지는지는 이번 진단에서
 추적하지 않았다(§8).
 
 ### 6.5 테스트가 값을 고정하고 있는 곳 — **`brand-tokens.test.ts`가 핵심**
 ```
-증거(web/lib/brand-tokens.test.ts:44, 원문): "🔴 demo/cheongsolro9 브랜치에서 값만
-      청솔로9 오렌지로 교체했다(2026-08-21)" — 테스트 파일 자신이 자기 단언값을
+증거(web/lib/brand-tokens.test.ts:44, 원문): "🔴 종료된 시연 브랜치 브랜치에서 값만
+      종료 고객 오렌지로 교체했다(2026-08-21)" — 테스트 파일 자신이 자기 단언값을
       클라이언트 브랜드색으로 바꿨다고 커밋 로그처럼 기록하고 있다.
 ```
-→ **이 테스트는 지금 "청솔로9 오렌지"가 정답이라고 고정하고 있다.** globals.css의 색상
+→ **이 테스트는 지금 "종료 고객 오렌지"가 정답이라고 고정하고 있다.** globals.css의 색상
 변수를 마이파이소 원래 값으로 되돌리면 **`brand-tokens.test.ts`가 즉시 빨개진다** — 이건
 "코드가 죽었다"가 아니라 "테스트가 잘못된 대상에 고정돼 있다"는 뜻으로, 되돌릴 때 반드시
 같은 커밋에서 함께 되돌려야 하는 짝이다. `brand-shape.test.ts`(라인 12-13·49·55)와
-`design-tokens.test.ts`(라인 205)는 "청솔로9는 pill이 브랜드 언어다"라는 **설명 주석**만
+`design-tokens.test.ts`(라인 205)는 "종료 고객는 pill이 브랜드 언어다"라는 **설명 주석**만
 갖고 있고 실제 단언은 반지름 수치이지 브랜드명이 아니다 — 그런데 globals.css:1012가
 그 반지름 자체를 브랜드 귀속으로 명시하므로, **형태 값도 마이파이소 것으로 되돌려야
 할 가능성이 높다**(직접 대조는 안 함 — §8).
 
 ### 6.6 시연/QA 하네스 브랜드 참조 — 정상(§2에서 이미 판정)
 `e2e/demo/**` 4개·`e2e/qa/**` 2개·playwright 데모 계열 config 3개·`scripts/seed_
-cheongsolro9_demo.py`·`scripts/e2e/build_demo_backup.mjs`·`test/unit/test_demo_capture_
+retired-customer_demo.py`·`scripts/e2e/build_demo_backup.mjs`·`test/unit/test_demo_capture_
 freshness.py` — 전부 시연 전용 하네스로 브랜드명이 있는 것이 자연스럽다(§2 참고,
 재론 안 함).
 
@@ -641,7 +643,7 @@ freshness.py` — 전부 시연 전용 하네스로 브랜드명이 있는 것�
 | `playwright.capture.config.ts` | 삭제(중복, `demo.config.ts`의 `capture` 프로젝트로 대체됨) | 아니오(시연 후) | 지금은 손대지 않는다는 절대규칙. 기능은 이미 이관 완료돼 있어 삭제해도 회귀 없음 — 단 시연 당일 손대지 말 것 |
 | `scripts/e2e/build_demo_backup.mjs` 산출물 갱신 여부 | **판단 필요(사용자)** | 시연 전 결정만 | 8/21 백업이 최신 화면과 다를 수 있음(PLAN_58 체크박스 미완) — 재실행은 코드 변경이 아니라 산출물 갱신이라 리스크 낮음 |
 | `docs/biz/.../` untracked 27개(제안서 v2/v3) | 판단 필요(사용자) | 예/아니오 무관 | 영업 판단이지 기술 판단 아님 |
-| `scripts/seed/seed_cheongsolro9_demo.py` | 판단 필요(사용자) — 다음 시연 재사용 시 브랜드 중립 이름으로 리네임 검토 | 아니오(시연 후) | 삭제하면 `test_demo_seed_uses_the_product_path.py`가 하드코딩 경로로 깨짐 — 이름 바꿀 때 그 테스트도 같이 수정 필요 |
+| `scripts/seed/seed_franchise_demo.py` | 판단 필요(사용자) — 다음 시연 재사용 시 브랜드 중립 이름으로 리네임 검토 | 아니오(시연 후) | 삭제하면 `test_demo_seed_uses_the_product_path.py`가 하드코딩 경로로 깨짐 — 이름 바꿀 때 그 테스트도 같이 수정 필요 |
 | `scripts/e2e/reset_demo_runs.py` | 유지(자산, 브랜드 무관) | 해당 없음 | 다음 시연에도 재사용 가치 있는 일반 패턴 |
 | `e2e/demo/**`·`e2e/qa/**` | 유지(자산) | 해당 없음 | 브랜드 문구만 다음 시연 전 세탁 필요(§6.6은 이미 정상 판정, 그러나 재사용 시 문구 갱신은 필요) |
 | `web/app/layout.tsx`·`manifest.ts`·`AppNav.tsx`·`AppShell.tsx`·`login/page.tsx` 브랜드 텍스트 | main 복귀 시 되돌림 | 아니오(시연 후, `main`으로 되돌아갈 때) | §6.2 — 기계적 치환 |

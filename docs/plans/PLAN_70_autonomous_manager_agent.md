@@ -766,7 +766,7 @@ Phase 3 게이트는 HEAD `9fad3194`에서 다음과 같이 실행했습니다. 
 **사람이 할 일**
 
 - D-38: 카카오 콘솔 설정 → GitHub `production` 변수 `NEXT_PUBLIC_OAUTH_PROVIDERS` 등록 → web 배포 뒤 `/login` 버튼 확인 순서로 합니다. 이 변경을 합친 뒤에는 변수를 등록하기 전까지 web 배포가 첫 검증에서 멈춥니다.
-- D-40: 배포 워크플로가 요구하는 GitHub 변수 37개(D-38로 1개 늘어남)가 `production` 환경에 없습니다. `GCP_PROJECT_ID`가 계정 교체 전 값(`store-os-prod`)인지 먼저 확인하고, Terraform 적용 뒤 `scripts/ops/emit_github_variables.py`로 파생 가능한 변수를 등록합니다.
+- D-40: 배포 워크플로가 요구하는 GitHub 변수 37개(D-38로 1개 늘어남)가 `production` 환경에 없습니다. `GCP_PROJECT_ID`가 계정 교체 전 값(`retired-project`)인지 먼저 확인하고, Terraform 적용 뒤 `scripts/ops/emit_github_variables.py`로 파생 가능한 변수를 등록합니다.
 - D-37: `PLAN40_ENABLED_FEATURE_FLAGS`에 `ASSISTANT_CONVERSATION`을 포함한 값을 등록하기 전에 모델 비용 상한과 질문 문장의 개인정보 처리를 확인합니다.
 - D-21: 소스 감시 Cloud Run Job과 Scheduler를 만듭니다. 만들기 전까지 운영의 모든 소스가 '수집 멈춤'으로 판정됩니다.
 - D-56: `pnpm run e2e:live`를 1번 실행해 08 spec의 tick 호출과 검토함 단언을 확인합니다.

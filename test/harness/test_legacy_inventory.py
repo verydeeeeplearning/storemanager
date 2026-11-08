@@ -49,7 +49,7 @@ REPLACEMENTS: tuple[tuple[str, str, str], ...] = (
     ),
     (
         "deploy/gcp/production.env.example",
-        "infra/terraform/envs/prod/terraform.tfvars",
+        "infra/terraform/envs/prod/terraform.tfvars.example",
         "환경 식별자의 정본이 tfvars 로 옮겨졌다",
     ),
 )

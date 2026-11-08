@@ -61,13 +61,14 @@ superuser 비밀번호는 VM 의 데이터 디스크(root 전용 파일)에서 *
 from __future__ import annotations
 
 import json
+import os
 import secrets
 import string
 import subprocess
 import sys
 from urllib.parse import quote
 
-PROJECT = "store-os-prod"
+PROJECT = os.environ.get("GCP_PROJECT_ID", "").strip()
 INSTANCE = "store-os-primary"
 
 #: `app` 역할이 사는 데이터베이스. 마이그레이션 106개가 여기에 적용된다.
@@ -414,6 +415,8 @@ def stage_kp() -> None:
 
 
 def main(argv: list[str]) -> int:
+    if not PROJECT:
+        raise SystemExit("GCP_PROJECT_ID must name an approved deployment project")
     if len(argv) != 2 or argv[1] not in {"pre", "kp"}:
         print(__doc__, file=sys.stderr)
         return 2

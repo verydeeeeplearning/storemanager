@@ -1,13 +1,25 @@
 # AGENTS.md
 
+## 제품 설계 철학 — 장기 구현의 공통 기준
+
+제품 방향·설계·구현·리뷰 전에 [W 작업 트리의 MEMORY.md](<C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/MEMORY.md>)를 읽습니다. 목표는 **인간의 판단 없이도 제대로 가게를 운영하는 Agent**입니다. 구두 위임의 지속 적용, 업장별 동적 workflow·Decision, 실제 결과 확인·복구, 앱에 맞는 기억, 실제 trace 검증을 공통 원칙으로 유지합니다.
+
+제품 철학의 정본은 위 문서 하나입니다. 현재 기본 폴더는 최신 구현과 다르므로 본문을 따로 복제하지 않습니다. W 통합 시 `MEMORY.md`와 관련 문서를 함께 가져오고 이 연결을 저장소 상대경로로 바꿉니다. 현재 구현·중지·미결은 최신 공통 인계를 따르며 철학 기록만으로 운영 권한을 확대하거나 구현을 자동 재개하지 않습니다.
+
+관련 기술 근거는 [2026-10-15 LangChain 생태계 점검](<C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/docs/design/langchain-ecosystem-audit-20261015.md>)입니다. 최신 API와 관측 규약은 W의 현행 지침을 확인합니다. 아래 self-host Langfuse 전용 문구는 W의 2026-10-10 단일 선택 sink 개정 전 이력입니다.
+
+**2026-10-19 최신 PLAN71 인계:** [공통 인계](<C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/docs/release/plan71/HANDOFF_next_agent_20261019.md>)를 먼저 읽습니다. 사용자가 작업을 재개하도록 지시했고 후속 선택 통합과 검증을 진행했습니다. 현재 구현은 W 작업 트리의 미커밋 상태이며 기본 폴더 코드와 다릅니다. 표준 전체 검사의 현재 입력 고정·실행 상태와 남은 실제 Agent 인수는 위 문서를 따릅니다. 10월 17일 중지 상태의 원격 보존과 이전 PLAN71·PLAN70 기록은 이력이며 후속 미커밋 구현이 원격에 반영됐다는 뜻이 아닙니다.
+
+
 ## 현재 인수인계 — 모든 Agent가 작업 전에 읽습니다
 
-사용하는 도구와 관계없이 이 디렉토리에서 작업을 이어받는 Agent는 [최신 미결 인계](docs/release/plan70/HANDOFF_next_agent_20261009_unresolved.md)를 먼저 읽습니다. Codex 채팅의 이전 내용을 볼 수 없어도 이 문서로 같은 작업 상태를 확인할 수 있습니다.
+사용하는 도구와 관계없이 이 디렉토리에서 작업을 이어받는 Agent는 [최신 PLAN71 인계](<C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/docs/release/plan71/HANDOFF_next_agent_20261019.md>)를 먼저 읽습니다. Codex 채팅의 이전 내용을 볼 수 없어도 이 문서로 같은 작업 상태를 확인할 수 있습니다.
 
-- 사용자 요청으로 구현을 중지했습니다. Phase 1~5는 완료, Phase 6은 미결, Phase 7~8은 미착수입니다.
-- Phase 6의 실제 코드는 기본 폴더가 아니라 `C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저`에 미커밋 상태로 보존했습니다. 작업 위치·실제 로그·남은 검증은 인계 문서를 따릅니다.
-- 앞선 계속 진행 지시로 자동 재개하지 않습니다. 사용자가 재개를 지시하면 인계를 읽고 현재 변경부터 확인합니다.
-- 루트 [HANDOFF.md](HANDOFF.md)도 같은 인계 문서로 연결됩니다. 도구별로 인계 내용을 따로 만들지 않습니다.
+- 사용자가 2026-10-19에 작업 재개를 지시했습니다. R3-B·R4·R5와 앞 단계의 실제 인수 잔여는 미완료입니다. 최신 후속 통합과 검증은 공통 인계를 따릅니다.
+- 실제 코드는 기본 폴더가 아니라 `C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저`(브랜치 `codex/plan71-handoff-20261017`)에 있습니다. 작업 위치·실제 로그·남은 검증은 인계 문서를 따릅니다.
+- W의 현재 전체 검사 입력 고정과 실행 상태를 먼저 확인합니다. 실행 중인 고정 소스를 바꾸거나 예전 중지 checkpoint로 덮어쓰지 않습니다. 새 운영 권한·예산·모델 호출은 최신 인계의 경계를 유지합니다.
+- [PLAN70 인계(2026-10-09)](docs/release/plan70/HANDOFF_next_agent_20261009_unresolved.md)는 Phase 6 중지 당시의 이력이며 현재 기준이 아닙니다.
+- 루트 [HANDOFF.md](HANDOFF.md)도 같은 최신 W 공통 인계를 안내합니다. 도구별 인계를 따로 만들지 않습니다.
 
 > 이 디렉토리에서 작업하는 모든 종류의 코딩 에이전트 공통 지침. Claude Code 는 CLAUDE.md(→ 본 파일 import)로 읽는다.
 > 단일 출처: 테스트 운영 규칙은 `e2e/SSOT.md`(웹 E2E) + 루트 `TESTING.md`(Agent Kernel).
@@ -22,7 +34,9 @@
 |---|---|---|
 | 코드를 고친다(TDD 사이클·품질 게이트·자가검증) | `docs/HARNESS_PROTOCOL.md` | 9.6KB |
 | 다음 구현 작업을 결정한다 | `docs/plans/PLAN_00_index.md` §1.1 → `docs/plans/PLAN_25_phase1_wbs.md` | — |
-| PLAN_70 미결 작업을 이어받는다. 사용자 요청으로 중지했으며 Phase 6은 미결이다 | `docs/release/plan70/HANDOFF_next_agent_20261009_unresolved.md` | — |
+| PLAN71 후속 작업을 이어받는다. R3-B·R4·R5와 이전 실제 인수는 미완료이며 W 전체 검사 입력 고정을 먼저 확인한다 | [W 작업 트리의 `docs/release/plan71/HANDOFF_next_agent_20261019.md`](<C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/docs/release/plan71/HANDOFF_next_agent_20261019.md>) | — |
+| PLAN76(Agent 실행의 LangSmith Cloud 배포 전환)을 이어받는다. P0부터 시작하며 커밋·배포·비용은 사용자 승인이 필요하다. 구현은 W에서 한다 | [W 작업 트리의 `docs/release/plan76/HANDOFF_next_agent_20261101.md`](<C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/docs/release/plan76/HANDOFF_next_agent_20261101.md>) | 없음 |
+| PLAN_70 중지 당시(2026-10-09)의 이력을 본다. 현재 상태는 PLAN71 인계가 대체했다 | `docs/release/plan70/HANDOFF_next_agent_20261009_unresolved.md` | — |
 | PLAN68 옛 단계 파이프라인의 이력을 본다(mgr01 실행 구조는 PLAN_70 이 대체했다) | `docs/release/plan68/HANDOFF_next_agent_20261005.md` | — |
 | 백엔드 커널 구현에 착수한다(현재 상태·차단 항목·사람 개입) | `docs/agents/execution-status.md` | 12KB |
 | 테스트·E2E 를 돌린다, 또는 `web/` 을 고쳤다 | `docs/agents/e2e-control.md` | 35KB |
@@ -31,8 +45,8 @@
 | 회의록을 쓰거나 액션아이템을 추출한다 | `docs/agents/team-and-meetings.md` | 1.7KB |
 | 계획서·주석의 `[[슬러그]]` 인용이 무엇을 주장하는지 확인한다 | `docs/agents/memory-index.md` | 19KB |
 | 테스트 마커·RED 스텁 인벤토리를 확인한다 | `TESTING.md` | 102KB |
-| GCP 배포를 이어받는다 | `docs/operations/HANDOFF_20260904_계정교체.md` | — |
-| 옛 계정(`orchardlab1`) 시절의 배포 이력을 본다 | `docs/operations/HANDOFF_20260819_GCP배포.md` | — |
+| GCP 배포를 이어받는다 | `docs/operations/GCP_ENVIRONMENT_STATUS.md` | — |
+| 옛 계정(`retired-operator`) 시절의 배포 이력을 본다 | `docs/operations/HANDOFF_20260819_GCP배포.md` | — |
 
 ⚠️ **`docs/agents/e2e-control.md` 는 크다.** 전체를 읽지 않아도 된다. 그 파일 머리말의 표에서
 필요한 절(§A~§E)만 고른 뒤 `grep -n` 으로 제목을 찾아 그 범위만 읽는다.
@@ -164,3 +178,5 @@ Phase 마다 전체 스위트를 돌리지 않고 바뀐 파일과 영향받는 
 - domain(엔티티·계약)은 외부 의존 0. use case는 port 인터페이스에만 의존. 의존성 주입은 composition root에서만.
 - 테스트는 port(계약)에 대해 작성하고, 지금은 in-memory fake로 검증한다. 실제 어댑터가 생기면 fixture만 교체한다.
 - **종속규칙은 `test/harness/test_clean_arch_boundaries.py`(AST import-guard)가 강제한다** — domain의 외부의존·application의 infrastructure import는 pytest 실패. 작업 규약 정본은 `docs/HARNESS_PROTOCOL.md`.
+
+[2026-10-17 중지 checkpoint 이력](<C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/docs/release/plan71/HANDOFF_next_agent_20261017.md>)은 보존하며 현재 기준과 구분합니다.

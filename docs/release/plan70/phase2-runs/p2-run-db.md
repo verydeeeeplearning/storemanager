@@ -1,3 +1,5 @@
+> 2026-10-29 정리: 종료 고객과 폐쇄 환경의 식별정보를 제거했습니다. 아래 내용은 작성 당시의 기록입니다.
+
 # PLAN_70 Phase 2 DB 객체 삭제 실행 기록 (p2-run-db)
 
 상태: 완료. DB-0 확인, DB-2 커밋 `395fad3c`, DB-3 커밋 `a04550a4`
@@ -37,7 +39,7 @@
 
 - hosted DB에 0177을 적용하기 전에 superuser 또는 `BYPASSRLS` 역할로 위 6개 표의 행 수를 확인해야 합니다. 질의는 명세 `p2-manifest-db.md` 6.4절을 쓰되 `rendered_results`, `inner_model_results` 줄은 뺍니다. `FORCE ROW LEVEL SECURITY` 때문에 일반 역할은 0으로 보입니다.
 - migration 가드(`row_security = off`)가 migration 역할에서 동작하는지(역할이 `BYPASSRLS` 또는 superuser인지) 확인해야 합니다. Cloud SQL의 migration 역할 속성은 이 작업에서 확인하지 못했습니다.
-- sandbox v1 함수 5개를 호출하는 이전 리비전이 서비스 중이 아닌지 확인해야 합니다. 운영 환경이 한 번도 부팅하지 않았다는 근거(`HANDOFF_20260904_계정교체.md`)에 기댄 판단입니다.
+- sandbox v1 함수 5개를 호출하는 이전 리비전이 서비스 중이 아닌지 확인해야 합니다. 운영 환경이 한 번도 부팅하지 않았다는 근거(`GCP_ENVIRONMENT_STATUS.md`)에 기댄 판단입니다.
 - 적용 전 `pg_dump --schema-only` 보관을 권고합니다. hosted DB 적용은 PLAN_70 범위 밖이며 별도 승인 대상입니다.
 
 ## DB-2 DROP migration과 시험 (커밋 1개)

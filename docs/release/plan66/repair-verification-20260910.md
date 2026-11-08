@@ -1,3 +1,5 @@
+> 2026-10-29 정리: 종료 고객과 폐쇄 환경의 식별정보를 제거했습니다. 아래 내용은 작성 당시의 기록입니다.
+
 # PLAN_66 완료 판정 정정 이후 보강
 
 전체 목표는 PLAN_66의 45개 작업과 8개 출시 게이트다. 2026-09-10 감사에서 철회한 17개 완료 표시는 유지한다. 이 기록의 국소 통과 수치로 작업 전체를 완료 처리하지 않는다.
@@ -29,7 +31,7 @@ JUnit은 `.omx/plan66/`에 있다. 이전 전체 백엔드 7,471 통과 수치�
 
 `consent-bff-linux-first.xml` **1 passed**는 실제 Next BFF handler→FastAPI HTTP→PostgreSQL 경로다. 동의를 선행 시드하지 않고 필수 동의 3건·동일 명령 재전송·구버전 CAS 거절·철회·현재 진입 차단을 검증하며 마지막에 PG 사건 4개를 직접 확인한다. 로그인 세션/쿠키 바인딩만 대체하며 fetch는 실제다. 브라우저 실행은 포함하지 않는다.
 
-프로그램 범위 `ruff check src test scripts` 통과, 부모 파기 범위 수정 후 format **1,596 files** 통과, 최종 mypy **612 source files** 통과다. 전체 `pnpm run verify:static`는 별도 미추적 주문앱 문서의 `docs/biz/청솔로9_주문앱_20260909/html-source/build_report.py` E501 **25건**으로 실패했다. 해당 파일은 수정하지 않았으며 전체 명령 통과로 보고하지 않는다.
+프로그램 범위 `ruff check src test scripts` 통과, 부모 파기 범위 수정 후 format **1,596 files** 통과, 최종 mypy **612 source files** 통과다. 전체 `pnpm run verify:static`는 별도 미추적 주문앱 문서의 `제거된 고객 자료` E501 **25건**으로 실패했다. 해당 파일은 수정하지 않았으며 전체 명령 통과로 보고하지 않는다.
 
 ## 최신 보강 묶음의 전체 회귀
 

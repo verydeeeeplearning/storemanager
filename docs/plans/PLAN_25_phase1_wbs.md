@@ -312,7 +312,7 @@ DB 에서 `StaffProfile` 을 만드는 **세 곳 전부**가 그 값을 싣지 �
 | 인프라/시크릿 결정 | W0.6, W7.2, W12, PLAN_34 | Supabase region, **트레이스 싱크(2026-08-15 확정: self-host Langfuse 단일 — LangSmith 제거)**, API key/RBAC/naming | env/adapter seam까지만 구현, 실 credential은 문서에 하드코딩 금지 |
 | OKF Knowledge Plane 결정 | PLAN_32 P0 | ✅ AGE GO·OpenAI 임베딩 1차·D3/D12 결정 완료. 잔여=A7 임베딩 dim A/B 동결·A10 인입측 자동승급 e2e·전14법령 대량적재·운영 GCE 배포 | AGE adapter + ingest core는 GREEN. 잔여 품질/운영 tail만 별도 진행 |
 | 배포 사인오프 | PLAN_34, W7.6, W12 | Cloud Run/Scheduler/Supabase **Tokyo(W0.6-a 국외이전 결정)**/env/secrets, Discord notify-only, prod/preview/auto-deploy 정책 | 로컬 계약은 GREEN, 실제 rollout은 사인오프 후 진행 |
-| 파일럿 현장 확인 | W8, W13 | 3개 매장 + 청춘로 커피 피드백, 출시 판단 (⚫ 2026-09-14 청솔로9 프로젝트 종료. '청춘로 커피' 는 같은 W8 파일럿을 적은 W8.1 행의 '청솔로 커피' 와 같은 대상으로 판단했다) | 배포/피드백 루프는 운영자 확인 후 진행 |
+| 파일럿 현장 확인 | W8, W13 | 3개 매장 + 청춘로 커피 피드백, 출시 판단 (⚫ 2026-09-14 종료 고객 프로젝트 종료. '청춘로 커피' 는 같은 W8 파일럿을 적은 W8.1 행의 '종료 고객 커피' 와 같은 대상으로 판단했다) | 배포/피드백 루프는 운영자 확인 후 진행 |
 
 ## P0 실행 게이트 — PLAN_27/28/29 선행 보정
 
@@ -372,7 +372,7 @@ Gate split:
 |---|---|---|---|
 | **김민수** | Main SW Engineer | **P** (Platform/앱) | 기반 인프라(RLS·Identity·RBAC·Outbox), 드라이버 전체, 캡 앱레이어/repo, 결정적 도메인(순마진·제약룰 계산), 마이그레이션·trace/cost 인프라 |
 | **김태환(나)** | AI 시스템 설계 | **A** (AI/Agent) | Agent Kernel(LangGraph·HITL resume), OKF 지식레이어, LLM 판정(Vision)·지원금 매칭/초안, 룰엔진 *설계*, 스케줄 생성 알고리즘·가중치, autonomy/guardrails, prompt injection 방어, eval→promotion. *민수와 도메인/아키텍처 일부 겹침* |
-| **황동건** | 비즈/GTM | **B** (Biz, 비개발) | 법률 검토 소통(세무사법·삼쩜삼·개인정보), 세무 인력/외부업체 섭외, 마케팅 재정의, **고객사(서리단·청솔로) 소통·파일럿 온보딩**(청솔로9 프로젝트 2026-09-14 종료), 피드백 수렴 |
+| **황동건** | 비즈/GTM | **B** (Biz, 비개발) | 법률 검토 소통(세무사법·삼쩜삼·개인정보), 세무 인력/외부업체 섭외, 마케팅 재정의, **고객사(서리단·종료 고객) 소통·파일럿 온보딩**(종료 고객 프로젝트 2026-09-14 종료), 피드백 수렴 |
 
 > **분업 원칙**: 민수=플랫폼/결정적 코드, 태환=에이전트/LLM/지식/룰설계. **겹치는 도메인·아키텍처 결정은 둘이 페어**(특히 W1.1 포트 계약, W5.1 제약룰 코드↔설계 경계). 동건은 개발 비차단 병렬 트랙.
 
@@ -390,7 +390,7 @@ Gate split:
 | W0.3 | 마케팅 기능 재정의 | 동건 | 익일 | PLAN_07 §8 / PLAN_24 갱신 |
 | W0.4 | 개인정보보호법 컨설팅(직원 동의·목적제한) | 동건(법무 소통) | 2주 | PLAN_06 PII 정책 입력 |
 | W0.5 | 세무사법 검토 + 세무 인력 섭외 | 동건(섭외/소통)+태환(AI 보조경계) | 2-3주 | **Phase 2(MON-01) 착수 게이트** |
-| W0.6 | ✅ 결정(2026-06-25): Supabase region=Seoul(ap-northeast-2) → **⚠️ 2026-08-15 변경: 실제 프로젝트는 Tokyo(ap-northeast-1)** (아래 W0.6-a), LangSmith=**hosted**, project naming=`store-os-prod`/`store-os-dev`, RBAC=팀 3인(태환·민수·동건) **전원 Admin**, trace-off=`LANGSMITH_TRACING` 토글. env 변수는 `.env.example` 참조. API 키 값은 env 전용(문서·커밋 금지). 잔여=콘솔 실제 셋업 + service key 발급 | 민수 | 1주 | 개발 환경 |
+| W0.6 | ✅ 결정(2026-06-25): Supabase region=Seoul(ap-northeast-2) → **⚠️ 2026-08-15 변경: 실제 프로젝트는 Tokyo(ap-northeast-1)** (아래 W0.6-a), LangSmith=**hosted**, project naming=`retired-project`/`store-os-dev`, RBAC=팀 3인(태환·민수·동건) **전원 Admin**, trace-off=`LANGSMITH_TRACING` 토글. env 변수는 `.env.example` 참조. API 키 값은 env 전용(문서·커밋 금지). 잔여=콘솔 실제 셋업 + service key 발급 | 민수 | 1주 | 개발 환경 |
 | W0.6-a | 🔴 **국외이전 결정(2026-08-15, 태환)**: Supabase 프로젝트를 **Tokyo(ap-northeast-1)** 로 진행. 서울 재생성 권고를 듣고 내린 명시적 판단이다 | 태환(결정)·동건(법무) | — | **W0.4 입력 · PLAN_34 배포 사인오프 입력** |
 
 > W0.4는 **W7(PII 매트릭스) 입력**, W0.5는 Phase 2 전제(이번 Phase 비차단), W0.2는 **W4(MON-03 기업마당 API/보조 크롤링) 입력**.
@@ -505,7 +505,7 @@ Phase 1 포함 범위는 위 네 항목으로 고정한다. **RN 앱, full Agent
 ### W8. 테스트베드 파일럿 (회의 §7) · 👤 동건(고객사 소통/온보딩)+민수·태환(배포/대응)
 | ID | 작업 | 담당 | E |
 |---|---|---|---|
-| W8.1 | 서리단 3호점 오픈 배포 + 청솔로 커피 파일럿 (⚫ 2026-09-14 청솔로9 프로젝트 종료) | 동건(온보딩)+민수·태환(배포) | 3 |
+| W8.1 | 서리단 3호점 오픈 배포 + 종료 고객 커피 파일럿 (⚫ 2026-09-14 종료 고객 프로젝트 종료) | 동건(온보딩)+민수·태환(배포) | 3 |
 | W8.2 | 김태환 본인 점포 MVP 테스트 + 피드백 수렴 | 태환+동건(피드백) | 2 |
 | | **소계** | | **5** |
 
@@ -540,7 +540,7 @@ PLAN_27/28/29 P0/P1 gate PASS ────────────────�
   W7 크로스커팅(상시) → W7.6 출시 게이트(전 캡 머지 전 필수)
         │
         ▼
-  W8 테스트베드 파일럿(서리단/청솔로, 청솔로 2026-09-14 종료)
+  W8 테스트베드 파일럿(서리단/종료 고객, 종료 고객 2026-09-14 종료)
 ```
 
 종속 핵심:
@@ -560,7 +560,7 @@ PLAN_27/28/29 P0/P1 gate PASS ────────────────�
 
 ### W1 (06/18~) — 킥오프 + 포트 계약
 - [x] [민수+태환] W1.1 도메인 코어 + **포트 계약 확정**(`ModelGatewayPort`·`ToolPolicyGateway`·`ActionRiskTier`·`RuntimeControlKnobs`, 전원 unblock, 페어) — ✅ 도메인 코어 구현 완료(엔티티 8·VO 5·write-path, 42 green/99%, PLAN_01 Phase 1). 포트 계약은 `ports.py`+parity 테스트 green, 페어 동결 사인오프 및 SPEC 코드블록 동기화 완료(2026-06-25)
-- [~] [민수] W0.6 결정 완료(2026-06-25): Supabase Seoul(ap-northeast-2)·LangSmith hosted·project `store-os-prod`/`store-os-dev`·RBAC 전원 Admin·trace-off=`LANGSMITH_TRACING`·env=`.env.example`. 잔여=콘솔 실셋업+service key 발급
+- [~] [민수] W0.6 결정 완료(2026-06-25): Supabase Seoul(ap-northeast-2)·LangSmith hosted·project `retired-project`/`store-os-dev`·RBAC 전원 Admin·trace-off=`LANGSMITH_TRACING`·env=`.env.example`. 잔여=콘솔 실셋업+service key 발급
 - [ ] [태환] AI 설계 선작업: agent graph/노드·eval 데이터셋 골격·Vision 체크리스트 프롬프트 초안
 - [ ] [동건] W0.3 마케팅 재정의(익일) / W0.1 삼쩜삼 / W0.2는 태환과 협업
 - 게이트: 도메인 외부 import 0, 포트 mypy 0, provider 직접 호출 0, tool gateway 우회 0
@@ -629,9 +629,9 @@ PLAN_27/28/29 P0/P1 gate PASS ────────────────�
 - 게이트: **출시 게이트 통과 = 머지 허용**
 
 ### W13 — 테스트베드 파일럿 + 버퍼
-- [ ] [동건] W8.1 서리단 3호점·청솔로 온보딩 / [민수·태환] 파일럿 배포·대응 (⚫ 2026-09-14 청솔로9 프로젝트 종료)
+- [ ] [동건] W8.1 서리단 3호점·종료 고객 온보딩 / [민수·태환] 파일럿 배포·대응 (⚫ 2026-09-14 종료 고객 프로젝트 종료)
 - [ ] [태환+동건] W8.2 김태환 본인 점포 MVP 테스트, 피드백 수렴
-- [ ] 버그 수정·버퍼, Phase 2 전환 트리거(청솔로 40개점) 점검 (⚫ 청솔로9 프로젝트 2026-09-14 종료로 트리거 미정)
+- [ ] 버그 수정·버퍼, Phase 2 전환 트리거(종료 고객 40개점) 점검 (⚫ 종료 고객 프로젝트 2026-09-14 종료로 트리거 미정)
 
 ---
 
@@ -644,7 +644,7 @@ PLAN_27/28/29 P0/P1 gate PASS ────────────────�
 | M3 첫 캡 완료(MON-02) | W8말 | 외부의존 0 빠른 win |
 | M4 MVP 4개 완료 | W11말 | EXE-01·MON-02·MON-03·PEO-01 루프 닫힘 |
 | M5 출시 게이트 통과 | W12말 | Readiness 전 항목 그린. Blocking manifest entries are collected, non-`awaiting_impl`, non-skipped, passing, and release-claim allowed |
-| M6 파일럿 라이브 | W13말 | 서리단·청솔로 실사용 (⚫ 2026-09-14 청솔로9 프로젝트 종료) |
+| M6 파일럿 라이브 | W13말 | 서리단·종료 고객 실사용 (⚫ 2026-09-14 종료 고객 프로젝트 종료) |
 
 ### 4.1 2026-06-25 현장 피드백 반영 — 범위 확장 (일정 영향)
 > 본사 운영총괄 + 현장 F&B 슈퍼바이저 피드백으로 Phase 1 범위가 확장됨(PLAN_35·36·37). **M4(MVP 루프)·M6(파일럿) 일정이 늘어난다** — 아래를 반영해 재산정 필요.

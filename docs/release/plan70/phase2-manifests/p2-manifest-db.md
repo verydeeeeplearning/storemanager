@@ -1,3 +1,5 @@
+> 2026-10-29 정리: 종료 고객과 폐쇄 환경의 식별정보를 제거했습니다. 아래 내용은 작성 당시의 기록입니다.
+
 # PLAN_70 Phase 2 DB 객체 삭제 명세와 DROP migration 초안
 
 상태: 작성 완료. 기준은 브랜치 `codex/plan70-agent-manager`, HEAD `79001c46`입니다. 정적 읽기만 했고 DB 접속, 시험 실행, 서버 기동, 레포 수정은 하지 않았습니다. 이 파일이 유일한 산출물입니다.
@@ -55,7 +57,7 @@
 
 따라서 이전 리비전이 호출할 수 있는 객체를 지우는 일은 원칙상 `contracts/` 소관입니다. 이 명세에서 이전 리비전이 호출할 가능성이 있는 객체는 sandbox v1 함수 5개뿐입니다. 다음 두 사실 때문에 이번에는 `migrations/`에 두는 안을 기본으로 제안합니다.
 
-- 인벤토리 §0.6은 운영 환경이 아직 한 번도 부팅에 성공한 적이 없다고 적었습니다(`docs/operations/HANDOFF_20260904_계정교체.md:33`). 따라서 v1 을 부르는 이전 리비전이 서비스 중일 가능성이 없습니다.
+- 인벤토리 §0.6은 운영 환경이 아직 한 번도 부팅에 성공한 적이 없다고 적었습니다(`docs/operations/GCP_ENVIRONMENT_STATUS.md:33`). 따라서 v1 을 부르는 이전 리비전이 서비스 중일 가능성이 없습니다.
 - 앱 코드는 이미 `_v2`만 부릅니다(`src/infrastructure/sandbox/remote.py:188,263,331,344,363`).
 
 운영에 v1 호출 리비전이 있을 수 있다고 판단되면, 5절 SQL 의 '그룹 C'(sandbox 함수)만 `contracts/0177_...sql`로 옮깁니다. 시험 fixture 는 contracts 를 마지막에 적용하므로 시험 결과는 같습니다.
@@ -493,7 +495,7 @@ SELECT p.oid::regprocedure FROM pg_proc p JOIN pg_namespace n ON n.oid = p.prona
 |---|---|---|
 | `pos_connections`, `review_connections`, `telemetry`를 삭제 범위에서 뺀 판정 | 높음(코드 증거), 단 사용자 승인 범위와 어긋남 | 사용자는 등급 1~3 제거를 승인했고 이 3개 표는 인벤토리 §4.6 행에 들어 있습니다. 하지만 지우면 운영 route 와 거버넌스 manifest 가 깨집니다. 사용자가 3개 표를 지우라고 확정하면 O11의 선행 작업(웹훅 route 2개, 이벤트 표 2개, 거버넌스 manifest 항목)을 별도 묶음으로 만들어야 합니다 |
 | inner model replay(O10) 삭제 | 중간 | 호출처와 시험은 0건이고 사용자가 등급 3 제거를 승인했습니다. 그러나 `PLAN_45 §7`(`docs/plans/PLAN_45_donor_transplant.md:1092-1106`)의 초기 소견은 '비용 사고 직결, 유지가 합리적'이었습니다. 새 자율형 에이전트의 모델 호출에서 같은 장치가 필요한지는 PLAN_70 설계 문서에 언급이 없어 확인하지 못했습니다. 필요하다고 판단되면 O10을 이 migration 에서 빼도 나머지 그룹은 영향이 없습니다 |
-| sandbox v1 함수(O8)와 `heartbeat_v2`(O9) 삭제 | 중간 | 앱은 `_v2`만 부르지만 v1 은 롤링 배포 호환 래퍼로 의도된 것입니다. 운영이 한 번도 부팅하지 않았다는 근거(`HANDOFF_20260904_계정교체.md:33`, 인벤토리 §0.6)에 기댔습니다. 이전 리비전이 v1 을 부를 수 있다고 확인되면 `contracts/`로 옮기거나 삭제를 미뤄야 합니다 |
+| sandbox v1 함수(O8)와 `heartbeat_v2`(O9) 삭제 | 중간 | 앱은 `_v2`만 부르지만 v1 은 롤링 배포 호환 래퍼로 의도된 것입니다. 운영이 한 번도 부팅하지 않았다는 근거(`GCP_ENVIRONMENT_STATUS.md:33`, 인벤토리 §0.6)에 기댔습니다. 이전 리비전이 v1 을 부를 수 있다고 확인되면 `contracts/`로 옮기거나 삭제를 미뤄야 합니다 |
 | 가드 `DO` 블록(`row_security = off` 사용) | 중간 | DB 에서 실행해 보지 못한 초안입니다. 소유자 롤이 `BYPASSRLS`가 없으면 migration 이 오류로 멈춥니다(오류가 맞는 동작입니다). Cloud SQL 의 migration 롤이 이 속성을 가지는지는 확인하지 못했습니다. 6.4의 첫 질의로 확인합니다 |
 | `lock_timeout`과 잠금 대기 서술 | 낮음 | `DROP TABLE`이 FK 참조 대상 표(`tenants`, `stores`, `graph_runs`)에 강한 잠금을 요구한다는 서술은 PostgreSQL 동작에 대한 추정입니다. 로컬에서 `pg_locks`로 확인한 것이 아닙니다 |
 | 0117 DO 블록이 `sessions`에 트리거를 실제로 만들었는지 | 중간 | 컬럼 조건 판정(`information_schema`)이라 DB 없이는 확정할 수 없습니다. `DROP TABLE`은 어느 쪽이든 문제없이 지웁니다 |

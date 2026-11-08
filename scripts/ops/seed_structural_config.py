@@ -33,9 +33,10 @@ Cloud Run 은 시크릿으로 마운트하는 항목에 **버전이 없으면 �
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 
-PROJECT = "store-os-prod"
+PROJECT = os.environ.get("GCP_PROJECT_ID", "").strip()
 
 #: (시크릿 이름, 값, 왜 이 값인가)
 STRUCTURAL: tuple[tuple[str, str, str], ...] = (
@@ -82,6 +83,8 @@ def put(name: str, value: str) -> None:
 
 
 def main() -> int:
+    if not PROJECT:
+        raise SystemExit("GCP_PROJECT_ID must name an approved deployment project")
     for name, value, why in STRUCTURAL:
         if has_version(name):
             print(f"  {name:34s} 이미 값이 있다 — 건너뛴다")

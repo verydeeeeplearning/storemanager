@@ -138,3 +138,7 @@ override.tf.json
 
 # graft's local graph cache — regenerable, not committed (run `graft build`).
 /graft/
+
+# Deployment identifiers belong to the approved environment, not Git.
+infra/terraform/envs/prod/terraform.tfvars
+infra/terraform/envs/prod/backend.hcl

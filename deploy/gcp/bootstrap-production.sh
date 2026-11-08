@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-readonly PROJECT_ID="store-os-prod"
+readonly PROJECT_ID="${GCP_PROJECT_ID:?GCP_PROJECT_ID must name an approved deployment project}"
 readonly REGION="asia-northeast3"
 readonly GITHUB_REPOSITORY="verydeeeeplearning/storemanager"
 readonly GITHUB_ENVIRONMENT="production"
-readonly VPC_NETWORK="store-os-prod"
-readonly VPC_SUBNET="store-os-prod-run"
+readonly VPC_NETWORK="${GCP_VPC_NETWORK:-mypaiso-prod}"
+readonly VPC_SUBNET="${GCP_VPC_SUBNET:-mypaiso-prod-run}"
 readonly ARTIFACT_REPOSITORY="store-os"
 readonly API_SERVICE="store-os-api"
 readonly WORKER_SERVICE="store-os-worker"

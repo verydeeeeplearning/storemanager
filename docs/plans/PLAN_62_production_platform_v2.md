@@ -42,7 +42,7 @@
 
 | 질문 | 결정 | 영향 |
 |---|---|---|
-| 프로젝트 ID·결제 계정 | **CLI로 생성한다.** 이름은 `store-os-prod`, 결제 계정은 `01E5F2-F7BA02-71BD4E` | Phase 1의 차단이 해소된다. 남은 것은 명령 실행뿐이다 |
+| 프로젝트 ID·결제 계정 | **CLI로 생성한다.** 이름은 `retired-project`, 결제 계정은 `retired-billing-account` | Phase 1의 차단이 해소된다. 남은 것은 명령 실행뿐이다 |
 | 데이터베이스 | **가급적 Google 생태계** | 주 DB는 Cloud SQL로 간다. 단 지식 플레인 DB는 갈 수 없다(§3 D62-09) |
 | 국외 이전 판단 | **고려하지 않는다** | Phase 6의 선행 조건이 사라진다. OPEN-04를 이 계획에서 닫는다 |
 | GitHub 필수 체크 | **지금은 하지 않는다.** 배포 후 다음 단계로 미룬다 | 유료 플랜이라 기술적으로는 가능하나 의도적으로 미룬다 |
@@ -85,8 +85,8 @@
 | G-12 | 시크릿 노출 | `.env.bak.20260815`이 추적 파일이고 현행 키 15개와 값이 같다 | `git ls-files`, HANDOFF §1.1 |
 | G-13 | 코드 결합 | `composition.py` 6,030줄이 단일 조립 지점. `main.py` 841줄이 라우터 30개를 마운트 | `wc -l` |
 | G-14 | GitHub 플랜 | **유료 플랜이다**(2026-09-03 사용자 확인). 워크플로 주석의 "private·무료" 서술은 낡았다. 다만 credit 비용 때문에 CI를 일시 중단한다 | 사용자 확인. `backend-deploy.yml:24-31`이 낡음 |
-| G-15 | GCP 프로젝트 | **`store-os-prod`가 존재하지 않는다.** 계정의 프로젝트 6개는 전부 무관하다. 즉 배포된 적이 한 번도 없다 | `gcloud projects list` |
-| G-16 | 결제 계정 | 3개 중 `01E5F2-F7BA02-71BD4E`(My Billing Account 1) 하나만 `OPEN=True` | `gcloud billing accounts list` |
+| G-15 | GCP 프로젝트 | **`retired-project`가 존재하지 않는다.** 계정의 프로젝트 6개는 전부 무관하다. 즉 배포된 적이 한 번도 없다 | `gcloud projects list` |
+| G-16 | 결제 계정 | 3개 중 `retired-billing-account`(My Billing Account 1) 하나만 `OPEN=True` | `gcloud billing accounts list` |
 | G-17 | 부트스트랩 전제 | 프로젝트를 **만들지 않는다.** 이미 있고 결제가 켜진 상태를 요구한다 | `bootstrap-production.sh:270-273` |
 | G-18 | Cloud SQL 확장 | **Apache AGE를 지원하지 않는다.** pgvector는 지원한다(0.8.5) | Cloud SQL 공식 문서 2026-09-03 조회 |
 | G-19 | 지식 플레인 의존 | `kp` DB가 `CREATE EXTENSION age`를 요구한다. `PLAN_32` Q4가 이미 self-host PG16을 결정해 뒀다 | `kp-db/initdb/01-init-extensions.sql:5`, `PLAN_32:68` |
@@ -108,7 +108,7 @@
 
 ### D62-01 · 신규 GCP 프로젝트에 Terraform으로 구축한다 · 🔴 되돌림: 프로젝트 삭제 후 재구축
 
-**채택** `store-os-prod`를 새로 만들고 모든 리소스를 Terraform으로 선언한다.
+**채택** `retired-project`를 새로 만들고 모든 리소스를 Terraform으로 선언한다.
 
 **🔒 초판의 전제 하나가 틀렸다.** 초판은 이 결정을 "기존 45개를 import할 것인가"의 대안으로 적었으나, 실측하면 그 45개는 **워크플로가 만들 것들의 정의일 뿐 실재하지 않는다**(G-15). 따라서 import 대상 자체가 없고, 이 결정은 선택이라기보다 유일한 경로다. 이름에 `v2`를 붙이지 않는 이유도 같다.
 
@@ -116,7 +116,7 @@
 
 **기각** 45개 전량 import. 2차 실측 전에는 "import 중 실수하면 운영 리소스를 재생성할 위험"이 기각 사유였는데, 지금은 더 단순하다. **import할 것이 없다.**
 
-**대가** 없다. 초판에서는 "컷오버 기간에 프로젝트 두 개의 비용이 겹친다"라고 적었으나 그것은 구 프로젝트가 있다는 가정 위의 진술이었다. 실측하면 `store-os-prod`가 존재하지 않으므로(G-15) 겹칠 비용이 없다. Supabase 비용만 데이터 이전 완료까지 남는다.
+**대가** 없다. 초판에서는 "컷오버 기간에 프로젝트 두 개의 비용이 겹친다"라고 적었으나 그것은 구 프로젝트가 있다는 가정 위의 진술이었다. 실측하면 `retired-project`가 존재하지 않으므로(G-15) 겹칠 비용이 없다. Supabase 비용만 데이터 이전 완료까지 남는다.
 
 ### D62-02 · D-005(Terraform 기각)를 갱신한다 · 🟢 되돌림: 결정 문서 되돌림
 
@@ -331,15 +331,15 @@ infra/terraform/
 **GREEN**
 - [x] 프로젝트를 만들고 결제 계정을 연결한다. 사용자 확인 결과 남은 것은 명령 실행뿐이다(G-15·G-16·G-17).
   ```
-  gcloud projects create store-os-prod
-  gcloud billing projects link store-os-prod --billing-account 01E5F2-F7BA02-71BD4E
+  gcloud projects create retired-project
+  gcloud billing projects link retired-project --billing-account retired-billing-account
   ```
 - [x] `infra/terraform/` 골격을 §4.2대로 만든다.
 - [x] state용 GCS 버킷을 만든다(버전관리 켬, 균일 접근 제어).
 - [x] API 13종을 활성화한다(기존 10 + `monitoring`·`clouderrorreporting`·`pubsub`).
 - [x] `terraform fmt -check`·`terraform validate`를 로컬 게이트로 세운다. CI 등재는 재개 시점에 한다(D62-10).
 
-**⚠ 이름을 `store-os-prod`로 두는 이유** 구 환경이 없으므로(G-15) `v2` 접미사를 붙일 대상이 없다. 그리고 `bootstrap-production.sh:4`가 이미 그 이름을 하드코딩하고 있어서, 다른 이름을 쓰면 부트스트랩과 Terraform이 서로 다른 프로젝트를 가리키게 된다.
+**⚠ 이름을 `retired-project`로 두는 이유** 구 환경이 없으므로(G-15) `v2` 접미사를 붙일 대상이 없다. 그리고 `bootstrap-production.sh:4`가 이미 그 이름을 하드코딩하고 있어서, 다른 이름을 쓰면 부트스트랩과 Terraform이 서로 다른 프로젝트를 가리키게 된다.
 
 **⚠ 정직한 한계** pytest는 Terraform의 *의미*를 검증하지 못한다. 파이썬 센서는 파일 구조와 금지 패턴만 본다. 실제 검증은 `terraform validate`와 `plan`이 하고, 그것을 CI 게이트로 세운다.
 
@@ -349,9 +349,9 @@ infra/terraform/
 `pytest test/unit/deploy` 290 passed · 리소스 0개 프로젝트에서 `plan`이
 **162 to add, 0 to change, 0 to destroy** 로 수렴했다.
 
-⚠️ **소유 계정을 두 번 옮겼다.** `aquaphobian1` → `aquaphobian123` → `orchardlab1`.
+⚠️ **소유 계정을 두 번 옮겼다.** `aquaphobian1` → `aquaphobian123` → `retired-operator`.
 따라서 G-16 이 기록한 결제 계정은 더 이상 이 프로젝트의 것이 아니다. 현재 값은
-`01E5F2-F7BA02-71BD4E` 이고 원장이 그것을 기록한다.
+`retired-billing-account` 이고 원장이 그것을 기록한다.
 
 🔴 **`apply` 는 아직 돌리지 않았다.** Cloud Run 넷이 `:bootstrap` 태그 이미지를 가리키는데
 Artifact Registry 는 같은 `apply` 가 만들므로 비어 있다. 그리고 Secret 22개는 컨테이너만
@@ -452,7 +452,7 @@ Artifact Registry 는 같은 `apply` 가 만들므로 비어 있다. 그리고 S
 
 🔴 **센서를 지웠다 (사용자 지시, 2026-09-03).** 처음에는 *"느슨하게 고치지 않는다"* 로 두고 캡처 재생성을 별도 과제로 등재했다. 사용자가 *"테스트도 현재 상황과 맞지 않거나 필요 없는건 삭제하는게 맞을 것 같아"* 로 범위를 정했고, 그 판단을 넣어 다시 보니 **센서의 전제 자체가 이 대상에 틀렸다.**
 
-그 센서는 *"문서의 그림이 지금 제품이 아니면 결함"* 이라고 말한다. 그것은 **살아 있는 문서**에서 맞는 말이다. 대상은 `docs/biz/청솔로9_미팅_20260822/` 로 **날짜가 박힌 과거 미팅의 기록**이고, 그 폴더의 그림은 *2026-08-22에 무엇을 보였는가* 를 담아야 한다. 즉 **신선하게 유지하는 것이 오히려 기록을 망가뜨린다.**
+그 센서는 *"문서의 그림이 지금 제품이 아니면 결함"* 이라고 말한다. 그것은 **살아 있는 문서**에서 맞는 말이다. 대상은 `제거된 고객 자료` 로 **날짜가 박힌 과거 미팅의 기록**이고, 그 폴더의 그림은 *2026-08-22에 무엇을 보였는가* 를 담아야 한다. 즉 **신선하게 유지하는 것이 오히려 기록을 망가뜨린다.**
 
 삭제한 것: `test/unit/test_demo_capture_freshness.py` (303줄, 테스트 6개). 여섯이 전부 그 한 폴더에 경로로 묶여 있어 함께 간다. 삭제 뒤 `test/unit`+`test/harness` **4,154 passed, 1 skipped**.
 
@@ -461,7 +461,7 @@ Artifact Registry 는 같은 `apply` 가 만들므로 비어 있다. 그리고 S
 | 대상 | 판단 |
 |---|---|
 | `e2e/demo/capture/screens.spec.ts` | **유지.** 캡처를 *만드는* 도구다. 쉴 때 비용이 0이고 다음 미팅에 다시 쓴다 |
-| `test_demo_seed_business_date.py` | **유지.** `scripts/seed/seed_cheongsolro9_demo.py` 가 살아 있고 `e2e:demo` 의 선행 조건이다 |
+| `test_demo_seed_business_date.py` | **유지.** `scripts/seed/seed_franchise_demo.py` 가 살아 있고 `e2e:demo` 의 선행 조건이다 |
 | `test_demo_seed_failure_is_loud.py` | **유지.** 같은 스크립트를 지킨다 |
 
 ⚠️ **잃는 것도 적는다.** 그 파일은 교훈 둘을 코드로 들고 있었다. 첫째, 신선도는 `mtime` 이 아니라 **git 기록 시각**으로 재야 한다(CI 의 fresh checkout 은 mtime 을 무작위로 찍는다). 둘째, 캡처 30장이 전부 같은 그림인 상황을 따로 재야 한다. 둘 다 `docs/audits/diagnosis_20260827_원본/06_dead_tests.md` §4.1 에 남아 있으므로, 다음 미팅에서 같은 가드가 필요해지면 거기서 다시 세운다.
@@ -623,7 +623,7 @@ YAML**을 본다. 파서는 주석을 버리므로 남는 것은 실행되는 �
 
 **⚠️ 시연 신선도 센서를 지웠다(사용자 지시).** `test_demo_capture_freshness.py`는
 *"문서의 그림이 지금 제품과 다르면 결함"*이라고 말한다. 그것은 **살아 있는 문서**에서 맞는
-말이지만 대상은 `docs/biz/청솔로9_미팅_20260822/`로 **날짜가 박힌 과거 미팅의 기록**이다.
+말이지만 대상은 `제거된 고객 자료`로 **날짜가 박힌 과거 미팅의 기록**이다.
 과거 회의에서 보여 준 화면을 오늘 제품으로 갱신하면 기록이 망가진다. Phase 3·4에서 유일한
 실패였던 그 1건은 이렇게 닫혔고, 남긴 것은 `screens.spec.ts`·`test_demo_seed_business_date.py`
 ·`test_demo_seed_failure_is_loud.py` 셋이다.
@@ -934,7 +934,7 @@ CLI 도 네 갈래를 실제로 돌렸다.
 
 | ID | 질문 | 결과 |
 |---|---|---|
-| Q62-01 | 신규 프로젝트 ID와 결제 계정 | **닫힘.** `store-os-prod` + `01E5F2-F7BA02-71BD4E`. 프로젝트가 없다는 사실을 실측으로 확인했고 명령 두 줄로 끝난다(Phase 1) |
+| Q62-01 | 신규 프로젝트 ID와 결제 계정 | **닫힘.** `retired-project` + `retired-billing-account`. 프로젝트가 없다는 사실을 실측으로 확인했고 명령 두 줄로 끝난다(Phase 1) |
 | Q62-02 | 데이터베이스 | **닫힘.** 주 DB는 Cloud SQL, 지식 플레인 DB는 GCE 자체 호스팅, 인증은 유지(D62-09) |
 | Q62-03 | 국외 이전 판단 | **닫힘.** 고려하지 않는다(D62-11). 마스킹은 유지한다 |
 | Q62-04 | GitHub 필수 체크 | **닫힘.** 배포 이후로 미룬다. CI는 credit 때문에 일시 중단하고 로컬이 1차 센서가 된다(D62-10) |

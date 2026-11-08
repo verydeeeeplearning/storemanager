@@ -188,8 +188,8 @@ PLAN_62 D62-09 는 주 DB 를 Cloud SQL 로 옮기면서 **인증은 Supabase �
 
 **2026-09-03 · 코드 몫 완료 · 실측** `terraform validate` Success ·
 `pytest test/unit/deploy` 통과 · `apply` 38개(35 + 3) 성공. 적용 결과는 state 가 아니라
-Identity Toolkit Admin API 로 확인했다. 콜백 도메인은 `store-os-prod` 이므로 두 공급자
-콘솔에 등록할 주소는 `https://store-os-prod.firebaseapp.com/__/auth/handler` 다.
+Identity Toolkit Admin API 로 확인했다. 콜백 도메인은 `retired-project` 이므로 두 공급자
+콘솔에 등록할 주소는 `https://retired-project.firebaseapp.com/__/auth/handler` 다.
 
 🔴 **함정 ① `user_project_override` 가 없으면 apply 가 죽는다.** 첫 `apply` 가
 `google_identity_platform_config` 에서 `403 SERVICE_DISABLED` 로 실패했다. **증상이 원인을**

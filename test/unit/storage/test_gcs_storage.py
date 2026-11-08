@@ -65,7 +65,7 @@ class _FakeClient:
 class _FakeCredentials:
     """개인키가 없는 런타임 자격증명. Cloud Run 이 주는 것과 같은 모양이다."""
 
-    service_account_email = "runtime@store-os-prod.iam.gserviceaccount.com"
+    service_account_email = "runtime@test-project.iam.gserviceaccount.com"
 
     def __init__(self) -> None:
         self.token = "stale-token"
@@ -140,7 +140,7 @@ def test_signed_url_uses_the_iam_path_when_there_is_no_private_key(
     passed = client._bucket.blobs[-1].signed_with
     assert passed is not None
     assert passed["version"] == "v4"
-    assert passed["service_account_email"] == "runtime@store-os-prod.iam.gserviceaccount.com"
+    assert passed["service_account_email"] == "runtime@test-project.iam.gserviceaccount.com"
     assert passed["access_token"] == "fresh-token-1"
 
 

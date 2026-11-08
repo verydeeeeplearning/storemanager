@@ -53,6 +53,14 @@ _PATHS_RESOLVED_AGAINST_ANOTHER_ROOT = {
         "`AGENTS.md` 가 `archive/mobile/` 을 설명하는 문맥에서 쓴다. 실물은 "
         "`archive/mobile/app/index.tsx` 이며 존재한다."
     ),
+    "docs/release/plan71/HANDOFF_next_agent_20261019.md": (
+        "`AGENTS.md` 라우팅 표가 W 작업 트리 문서를 가리킨다. 실물은 "
+        "`C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/` 아래에 있다."
+    ),
+    "docs/release/plan76/HANDOFF_next_agent_20261101.md": (
+        "`AGENTS.md` 라우팅 표가 W 작업 트리 문서를 가리킨다. 실물은 "
+        "`C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/` 아래에 있다."
+    ),
 }
 """레포 루트가 아니라 문맥이 정한 다른 뿌리를 기준으로 읽는 경로.
 

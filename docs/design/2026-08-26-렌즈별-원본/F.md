@@ -1,3 +1,5 @@
+> 2026-10-29 정리: 종료 고객과 폐쇄 환경의 식별정보를 제거했습니다. 아래 내용은 작성 당시의 기록입니다.
+
 # F — 토큰·컴포넌트 (token)
 
 ## 확인한 것
@@ -177,7 +179,7 @@
 - 심각도: P3
 - 영역: token
 - 위치: `web/components/BrandSprite.tsx` 의 `brand-thumbsup`·`brand-shrug`·`brand-today`·`brand-store`·`brand-ops` `<title>`
-- 현상: 브랜드 스프라이트의 `<title>` **5개**가 영문 디자인툴 설명이고 브랜드명도 다르다 — `"마이파이소 dashboard service icon"`, `"마이파이소 inventory service icon"`, `"마이파이소 schedule service icon"`, `"마이파이소 dimensional deadpan thumbs-up mascot with round glasses"`, `"마이파이소 dimensional side-eye shrug mascot with round glasses"`. 같은 파일의 `brand-mark`·`brand-lockup` 은 `"청솔로9 …"` 라 한 스프라이트 안에서 브랜드명이 갈린다. 게다가 뜻도 어긋난다 — `brand-store` 는 내비 `매장` 에 쓰이는데 title 은 `inventory`, `brand-ops` 는 `운영` 에 쓰이는데 `schedule` 이다.
+- 현상: 브랜드 스프라이트의 `<title>` **5개**가 영문 디자인툴 설명이고 브랜드명도 다르다 — `"마이파이소 dashboard service icon"`, `"마이파이소 inventory service icon"`, `"마이파이소 schedule service icon"`, `"마이파이소 dimensional deadpan thumbs-up mascot with round glasses"`, `"마이파이소 dimensional side-eye shrug mascot with round glasses"`. 같은 파일의 `brand-mark`·`brand-lockup` 은 `"종료 고객 …"` 라 한 스프라이트 안에서 브랜드명이 갈린다. 게다가 뜻도 어긋난다 — `brand-store` 는 내비 `매장` 에 쓰이는데 title 은 `inventory`, `brand-ops` 는 `운영` 에 쓰이는데 `schedule` 이다.
 - 기준: 이 레포가 이미 고친 같은 실패 형태(AGENTS.md — 은퇴한 화면 이름이 `ic-shield` `<title>` 에 남아 있었다)
 - 증거: `out/F-icon-titles.json → rows` 중 `source:"BrandSprite.tsx"` 8줄
 - ⚠️ **P3 인 이유**: 오늘은 사용자에게 도달하지 않는다. 두 스프라이트 래퍼가 모두 `aria-hidden="true"`(IconSprite.tsx:200 · BrandSprite.tsx:209)이고, `<use>` 자리도 `aria-hidden` 이거나 `aria-label` 이 이긴다. 즉 잠재 표면이다 — 누가 `aria-hidden` 을 떼는 순간 영문·구브랜드 문구가 그대로 읽힌다.

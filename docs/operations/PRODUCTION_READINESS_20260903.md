@@ -96,7 +96,7 @@ gh api repos/verydeeeeplearning/storemanager/actions/variables --jq .total_count
   → 0
 
 gh api repos/.../environments/production/variables
-  → 2개 (GCP_PROJECT_ID=store-os-prod · GCP_REGION=asia-northeast3)
+  → 2개 (GCP_PROJECT_ID=retired-project · GCP_REGION=asia-northeast3)
 ```
 
 **27개 중 2개만 있고 25개가 비어 있다.** 빠진 것에는 배포가 성립하려면 반드시 필요한 것들이
