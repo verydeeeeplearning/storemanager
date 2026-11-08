@@ -18,9 +18,9 @@ jobs:
     env:
       CHECKPOINT_DISABLE: "1"
       TF_IN_AUTOMATION: "1"
-      TF_DATA_DIR: ${{ runner.temp }}/storeos-plan76-staging
+      TF_DATA_DIR: ${{ github.workspace }}/.plan76-staging-tfdata
       # A missing credential path makes accidental real provider use fail closed.
-      GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/storeos-no-gcp-credentials.json
+      GOOGLE_APPLICATION_CREDENTIALS: ${{ github.workspace }}/.plan76-no-gcp-credentials.json
     defaults:
       run:
         working-directory: infra/terraform/envs/staging
