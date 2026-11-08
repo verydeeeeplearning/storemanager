@@ -1,0 +1,398 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 25,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "py_submitter_check_removed",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_a_photo_from_another_tenant_store_or_submitter_is_not_evidence[other_submitter]"
+      ],
+      "first_failure": "psycopg.errors.InsufficientPrivilege: photo evidence differs from the stored photo CONTEXT:  PL/pgSQL function require_stored_photo_evidence() line 20 at RAISE",
+      "setup_errors": []
+    },
+    {
+      "mutation": "py_store_check_removed",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_a_photo_from_another_tenant_store_or_submitter_is_not_evidence[other_store]"
+      ],
+      "first_failure": "psycopg.errors.InsufficientPrivilege: photo evidence differs from the stored photo CONTEXT:  PL/pgSQL function require_stored_photo_evidence() line 20 at RAISE",
+      "setup_errors": []
+    },
+    {
+      "mutation": "py_stale_photo_allowed",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_a_photo_taken_before_this_business_day_is_not_evidence"
+      ],
+      "first_failure": "AssertionError: {\"data\":{\"sessionId\":\"e374e3bb-c370-4e62-a84b-4a35e7924bd3\",\"storeId\":\"aaaaaaaa-1111-1111-1111-111111111111\",\"operationKind\":\"open\",\"businessDat",
+      "setup_errors": []
+    },
+    {
+      "mutation": "py_future_photo_allowed",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": false,
+      "exit": 0,
+      "tests": 25,
+      "failed_tests": [],
+      "first_failure": null,
+      "setup_errors": []
+    },
+    {
+      "mutation": "py_hash_mismatch_ignored",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_the_server_hash_and_capture_time_replace_what_the_client_says"
+      ],
+      "first_failure": "AssertionError: {\"data\":{\"sessionId\":\"c667982b-176c-4f7e-895c-52a7edc63e13\",\"storeId\":\"aaaaaaaa-1111-1111-1111-111111111111\",\"operationKind\":\"open\",\"businessDat",
+      "setup_errors": []
+    },
+    {
+      "mutation": "py_time_mismatch_ignored",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_a_photo_time_that_differs_from_the_stored_photo_is_refused"
+      ],
+      "first_failure": "AssertionError: {\"data\":{\"sessionId\":\"bf08dec0-b19b-4b81-ba29-2786cde4ec6f\",\"storeId\":\"aaaaaaaa-1111-1111-1111-111111111111\",\"operationKind\":\"open\",\"businessDat",
+      "setup_errors": []
+    },
+    {
+      "mutation": "py_duplicate_photo_allowed",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_one_photo_satisfies_one_item_only"
+      ],
+      "first_failure": "AssertionError: {\"detail\":\"invalid_operation_session_data\"} assert 422 == 409  +  where 422 = <Response [422 Unprocessable Content]>.status_code",
+      "setup_errors": []
+    },
+    {
+      "mutation": "py_ack_needs_no_hash",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_an_acknowledgment_still_has_to_bring_its_own_hash_and_time"
+      ],
+      "first_failure": "TypeError: '>' not supported between instances of 'NoneType' and 'datetime.datetime'",
+      "setup_errors": []
+    },
+    {
+      "mutation": "py_decision_open_to_staff",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_only_a_manager_decision_completes_a_photo_item"
+      ],
+      "first_failure": "psycopg.errors.InsufficientPrivilege: photo item completion requires a current manager PASS judgment of its photo CONTEXT:  PL/pgSQL function require_manager_ph",
+      "setup_errors": []
+    },
+    {
+      "mutation": "py_decision_without_attached_photo",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_a_decision_must_name_a_photo_attached_to_this_item"
+      ],
+      "first_failure": "psycopg.errors.InsufficientPrivilege: photo item completion requires a current manager PASS judgment of its photo CONTEXT:  PL/pgSQL function require_manager_ph",
+      "setup_errors": []
+    },
+    {
+      "mutation": "py_final_photo_rejudged",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_a_decision_is_replayed_by_its_key_and_a_final_photo_is_not_judged_again"
+      ],
+      "first_failure": "AssertionError: {\"data\":{\"sessionId\":\"5ed6900d-9384-42ab-bc9d-180efc9a710d\",\"storeId\":\"aaaaaaaa-1111-1111-1111-111111111111\",\"operationKind\":\"open\",\"businessDat",
+      "setup_errors": []
+    },
+    {
+      "mutation": "py_replay_ignored",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_a_decision_is_replayed_by_its_key_and_a_final_photo_is_not_judged_again"
+      ],
+      "first_failure": "AssertionError: {\"detail\":\"operation_session_conflict\"} assert 409 == 200  +  where 409 = <Response [409 Conflict]>.status_code",
+      "setup_errors": []
+    },
+    {
+      "mutation": "py_replay_key_reused_for_other_verdict",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_a_decision_is_replayed_by_its_key_and_a_final_photo_is_not_judged_again"
+      ],
+      "first_failure": "AssertionError: {\"data\":{\"sessionId\":\"504b3642-9ddc-4a57-b7f0-3927df1f823c\",\"storeId\":\"aaaaaaaa-1111-1111-1111-111111111111\",\"operationKind\":\"open\",\"businessDat",
+      "setup_errors": []
+    },
+    {
+      "mutation": "py_decision_ignores_stale_version",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_a_decision_is_replayed_by_its_key_and_a_final_photo_is_not_judged_again"
+      ],
+      "first_failure": "AssertionError: {\"data\":{\"sessionId\":\"45cb47b9-fdfe-4fad-930a-c1fec3e3d3d2\",\"storeId\":\"aaaaaaaa-1111-1111-1111-111111111111\",\"operationKind\":\"open\",\"businessDat",
+      "setup_errors": []
+    },
+    {
+      "mutation": "py_pass_confidence_low",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_staff_cannot_mark_a_photo_item_done",
+        "test_only_a_manager_decision_completes_a_photo_item",
+        "test_a_decision_must_name_a_photo_attached_to_this_item",
+        "test_a_failed_photo_is_rejected_and_a_new_photo_can_follow",
+        "test_a_decision_is_replayed_by_its_key_and_a_final_photo_is_not_judged_again"
+      ],
+      "first_failure": "AssertionError: assert 422 == 200  +  where 422 = <Response [422 Unprocessable Content]>.status_code  +    where <Response [422 Unprocessable Content]> = _decid",
+      "setup_errors": []
+    },
+    {
+      "mutation": "py_judgment_ref_prefix",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_staff_cannot_mark_a_photo_item_done",
+        "test_only_a_manager_decision_completes_a_photo_item",
+        "test_a_decision_must_name_a_photo_attached_to_this_item",
+        "test_a_failed_photo_is_rejected_and_a_new_photo_can_follow",
+        "test_a_decision_is_replayed_by_its_key_and_a_final_photo_is_not_judged_again"
+      ],
+      "first_failure": "psycopg.errors.InsufficientPrivilege: photo item completion requires a server-issued judgment CONTEXT:  PL/pgSQL function require_manager_photo_judgment() line ",
+      "setup_errors": []
+    },
+    {
+      "mutation": "py_extra_fields_ignored",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_the_client_cannot_supply_a_vision_confidence_or_judgment_reference[confidence]",
+        "test_the_client_cannot_supply_a_vision_confidence_or_judgment_reference[judgment_ref]",
+        "test_the_client_cannot_supply_a_vision_confidence_or_judgment_reference[both]"
+      ],
+      "first_failure": "AssertionError: {\"data\":{\"sessionId\":\"a3bc6c47-0e43-4115-8859-9e9c2d4b94e0\",\"storeId\":\"aaaaaaaa-1111-1111-1111-111111111111\",\"operationKind\":\"open\",\"businessDat",
+      "setup_errors": []
+    },
+    {
+      "mutation": "sql_evidence_ref_shape_unchecked",
+      "target": "src/infrastructure/persistence/migrations/0344_p71_server_judged_photo_evidence.sql",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_the_database_refuses_a_photo_row_that_is_not_the_stored_photo[not_a_stored_check]"
+      ],
+      "first_failure": "psycopg.errors.InvalidTextRepresentation: invalid input syntax for type uuid: \"ion-photo-1\" CONTEXT:  PL/pgSQL function require_stored_photo_evidence() line 11 ",
+      "setup_errors": []
+    },
+    {
+      "mutation": "sql_evidence_store_unchecked",
+      "target": "src/infrastructure/persistence/migrations/0344_p71_server_judged_photo_evidence.sql",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_the_database_refuses_a_photo_row_that_is_not_the_stored_photo[other_store]"
+      ],
+      "first_failure": "Failed: DID NOT RAISE InsufficientPrivilege",
+      "setup_errors": []
+    },
+    {
+      "mutation": "sql_evidence_submitter_unchecked",
+      "target": "src/infrastructure/persistence/migrations/0344_p71_server_judged_photo_evidence.sql",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_the_database_refuses_a_photo_row_that_is_not_the_stored_photo[other_submitter]"
+      ],
+      "first_failure": "Failed: DID NOT RAISE InsufficientPrivilege",
+      "setup_errors": []
+    },
+    {
+      "mutation": "sql_evidence_hash_unchecked",
+      "target": "src/infrastructure/persistence/migrations/0344_p71_server_judged_photo_evidence.sql",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_the_database_refuses_a_photo_row_that_is_not_the_stored_photo[other_hash]"
+      ],
+      "first_failure": "Failed: DID NOT RAISE InsufficientPrivilege",
+      "setup_errors": []
+    },
+    {
+      "mutation": "sql_evidence_time_unchecked",
+      "target": "src/infrastructure/persistence/migrations/0344_p71_server_judged_photo_evidence.sql",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_the_database_refuses_a_photo_row_that_is_not_the_stored_photo[other_time]"
+      ],
+      "first_failure": "Failed: DID NOT RAISE InsufficientPrivilege",
+      "setup_errors": []
+    },
+    {
+      "mutation": "sql_evidence_trigger_never_checks",
+      "target": "src/infrastructure/persistence/migrations/0344_p71_server_judged_photo_evidence.sql",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_the_database_refuses_a_photo_row_that_is_not_the_stored_photo[not_a_stored_check]",
+        "test_the_database_refuses_a_photo_row_that_is_not_the_stored_photo[unknown_check]",
+        "test_the_database_refuses_a_photo_row_that_is_not_the_stored_photo[other_hash]",
+        "test_the_database_refuses_a_photo_row_that_is_not_the_stored_photo[other_submitter]",
+        "test_the_database_refuses_a_photo_row_that_is_not_the_stored_photo[other_store]",
+        "test_the_database_refuses_a_photo_row_that_is_not_the_stored_photo[other_time]"
+      ],
+      "first_failure": "Failed: DID NOT RAISE InsufficientPrivilege",
+      "setup_errors": []
+    },
+    {
+      "mutation": "sql_judgment_ref_shape_unchecked",
+      "target": "src/infrastructure/persistence/migrations/0344_p71_server_judged_photo_evidence.sql",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_the_database_refuses_a_photo_item_completed_by_a_judgment_the_server_did_not_issue"
+      ],
+      "first_failure": "psycopg.errors.InvalidTextRepresentation: invalid input syntax for type uuid: \"\" CONTEXT:  PL/pgSQL function require_manager_photo_judgment() line 12 at assignm",
+      "setup_errors": []
+    },
+    {
+      "mutation": "sql_judgment_not_pass_accepted",
+      "target": "src/infrastructure/persistence/migrations/0344_p71_server_judged_photo_evidence.sql",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_the_database_refuses_a_photo_item_completed_by_a_judgment_the_server_did_not_issue"
+      ],
+      "first_failure": "Failed: DID NOT RAISE InsufficientPrivilege",
+      "setup_errors": []
+    },
+    {
+      "mutation": "sql_judged_photo_not_on_item",
+      "target": "src/infrastructure/persistence/migrations/0344_p71_server_judged_photo_evidence.sql",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_the_database_refuses_a_photo_item_completed_by_a_judgment_the_server_did_not_issue"
+      ],
+      "first_failure": "Failed: DID NOT RAISE InsufficientPrivilege",
+      "setup_errors": []
+    },
+    {
+      "mutation": "sql_judge_role_unchecked",
+      "target": "src/infrastructure/persistence/migrations/0344_p71_server_judged_photo_evidence.sql",
+      "detected": false,
+      "exit": 0,
+      "tests": 25,
+      "failed_tests": [],
+      "first_failure": null,
+      "setup_errors": []
+    },
+    {
+      "mutation": "sql_judge_inactive_accepted",
+      "target": "src/infrastructure/persistence/migrations/0344_p71_server_judged_photo_evidence.sql",
+      "detected": false,
+      "exit": 0,
+      "tests": 25,
+      "failed_tests": [],
+      "first_failure": null,
+      "setup_errors": []
+    },
+    {
+      "mutation": "sql_replaced_judgment_accepted",
+      "target": "src/infrastructure/persistence/migrations/0344_p71_server_judged_photo_evidence.sql",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_the_database_refuses_a_pass_that_a_newer_judgment_replaced"
+      ],
+      "first_failure": "Failed: DID NOT RAISE InsufficientPrivilege",
+      "setup_errors": []
+    },
+    {
+      "mutation": "sql_old_assignment_photo_accepted",
+      "target": "src/infrastructure/persistence/migrations/0344_p71_server_judged_photo_evidence.sql",
+      "detected": false,
+      "exit": 0,
+      "tests": 25,
+      "failed_tests": [],
+      "first_failure": null,
+      "setup_errors": []
+    },
+    {
+      "mutation": "sql_judgment_trigger_never_checks",
+      "target": "src/infrastructure/persistence/migrations/0344_p71_server_judged_photo_evidence.sql",
+      "detected": true,
+      "exit": 1,
+      "tests": 25,
+      "failed_tests": [
+        "test_the_database_refuses_a_photo_item_completed_by_a_judgment_the_server_did_not_issue",
+        "test_the_database_refuses_a_pass_that_a_newer_judgment_replaced"
+      ],
+      "first_failure": "Failed: DID NOT RAISE InsufficientPrivilege",
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/infrastructure/api/operation_sessions.py": "9d0fcf5a3be8b28556052e2614c2f7f474386f19f1fbbfb913928f3f52f0f805",
+    "src/infrastructure/persistence/migrations/0344_p71_server_judged_photo_evidence.sql": "b3163bc9bfd6669d061ed708649a3eceeb15d7863a6bc5f18a9c5ee1dcd06100",
+    "test/integration/test_operation_session_server_judgment_pg.py": "dfc77064c8e841bfc77ea84b4ff806845188645fb59779a35105d58253b84db3"
+  },
+  "applied_migrations_touched": false
+}

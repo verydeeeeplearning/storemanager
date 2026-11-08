@@ -161,6 +161,12 @@ class ConversationMessage:
     content: PreparedConversationContent
     created_at: datetime
     selected_store_id: str | None = None
+    interaction_mode: str | None = None
+    interaction_choice_required: bool = False
+    target_case_id: str | None = None
+    selected_workflow_id: str | None = None
+    expected_workflow_revision: int | None = None
+    workflow_run_id: str | None = None
 
     def __post_init__(self) -> None:
         for name in ("tenant_id", "conversation_id", "message_id", "client_message_id"):
@@ -175,6 +181,36 @@ class ConversationMessage:
             raise InvalidValue("content must be prepared before message acceptance")
         if self.selected_store_id is not None:
             _uuid(self.selected_store_id, "selected_store_id")
+        if self.interaction_mode is not None:
+            from src.domain.entities.manager_interaction import validate_interaction_mode
+
+            validate_interaction_mode(self.interaction_mode)
+        if type(self.interaction_choice_required) is not bool:
+            raise InvalidValue("interaction choice marker must be boolean")
+        from src.domain.entities.store_workflow import validate_workflow_selection
+
+        validate_workflow_selection(
+            self.selected_workflow_id,
+            self.expected_workflow_revision,
+            selected_store_id=self.selected_store_id,
+            target_case_id=self.target_case_id,
+            interaction_mode=self.interaction_mode,
+            interaction_choice_required=self.interaction_choice_required,
+        )
+        if self.selected_workflow_id is not None and self.role != "user":
+            raise InvalidValue("only a user message can select a workflow")
+        if self.workflow_run_id is not None:
+            _uuid(self.workflow_run_id, "workflow_run_id")
+            if self.selected_workflow_id is None:
+                raise InvalidValue("workflow execution requires its selected definition")
+        if self.target_case_id is not None:
+            _uuid(self.target_case_id, "target_case_id")
+            if (
+                self.role != "user"
+                or self.interaction_mode is not None
+                or self.interaction_choice_required
+            ):
+                raise InvalidValue("an existing Task message cannot declare a new Task choice")
 
 
 class MessageProcessingStatus(StrEnum):

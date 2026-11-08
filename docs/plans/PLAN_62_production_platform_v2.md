@@ -13,6 +13,8 @@
 
 ## 0. 30초 요약
 
+**2026-11-04 H9 반영:** [PLAN76](PLAN_76_langsmith_agent_platform_migration.md)에 따라 점주·직원 웹과 BFF는 Vercel Pro, 함수 리전은 서울 `icn1`에 둡니다. 아래 Cloud Run web 구성은 이전 계획 이력입니다. W에 Vercel 설정·환경 격리 검사·검사 CI를 추가하고 기존 Cloud Run web 배포 job을 비활성화했습니다. Terraform web 선언·계정·출력은 아직 동결 상태로 남습니다. GCP 적용 전에 제외 범위와 실제 state 영향을 검토해야 하며 D62-12 접촉 보류는 유지합니다. 현재 범위는 [P6 배포 준비 절차](../release/plan76/p6/RUNBOOK_deployment_20261104.md)를 따릅니다. 실제 배포는 하지 않았습니다.
+
 이 계획은 운영 환경을 GCP 프로젝트에 Terraform으로 세우고, 실행체를 api·worker·ops 세 서비스로 구분하며, 결함 자동 리포팅과 자동 대응까지 구현한다. **이 제품은 아직 한 번도 배포된 적이 없다**(G-15). 따라서 이것은 이관이 아니라 첫 구축이고, 되돌릴 구 환경도 옮길 트래픽도 없다.
 
 **측정으로 확인한 두 가지 제약이 이 계획의 모양을 정한다.**
@@ -42,7 +44,7 @@
 
 | 질문 | 결정 | 영향 |
 |---|---|---|
-| 프로젝트 ID·결제 계정 | **CLI로 생성한다.** 이름은 `store-os-prod`, 결제 계정은 `01E5F2-F7BA02-71BD4E` | Phase 1의 차단이 해소된다. 남은 것은 명령 실행뿐이다 |
+| 프로젝트 ID·결제 계정 | **CLI로 생성한다.** 이름은 `retired-project`, 결제 계정은 `retired-billing-account` | Phase 1의 차단이 해소된다. 남은 것은 명령 실행뿐이다 |
 | 데이터베이스 | **가급적 Google 생태계** | 주 DB는 Cloud SQL로 간다. 단 지식 플레인 DB는 갈 수 없다(§3 D62-09) |
 | 국외 이전 판단 | **고려하지 않는다** | Phase 6의 선행 조건이 사라진다. OPEN-04를 이 계획에서 닫는다 |
 | GitHub 필수 체크 | **지금은 하지 않는다.** 배포 후 다음 단계로 미룬다 | 유료 플랜이라 기술적으로는 가능하나 의도적으로 미룬다 |
@@ -85,8 +87,8 @@
 | G-12 | 시크릿 노출 | `.env.bak.20260815`이 추적 파일이고 현행 키 15개와 값이 같다 | `git ls-files`, HANDOFF §1.1 |
 | G-13 | 코드 결합 | `composition.py` 6,030줄이 단일 조립 지점. `main.py` 841줄이 라우터 30개를 마운트 | `wc -l` |
 | G-14 | GitHub 플랜 | **유료 플랜이다**(2026-09-03 사용자 확인). 워크플로 주석의 "private·무료" 서술은 낡았다. 다만 credit 비용 때문에 CI를 일시 중단한다 | 사용자 확인. `backend-deploy.yml:24-31`이 낡음 |
-| G-15 | GCP 프로젝트 | **`store-os-prod`가 존재하지 않는다.** 계정의 프로젝트 6개는 전부 무관하다. 즉 배포된 적이 한 번도 없다 | `gcloud projects list` |
-| G-16 | 결제 계정 | 3개 중 `01E5F2-F7BA02-71BD4E`(My Billing Account 1) 하나만 `OPEN=True` | `gcloud billing accounts list` |
+| G-15 | GCP 프로젝트 | **`retired-project`가 존재하지 않는다.** 계정의 프로젝트 6개는 전부 무관하다. 즉 배포된 적이 한 번도 없다 | `gcloud projects list` |
+| G-16 | 결제 계정 | 3개 중 `retired-billing-account`(My Billing Account 1) 하나만 `OPEN=True` | `gcloud billing accounts list` |
 | G-17 | 부트스트랩 전제 | 프로젝트를 **만들지 않는다.** 이미 있고 결제가 켜진 상태를 요구한다 | `bootstrap-production.sh:270-273` |
 | G-18 | Cloud SQL 확장 | **Apache AGE를 지원하지 않는다.** pgvector는 지원한다(0.8.5) | Cloud SQL 공식 문서 2026-09-03 조회 |
 | G-19 | 지식 플레인 의존 | `kp` DB가 `CREATE EXTENSION age`를 요구한다. `PLAN_32` Q4가 이미 self-host PG16을 결정해 뒀다 | `kp-db/initdb/01-init-extensions.sql:5`, `PLAN_32:68` |
@@ -108,7 +110,7 @@
 
 ### D62-01 · 신규 GCP 프로젝트에 Terraform으로 구축한다 · 🔴 되돌림: 프로젝트 삭제 후 재구축
 
-**채택** `store-os-prod`를 새로 만들고 모든 리소스를 Terraform으로 선언한다.
+**채택** `retired-project`를 새로 만들고 모든 리소스를 Terraform으로 선언한다.
 
 **🔒 초판의 전제 하나가 틀렸다.** 초판은 이 결정을 "기존 45개를 import할 것인가"의 대안으로 적었으나, 실측하면 그 45개는 **워크플로가 만들 것들의 정의일 뿐 실재하지 않는다**(G-15). 따라서 import 대상 자체가 없고, 이 결정은 선택이라기보다 유일한 경로다. 이름에 `v2`를 붙이지 않는 이유도 같다.
 
@@ -116,7 +118,7 @@
 
 **기각** 45개 전량 import. 2차 실측 전에는 "import 중 실수하면 운영 리소스를 재생성할 위험"이 기각 사유였는데, 지금은 더 단순하다. **import할 것이 없다.**
 
-**대가** 없다. 초판에서는 "컷오버 기간에 프로젝트 두 개의 비용이 겹친다"라고 적었으나 그것은 구 프로젝트가 있다는 가정 위의 진술이었다. 실측하면 `store-os-prod`가 존재하지 않으므로(G-15) 겹칠 비용이 없다. Supabase 비용만 데이터 이전 완료까지 남는다.
+**대가** 없다. 초판에서는 "컷오버 기간에 프로젝트 두 개의 비용이 겹친다"라고 적었으나 그것은 구 프로젝트가 있다는 가정 위의 진술이었다. 실측하면 `retired-project`가 존재하지 않으므로(G-15) 겹칠 비용이 없다. Supabase 비용만 데이터 이전 완료까지 남는다.
 
 ### D62-02 · D-005(Terraform 기각)를 갱신한다 · 🟢 되돌림: 결정 문서 되돌림
 
@@ -129,6 +131,8 @@
 ### D62-03 · 서비스는 분리하되 api·worker는 이미지를 공유한다 · 🟡 되돌림: 이미지 분리 후 digest 계약 재설계
 
 **채택** Cloud Run 서비스를 api·worker·ops·web 넷으로 구분한다. api와 worker는 **동일한 이미지**를 쓰고 진입점·서비스 계정·스케일 프로필만 다르게 한다. ops는 별도 이미지를 쓴다.
+
+**H9 후속 변경:** web은 Vercel로 분리합니다. api·worker 공유 이미지 계약은 유지합니다. 위 Cloud Run web 결정은 이력이며 실제 Terraform 선언의 제외·인수는 P6 잔여입니다.
 
 **근거** `compute_executable_digest`가 `src/` 트리 전체와 `deploy/api/Dockerfile` 자신을 해시한다(G-09). api용으로 라우터를 덜어낸 슬림 이미지를 만들면 digest가 갈라지고, 그 결과는 오류 메시지가 아니라 run 생성 거부다. 증상이 원인을 닮지 않는다.
 
@@ -231,7 +235,7 @@ Identity Platform 으로 옮긴다. 정본은 `PLAN_63` 이고 근거는 그 문
 | `api` | 공유(api-image) | `uvicorn src.infrastructure.api.main:app` | `api-runtime` | min=0 max=20 | 사용자 요청 처리. 테넌트 RLS 컨텍스트 표면 |
 | `worker` | **공유(api-image)** | `/tick` 전용 앱 | `worker-runtime` | min=0 max=5 | 자율 실행 루프. outbox 발송 |
 | `ops` | 전용(ops-image) | ops-relay | `ops-runtime` | min=0 max=2 | 결함 정규화·원장 기록·자동 대응. **제품 런타임과 격리** |
-| `web` | 전용(web-image) | `node web/server.js` | `web-runtime` | min=0 max=10 | Next.js 대시보드·모바일웹 |
+| `web` | Vercel Next.js build | `web/` | Vercel 환경별 설정 | 함수 `icn1` | 점주·직원 웹·BFF. 구 Cloud Run 선언은 동결 이력 |
 | `sandbox-control` | **공유(api-image)** | `uvicorn src.infrastructure.api.sandbox_control_main:app` | `sandbox-control` | min=0 max=3 | 샌드박스 요청 원장·러너 Job 지휘. **내부 전용, 제품 시크릿 없음** |
 
 Cloud Run Job 은 10개다. 이미 공유 이미지에 진입점만 덮어쓰는 방식이고, 이 계획이 바꿀
@@ -272,6 +276,8 @@ infra/terraform/
 ```
 
 **🔒 시크릿 값은 Terraform 코드와 state에 두지 않는다.** Secret Manager의 *컨테이너*만 선언하고 값은 콘솔 또는 별도 경로로 주입한다. Terraform state는 값을 평문으로 담기 때문이다.
+
+**2026-11-05 PLAN76 시험 환경 추가:** 실제 production root는 `envs/prod`이며 위 초기 트리의 `prod-v2`는 이력입니다. 새 `envs/staging`은 독립 GCS state prefix `plan76/staging`을 사용합니다. 환경 2개에 따른 T3 검토와 production 복합 모듈을 그대로 재사용하지 않은 이유는 [staging 구성 설명](../../infra/terraform/envs/staging/README.md)에 있습니다. production 모듈·state 주소는 바꾸지 않으며 새 시험 root는 API·manual migration/dispatcher Job·private SQL·GCS·Registry·Secret 컨테이너로 범위를 제한합니다. 실제 자원 생성·GCP 접촉·비용·운영 전환은 별도 승인과 인수 대상입니다.
 
 ### 4.3 결함 리포팅 흐름
 
@@ -331,15 +337,15 @@ infra/terraform/
 **GREEN**
 - [x] 프로젝트를 만들고 결제 계정을 연결한다. 사용자 확인 결과 남은 것은 명령 실행뿐이다(G-15·G-16·G-17).
   ```
-  gcloud projects create store-os-prod
-  gcloud billing projects link store-os-prod --billing-account 01E5F2-F7BA02-71BD4E
+  gcloud projects create retired-project
+  gcloud billing projects link retired-project --billing-account retired-billing-account
   ```
 - [x] `infra/terraform/` 골격을 §4.2대로 만든다.
 - [x] state용 GCS 버킷을 만든다(버전관리 켬, 균일 접근 제어).
 - [x] API 13종을 활성화한다(기존 10 + `monitoring`·`clouderrorreporting`·`pubsub`).
 - [x] `terraform fmt -check`·`terraform validate`를 로컬 게이트로 세운다. CI 등재는 재개 시점에 한다(D62-10).
 
-**⚠ 이름을 `store-os-prod`로 두는 이유** 구 환경이 없으므로(G-15) `v2` 접미사를 붙일 대상이 없다. 그리고 `bootstrap-production.sh:4`가 이미 그 이름을 하드코딩하고 있어서, 다른 이름을 쓰면 부트스트랩과 Terraform이 서로 다른 프로젝트를 가리키게 된다.
+**⚠ 이름을 `retired-project`로 두는 이유** 구 환경이 없으므로(G-15) `v2` 접미사를 붙일 대상이 없다. 그리고 `bootstrap-production.sh:4`가 이미 그 이름을 하드코딩하고 있어서, 다른 이름을 쓰면 부트스트랩과 Terraform이 서로 다른 프로젝트를 가리키게 된다.
 
 **⚠ 정직한 한계** pytest는 Terraform의 *의미*를 검증하지 못한다. 파이썬 센서는 파일 구조와 금지 패턴만 본다. 실제 검증은 `terraform validate`와 `plan`이 하고, 그것을 CI 게이트로 세운다.
 
@@ -349,9 +355,9 @@ infra/terraform/
 `pytest test/unit/deploy` 290 passed · 리소스 0개 프로젝트에서 `plan`이
 **162 to add, 0 to change, 0 to destroy** 로 수렴했다.
 
-⚠️ **소유 계정을 두 번 옮겼다.** `aquaphobian1` → `aquaphobian123` → `orchardlab1`.
+⚠️ **소유 계정을 두 번 옮겼다.** `aquaphobian1` → `aquaphobian123` → `retired-operator`.
 따라서 G-16 이 기록한 결제 계정은 더 이상 이 프로젝트의 것이 아니다. 현재 값은
-`01E5F2-F7BA02-71BD4E` 이고 원장이 그것을 기록한다.
+`retired-billing-account` 이고 원장이 그것을 기록한다.
 
 🔴 **`apply` 는 아직 돌리지 않았다.** Cloud Run 넷이 `:bootstrap` 태그 이미지를 가리키는데
 Artifact Registry 는 같은 `apply` 가 만들므로 비어 있다. 그리고 Secret 22개는 컨테이너만
@@ -452,7 +458,7 @@ Artifact Registry 는 같은 `apply` 가 만들므로 비어 있다. 그리고 S
 
 🔴 **센서를 지웠다 (사용자 지시, 2026-09-03).** 처음에는 *"느슨하게 고치지 않는다"* 로 두고 캡처 재생성을 별도 과제로 등재했다. 사용자가 *"테스트도 현재 상황과 맞지 않거나 필요 없는건 삭제하는게 맞을 것 같아"* 로 범위를 정했고, 그 판단을 넣어 다시 보니 **센서의 전제 자체가 이 대상에 틀렸다.**
 
-그 센서는 *"문서의 그림이 지금 제품이 아니면 결함"* 이라고 말한다. 그것은 **살아 있는 문서**에서 맞는 말이다. 대상은 `docs/biz/청솔로9_미팅_20260822/` 로 **날짜가 박힌 과거 미팅의 기록**이고, 그 폴더의 그림은 *2026-08-22에 무엇을 보였는가* 를 담아야 한다. 즉 **신선하게 유지하는 것이 오히려 기록을 망가뜨린다.**
+그 센서는 *"문서의 그림이 지금 제품이 아니면 결함"* 이라고 말한다. 그것은 **살아 있는 문서**에서 맞는 말이다. 대상은 `제거된 고객 자료` 로 **날짜가 박힌 과거 미팅의 기록**이고, 그 폴더의 그림은 *2026-08-22에 무엇을 보였는가* 를 담아야 한다. 즉 **신선하게 유지하는 것이 오히려 기록을 망가뜨린다.**
 
 삭제한 것: `test/unit/test_demo_capture_freshness.py` (303줄, 테스트 6개). 여섯이 전부 그 한 폴더에 경로로 묶여 있어 함께 간다. 삭제 뒤 `test/unit`+`test/harness` **4,154 passed, 1 skipped**.
 
@@ -461,7 +467,7 @@ Artifact Registry 는 같은 `apply` 가 만들므로 비어 있다. 그리고 S
 | 대상 | 판단 |
 |---|---|
 | `e2e/demo/capture/screens.spec.ts` | **유지.** 캡처를 *만드는* 도구다. 쉴 때 비용이 0이고 다음 미팅에 다시 쓴다 |
-| `test_demo_seed_business_date.py` | **유지.** `scripts/seed/seed_cheongsolro9_demo.py` 가 살아 있고 `e2e:demo` 의 선행 조건이다 |
+| `test_demo_seed_business_date.py` | **유지.** `scripts/seed/seed_franchise_demo.py` 가 살아 있고 `e2e:demo` 의 선행 조건이다 |
 | `test_demo_seed_failure_is_loud.py` | **유지.** 같은 스크립트를 지킨다 |
 
 ⚠️ **잃는 것도 적는다.** 그 파일은 교훈 둘을 코드로 들고 있었다. 첫째, 신선도는 `mtime` 이 아니라 **git 기록 시각**으로 재야 한다(CI 의 fresh checkout 은 mtime 을 무작위로 찍는다). 둘째, 캡처 30장이 전부 같은 그림인 상황을 따로 재야 한다. 둘 다 `docs/audits/diagnosis_20260827_원본/06_dead_tests.md` §4.1 에 남아 있으므로, 다음 미팅에서 같은 가드가 필요해지면 거기서 다시 세운다.
@@ -623,7 +629,7 @@ YAML**을 본다. 파서는 주석을 버리므로 남는 것은 실행되는 �
 
 **⚠️ 시연 신선도 센서를 지웠다(사용자 지시).** `test_demo_capture_freshness.py`는
 *"문서의 그림이 지금 제품과 다르면 결함"*이라고 말한다. 그것은 **살아 있는 문서**에서 맞는
-말이지만 대상은 `docs/biz/청솔로9_미팅_20260822/`로 **날짜가 박힌 과거 미팅의 기록**이다.
+말이지만 대상은 `제거된 고객 자료`로 **날짜가 박힌 과거 미팅의 기록**이다.
 과거 회의에서 보여 준 화면을 오늘 제품으로 갱신하면 기록이 망가진다. Phase 3·4에서 유일한
 실패였던 그 1건은 이렇게 닫혔고, 남긴 것은 `screens.spec.ts`·`test_demo_seed_business_date.py`
 ·`test_demo_seed_failure_is_loud.py` 셋이다.
@@ -934,7 +940,7 @@ CLI 도 네 갈래를 실제로 돌렸다.
 
 | ID | 질문 | 결과 |
 |---|---|---|
-| Q62-01 | 신규 프로젝트 ID와 결제 계정 | **닫힘.** `store-os-prod` + `01E5F2-F7BA02-71BD4E`. 프로젝트가 없다는 사실을 실측으로 확인했고 명령 두 줄로 끝난다(Phase 1) |
+| Q62-01 | 신규 프로젝트 ID와 결제 계정 | **닫힘.** `retired-project` + `retired-billing-account`. 프로젝트가 없다는 사실을 실측으로 확인했고 명령 두 줄로 끝난다(Phase 1) |
 | Q62-02 | 데이터베이스 | **닫힘.** 주 DB는 Cloud SQL, 지식 플레인 DB는 GCE 자체 호스팅, 인증은 유지(D62-09) |
 | Q62-03 | 국외 이전 판단 | **닫힘.** 고려하지 않는다(D62-11). 마스킹은 유지한다 |
 | Q62-04 | GitHub 필수 체크 | **닫힘.** 배포 이후로 미룬다. CI는 credit 때문에 일시 중단하고 로컬이 1차 센서가 된다(D62-10) |

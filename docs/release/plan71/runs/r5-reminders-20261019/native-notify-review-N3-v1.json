@@ -1,0 +1,27 @@
+{
+  "at": "2026-10-19T05:32:31.214974+00:00",
+  "candidate": "native-notify-traces/candidate-N-3.json",
+  "capture_sha256": "b1afe93b26fd96d4dd8dc96220a4d876e04b529bde250b0067dfa0ee642201ca",
+  "reviewed_events": 78,
+  "reviewed_calls": 12,
+  "reviewed_unique_inputs": 27,
+  "review": "All new input content and outputs read; unchanged skill/system portions compared by exact content/deltas against reviewed N2. Exact remote IDs/parents/payload refs and local budget request bindings checked.",
+  "expected": "A private Case question and app notice for unavailable physical facts.",
+  "actual": "Root recovered its abbreviated-SKU empty lookup by listing demands and selecting the correct demand. One task accepted. Child kept missing physical stock unknown, recorded facts and a 2026-10-20 09:00 KST check, and stored a private generic answer. No ask_owner, answer field, app notification, order/payment/contact or business completion.",
+  "qualification": "Not accepted as F014 or a real-model terminal-batch repair. Both runs completed without policy errors, but the model selected another path. N2 adversarial same-batch unit regression and nine mutations qualify the mechanical change separately.",
+  "tool_definition_reference": {
+    "path": "tools/manager_case_followups_before_N4.py",
+    "sha256": "e5b66c078546d0ff2b1c86c9130530e33ddbc78d71cce83395f0f759131c46dc",
+    "boundary": "Code reference for old description; outbound schemas were not captured in N3. N4 captures actual request.tool_schemas locally."
+  },
+  "diagnosis": "The ask_owner description requested the owner's judgment while the stored action is PROVIDE_FACTS. This mismatch is corrected for N4; one run alone does not establish the wording as the sole cause.",
+  "cost": {
+    "run_krw": 148,
+    "cumulative_krw": 7806,
+    "private_shared_reserved_krw": 1012,
+    "shared_cap_krw": 2422,
+    "remaining_shared_reservable_krw": 1410
+  },
+  "cleanup": "owned-cleanup-N3-v1.json: only this synthetic Case's timer cancelled through the actual owner takeover API, inventory/runs/cost unchanged, no new model. The legacy console key active_l45_promises denotes N3 in this reused helper; all DB/case/source bindings are N3/55572.",
+  "whole_scope_accepted": false
+}

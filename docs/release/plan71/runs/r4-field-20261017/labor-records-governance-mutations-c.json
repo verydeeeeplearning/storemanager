@@ -1,0 +1,26 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 4,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "manifest_counts_wrong_table",
+      "file": "src/infrastructure/governance/store.py",
+      "detected": true,
+      "tests": 4,
+      "failed_tests": [
+        "test_manifest_counts_the_ledger_rows_that_are_not_returned"
+      ],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/infrastructure/governance/store.py": "1a7f4c2a18f6209480478094cc5ed611f1f71f5eea3b25922ecb4a432c90e488",
+    "test/integration/test_labor_records_governance_pg.py": "ddcc5f1b08f3401d2592c60f699fb9f7ef5c99d12d1420cfae1bbfde0d3b2f96"
+  }
+}

@@ -1,0 +1,338 @@
+[
+  {
+    "address": "google_artifact_registry_repository.images[\"trial\"]",
+    "type": "google_artifact_registry_repository",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_compute_global_address.sql_range[\"trial\"]",
+    "type": "google_compute_global_address",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_compute_network.trial[\"trial\"]",
+    "type": "google_compute_network",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_compute_subnetwork.trial[\"trial\"]",
+    "type": "google_compute_subnetwork",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_project_service.enabled[\"artifactregistry.googleapis.com\"]",
+    "type": "google_project_service",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_project_service.enabled[\"compute.googleapis.com\"]",
+    "type": "google_project_service",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_project_service.enabled[\"iam.googleapis.com\"]",
+    "type": "google_project_service",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_project_service.enabled[\"iamcredentials.googleapis.com\"]",
+    "type": "google_project_service",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_project_service.enabled[\"run.googleapis.com\"]",
+    "type": "google_project_service",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_project_service.enabled[\"secretmanager.googleapis.com\"]",
+    "type": "google_project_service",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_project_service.enabled[\"servicenetworking.googleapis.com\"]",
+    "type": "google_project_service",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_project_service.enabled[\"sqladmin.googleapis.com\"]",
+    "type": "google_project_service",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_project_service.enabled[\"storage.googleapis.com\"]",
+    "type": "google_project_service",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_secret_manager_secret.runtime[\"DATABASE_URL\"]",
+    "type": "google_secret_manager_secret",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_secret_manager_secret.runtime[\"DEEPSEEK_API_KEY\"]",
+    "type": "google_secret_manager_secret",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_secret_manager_secret.runtime[\"LAB01_TRUSTED_REVIEWER_KEYS_JSON\"]",
+    "type": "google_secret_manager_secret",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_secret_manager_secret.runtime[\"MODEL_SCHEMAS_JSON\"]",
+    "type": "google_secret_manager_secret",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_secret_manager_secret.runtime[\"RUNTIME_ARTIFACT_MANIFEST_JSON\"]",
+    "type": "google_secret_manager_secret",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_secret_manager_secret.runtime[\"STOREOS_AGENT_EXECUTION_SIGNING_KEY\"]",
+    "type": "google_secret_manager_secret",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_secret_manager_secret.runtime[\"STOREOS_AGENT_INTERNAL_TOKEN\"]",
+    "type": "google_secret_manager_secret",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_secret_manager_secret.runtime[\"STOREOS_APP_DSN\"]",
+    "type": "google_secret_manager_secret",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_secret_manager_secret.runtime[\"STOREOS_MIGRATION_DSN\"]",
+    "type": "google_secret_manager_secret",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_secret_manager_secret.runtime[\"STOREOS_SERVICE_DSN\"]",
+    "type": "google_secret_manager_secret",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_secret_manager_secret_iam_member.runtime[\"api:DATABASE_URL\"]",
+    "type": "google_secret_manager_secret_iam_member",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_secret_manager_secret_iam_member.runtime[\"api:DEEPSEEK_API_KEY\"]",
+    "type": "google_secret_manager_secret_iam_member",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_secret_manager_secret_iam_member.runtime[\"api:MODEL_SCHEMAS_JSON\"]",
+    "type": "google_secret_manager_secret_iam_member",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_secret_manager_secret_iam_member.runtime[\"api:RUNTIME_ARTIFACT_MANIFEST_JSON\"]",
+    "type": "google_secret_manager_secret_iam_member",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_secret_manager_secret_iam_member.runtime[\"api:STOREOS_AGENT_EXECUTION_SIGNING_KEY\"]",
+    "type": "google_secret_manager_secret_iam_member",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_secret_manager_secret_iam_member.runtime[\"api:STOREOS_AGENT_INTERNAL_TOKEN\"]",
+    "type": "google_secret_manager_secret_iam_member",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_secret_manager_secret_iam_member.runtime[\"dispatcher:DATABASE_URL\"]",
+    "type": "google_secret_manager_secret_iam_member",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_secret_manager_secret_iam_member.runtime[\"dispatcher:RUNTIME_ARTIFACT_MANIFEST_JSON\"]",
+    "type": "google_secret_manager_secret_iam_member",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_secret_manager_secret_iam_member.runtime[\"dispatcher:STOREOS_AGENT_EXECUTION_SIGNING_KEY\"]",
+    "type": "google_secret_manager_secret_iam_member",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_secret_manager_secret_iam_member.runtime[\"dispatcher:STOREOS_AGENT_INTERNAL_TOKEN\"]",
+    "type": "google_secret_manager_secret_iam_member",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_secret_manager_secret_iam_member.runtime[\"dispatcher:STOREOS_SERVICE_DSN\"]",
+    "type": "google_secret_manager_secret_iam_member",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_secret_manager_secret_iam_member.runtime[\"migrate:LAB01_TRUSTED_REVIEWER_KEYS_JSON\"]",
+    "type": "google_secret_manager_secret_iam_member",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_secret_manager_secret_iam_member.runtime[\"migrate:STOREOS_APP_DSN\"]",
+    "type": "google_secret_manager_secret_iam_member",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_secret_manager_secret_iam_member.runtime[\"migrate:STOREOS_MIGRATION_DSN\"]",
+    "type": "google_secret_manager_secret_iam_member",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_service_account.runtime[\"api\"]",
+    "type": "google_service_account",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_service_account.runtime[\"dispatcher\"]",
+    "type": "google_service_account",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_service_account.runtime[\"migrate\"]",
+    "type": "google_service_account",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_service_account_iam_member.api_signer[\"trial\"]",
+    "type": "google_service_account_iam_member",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_service_networking_connection.sql[\"trial\"]",
+    "type": "google_service_networking_connection",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_sql_database.trial[\"trial\"]",
+    "type": "google_sql_database",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_sql_database_instance.trial[\"trial\"]",
+    "type": "google_sql_database_instance",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_storage_bucket.objects[\"trial\"]",
+    "type": "google_storage_bucket",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_storage_bucket_iam_member.objects[\"api\"]",
+    "type": "google_storage_bucket_iam_member",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_storage_bucket_iam_member.objects[\"dispatcher\"]",
+    "type": "google_storage_bucket_iam_member",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "terraform_data.review",
+    "type": "terraform_data",
+    "actions": [
+      "create"
+    ]
+  }
+]

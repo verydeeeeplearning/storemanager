@@ -21,6 +21,7 @@ from src.infrastructure.governance.store import (
     GovernanceConflict,
     GovernanceExecutionUnavailable,
     GovernanceNotFound,
+    GovernanceReturnReplacementUnavailable,
     PostgresGovernanceService,
 )
 
@@ -115,6 +116,10 @@ def create_governance_router(
         return service
 
     def _translate(exc: Exception) -> NoReturn:
+        if isinstance(exc, GovernanceReturnReplacementUnavailable):
+            raise HTTPException(
+                status_code=503, detail="return_replacement_not_configured"
+            ) from exc
         if isinstance(exc, GovernanceExecutionUnavailable):
             raise HTTPException(status_code=503, detail="purge_execution_not_configured") from exc
         if isinstance(exc, GovernanceNotFound):
@@ -241,6 +246,14 @@ def create_governance_router(
         except Exception as exc:
             _translate(exc)
         return {"status": "ok", "item": item}
+
+    @router.post("/offboarding/{request_id}/replacement", status_code=201)
+    def replace_return_scope(request: Request, request_id: UUID):
+        try:
+            item = _configured().replace_store_return_scope(_identity(request), str(request_id))
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "requested", "item": item}
 
     @router.get("/offboarding")
     def list_offboarding(request: Request, store_id: Annotated[UUID, Query(alias="storeId")]):

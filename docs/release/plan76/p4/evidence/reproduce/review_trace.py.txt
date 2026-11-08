@@ -1,0 +1,109 @@
+import hashlib
+import json
+import sqlite3
+from collections import Counter
+from datetime import datetime
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[2]
+scratch = Path(__file__).parent
+out = root / 'docs/release/plan76/p4/evidence'
+native = [json.loads(x) for x in (out/'local-server/trace.jsonl').read_text(encoding='utf-8').splitlines()]
+rpc = [json.loads(x) for x in (scratch/'rpc-trace.jsonl').read_text(encoding='utf-8').splitlines()]
+starts = {e['run_id']: e for e in native if e['event'] in ('chain_start','model_start','tool_start')}
+ends = {e['run_id']: e for e in native if e['event'] in ('chain_end','chain_error','model_end','model_error','tool_end','tool_error')}
+assert set(starts) == set(ends), (set(starts)-set(ends), set(ends)-set(starts))
+def root_for(run):
+    while starts[run].get('parent_run_id') not in (None, 'None'):
+        run = starts[run]['parent_run_id']
+    return run
+roots = {run for run in starts if root_for(run) == run}
+source = json.loads((scratch/'sources.json').read_text(encoding='utf-8'))
+review = []
+for file in sorted((out/'local-server').glob('*.json')):
+    mode = file.stem
+    evidence = json.loads(file.read_text(encoding='utf-8'))
+    if 'final' not in evidence:
+        continue
+    final, business = evidence['final'], evidence['business']
+    run = final['native_run_id']
+    assert run in roots
+    spans = {key for key in starts if root_for(key) == run}
+    events = [e for e in native if e.get('run_id') in spans]
+    calls = [e for e in rpc if e['run_id'] == final['run_id']]
+    open_calls = {e['call_ref']: e for e in calls if e['event'] == 'call_start'}
+    call_ends = {e['call_ref']: e for e in calls if e['event'] in ('call_end','call_error')}
+    assert set(open_calls) == set(call_ends)
+    prompt_refs = []
+    models = []
+    tools = []
+    for e in events:
+        if e['event'] == 'model_start':
+            inputs=[]
+            for batch in e['messages']:
+                for m in batch:
+                    if m['type'] == 'system':
+                        digest=hashlib.sha256(m['content'].encode()).hexdigest()
+                        path=out/'local-server/prompts'/(digest+'.txt')
+                        path.parent.mkdir(exist_ok=True)
+                        path.write_text(m['content'],encoding='utf-8')
+                        inputs.append({'type':'system','content_ref':path.relative_to(root).as_posix()})
+                        prompt_refs.append(path.relative_to(root).as_posix())
+                    else: inputs.append(m)
+            models.append({'span_id':e['run_id'],'inputs':inputs,'response':ends[e['run_id']]})
+        if e['event'] == 'tool_start':
+            tools.append({'name':e['name'],'arguments':e['arguments'],'result':ends[e['run_id']]})
+    with sqlite3.connect(scratch/'calls.sqlite') as db:
+        receipts=[]
+        for ref, call in open_calls.items():
+            row=db.execute('SELECT state,scope,r.value FROM calls c LEFT JOIN replies r ON c.id=r.id WHERE c.id=?',(ref,)).fetchone()
+            assert row and json.loads(row[1])['run_id'] == final['run_id']
+            reply=json.loads(row[2]) if row[2] else None
+            if ref in {e['call_ref'] for e in calls if e['event']=='call_end'}:
+                assert row[0]=='done'
+                assert reply == next(e['reply'] for e in calls if e['event']=='call_end' and e['call_ref']==ref)
+            receipts.append({'call_ref':ref,'scope':json.loads(row[1]),'state':row[0],'reply':reply})
+    stored=business['rows']
+    if mode in {'normal','lost_ack'}:
+        assert len(stored)==1 and stored[0]['status']=='draft'
+        ref='state:grant_applications:'+stored[0]['id']
+        tool=next(e for e in receipts if e['reply'] and e['reply'].get('kind')=='tool')
+        assert tool['reply']['message']['data']['content']==ref
+        assert final['messages'][-1]['content']=='synthetic draft stored'
+        assert business['provider_calls']==2 and len(receipts)==3
+        last = final['messages'][-1]
+        usage = last.get('usage_metadata') or last.get('additional_kwargs', {}).get('usage_metadata')
+        assert usage['total_tokens']==165
+        assert all(m['response']['generations'][0][0]['usage_metadata']['total_tokens']==165 for m in models)
+        assert ends[run]['event']=='chain_end'
+    else:
+        assert not stored
+    if mode in {'budget','stop_after_model'}:
+        assert final['native_status']=='error' and ends[run]['event']=='chain_error' and not tools
+    if mode=='budget':
+        assert business['provider_calls']==0
+        assert 'budget' in json.dumps(business['model_audit'])
+    if mode=='stop_after_model':
+        assert business['provider_calls']==1 and source['records'][final['run_id']]['stopped']
+    if mode=='tool_denied':
+        assert next(m for m in final['messages'] if m.get('name')=='draft_grant_match')['status']=='error'
+    review.append({'mode':mode,'native_run_id':run,'storeos_run_id':final['run_id'],
+        'elapsed_seconds':(datetime.fromisoformat(ends[run]['at'])-datetime.fromisoformat(starts[run]['at'])).total_seconds(),
+        'native_status':final['native_status'],'error':ends[run].get('error'),
+        'spans':sorted(spans),'models':models,'tools':tools,'rpc_events':calls,
+        'receipts':receipts,'business_result':business,'final_messages':final['messages']})
+assert roots == {r['native_run_id'] for r in review}
+counts=Counter(e['event'] for e in native)
+report={'runs':review,'native_runs':len(roots),'native_spans':len(starts),'native_events':len(native),
+    'event_counts':dict(counts),'all_spans_closed':True,'receipt_replies_match':True,
+    'saved_rows_match':True,'paid_model_calls':0,
+    'usage_boundary':'120/45 tokens and 1 KRW per provider response are scripted synthetic values, not billed or measured costs.',
+    'execution_boundary':'Actual Native Server, HTTP, StaticModelGateway, StaticToolPolicyGateway, ToolExecutionRegistry. Synthetic provider, source, clock and SQLite business/receipt stores. No production PG/Cloud/real model.'}
+(out/'trace-review.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
+print(json.dumps({k:v for k,v in report.items() if k!='runs'},ensure_ascii=False))
+for row in review:
+    print(json.dumps({'mode':row['mode'],'run':row['native_run_id'],'status':row['native_status'],
+        'model_turns':len(row['models']),'tools':[{k:v for k,v in t.items() if k!='result'} for t in row['tools']],
+        'provider_calls':row['business_result']['provider_calls'],
+        'final':row['final_messages'][-1] if row['final_messages'] else None,
+        'error':row['error']},ensure_ascii=False))

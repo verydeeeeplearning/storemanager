@@ -90,6 +90,7 @@ def test_constructs_chatdeepseek_with_defaults(monkeypatch: pytest.MonkeyPatch):
         #    이 테스트만 빨개졌다 — 값을 두 곳에 적으면 한쪽이 반드시 뒤처진다.
         #    상한 자체가 API 실측치인지는 `test_no_self_imposed_token_caps.py`가 지킨다.
         "max_tokens": DEFAULT_MAX_COMPLETION_TOKENS,
+        "max_retries": 0,
         "timeout": 120.0,
     }
     # 🔒 키는 SecretStr로만 넘어간다 — 값은 살아있되 repr·로그·trace에는 평문이 없다.

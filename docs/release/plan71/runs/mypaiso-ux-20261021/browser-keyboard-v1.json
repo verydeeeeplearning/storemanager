@@ -1,0 +1,11 @@
+{
+  "boundary": "actual keyboard on synthetic API UI; no product commands",
+  "shortcut": "메시지 쓰기",
+  "composerReached": true,
+  "cancel": "답변 대상 해제하고 새 요청으로 작성하기",
+  "afterCancelFocus": {
+    "tag": "TEXTAREA",
+    "id": "mgr-input"
+  },
+  "productWrites": []
+}

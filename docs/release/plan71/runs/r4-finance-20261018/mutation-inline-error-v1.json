@@ -1,0 +1,198 @@
+{
+  "baseline": {
+    "exit": 0,
+    "passed": 1,
+    "failed": 0,
+    "pending": 6,
+    "results": [
+      {
+        "assertionResults": [
+          {
+            "ancestorTitles": [],
+            "fullName": "starts from the shared selected store instead of the first authorized store",
+            "status": "skipped",
+            "title": "starts from the shared selected store instead of the first authorized store",
+            "failureMessages": [],
+            "meta": {},
+            "tags": []
+          },
+          {
+            "ancestorTitles": [],
+            "fullName": "shows partial deposits, evidence and differences without claiming settlement completion",
+            "status": "skipped",
+            "title": "shows partial deposits, evidence and differences without claiming settlement completion",
+            "failureMessages": [],
+            "meta": {},
+            "tags": []
+          },
+          {
+            "ancestorTitles": [],
+            "fullName": "keeps a conflicting cutoff edit and explains the conflict",
+            "status": "skipped",
+            "title": "keeps a conflicting cutoff edit and explains the conflict",
+            "failureMessages": [],
+            "meta": {},
+            "tags": []
+          },
+          {
+            "ancestorTitles": [],
+            "fullName": "keeps unavailable data distinct from an empty ledger",
+            "status": "skipped",
+            "title": "keeps unavailable data distinct from an empty ledger",
+            "failureMessages": [],
+            "meta": {},
+            "tags": []
+          },
+          {
+            "ancestorTitles": [],
+            "fullName": "keeps correction controls hidden for a read-only identity",
+            "status": "skipped",
+            "title": "keeps correction controls hidden for a read-only identity",
+            "failureMessages": [],
+            "meta": {},
+            "tags": []
+          },
+          {
+            "ancestorTitles": [],
+            "fullName": "withdraws a statement with its current id and a reason, then reloads the ledger",
+            "status": "skipped",
+            "title": "withdraws a statement with its current id and a reason, then reloads the ledger",
+            "failureMessages": [],
+            "meta": {},
+            "tags": []
+          },
+          {
+            "ancestorTitles": [],
+            "fullName": "keeps a conflicting deposit correction and its reason for a safe retry",
+            "status": "passed",
+            "title": "keeps a conflicting deposit correction and its reason for a safe retry",
+            "duration": 485.0553,
+            "failureMessages": [],
+            "meta": {},
+            "tags": []
+          }
+        ],
+        "startTime": 1792293619437,
+        "endTime": 1792293619922.0554,
+        "status": "passed",
+        "message": "",
+        "name": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/web/components/SettlementWorkspace.test.tsx"
+      }
+    ]
+  },
+  "mutant": {
+    "exit": 1,
+    "passed": 0,
+    "failed": 1,
+    "pending": 6,
+    "results": [
+      {
+        "assertionResults": [
+          {
+            "ancestorTitles": [],
+            "fullName": "starts from the shared selected store instead of the first authorized store",
+            "status": "skipped",
+            "title": "starts from the shared selected store instead of the first authorized store",
+            "failureMessages": [],
+            "meta": {},
+            "tags": []
+          },
+          {
+            "ancestorTitles": [],
+            "fullName": "shows partial deposits, evidence and differences without claiming settlement completion",
+            "status": "skipped",
+            "title": "shows partial deposits, evidence and differences without claiming settlement completion",
+            "failureMessages": [],
+            "meta": {},
+            "tags": []
+          },
+          {
+            "ancestorTitles": [],
+            "fullName": "keeps a conflicting cutoff edit and explains the conflict",
+            "status": "skipped",
+            "title": "keeps a conflicting cutoff edit and explains the conflict",
+            "failureMessages": [],
+            "meta": {},
+            "tags": []
+          },
+          {
+            "ancestorTitles": [],
+            "fullName": "keeps unavailable data distinct from an empty ledger",
+            "status": "skipped",
+            "title": "keeps unavailable data distinct from an empty ledger",
+            "failureMessages": [],
+            "meta": {},
+            "tags": []
+          },
+          {
+            "ancestorTitles": [],
+            "fullName": "keeps correction controls hidden for a read-only identity",
+            "status": "skipped",
+            "title": "keeps correction controls hidden for a read-only identity",
+            "failureMessages": [],
+            "meta": {},
+            "tags": []
+          },
+          {
+            "ancestorTitles": [],
+            "fullName": "withdraws a statement with its current id and a reason, then reloads the ledger",
+            "status": "skipped",
+            "title": "withdraws a statement with its current id and a reason, then reloads the ledger",
+            "failureMessages": [],
+            "meta": {},
+            "tags": []
+          },
+          {
+            "ancestorTitles": [],
+            "fullName": "keeps a conflicting deposit correction and its reason for a safe retry",
+            "status": "failed",
+            "title": "keeps a conflicting deposit correction and its reason for a safe retry",
+            "duration": 1297.5673000000002,
+            "failureMessages": [
+              "Error: Unable to find role=\"alert\"\n\nIgnored nodes: comments, script, style\n\u001b[36m<body>\u001b[39m\n  \u001b[36m<div>\u001b[39m\n    \u001b[36m<div\u001b[39m\n      \u001b[33mclass\u001b[39m=\u001b[32m\"_layout_1b5ca8\"\u001b[39m\n    \u001b[36m>\u001b[39m\n      \u001b[36m<p>\u001b[39m\n        \u001b[0m점주가 직접 기록한 정산 예정액과 확인한 은행 입금의 차이를 비교합니다. 은행·결제사 자동 연동 내역은 아직 제공하지 않습니다.\u001b[0m\n      \u001b[36m</p>\u001b[39m\n      \u001b[36m<section\u001b[39m\n        \u001b[33maria-labelledby\u001b[39m=\u001b[32m\"_r_0_-period\"\u001b[39m\n        \u001b[33mclass\u001b[39m=\u001b[32m\"staff-card\"\u001b[39m\n      \u001b[36m>\u001b[39m\n        \u001b[36m<h2\u001b[39m\n          \u001b[33mid\u001b[39m=\u001b[32m\"_r_0_-period\"\u001b[39m\n        \u001b[36m>\u001b[39m\n          \u001b[0m매장과 영업일 기간\u001b[0m\n        \u001b[36m</h2>\u001b[39m\n        \u001b[36m<div\u001b[39m\n          \u001b[33mclass\u001b[39m=\u001b[32m\"_fields_1b5ca8\"\u001b[39m\n        \u001b[36m>\u001b[39m\n          \u001b[36m<label\u001b[39m\n            \u001b[33mclass\u001b[39m=\u001b[32m\"_field_1b5ca8\"\u001b[39m\n          \u001b[36m>\u001b[39m\n            \u001b[0m대상 매장\u001b[0m\n            \u001b[36m<select>\u001b[39m\n              \u001b[36m<option\u001b[39m\n                \u001b[33mvalue\u001b[39m=\u001b[32m\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\"\u001b[39m\n              \u001b[36m>\u001b[39m\n                \u001b[0m가게\u001b[0m\n              \u001b[36m</option>\u001b[39m\n            \u001b[36m</select>\u001b[39m\n          \u001b[36m</label>\u001b[39m\n          \u001b[36m<label\u001b[39m\n            \u001b[33mclass\u001b[39m=\u001b[32m\"_field_1b5ca8\"\u001b[39m\n          \u001b[36m>\u001b[39m\n            \u001b[0m시작 영업일\u001b[0m\n            \u001b[36m<input\u001b[39m\n              \u001b[33mmax\u001b[39m=\u001b[32m\"2026-10-13\"\u001b[39m\n              \u001b[33mtype\u001b[39m=\u001b[32m\"date\"\u001b[39m\n              \u001b[33mvalue\u001b[39m=\u001b[32m\"2026-09-01\"\u001b[39m\n            \u001b[36m/>\u001b[39m\n          \u001b[36m</label>\u001b[39m\n          \u001b[36m<label\u001b[39m\n            \u001b[33mclass\u001b[39m=\u001b[32m\"_field_1b5ca8\"\u001b[39m\n          \u001b[36m>\u001b[39m\n            \u001b[0m종료 영업일\u001b[0m\n            \u001b[36m<input\u001b[39m\n              \u001b[33mmax\u001b[39m=\u001b[32m\"2026-10-13\"\u001b[39m\n              \u001b[33mtype\u001b[39m=\u001b[32m\"date\"\u001b[39m\n              \u001b[33mvalue\u001b[39m=\u001b[32m\"2026-09-30\"\u001b[39m\n            \u001b[36m/>\u001b[39m\n          \u001b[36m</label>\u001b[39m\n        \u001b[36m</div>\u001b[39m\n        \u001b[36m<button\u001b[39m\n          \u001b[33mclass\u001b[39m=\u001b[32m\"button primary\"\u001b[39m\n        \u001b[36m>\u001b[39m\n          \u001b[0m정산·입금 비교\u001b[0m\n        \u001b[36m</button>\u001b[39m\n      \u001b[36m</section>\u001b[39m\n      \u001b[36m<section\u001b[39m\n        \u001b[33mclass\u001b[39m=\u001b[32m\"staff-card\"\u001b[39m\n      \u001b[36m>\u001b[39m\n        \u001b[36m<h2>\u001b[39m\n          \u001b[0m영업일 마감 설정\u001b[0m\n        \u001b[36m</h2>\u001b[39m\n        \u001b[36m<p>\u001b[39m\n          \u001b[0m저장한 서울 시각을 새 정산서에 적용합니다. 과거 기록은 기록 당시의 시각을 유지합니다.\u001b[0m\n        \u001b[36m</p>\u001b[39m\n        \u001b[36m<label\u001b[39m\n          \u001b[33mclass\u001b[39m=\u001b[32m\"_field_1b5ca8\"\u001b[39m\n        \u001b[36m>\u001b[39m\n          \u001b[0m새 영업일 시작 시각\u001b[0m\n          \u001b[36m<select>\u001b[39m\n            \u001b[36m<option\u001b[39m\n              \u001b[33mvalue\u001b[39m=\u001b[32m\"0\"\u001b[39m\n            \u001b[36m>\u001b[39m\n              \u001b[0m00\u001b[0m\n              \u001b[0m:00\u001b[0m\n            \u001b[36m</option>\u001b[39m\n            \u001b[36m<option\u001b[39m\n              \u001b[33mvalue\u001b[39m=\u001b[32m\"1\"\u001b[39m\n            \u001b[36m>\u001b[39m\n              \u001b[0m01\u001b[0m\n              \u001b[0m:00\u001b[0m\n            \u001b[36m</option>\u001b[39m\n            \u001b[36m<option\u001b[39m\n              \u001b[33mvalue\u001b[39m=\u001b[32m\"2\"\u001b[39m\n            \u001b[36m>\u001b[39m\n              \u001b[0m02\u001b[0m\n              \u001b[0m:00\u001b[0m\n            \u001b[36m</option>\u001b[39m\n            \u001b[36m<option\u001b[39m\n              \u001b[33mvalue\u001b[39m=\u001b[32m\"3\"\u001b[39m\n            \u001b[36m>\u001b[39m\n              \u001b[0m03\u001b[0m\n              \u001b[0m:00\u001b[0m\n            \u001b[36m</option>\u001b[39m\n            \u001b[36m<option\u001b[39m\n              \u001b[33mvalue\u001b[39m=\u001b[32m\"4\"\u001b[39m\n            \u001b[36m>\u001b[39m\n              \u001b[0m04\u001b[0m\n              \u001b[0m:00\u001b[0m\n            \u001b[36m</option>\u001b[39m\n            \u001b[36m<option\u001b[39m\n              \u001b[33mvalue\u001b[39m=\u001b[32m\"5\"\u001b[39m\n            \u001b[36m>\u001b[39m\n              \u001b[0m05\u001b[0m\n              \u001b[0m:00\u001b[0m\n            \u001b[36m</option>\u001b[39m\n            \u001b[36m<option\u001b[39m\n              \u001b[33mvalue\u001b[39m=\u001b[32m\"6\"\u001b[39m\n            \u001b[36m>\u001b[39m\n              \u001b[0m06\u001b[0m\n              \u001b[0m:00\u001b[0m\n            \u001b[36m</option>\u001b[39m\n            \u001b[36m<option\u001b[39m\n              \u001b[33mvalue\u001b[39m=\u001b[32m\"7\"\u001b[39m\n            \u001b[36m>\u001b[39m\n              \u001b[0m07\u001b[0m\n              \u001b[0m:00\u001b[0m\n            \u001b[36m</option>\u001b[39m\n            \u001b[36m<option\u001b[39m\n              \u001b[33mvalue\u001b[39m=\u001b[32m\"8\"\u001b[39m\n            \u001b[36m>\u001b[39m\n              \u001b[0m08\u001b[0m\n              \u001b[0m:00\u001b[0m\n            \u001b[36m</option>\u001b[39m\n            \u001b[36m<option\u001b[39m\n              \u001b[33mvalue\u001b[39m=\u001b[32m\"9\"\u001b[39m\n            \u001b[36m>\u001b[39m\n              \u001b[0m09\u001b[0m\n              \u001b[0m:00\u001b[0m\n            \u001b[36m</option>\u001b[39m\n            \u001b[36m<option\u001b[39m\n              \u001b[33mvalue\u001b[39m=\u001b[32m\"10\"\u001b[39m\n            \u001b[36m>\u001b[39m\n              \u001b[0m10\u001b[0m\n              \u001b[0m:00\u001b[0m\n            \u001b[36m</option>\u001b[39m\n            \u001b[36m<option\u001b[39m\n              \u001b[33mvalue\u001b[39m=\u001b[32m\"11\"\u001b[39m\n            \u001b[36m>\u001b[39m\n              \u001b[0m11\u001b[0m\n              \u001b[0m:00\u001b[0m\n            \u001b[36m</option>\u001b[39m\n          \u001b[36m</select>\u001b[39m\n        \u001b[36m</label>\u001b[39m\n        \u001b[36m<button\u001b[39m\n          \u001b[33mclass\u001b[39m=\u001b[32m\"button secondary\"\u001b[39m\n          \u001b[33mdisabled\u001b[39m=\u001b[32m\"\"\u001b[39m\n        \u001b[36m>\u001b[39m\n          \u001b[0m마감 시각 저장\u001b[0m\n        \u001b[36m</button>\u001b[39m\n      \u001b[36m</section>\u001b[39m\n      \u001b[36m<section\u001b[39m\n        \u001b[33mclass\u001b[39m=\u001b[32m\"staff-card\"\u001b[39m\n      \u001b[36m>\u001b[39m\n        \u001b[36m<h2>\u001b[39m\n          \u001b[0m정산서·입금 기록\u001b[0m\n        \u001b[36m</h2>\u001b[39m\n        \u001b[36m<p>\u001b[39m\n          \u001b[0m원천 참조에는 정산서나 은행 거래의 식별값을 적습니다. 저장한 내역은 임의로 덮어쓰지 않습니다.\u001b[0m\n        \u001b[36m</p>\u001b[39m\n        \u001b[36m<form>\u001b[39m\n          \u001b[36m<fieldset\u001b[39m\n            \u001b[33mclass\u001b[39m=\u001b[32m\"_wrap_1b5ca8\"\u001b[39m\n          \u001b[36m>\u001b[39m\n            \u001b[36m<legend>\u001b[39m\n              \u001b[0m정산 예정액\u001b[0m\n            \u001b[36m</legend>\u001b[39m\n            \u001b[36m<div\u001b[39m\n              \u001b[33mclass\u001b[39m=\u001b[32m\"_fields_1b5ca8\"\u001b[39m\n            \u001b[36m>\u001b[39m\n              \u001b[36m<label\u001b[39m\n                \u001b[33mclass\u001b[39m=\u001b[32m\"_field_1b5ca8\"\u001b[39m\n              \u001b[36m>\u001b[39m\n                \u001b[0m원천 이름\u001b[0m\n                \u001b[36m<input\u001b[39m\n                  \u001b[33mmaxlength\u001b[39m=\u001b[32m\"64\"\u001b[39m\n                  \u001b[33mname\u001b[39m=\u001b[32m\"source_label\"\u001b[39m\n                  \u001b[33mplaceholder\u001b[39m=\u001b[32m\"카드사·배달 앱 이름\"\u001b[39m\n                  \u001b[33mrequired\u001b[39m=\u001b[32m\"\"\u001b[39m\n                \u001b[36m/>\u001b[39m\n              \u001b[36m</label>\u001b[39m\n              \u001b[36m<label\u001b[39m\n                \u001b[33mclass\u001b[39m=\u001b[32m\"_field_1b5ca8\"\u001b[39m\n              \u001b[36m>\u001b[39m\n                \u001b[0m원천 참조\u001b[0m\n                \u001b[36m<input\u001b[39m\n                  \u001b[33mmaxlength\u001b[39m=\u001b[32m\"200\"\u001b[39m\n                  \u001b[33mname\u001b[39m=\u001b[32m\"source_ref\"\u001b[39m\n                  \u001b[33mrequired\u001b[39m=\u001b[32m\"\"\u001b[39m\n                \u001b[36m/>\u001b[39m\n              \u001b[36m</label>\u001b[39m\n              \u001b[36m<label\u001b[39m\n                \u001b[33mclass\u001b[39m=\u001b[32m\"_field_1b5ca8\"\u001b[39m\n              \u001b[36m>\u001b[39m\n                \u001b[0m통화\u001b[0m\n                \u001b[36m<select\u001b[39m\n                  \u001b[33mname\u001b[39m=\u001b[32m\"currency\"\u001b[39m\n                \u001b[36m>\u001b[39m\n                  \u001b[36m<option>\u001b[39m\n                    \u001b[0mKRW\u001b[0m\n                  \u001b[36m</option>\u001b[39m\n                  \u001b[36m<option>\u001b[39m\n                    \u001b[0mUSD\u001b[0m\n                  \u001b[36m</option>\u001b[39m\n                  \u001b[36m<option>\u001b[39m\n                    \u001b[0mJPY\u001b[0m\n                  \u001b[36m</option>\u001b[39m\n                  \u001b[36m<option>\u001b[39m\n                    \u001b[0mEUR\u001b[0m\n                  \u001b[36m</option>\u001b[39m\n                  \u001b[36m<option>\u001b[39m\n                    \u001b[0mCNY\u001b[0m\n                  \u001b[36m</option>\u001b[39m\n                \u001b[36m</select>\u001b[39m\n              \u001b[36m</label>\u001b[39m\n              \u001b[36m<label\u001b[39m\n                \u001b[33mclass\u001b[39m=\u001b[32m\"_field_1b5ca8\"\u001b[39m\n              \u001b[36m>\u001b[39m\n                \u001b[0m총액\u001b[0m\n                \u001b[36m<input\u001b[39m\n                  \u001b[33minputmode\u001b[39m=\u001b[32m\"decimal\"\u001b[39m\n                  \u001b[33mname\u001b[39m=\u001b[32m\"gross\"\u001b[39m\n                  \u001b[33mrequired\u001b[39m=\u001b[32m\"\"\u001b[39m\n                \u001b[36m/>\u001b[39m\n              \u001b[36m</label>\u001b[39m\n              \u001b[36m<label\u001b[39m\n                \u001b[33mclass\u001b[39m=\u001b[32m\"_field_1b5ca8\"\u001b[39m\n              \u001b[36m>\u001b[39m\n                \u001b[0m취소 금액\u001b[0m\n                \u001b[36m<input\u001b[39m\n                  \u001b[33minputmode\u001b[39m=\u001b[32m\"decimal\"\u001b[39m\n                  \u001b[33mname\u001b[39m=\u001b[32m\"cancel\"\u001b[39m\n                  \u001b[33mrequired\u001b[39m=\u001b[32m\"\"\u001b[39m\n                  \u001b[33mvalue\u001b[39m=\u001b[32m\"0\"\u001b[39m\n                \u001b[36m/>\u001b[39m\n              \u001b[36m</label>\u001b[39m\n              \u001b[36m<label\u001b[39m\n                \u001b[33mclass\u001b[39m=\u001b[32m\"_field_1b5ca8\"\u001b[39m\n              \u001b[36m>\u001b[39m\n                \u001b[0m수수료\u001b[0m\n                \u001b[36m<input\u001b[39m\n                  \u001b[33minputmode\u001b[39m=\u001b[32m\"decimal\"\u001b[39m\n                  \u001b[33mname\u001b[39m=\u001b[32m\"fee\"\u001b[39m\n                  \u001b[33mrequired\u001b[39m=\u001b[32m\"\"\u001b[39m\n                  \u001b[33mvalue\u001b[39m=\u001b[32m\"0\"\u001b[39m\n                \u001b[36m/>\u001b[39m\n              \u001b[36m</label>\u001b[39m\n              \u001b[36m<label\u001b[39m\n                \u001b[33mclass\u001b[39m=\u001b[32m\"_field_1b5ca8\"\u001b[39m\n              \u001b[36m>\u001b[39m\n                \u001b[0m예정 입금일\u001b[0m\n                \u001b[36m<input\u001b[39m\n                  \u001b[33mname\u001b[39m=\u001b[32m\"expected_deposit_on\"\u001b[39m\n                  \u001b[33mtype\u001b[39m=\u001b[32m\"date\"\u001b[39m\n                \u001b[36m/>\u001b[39m\n              \u001b[36m</label>\u001b[39m\n            \u001b[36m</div>\u001b[39m\n            \u001b[36m<button\u001b[39m\n              \u001b[33mclass\u001b[39m=\u001b[32m\"button primary\"\u001b[39m\n              \u001b[33mtype\u001b[39m=\u001b[32m\"submit\"\u001b[39m\n            \u001b[36m>\u001b[39m\n              \u001b[0m정산서 기록\u001b[0m\n            \u001b[36m</button>\u001b[39m\n          \u001b[36m</fieldset>\u001b[39m\n        \u001b[36m</form>\u001b[39m\n        \u001b[36m<form>\u001b[39m\n          \u001b[36m<fieldset\u001b[39m\n            \u001b[33mclass\u001b[39m=\u001b[32m\"_wrap_1b5ca8\"\u001b[39m\n          \u001b[36m>\u001b[39m\n            \u001b[36m<legend>\u001b[39m\n              \u001b[0m확인한 은행 입금\u001b[0m\n            \u001b[36m</legend>\u001b[39m\n            \u001b[36m<div\u001b[39m\n              \u001b[33mclass\u001b[39m=\u001b[32m\"_fields_1b5ca8\"\u001b[39m\n            \u001b[36m>\u001b[39m\n              \u001b[36m<label\u001b[39m\n                \u001b[33mclass\u001b[39m=\u001b[32m\"_field_1b5ca8\"\u001b[39m\n              \u001b[36m>\u001b[39m\n                \u001b[0m원천 이름\u001b[0m\n                \u001b[36m<input\u001b[39m\n                  \u001b[33mmaxlength\u001b[39m=\u001b[32m\"64\"\u001b[39m\n                  \u001b[33mname\u001b[39m=\u001b[32m\"source_label\"\u001b[39m\n                  \u001b[33mplaceholder\u001b[39m=\u001b[32m\"은행 이름\"\u001b[39m\n                  \u001b[33mrequired\u001b[39m=\u001b[32m\"\"\u001b[39m\n                \u001b[36m/>\u001b[39m\n              \u001b[36m</label>\u001b[39m\n              \u001b[36m<label\u001b[39m\n                \u001b[33mclass\u001b[39m=\u001b[32m\"_field_1b5ca8\"\u001b[39m\n              \u001b[36m>\u001b[39m\n                \u001b[0m원천 참조\u001b[0m\n                \u001b[36m<input\u001b[39m\n                  \u001b[33mmaxlength\u001b[39m=\u001b[32m\"200\"\u001b[39m\n                  \u001b[33mname\u001b[39m=\u001b[32m\"source_ref\"\u001b[39m\n                  \u001b[33mrequired\u001b[39m=\u001b[32m\"\"\u001b[39m\n                \u001b[36m/>\u001b[39m\n              \u001b[36m</label>\u001b[39m\n              \u001b[36m<label\u001b[39m\n                \u001b[33mclass\u001b[39m=\u001b[32m\"_field_1b5ca8\"\u001b[39m\n              \u001b[36m>\u001b[39m\n                \u001b[0m통화\u001b[0m\n                \u001b[36m<select\u001b[39m\n                  \u001b[33mname\u001b[39m=\u001b[32m\"currency\"\u001b[39m\n                \u001b[36m>\u001b[39m\n                  \u001b[36m<option>\u001b[39m\n                    \u001b[0mKRW\u001b[0m\n                  \u001b[36m</option>\u001b[39m\n                  \u001b[36m<option>\u001b[39m\n                    \u001b[0mUSD\u001b[0m\n                  \u001b[36m</option>\u001b[39m\n                  \u001b[36m<option>\u001b[39m\n                    \u001b[0mJPY\u001b[0m\n                  \u001b[36m</option>\u001b[39m\n                  \u001b[36m<option>\u001b[39m\n                    \u001b[0mEUR\u001b[0m\n                  \u001b[36m</option>\u001b[39m\n                  \u001b[36m<option>\u001b[39m\n                    \u001b[0mCNY\u001b[0m\n                  \u001b[36m</option>\u001b[39m\n                \u001b[36m</select>\u001b[39m\n              \u001b[36m</label>\u001b[39m\n              \u001b[36m<label\u001b[39m\n                \u001b[33mclass\u001b[39m=\u001b[32m\"_field_1b5ca8\"\u001b[39m\n              \u001b[36m>\u001b[39m\n                \u001b[0m입금액\u001b[0m\n                \u001b[36m<input\u001b[39m\n                  \u001b[33minputmode\u001b[39m=\u001b[32m\"decimal\"\u001b[39m\n                  \u001b[33mname\u001b[39m=\u001b[32m\"amount\"\u001b[39m\n                  \u001b[33mrequired\u001b[39m=\u001b[32m\"\"\u001b[39m\n                \u001b[36m/>\u001b[39m\n              \u001b[36m</label>\u001b[39m\n              \u001b[36m<label\u001b[39m\n                \u001b[33mclass\u001b[39m=\u001b[32m\"_field_1b5ca8\"\u001b[39m\n              \u001b[36m>\u001b[39m\n                \u001b[0m입금 시각(서울)\u001b[0m\n                \u001b[36m<input\u001b[39m\n                  \u001b[33mname\u001b[39m=\u001b[32m\"deposited_at\"\u001b[39m\n                  \u001b[33mrequired\u001b[39m=\u001b[32m\"\"\u001b[39m\n                  \u001b[33mtype\u001b[39m=\u001b[32m\"datetime-local\"\u001b[39m\n                \u001b[36m/>\u001b[39m\n              \u001b[36m</label>\u001b[39m\n              \u001b[36m<label\u001b[39m\n                \u001b[33mclass\u001b[39m=\u001b[32m\"_field_1b5ca8\"\u001b[39m\n              \u001b[36m>\u001b[39m\n                \u001b[0m정산서 연결\u001b[0m\n                \u001b[36m<select\u001b[39m\n                  \u001b[33mname\u001b[39m=\u001b[32m\"expectation_id\"\u001b[39m\n                \u001b[36m>\u001b[39m\n                  \u001b[36m<option\u001b[39m\n                    \u001b[33mvalue\u001b[39m=\u001b[32m\"\"\u001b[39m\n                  \u001b[36m>\u001b[39m\n                    \u001b[0m연결하지 않음\u001b[0m\n                  \u001b[36m</option>\u001b[39m\n                  \u001b[36m<option\u001b[39m\n                    \u001b[33mvalue\u001b[39m=\u001b[32m\"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\"\u001b[39m\n                  \u001b[36m>\u001b[39m\n                    \u001b[0m합성 카드사\u001b[0m\n                    \u001b[0m · \u001b[0m\n                    \u001b[0mstatement-1\u001b[0m\n                  \u001b[36m</option>\u001b[39m\n                \u001b[36m</select>\u001b[39m\n              \u001b[36m</label>\u001b[39m\n            \u001b[36m</div>\u001b[39m\n            \u001b[36m<button\u001b[39m\n              \u001b[33mclass\u001b[39m=\u001b[32m\"button primary\"\u001b[39m\n              \u001b[33mtype\u001b[39m=\u001b[32m\"submit\"\u001b[39m\n            \u001b[36m>\u001b[39m\n              \u001b[0m입금 기록\u001b[0m\n            \u001b[36m</button>\u001b[39m\n          \u001b[36m</fieldset>\u001b[39m\n        \u001b[36m</form>\u001b[39m\n      \u001b[36m</section>\u001b[39m\n      \u001b[36m<section\u001b[39m\n        \u001b[33maria-labelledby\u001b[39m=\u001b[32m\"_r_0_-result\"\u001b[39m\n        \u001b[33mclass\u001b[39m=\u001b[32m\"_wrap_1b5ca8\"\u001b[39m\n      \u001b[36m>\u001b[39m\n        \u001b[36m<h2\u001b[39m\n          \u001b[33mid\u001b[39m=\u001b[32m\"_r_0_-result\"\u001b[39m\n        \u001b[36m>\u001b[39m\n          \u001b[0m정산 예정액과 확인 입금\u001b[0m\n        \u001b[36m</h2>\u001b[39m\n        \u001b[36m<p>\u001b[39m\n          \u001b[0m차이는 정산 예정액에서 확인한 입금액을 뺀 값입니다. 통화가 다른 금액은 더하지 않습니다.\u001b[0m\n        \u001b[36m</p>\u001b[39m\n        \u001b[36m<div\u001b[39m\n          \u001b[33mclass\u001b[39m=\u001b[32m\"_totals_1b5ca8\"\u001b[39m\n        \u001b[36m>\u001b[39m\n          \u001b[36m<dl>\u001b[39m\n            \u001b[36m<dt>\u001b[39m\n              \u001b[0mKRW\u001b[0m\n              \u001b[0m 정산 예정액\u001b[0m\n            \u001b[36m</dt>\u001b[39m\n            \u001b[36m<dd>\u001b[39m\n              \u001b[0m₩9,250\u001b[0m\n            \u001b[36m</dd>\u001b[39m\n            \u001b[36m<dt>\u001b[39m\n              \u001b[0m확인 입금\u001b[0m\n            \u001b[36m</dt>\u001b[39m\n            \u001b[36m<dd>\u001b[39m\n              \u001b[0m₩5,000\u001b[0m\n            \u001b[36m</dd>\u001b[39m\n            \u001b[36m<dt>\u001b[39m\n              \u001b[0m차이\u001b[0m\n            \u001b[36m</dt>\u001b[39m\n            \u001b[36m<dd>\u001b[39m\n              \u001b[0m₩4,250\u001b[0m\n            \u001b[36m</dd>\u001b[39m\n          \u001b[36m</dl>\u001b[39m\n        \u001b[36m</div>\u001b[39m\n        \u001b[36m<article\u001b[39m\n          \u001b[33mclass\u001b[39m=\u001b[32m\"staff-card _wrap_1b5ca8\"\u001b[39m\n        \u001b[36m>\u001b[39m\n          \u001b[36m<h3>\u001b[39m\n            \u001b[0m합성 카드사\u001b[0m\n            \u001b[0m · \u001b[0m\n            \u001b[0mstatement-1\u001b[0m\n          \u001b[36m</h3>\u001b[39m\n          \u001b[36m<p>\u001b[39m\n            \u001b[0m일부 입금\u001b[0m\n          \u001b[36m</p>\u001b[39m\n          \u001b[36m<p>\u001b[39m\n            \u001b[0m2026-09-01\u001b[0m\n            \u001b[0m ~ \u001b[0m\n            \u001b[0m2026-09-01\u001b[0m\n            \u001b[0m · 영업일 시작 \u001b[0m\n            \u001b[0m00\u001b[0m\n            \u001b[0m:00\u001b[0m\n          \u001b[36m</p>\u001b[39m\n          \u001b[36m<p>\u001b[39m\n            \u001b[0m정산 예정 \u001b[0m\n            \u001b[0m₩9,250\u001b[0m\n            \u001b[0m · 확인 입금 \u001b[0m\n            \u001b[0m₩5,000\u001b[0m\n            \u001b[0m · 차이 \u001b[0m\n            \u001b[0m₩4,250\u001b[0m\n          \u001b[36m</p>\u001b[39m\n          \u001b[36m<details>\u001b[39m\n            \u001b[36m<summary>\u001b[39m\n              \u001b[0m기록 정정·철회\u001b[0m\n            \u001b[36m</summary>\u001b[39m\n          \u001b[36m</details>\u001b[39m\n          \u001b[36m<details\u001b[39m\n            \u001b[33mopen\u001b[39m=\u001b[32m\"\"\u001b[39m\n          \u001b[36m>\u001b[39m\n            \u001b[36m<summary>\u001b[39m\n              \u001b[0m정산서와 입금 근거\u001b[0m\n            \u001b[36m</summary>\u001b[39m\n            \u001b[36m<p>\u001b[39m\n              \u001b[0m총액 \u001b[0m\n              \u001b[0m₩10,000\u001b[0m\n              \u001b[0m · 취소 \u001b[0m\n              \u001b[0m₩0\u001b[0m\n              \u001b[0m · 수수료 \u001b[0m\n              \u001b[0m₩750\u001b[0m\n            \u001b[36m</p>\u001b[39m\n            \u001b[36m<p>\u001b[39m\n              \u001b[0m예정 입금일: \u001b[0m\n              \u001b[0m2026-09-03\u001b[0m\n            \u001b[36m</p>\u001b[39m\n            \u001b[36m<div>\u001b[39m\n              \u001b[36m<p>\u001b[39m\n                \u001b[0m합성 은행\u001b[0m\n                \u001b[0m · \u001b[0m\n                \u001b[0mdeposit-1\u001b[0m\n                \u001b[0m · \u001b[0m\n                \u001b[0m2026년 9월 3일 09:00\u001b[0m\n                \u001b[0m · \u001b[0m\n                \u001b[0m₩5,000\u001b[0m\n              \u001b[36m</p>\u001b[39m\n              \u001b[36m<details\u001b[39m\n                \u001b[33mopen\u001b[39m=\u001b[32m\"\"\u001b[39m\n              \u001b[36m>\u001b[39m\n                \u001b[36m<summary>\u001b[39m\n                  \u001b[0m기록 정정·철회\u001b[0m\n                \u001b[36m</summary>\u001b[39m\n                \u001b[36m<form>\u001b[39m\n                  \u001b[36m<fieldset\u001b[39m\n                    \u001b[33mclass\u001b[39m=\u001b[32m\"_wrap_1b5ca8\"\u001b[39m\n                  \u001b[36m>\u001b[39m\n                    \u001b[36m<legend>\u001b[39m\n                      \u001b[0m합성 은행\u001b[0m\n                      \u001b[0m · \u001b[0m\n                      \u001b[0mdeposit-1\u001b[0m\n                      \u001b[0m 정정·철회\u001b[0m\n                    \u001b[36m</legend>\u001b[39m\n                    \u001b[36m<p>\u001b[39m\n                      \u001b[0m원본을 보존하고 새 기록을 남깁니다. 원천 참조와 통화(\u001b[0m\n                      \u001b[0mKRW\u001b[0m\n                      \u001b[0m)는 유지합니다. 철회하면 대사 합계에서 제외합니다.\u001b[0m\n                    \u001b[36m</p>\u001b[39m\n                    \u001b[36m<div\u001b[39m\n                      \u001b[33mclass\u001b[39m=\u001b[32m\"_fields_1b5ca8\"\u001b[39m\n                    \u001b[36m>\u001b[39m\n                      \u001b[36m<label\u001b[39m\n                        \u001b[33mclass\u001b[39m=\u001b[32m\"_field_1b5ca8\"\u001b[39m\n                      \u001b[36m>\u001b[39m\n                        \u001b[0m처리 방식\u001b[0m\n                        \u001b[36m<select>\u001b[39m\n                          \u001b[36m<option\u001b[39m\n                            \u001b[33mvalue\u001b[39m=\u001b[32m\"replace\"\u001b[39m\n                          \u001b[36m>\u001b[39m\n                            \u001b[0m정정\u001b[0m\n                          \u001b[36m</option>\u001b[39m\n                          \u001b[36m<option\u001b[39m\n                            \u001b[33mvalue\u001b[39m=\u001b[32m\"void\"\u001b[39m\n                          \u001b[36m>\u001b[39m\n                            \u001b[0m철회\u001b[0m\n                          \u001b[36m</option>\u001b[39m\n                        \u001b[36m</select>\u001b[39m\n                      \u001b[36m</label>\u001b[39m\n                      \u001b[36m<label\u001b[39m\n                        \u001b[33mclass\u001b[39m=\u001b[32m\"_field_1b5ca8\"\u001b[39m\n                      \u001b[36m>\u001b[39m\n                        \u001b[0m정정·철회 사유\u001b[0m\n                        \u001b[36m<input\u001b[39m\n                          \u001b[33mmaxlength\u001b[39m=\u001b[32m\"1000\"\u001b[39m\n                          \u001b[33mname\u001b[39m=\u001b[32m\"reason\"\u001b[39m\n                          \u001b[33mrequired\u001b[39m=\u001b[32m\"\"\u001b[39m\n                        \u001b[36m/>\u001b[39m\n                      \u001b[36m</label>\u001b[39m\n                      \u001b[36m<label\u001b[39m\n                        \u001b[33mclass\u001b[39m=\u001b[32m\"_field_1b5ca8\"\u001b[39m\n                      \u001b[36m>\u001b[39m\n                        \u001b[0m정정 입금액\u001b[0m\n                        \u001b[36m<input\u001b[39m\n                          \u001b[33minputmode\u001b[39m=\u001b[32m\"decimal\"\u001b[39m\n                          \u001b[33mname\u001b[39m=\u001b[32m\"amount\"\u001b[39m\n                          \u001b[33mrequired\u001b[39m=\u001b[32m\"\"\u001b[39m\n                          \u001b[33mvalue\u001b[39m=\u001b[32m\"5000\"\u001b[39m\n                        \u001b[36m/>\u001b[39m\n                      \u001b[36m</label>\u001b[39m\n                      \u001b[36m<label\u001b[39m\n                        \u001b[33mclass\u001b[39m=\u001b[32m\"_field_1b5ca8\"\u001b[39m\n                      \u001b[36m>\u001b[39m\n                        \u001b[0m정정 입금 시각(서울)\u001b[0m\n                        \u001b[36m<input\u001b[39m\n                          \u001b[33mname\u001b[39m=\u001b[32m\"deposited_at\"\u001b[39m\n                          \u001b[33mrequired\u001b[39m=\u001b[32m\"\"\u001b[39m\n                          \u001b[33mtype\u001b[39m=\u001b[32m\"datetime-local\"\u001b[39m\n                          \u001b[33mvalue\u001b[39m=\u001b[32m\"2026-09-03T09:00\"\u001b[39m\n                        \u001b[36m/>\u001b[39m\n                      \u001b[36m</label>\u001b[39m\n                      \u001b[36m<label\u001b[39m\n                        \u001b[33mclass\u001b[39m=\u001b[32m\"_field_1b5ca8\"\u001b[39m\n                      \u001b[36m>\u001b[39m\n                        \u001b[0m연결할 정산서 원천\u001b[0m\n                        \u001b[36m<input\u001b[39m\n                          \u001b[33mmaxlength\u001b[39m=\u001b[32m\"64\"\u001b[39m\n                          \u001b[33mname\u001b[39m=\u001b[32m\"settles_label\"\u001b[39m\n                          \u001b[33mvalue\u001b[39m=\u001b[32m\"합성 카드사\"\u001b[39m\n                        \u001b[36m/>\u001b[39m\n                      \u001b[36m</label>\u001b[39m\n                      \u001b[36m<label\u001b[39m\n                        \u001b[33mclass\u001b[39m=\u001b[32m\"_field_1b5ca8\"\u001b[39m\n                      \u001b[36m>\u001b[39m\n                        \u001b[0m연결할 정산서 참조\u001b[0m\n                        \u001b[36m<input\u001b[39m\n                          \u001b[33mmaxlength\u001b[39m=\u001b[32m\"200\"\u001b[39m\n                          \u001b[33mname\u001b[39m=\u001b[32m\"settles_ref\"\u001b[39m\n                          \u001b[33mvalue\u001b[39m=\u001b[32m\"statement-1\"\u001b[39m\n                        \u001b[36m/>\u001b[39m\n                      \u001b[36m</label>\u001b[39m\n                    \u001b[36m</div>\u001b[39m\n                    \u001b[36m<button\u001b[39m\n                      \u001b[33mclass\u001b[39m=\u001b[32m\"button secondary\"\u001b[39m\n                      \u001b[33mtype\u001b[39m=\u001b[32m\"submit\"\u001b[39m\n                    \u001b[36m>\u001b[39m\n                      \u001b[0m정정 기록\u001b[0m\n                    \u001b[36m</button>\u001b[39m\n                  \u001b[36m</fieldset>\u001b[39m\n                \u001b[36m</form>\u001b[39m\n              \u001b[36m</details>\u001b[39m\n            \u001b[36m</div>\u001b[39m\n          \u001b[36m</details>\u001b[39m\n        \u001b[36m</article>\u001b[39m\n      \u001b[36m</section>\u001b[39m\n    \u001b[36m</div>\u001b[39m\n  \u001b[36m</div>\u001b[39m\n\u001b[36m</body>\u001b[39m\n    at waitForWrapper (C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\node_modules\\.pnpm\\@testing-library+dom@10.4.1\\node_modules\\@testing-library\\dom\\dist\\wait-for.js:163:27)\n    at C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\node_modules\\.pnpm\\@testing-library+dom@10.4.1\\node_modules\\@testing-library\\dom\\dist\\query-helpers.js:86:33\n    at C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/web/components/SettlementWorkspace.test.tsx:94:16\n    at file:///C:/Users/aquap/.codex/worktrees/plan70-phase6/%EB%82%B4%20%EA%B0%80%EA%B2%8C%20%EB%A7%A4%EB%8B%88%EC%A0%80/node_modules/.pnpm/@vitest+runner@4.1.10/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20"
+            ],
+            "meta": {},
+            "tags": []
+          }
+        ],
+        "startTime": 1792293622795,
+        "endTime": 1792293624092.5674,
+        "status": "failed",
+        "message": "",
+        "name": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/web/components/SettlementWorkspace.test.tsx"
+      }
+    ]
+  },
+  "source_sha256": {
+    "src/infrastructure/persistence/settlement_ledger_repository.py": "b393f50cb61ad590b4eb8f0593d362417a57f2931fc71b7bf52baabbbe5c6203",
+    "src/infrastructure/persistence/migrations/0353_p71_settlement_corrections.sql": "40189039c24e4c5c434457ca4bb3d149c9860ea05a9b1441adefd22772566671",
+    "src/application/use_cases/settlement_ledger.py": "030a5364494e589bee45779c97ed5b81103c5c896ba4bc64098b14304533899e",
+    "src/domain/interfaces/ports/settlement_ledger.py": "94f9f13d66fc922c5cd0fd67347030a10ab15ec5a5106d5cdc46c16a614dbaba",
+    "src/domain/value_objects/settlement.py": "a21ad1c45326234f5432bf042b8403298c4d9db82bef4b73b092ea6516b43f02",
+    "src/domain/services/settlement_reconciliation.py": "c3ddbfd52867f5b3bac89473db6a38e757e511d048f47dcc47374013d3adad8e",
+    "src/infrastructure/api/settlement_ledger.py": "d694d3490baf24ff7c835ccdd3302b3a4b71118638771be5628f54eac9de10c4",
+    "src/infrastructure/governance/return_artifact.py": "90822a842b79daf93dfbe55ce506220484bd90ed4ef1aae93a62dd7fdf99d25e",
+    "web/lib/settlement.ts": "450856f9e3390f8160179549dc011e7bdebb05fb7a70eb5ff86855d70833fe29",
+    "web/lib/settlement-bff.ts": "d5cc2ed9a66d55e4cdc7434ad1d563a952a216c22eb925428a5b8bc5453bf8a0",
+    "web/components/SettlementWorkspace.tsx": "cbc97b3d9e28423f277e250dcf668d752612fa3ba8571c0e5d4f119c83d91756",
+    "web/components/SettlementCorrectionForm.tsx": "b49fbdab3ebca947b11e4a0910d6fbbf39fda8166efa852a0ed780d8fa404ad8",
+    "test/integration/test_settlement_corrections_pg.py": "ed2dfc110b1fe28fabd795212ab17b60699fd7f2a6ef46f229a4a92b72d72853",
+    "web/lib/api/generated.ts": "41f41f19923ea0433afe5a7e8b4df070c824e0e9e78ffed54f81ed3ad87072df",
+    "web/app/api/finance/settlement-corrections/route.ts": "de3e3cbe981863fccdd4edebeb55a9b65c97025dc236c1fb6cb88ace6e969607",
+    "e2e/tests/plan71-settlement-withdrawals.spec.ts": "2844f24bd42fb46b7913b51f89f48e02c239207b2f139c1babcb45ce96f88085",
+    "test/integration/test_settlement_ledger_governance_pg.py": "bc197064301cb52ea063b6b7d7b814c7225d72e792a316e33021048058d6d2be",
+    "test/unit/api/test_settlement_ledger_contract.py": "84b2ff881a75b2b85c61cc28f3123588c0b13f6b128efeca173962788e021573",
+    "web/components/SettlementWorkspace.test.tsx": "ac1b0578526db8ef8de2c2538c7b3b4e9e0d9d6602df9d6ed0e13838cb5b8644",
+    "web/lib/settlement.test.ts": "1066f57ae3c0813fe2e57500c0bb8764aa87903924a0bd93c7c11614df18f8f5",
+    "web/lib/settlement-bff.test.ts": "e4fce655b1ba0937823671b72bc6343026a08c20a5df61ef6a67aaad9d1118b9"
+  },
+  "all_files_restored": true,
+  "frontend_delta_from_backend_candidate": [
+    "e2e/tests/plan71-settlement-withdrawals.spec.ts",
+    "web/components/SettlementCorrectionForm.tsx",
+    "web/components/SettlementWorkspace.test.tsx",
+    "web/components/SettlementWorkspace.tsx"
+  ],
+  "backend_source_and_pg_tests_unchanged": true,
+  "scope": "One selected UI case; six other cases intentionally filtered out."
+}

@@ -41,7 +41,7 @@ _DROP = re.compile(
     r"^\s*DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:public\.)?([a-z0-9_, ]+?)(?:\s+CASCADE)?\s*;",
     re.IGNORECASE | re.MULTILINE,
 )
-_MANAGER_TABLE = re.compile(r"^(agent_|manager_)")
+_MANAGER_TABLE = re.compile(r"^(agent_|manager_|store_workflow)")
 
 
 def _migrated_manager_tables() -> set[str]:

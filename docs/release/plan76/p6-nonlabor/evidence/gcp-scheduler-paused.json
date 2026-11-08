@@ -1,0 +1,7 @@
+{
+  "name": "projects/acp-demo-2026/locations/asia-northeast3/jobs/acp-dev-reseed",
+  "state": "PAUSED",
+  "verified_at": "2026-11-05T23:28:29.696161+00:00",
+  "encrypted_backup": "acp-dev-reseed.dpapi",
+  "backup_sha256": "615798e3ceeb237e00e54ac12e21ac1f603e636de43852a1b9a942fee512744a"
+}

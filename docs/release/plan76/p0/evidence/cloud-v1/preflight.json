@@ -1,0 +1,12 @@
+{
+  "checked_at": "2026-11-03T03:30:20.132297+00:00",
+  "workspace_id": "9685d878-dcaf-4455-807d-bd09de628e66",
+  "tier": "plus_10_2026",
+  "region_endpoint": "https://apac.api.smith.langchain.com",
+  "billing_period_end": "2026-12-01T00:00:00+00:00",
+  "deployment_type": "dev_free_zero",
+  "free_limit": 1,
+  "free_used": 0,
+  "traces_used": 0,
+  "included_trace_limit": 10000
+}

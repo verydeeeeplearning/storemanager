@@ -1,0 +1,56 @@
+{
+  "deployment_id": "30397c7a-433a-4300-be7a-6627f2859672",
+  "active_revision_id": "cd6d1b08-a003-49dd-833f-f029949fbe0a",
+  "type": "dev_free_zero",
+  "tier": "SERVERLESS_S",
+  "cloud_root_traces_reviewed": 44,
+  "normal_spans_reviewed": 560,
+  "expected_error_traces_reviewed": 1,
+  "live_checks_passed": 6,
+  "local_tests_passed": 104,
+  "combined_verification_coverage_percent": 88.32,
+  "coverage_boundary": "local pytest plus actual read-only Cloud trace/TTL checks; all six P0 modules",
+  "input_baseline_files_unchanged": 1261,
+  "model_calls": 0,
+  "measurements": [
+    {
+      "mode": "same-thread",
+      "runs": 21,
+      "warm_samples": 20,
+      "round_trip_ms": {
+        "count": 20,
+        "median": 390.5415999906836,
+        "p95": 440.0132000155281
+      },
+      "server_superstep_ms": {
+        "count": 100,
+        "median": 11.658383499991487,
+        "p95": 16.60624800001642
+      }
+    },
+    {
+      "mode": "new-thread",
+      "runs": 21,
+      "warm_samples": 20,
+      "round_trip_ms": {
+        "count": 20,
+        "median": 400.5382500035921,
+        "p95": 470.6305999716278
+      },
+      "server_superstep_ms": {
+        "count": 100,
+        "median": 12.36040399996341,
+        "p95": 19.155548999947314
+      }
+    }
+  ],
+  "ttl_deletion_confirmed": true,
+  "ttl_immediate_access_cutoff_confirmed": false,
+  "direct_database_ciphertext_inspection": false,
+  "billing_usage_lag": true,
+  "p1_started": false,
+  "related_harness_passed": 62,
+  "source_ast_import_boundary_passed": true,
+  "evidence_xml_results_checked": true,
+  "source_bundle_sha256": "c435c8d419134863fd080f3cdf8c4afe6e37616acf7d50b77cfe3da229a659de"
+}

@@ -1,0 +1,92 @@
+{
+  "images": {
+    "api": {
+      "id": "sha256:18c6450dd4470289c049ea0b710e876acfd11610d02756a38f95d59540f232ac",
+      "size_bytes": 479206635,
+      "user": "65532:65532",
+      "cmd": [
+        "uvicorn",
+        "src.infrastructure.api.main:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8080"
+      ],
+      "tags": [
+        "codex/storeos-plan76-api:20261105-abi-fix1"
+      ],
+      "entrypoint": null
+    },
+    "ingest": {
+      "id": "sha256:33432111d47b7064b645d8d49d040ff8013fb177ad3dcbb24f2f3e4c20ba1902",
+      "size_bytes": 7941818221,
+      "user": "0",
+      "cmd": null,
+      "tags": [
+        "codex/storeos-plan76-ingest:20261105-abi-fix1"
+      ],
+      "entrypoint": [
+        "python",
+        "/app/scripts/workers/run_okf_purge_worker.py"
+      ]
+    }
+  },
+  "api_smoke": [
+    {
+      "image_stdlib_and_bundle": {
+        "python": "3.12.13",
+        "sqlite": "3.54.1",
+        "openssl": "OpenSSL 3.6.5 29 Sep 2026",
+        "uid": 65532,
+        "digest": "sha256:c53dc0245e40e466aaf6378c1017d1ec047de556b4f16877df8138f8ce9f0844"
+      }
+    },
+    {
+      "api_http": {
+        "healthz": {
+          "status": 200,
+          "body": "{\"status\":\"ok\",\"checked\":[],\"failed\":[]}"
+        },
+        "readyz": {
+          "status": 200,
+          "body": "{\"status\":\"ready\",\"checked\":[],\"failed\":[]}"
+        }
+      },
+      "docker_health": "healthy",
+      "network": "none",
+      "dispatcher_off_exit": 2
+    }
+  ],
+  "api_versions": {
+    "python": "3.12.13",
+    "libc": [
+      "glibc",
+      "2.44"
+    ],
+    "versions": {
+      "langgraph": "1.2.11",
+      "langgraph-api": null,
+      "langgraph-sdk": "0.4.2",
+      "langchain-core": "1.5.4",
+      "langchain-deepseek": "1.1.0",
+      "deepagents": "0.7.5",
+      "openai": "3.28.0"
+    }
+  },
+  "worker_bundle": {
+    "python": "3.12.16",
+    "sqlite": "3.46.1",
+    "digest": "sha256:c53dc0245e40e466aaf6378c1017d1ec047de556b4f16877df8138f8ce9f0844",
+    "bundle_files": 10,
+    "versions": {
+      "langchain-core": "1.7.6",
+      "langchain-deepseek": "1.1.1",
+      "openai": "3.46.0",
+      "mineru": "3.4.0",
+      "torch": "2.12.1+cpu"
+    }
+  },
+  "prod_unconfigured_exit": 1,
+  "worker_unconfigured_exit": 2,
+  "boundary": "Local actual images/isolated synthetic dev startup only; no Agent business/Cloud readiness acceptance."
+}

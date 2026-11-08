@@ -1,0 +1,62 @@
+{
+  "at": "2026-10-19T05:59:21.959427+00:00",
+  "scenario": "Explicit request for a private Case question, app publication, mobile owner answer and same-Case actual model resumption.",
+  "case_id": "520cc235-3583-53a1-aa03-3989307219b4",
+  "request_trace_ids": [
+    "a08b59341a0eaf6bcd184b896dea7e8f",
+    "6cf2af132561abc2747432bbf2c613c2"
+  ],
+  "resume_trace_ids": [
+    "dd5aa9c089eb36d4ad5c8ba0494e93d4"
+  ],
+  "received_events": 99,
+  "input_review": {
+    "initial_unique": 21,
+    "resumed_unique": 13,
+    "model_calls": 15,
+    "method": "New content read in full; unchanged skill/system/input bodies compared exactly or by full deltas to earlier reviewed captures. Selected tools/arguments/results, answers, policies, ledger and owner API reviewed.",
+    "schemas": "Actual request.tool_schemas captured: root 23/child 32. ask_owner definition reviewed; all six resumed calls use the exact same 32 schemas as N4 child."
+  },
+  "verified": [
+    "One accepted Case; unknown warehouse quantity was not turned into zero.",
+    "One private question and one actual-owner app publication; delivery/read acknowledgement remains unknown.",
+    "375px real Next BFF/production API-RLS: question/notice revisit, one owner answer saved, no pending question after revisit.",
+    "The saved reply ID/body/question ref appears in the actual resumed model input for the same Case.",
+    "Real resumed run completed, recorded owner-reported 0kg separately from missing inventory snapshot, kept missing demand at 7kg and scheduled a real follow-up.",
+    "Final 375px revisit renders the stored resumed result and exact commitment ID, with business completion still not_satisfied."
+  ],
+  "browsers": {
+    "question_reply": {
+      "passed": 2,
+      "auth": 1,
+      "customer": 1,
+      "seconds": 37.5
+    },
+    "resumed_result": {
+      "passed": 2,
+      "auth": 1,
+      "customer": 1,
+      "seconds": 28.4
+    }
+  },
+  "cost": {
+    "initial_krw": 109,
+    "resume_krw": 75,
+    "project_cumulative_krw": 7990,
+    "cap_krw": 10000,
+    "private_total_measured_krw": 412,
+    "private_reserved_krw": 1836,
+    "shared_cap_krw": 2422,
+    "shared_remaining_krw": 586,
+    "pricing": "Existing measured-token operational resource-budget estimator; not provider invoice reconciliation."
+  },
+  "boundary": "Actual model/runtime/tools/database/RLS/selected Langfuse receipt. Synthetic activation, owner facts and auth/onboarding. Manual bounded scheduler ticks; no always-on worker, supplier order, contact, payment, commit or deployment.",
+  "limits": [
+    "Post-fix actual model used separate record_result and ask_owner; same-batch repair is qualified by real-framework deterministic tests/mutations, not this model sample.",
+    "N4 also adds an explicit request for an answer field; N3's generic request was not re-evaluated after wording change. No sole-cause claim about the description.",
+    "native-cancel-coverage-diagnostic-v1.json remains open; automatic coverage/operational monitoring are not qualified.",
+    "No complete F014/R5 or business-goal/earlier R2/R3/R4 acceptance is claimed."
+  ],
+  "cleanup": "owned-cleanup-N4R-v1.json: only this owned synthetic Case's future timer cancelled through real owner takeover. Inventory and observed run statuses/costs unchanged, no new model.",
+  "whole_scope_accepted": false
+}

@@ -30,6 +30,7 @@ from src.domain.services.capability_catalog import require_capability
 from src.domain.services.delegation_policy import declare_no_delegation
 from src.domain.services.manager_agent_policy import compile_manager_internal_authority
 from src.domain.services.observability import TRACE_RETENTION_CLASS_KEY
+from src.domain.services.reminder_policy import ReminderPolicy
 from src.infrastructure.kernel.policy_hook import StaticToolRegistry
 from src.infrastructure.persistence.delegation_policy_repository import (
     PostgresDelegationPolicyRepository,
@@ -100,6 +101,7 @@ class PostgresPolicyProvider:
         embedding_model: str | None = None,
         review_model: str | None = None,
         platform_models: tuple[str, ...] = (),
+        notification_reminder_policy: ReminderPolicy | None = None,
     ) -> None:
         if (embedding_provider is None) != (embedding_model is None):
             raise ValueError("embedding provider and model must be configured together")
@@ -116,6 +118,9 @@ class PostgresPolicyProvider:
         # 텍스트 호출은 판정 모델 이름이 정확히 일치해야 열리므로, 여기 있는 모델이 텍스트 모델로
         # 선택되지는 않는다.
         self._platform_models = tuple(platform_models)
+        self._notification_reminder_policy = notification_reminder_policy or ReminderPolicy()
+        if not self._notification_reminder_policy.minimum_interval.total_seconds().is_integer():
+            raise InvalidValue("notification reminder policy requires whole seconds")
 
     def snapshot_for(self, identity: RuntimeIdentity, *, capability: str) -> PolicySnapshot:
         if not identity.model_name:
@@ -342,6 +347,10 @@ class PostgresPolicyProvider:
             "max_tool_calls": 8,
             "max_tool_calls_per_day": 1_000,
             "max_subagents": 3,
+            "max_notification_reminders": self._notification_reminder_policy.max_repeats,
+            "notification_reminder_interval_seconds": int(
+                self._notification_reminder_policy.minimum_interval.total_seconds()
+            ),
         }
         if manager_agent and identity.authority_context.get("manager_case_id"):
             cur.execute(

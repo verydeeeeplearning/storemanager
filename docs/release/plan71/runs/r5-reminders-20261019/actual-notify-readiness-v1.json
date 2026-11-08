@@ -1,0 +1,28 @@
+{
+  "created_at": "2026-10-19T03:30:09.792949+00:00",
+  "actual_run_started": false,
+  "actual_cost_krw_canonical_total": 7578,
+  "authorized_actual_cost_cap_krw": 10000,
+  "remaining_krw": 2422,
+  "cost_source": "Canonical baseline/candidate case ledgers selected by spent_so_far; no duplicate proof cost counting.",
+  "source": "scripts/dev/r1_live_trace_eval.py",
+  "source_sha256": "72a20f642d397ce10ac83b69050360ca975c847e43966053460c460200cb67f4",
+  "facts": {
+    "current_dev_e2e_migration": "0343; not upgraded",
+    "native_notification_requires": "0357-0359 and 0362 opt-out outcome guard in a separately owned synthetic evaluation schema",
+    "dsn_guard": "Existing evaluator allows loopback and exactly storeos_dev, with forbidden ports. It has not been relaxed.",
+    "cost_guard": "_run_all checks accumulated case costs before starting each case. A shared remaining-cost reservation inside the next actual case has not been qualified."
+  },
+  "next_preconditions": [
+    "Keep DEV/E2E unchanged. Prepare a separately owned local synthetic evaluation schema under explicit DSN guards.",
+    "Qualify the remaining 2422 KRW bound across all model calls and child runs before another live case; retain 10000 total, 4000 per-run and 12 turns as upper bounds.",
+    "Verify the existing single collector receives the exact run IDs; preserve initial transmission failures if any."
+  ],
+  "required_evidence": [
+    "Actual model input and normalized response/tool arguments/results, full received trace content and canonical notification/reminder ledgers.",
+    "Actual owner recipient and app_published versus reached/read/unknown, question or handover state and no external outbox.",
+    "Real owner API and mobile UI revisit; same-case reply/resumption if the representative work needs it; final result and owned synthetic timer cleanup."
+  ],
+  "boundary": "Code-inspection readiness only, not a product Agent failure, runtime budget defect verdict, model run, notification acceptance, deployment or operational monitoring acceptance. The current R5 PostgreSQL/model-double tests remain distinct.",
+  "rollout_probe_ref": "../r5-billing-20261019/rollout-schema-readonly-probe-v1.json"
+}

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ManagerQuestionsPanel } from './ManagerQuestionsPanel';
 
@@ -14,6 +14,23 @@ function json(items: unknown[] = [question], status = 200) { return new Response
 afterEach(() => vi.unstubAllGlobals());
 
 describe('manager owner questions panel', () => {
+  it('keeps a current target available without duplicating its timeline question', async () => {
+    const onItems = vi.fn();
+    vi.stubGlobal('fetch', vi.fn(async () => json()));
+    render(<ManagerQuestionsPanel store={STORE} hideWhenEmpty onItems={onItems} excludeNoteIds={[ID]} />);
+    await waitFor(() => expect(onItems).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ note_id: ID })])));
+    expect(screen.queryByRole('region', { name: '현재 점주 질문' })).toBeNull();
+  });
+  it('requests the exact Case and rejects another Case in the response', async () => {
+    const fetch = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => json()); vi.stubGlobal('fetch', fetch);
+    const view = render(<ManagerQuestionsPanel store={STORE} caseId={CASE} />);
+    await screen.findByText(question.body);
+    expect(String(fetch.mock.calls[0][0])).toContain(`case_id=${CASE}`);
+    view.unmount();
+    render(<ManagerQuestionsPanel store={STORE} caseId={STORE2.id} />);
+    await screen.findByRole('alert');
+    expect(screen.queryByText(question.body)).toBeNull();
+  });
   it('reads the selected store privately and displays the exact question with a real Case link', async () => {
     const fetch = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => json()); vi.stubGlobal('fetch', fetch);
     render(<ManagerQuestionsPanel store={STORE} />);
@@ -21,7 +38,7 @@ describe('manager owner questions panel', () => {
     expect(screen.getByRole('link', { name: '질문이 있는 업무 보기' }).getAttribute('href')).toBe(`/cases/${CASE}?from=work`);
     expect(String(fetch.mock.calls[0][0])).toContain(`store_id=${STORE.id}`);
     expect(fetch.mock.calls[0][1]?.cache).toBe('no-store');
-    expect(screen.getByText('이 업무는 점주님의 판단을 기다리고 있습니다.')).toBeTruthy();
+    expect(screen.getByText('이 업무는 점주님의 답변을 기다리고 있습니다.')).toBeTruthy();
     expect(screen.getByText('새 대화는 별도 요청으로 접수됩니다.')).toBeTruthy();
   });
   it('marks only a conflicting-instruction question as a conflict, with the question text unchanged', async () => {
@@ -41,7 +58,7 @@ describe('manager owner questions panel', () => {
       ? json([]) : new Promise<Response>((done) => { resolve = done; })));
     const view = render(<ManagerQuestionsPanel store={STORE} />);
     view.rerender(<ManagerQuestionsPanel store={STORE2} />);
-    await screen.findByText('현재 판단을 기다리는 점주 질문이 없습니다.');
+    await screen.findByText('현재 답변을 기다리는 점주 질문이 없습니다.');
     await act(async () => resolve(json()));
     expect(screen.queryByText(question.body)).toBeNull();
     expect(screen.getByText('홍대점 점주 질문')).toBeTruthy();

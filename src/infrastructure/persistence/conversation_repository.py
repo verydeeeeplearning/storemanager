@@ -9,13 +9,14 @@ from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import datetime
 from hashlib import sha256
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID, uuid4
 
 from psycopg.errors import UniqueViolation
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
+from src.application.use_cases.product_actions import ProductIdentity, ProductRole
 from src.domain.entities.manager_conversation import (
     ConversationAccess,
     ConversationMessage,
@@ -26,11 +27,15 @@ from src.domain.entities.manager_conversation import (
     PreparedConversationContent,
     require_conversation_access,
 )
-from src.domain.entities.manager_responsibility import ManagerContractConflict
+from src.domain.entities.manager_conversation_activity import ConversationActivity
+from src.domain.entities.manager_responsibility import ManagerContractConflict, ManagerWorkScope
 from src.domain.entities.redacted_summary import normalize_summary_body
+from src.domain.entities.store_workflow import validate_workflow_selection
 from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import ManagerConversationStorePort
+from src.domain.services.conversation_cursor import ConversationActivityCursor
 from src.infrastructure.api.authz import active_membership_store_ids, require_store_in_scope
+from src.infrastructure.persistence.manager_repository_access import PostgresManagerRepositoryAccess
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _ROLES = frozenset({"owner", "hq_admin", "store_manager"})
@@ -118,6 +123,7 @@ def _receipt(row: dict[str, Any]) -> MessageAcceptedReceipt:
 class PostgresManagerConversationRepository(ManagerConversationStorePort):
     def __init__(self, conn_factory: Callable[[], Any]) -> None:
         self._connect = conn_factory
+        self._workflow_access = PostgresManagerRepositoryAccess(conn_factory)
 
     @contextmanager
     def _session(self, access: ConversationAccess) -> Iterator[Any]:
@@ -375,6 +381,79 @@ class PostgresManagerConversationRepository(ManagerConversationStorePort):
             self._load(cur, str(row["conversation_id"]), access, now=now)
             return str(row["body"])
 
+    def _workflow_selection(
+        self,
+        cur: Any,
+        access: ConversationAccess,
+        selected_store_id: str | None,
+        selected_workflow_id: str | None,
+        expected_workflow_revision: int | None,
+        *,
+        workflow_run_id: str | None = None,
+        for_draft: bool = False,
+    ) -> None:
+        validate_workflow_selection(
+            selected_workflow_id,
+            expected_workflow_revision,
+            selected_store_id=selected_store_id,
+            target_case_id=None,
+            interaction_mode=None,
+        )
+        if selected_workflow_id is None:
+            if workflow_run_id is not None:
+                raise InvalidValue("workflow execution requires its exact definition")
+            return
+        assert selected_store_id is not None
+        identity = ProductIdentity(
+            access.tenant_id, access.actor_id, cast(ProductRole, access.role), selected_store_id
+        )
+        scope = ManagerWorkScope(access.tenant_id, selected_store_id)
+        actor = self._workflow_access.resolve_human(identity, scope=scope)
+        self._workflow_access.bind_in_transaction(cur, scope, actor)
+        cur.execute(
+            "SELECT draft_revision,state FROM store_workflows "
+            "WHERE tenant_id=%s AND store_id=%s AND workflow_id=%s FOR SHARE",
+            (access.tenant_id, selected_store_id, selected_workflow_id),
+        )
+        workflow = cur.fetchone()
+        if workflow is None:
+            raise PermissionDenied("workflow is outside the current selected store")
+        if workflow_run_id is None:
+            if workflow["draft_revision"] != expected_workflow_revision:
+                if not for_draft:
+                    raise ManagerContractConflict("workflow draft revision changed")
+                # Unsent/unknown-send envelopes retain their exact revision for reconciliation.
+                cur.execute(
+                    "SELECT 1 FROM store_workflow_revisions WHERE tenant_id=%s AND store_id=%s "
+                    "AND workflow_id=%s AND revision=%s",
+                    (
+                        access.tenant_id,
+                        selected_store_id,
+                        selected_workflow_id,
+                        expected_workflow_revision,
+                    ),
+                )
+                if cur.fetchone() is None:
+                    raise PermissionDenied("draft workflow revision is unavailable")
+            return
+        if workflow["state"] in {"paused", "stopped"}:
+            raise ManagerContractConflict("workflow execution is currently stopped")
+        cur.execute(
+            "SELECT 1 FROM store_workflow_runs WHERE tenant_id=%s AND store_id=%s "
+            "AND run_id=%s AND workflow_id=%s AND revision=%s "
+            "AND requested_by=%s AND status='queued'",
+            (
+                access.tenant_id,
+                selected_store_id,
+                workflow_run_id,
+                selected_workflow_id,
+                expected_workflow_revision,
+                access.actor_id,
+            ),
+        )
+        if cur.fetchone() is None:
+            raise PermissionDenied("workflow execution differs from its immutable queued run")
+
     @staticmethod
     def _append_binding(
         conversation_id: str,
@@ -383,6 +462,12 @@ class PostgresManagerConversationRepository(ManagerConversationStorePort):
         retention_ref: str,
         expected_version: int,
         selected_store_id: str | None = None,
+        interaction_mode: str | None = None,
+        interaction_choice_required: bool = False,
+        target_case_id: str | None = None,
+        selected_workflow_id: str | None = None,
+        expected_workflow_revision: int | None = None,
+        workflow_run_id: str | None = None,
     ) -> str:
         return _hash(
             {
@@ -393,6 +478,18 @@ class PostgresManagerConversationRepository(ManagerConversationStorePort):
                 "expected_version": expected_version,
                 "role": "user",
                 **({"selected_store_id": selected_store_id} if selected_store_id else {}),
+                **({"interaction_mode": interaction_mode} if interaction_mode else {}),
+                **({"interaction_choice_required": True} if interaction_choice_required else {}),
+                **({"target_case_id": target_case_id} if target_case_id else {}),
+                **(
+                    {
+                        "selected_workflow_id": selected_workflow_id,
+                        "expected_workflow_revision": expected_workflow_revision,
+                    }
+                    if selected_workflow_id
+                    else {}
+                ),
+                **({"workflow_run_id": workflow_run_id} if workflow_run_id else {}),
             }
         )
 
@@ -436,6 +533,14 @@ class PostgresManagerConversationRepository(ManagerConversationStorePort):
             if message.selected_store_id not in item.store_ids:
                 raise PermissionDenied("selected store is outside the private conversation")
             require_store_in_scope(cur, access, message.selected_store_id)
+        self._workflow_selection(
+            cur,
+            access,
+            message.selected_store_id,
+            message.selected_workflow_id,
+            message.expected_workflow_revision,
+            workflow_run_id=message.workflow_run_id,
+        )
         content = self._content(cur, message.content.body_ref, access, now)
         if (
             str(content["conversation_id"]) != item.conversation_id
@@ -444,11 +549,22 @@ class PostgresManagerConversationRepository(ManagerConversationStorePort):
             or content["created_at"] != message.content.prepared_at
         ):
             raise InvalidValue("prepared content binding differs from private stored content")
+        if message.target_case_id is not None:
+            target = cur.execute(
+                "SELECT * FROM app.manager_message_task_target(%s,%s,%s)",
+                (access.tenant_id, item.conversation_id, message.target_case_id),
+            ).fetchone()
+            if target is None or (
+                message.selected_store_id is not None
+                and str(target["store_id"]) != message.selected_store_id
+            ):
+                raise PermissionDenied("Task target is outside the retained private conversation")
         cur.execute(
             "INSERT INTO agent_conversation_messages(tenant_id,conversation_id,message_id,"
             "client_message_id,sequence,role,content_id,content_sha256,"
-            "created_at,selected_store_id) "
-            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            "created_at,selected_store_id,target_case_id,selected_workflow_id,"
+            "expected_workflow_revision,workflow_run_id) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
             (
                 item.tenant_id,
                 item.conversation_id,
@@ -460,8 +576,43 @@ class PostgresManagerConversationRepository(ManagerConversationStorePort):
                 content["content_sha256"],
                 message.created_at,
                 message.selected_store_id,
+                message.target_case_id,
+                message.selected_workflow_id,
+                message.expected_workflow_revision,
+                message.workflow_run_id,
             ),
         )
+        if message.interaction_mode is not None or message.interaction_choice_required:
+            from src.infrastructure.persistence.manager_interaction import (
+                MESSAGE_INTERACTION_NAMESPACE,
+                PostgresManagerInteraction,
+                _put,
+            )
+
+            selected_store = message.selected_store_id or (
+                item.store_ids[0] if len(item.store_ids) == 1 else None
+            )
+            preference = (
+                PostgresManagerInteraction._get_default(cur, access, selected_store, now)
+                if message.interaction_mode is None and selected_store is not None
+                else None
+            )
+            _put(
+                cur,
+                access.tenant_id,
+                [MESSAGE_INTERACTION_NAMESPACE, access.actor_id],
+                message.message_id,
+                {
+                    "mode": message.interaction_mode or (preference.mode if preference else None),
+                    "source": "default" if preference else "task",
+                    "default_version": preference.version if preference else None,
+                    "choice_required": message.interaction_choice_required,
+                    "owner_actor_id": access.actor_id,
+                    "conversation_id": item.conversation_id,
+                    "store_ids": list(item.store_ids),
+                    "expires_at": item.expires_at.isoformat(),
+                },
+            )
         cur.execute(
             "INSERT INTO agent_message_processing(tenant_id,conversation_id,message_id,"
             "status,available_at) "
@@ -517,6 +668,12 @@ class PostgresManagerConversationRepository(ManagerConversationStorePort):
             message.content.retention_policy_ref,
             expected_version,
             message.selected_store_id,
+            message.interaction_mode,
+            message.interaction_choice_required,
+            message.target_case_id,
+            message.selected_workflow_id,
+            message.expected_workflow_revision,
+            message.workflow_run_id,
         )
         with self._session(access) as cur:
             item = self._load(cur, message.conversation_id, access, now=now, lock=True, write=True)
@@ -545,6 +702,11 @@ class PostgresManagerConversationRepository(ManagerConversationStorePort):
         request_hash: str,
         now: datetime,
         selected_store_id: str | None = None,
+        interaction_mode: str | None = None,
+        interaction_choice_required: bool = False,
+        target_case_id: str | None = None,
+        selected_workflow_id: str | None = None,
+        expected_workflow_revision: int | None = None,
     ) -> MessageAcceptedReceipt:
         _now(now)
         _request(idempotency_key, request_hash)
@@ -563,6 +725,11 @@ class PostgresManagerConversationRepository(ManagerConversationStorePort):
                 item.retention_policy_ref,
                 expected_version,
                 selected_store_id,
+                interaction_mode,
+                interaction_choice_required,
+                target_case_id,
+                selected_workflow_id,
+                expected_workflow_revision,
             )
             replay = self._replay(cur, access, "append", idempotency_key, request_hash, binding)
             if replay is not None:
@@ -581,6 +748,11 @@ class PostgresManagerConversationRepository(ManagerConversationStorePort):
                 content,
                 now,
                 selected_store_id=selected_store_id,
+                interaction_mode=interaction_mode,
+                interaction_choice_required=interaction_choice_required,
+                target_case_id=target_case_id,
+                selected_workflow_id=selected_workflow_id,
+                expected_workflow_revision=expected_workflow_revision,
             )
             processing = MessageProcessingReceipt(
                 item.tenant_id, conversation_id, message_id, MessageProcessingStatus.PENDING, now
@@ -627,6 +799,54 @@ class PostgresManagerConversationRepository(ManagerConversationStorePort):
                 (*params, limit),
             )
             return tuple(_conversation(row) for row in cur.fetchall())
+
+    def activities(
+        self,
+        conversation_id: str,
+        access: ConversationAccess,
+        *,
+        as_of: datetime,
+        before: ConversationActivityCursor | None,
+        limit: int,
+        now: datetime,
+    ) -> tuple[ConversationActivity, ...]:
+        from src.infrastructure.persistence.manager_agent_operational_sources import (
+            bind_operational_actor,
+        )
+        from src.infrastructure.persistence.manager_conversation_activity import (
+            read_conversation_activity,
+        )
+        from src.infrastructure.persistence.manager_repository_access import (
+            PostgresManagerRepositoryAccess,
+        )
+
+        with self._session(access) as cur:
+            conversation = self._load(cur, conversation_id, access, now=now)
+            bind_operational_actor(
+                cur,
+                access,
+                conversation.store_ids[0],
+                PostgresManagerRepositoryAccess(self._connect),
+            )
+            return read_conversation_activity(
+                cur, conversation, access, as_of=as_of, before=before, limit=limit, now=now
+            )
+
+    def message_sequence(
+        self, conversation_id: str, message_id: str, access: ConversationAccess, *, now: datetime
+    ) -> int | None:
+        with self._session(access) as cur:
+            self._load(cur, conversation_id, access, now=now)
+            cur.execute(
+                "SELECT m.sequence FROM agent_conversation_messages m "
+                "JOIN agent_conversation_contents c ON c.tenant_id=m.tenant_id "
+                "AND c.content_id=m.content_id "
+                "WHERE m.tenant_id=%s AND m.conversation_id=%s AND m.message_id=%s "
+                "AND c.expires_at>%s",
+                (access.tenant_id, conversation_id, message_id, now),
+            )
+            row = cur.fetchone()
+            return row["sequence"] if row else None
 
     def messages(
         self,
@@ -676,6 +896,16 @@ class PostgresManagerConversationRepository(ManagerConversationStorePort):
                     selected_store_id=(
                         str(row["selected_store_id"]) if row.get("selected_store_id") else None
                     ),
+                    target_case_id=(
+                        str(row["target_case_id"]) if row.get("target_case_id") else None
+                    ),
+                    selected_workflow_id=str(row["selected_workflow_id"])
+                    if row.get("selected_workflow_id")
+                    else None,
+                    expected_workflow_revision=row.get("expected_workflow_revision"),
+                    workflow_run_id=str(row["workflow_run_id"])
+                    if row.get("workflow_run_id")
+                    else None,
                 )
                 for row in cur.fetchall()
             )

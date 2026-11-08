@@ -1,0 +1,75 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 24,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "future_shift_allowed",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 24,
+      "failed_tests": [
+        "test_a_shift_that_has_not_ended_cannot_be_opened"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "existing_record_not_checked",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": false,
+      "tests": 24,
+      "failed_tests": [],
+      "setup_errors": []
+    },
+    {
+      "mutation": "uncommitted_shift_allowed",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 24,
+      "failed_tests": [
+        "test_a_shift_of_another_store_or_an_uncommitted_shift_is_not_found"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "store_scope_not_checked",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 24,
+      "failed_tests": [
+        "test_only_a_manager_of_that_store_can_open_a_record[manager-a2-403]",
+        "test_only_a_manager_of_that_store_can_open_a_record[tenant-b-403]"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "any_role_may_open",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 24,
+      "failed_tests": [
+        "test_only_a_manager_of_that_store_can_open_a_record[staff-403]",
+        "test_only_a_manager_of_that_store_can_open_a_record[auditor-403]"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "work_date_taken_from_utc",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": false,
+      "tests": 24,
+      "failed_tests": [],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/infrastructure/api/operations.py": "0cbfb5563529a4ea02db0051f5064c036a7c7f7fd23e4d2b53d112e63c535d70",
+    "test/integration/test_attendance_missing_candidate_pg.py": "39d7c50507c06ae66edb377a3e6f00dfc35ecb7bfbf259c12c26a6063fad84a7",
+    "test/integration/test_attendance_open_from_shift_pg.py": "9a40a427a914d1fd0c42f4ab4583f8a5153be60c87b13025a559d77c79c730bc"
+  }
+}

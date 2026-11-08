@@ -1,4 +1,10 @@
-import { managerCaseId, managerError, proxyManagerGet, storeRangeQuery } from '@/lib/manager-bff';
+import {
+  managerCaseId,
+  managerError,
+  managerStoreId,
+  proxyManagerGet,
+  storeRangeQuery,
+} from '@/lib/manager-bff';
 import { proxyFeaturePost, proxyFeaturePostAt, proxyFeaturePut } from '@/lib/manager-feature-route';
 import { managerProxyContext } from '@/lib/manager-route';
 
@@ -17,6 +23,48 @@ export async function GET(request: Request, { params }: Context) {
     const query = storeRangeQuery(new URL(request.url).searchParams);
     if (!query) return managerError(400, 'invalid_schedule_query', '근무표 조회 범위가 올바르지 않습니다.', false, '매장과 기간을 다시 선택해 주세요.');
     return proxyManagerGet({ ...context, path: '/v1/schedules/confirmations/me', requestSignal: request.signal, query });
+  }
+  // 점주가 저장한 요일별 필요 인원 (P71-F018).
+  if (parts.length === 1 && parts[0] === 'staffing-demand') {
+    const storeId = managerStoreId(new URL(request.url).searchParams);
+    if (!storeId) return managerError(400, 'invalid_schedule_query', '매장을 다시 선택해 주세요.', false, '매장을 선택한 뒤 다시 시도해 주세요.');
+    return proxyManagerGet({
+      ...context,
+      path: '/v1/schedules/staffing-demand',
+      requestSignal: request.signal,
+      query: { store_id: storeId },
+    });
+  }
+  // 직원 본인의 이견과 답변 (P71-F022).
+  if (parts.length === 2 && parts[0] === 'objections' && parts[1] === 'me') {
+    const storeId = managerStoreId(new URL(request.url).searchParams);
+    if (!storeId) return managerError(400, 'invalid_schedule_query', '매장을 다시 선택해 주세요.', false, '매장을 선택한 뒤 다시 시도해 주세요.');
+    return proxyManagerGet({
+      ...context,
+      path: '/v1/schedules/objections/me',
+      requestSignal: request.signal,
+      query: { store_id: storeId },
+    });
+  }
+  // 점주가 주기의 이견 목록을 읽는다 (P71-F022).
+  const objectionCycleId = parts.length === 3 && parts[0] === 'cycles' && parts[2] === 'objections'
+    ? managerCaseId(parts[1]) : null;
+  if (objectionCycleId) {
+    return proxyManagerGet({
+      ...context,
+      path: `/v1/schedules/cycles/${objectionCycleId}/objections`,
+      requestSignal: request.signal,
+    });
+  }
+  // 점주가 현재 공개된 근무표의 직원 확인 현황을 읽는다 (P71-F022).
+  const statusCycleId = parts.length === 3 && parts[0] === 'cycles' && parts[2] === 'acknowledgements'
+    ? managerCaseId(parts[1]) : null;
+  if (statusCycleId) {
+    return proxyManagerGet({
+      ...context,
+      path: `/v1/schedules/cycles/${statusCycleId}/acknowledgements`,
+      requestSignal: request.signal,
+    });
   }
   const id = parts.length === 2 ? managerCaseId(parts[1]) : null;
   const resource = parts[0] === 'cycles' ? 'cycles' : null;
@@ -49,6 +97,20 @@ export async function POST(request: Request, { params }: Context) {
       kind: 'schedule-approval-request',
     });
   }
+  const objectionConfirmationId = parts.length === 3 && parts[0] === 'confirmations'
+    && parts[2] === 'objections' ? managerCaseId(parts[1]) : null;
+  if (objectionConfirmationId) {
+    return proxyFeaturePostAt({ request,
+      path: `/v1/schedules/confirmations/${objectionConfirmationId}/objections`,
+      kind: 'schedule-objection' });
+  }
+  const answeredObjectionId = parts.length === 3 && parts[0] === 'objections'
+    && parts[2] === 'response' ? managerCaseId(parts[1]) : null;
+  if (answeredObjectionId) {
+    return proxyFeaturePostAt({ request,
+      path: `/v1/schedules/objections/${answeredObjectionId}/response`,
+      kind: 'schedule-objection-response' });
+  }
   const confirmationId = parts.length === 4 && parts[0] === 'confirmations'
     && parts[2] === 'acknowledgements' && parts[3] === 'me' ? managerCaseId(parts[1]) : null;
   if (confirmationId) {
@@ -72,6 +134,9 @@ export async function POST(request: Request, { params }: Context) {
  */
 export async function PUT(request: Request, { params }: Context) {
   const parts = (await params).operation ?? [];
+  if (parts.length === 1 && parts[0] === 'staffing-demand') {
+    return proxyFeaturePut({ request, path: '/v1/schedules/staffing-demand', kind: 'staffing-demand' });
+  }
   const cycleId = parts.length === 4
     && parts[0] === 'cycles'
     && parts[2] === 'availability'

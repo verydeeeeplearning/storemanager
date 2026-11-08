@@ -14,6 +14,7 @@ import inspect
 import logging
 import re
 from collections.abc import Callable
+from contextlib import nullcontext
 from datetime import UTC, datetime
 from typing import Any
 
@@ -105,11 +106,13 @@ class OutboxService:
         trace_hook: Any | None = None,
         tool_result_hook: Any | None = None,
         aggregate_worker: Any | None = None,
+        enqueue_connection: Connection | None = None,
     ) -> None:
         self._connect = conn_factory
         self._trace_hook = trace_hook
         self._tool_result_hook = tool_result_hook
         self._aggregate_worker = aggregate_worker
+        self._enqueue_connection = enqueue_connection
 
     def approve_and_enqueue(
         self,
@@ -201,7 +204,14 @@ class OutboxService:
         run_id: str | None = None,
     ) -> str | None:
         """동일 (tenant, idempotency_key)는 1회만 — 중복은 None 반환(side-effect 없음)."""
-        with self._connect() as conn, conn.transaction():
+        with (
+            (
+                self._connect()
+                if self._enqueue_connection is None
+                else nullcontext(self._enqueue_connection)
+            ) as conn,
+            conn.transaction(),
+        ):
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(

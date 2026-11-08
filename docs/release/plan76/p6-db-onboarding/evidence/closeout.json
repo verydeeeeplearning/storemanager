@@ -1,0 +1,46 @@
+{
+  "status": "local_db_and_onboarding_verified",
+  "closed_at": "2026-11-05T09:29:03.138441+00:00",
+  "git_head": "c87dc5a99ac2b3d7e78eb6ff5e8bd5374ffac0c5",
+  "branch": "codex/plan71-handoff-20261017",
+  "standard_command": "pnpm run verify:full",
+  "standard_command_exit": 0,
+  "strict_input_freeze_status": "failed",
+  "strict_input_freeze_reason": "one Next-generated route declaration reference changed from dev to build",
+  "strict_input_freeze_failure_preserved": true,
+  "postbuild_typecheck_exit_observed": 0,
+  "postcheck_source_matches_build_snapshot": true,
+  "source_count": 10337,
+  "during_gate_other_sources_unchanged": 10336,
+  "docs_unchanged_during_gate": true,
+  "post_gate_result_docs_changed": [
+    "docs/release/plan76/HANDOFF_next_agent_20261101.md",
+    "docs/release/plan76/p6-db-onboarding/REPORT_db_onboarding_20261105.md"
+  ],
+  "handwritten_runtime_inputs_changed_during_gate": false,
+  "executable_digest": "sha256:61b15cb032870bea1178097361a10d33ad8eb127c3e542663c634c6eac3ba642",
+  "api_image": {
+    "tag": "codex/storeos-plan76-api:20261105-db-fix2",
+    "id": "sha256:fcef6567ebf244756de96478131519a3afe5f3b6dffc037b7ed952c02da81e39"
+  },
+  "ingest_image": {
+    "tag": "codex/storeos-plan76-ingest:20261105-db-fix1",
+    "id": "sha256:44d09f783414dac2012b47a25c62bb3d1d43bbcccbeabf883887af8771142143"
+  },
+  "both_images_match_final_runtime": true,
+  "old_migrations_unchanged": 324,
+  "root_dependency_files_unchanged": {
+    "uv.lock": true,
+    "pnpm-lock.yaml": true,
+    "pyproject.toml": true
+  },
+  "owned_test_containers_remaining": 0,
+  "evaluation_sessions_finished": true,
+  "docker_engine_kept_on": true,
+  "new_paid_model_inference_requests": 0,
+  "new_cloud_actions": 0,
+  "lab01_signed_approval_available": false,
+  "operational_cloud_acceptance": "not qualified",
+  "deployment_or_git_publish_performed": false,
+  "full_log_sha256": "abd541714b3c1b05f4e3a4adfa7086933c15808ddeba995252c3ad1114fe6bc2"
+}

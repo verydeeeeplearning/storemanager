@@ -100,10 +100,10 @@ class DispositionReason(StrEnum):
 
 
 class DeliveryStatus(StrEnum):
-    """알림이 실제로 채널에 닿았는지.
+    """알림 시도의 결과입니다. 대기·게시·수락은 수신자 도달과 구분합니다.
 
-    처분(Verdict)이 "보내기로 정했다"라면, 배송 상태는 "실제로 닿았다/못 닿았다"다.
-    pass 처분 뒤에 FAILED 배송이 원장에 append되면 케이스의 실효 상태는 pass가 아니다.
+    구체적인 도달·열람 단계는 DeliveryStage가 소유합니다. 실패·미확인·억제는
+    전달 단계의 증거를 만들지 않습니다.
     """
 
     DELIVERED = "delivered"
@@ -111,3 +111,9 @@ class DeliveryStatus(StrEnum):
 
     FAILED = "failed"
     """발송을 시도했으나 닿지 못했다. 사유가 반드시 딸린다."""
+
+    QUEUED = "queued"
+    APP_PUBLISHED = "app_published"
+    PROVIDER_ACCEPTED = "provider_accepted"
+    UNKNOWN = "unknown"
+    SUPPRESSED = "suppressed"

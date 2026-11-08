@@ -88,10 +88,23 @@ export function conversationMessageMutation(raw: unknown): KeyedMutation<{
   message: string;
   expected_version: number;
   selected_store_id?: string;
+  interaction_mode?: 'autonomous' | 'collaborative';
+  interaction_choice_required?: boolean;
+  target_case_id?: string;
+  selected_workflow_id?: string;
+  expected_workflow_revision?: number;
 }> | null {
+  const marker = typeof raw === 'object' && raw !== null && 'interaction_choice_required' in raw;
+  if (marker && typeof raw.interaction_choice_required !== 'boolean') return null;
+  const target = typeof raw === 'object' && raw !== null && 'target_case_id' in raw;
+  const workflow = typeof raw === 'object' && raw !== null && ('selected_workflow_id' in raw || 'expected_workflow_revision' in raw);
+  const optional = [...(marker ? ['interaction_choice_required'] : []), ...(target ? ['target_case_id'] : []),
+    ...(workflow ? ['selected_workflow_id', 'expected_workflow_revision'] : [])];
   if (
-    !(exact(raw, ['client_message_id', 'message', 'expected_version', 'idempotency_key'])
-      || exact(raw, ['client_message_id', 'message', 'expected_version', 'idempotency_key', 'selected_store_id']))
+    !(exact(raw, ['client_message_id', 'message', 'expected_version', 'idempotency_key', ...optional])
+      || exact(raw, ['client_message_id', 'message', 'expected_version', 'idempotency_key', 'selected_store_id', ...optional])
+      || exact(raw, ['client_message_id', 'message', 'expected_version', 'idempotency_key', 'interaction_mode', ...optional])
+      || exact(raw, ['client_message_id', 'message', 'expected_version', 'idempotency_key', 'selected_store_id', 'interaction_mode', ...optional]))
     || !uuid(raw.client_message_id)
     || !positive(raw.expected_version)
     || !key(raw.idempotency_key)
@@ -99,6 +112,11 @@ export function conversationMessageMutation(raw: unknown): KeyedMutation<{
     || pyBlank(raw.message)
     || new TextEncoder().encode(raw.message).length > MAX_MESSAGE_BYTES
     || (raw.selected_store_id !== undefined && raw.selected_store_id !== null && !uuid(raw.selected_store_id))
+    || (raw.interaction_mode !== undefined && raw.interaction_mode !== 'autonomous' && raw.interaction_mode !== 'collaborative')
+    || (raw.target_case_id != null && !uuid(raw.target_case_id))
+    || (raw.target_case_id != null && (raw.interaction_mode !== undefined || raw.interaction_choice_required === true))
+    || (workflow && (!uuid(raw.selected_workflow_id) || !positive(raw.expected_workflow_revision)
+      || !uuid(raw.selected_store_id) || raw.target_case_id != null || raw.interaction_mode !== undefined || raw.interaction_choice_required === true))
   ) {
     return null;
   }
@@ -108,6 +126,10 @@ export function conversationMessageMutation(raw: unknown): KeyedMutation<{
       message: raw.message,
       expected_version: raw.expected_version,
       ...(typeof raw.selected_store_id === 'string' ? { selected_store_id: raw.selected_store_id.toLowerCase() } : {}),
+      ...(raw.interaction_mode ? { interaction_mode: raw.interaction_mode as 'autonomous' | 'collaborative' } : {}),
+      ...(marker ? { interaction_choice_required: raw.interaction_choice_required as boolean } : {}),
+      ...(typeof raw.target_case_id === 'string' ? { target_case_id: raw.target_case_id.toLowerCase() } : {}),
+      ...(workflow ? { selected_workflow_id: String(raw.selected_workflow_id).toLowerCase(), expected_workflow_revision: raw.expected_workflow_revision as number } : {}),
     },
     idempotencyKey: raw.idempotency_key,
   };
@@ -119,9 +141,11 @@ type IntentReviewItem = {
   expected_version: number;
   preview_hash: string;
   resolved_target_refs: string[];
+  interaction_mode?: 'autonomous' | 'collaborative';
 };
 
 function reviewItem(raw: unknown): IntentReviewItem | null {
+  const withMode = typeof raw === 'object' && raw !== null && 'interaction_mode' in raw;
   if (
     !exact(raw, [
       'intent_id',
@@ -129,6 +153,7 @@ function reviewItem(raw: unknown): IntentReviewItem | null {
       'expected_version',
       'preview_hash',
       'resolved_target_refs',
+      ...(withMode ? ['interaction_mode'] : []),
     ])
     || !uuid(raw.intent_id)
     || !positive(raw.draft_version)
@@ -138,6 +163,7 @@ function reviewItem(raw: unknown): IntentReviewItem | null {
     || !Array.isArray(raw.resolved_target_refs)
     || raw.resolved_target_refs.length > 100
     || !raw.resolved_target_refs.every((ref) => typeof ref === 'string' && ref.length <= MAX_REF_LENGTH)
+    || (withMode && raw.interaction_mode !== 'autonomous' && raw.interaction_mode !== 'collaborative')
   ) {
     return null;
   }
@@ -147,6 +173,7 @@ function reviewItem(raw: unknown): IntentReviewItem | null {
     expected_version: raw.expected_version,
     preview_hash: raw.preview_hash,
     resolved_target_refs: raw.resolved_target_refs,
+    ...(withMode ? { interaction_mode: raw.interaction_mode as 'autonomous' | 'collaborative' } : {}),
   };
 }
 
@@ -216,6 +243,24 @@ export function conversationListQuery(params: URLSearchParams): Record<string, s
 export function intentDraftQuery(params: URLSearchParams): { message_id: string } | null {
   const values = params.getAll('message_id');
   return values.length === 1 && uuid(values[0]) ? { message_id: values[0].toLowerCase() } : null;
+}
+
+export function conversationMessagesQuery(params: URLSearchParams): Record<string, string> | null {
+  const query = conversationListQuery(params);
+  if (!query) return null;
+  let windows = 0;
+  for (const key of ['latest', 'before_sequence', 'anchor_message_id']) {
+    const values = params.getAll(key);
+    if (values.length > 1) return null;
+    if (!values.length) continue;
+    const value = values[0];
+    if (key === 'latest' ? !['1', 'true'].includes(value)
+      : key === 'before_sequence' ? !/^\d{1,10}$/.test(value) || Number(value) < 1 || Number(value) > MAX_VERSION
+        : !uuid(value)) return null;
+    query[key] = key === 'latest' ? 'true' : value;
+    windows += 1;
+  }
+  return windows > 1 || windows && query.cursor ? null : query;
 }
 
 export function managerResourceId(value: string): string | null {

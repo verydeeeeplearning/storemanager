@@ -1,0 +1,152 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 24,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "applied_ids_not_recorded",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 24,
+      "failed_tests": [
+        "test_an_approved_correction_changes_the_hours_a_new_payslip_is_paid_for",
+        "test_a_correction_approved_after_the_payslip_makes_a_new_revision_and_keeps_the_old",
+        "test_the_close_projection_says_whether_the_approved_correction_reached_the_draft"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "unchanged_input_not_a_conflict",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 24,
+      "failed_tests": [
+        "test_a_correction_approved_after_the_payslip_makes_a_new_revision_and_keeps_the_old"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "changed_input_is_a_conflict",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 24,
+      "failed_tests": [
+        "test_a_correction_approved_after_the_payslip_makes_a_new_revision_and_keeps_the_old",
+        "test_the_close_projection_says_whether_the_approved_correction_reached_the_draft"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "pending_corrections_applied",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 24,
+      "failed_tests": [
+        "test_a_pending_correction_does_not_change_the_hours_that_are_paid",
+        "test_a_correction_approved_after_the_payslip_makes_a_new_revision_and_keeps_the_old",
+        "test_the_close_projection_says_whether_the_approved_correction_reached_the_draft"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "projection_ignored",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 24,
+      "failed_tests": [
+        "test_an_approved_correction_changes_the_hours_a_new_payslip_is_paid_for",
+        "test_a_correction_approved_after_the_payslip_makes_a_new_revision_and_keeps_the_old",
+        "test_the_close_projection_says_whether_the_approved_correction_reached_the_draft"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "revision_number_skips",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 24,
+      "failed_tests": [
+        "test_a_correction_approved_after_the_payslip_makes_a_new_revision_and_keeps_the_old"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "list_shows_superseded",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 24,
+      "failed_tests": [
+        "test_a_correction_approved_after_the_payslip_makes_a_new_revision_and_keeps_the_old"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "close_reads_superseded",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 24,
+      "failed_tests": [
+        "test_the_close_projection_says_whether_the_approved_correction_reached_the_draft"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "applied_flag_always_false",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 24,
+      "failed_tests": [
+        "test_the_close_projection_says_whether_the_approved_correction_reached_the_draft"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "gate_blind_to_applied_set_on_payslip_route",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 24,
+      "failed_tests": [
+        "test_an_approved_correction_changes_the_hours_a_new_payslip_is_paid_for",
+        "test_a_correction_approved_after_the_payslip_makes_a_new_revision_and_keeps_the_old"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "correction_break_ignored",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": false,
+      "tests": 24,
+      "failed_tests": [],
+      "setup_errors": []
+    },
+    {
+      "mutation": "overlapping_session_silently_skipped",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": false,
+      "tests": 24,
+      "failed_tests": [],
+      "setup_errors": []
+    },
+    {
+      "mutation": "gate_set_check_one_sided",
+      "file": "src/domain/services/payroll_close_gate.py",
+      "detected": true,
+      "tests": 24,
+      "failed_tests": [
+        "test_a_correction_the_drafts_applied_but_that_is_no_longer_approved_hides_amounts"
+      ],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/domain/services/payroll_close_gate.py": "b988362dd6b0138e5df679f1a1dba275f95e3bfc9bca42b73c3fe147131466a2",
+    "src/infrastructure/api/operations.py": "e3974d0bacd0103ff3aec6ab708f7e458a369efc0b234c64d16c8e754d4ec8d8",
+    "test/integration/test_payslip_revision_pg.py": "2307b6afceeb04aba11ae94b5213b2204f9114335b914605b5283a1e3f7c196e",
+    "test/unit/lab01/test_payroll_close_gate.py": "a4bb24fe0ecbe87e911ad5fbd242885661a53cde86f1fe53381e889efbac2748"
+  }
+}

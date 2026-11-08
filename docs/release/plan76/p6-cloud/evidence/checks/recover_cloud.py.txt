@@ -1,0 +1,33 @@
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+from datetime import UTC, datetime, timedelta
+
+root=Path(__file__).resolve().parents[2]
+out=Path(__file__).resolve().parent
+path=out/'approved-trial.json'
+trial=json.loads(path.read_text('utf-8'))
+assert trial['base_apply_exit']==1
+assert datetime.fromisoformat(trial['expires_at'])-datetime.now(UTC)>timedelta(minutes=45)
+gc=shutil.which('gcloud.cmd')
+token=subprocess.check_output([gc,'auth','print-access-token','--quiet'],text=True,encoding='utf-8').strip()
+env=os.environ|{'GOOGLE_OAUTH_ACCESS_TOKEN':token,'TF_DATA_DIR':str(out/'terraform-data'),'TF_IN_AUTOMATION':'1','TF_INPUT':'0'}
+env.pop('TF_LOG',None)
+tf=[shutil.which('terraform'),'-chdir='+str(root/'infra/terraform/envs/staging')]
+with (out/'terraform-recovery-plan.log').open('w',encoding='utf-8') as log:
+    subprocess.run(tf+['plan','-input=false','-var-file='+str(out/'trial.tfvars.json'),'-out='+str(out/'recovery.tfplan')],env=env,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=600)
+plan=json.loads(subprocess.check_output(tf+['show','-json',str(out/'recovery.tfplan')],env=env,text=True,encoding='utf-8'))
+changed=[r for r in plan['resource_changes'] if r['change']['actions']!=['no-op']]
+assert len(changed)==2 and all(r['type']=='google_storage_bucket_iam_member' and r['change']['actions']==['create'] for r in changed)
+(out/'recovery-plan-summary.json').write_text(json.dumps([{'address':r['address'],'actions':r['change']['actions']} for r in changed],indent=2),'utf-8')
+print('Applying only the two missing object IAM grants; no DB replacement.',flush=True)
+with (out/'terraform-recovery-apply.log').open('w',encoding='utf-8') as log:
+    result=subprocess.run(tf+['apply','-input=false',str(out/'recovery.tfplan')],env=env,stdout=log,stderr=subprocess.STDOUT,timeout=600)
+trial['base_apply_first_exit']=trial['base_apply_exit']
+trial['base_apply_exit']=result.returncode
+trial['base_recovery_finished_at']=datetime.now(UTC).isoformat()
+path.write_text(json.dumps(trial,indent=2),'utf-8')
+print(json.dumps({'recovery_apply_exit':result.returncode,'changed_resources':len(changed)}),flush=True)
+raise SystemExit(result.returncode)

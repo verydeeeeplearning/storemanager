@@ -30,10 +30,13 @@ export function InviteAccept({
   storeName,
   role,
   today,
+  confirmedHireDate = null,
 }: {
   token: string;
   storeName: string;
   role: string;
+  /** 점주가 확정한 입사일. 있으면 입력칸 대신 확인 문구를 보인다. */
+  confirmedHireDate?: string | null;
   /** 서버가 정한 오늘(KST). 🔒 브라우저 시계를 믿으면 시간대에 따라 경계가 달라진다. */
   today: string;
 }) {
@@ -45,7 +48,7 @@ export function InviteAccept({
   const [outcome, setOutcome] = useState<JoinOutcome | null>(null);
 
   const draft = { name, birthDate, hireDate, consented };
-  const issues = joinDraftIssues(draft, today);
+  const issues = joinDraftIssues(draft, today, confirmedHireDate);
   const touched = Boolean(name || birthDate || hireDate || consented);
   const canJoin = issues.length === 0 && !sending && outcome?.kind !== 'joined';
 
@@ -61,7 +64,8 @@ export function InviteAccept({
           token,
           name: name.trim(),
           birthDate,
-          hireDate,
+          // 점주가 확정한 입사일은 서버가 정한다. 보내지 않는다.
+          ...(confirmedHireDate === null ? { hireDate } : {}),
           // 🔒 동의 증빙 참조. 어떤 문구 버전에 동의했는지가 증적의 핵심이라 버전을 싣는다.
           selfConsentRef: `consent:${CONSENT_VERSION}`,
         }),
@@ -123,15 +127,24 @@ export function InviteAccept({
           반영하려고 확인합니다.
         </p>
 
-        <label htmlFor="join-hire">입사일</label>
-        <input
-          id="join-hire"
-          type="date"
-          value={hireDate}
-          max={today}
-          onChange={(event) => setHireDate(event.target.value)}
-        />
-        <p className="reg-hint">연차와 퇴직금 자격을 계산하는 기준일입니다.</p>
+        {confirmedHireDate === null ? (
+          <>
+            <label htmlFor="join-hire">입사일</label>
+            <input
+              id="join-hire"
+              type="date"
+              value={hireDate}
+              max={today}
+              onChange={(event) => setHireDate(event.target.value)}
+            />
+            <p className="reg-hint">연차와 퇴직금 자격을 계산하는 기준일입니다.</p>
+          </>
+        ) : (
+          <p className="reg-hint" data-testid="join-hire-confirmed">
+            입사일은 점주가 {confirmedHireDate}(으)로 확정했습니다. 연차와 퇴직금 자격을
+            계산하는 기준일이며 여기서 바꿀 수 없습니다.
+          </p>
+        )}
 
         <label className="support-consent">
           <input

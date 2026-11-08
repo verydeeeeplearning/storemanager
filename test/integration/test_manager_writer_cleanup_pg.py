@@ -580,7 +580,7 @@ def test_a_row_in_either_table_stops_the_drop_and_the_operator_path_then_succeed
 
 
 def test_the_migration_runs_through_the_real_runner_twice(pg_migrated) -> None:
-    """실제 러너가 0293까지 적용하고 두 번째 실행에서는 아무것도 다시 적용하지 않는다."""
+    """실제 러너가 0293을 포함한 현재 이력을 적용하고 재실행은 모두 건너뛴다."""
     from scripts.db.migrate_storeos import apply_migrations
 
     database = "storeos_p71_p8h3_run_" + uuid4().hex[:12]
@@ -589,7 +589,9 @@ def test_the_migration_runs_through_the_real_runner_twice(pg_migrated) -> None:
             admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(database)))
             dsn = make_conninfo(_ADMIN_DSN, dbname=database)
             applied, skipped = apply_migrations(dsn)
-            assert skipped == [] and applied[-1].startswith(_NUMBER), applied[-3:]
+            expected = [path.name for path in sorted(_MIGRATIONS.glob("*.sql")) if path.is_file()]
+            assert _migration().name in expected
+            assert skipped == [] and applied == expected
             again_applied, again_skipped = apply_migrations(dsn)
             assert again_applied == [] and again_skipped == applied
             assert _count_present(dsn) == _AFTER

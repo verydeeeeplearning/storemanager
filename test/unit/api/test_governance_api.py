@@ -7,7 +7,10 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from src.application.use_cases.product_actions import ProductIdentity
 from src.infrastructure.api.governance import create_governance_router
-from src.infrastructure.governance.store import PostgresGovernanceService
+from src.infrastructure.governance.store import (
+    GovernanceReturnReplacementUnavailable,
+    PostgresGovernanceService,
+)
 
 
 class _StubGovernance:
@@ -37,6 +40,9 @@ class _StubGovernance:
 
     def get_store_offboarding(self, _identity, request_id: str) -> dict[str, Any]:
         return {"requestId": request_id, "status": "effective"}
+
+    def replace_store_return_scope(self, _identity, request_id: str) -> dict[str, Any]:
+        return {"requestId": request_id, "status": "requested"}
 
     def mark_offboarding_exported(
         self, _identity, request_id: str, **_kwargs: Any
@@ -197,3 +203,29 @@ def test_unconfigured_purge_execution_returns_503_before_database_access():
     )
     assert response.status_code == 503
     assert response.json()["detail"] == "purge_execution_not_configured"
+
+
+def test_return_replacement_starts_a_fresh_scope_review() -> None:
+    client = _client()
+    request_id = "aaaaaaaa-1111-1111-1111-111111111111"
+    response = client.post(
+        f"/v1/governance/offboarding/{request_id}/replacement",
+        headers={"Authorization": "Bearer test"},
+        json={},
+    )
+    assert response.status_code == 201
+    assert response.json()["item"]["status"] == "requested"
+
+
+def test_return_replacement_schema_unavailability_is_a_service_response(monkeypatch) -> None:
+    def unavailable(*_args):
+        raise GovernanceReturnReplacementUnavailable("synthetic old schema")
+
+    monkeypatch.setattr(_StubGovernance, "replace_store_return_scope", unavailable)
+    response = _client().post(
+        "/v1/governance/offboarding/aaaaaaaa-1111-1111-1111-111111111111/replacement",
+        headers={"Authorization": "Bearer test"},
+        json={},
+    )
+    assert response.status_code == 503
+    assert response.json() == {"detail": "return_replacement_not_configured"}

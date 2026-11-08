@@ -1,0 +1,43 @@
+import json
+import os
+import secrets
+import subprocess
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[2]
+scratch = Path(__file__).resolve().parent
+runtime = scratch / 'runtime'
+runtime.mkdir(exist_ok=True)
+source = scratch / 'sources.json'
+if not source.exists():
+    source.write_text(json.dumps({'now': datetime.now(UTC).isoformat(), 'records': {}, 'payloads': {}, 'approvals': {}, 'revoked': []}), encoding='utf-8')
+env = os.environ.copy()
+for name in ('OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'LANGSMITH_API_KEY', 'LANGCHAIN_API_KEY', 'DEEPSEEK_API_KEY', 'TAVILY_API_KEY'):
+    env.pop(name, None)
+env.update({
+    'PYTHONUTF8': '1', 'PYTHONPATH': str(root),
+    'UV_PROJECT_ENVIRONMENT': str(root / 'tmp/plan76-p2-20261103/venv'),
+    'STOREOS_P2_SYNTHETIC_SERVER': '1', 'STOREOS_P3_SYNTHETIC_SERVER': '1',
+    'STOREOS_P2_SOURCE_FILE': str(source),
+    'STOREOS_P2_SEOUL_URL': 'http://127.0.0.1:20389',
+    'STOREOS_P3_SERVER_URL': 'http://127.0.0.1:20288',
+    'STOREOS_P3_LEDGER': str(scratch / 'receipts.sqlite'),
+    'STOREOS_P2_LOCAL_TRACE': str(root / 'docs/release/plan76/p3/evidence/local-server/trace.jsonl'),
+    'LANGGRAPH_AES_KEY': secrets.token_hex(16),
+    'LANGGRAPH_DISABLE_FILE_PERSISTENCE': 'true',
+    'LANGGRAPH_CLI_NO_ANALYTICS': '1', 'NEXT_TELEMETRY_DISABLED': '1',
+    'LANGSMITH_TRACING': 'false', 'LANGSMITH_TRACING_V2': 'false',
+    'LANGCHAIN_TRACING': 'false', 'LANGCHAIN_TRACING_V2': 'false', 'STOREOS_TRACE_SINK': 'none',
+})
+if sys.argv[1] == 'seoul':
+    command = ['uv', 'run', '--project', str(root), '--frozen', '--no-sync', 'uvicorn', 'test.support.plan76_p3_seoul:app', '--host', '127.0.0.1', '--port', '20389']
+else:
+    config = json.loads((root / 'agents/langgraph.json').read_text(encoding='utf-8'))
+    config['auth']['path'] = 'test.support.plan76_p3_server:auth'
+    path = scratch / 'langgraph.local.json'
+    path.write_text(json.dumps(config, indent=2), encoding='utf-8')
+    command = ['uv', 'run', '--project', str(root), '--frozen', '--no-sync', 'python', str(scratch / 'run_agent.py'), str(path)]
+with (scratch / (sys.argv[1] + '-server.log')).open('w', encoding='utf-8') as log:
+    raise SystemExit(subprocess.run(command, cwd=runtime, env=env, stdout=log, stderr=subprocess.STDOUT).returncode)

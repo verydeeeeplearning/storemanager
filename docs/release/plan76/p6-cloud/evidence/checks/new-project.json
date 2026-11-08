@@ -1,0 +1,12 @@
+{
+  "createTime": "2026-11-05T05:03:58.458Z",
+  "labels": {
+    "environment": "staging",
+    "managed-by": "codex",
+    "trial": "p76-261105"
+  },
+  "lifecycleState": "ACTIVE",
+  "name": "Store OS PLAN76 trial",
+  "projectId": "storeos-p76-stg-261105-7abde5",
+  "projectNumber": "286512413338"
+}

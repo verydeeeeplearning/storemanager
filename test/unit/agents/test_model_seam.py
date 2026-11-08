@@ -21,9 +21,14 @@ from typing import Any
 import pytest
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import HumanMessage
-from src.domain.errors import InvalidValue
+from src.domain.errors import BudgetExhausted, InvalidValue
 from src.domain.interfaces.ports import ModelToolCall, RuntimeControlKnobs
 from src.infrastructure.agents.model_seam import GatewayBoundModelFactory, ModelCallBlocked
+from src.infrastructure.model.monthly_budget import (
+    MONTHLY_BUDGET_DISABLED_REASON,
+    MONTHLY_BUDGET_EXHAUSTED_REASON,
+)
+from src.infrastructure.runtime.tick import classify_run_failure
 
 from test.builders import make_run_context
 
@@ -106,6 +111,40 @@ def test_gateway_block_raises_instead_of_returning_an_empty_answer() -> None:
 
     with pytest.raises(ModelCallBlocked, match="provider not allowed"):
         model.invoke("프롬프트")
+
+
+@pytest.mark.parametrize("decision", ["BLOCK", "ModelDecision.BLOCK"])
+def test_monthly_budget_refusal_keeps_its_typed_outer_failure(decision):
+    gateway = _Gateway(_Result(decision=decision, reason=MONTHLY_BUDGET_EXHAUSTED_REASON))
+    model = _factory(gateway)("deepseek:deepseek-chat")
+    with pytest.raises(BudgetExhausted) as blocked:
+        model.invoke("예산 한도를 넘겨 실행하지 않습니다")
+    failure = classify_run_failure(blocked.value)
+    assert failure.failure_class == "budget_exhausted"
+    assert not failure.retryable
+    assert len(gateway.calls) == 1
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "provider not allowed",
+        MONTHLY_BUDGET_DISABLED_REASON,
+        None,
+        MONTHLY_BUDGET_EXHAUSTED_REASON + " untrusted suffix",
+    ],
+)
+def test_other_gateway_refusals_keep_their_existing_failure(reason):
+    model = _factory(_Gateway(_Result(decision="BLOCK", reason=reason)))("deepseek:deepseek-chat")
+    with pytest.raises(ModelCallBlocked):
+        model.invoke("차단을 성공으로 바꾸지 않습니다")
+
+
+def test_model_output_text_cannot_select_a_budget_failure():
+    model = _factory(_Gateway(_Result(output_ref=MONTHLY_BUDGET_EXHAUSTED_REASON)))(
+        "deepseek:deepseek-chat"
+    )
+    assert model.invoke("일반 응답").content == MONTHLY_BUDGET_EXHAUSTED_REASON
 
 
 @pytest.mark.parametrize("model_string", ["", "   ", None, 123])

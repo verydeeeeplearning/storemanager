@@ -6,6 +6,14 @@
 정상 경로이므로 차단하면 정상 고객을 막는다."* 서버는 후보를 **알려주고**, 사용자가
 "별도 매장"을 고르면(`confirmedDistinct=true`) 그대로 만든다.
 
+🔒 **후보가 있으면 먼저 묻고 만든다** (PLAN_75 · `31` §2 순서도). 예전에는 만들고 알렸는데,
+'같은 매장' 답에도 초안이 남았고 그 초안을 지울 경로가 없었다. 과금 단위가 매장이라 그 초안은
+청구 대상이 될 수 있다.
+
+🔒 **차단하지 않는 대신 남긴다** (`32` §7 · PLAN_75 Phase 4). 매장을 만들 때마다 같은
+트랜잭션에서 `audit_log` 에 등록자, 상호·주소·업종, 유사 후보 제시 여부, '별도 매장' 응답,
+그때 본 후보를 1행 남긴다. 중복 청구 분쟁에서 고객이 무엇을 보고 골랐는지가 그 근거다.
+
 스키마도 같은 결정을 이미 하고 있다 — `ix_stores_similar` 는 **NON-UNIQUE** 다(`0074`).
 여기서 409를 쓰면 코드가 스키마의 결정을 뒤집는다.
 
@@ -24,6 +32,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
@@ -77,6 +86,10 @@ from src.infrastructure.api.auth import (
     UserScopeResolver,
     resolve_http_product_identity,
     resolve_http_user_scope_identity,
+)
+from src.infrastructure.billing.key_revocations import (
+    BillingKeySchemaNotReady,
+    require_key_revocation_schema,
 )
 from src.infrastructure.billing.policy import PostgresBillingPolicyStore
 from src.infrastructure.billing.recurring import PostgresRecurringBillingService
@@ -184,13 +197,14 @@ class StoreDTO(_Model):
 
 
 class StoreCreateDTO(_Model):
-    """🔒 `similar` 가 있어도 **200 이고 `store` 는 이미 만들어져 있다**.
+    """🔒 `similar` 가 있으면 **200 이고 `store` 는 null 이다** — 아직 만들지 않았다(PLAN_75).
 
-    "만들지 않고 물어본다"가 아니라 "만들고 알려준다"인 이유: 분점이 정상 경로라
-    되묻는 왕복이 대다수에게 불필요한 마찰이 된다. 사용자는 알림을 보고 지우면 된다.
+    "만들고 알려준다"였을 때는 '같은 매장' 답에도 초안이 남았고, 초안을 지울 경로가 없었다.
+    사용자가 '별도 매장'으로 답하면 `confirmedDistinct=true` 로 다시 보내고 그때 1개를 만든다.
+    후보가 없으면 지금처럼 바로 만든다 — 대다수의 첫 매장은 왕복이 늘지 않는다.
     """
 
-    store: StoreDTO
+    store: StoreDTO | None = None
     similar: tuple[SimilarStoreDTO, ...] = ()
 
 
@@ -612,6 +626,9 @@ class PostgresOnboardingService:
         biz_type = (body.biz_type or "").strip() or None
         with self._scoped(self._conn, identity) as cur:
             similar = self._similar(cur, normalized)
+            if similar and not body.confirmed_distinct:
+                # 🔒 묻기만 하고 만들지 않는다 — '같은 매장'이면 남길 것이 없어야 한다.
+                return StoreCreateDTO(store=None, similar=similar)
             cur.execute(
                 "INSERT INTO stores(id, tenant_id, name, address, address_normalized, "
                 "biz_type, map_state, onboarding_state) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
@@ -634,14 +651,22 @@ class PostgresOnboardingService:
                 from_state=None,
                 to_state=StoreOnboardingState.DRAFT,
             )
+            self._record_registration_audit(
+                cur,
+                identity=identity,
+                store_id=store_id,
+                body=body,
+                biz_type=biz_type,
+                similar=similar,
+            )
 
         # 🔒 지도 검색은 **응답을 막지 않는다** (`31` §2.2). 여기서 부르면 지도 API 지연이
         #    곧 가입 화면의 지연이 된다. 예약은 라우터가 한다 — 서비스가 프레임워크의
         #    스케줄러를 알면 계층이 뒤집힌다.
         with self._scoped(self._conn, identity) as cur:
             store = self._store_by_id(cur, store_id)
-        # 🔒 `confirmed_distinct` 면 후보를 **되풀이하지 않는다** — 이미 답한 질문이다.
-        return StoreCreateDTO(store=store, similar=() if body.confirmed_distinct else similar)
+        # 여기 오면 후보가 없었거나 이미 '별도 매장'으로 답했다 — 후보를 되풀이하지 않는다.
+        return StoreCreateDTO(store=store, similar=())
 
     def run_map_suggestion(self, identity: ProductIdentity, *, store_id: str) -> None:
         """`31` §2.1 M0 — 자동 지도 제시. **응답 밖에서** 실행된다(`31` §2.2).
@@ -802,6 +827,54 @@ class PostgresOnboardingService:
                 from_state,
                 to_state,
                 identity.actor_id,
+            ),
+        )
+
+    @staticmethod
+    def _record_registration_audit(
+        cur: Any,
+        *,
+        identity: ProductIdentity,
+        store_id: str,
+        body: StoreCreateBody,
+        biz_type: str | None,
+        similar: tuple[SimilarStoreDTO, ...],
+    ) -> None:
+        """매장 등록의 감사 기록 (`32` §7 · PLAN_75 Phase 4).
+
+        🔒 **'별도 매장' 답과 그때 본 후보를 남긴다.** 유사 매장을 차단하지 않는 대신 남겨야
+        중복 청구 분쟁에서 고객이 무엇을 보고 무엇을 골랐는지 재구성할 수 있다. `similar` 는
+        만들기 직전에 같은 조건으로 다시 조회한 후보다 — 질문 응답과 이 요청 사이에 매장이
+        바뀌지 않았다면 사용자가 본 후보와 같다.
+
+        🔒 **호출자의 커서를 받는다.** 매장 INSERT 와 같은 트랜잭션이어야 "등록은 됐는데 감사
+        기록이 없는" 매장이 남지 않는다. 묻기만 한 응답은 매장이 없으므로 여기 오지 않는다
+        (사용자 결정 2026-10-31: 매장을 만들 때만 기록한다).
+        """
+        try:
+            actor_uuid: str | None = str(UUID(identity.actor_id))
+        except ValueError:
+            # 열은 UUID 다. UUID 가 아닌 신원은 열을 비우고 본문의 actor_id 로 남긴다.
+            actor_uuid = None
+        diff = {
+            "actor_id": identity.actor_id,
+            "actor_role": identity.role,
+            "name": body.name,
+            "address": body.address,
+            "biz_type": biz_type,
+            "similar_presented": bool(similar),
+            "confirmed_distinct": body.confirmed_distinct,
+            "similar_candidates": [item.model_dump() for item in similar],
+        }
+        cur.execute(
+            "INSERT INTO audit_log(id,tenant_id,actor_id,action,target,ts,diff_ref) "
+            "VALUES (%s,%s,%s,'onboarding.store.registered',%s,clock_timestamp(),%s)",
+            (
+                str(uuid4()),
+                identity.tenant_id,
+                actor_uuid,
+                f"store:{store_id}",
+                json.dumps(diff, ensure_ascii=False, sort_keys=True),
             ),
         )
 
@@ -1038,6 +1111,8 @@ class PostgresOnboardingService:
         """
         requested_id = str(operation_id) if operation_id is not None else None
         with self._billing_conn() as conn, conn.transaction(), conn.cursor() as cur:
+            if kind in {_SUBSCRIPTION_REGISTER, _METHOD_REGISTER}:
+                require_key_revocation_schema(cur)
             current = self._billing_row(cur, identity.tenant_id, for_update=True)
             if current is None:
                 if not create_if_missing:
@@ -1190,6 +1265,14 @@ class PostgresOnboardingService:
         except Exception as exc:  # noqa: BLE001 - unknown provider result is reconciled
             _log.warning("billing late provider ref revoke failed (%s)", type(exc).__name__)
 
+    def _revoke_replaced_key(self, intent: _OperationIntent) -> None:
+        """Use the committed target, so a process restart cannot lose the old key."""
+        from src.infrastructure.billing.key_revocations import PostgresBillingKeyRevocations
+
+        PostgresBillingKeyRevocations(self._billing_conn, self._payments.cancel).retry(
+            intent.tenant_id, intent.operation_id
+        )
+
     def _complete_registration(
         self,
         intent: _OperationIntent,
@@ -1220,8 +1303,22 @@ class PostgresOnboardingService:
                 desired_state = transition_billing(desired_state, BillingEvent.PAYMENT_DECLINED)
 
         stale_success = False
+        replaced_ref: str | None = None
         current: _BillingRow | None = None
         with self._billing_conn() as conn, conn.transaction(), conn.cursor() as cur:
+            self._billing_row(cur, intent.tenant_id, for_update=True)
+            operation_reason = decline_reason
+            if has_provider_key:
+                cur.execute(
+                    "SELECT 1 FROM billing_subscription_operations WHERE tenant_id=%s "
+                    "AND replaced_provider_ref=%s LIMIT 1",
+                    (intent.tenant_id, registration.customer_ref),
+                )
+                if cur.fetchone() is not None:
+                    has_provider_key = False
+                    terminal = _OP_UNKNOWN
+                    desired_state = intent.state_at_intent
+                    operation_reason = "key_revocation_conflict"
             cur.execute(
                 "UPDATE billing_subscription_operations SET status=%s, provider_ref=%s, "
                 "provider_reason=%s, completed_at=now() "
@@ -1229,7 +1326,7 @@ class PostgresOnboardingService:
                 (
                     terminal,
                     registration.customer_ref if has_provider_key else None,
-                    decline_reason,
+                    operation_reason,
                     intent.tenant_id,
                     intent.operation_id,
                     _OP_PENDING,
@@ -1262,6 +1359,16 @@ class PostgresOnboardingService:
                         stale_success = cur.rowcount == 1
                 current = self._billing_row(cur, intent.tenant_id)
             else:
+                if has_provider_key:
+                    cur.execute(
+                        "SELECT pg_customer_ref FROM billing_subscriptions "
+                        "WHERE tenant_id=%s AND id=%s",
+                        (intent.tenant_id, intent.subscription_id),
+                    )
+                    before = cur.fetchone()
+                    previous_ref = str(before[0]) if before and before[0] else None
+                else:
+                    previous_ref = None
                 if intent.kind == _SUBSCRIPTION_REGISTER:
                     cur.execute(
                         "UPDATE billing_subscriptions SET state=%s, billable_stores=%s, "
@@ -1307,6 +1414,15 @@ class PostgresOnboardingService:
                     )
                 if cur.rowcount != 1:
                     stale_success = has_provider_key
+                elif previous_ref and previous_ref != registration.customer_ref:
+                    # The replaced key stays live at the provider unless it is revoked.
+                    replaced_ref = previous_ref
+                    cur.execute(
+                        "UPDATE billing_subscription_operations SET replaced_provider_ref=%s,"
+                        "replaced_key_revoke_status='PENDING',replaced_key_retry_at=now() "
+                        "WHERE tenant_id=%s AND operation_id=%s",
+                        (replaced_ref, intent.tenant_id, intent.operation_id),
+                    )
                 current = self._billing_row(cur, intent.tenant_id)
 
         if stale_success and registration.customer_ref:
@@ -1315,6 +1431,8 @@ class PostgresOnboardingService:
             # branch, so the revoke has one local caller as well as one durable
             # provider reference.
             self._revoke_provider_ref(intent.tenant_id, registration.customer_ref)
+        if replaced_ref:
+            self._revoke_replaced_key(intent)
         if current is None:  # pragma: no cover - database invariant
             current = self._read_billing_row(intent.tenant_id)
         if intent.kind == _METHOD_REGISTER:
@@ -1642,9 +1760,8 @@ _PROVISIONED_ROLE = "owner"
 class PostgresWorkspaceProvisioningService:
     """가입 직후 TRIAL 워크스페이스 생성 (`23` §2.1 · [L3] · PLAN_49 M1.1).
 
-    🔒 **서비스 롤 커넥션이 필요하다.** `tenants` 는 `FORCE ROW LEVEL SECURITY` 이고
-    정책이 `id = app.tenant_id` 라, app 롤로는 "아직 없는 테넌트"를 만들 수도, "이 사용자가
-    어느 테넌트인지" 물을 수도 없다 — GUC 에 넣을 값이 바로 그 답이기 때문이다.
+    서비스 연결의 workspace_provisioner 권한으로 가입자의 기존 소속을 찾습니다.
+    새 tenant는 서버에서 정하고 같은 트랜잭션에 범위를 적용합니다. app 연결은 거절합니다.
 
     🔒 **멱등하다.** OAuth 콜백이 두 번 뛰거나 사용자가 새로고침하면 그대로 다시 온다.
     두 번째 호출이 두 번째 테넌트를 만들면 한 사람이 워크스페이스 둘을 갖고, 과금이
@@ -1657,9 +1774,35 @@ class PostgresWorkspaceProvisioningService:
 
     def _existing_tenant(self, actor_id: str) -> str | None:
         with self._conn() as conn, conn.cursor(row_factory=dict_row) as cur:
-            cur.execute("SELECT tenant_id::text AS tenant_id FROM users WHERE id=%s", (actor_id,))
+            dedicated = self._require_service(conn)
+            if dedicated:
+                cur.execute("SELECT app.workspace_actor_tenant(%s)::text AS tenant_id", (actor_id,))
+            else:
+                cur.execute(
+                    "SELECT tenant_id::text AS tenant_id FROM users WHERE id=%s", (actor_id,)
+                )
             row = cur.fetchone()
-        return None if row is None else str(row["tenant_id"])
+        return None if row is None or row["tenant_id"] is None else str(row["tenant_id"])
+
+    @staticmethod
+    def _require_service(conn: Any) -> bool:
+        row = conn.execute(
+            "SELECT session_user AS db_role, CASE WHEN session_user='workspace_bootstrap' THEN "
+            "r.rolcanlogin AND NOT (r.rolsuper OR r.rolbypassrls OR r.rolcreatedb OR "
+            "r.rolcreaterole OR r.rolreplication) AND NOT EXISTS "
+            "(SELECT 1 FROM pg_auth_members WHERE member=r.oid) AND coalesce("
+            "has_function_privilege(session_user,to_regprocedure('app.workspace_actor_tenant(text)'),"
+            "'EXECUTE'),false) ELSE session_user <> 'app' AND (r.rolsuper OR "
+            "coalesce(pg_has_role(session_user,"
+            "to_regrole('workspace_provisioner'),'USAGE'),false)) "
+            "END AS permitted "
+            "FROM pg_roles r WHERE r.rolname=session_user"
+        ).fetchone()
+        allowed = row["permitted"] if isinstance(row, dict) else row[1] if row else False
+        if not allowed:
+            raise PermissionError("workspace provisioning requires a service connection")
+        role = row["db_role"] if isinstance(row, dict) else row[0]
+        return role == "workspace_bootstrap"
 
     @staticmethod
     def _grant_membership(cur: Any, *, actor_id: str, tenant_id: str) -> None:
@@ -1701,6 +1844,8 @@ class PostgresWorkspaceProvisioningService:
     def _create(self, actor_id: str, subject: str) -> str:
         tenant_id = str(uuid4())
         with self._conn() as conn, conn.transaction():
+            self._require_service(conn)
+            GucTenantScope(tenant_id, actor_id, _PROVISIONED_ROLE).apply(conn)
             with conn.cursor() as cur:
                 cur.execute(
                     "INSERT INTO tenants(id, plan, status) VALUES (%s,%s,%s)",
@@ -1733,6 +1878,8 @@ class PostgresWorkspaceProvisioningService:
         `_create` 를 다시 타지 않으므로(테넌트가 이미 있다) 여기가 유일한 재진입점이다.
         """
         with self._conn() as conn, conn.transaction(), conn.cursor() as cur:
+            self._require_service(conn)
+            GucTenantScope(tenant_id, actor_id, _PROVISIONED_ROLE).apply(conn)
             self._grant_membership(cur, actor_id=actor_id, tenant_id=tenant_id)
 
     def _sync_current_membership(self, user: UserScopeIdentity, tenant_id: str) -> None:
@@ -1744,6 +1891,8 @@ class PostgresWorkspaceProvisioningService:
         projection repair; a failed write cannot leave a misleading projection.
         """
         with self._conn() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+            self._require_service(conn)
+            GucTenantScope(tenant_id, user.actor_id, _PROVISIONED_ROLE).apply(conn)
             cur.execute(
                 "SELECT tenant_id::text AS tenant_id, role, store_id::text AS store_id "
                 "FROM users WHERE id=%s AND tenant_id=%s FOR UPDATE",
@@ -1842,6 +1991,8 @@ def create_onboarding_router(
         return provisioning
 
     def translate(exc: Exception) -> NoReturn:
+        if isinstance(exc, BillingKeySchemaNotReady):
+            raise HTTPException(status_code=503, detail="billing_temporarily_unavailable") from exc
         if isinstance(exc, (PermissionDenied, CrossTenantAccess)):
             # 🔒 404 와 403 을 가르지 않는다 — 가르면 "그 매장이 존재한다"가 샌다.
             raise HTTPException(status_code=403, detail="forbidden") from exc
@@ -1932,7 +2083,9 @@ def create_onboarding_router(
             created = configured().create_store(actor, body)
         except Exception as exc:
             translate(exc)
-        background.add_task(configured().run_map_suggestion, actor, store_id=created.store.id)
+        # 후보만 돌려준 응답은 매장이 없으므로 지도 검색을 예약하지 않는다(PLAN_75).
+        if created.store is not None:
+            background.add_task(configured().run_map_suggestion, actor, store_id=created.store.id)
         return created
 
     @router.post("/v1/onboarding/stores/{store_id}/map-search", response_model=StoreDTO)

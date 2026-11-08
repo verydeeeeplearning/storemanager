@@ -1,0 +1,45 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 1,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "allow_readers_to_correct",
+      "file": "src/infrastructure/persistence/settlement_ledger_repository.py",
+      "detected": true,
+      "tests": 1,
+      "failed_tests": [
+        "test_correction_rechecks_write_authority[auditor]"
+      ],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "e2e/tests/plan71-settlement-withdrawals.spec.ts": "ed9f8738136bf6d22fdc53f403268f6649e7ae2a6f47962fdb7985b850e0f64f",
+    "src/application/use_cases/settlement_ledger.py": "030a5364494e589bee45779c97ed5b81103c5c896ba4bc64098b14304533899e",
+    "src/domain/interfaces/ports/settlement_ledger.py": "94f9f13d66fc922c5cd0fd67347030a10ab15ec5a5106d5cdc46c16a614dbaba",
+    "src/domain/services/settlement_reconciliation.py": "c3ddbfd52867f5b3bac89473db6a38e757e511d048f47dcc47374013d3adad8e",
+    "src/domain/value_objects/settlement.py": "a21ad1c45326234f5432bf042b8403298c4d9db82bef4b73b092ea6516b43f02",
+    "src/infrastructure/api/settlement_ledger.py": "d694d3490baf24ff7c835ccdd3302b3a4b71118638771be5628f54eac9de10c4",
+    "src/infrastructure/governance/return_artifact.py": "90822a842b79daf93dfbe55ce506220484bd90ed4ef1aae93a62dd7fdf99d25e",
+    "src/infrastructure/persistence/migrations/0353_p71_settlement_corrections.sql": "40189039c24e4c5c434457ca4bb3d149c9860ea05a9b1441adefd22772566671",
+    "src/infrastructure/persistence/settlement_ledger_repository.py": "b393f50cb61ad590b4eb8f0593d362417a57f2931fc71b7bf52baabbbe5c6203",
+    "test/integration/test_settlement_corrections_pg.py": "ed2dfc110b1fe28fabd795212ab17b60699fd7f2a6ef46f229a4a92b72d72853",
+    "test/integration/test_settlement_ledger_governance_pg.py": "bc197064301cb52ea063b6b7d7b814c7225d72e792a316e33021048058d6d2be",
+    "test/unit/api/test_settlement_ledger_contract.py": "84b2ff881a75b2b85c61cc28f3123588c0b13f6b128efeca173962788e021573",
+    "web/app/api/finance/settlement-corrections/route.ts": "de3e3cbe981863fccdd4edebeb55a9b65c97025dc236c1fb6cb88ace6e969607",
+    "web/components/SettlementCorrectionForm.tsx": "0d7e4b58152174dbbd13964fd96fe3713fd21a555372256b03abff08b47729b4",
+    "web/components/SettlementWorkspace.test.tsx": "9c15ead67c8dc1d85ac5e1bfa18e7bcb06c7ed9883ed80d4b0125fbb6fb061b8",
+    "web/components/SettlementWorkspace.tsx": "767a1f6e78a660d3d5aa63b6319fea30ab099d806ae771922836bcea67f7a28d",
+    "web/lib/api/generated.ts": "41f41f19923ea0433afe5a7e8b4df070c824e0e9e78ffed54f81ed3ad87072df",
+    "web/lib/settlement-bff.test.ts": "e4fce655b1ba0937823671b72bc6343026a08c20a5df61ef6a67aaad9d1118b9",
+    "web/lib/settlement-bff.ts": "d5cc2ed9a66d55e4cdc7434ad1d563a952a216c22eb925428a5b8bc5453bf8a0",
+    "web/lib/settlement.test.ts": "1066f57ae3c0813fe2e57500c0bb8764aa87903924a0bd93c7c11614df18f8f5",
+    "web/lib/settlement.ts": "450856f9e3390f8160179549dc011e7bdebb05fb7a70eb5ff86855d70833fe29"
+  }
+}

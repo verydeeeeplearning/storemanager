@@ -1,0 +1,106 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 8,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "server_shortfall_not_blocking",
+      "file": "src/infrastructure/api/schedules.py",
+      "detected": true,
+      "tests": 8,
+      "failed_tests": [
+        "test_a_draft_with_too_few_people_cannot_hide_the_shortfall"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "server_shortfall_hidden_in_response",
+      "file": "src/infrastructure/api/schedules.py",
+      "detected": true,
+      "tests": 8,
+      "failed_tests": [
+        "test_a_draft_with_too_few_people_cannot_hide_the_shortfall"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "server_shortfall_not_stored",
+      "file": "src/infrastructure/api/schedules.py",
+      "detected": true,
+      "tests": 8,
+      "failed_tests": [
+        "test_a_draft_with_too_few_people_cannot_hide_the_shortfall"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "demand_cas_removed",
+      "file": "src/infrastructure/api/schedules.py",
+      "detected": true,
+      "tests": 8,
+      "failed_tests": [
+        "test_the_manager_saves_versions_and_reads_the_current_demand"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "demand_replay_payload_unchecked",
+      "file": "src/infrastructure/api/schedules.py",
+      "detected": true,
+      "tests": 8,
+      "failed_tests": [
+        "test_the_same_key_replays_and_a_changed_payload_is_a_conflict"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "demand_not_validated",
+      "file": "src/infrastructure/api/schedules.py",
+      "detected": true,
+      "tests": 8,
+      "failed_tests": [
+        "test_only_managers_of_the_store_can_write_and_invalid_slots_are_refused"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "shortfall_judged_in_utc",
+      "file": "src/infrastructure/api/schedules.py",
+      "detected": true,
+      "tests": 8,
+      "failed_tests": [
+        "test_a_draft_with_too_few_people_cannot_hide_the_shortfall",
+        "test_a_draft_that_meets_the_demand_is_ready",
+        "test_a_shortfall_reported_by_the_client_is_kept_next_to_the_server_one"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "no_demand_store_stamped_with_version_zero",
+      "file": "src/infrastructure/api/schedules.py",
+      "detected": true,
+      "tests": 8,
+      "failed_tests": [
+        "test_a_store_without_demand_keeps_the_previous_behaviour"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "demand_not_in_payload_hash",
+      "file": "src/infrastructure/api/schedules.py",
+      "detected": false,
+      "tests": 8,
+      "failed_tests": [],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/infrastructure/api/schedules.py": "d0733c1da8eb4266154ce6fad339de559d743c32c27f4056a5bd9af36924fb17",
+    "test/integration/test_schedule_staffing_demand_pg.py": "f24c0ef858a8d342291b1b69ccbadd29d1c21e764c3b0c96734787fb2cb0f5b5"
+  }
+}

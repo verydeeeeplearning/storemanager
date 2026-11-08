@@ -1,0 +1,20 @@
+{
+  "recorded_at": "2026-10-24T17:29:24.530310+00:00",
+  "status": "interrupted_by_owner",
+  "owner_session": 84535,
+  "stage": "verify:sensors",
+  "last_observed_progress_percent": 13,
+  "failure_count": 1,
+  "failed_nodes": [
+    "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[True]"
+  ],
+  "diagnosis": "Cold FastAPI included-router candidate cache rebuild can race when an unentered shared TestClient starts separate ASGI portals in parallel. A control-only app without workflow routes reproduced routing404 with original DB writer. Shared lifespan portal keeps actual DB writers concurrent and preserves same/different-key semantics.",
+  "historical_baseline_status": "not inferred",
+  "production_or_dependency_changes": "none",
+  "diagnostics": [
+    "checks/storeos-consent-cold-router-diagnostic-20261025.json",
+    "checks/storeos-consent-shared-portal-diagnostic-20261025.json"
+  ],
+  "minimal_fixture_fix": "consent_client uses with TestClient(...) as client: yield client",
+  "boundary": "Parent reported Ctrl+C and confirmed runner processes ended. Monitor did not stop it or change frozen source. No complete suite result is claimed for v9."
+}

@@ -1,0 +1,72 @@
+import json
+import os
+import re
+import shutil
+import subprocess
+import time
+import urllib.request
+from pathlib import Path
+
+root=Path(__file__).resolve().parents[2]
+out=Path(__file__).resolve().parent
+trial_path=out/'approved-trial.json'
+trial=json.loads(trial_path.read_text('utf-8'))
+api_id=(out/'api-cloud.id').read_text().strip()
+ingest_id=(out/'ingest-cloud.id').read_text().strip()
+expected='sha256:fea02c49fba06a219677c6e6f4a76a5e4f0e5ec1d360b10d2f940478e9be6763'
+observations={}
+for name,image in [('api',api_id),('ingest',ingest_id)]:
+    code="from src.infrastructure.runtime.executable_digest import compute_executable_digest; print(compute_executable_digest('/app'))"
+    result=subprocess.run(['docker','run','--rm','--network','none','--label','codex.task=plan76-cloud-trial-20261105','--entrypoint','python',image,'-c',code],capture_output=True,text=True,encoding='utf-8',check=True,timeout=60)
+    assert result.stdout.strip()==expected
+    observations[name]={'image_id':image,'executable_digest':expected}
+registry='asia-northeast3-docker.pkg.dev/'+trial['project_id']+'/storeos-stg/api'
+context=json.loads(subprocess.check_output(['docker','context','inspect'],text=True,encoding='utf-8'))[0]
+env=os.environ|{'DOCKER_CONFIG':str(out/'docker-push-config'),'DOCKER_HOST':context['Endpoints']['docker']['Host']}
+subprocess.run(['docker','tag',api_id,registry+':cloud-fix1'],env=env,check=True)
+with (out/'registry-role-fix-push.log').open('w',encoding='utf-8') as log:
+    result=subprocess.run(['docker','push',registry+':cloud-fix1'],env=env,stdout=log,stderr=subprocess.STDOUT,timeout=600)
+assert result.returncode==0
+match=re.search(r'digest:\s*(sha256:[a-f0-9]{64})',(out/'registry-role-fix-push.log').read_text('utf-8'))
+assert match
+before=trial['registry_image']
+trial['registry_image_before_role_fix']=before
+trial['api_image_before_role_fix']=trial['api_image_id']
+trial['api_image_id']=api_id
+trial['ingest_image_id']=ingest_id
+trial['registry_image']=registry+'@'+match[1]
+trial['executable_digest_before_role_fix']=trial['executable_digest']
+trial['executable_digest']=expected
+trial_path.write_text(json.dumps(trial,indent=2),'utf-8')
+(out/'updated-images.json').write_text(json.dumps(observations,indent=2),'utf-8')
+
+def api(url,body=None):
+    token=subprocess.check_output([shutil.which('gcloud.cmd'),'auth','print-access-token','--quiet'],text=True,encoding='utf-8').strip()
+    req=urllib.request.Request(url,data=None if body is None else json.dumps(body).encode(),method=None if body is None else 'PATCH',
+        headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'})
+    with urllib.request.urlopen(req,timeout=60) as response:return json.load(response)
+
+name='projects/'+trial['project_id']+'/locations/asia-northeast3/jobs/storeos-stg-db-qualification'
+current=api('https://run.googleapis.com/v2/'+name)
+assert current['labels']['trial']==trial['trial_id'] and current['template']['template']['containers'][0]['image']==before
+body=json.loads((out/'db-job-definition-v2.json').read_text('utf-8'))
+body['name']=name
+body['etag']=current['etag']
+container=body['template']['template']['containers'][0]
+container['image']=trial['registry_image']
+code=container['args'][1]
+marker=" if out['schema_migrations']:"
+assert marker in code
+code=code.replace(marker," print('STOREOS_DB_MIGRATION '+json.dumps(out),flush=True)\n"+marker,1)
+code=code.replace("'message':str(exc).splitlines()[0][:160]", "'message':str(exc).splitlines()[0][:160],'detail':getattr(getattr(exc,'diag',None),'message_detail',None)",1)
+container['args'][1]=code
+(out/'db-job-definition-role-fix.json').write_text(json.dumps(body,indent=2),'utf-8')
+op=api('https://run.googleapis.com/v2/'+name,body)
+deadline=time.monotonic()+240
+while not op.get('done'):
+    assert time.monotonic()<deadline
+    time.sleep(3)
+    op=api('https://run.googleapis.com/v2/'+op['name'])
+(out/'db-job-role-fix-update.json').write_text(json.dumps(op,indent=2),'utf-8')
+assert 'error' not in op,op.get('error')
+print(json.dumps({'updated_images':observations,'registry_image':trial['registry_image']}),flush=True)

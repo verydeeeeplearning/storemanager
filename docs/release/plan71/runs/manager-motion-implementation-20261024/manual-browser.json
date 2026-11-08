@@ -1,0 +1,13 @@
+{
+  "environment": "local Next 33381 / existing API 33384; existing synthetic records only",
+  "character_click": "opens the panel after fractional-zoom repair",
+  "motion_preference": "calm retained across panel close/open, then restored to lively",
+  "canvas_count": 1,
+  "renderer": "3d",
+  "header": "face framing",
+  "screenshots": [
+    "app-final.png",
+    "motion-lab.png"
+  ],
+  "new_agent_run": false
+}

@@ -3,7 +3,8 @@
 결정 1: 회차가 만든 자식 업무 Case가 resolved이면 그 회차를 완료로 센다. 회차마다 점주 확인을
 받지 않는다. 점주가 완료 조건을 말한 반복 책임도 같다. 일회성 업무(task)와 다음 확인(check)은
 이전처럼 점주 확인을 요구한다.
-결정 2: F03/F05/F06 밖의 요청은 텍스트 안내로만 응답하고, 초안이나 업무를 만들지 않는다.
+지원 커널 기능은 F03/F05/F06/F07이다. 그 밖의 기능 요청은 텍스트 안내로만 응답하고,
+초안이나 업무를 만들지 않는다. F07 접수 지원은 외부 재고 발주 지원을 뜻하지 않는다.
 """
 
 from datetime import UTC, datetime, timedelta
@@ -250,7 +251,11 @@ def test_an_unsupported_request_gets_a_text_answer_and_no_draft_or_work(producti
                         "manager_propose_intents",
                         {
                             "items": [
-                                {"kind": "task", "feature_id": "F07", "work_summary": "재고 발주"}
+                                {
+                                    "kind": "task",
+                                    "feature_id": "F10",
+                                    "work_summary": "홍보 캠페인 운영",
+                                }
                             ],
                             "goal_title": None,
                         },
@@ -263,7 +268,7 @@ def test_an_unsupported_request_gets_a_text_answer_and_no_draft_or_work(producti
                 (
                     ModelToolCall(
                         "manager_answer",
-                        {"text": "재고 발주는 아직 도와드릴 수 없습니다."},
+                        {"text": "이 홍보 업무는 아직 도와드릴 수 없습니다."},
                         "unsupported-answer",
                     ),
                 ),

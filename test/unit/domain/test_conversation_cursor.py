@@ -2,14 +2,35 @@
 
 from dataclasses import replace
 from datetime import timedelta
+from uuid import UUID
 
 import pytest
 from src.domain.errors import InvalidValue, PermissionDenied
-from src.domain.services.conversation_cursor import ConversationCursorCodec
+from src.domain.services.conversation_cursor import (
+    ConversationActivityCursor,
+    ConversationCursorCodec,
+)
 
 from test.unit.domain.test_manager_conversation_contracts import NOW, access, conversation
 
 KEY = b"plan68-synthetic-cursor-signing-key"
+
+
+def test_activity_cursor_has_its_own_purpose_and_current_private_scope():
+    codec = ConversationCursorCodec(KEY)
+    before = ConversationActivityCursor(NOW, NOW, f"note:{UUID(int=77)}")
+    token = codec.encode_activity(conversation(), access(), before=before, limit=20, now=NOW)
+    assert codec.decode_activity(token, conversation(), access(), limit=20, now=NOW) == before
+    for granted, item, limit, time in (
+        (replace(access(), role="hq_admin"), conversation(), 20, NOW),
+        (access(), replace(conversation(), conversation_id=str(UUID(int=88))), 20, NOW),
+        (access(), conversation(), 10, NOW),
+        (access(), conversation(), 20, NOW + timedelta(minutes=10)),
+    ):
+        with pytest.raises(InvalidValue):
+            codec.decode_activity(token, item, granted, limit=limit, now=time)
+    with pytest.raises(InvalidValue):
+        codec.decode_activity(issue(), conversation(), access(), limit=20, now=NOW)
 
 
 def issue(**kwargs):
@@ -30,6 +51,17 @@ def test_signed_page_keeps_snapshot_when_new_messages_arrive():
         token, replace(conversation(), last_sequence=12), access(), now=NOW, limit=20
     )
     assert (page.after_sequence, page.high_watermark) == (5, 10)
+
+
+def test_changed_role_cannot_reuse_the_same_actor_and_store_cursor():
+    with pytest.raises(InvalidValue):
+        ConversationCursorCodec(KEY).decode(
+            issue(),
+            replace(conversation(), last_sequence=10),
+            replace(access(), role="hq_admin"),
+            now=NOW,
+            limit=20,
+        )
 
 
 def test_cursor_tampering_and_wrong_key_are_rejected():

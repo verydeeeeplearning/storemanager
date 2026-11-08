@@ -1,0 +1,277 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--config=playwright.workflow-studio.config.ts",
+      "--output=output/playwright/workflow-studio-final-fixture-v2"
+    ],
+    "configFile": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\playwright.workflow-studio.config.ts",
+    "rootDir": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/e2e/workflow-studio",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/output/playwright/workflow-studio-final-fixture-v2",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저/e2e/workflow-studio",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 90000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "output/playwright/workflow-studio/results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.61.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "first-send.spec.ts",
+      "file": "first-send.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "desktop auto-open cannot bypass persistent preparation, including duplicate first-send clicks",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1852,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-24T20:26:34.796Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "fixture-request-order.json",
+                      "contentType": "application/json",
+                      "body": "WwogIHsKICAgICJwYXRoIjogIi9hcGkvbWFuYWdlci93b3JrZmxvd3MiLAogICAgImJvZHkiOiB7CiAgICAgICJkZWZpbml0aW9uIjogewogICAgICAgICJzY2hlbWFfdmVyc2lvbiI6IDEsCiAgICAgICAgInRpdGxlIjogIuyDiCDsl4XrrLQg67Cp7IudIiwKICAgICAgICAidHJpZ2dlciI6IHsKICAgICAgICAgICJraW5kIjogIm1hbnVhbCIKICAgICAgICB9LAogICAgICAgICJub2RlcyI6IFsKICAgICAgICAgIHsKICAgICAgICAgICAgImlkIjogInN0ZXBfYzRkY2JhMmQ2ZWY0NDdkZTkzYzk0YWY0MGEzNjRkMDQiLAogICAgICAgICAgICAidHlwZSI6ICJzdGFydCIsCiAgICAgICAgICAgICJsYWJlbCI6ICLsi5zsnpHtlZjquLAiLAogICAgICAgICAgICAicGFyYW1ldGVycyI6IHt9CiAgICAgICAgICB9CiAgICAgICAgXSwKICAgICAgICAiZWRnZXMiOiBbXQogICAgICB9LAogICAgICAibGF5b3V0IjogewogICAgICAgICJwb3NpdGlvbnMiOiBbCiAgICAgICAgICB7CiAgICAgICAgICAgICJub2RlX2lkIjogInN0ZXBfYzRkY2JhMmQ2ZWY0NDdkZTkzYzk0YWY0MGEzNjRkMDQiLAogICAgICAgICAgICAieCI6IDMyLAogICAgICAgICAgICAieSI6IDMyCiAgICAgICAgICB9CiAgICAgICAgXQogICAgICB9LAogICAgICAiY29tbWFuZF9pZCI6ICJlODNiNDA1My03NjM1LTQwNTQtOGNjYS0zYzc5ZGFiODVmMGQiCiAgICB9CiAgfSwKICB7CiAgICAicGF0aCI6ICIvYXBpL21hbmFnZXIvY29udmVyc2F0aW9ucy9kZGRkZGRkZC1kZGRkLTRkZGQtOGRkZC1kZGRkZGRkZGRkZGQvbWVzc2FnZXMiLAogICAgImJvZHkiOiB7CiAgICAgICJjbGllbnRfbWVzc2FnZV9pZCI6ICJkNzYxNzE1NS1lNWIyLTRiYTQtYWJlOS1iMzJmMzU3NGY5ZDAiLAogICAgICAibWVzc2FnZSI6ICLrp6Tsnbwg66eI6rCQ7ZWY6rOgIOyYpOuKmCDrp6TstpzsnbTrnpEg7J6s66OM67mE66W8IOuztOqzoCDslrzrp4gg64Ko7JWY64qU7KeAIOyVjOugpCDspJguIiwKICAgICAgImV4cGVjdGVkX3ZlcnNpb24iOiAxLAogICAgICAiaWRlbXBvdGVuY3lfa2V5IjogIm1hbmFnZXItbWVzc2FnZS1kNzYxNzE1NS1lNWIyLTRiYTQtYWJlOS1iMzJmMzU3NGY5ZDAiLAogICAgICAic2VsZWN0ZWRfc3RvcmVfaWQiOiAiMjIyMjIyMjItMjIyMi00MjIyLTgyMjItMjIyMjIyMjIyMjIyIiwKICAgICAgInNlbGVjdGVkX3dvcmtmbG93X2lkIjogImJiYmJiYmJiLWJiYmItNGJiYi04YmJiLWJiYmJiYmJiYmJiYiIsCiAgICAgICJleHBlY3RlZF93b3JrZmxvd19yZXZpc2lvbiI6IDEKICAgIH0KICB9Cl0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "00ab2e4190300e57a6a3-5f44731e94eb638b4112",
+          "file": "first-send.spec.ts",
+          "line": 56,
+          "column": 5
+        },
+        {
+          "title": "unknown creation preserves natural text and retries the same command before sending once",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1810,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-24T20:26:36.774Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "fixture-idempotent-retry.json",
+                      "contentType": "application/json",
+                      "body": "WwogIHsKICAgICJwYXRoIjogIi9hcGkvbWFuYWdlci93b3JrZmxvd3MiLAogICAgImJvZHkiOiB7CiAgICAgICJkZWZpbml0aW9uIjogewogICAgICAgICJzY2hlbWFfdmVyc2lvbiI6IDEsCiAgICAgICAgInRpdGxlIjogIuyDiCDsl4XrrLQg67Cp7IudIiwKICAgICAgICAidHJpZ2dlciI6IHsKICAgICAgICAgICJraW5kIjogIm1hbnVhbCIKICAgICAgICB9LAogICAgICAgICJub2RlcyI6IFsKICAgICAgICAgIHsKICAgICAgICAgICAgImlkIjogInN0ZXBfMzZhZDE3MWM0ZmNlNDk2Y2IzODU1NWRmNTg3MzYyMmMiLAogICAgICAgICAgICAidHlwZSI6ICJzdGFydCIsCiAgICAgICAgICAgICJsYWJlbCI6ICLsi5zsnpHtlZjquLAiLAogICAgICAgICAgICAicGFyYW1ldGVycyI6IHt9CiAgICAgICAgICB9CiAgICAgICAgXSwKICAgICAgICAiZWRnZXMiOiBbXQogICAgICB9LAogICAgICAibGF5b3V0IjogewogICAgICAgICJwb3NpdGlvbnMiOiBbCiAgICAgICAgICB7CiAgICAgICAgICAgICJub2RlX2lkIjogInN0ZXBfMzZhZDE3MWM0ZmNlNDk2Y2IzODU1NWRmNTg3MzYyMmMiLAogICAgICAgICAgICAieCI6IDMyLAogICAgICAgICAgICAieSI6IDMyCiAgICAgICAgICB9CiAgICAgICAgXQogICAgICB9LAogICAgICAiY29tbWFuZF9pZCI6ICI5NmI3YTIzZS1jYmE4LTQxZmQtOTcxMS1kY2JjOWUyNGMyNzEiCiAgICB9CiAgfSwKICB7CiAgICAicGF0aCI6ICIvYXBpL21hbmFnZXIvd29ya2Zsb3dzIiwKICAgICJib2R5IjogewogICAgICAiZGVmaW5pdGlvbiI6IHsKICAgICAgICAic2NoZW1hX3ZlcnNpb24iOiAxLAogICAgICAgICJ0aXRsZSI6ICLsg4gg7JeF66y0IOuwqeyLnSIsCiAgICAgICAgInRyaWdnZXIiOiB7CiAgICAgICAgICAia2luZCI6ICJtYW51YWwiCiAgICAgICAgfSwKICAgICAgICAibm9kZXMiOiBbCiAgICAgICAgICB7CiAgICAgICAgICAgICJpZCI6ICJzdGVwXzM2YWQxNzFjNGZjZTQ5NmNiMzg1NTVkZjU4NzM2MjJjIiwKICAgICAgICAgICAgInR5cGUiOiAic3RhcnQiLAogICAgICAgICAgICAibGFiZWwiOiAi7Iuc7J6R7ZWY6riwIiwKICAgICAgICAgICAgInBhcmFtZXRlcnMiOiB7fQogICAgICAgICAgfQogICAgICAgIF0sCiAgICAgICAgImVkZ2VzIjogW10KICAgICAgfSwKICAgICAgImxheW91dCI6IHsKICAgICAgICAicG9zaXRpb25zIjogWwogICAgICAgICAgewogICAgICAgICAgICAibm9kZV9pZCI6ICJzdGVwXzM2YWQxNzFjNGZjZTQ5NmNiMzg1NTVkZjU4NzM2MjJjIiwKICAgICAgICAgICAgIngiOiAzMiwKICAgICAgICAgICAgInkiOiAzMgogICAgICAgICAgfQogICAgICAgIF0KICAgICAgfSwKICAgICAgImNvbW1hbmRfaWQiOiAiOTZiN2EyM2UtY2JhOC00MWZkLTk3MTEtZGNiYzllMjRjMjcxIgogICAgfQogIH0sCiAgewogICAgInBhdGgiOiAiL2FwaS9tYW5hZ2VyL2NvbnZlcnNhdGlvbnMvZGRkZGRkZGQtZGRkZC00ZGRkLThkZGQtZGRkZGRkZGRkZGRkL2RyYWZ0IiwKICAgICJib2R5IjogewogICAgICAidGV4dCI6ICIiLAogICAgICAic2VsZWN0ZWRfc3RvcmVfaWQiOiAiMjIyMjIyMjItMjIyMi00MjIyLTgyMjItMjIyMjIyMjIyMjIyIiwKICAgICAgImludGVyYWN0aW9uX21vZGUiOiBudWxsLAogICAgICAicmVwbHlfdGFyZ2V0IjogbnVsbCwKICAgICAgInBlbmRpbmdfcmVwbHkiOiBudWxsLAogICAgICAic2VsZWN0ZWRfd29ya2Zsb3dfaWQiOiAiYmJiYmJiYmItYmJiYi00YmJiLThiYmItYmJiYmJiYmJiYmJiIiwKICAgICAgImV4cGVjdGVkX3dvcmtmbG93X3JldmlzaW9uIjogMSwKICAgICAgInBlbmRpbmciOiBbCiAgICAgICAgewogICAgICAgICAgImNsaWVudF9tZXNzYWdlX2lkIjogImIyZjJhNjdkLWE4YWEtNDFmMS05YjgzLTIyMWJiMTY1OTM1YyIsCiAgICAgICAgICAiaWRlbXBvdGVuY3lfa2V5IjogIm1hbmFnZXItbWVzc2FnZS1iMmYyYTY3ZC1hOGFhLTQxZjEtOWI4My0yMjFiYjE2NTkzNWMiLAogICAgICAgICAgIm1lc3NhZ2UiOiAi66ek7J28IOuniOqwkO2VmOqzoCDsmKTripgg66ek7Lac7J20656RIOyerOujjOu5hOulvCDrs7Tqs6Ag7Ja866eIIOuCqOyVmOuKlOyngCDslYzroKQg7KSYLiIsCiAgICAgICAgICAiZXhwZWN0ZWRfdmVyc2lvbiI6IDEsCiAgICAgICAgICAic2VsZWN0ZWRfc3RvcmVfaWQiOiAiMjIyMjIyMjItMjIyMi00MjIyLTgyMjItMjIyMjIyMjIyMjIyIiwKICAgICAgICAgICJzZWxlY3RlZF93b3JrZmxvd19pZCI6ICJiYmJiYmJiYi1iYmJiLTRiYmItOGJiYi1iYmJiYmJiYmJiYmIiLAogICAgICAgICAgImV4cGVjdGVkX3dvcmtmbG93X3JldmlzaW9uIjogMQogICAgICAgIH0KICAgICAgXSwKICAgICAgImV4cGVjdGVkX3ZlcnNpb24iOiAwLAogICAgICAiaWRlbXBvdGVuY3lfa2V5IjogImRyYWZ0LTFkODZmNTQ5LTc0ZjEtNGQ5NC1hMzgxLTM4YjQyOThmMWM0OSIKICAgIH0KICB9LAogIHsKICAgICJwYXRoIjogIi9hcGkvbWFuYWdlci9jb252ZXJzYXRpb25zL2RkZGRkZGRkLWRkZGQtNGRkZC04ZGRkLWRkZGRkZGRkZGRkZC9tZXNzYWdlcyIsCiAgICAiYm9keSI6IHsKICAgICAgImNsaWVudF9tZXNzYWdlX2lkIjogImIyZjJhNjdkLWE4YWEtNDFmMS05YjgzLTIyMWJiMTY1OTM1YyIsCiAgICAgICJtZXNzYWdlIjogIuunpOydvCDrp4jqsJDtlZjqs6Ag7Jik64qYIOunpOy2nOydtOuekSDsnqzro4zruYTrpbwg67O06rOgIOyWvOuniCDrgqjslZjripTsp4Ag7JWM66CkIOykmC4iLAogICAgICAiZXhwZWN0ZWRfdmVyc2lvbiI6IDEsCiAgICAgICJpZGVtcG90ZW5jeV9rZXkiOiAibWFuYWdlci1tZXNzYWdlLWIyZjJhNjdkLWE4YWEtNDFmMS05YjgzLTIyMWJiMTY1OTM1YyIsCiAgICAgICJzZWxlY3RlZF9zdG9yZV9pZCI6ICIyMjIyMjIyMi0yMjIyLTQyMjItODIyMi0yMjIyMjIyMjIyMjIiLAogICAgICAic2VsZWN0ZWRfd29ya2Zsb3dfaWQiOiAiYmJiYmJiYmItYmJiYi00YmJiLThiYmItYmJiYmJiYmJiYmJiIiwKICAgICAgImV4cGVjdGVkX3dvcmtmbG93X3JldmlzaW9uIjogMQogICAgfQogIH0KXQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "00ab2e4190300e57a6a3-6815f62b89daf71b3520",
+          "file": "first-send.spec.ts",
+          "line": 72,
+          "column": 5
+        }
+      ]
+    },
+    {
+      "title": "workflow-studio.spec.ts",
+      "file": "workflow-studio.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "fixture GUI: blank creation, native drag, keyboard branches, separate layout save and reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5181,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-24T20:26:38.609Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8e8231692df2aa88e9aa-135af95f20558268f2c9",
+          "file": "workflow-studio.spec.ts",
+          "line": 68,
+          "column": 5
+        },
+        {
+          "title": "fixture chat and conflict: selected revision, settled reply refresh, unchanged layout and local edit retained",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2065,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-24T20:26:43.803Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8e8231692df2aa88e9aa-98b5078ad1e4314850a5",
+          "file": "workflow-studio.spec.ts",
+          "line": 112,
+          "column": 5
+        },
+        {
+          "title": "fixture mobile: chat creation auto selects the new definition; 320/375 cards, touch alternatives and focus",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2786,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-24T20:26:45.881Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8e8231692df2aa88e9aa-68483d965bf7e0ecc4c2",
+          "file": "workflow-studio.spec.ts",
+          "line": 130,
+          "column": 5
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-10-24T20:26:34.222Z",
+    "duration": 14590.007,
+    "expected": 5,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

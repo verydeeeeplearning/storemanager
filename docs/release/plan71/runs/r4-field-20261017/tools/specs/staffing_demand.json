@@ -1,0 +1,24 @@
+{
+ "out": "docs/release/plan71/runs/r4-field-20261017/staffing-demand-mutations.json",
+ "tests": ["test/integration/test_schedule_staffing_demand_pg.py"],
+ "mutations": [
+  {"name": "server_shortfall_not_blocking", "file": "src/infrastructure/api/schedules.py",
+   "old": "if uncovered or server_uncovered:", "new": "if uncovered:"},
+  {"name": "server_shortfall_hidden_in_response", "file": "src/infrastructure/api/schedules.py",
+   "old": "+ tuple(row.get(\"server_uncovered_slots\") or ())", "new": "+ ()"},
+  {"name": "server_shortfall_not_stored", "file": "src/infrastructure/api/schedules.py",
+   "old": "Jsonb(server_uncovered),", "new": "Jsonb([]),"},
+  {"name": "demand_cas_removed", "file": "src/infrastructure/api/schedules.py",
+   "old": "if int(current[\"current\"]) != body.expected_version:", "new": "if False:"},
+  {"name": "demand_replay_payload_unchecked", "file": "src/infrastructure/api/schedules.py",
+   "old": "if replay[\"slots\"] != stored:", "new": "if False:"},
+  {"name": "demand_not_validated", "file": "src/infrastructure/api/schedules.py",
+   "old": "validate_demand(slots)", "new": "pass"},
+  {"name": "shortfall_judged_in_utc", "file": "src/infrastructure/api/schedules.py",
+   "old": "tz=ZoneInfo(str(cycle[\"timezone\"])),", "new": "tz=UTC,"},
+  {"name": "no_demand_store_stamped_with_version_zero", "file": "src/infrastructure/api/schedules.py",
+   "old": "return None, []", "new": "return 0, []"},
+  {"name": "demand_not_in_payload_hash", "file": "src/infrastructure/api/schedules.py",
+   "old": "if demand_version is not None:", "new": "if False:"}
+ ]
+}

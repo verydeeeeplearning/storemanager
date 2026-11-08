@@ -13,9 +13,10 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from langchain_core.messages import ToolMessage
+from langchain_core.messages import AIMessage, ToolMessage
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt
 
+from src.domain.entities.store_workflow import DECISION_REASONS, RESULT_KINDS, withheld_notice
 from src.domain.errors import InvalidValue
 from src.domain.services.margin_explanation import (
     MARGIN_CLAIM_KEYS,
@@ -52,6 +53,17 @@ _REASON_SENTENCES = {
     "unsupported_claim": "조회 결과에 없는 항목이 포함되었습니다.",
 }
 _GENERIC_SENTENCE = "답변을 조회 결과의 근거와 대조하지 못했습니다."
+_WORKFLOW_CANCELLED_TEXT = "업무가 중지되어 이번 실행을 취소했습니다."
+_WORKFLOW_FAILED_TEXT = "업무 실행을 마치지 못했습니다. 실행 내역에서 사유를 확인해 주세요."
+#: 확정하지 못한 업무 실행 뒤 점주에게 갈 수 있는 문장. 엔진이 게시한 고정 안내뿐이다.
+_WORKFLOW_NOTICES = frozenset(
+    {
+        withheld_notice(kind, codes)
+        for kind in RESULT_KINDS.values()
+        for codes in ([], list(DECISION_REASONS))
+    }
+    | {_WORKFLOW_CANCELLED_TEXT, _WORKFLOW_FAILED_TEXT}
+)
 
 MARGIN_CLAIMS_DESCRIPTION = (
     " 마진 수치를 설명할 때는 margin_claims에 주장별 claim_key·value·evidence_ref를 선언합니다. "
@@ -78,7 +90,100 @@ def _messages(state: Any) -> Sequence[Any]:
     return messages if isinstance(messages, (list, tuple)) else ()
 
 
-def collect_margin_evidence(messages: Sequence[Any]) -> tuple[MarginExplanationEvidence, ...]:
+def _workflow_projections(
+    messages: Sequence[Any], context: Any = None
+) -> tuple[list[Mapping[str, Any]], list[str], str | None]:
+    """Only the current manager's execute-call receipt carries workflow margin evidence."""
+    execute_calls = {
+        call["id"]
+        for message in messages
+        if isinstance(message, AIMessage)
+        for call in message.tool_calls
+        if call["name"] == "manager_workflow" and call["args"].get("action") == "execute"
+    }
+    projections: list[Mapping[str, Any]] = []
+    blockers: list[str] = []
+    safe_notice = None
+    for message in messages:
+        if not isinstance(message, ToolMessage) or message.name != "manager_workflow":
+            continue
+        try:
+            body = json.loads(message.content) if isinstance(message.content, str) else None
+        except ValueError:
+            body = None
+        executed = message.tool_call_id in execute_calls
+        if not executed and not (isinstance(body, dict) and "run_id" in body):
+            continue
+        result = body.get("result") if isinstance(body, dict) else None
+        identity = getattr(context, "identity", None)
+        if (
+            not isinstance(body, dict)
+            or not executed
+            or message.status == "error"
+            or not isinstance(result, dict)
+            or identity is None
+            or body.get("tenant_id") != identity.tenant_id
+            or body.get("store_id") != identity.store_id
+            or body.get("agent_run_id") != identity.run_id
+            or body.get("business_date") != result.get("business_date")
+            or body.get("status") != result.get("status")
+            or type(body.get("revision")) is not int
+            or body["revision"] < 1
+            or not isinstance(body.get("semantic_digest"), str)
+            or not re.fullmatch(r"[0-9a-f]{64}", body["semantic_digest"])
+        ):
+            blockers.append("incomplete_evidence")
+            continue
+        kind = result.get("result_kind", "direct_cost_margin")
+        if kind not in RESULT_KINDS.values():
+            blockers.append("incomplete_evidence")
+            continue
+        if body["status"] != "completed" or result.get("verified") is not True:
+            codes = [code for code in result.get("reason_codes") or [] if isinstance(code, str)]
+            blockers.extend(code for code in codes if code in _BLOCKER_CODES)
+            blockers.append("incomplete_evidence")
+            # The engine published this same fixed notice; nothing else may be said instead.
+            safe_notice = {
+                "withheld": withheld_notice(kind, codes),
+                "cancelled": _WORKFLOW_CANCELLED_TEXT,
+                "failed": _WORKFLOW_FAILED_TEXT,
+            }.get(body["status"])
+            continue
+        if kind != "direct_cost_margin":
+            # A verified inventory result states no margin, so it neither grounds nor blocks.
+            continue
+        projection, margin = result.get("margin_projection"), result.get("margin")
+        data = projection.get("data") if isinstance(projection, dict) else None
+        if (
+            not isinstance(projection, dict)
+            or not isinstance(data, dict)
+            or not isinstance(margin, dict)
+            or projection.get("schema_version") != "manager-work-context.v1"
+            or projection.get("feature_id") != "F05"
+            or projection.get("coverage") != "complete"
+            or data.get("business_date") != body["business_date"]
+            or not result.get("source_refs")
+            or data.get("source_refs") != result["source_refs"]
+            or result.get("reason_codes") != []
+            or any(
+                data.get(key) != margin.get(key)
+                for key in (
+                    "total_sales_krw",
+                    "total_direct_ingredient_cost_krw",
+                    "direct_cost_margin_rate",
+                )
+            )
+            or margin_evidence_from_projection(projection) is None
+        ):
+            blockers.append("incomplete_evidence")
+            continue
+        projections.append(projection)
+    return projections, sorted(set(blockers)), safe_notice
+
+
+def collect_margin_evidence(
+    messages: Sequence[Any], *, context: Any = None
+) -> tuple[MarginExplanationEvidence, ...]:
     """이번 run에서 성공한 마진 조회 결과를 근거로 만든다. 같은 날짜는 마지막 결과를 쓴다."""
 
     latest: dict[str, MarginExplanationEvidence] = {}
@@ -96,6 +201,11 @@ def collect_margin_evidence(messages: Sequence[Any]) -> tuple[MarginExplanationE
             continue
         if not isinstance(projection, Mapping):
             continue
+        evidence = margin_evidence_from_projection(projection)
+        if evidence is not None:
+            latest[evidence.evidence_ref] = evidence
+    projections, _, _ = _workflow_projections(messages, context)
+    for projection in projections:
         evidence = margin_evidence_from_projection(projection)
         if evidence is not None:
             latest[evidence.evidence_ref] = evidence
@@ -131,7 +241,11 @@ def _evidence_blockers(
 
 
 def withheld_margin_response(
-    state: Any, text: str, margin_claims: Sequence[MarginClaimArgument] | None
+    state: Any,
+    text: str,
+    margin_claims: Sequence[MarginClaimArgument] | None,
+    *,
+    context: Any = None,
 ) -> str | None:
     """답변이 근거와 맞지 않으면 보류 응답(JSON)을, 맞거나 대조할 근거가 없으면 None을 돌려준다.
 
@@ -139,7 +253,23 @@ def withheld_margin_response(
     자유 문장에서 숫자를 다시 긁어 판정하지 않으므로, 검증된 문장은 선언된 주장에서만 나온다.
     """
 
-    evidence = collect_margin_evidence(_messages(state))
+    messages = _messages(state)
+    _, blockers, safe_notice = _workflow_projections(messages, context)
+    if blockers:
+        if safe_notice and text == safe_notice and not margin_claims:
+            return None
+        blocked: dict[str, Any] = {
+            "status": WITHHELD,
+            "reason_codes": blockers,
+            "retryable": False,
+            "evidence_blockers": blockers,
+            "next_step": _STOP_INSTRUCTION,
+        }
+        if safe_notice:
+            # The owner then receives the engine's notice for this run, not the margin notice.
+            blocked["owner_notice"] = safe_notice
+        return json.dumps(blocked, ensure_ascii=False)
+    evidence = collect_margin_evidence(messages, context=context)
     if not margin_claims and not evidence:
         return None
     declared = tuple(
@@ -197,7 +327,11 @@ def _withheld_notice(reason_codes: object, blockers: object = None) -> str:
 
 
 def withheld_margin_notice(messages: Sequence[Any]) -> str | None:
-    """마지막 답변 시도가 보류였다면, 모델의 자유 문장 대신 내보낼 고정 안내를 돌려준다."""
+    """마지막 답변 시도가 보류였다면, 모델의 자유 문장 대신 내보낼 고정 안내를 돌려준다.
+
+    확정하지 못한 업무 실행 뒤의 보류이면 엔진이 그 실행에 게시한 고정 안내를 그대로 쓴다.
+    그 문장은 엔진의 고정 안내 목록에 있을 때만 쓰고, 아니면 마진 고정 안내로 돌아간다.
+    """
 
     for message in reversed(messages):
         if not isinstance(message, ToolMessage) or message.name != ANSWER_TOOL:
@@ -208,6 +342,9 @@ def withheld_margin_notice(messages: Sequence[Any]) -> str | None:
             return None
         if not isinstance(body, Mapping) or body.get("status") != WITHHELD:
             return None
+        notice = body.get("owner_notice")
+        if isinstance(notice, str) and notice in _WORKFLOW_NOTICES:
+            return notice
         return _withheld_notice(body.get("reason_codes"), body.get("evidence_blockers"))
     return None
 

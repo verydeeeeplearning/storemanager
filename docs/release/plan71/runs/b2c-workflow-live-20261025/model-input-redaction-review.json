@@ -1,0 +1,85 @@
+{
+  "method": "Offline reapplication of unchanged production redaction boundary DCM-009/redact-contact-v1 to retained gateway input messages; successful provider calls independently carry measured usage. This is not HTTP packet capture. Tool schemas remain source/version references.",
+  "checks": [
+    {
+      "request_id": "18699958-3bc9-476b-bdd9-a6394a20d0bf",
+      "phase": "author",
+      "recorded_message_count": 2,
+      "message_projection_identical": true,
+      "decision": "REDACT_AND_EXECUTE",
+      "provider_reported_usage": {
+        "input_tokens": 6245,
+        "output_tokens": 405,
+        "model_name": "deepseek-v4-flash",
+        "latency_ms": 2988,
+        "estimated_cost_krw": 5,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported"
+      }
+    },
+    {
+      "request_id": "f91e3fd1-fc60-4a65-984f-65edb103291d",
+      "phase": "author",
+      "recorded_message_count": 4,
+      "message_projection_identical": true,
+      "decision": "REDACT_AND_EXECUTE",
+      "provider_reported_usage": {
+        "input_tokens": 7308,
+        "output_tokens": 574,
+        "model_name": "deepseek-v4-flash",
+        "latency_ms": 2720,
+        "estimated_cost_krw": 6,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported"
+      }
+    },
+    {
+      "request_id": "4e836e04-4128-434a-8a59-7daeeac46d37",
+      "phase": "execute",
+      "recorded_message_count": 2,
+      "message_projection_identical": true,
+      "decision": "REDACT_AND_EXECUTE",
+      "provider_reported_usage": {
+        "input_tokens": 6557,
+        "output_tokens": 223,
+        "model_name": "deepseek-v4-flash",
+        "latency_ms": 2141,
+        "estimated_cost_krw": 4,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported"
+      }
+    },
+    {
+      "request_id": "45452335-0d47-486b-9021-09da5b93d962",
+      "phase": "execute",
+      "recorded_message_count": 4,
+      "message_projection_identical": true,
+      "decision": "REDACT_AND_EXECUTE",
+      "provider_reported_usage": {
+        "input_tokens": 7608,
+        "output_tokens": 326,
+        "model_name": "deepseek-v4-flash",
+        "latency_ms": 1917,
+        "estimated_cost_krw": 5,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported"
+      }
+    },
+    {
+      "request_id": "bf193534-56af-4856-8c0b-16c36b6875fb",
+      "phase": "confirm",
+      "recorded_message_count": 2,
+      "message_projection_identical": true,
+      "decision": "REDACT_AND_EXECUTE",
+      "provider_reported_usage": {
+        "input_tokens": 6545,
+        "output_tokens": 535,
+        "model_name": "deepseek-v4-flash",
+        "latency_ms": 3383,
+        "estimated_cost_krw": 5,
+        "usage_provenance": "measured",
+        "usage_estimator_version": "provider-reported"
+      }
+    }
+  ]
+}

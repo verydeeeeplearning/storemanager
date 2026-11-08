@@ -16,8 +16,10 @@
 | login | 매직링크 로그인 | /login | 인증 prerequisite/smoke: 사용자가 로그인하여 대시보드에 도달 |
 | exe-01-manual-check | EXE-01 매뉴얼 사진 인증 | /m/check | 모바일웹 사진 업로드 → 체크리스트 이행 판정 → 관리자 대시보드 반영 |
 | mon-02-margin | MON-02 직접원가 상품 마진 | /store/margin | 원가·판매량 입력 → 직접 원재료비 기준 상품 마진/로스/파킹통장 적립액 참고 리포트 표시 (파킹통장 적립액 리포트는 PLAN_70 Phase 2 C2에서 제거) |
+| tax-handoff-packets | F027 증빙 묶음·점주 전달 기록 | /settings/tax-handoff | 합성 API로 저장 재시도·승인·점주 보고·재방문·누락·수신자 철회·375px를 검사합니다. 실제 원장·권한·원본·반환은 PG 시험이며 실제 공급자·Agent 인수는 별도입니다. |
 | mon-03-grant-hunter | MON-03 지원금 헌터 | /store/grants | 지원사업 매칭 목록 → 신청서 초안. **자동 제출 금지(T3)** |
 | peo-01-scheduler | PEO-01 AI 스케줄러 | /ops/schedule | 근무 스케줄 생성 → 근로기준법 위반 0건 → 1-click 확정(L2) |
+| r4-scope | R4 필요 인원·직원 이견·결원 개정·세무 증빙 정정 | /ops/schedule · /ops/schedule/vacancies/{id} · /settings/tax-handoff | `pnpm e2e:r4-scope`: 로컬 합성 API로 저장 응답 실패의 같은 요청 재시도, 근무 주기 전환의 입력 초기화, 선택→개정 초안과 확정 근무의 구분, 증빙 철회·복원·새 준비본·원본 부재·권한 회수·375px를 검사합니다. 세무 원본은 업로드→보관 대기→재방문→서버 원본 재시도 실패·복구→증빙 연결을 검사합니다. PG·Agent·공급자 인수는 별도입니다. |
 | staff-work | PEO-02·03 직원 업무/출퇴근 | /work | 체크리스트 → 출근 기록(새 셸). 구 `/consent`·`/staff` 표면은 PLAN_70 Phase 2 GS 에서 삭제 |
 | hq-authoring | HQ-01 본사 수기 기준 작성 | /ops/standards | `pnpm e2e:hq`: 별도 초기화에서 초안→검토→첫 v1 발행→두 매장 적용·새로고침 복구. 직원 도달/수행(HQ-02~04) 인수와 구별 |
 | hq-revision | HQ-03 기준 개정·매장 예외·과거 복원 | /ops/standards | `pnpm e2e:hq-revision`: 전용 빈 로컬 DB에서 계정·매장만 준비. 실제 UI v1→v2·매장 v1·미래 head·과거 원본의 최신 CAS 복원, 기존 세션 pin/증빙 보존·375px 가독성·DB 대조. 실행 결과는 HQ delivery 증거를 따름 |
@@ -79,3 +81,13 @@
 - (백로그) 앱 구현 시 `/api/test/session`·`/api/test/seed`를 가드와 함께 신설 — 이 둘이 없으면 setup/seed가 동작하지 않는다.
 - (백로그) `E2E_MOCK=1` 서버 훅을 외부 클라이언트 래퍼 한 곳에 모아 최소 침습으로 구현.
 - (백로그) Phase 2 카카오/POS 도입 시 해당 flow·mock 추가.
+
+## PLAN71 실제 native 원장 읽기 검사 (2026-10-19)
+
+`pnpm run e2e:native-read-model`은 `STOREOS_NATIVE_READ_CASE_ID`와 `STOREOS_NATIVE_READ_COMMITMENT_ID`로 지정한 소유 합성 Case의 실제 API/RLS·DB를 읽습니다. 인증과 onboarding bootstrap만 대역입니다. GET 경로를 해당 Case와 이벤트로 제한하고 worker·모델·시드·업무 쓰기는 실행하지 않습니다. production membership 읽기가 행을 잠그므로 DB 트랜잭션 자체의 read-only 제한은 걸지 않습니다. 관련 원장·실제 효과·모델 호출 불변은 별도 캡처로 대조합니다.
+
+L45에서는 인증 1개·고객 흐름 1개가 26.7초에 통과했습니다. 375px에서 내부 반영·미완료·소비자 지연·실제 약속 ID·기록된 결과와 재방문을 확인했고 캡처를 직접 읽었습니다. `output/playwright/native-read-model/`에 DTO·trace·화면이 있습니다. 검토 뒤 소유 L45 약속을 takeover API로 취소했으므로 같은 조건을 재실행하려면 새 소유 합성 Case를 명시해야 합니다. 자동 모델 재실행·운영 인증·자동 소비자·전체 Agent 인수는 이 검사의 범위가 아닙니다.
+
+### Native 수신거부 화면 보완 (2026-10-19)
+
+기존 e2e:r4-scope의 native-notifications.spec.ts에 실제 합성 PG 공개 DTO의 opt_out 상태를 추가했습니다. --grep '알림 근거'에서 인증 1개·고객 4개가 35.2초에 통과했습니다. 수신 설정으로 게시하지 않았다는 사유와 같은 Case의 질문·재방문·375px를 확인하고 캡처를 직접 읽었습니다. 브라우저의 API·인증은 대역이며 실제 공급자·모델·worker는 실행하지 않습니다. output/playwright/r4-scope/의 notification-opt-out-375.png를 보존했습니다.

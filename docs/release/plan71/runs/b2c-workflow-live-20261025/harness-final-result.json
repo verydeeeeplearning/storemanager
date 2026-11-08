@@ -1,0 +1,9 @@
+{
+  "started_at": "2026-10-24T20:41:26.413215+00:00",
+  "finished_at": "2026-10-24T20:47:24.279933+00:00",
+  "exit_code": 0,
+  "source_changes": [],
+  "log": "tmp/workflow-harness-final.log",
+  "next_generated_after": "/// <reference types=\"next\" />\n/// <reference types=\"next/image-types/global\" />\nimport \"./.next/dev/types/routes.d.ts\";\n\n// NOTE: This file should not be edited\n// see https://nextjs.org/docs/app/api-reference/config/typescript for more information.\n",
+  "boundary": "Literal uv run pytest test/harness. Real isolated temporary PostgreSQL on55575 with fsync/synchronous_commit enabled and local KP; no model opt-in, no provider keys, sink none. No fail-fast or excluded test. Only Next-generated next-env.d.ts is separately recorded outside authored-source hashes."
+}

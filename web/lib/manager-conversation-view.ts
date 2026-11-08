@@ -196,10 +196,16 @@ export type PendingMessage = {
   text: string;
   expectedVersion: number;
   selectedStoreId?: string;
+  interactionMode?: 'autonomous' | 'collaborative';
+  interactionChoiceRequired?: boolean;
+  targetCaseId?: string;
+  selectedWorkflowId?: string;
+  expectedWorkflowRevision?: number;
   state: 'sending' | 'unknown' | 'not_received';
 };
 
-export function newPendingMessage(text: string, expectedVersion: number, selectedStoreId?: string): PendingMessage {
+export function newPendingMessage(text: string, expectedVersion: number, selectedStoreId?: string, interactionMode?: PendingMessage['interactionMode'], interactionChoiceRequired = false, targetCaseId?: string,
+  workflow?: { selectedWorkflowId: string; expectedWorkflowRevision: number }): PendingMessage {
   const clientMessageId = crypto.randomUUID();
   return {
     clientMessageId,
@@ -207,6 +213,10 @@ export function newPendingMessage(text: string, expectedVersion: number, selecte
     text,
     expectedVersion,
     ...(selectedStoreId ? { selectedStoreId } : {}),
+    ...(interactionMode ? { interactionMode } : {}),
+    ...(interactionChoiceRequired ? { interactionChoiceRequired: true } : {}),
+    ...(targetCaseId ? { targetCaseId } : {}),
+    ...(workflow && !targetCaseId ? workflow : {}),
     state: 'sending',
   };
 }
@@ -245,6 +255,8 @@ export type TimelineRow = {
   /** 검토할 초안을 읽을 사용자 메시지. 답변 행에만 붙는다. */
   reviewMessageId: string | null;
   pending: PendingMessage | null;
+  targetCaseId?: string;
+  selectedWorkflowId?: string;
 };
 
 function processingLabel(message: ConversationMessage): Pick<TimelineRow, 'status' | 'label'> {
@@ -337,20 +349,36 @@ export function conversationTimeline(
 ): TimelineRow[] {
   const ordered = [...messages].sort((a, b) => a.sequence - b.sequence);
   const sourceOf = new Map<string, string>();
+  const targetOf = new Map(ordered.filter((message) => message.role === 'user'
+    && typeof message.target_case_id === 'string' && REVIEW_UUID.test(message.target_case_id))
+    .map((message) => [message.message_id, message.target_case_id!]));
+  const workflowMessages = new Map(ordered.filter((message) => message.role === 'user'
+    && message.selected_workflow_id && REVIEW_UUID.test(message.selected_workflow_id))
+    .map((message) => [message.message_id, message.selected_workflow_id!]));
+  const visible = new Set(ordered.map((message) => message.message_id));
   for (const message of ordered) {
     const result = message.processing?.result_message_id;
     if (message.role === 'user' && result) sourceOf.set(result, message.message_id);
   }
-  const rows: TimelineRow[] = ordered.map((message) => ({
-    key: message.message_id,
-    role: message.role,
-    text: message.text,
-    at: message.created_at,
-    ...processingLabel(message),
-    reviewMessageId:
-      message.role === 'assistant' ? (sourceOf.get(message.message_id) ?? null) : null,
-    pending: null,
-  }));
+  const rows: TimelineRow[] = ordered.map((message) => {
+    const targetCaseId = targetOf.get(message.role === 'user' ? message.message_id : sourceOf.get(message.message_id) ?? '');
+    const selectedWorkflowId = workflowMessages.get(message.role === 'user' ? message.message_id : sourceOf.get(message.message_id) ?? '');
+    return {
+      key: message.message_id,
+      role: message.role,
+      text: message.role === 'user' && message.workflow_run_id && REVIEW_UUID.test(message.workflow_run_id)
+        ? '등록된 업무 흐름을 실행합니다.' : message.text,
+      at: message.created_at,
+      ...processingLabel(message),
+      reviewMessageId:
+        targetCaseId || selectedWorkflowId ? null : message.role === 'assistant' ? (sourceOf.get(message.message_id) ?? null)
+          : (message.processing?.status === 'failed' || message.processing?.status === 'completed')
+            && (!message.processing.result_message_id || !visible.has(message.processing.result_message_id)) ? message.message_id : null,
+      pending: null,
+      ...(targetCaseId ? { targetCaseId } : {}),
+      ...(selectedWorkflowId ? { selectedWorkflowId } : {}),
+    };
+  });
   for (const item of pending) {
     rows.push({
       key: item.clientMessageId,
@@ -361,6 +389,8 @@ export function conversationTimeline(
       label: pendingLabel(item.state),
       reviewMessageId: null,
       pending: item,
+      ...(item.targetCaseId ? { targetCaseId: item.targetCaseId } : {}),
+      ...(item.selectedWorkflowId ? { selectedWorkflowId: item.selectedWorkflowId } : {}),
     });
   }
   return rows;

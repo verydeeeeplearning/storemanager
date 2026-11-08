@@ -129,6 +129,7 @@ from src.domain.interfaces.ports.manager_agent_wakeups import (
     ManagerAgentWakeupResult,
     ManagerAgentWakeupsPort,
 )
+from src.domain.interfaces.ports.manager_conversation_drafts import ManagerConversationDraftsPort
 from src.domain.interfaces.ports.manager_conversations import (
     ManagerConversationAccessPort,
     ManagerConversationRepositoryPort,
@@ -139,14 +140,17 @@ from src.domain.interfaces.ports.manager_goal_progress import (
     ManagerGoalProgressReadPort,
     ManagerGoalRoundReadPort,
 )
+from src.domain.interfaces.ports.manager_interaction import ManagerInteractionPort
 from src.domain.interfaces.ports.manager_inventory import ManagerInventoryPort
 from src.domain.interfaces.ports.manager_memory import ManagerMemoryRepositoryPort
 from src.domain.interfaces.ports.manager_message_input import (
     ManagerMessageInputSourcePort,
 )
 from src.domain.interfaces.ports.manager_message_run_read import ManagerMessageRunReadPort
+from src.domain.interfaces.ports.manager_message_task_commands import ManagerMessageTaskCommandsPort
 from src.domain.interfaces.ports.manager_operational_results import ManagerOperationalResultReadPort
 from src.domain.interfaces.ports.manager_responsibilities import ManagerRepositoryActor
+from src.domain.interfaces.ports.manager_task_feedback import ManagerTaskFeedbackPort
 from src.domain.interfaces.ports.manager_wakeups import (
     MAX_ATTENTION_RECOVERY_ATTEMPTS,
     MAX_ATTENTION_RECOVERY_BACKOFF_SECONDS,
@@ -222,6 +226,15 @@ from src.domain.interfaces.ports.state_runtime import (
     SubagentRuntimeManifest,
     TenantScope,
 )
+from src.domain.interfaces.ports.store_workflow import StoreWorkflowRepositoryPort
+from src.domain.interfaces.ports.store_workflow_changes import StoreWorkflowChangesPort
+from src.domain.interfaces.ports.store_workflow_evaluator import StoreWorkflowEvaluatorPort
+from src.domain.interfaces.ports.store_workflow_trials import StoreWorkflowTrialsPort
+from src.domain.interfaces.ports.tax_handoff import (
+    TaxHandoffActor,
+    TaxHandoffPacketRepository,
+    TaxHandoffSource,
+)
 from src.domain.interfaces.ports.tool_execution import (
     ApprovedOutboxRef,
     ExternalEffect,
@@ -276,6 +289,10 @@ from src.domain.value_objects.knowledge import (
 from src.domain.value_objects.model import ModelPurpose
 
 __all__ = [
+    "StoreWorkflowRepositoryPort",
+    "StoreWorkflowTrialsPort",
+    "StoreWorkflowEvaluatorPort",
+    "StoreWorkflowChangesPort",
     "ManagerInventoryPort",
     "APPLICATION_SOURCE_MAX_BYTES",
     "ApplicationSourceCapturePort",
@@ -289,6 +306,9 @@ __all__ = [
     "RecordedEntry",
     "SettlementActor",
     "SettlementLedgerStore",
+    "TaxHandoffActor",
+    "TaxHandoffPacketRepository",
+    "TaxHandoffSource",
     "DecisionModelPort",
     "DecisionRequest",
     "DecisionResult",
@@ -319,6 +339,10 @@ __all__ = [
     "ManagerGoalProgressReadPort",
     "ManagerGoalRoundReadPort",
     "ManagerMemoryRepositoryPort",
+    "ManagerInteractionPort",
+    "ManagerMessageTaskCommandsPort",
+    "ManagerTaskFeedbackPort",
+    "ManagerConversationDraftsPort",
     "ManagerOperationalResultReadPort",
     "ManagerMessageRunReadPort",
     "ApprovedOutboxRef",

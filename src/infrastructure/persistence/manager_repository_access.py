@@ -86,37 +86,51 @@ class PostgresManagerRepositoryAccess:
         if identity.tenant_id != scope.tenant_id:
             raise CrossTenantAccess("repository identity and scope differ")
         with self._tenant_session(scope.tenant_id) as (conn, cur):
-            self._human_scope(conn, cur, identity, scope)
-            cur.execute(
-                "SELECT id::text,statement_timestamp() AS authenticated_at FROM tenant_memberships "
-                "WHERE tenant_id=%s AND user_id=%s AND role=%s AND status='active' "
-                "ORDER BY id LIMIT 1 FOR SHARE",
-                (identity.tenant_id, identity.actor_id, identity.role),
-            )
-            row = cur.fetchone()
-            if row is None:
-                raise PermissionDenied("current membership is unavailable")
-            return ManagerRepositoryActor(
-                identity.tenant_id,
-                identity.actor_id,
-                "human",
-                f"membership:{row['id']}",
-                row["authenticated_at"],
-                0,
-            )
+            return self.resolve_human_in_transaction(cur, identity, scope=scope)
+
+    def resolve_human_in_transaction(
+        self, cur: Any, identity: AuthoringIdentity, *, scope: ManagerWorkScope
+    ) -> ManagerRepositoryActor:
+        if identity.tenant_id != scope.tenant_id:
+            raise CrossTenantAccess("repository identity and scope differ")
+        cur.execute("SELECT rolname,rolsuper,rolbypassrls FROM pg_roles WHERE rolname=current_user")
+        role = cur.fetchone()
+        if role is None or role["rolname"] != "app" or role["rolsuper"] or role["rolbypassrls"]:
+            raise PermissionDenied("manager metadata requires the app database role")
+        self._human_scope(cur.connection, cur, identity, scope)
+        cur.execute(
+            "SELECT id::text,statement_timestamp() AS authenticated_at FROM tenant_memberships "
+            "WHERE tenant_id=%s AND user_id=%s AND role=%s AND status='active' "
+            "ORDER BY id LIMIT 1 FOR SHARE",
+            (identity.tenant_id, identity.actor_id, identity.role),
+        )
+        row = cur.fetchone()
+        if row is None:
+            raise PermissionDenied("current membership is unavailable")
+        return ManagerRepositoryActor(
+            identity.tenant_id,
+            identity.actor_id,
+            "human",
+            f"membership:{row['id']}",
+            row["authenticated_at"],
+            0,
+        )
 
     def resolve_service(self, tenant_id: str) -> ManagerRepositoryActor:
         with self._tenant_session(tenant_id) as (_, cur):
-            principal = resolve_platform_service_principal_from_cursor(cur, tenant_id)
-            cur.execute("SELECT statement_timestamp() AS authenticated_at")
-            return ManagerRepositoryActor(
-                tenant_id,
-                principal.principal_id,
-                "service",
-                f"proactive-credential:{principal.credential_version}",
-                cur.fetchone()["authenticated_at"],
-                principal.revocation_epoch,
-            )
+            return self.resolve_service_in_transaction(cur, tenant_id)
+
+    def resolve_service_in_transaction(self, cur: Any, tenant_id: str) -> ManagerRepositoryActor:
+        principal = resolve_platform_service_principal_from_cursor(cur, tenant_id)
+        cur.execute("SELECT statement_timestamp() AS authenticated_at")
+        return ManagerRepositoryActor(
+            tenant_id,
+            principal.principal_id,
+            "service",
+            f"proactive-credential:{principal.credential_version}",
+            cur.fetchone()["authenticated_at"],
+            principal.revocation_epoch,
+        )
 
     def bind_in_transaction(
         self, cur: Any, scope: ManagerWorkScope, actor: ManagerRepositoryActor

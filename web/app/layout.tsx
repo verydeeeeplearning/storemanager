@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { BrandSprite } from '@/components/BrandSprite';
 import { IconSprite } from '@/components/IconSprite';
+import { ManagerWorkspace } from '@/components/ManagerConversationPanel';
 import './globals.css';
 
 /**
@@ -112,7 +113,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <BrandSprite />
         {/* UI 아이콘 28종(PLAN_55 Phase A). 마스코트와 계통이 다르므로 스프라이트도 따로 둔다. */}
         <IconSprite />
-        {children}
+        <ManagerWorkspace>{children}</ManagerWorkspace>
       </body>
     </html>
   );

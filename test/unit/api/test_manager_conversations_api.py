@@ -53,6 +53,32 @@ def message_body():
     }
 
 
+def test_existing_task_target_is_passed_without_new_task_choice_or_authority():
+    service = Service()
+    original = service.append
+    targets = []
+
+    def targeted(*args, target_case_id=None, **kwargs):
+        targets.append(target_case_id)
+        return original(*args, **kwargs)
+
+    service.append = targeted
+    target = str(UUID(int=30))
+    http = client(service)
+    response = http.post(
+        MESSAGE_PATH, headers=HEADERS, json={**message_body(), "target_case_id": target}
+    )
+    assert response.status_code == 201 and targets == [target]
+    for extra in ({"interaction_mode": "autonomous"}, {"interaction_choice_required": True}):
+        response = http.post(
+            MESSAGE_PATH,
+            headers=HEADERS,
+            json={**message_body(), "target_case_id": target, **extra},
+        )
+        assert response.status_code == 422
+    assert targets == [target]
+
+
 class Service:
     def __init__(self):
         self.calls = []
@@ -223,9 +249,15 @@ def test_history_forwards_page_shape_and_filters_internal_content_references():
     )
     assert response.status_code == 200
     assert service.calls == [("messages", IDENTITY, (CONVERSATION, "signed.previous", 17))]
-    assert set(response.json()) == {"items", "next_cursor", "processing_delayed"}
+    assert set(response.json()) == {"items", "next_cursor", "processing_delayed", "has_previous"}
+    assert response.json()["has_previous"] is False
     assert set(response.json()["items"][0]) == {
         "agent_running",
+        "client_message_id",
+        "target_case_id",
+        "selected_workflow_id",
+        "expected_workflow_revision",
+        "workflow_run_id",
         "message_id",
         "sequence",
         "role",

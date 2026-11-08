@@ -86,7 +86,7 @@ COPY scripts/checks/smoke_okf_worker_assembly.py /app/scripts/checks/smoke_okf_w
 
 # 🔴 **실행 번들 allowlist 전부가 이미지에 있어야 한다** (실측 2026-08-19).
 #    `_ingest_identity` → `current_executable_digest()` 는 `EXECUTABLE_BUNDLE_FILES`
-#    (pyproject.toml·uv.lock·deploy/api/Dockerfile·scripts 5종·lab01 review-package)를
+#    (pyproject.toml·uv.lock·deploy/api/Dockerfile·scripts 6종·lab01 review-package)를
 #    **전부 읽어** 다이제스트를 만든다. 하나라도 없으면 `ExecutableDigestError` 로 죽고,
 #    인입 워커는 run context 를 **조립조차 못 한다**.
 #
@@ -97,7 +97,9 @@ COPY pyproject.toml uv.lock /app/
 COPY deploy/api/Dockerfile /app/deploy/api/Dockerfile
 COPY scripts/db/bootstrap_storeos_runtime.py /app/scripts/db/bootstrap_storeos_runtime.py
 COPY scripts/db/contract_runtime_executable_digest.py /app/scripts/db/contract_runtime_executable_digest.py
+COPY scripts/workers/run_agent_dispatcher.py /app/scripts/workers/run_agent_dispatcher.py
 COPY scripts/db/migrate_storeos.py /app/scripts/db/migrate_storeos.py
+COPY scripts/db/migration_compatibility.py /app/scripts/db/migration_compatibility.py
 COPY scripts/db/setup_storeos_checkpointer.py /app/scripts/db/setup_storeos_checkpointer.py
 COPY scripts/checks/smoke_model_providers.py /app/scripts/checks/smoke_model_providers.py
 COPY docs/release/lab01 /app/docs/release/lab01

@@ -122,7 +122,7 @@ describe('ManagerConversationSurface accepted restoration', () => {
       ? json({ items: DRAFTS, accepted_outcomes: [accepted()] }) : undefined);
     await openReview();
     const first = card(DRAFTS[0].work_summary);
-    expect((await within(first).findByRole('link', { name: '업무 보기' })).getAttribute('href')).toBe('/cases/original-case');
+    expect((await within(first).findByRole('link', { name: '업무 보기' })).getAttribute('href')).toBe('/cases/original-case?from=manager');
     expect(within(first).queryByRole('button', { name: '이 업무 맡기기' })).toBeNull();
     expect((within(card(DRAFTS[1].work_summary)).getByRole('button', { name: '이 업무 맡기기' }) as HTMLButtonElement).disabled).toBe(false);
     expect(fetchMock.mock.calls.every(([, init]) => !init?.method || init.method === 'GET')).toBe(true);

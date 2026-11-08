@@ -1,0 +1,59 @@
+{
+  "at": "2026-11-04T02:12:49.755033+00:00",
+  "head": "c87dc5a99ac2b3d7e78eb6ff5e8bd5374ffac0c5",
+  "baseline": "p6/evidence/full-gate.json:source_after",
+  "changed_existing_baseline_files": [
+    "src/infrastructure/agent_execution/dispatch.py",
+    "src/infrastructure/agent_execution/postgres_dispatch.py",
+    "src/infrastructure/agent_execution/postgres_source.py",
+    "src/infrastructure/agent_execution/service.py",
+    "src/infrastructure/governance/return_artifact.py",
+    "src/infrastructure/kernel/run_queue.py",
+    "src/infrastructure/persistence/manager_agent_messages.py",
+    "src/infrastructure/persistence/manager_repository_access.py",
+    "src/infrastructure/persistence/migrations/0380_agent_remote_execution.sql",
+    "test/support/plan76_p4_bindings.py"
+  ],
+  "added_source_files": [
+    "src/infrastructure/agent_execution/manager_owner.py",
+    "src/infrastructure/agent_execution/manager_scope.py",
+    "src/infrastructure/composition/manager_execution.py",
+    "src/infrastructure/persistence/migrations/0383_remote_manager_settlement.sql",
+    "test/integration/agents/test_plan76_manager_postgres_server.py",
+    "test/integration/test_remote_manager_owner_pg.py",
+    "test/support/plan76_p6b_native.py",
+    "test/support/plan76_p6b_pass.py",
+    "test/support/plan76_p6b_seoul.py",
+    "test/support/plan76_p6b_trace.py"
+  ],
+  "versions": {
+    "langgraph": "1.2.11",
+    "langgraph-api": "0.13.3",
+    "langgraph-sdk": "0.4.2",
+    "langgraph-runtime-inmem": "0.33.6",
+    "langchain": "1.3.15",
+    "langchain-core": "1.5.4",
+    "deepagents": "0.7.5",
+    "psycopg": "3.3.4"
+  },
+  "locks_unchanged": true,
+  "boundaries": {
+    "real": [
+      "local Native Server",
+      "HTTP custom auth",
+      "separate CLI workers",
+      "PG private source and membership",
+      "PG execution ledger and RPC ledger",
+      "PG lease, answer, terminal, receipt",
+      "private conversation HTTP read"
+    ],
+    "double": [
+      "scripted model responses and token usage",
+      "grant business state in SQLite",
+      "synthetic identities and data"
+    ],
+    "external_exporters": false,
+    "paid_model_calls": 0,
+    "production_enabled": false
+  }
+}

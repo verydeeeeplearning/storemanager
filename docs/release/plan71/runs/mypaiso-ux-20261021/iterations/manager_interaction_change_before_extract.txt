@@ -1,0 +1,108 @@
+    def change(
+        self,
+        access: ConversationAccess,
+        *,
+        store_id: str,
+        case_id: str,
+        mode: str,
+        expected_version: int,
+        idempotency_key: str,
+    ) -> TaskInteraction:
+        _uuid(store_id, "store_id")
+        _uuid(case_id, "case_id")
+        validate_interaction_mode(mode)
+        if type(expected_version) is not int or expected_version < 0:
+            raise InvalidValue("expected interaction version must be nonnegative")
+        if not 1 <= len(idempotency_key) <= 200 or any(
+            ord(char) < 33 or ord(char) == 127 for char in idempotency_key
+        ):
+            raise InvalidValue("idempotency key must be bounded printable text")
+        digest = sha256(
+            json.dumps([store_id, case_id, mode, expected_version]).encode()
+        ).hexdigest()
+        with self._connect() as conn, conn.transaction():
+            GucTenantScope(access.tenant_id, access.actor_id, access.role).apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                expiry = self._scope(cur, access, store_id, case_id, lock=True)
+                cur.execute(
+                    "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+                    (f"manager-interaction:{access.tenant_id}:{case_id}",),
+                )
+                namespace = ["manager_task_interaction_receipts", access.actor_id]
+                cur.execute(
+                    "SELECT value FROM agent_store WHERE tenant_id=%s AND namespace=%s AND key=%s",
+                    (access.tenant_id, namespace, idempotency_key),
+                )
+                replay = cur.fetchone()
+                now = db_now(cur)
+                if replay is not None:
+                    if replay["value"]["request_hash"] != digest:
+                        raise ManagerContractConflict("interaction command content changed")
+                    item = interaction_record(replay["value"]["response"])
+                    if item.expires_at <= now:
+                        raise ManagerContractConflict("interaction command expired")
+                    return item
+                current = self._get(cur, access, store_id, case_id)
+                if current is None:
+                    if expected_version != 0:
+                        raise ManagerContractConflict("interaction version changed")
+                    item = TaskInteraction(
+                        access.tenant_id,
+                        store_id,
+                        case_id,
+                        access.actor_id,
+                        validate_interaction_mode(mode),
+                        "task",
+                        1,
+                        now,
+                        expiry,
+                    )
+                else:
+                    item = current.change(mode, expected_version=expected_version, now=now)
+                payload = interaction_payload(item)
+                resume_id = uuid5(
+                    NAMESPACE_URL, f"interaction-resume:{access.tenant_id}:{case_id}:{item.version}"
+                )
+                resume_ref = f"manager-interaction:{resume_id}"
+                _put(
+                    cur,
+                    access.tenant_id,
+                    [INTERACTION_NAMESPACE, access.actor_id],
+                    case_id,
+                    payload,
+                )
+                _put(
+                    cur,
+                    access.tenant_id,
+                    namespace,
+                    idempotency_key,
+                    {
+                        "request_hash": digest,
+                        "response": payload,
+                        "before": interaction_payload(current) if current is not None else None,
+                        "resume_ref": resume_ref,
+                        "store_id": store_id,
+                        "owner_actor_id": access.actor_id,
+                        "expires_at": item.expires_at.isoformat(),
+                    },
+                )
+                cur.execute(
+                    "INSERT INTO audit_log(id,tenant_id,actor_id,action,target,ts,diff_ref) "
+                    "VALUES(%s,%s,%s,'manager.interaction.change',%s,%s,%s)",
+                    (
+                        str(uuid4()),
+                        access.tenant_id,
+                        access.actor_id,
+                        case_id,
+                        now,
+                        f"sha256:{digest}",
+                    ),
+                )
+                if (
+                    current is not None
+                    and current.feedback_artifact_ref is not None
+                    and item.mode == "autonomous"
+                ):
+                    self._release_optional_wait(cur, access, current, now=now, ref=resume_ref)
+                return item
+

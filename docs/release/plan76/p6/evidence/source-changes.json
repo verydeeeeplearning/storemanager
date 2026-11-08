@@ -1,0 +1,34 @@
+{
+  ".github/workflows/web-deploy.yml": {
+    "sha256": "a0efd0e0ca3dd60f01449f43ea3597f19f1acdc5b3ff390b815e0c8f6502bf6c",
+    "p5_sha256": null
+  },
+  ".github/workflows/plan76-deployment-checks.yml": {
+    "sha256": "bb444eef050465d2afdebf53a9ddd6167b4796998beae286f131c301e027b3d9",
+    "p5_sha256": null
+  },
+  "package.json": {
+    "sha256": "e1f150081062b8c3bd8c4d150a8cd904836be4769ef4ee46812357e1726731fe",
+    "p5_sha256": "10c731962b8037c3035fc5e1cadacb9b707fcc0b807af592260373caa413a88b"
+  },
+  "web/vercel.json": {
+    "sha256": "ae67936980e4286edf34fda609b711425fc491deaf89f9deab50879d25eb1c7c",
+    "p5_sha256": null
+  },
+  "web/deployment-targets.json": {
+    "sha256": "8e4908466bf3e74d3dd6cfaf4062b039db9dfed8e12bd799d7391af7941e4f15",
+    "p5_sha256": null
+  },
+  "web/scripts/check-deployment.mjs": {
+    "sha256": "61b5ca042e87fb7f76cecb70921c53c558fa910a0c14599b3a2519b0ae3c0b6c",
+    "p5_sha256": null
+  },
+  "web/scripts/check-deployment.test.mjs": {
+    "sha256": "f0b8e3d168eb5a2930c090391d4704e57b7aa601203242b6f9dc6cf306f6bf7c",
+    "p5_sha256": null
+  },
+  "test/unit/deploy/test_plan76_web_delivery.py": {
+    "sha256": "ed403489cec368bccf0b5bbbde9b28026ca2036ea834566e154caa7503b13591",
+    "p5_sha256": null
+  }
+}

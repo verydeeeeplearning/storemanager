@@ -1,0 +1,13 @@
+{
+  "at": "2026-10-19T07:59:54.809270+00:00",
+  "failure": "Read-only preflight fingerprint queried nonexistent inventory table. Product Agent was not started.",
+  "repair": "Use the existing five inventory tables and tenant/store fingerprint pattern from cleanup_N4R_owned_v1.py.",
+  "failure_before_environment_route_fixture_or_model_changes": true,
+  "model_calls": 0,
+  "product_source_unchanged": true,
+  "candidate": "trace-terminal-candidate-v1.json",
+  "old_harness_sha256": "f0f6a2250b14c624f58e22747dd93a4fc46e3f7dbf99e8bc99faf53f9bf2df8d",
+  "new_harness_sha256": "c662508f721f7812b4c89fdc8653f1121efb5656a27b384068f0e0ea7faa9c83",
+  "archive": "trace-terminal-eval-harness-v2.zip",
+  "archive_sha256": "b47d5921e52bac001c9135e8ecc7adfc8da062c9911ec74464a8487c5deeacad"
+}

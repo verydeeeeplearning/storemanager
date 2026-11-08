@@ -1,0 +1,19 @@
+{
+  "at": "2026-10-24 15:31:47.846774+00:00",
+  "message_id": "af32b786-0b01-4ab9-8d9d-a47985833159",
+  "conversation_id": "6997b80b-8f9b-46b5-aa65-cfc275b0acfd",
+  "receipt": {
+    "message_id": "af32b786-0b01-4ab9-8d9d-a47985833159",
+    "client_message_id": "d0632dcd-4ff8-47b8-b92a-a2706bd4bb89",
+    "conversation_id": "6997b80b-8f9b-46b5-aa65-cfc275b0acfd",
+    "sequence": 2,
+    "conversation_version": 3,
+    "accepted_at": "2026-10-24T15:31:47.793582Z",
+    "processing": {
+      "status": "pending",
+      "result_message_id": null,
+      "error_code": null
+    }
+  },
+  "prompt": "이 빈 업무에 어제 매출·직접 원재료비 확인 → 직접 원가 마진 계산 → 원천 결과 확인 → 앱 결과 알림 순서로 구성해 줘. 수동 실행으로 두고 아직 실행하지 마."
+}

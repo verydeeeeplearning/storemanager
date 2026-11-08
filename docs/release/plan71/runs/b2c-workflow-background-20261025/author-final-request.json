@@ -1,0 +1,25 @@
+{
+  "at": "2026-10-25 01:00:15.096926+00:00",
+  "receipt": {
+    "message_id": "300c0322-334f-49b6-8fb3-c976b9be0990",
+    "client_message_id": "12d0a676-b315-4ea6-9215-422d2251df26",
+    "target_case_id": null,
+    "selected_workflow_id": "d7cdee0d-2c2a-43f7-8843-0509c01436a4",
+    "expected_workflow_revision": 2,
+    "workflow_run_id": null,
+    "sequence": 3,
+    "role": "user",
+    "text": "지금 저장된 매출·직접원가 업무의 단계는 그대로 두고, 매일 한국 시간 10:05에 자동 실행하도록 시간을 바꿔 줘. 가정 매출 100000원·직접원가 30000원, 영업일 2026-10-24로 새 버전을 모의 실행하고 결과가 맞으면 바로 운영에 적용해 줘. 지금 수동 실행은 하지 말고, 저장한 버전과 모의 결과, 실제 다음 예약을 확인해서 알려 줘.",
+    "created_at": "2026-10-25T01:00:12.368465Z",
+    "processing": {
+      "status": "processing",
+      "result_message_id": null,
+      "error_code": null
+    },
+    "agent_running": true
+  },
+  "prompt": "지금 저장된 매출·직접원가 업무의 단계는 그대로 두고, 매일 한국 시간 10:05에 자동 실행하도록 시간을 바꿔 줘. 가정 매출 100000원·직접원가 30000원, 영업일 2026-10-24로 새 버전을 모의 실행하고 결과가 맞으면 바로 운영에 적용해 줘. 지금 수동 실행은 하지 말고, 저장한 버전과 모의 결과, 실제 다음 예약을 확인해서 알려 줘.",
+  "conversation_id": "8b829057-1721-4356-828c-150df4155d44",
+  "message_id": "300c0322-334f-49b6-8fb3-c976b9be0990",
+  "entry": "actual browser form through BFF"
+}

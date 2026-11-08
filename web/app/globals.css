@@ -42,6 +42,9 @@
         읽어 계산한다(2026-09-15). 새 틴트 면에 보조 문구를 놓으면 그 목록에도 쌍을 추가한다. */
   --sub-on-tint: #565e6b;
   --line: #e5e7eb;
+  /* 입력칸·버튼처럼 테두리로 자리를 알아봐야 하는 조작 요소의 선이다. `--line` 은 흰 배경에서
+     1.24:1 이라 WCAG 1.4.11(3:1)에 미달한다. 이 값은 흰 배경 3.30:1, `--paper` 3.19:1 이다. */
+  --control-line: #878e99;
 
   /* 상태 의미색 — 🔒 브랜드 주황과 **절대 혼용하지 않는다**.
      주황 CTA 와 '대기' 배지가 같은 화면에 놓일 때 색이 붙어 보이지 않도록
@@ -235,6 +238,9 @@
   --r-md: 10px;
   --r-lg: 12px;
   --r-pill: 999px;
+  --mgr-radius: 24px;
+  --mgr-input-size: 16px; /* iOS에서 입력 초점이 화면을 확대하지 않는 최소 크기입니다. */
+  --mgr-shadow: 0 4px 18px rgb(26 29 33 / .06);
 
   /* 엘리베이션 — **2단이다.** 이 파일에 실재하는 그림자가 둘뿐이라(토스트·매장 선택
      드롭다운) 값을 지어내지 않고 그대로 가져왔다. 3단을 선언하면 셋째는 쓰는 곳이 없는
@@ -521,7 +527,7 @@ a:active, button:active:not(:disabled), summary:active, [role='button']:active {
       다음에 이 클래스를 쓰는 밝은 화면이 같은 함정에 다시 빠진다 — 실제로 한 번
       우회한 적이 있다(`.shell-notice`·`.shell-warn` 이 그때 생겼다).
    측정은 `e2e/fixtures/readable.ts` 가 한다 — 눈이 아니라 대비비로. */
-.guardrail { margin-top: 18px; padding: 14px 0 14px 14px; border-left: 2px solid var(--orange); color: var(--sub); font-size: var(--t-sm); line-height: 1.6; }
+.guardrail { margin-top: 18px; padding: 14px; border-left: 2px solid var(--orange); color: var(--sub); font-size: var(--t-sm); line-height: 1.6; }
 .live-evidence { display: grid; gap: var(--s-2); margin: 22px 0 0; padding-top: 18px; border-top: 1px solid var(--line); }
 .live-evidence > div { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 10px; }
 .live-evidence dt { color: var(--sub); font-size: 11px; }
@@ -562,7 +568,7 @@ a:active, button:active:not(:disabled), summary:active, [role='button']:active {
 .case-next-check-reason { display: block; color: var(--ink); font-size: var(--t-sm); }
 .case-status-grid dd, .case-summary-list dd, .case-records dd { margin: 5px 0 0; overflow-wrap: anywhere; }
 .case-layout { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 28px; padding: 28px 0; }
-.case-main { display: grid; gap: 20px; }
+.case-main { display: grid; gap: 20px; min-width: 0; }
 .case-card { padding: 22px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 .case-card h2, .case-command-panel h2 { margin: 0 0 18px; font-size: var(--t-lead); }
 .case-summary-list, .case-records dl { display: grid; gap: var(--s-3); margin: 0; }
@@ -761,7 +767,9 @@ input[type="checkbox"], input[type="radio"] {
 .login-form-wrap { display: grid; place-items: center; padding: 40px; background: var(--paper); }
 .login-card { width: min(440px, 100%); padding: 38px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 .login-card h2 { margin: 0; font-size: var(--t-h1); font-weight: var(--w-strong); letter-spacing: -.045em; }
-.login-card > p { margin-bottom: 28px; color: var(--muted); line-height: 1.65; }
+/* 🔴 `.login-card > p` 가 사유 안내(`.login-reason--*`)보다 구체적이라 그 색을 보조색으로 덮었다
+   (critique E01 문제 6). 따로 이름 붙은 문단은 자기 규칙을 쓰므로 이름 없는 설명 문단에만 건다. */
+.login-card > p:not([class]) { margin-bottom: 28px; color: var(--muted); line-height: 1.65; }
 /* 🔴 **왜 이 화면으로 왔는지** (리뷰 A-23). 두 색으로 가른다 — 여기서 풀리는 일과
    서버 쪽 일은 사용자가 할 수 있는 것이 다르다([[permanent-block-vs-transient-failure]]). */
 .login-reason { margin: var(--s-3) 0 var(--s-4); padding: var(--s-3) var(--s-4); border-radius: var(--r-sm); font-size: var(--t-sm); line-height: 1.6; }
@@ -769,9 +777,32 @@ input[type="checkbox"], input[type="radio"] {
 .login-reason--retry { color: var(--st-wait-fg); background: var(--st-wait-bg); }
 .login-reason--blocked { color: var(--st-error-fg); background: var(--st-error-bg); }
 .login-card .guardrail { color: var(--notice-ink); background: var(--notice-bg); }
+/* 🔒 두 로그인 길은 이름 붙은 구역이다. 처음 온 점주가 간편 로그인을 먼저 보고, 초대받은 사람은
+   아래 구역으로 간다. 구역 사이는 선으로 나눈다. */
+.login-route { display: grid; gap: var(--s-2); margin-top: var(--s-5); }
+.login-route + .login-route { padding-top: var(--s-5); border-top: 1px solid var(--line); }
+/* 구역 이름이 구역 안에서 가장 먼저 읽혀야 누가 어느 길로 갈지 고른다 — 설명(16px)보다 크게 둔다(webapp-upgrade R13). */
+.login-route h3 { margin: 0; font-size: var(--t-lead); font-weight: var(--w-title); }
+.login-route > p { margin: 0; color: var(--muted); line-height: 1.65; }
+/* 직원이 간편 로그인을 누르면 초대 수락이 막힌다 — 설명이 아니라 경고이므로 본문색 줄과 왼쪽 선으로 둔다.
+   구역 소제목보다 작게 두어 점주의 주 경로를 누르지 않는다(webapp-upgrade R6, R13). 이유는 버튼 아래 보조 글이다. */
+.login-route > .login-staff-note { padding-left: var(--s-2); border-left: 2px solid var(--control-line); color: var(--ink); font-size: var(--t-body); font-weight: var(--w-body); }
+.login-route > .login-staff-why { color: var(--sub); font-size: var(--t-sm); line-height: 1.6; }
+.login-route .oauth-buttons { margin: var(--s-1) 0 0; }
+.login-route .field { margin: var(--s-2) 0; }
+/* 라벨이 바로 위 설명문보다 작으면 눈에 덜 띈다(critique E01 문제 5). 입력칸과 간편 로그인 버튼은
+   테두리로 자리를 알아보므로 조작 요소 선을 쓴다. 포커스 링은 공통 규칙 그대로다. */
+.login-route .field label { font-size: var(--t-body); }
+.login-route .field input, .login-route .oauth-button { border-color: var(--control-line); }
+.login-signup-note { margin: var(--s-4) 0 0; color: var(--sub); font-size: var(--t-sm); line-height: 1.6; }
 /* 🔒 어두운 스토리 패널 위의 eyebrow — `.eyebrow` 의 `--brand-dark` 는 여기서
    읽히지 않는다(어두운 배경 위 어두운 주황). 따라서 밝은 브랜드 틴트로 덮는다. */
 .login-story .eyebrow { color: var(--brand-bg); }
+/* 🔒 락업의 서비스명 글자(#3D2B24)는 어두운 패널 위에서 1.17:1이라 이름이 읽히지 않았다.
+   락업은 생성된 스프라이트라 색을 바꾸지 않고, 밝은 브랜드 바탕판 위에 올린다(11.9:1). */
+/* 받는 주소는 길 수 있다 — 휴대폰 폭에서 알림 상자를 넘지 않도록 어디서든 줄을 바꾼다. */
+.login-sent-to { overflow-wrap: anywhere; }
+.login-story .brand { align-self: flex-start; max-width: 100%; padding: var(--s-2) var(--s-4); border-radius: var(--r-lg); background: var(--brand-bg); }
 /* `.login-card .toast` 를 지웠다 — base 가 같은 값이 되어 사본이 됐다. 사본은 한쪽만
    바뀌면 조용히 갈라진다. `.login-card .guardrail` 은 더 따뜻한 값이라 남긴다. */
 
@@ -837,10 +868,15 @@ input[type="checkbox"], input[type="radio"] {
   /* 🔴 `1fr` 은 `minmax(auto, 1fr)` 이고 그 `auto` 최솟값이 **min-content** 다 —
      320px 화면에서 트랙이 432px 로 잡혀 카드(392px)와 `매직링크 받기` 버튼이 잘렸다. */
   .login-shell { grid-template-columns: minmax(0, 1fr); }
-  .login-story { min-height: 360px; padding: 34px var(--s-5); background-size: 64px 64px; }
-  .login-story .brand { margin-bottom: 64px; }
-  .login-story h1 { font-size: clamp(42px, 13vw, 64px); }
-  .login-form-wrap { padding: 36px 20px 56px; }
+  /* 🔒 휴대폰에서는 소개 영역을 띠로 줄인다. 반복해서 들어오는 점주가 매번 소개 문장을
+     스크롤해야 로그인 칸에 닿았다(390px 입력 y≈845, 320px 카드 전체가 첫 화면 밖).
+     제목 문구는 유지하고 설명·저작권만 좁은 화면에서 숨긴다. */
+  .login-story { min-height: 0; gap: var(--s-4); padding: var(--s-5) var(--s-5) var(--s-6); background-size: 64px 64px; }
+  .login-story .brand { margin-bottom: 0; }
+  .login-story .eyebrow { margin-bottom: var(--s-2); }
+  .login-story h1 { font-size: clamp(24px, 7vw, 34px); line-height: 1.3; letter-spacing: -.03em; }
+  .login-story p:not(.eyebrow), .login-story small { display: none; }
+  .login-form-wrap { padding: var(--s-5) 20px 56px; }
   .login-card { padding: 30px var(--s-5); }
 }
 
@@ -913,7 +949,17 @@ input[type="checkbox"], input[type="radio"] {
 .pos-storepick-current:hover { border-color: var(--brand); }
 .pos-storepick-current:disabled { opacity: .6; cursor: progress; }
 .pos-storepick-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pos-storepick-hint { margin: 0; padding: 0 var(--s-1); color: var(--rail-fg); font-size: 11px; line-height: 1.35; }
+/* 지점 이름(마지막 낱말)은 줄이지 않고 앞부분만 줄인다. 마지막 낱말도 칸보다 길면 그때만 줄인다.
+   🔴 앞부분이 남은 폭 2px 을 받으면 첫 글자 조각만 남아 'ı 성수점'으로 읽혔다(break-ui, 320px).
+   그래서 앞부분은 2.5em 보다 좁아지면 줄을 넘겨 한 줄 높이 밖으로 숨긴다. 지점 이름을 첫 줄에 두려고
+   순서를 앞에 두고(`order: -1`) 오른쪽에서부터 채운 뒤(`row-reverse`) 왼쪽으로 붙인다. 숨긴 앞부분도
+   DOM 에 남아 버튼의 접근성 이름은 전체 상호다.
+   ⚠️ 줄 넘김은 앞부분의 기준 크기로 정해진다. 기준을 내용 폭으로 두면 줄일 수 있는 앞부분까지 넘어가
+   넓은 화면에서도 'Aleksandra… 성수'가 '성수'만 남는다. 그래서 기준은 2.5em 이고 내용 폭까지만 늘린다. */
+.pos-storepick-name--split { display: flex; flex-flow: row-reverse wrap; justify-content: flex-end; align-content: flex-start; column-gap: .3em; min-width: 0; height: 1lh; }
+.pos-storepick-name-head { flex: 1 1 2.5em; min-width: 2.5em; max-width: max-content; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pos-storepick-name-tail { order: -1; flex: 0 0 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pos-storepick-hint { margin: 0; padding: 0 var(--s-1); color: var(--rail-fg); font-size: var(--t-caption); line-height: 1.35; }
 .pos-storepick-empty { margin: var(--s-2) 0 0; padding: 0 6px; color: var(--rail-fg); font-size: var(--t-caption); }
 /* 🔒 드롭다운은 **밝은 패널**이다 — 안쪽 텍스트는 본문 규칙(`--ink`·`--sub`)을 그대로 쓴다. */
 .pos-storepick-list { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; display: grid; gap: var(--s-1); max-height: 60vh; margin: 0; padding: 6px; overflow: auto; list-style: none; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--e-2); }
@@ -995,14 +1041,7 @@ input[type="checkbox"], input[type="radio"] {
       있다" 를 사실로 읽는다 — 문서상 사실이지 화면의 사실이 아니다.
    ⚠️ 되살릴 때는 `Block` 을 **실제로 쓰는 화면과 함께** 되살려라. 소비자 없는 선택지는
       다시 죽는다([[readers-without-a-writer]]). */
-/* 🔴 **아래 여백이 입구 자리를 비워 둔다** (PLAN_58 A1). 우하단 입구는 `fixed` 라
-   본문 위에 뜬다 — 실측에서 `elementsFromPoint` 가 입구 밑에 `TD.tbl` 을 보고했다.
-   표 마지막 줄의 `자세히 보기` 가 정확히 그 자리이므로, 여백이 없으면 **끝까지 스크롤해도
-   닿지 않는 행**이 생긴다. `.pos-content` 가 독립 스크롤하므로 이 여백은 바닥에
-   닿았을 때만 보인다.
-   ⚠️ 입구 높이(`--touch-min`)와 그 아래 여백(`--s-5`)을 **같은 값으로** 유지해야 한다 —
-      한쪽만 바꾸면 다시 겹친다. */
-.pos-content { min-height: 0; padding: var(--s-4) 20px calc(var(--touch-min) + var(--s-5) + var(--s-4)); overflow: hidden auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-content: start; }
+.pos-content { min-height: 0; padding: var(--s-4) 20px; overflow: hidden auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-content: start; }
 .pos-content > * { min-width: 0; }
 
 /* PoS 4:3 (1024×768) — 레일 72px 아이콘 전용.
@@ -1050,7 +1089,12 @@ input[type="checkbox"], input[type="radio"] {
   .pos-nav a .pos-nav-label { position: static; width: auto; height: auto; margin: 0; padding: 0; overflow: hidden; clip: auto; clip-path: none; white-space: nowrap; }
   .pos-main { height: auto; min-height: 100vh; }
   /* 탭바가 본문 위에 뜨므로 그만큼 바닥을 비운다 — 안 그러면 마지막 행이 영영 안 닿는다. */
-  .pos-content { padding-bottom: calc(var(--tabbar-h) + var(--touch-min) + var(--s-5)); }
+  .pos-content { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--s-5)); }
+  /* 집중 표시(`AppShell focus`) — 첫 안내처럼 화면 안에 나가는 길이 있는 첫 진입 화면만 켠다.
+     🔒 위의 "레일을 지우지 않는다" 를 뒤집는 것이 아니다. 매장이 0곳인 점주에게 잠긴 메뉴 8개는
+        선택지만 늘리고, 탭바가 첫 화면 끝의 고지 문장을 덮었다(webapp-upgrade R42). */
+  .pos-shell[data-focus='true'] .pos-rail { display: none; }
+  .pos-shell[data-focus='true'] .pos-content { padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-5)); }
 }
 
 /* 유예·잠금 배너 (PLAN_49 M1.3) — 🔒 잠금은 예외색, 체험은 브랜드 틴트.
@@ -1058,6 +1102,9 @@ input[type="checkbox"], input[type="radio"] {
 .grace-banner { display: flex; align-items: center; gap: var(--s-3); min-height: var(--touch-min); padding: var(--s-2) 20px; border-bottom: 1px solid var(--line); font-size: var(--t-sm); }
 .grace-banner p { flex: 1 1 auto; margin: 0; }
 .grace-banner b { font-weight: var(--w-title); }
+/* 체험 기간('체험 D-14 · 8월 30일까지')은 한 묶음이다. 휴대폰 폭에서는 자기 줄에 둔다. */
+.grace-banner-term { white-space: nowrap; }
+@media (max-width: 600px) { .grace-banner-term { display: block; } }
 .grace-banner--trial { color: var(--brand-dark); background: var(--brand-bg); }
 .grace-banner--locked { color: var(--st-error-fg); background: var(--st-error-bg); }
 /* 🔴 **매장이 조용히 바뀐 것을 알린다** (리뷰 A-19). 셸 띠와 같은 자리에 서지만 성격이
@@ -1123,24 +1170,92 @@ input[type="checkbox"], input[type="radio"] {
 /* [C3-a] 법적 고지 — 접히지 않고 눈에 띄는 자리에 둔다. 🔒 상태 의미색을 쓰지 않는다:
    고지는 경고도 오류도 아니다. 배지 규약을 흐리면 진짜 경고가 안 읽힌다. */
 .intro-disclaimer { padding: 20px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
-.intro-disclaimer h2 { margin: 0 0 var(--s-2); font-size: 14px; font-weight: var(--w-title); }
-.intro-disclaimer p { margin: 0; color: var(--sub); font-size: var(--t-sm); line-height: 1.7; }
+/* 제목은 본문보다 크게 둔다 — 같은 크기면 제목이 본문 첫 줄처럼 읽힌다(webapp-upgrade F2). */
+.intro-disclaimer h2 { margin: 0 0 var(--s-2); font-size: var(--t-lead); font-weight: var(--w-title); }
+/* 법적 고지와 결제 조건은 부연이 아니라 사실이다 — 보조 글자가 아니라 본문색으로 읽힌다. */
+.intro-disclaimer p { margin: 0; color: var(--ink); font-size: 14px; line-height: 1.7; }
 .intro-disclaimer b { color: var(--ink); }
-
-.intro-phase2 h2 { margin: 0 0 var(--s-3); font-size: var(--t-body); font-weight: var(--w-title); }
-.intro-phase2 ul { display: grid; gap: var(--touch-gap); margin: 0; padding: 0; list-style: none; }
-.intro-phase2 li { display: grid; gap: 2px; padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
-.intro-phase2 b { font-size: 14px; }
-.intro-phase2 span { color: var(--sub); font-size: var(--t-caption); }
 
 .intro-branch { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--touch-gap); }
 .intro-cta { display: inline-flex; align-items: center; justify-content: center; min-height: var(--touch-cta); padding: 0 20px; border: 1px solid var(--line); border-radius: var(--r-md); font-weight: var(--w-title); background: var(--panel); }
 .intro-cta--primary { color: var(--on-brand); border-color: var(--brand-dark); background: var(--brand-dark); }
 
+/* 첫 진입 단계형 안내 (PLAN_74). 말풍선의 면·모서리는 매니저 대화(`--mgr-radius`, `--st-user-bg`)를 따른다.
+   🔒 비활성 버튼은 opacity 로 흐리지 않는다 — 글자 대비가 기준 아래로 떨어진다. */
+/* 바깥(`.frg-page`)은 공통 셸 규칙대로 전체 폭을 쓰고, 대화 열만 읽기 좋은 너비로 가운데 둔다. */
+.frg-column { display: grid; gap: var(--s-5); width: 100%; max-width: 48rem; margin-inline: auto; }
+.frg { display: grid; gap: var(--s-4); }
+.frg-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--s-3); }
+/* 매니저 그림은 질문 말풍선 왼쪽 위에 둔다 — 말하는 주체가 누구인지 말풍선과 한 줄에서 보인다. */
+.frg-say { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--s-3); }
+.frg-avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--panel); object-fit: cover; }
+.frg-head-text { display: grid; gap: var(--s-1); min-width: 0; }
+.frg-progress { margin: 0; color: var(--sub); font-size: var(--t-sm); }
+.frg-head h2 { margin: 0; font-size: var(--t-h3); font-weight: var(--w-title); line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+.frg-skip { align-self: start; display: inline-flex; align-items: center; min-height: var(--touch-min); padding: 0 var(--s-2); color: var(--sub); font-size: var(--t-sm); text-decoration: underline; text-underline-offset: 3px; }
+.frg-log { display: grid; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+.frg-turn { display: grid; gap: var(--s-3); }
+.frg-bubble { display: grid; gap: var(--s-3); padding: var(--s-4); border-radius: var(--mgr-radius); }
+.frg-bubble[data-role='manager'] { border: 1px solid var(--line); border-top-left-radius: var(--r-sm); background: var(--panel); box-shadow: var(--mgr-shadow); }
+.frg-bubble[data-role='user'] { justify-self: end; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); max-width: min(100%, 32rem); color: var(--ink); background: var(--st-user-bg); border-bottom-right-radius: var(--r-sm); overflow-wrap: anywhere; }
+.frg-bubble p { margin: 0; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.frg-meta { color: var(--sub-on-tint); font-size: var(--t-sm); }
+.frg-question { font-size: var(--t-lead); font-weight: var(--w-title); }
+.frg-help { margin: 0; color: var(--sub); font-size: var(--t-sm); line-height: 1.6; word-break: keep-all; }
+.frg-bubble input, .frg-bubble select { box-sizing: border-box; width: 100%; min-width: 0; min-height: var(--touch-min); padding: 0 var(--s-3); border: 1px solid var(--control-line); border-radius: var(--r-md); color: var(--ink); font: inherit; font-size: 16px; background: var(--panel); }
+/* 막힌 칸은 테두리로도 보인다 — 아래 빨간 한 줄만으로는 어느 칸인지 놓친다(critique E03 문제 2).
+   굵기를 바꾸면 칸이 흔들리므로 안쪽 그림자로 한 겹 더한다. */
+.frg-bubble [aria-invalid='true'] { border-color: var(--st-error-fg); box-shadow: inset 0 0 0 1px var(--st-error-fg); }
+.frg-field { display: grid; gap: var(--s-2); }
+.frg-field label, .frg-search label { display: grid; gap: var(--s-1); font-size: var(--t-sm); font-weight: var(--w-title); }
+.frg-invalid { margin: 0; color: var(--st-error-fg); font-size: var(--t-sm); }
+/* 매장 추가 직전의 법적 고지. 부연이 아니라 사실이므로 보조색이 아니라 본문색이다.
+   🔒 `.frg-notice` 는 실패 알림의 이름이다 — 고지는 경고가 아니므로 같은 이름·색을 쓰지 않는다. */
+.frg-legal { margin: 0; color: var(--ink); font-size: var(--t-sm); line-height: 1.6; word-break: keep-all; }
+.frg-notice { margin: 0; padding: var(--s-3) var(--s-4); border-radius: var(--r-md); color: var(--st-error-fg); background: var(--st-error-bg); }
+.frg-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--touch-gap); }
+.frg-actions .frg-help { flex: 1 1 14rem; }
+.frg .intro-cta { cursor: pointer; }
+.frg-edit, .frg-text-button { min-height: var(--touch-min); padding: 0 var(--s-3); border: 0; color: var(--ink); font: inherit; font-size: var(--t-sm); text-decoration: underline; text-underline-offset: 3px; background: none; cursor: pointer; }
+.frg-candidates { display: grid; gap: var(--touch-gap); margin: 0; padding: 0; list-style: none; }
+/* 말풍선 안의 후보는 카드를 겹치지 않고 구분선으로 나눈다. */
+.frg-candidates li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); padding: var(--s-3) 0 0; border-top: 1px solid var(--line); }
+.frg-candidates li > div { display: grid; gap: var(--s-1); min-width: 0; overflow-wrap: anywhere; }
+.frg-search { display: grid; gap: var(--s-2); }
+.frg-search-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--touch-gap); }
+.frg-checks { display: grid; margin: 0; padding: 0; list-style: none; }
+.frg-checks li { display: flex; justify-content: space-between; gap: var(--s-3); padding: var(--s-2) 0; border-bottom: 1px solid var(--line); }
+.frg-checks b { color: var(--st-wait-fg); }
+.frg-checks li[data-done='true'] b { color: var(--st-done-fg); }
+.frg-features { display: grid; gap: var(--s-3); }
+.frg-features h3 { margin: 0; font-size: var(--t-body); font-weight: var(--w-title); }
+.frg-features ul { display: grid; gap: var(--touch-gap); margin: 0; padding: 0; list-style: none; }
+.frg-features li { display: grid; gap: var(--s-1); padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+.frg-state { color: var(--sub); font-size: var(--t-sm); }
+.frg-features li[data-open='true'] .frg-state { color: var(--st-done-fg); font-weight: var(--w-title); }
+.frg-more { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); }
+.frg-text-link { display: inline-flex; align-items: center; min-height: var(--touch-min); padding: 0 var(--s-2); color: var(--ink); font-size: var(--t-sm); font-weight: var(--w-strong); text-decoration: underline; text-underline-offset: 3px; }
+.frg .reg-similar { display: grid; gap: var(--s-2); padding: var(--s-4); border: 1px solid var(--st-user-fg); border-radius: var(--r-lg); }
+.frg .reg-similar h2 { margin: 0; font-size: var(--t-body); font-weight: var(--w-title); }
+@media (prefers-reduced-motion: no-preference) {
+  .frg-turn > * { animation: frg-in 160ms ease-out; }
+  @keyframes frg-in { from { opacity: 0; transform: translateY(4px); } }
+}
+@media (max-width: 480px) {
+  .frg-say { gap: var(--s-2); }
+  .frg-avatar { width: 40px; height: 40px; }
+  .frg-candidates li { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* OAuth 로그인 버튼 (PLAN_49 M1.4) — 켜진 provider 만 렌더된다. */
 .oauth-buttons { display: grid; gap: var(--touch-gap); margin: 0 0 20px; }
 .oauth-button { min-height: var(--touch-cta); padding: 0 18px; border: 1px solid var(--line); border-radius: var(--r-md); color: var(--ink); font-weight: var(--w-title); background: var(--panel); cursor: pointer; }
-.oauth-button:disabled { opacity: .6; cursor: default; }
+/* 로그인 화면에 간편 로그인이 있으면 이 버튼이 주요 버튼이다 — 브랜드 면으로 그린다(webapp-upgrade F15). */
+.oauth-button.oauth-button--primary { color: var(--on-brand); border-color: var(--brand-dark); background: var(--brand-dark); }
+.oauth-button.oauth-button--primary:hover:not(:disabled) { border-color: var(--brand-hover); background: var(--brand-hover); }
+/* 누른 뒤 이동을 기다리는 동안이다. 투명도로 흐리면 브랜드 면 위 흰 글자가 2.5:1까지 떨어지므로,
+   공통 비활성 버튼(`.button:disabled`)처럼 비활성 면과 보조 글자색으로 그린다(webapp-upgrade R15). */
+.oauth-button:disabled, .oauth-button.oauth-button--primary:disabled { color: var(--sub); border-color: var(--line); background: var(--paper); cursor: not-allowed; }
 
 /* 매장 등록 진행 보드 (PLAN_49 M2) */
 /* 🔴 여기에도 `max-width: 760px` 이 있었다 — `등록 진행` 역시 1202px 칸에서 758px 만
@@ -1163,17 +1278,35 @@ input[type="checkbox"], input[type="radio"] {
    오른쪽 끝이 한눈에 안 들어온다. 넓어진 폭은 **두 칸을 나란히 세우는 데** 쓴다. */
 .reg-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: var(--touch-gap); margin: var(--s-3) 0; max-width: 880px; }
 .reg-fields label { display: grid; gap: var(--s-1); font-size: var(--t-caption); font-weight: var(--w-strong); }
-.reg-fields input, .reg-fields select, .reg-row-search input { min-height: var(--touch-min); padding: 0 var(--s-3); border: 1px solid var(--line); border-radius: var(--r-sm); font-size: 14px; }
+/* 🔒 입력은 16px — 그보다 작으면 iOS Safari 가 포커스 때 화면을 확대한다. */
+.reg-fields input, .reg-fields select, .reg-row-search input { min-height: var(--touch-min); padding: 0 var(--s-3); border: 1px solid var(--line); border-radius: var(--r-sm); font-size: 16px; }
 .reg-fields select { min-width: 0; color: var(--ink); background: var(--panel); }
 .reg-cta { min-height: var(--touch-cta); padding: 0 20px; border: 1px solid var(--brand-dark); border-radius: var(--r-md); color: var(--on-brand); font-weight: var(--w-title); background: var(--brand-dark); cursor: pointer; }
-.reg-cta:disabled { opacity: .5; cursor: default; }
+/* 🔒 첫 진입 화면의 비활성 버튼은 불투명도를 낮추지 않는다(2026-10-29 DESIGN.md).
+   흰 글자에 반투명 주황은 2.47:1이라 무엇을 못 누르는지조차 읽히지 않았다. */
+.reg-cta:disabled, .intro-cta:disabled, .consent-actions .button.primary:disabled,
+.reg-candidates button:disabled, .reg-row-search button:disabled { color: var(--sub-on-tint); border-color: var(--line); background: var(--st-sys-bg); cursor: not-allowed; }
+.reg-cta, .intro-cta, .consent-actions .button { transition: transform var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease); }
+.reg-cta:hover:not(:disabled), .intro-cta--primary:hover:not(:disabled) { border-color: var(--brand-hover); background: var(--brand-hover); }
+/* 누르면 바로 반응한다 — 처음 쓰는 점주에게 '눌렸다'를 손끝으로 알려 준다. */
+.reg-cta:active:not(:disabled), button.intro-cta:active:not(:disabled), a.intro-cta:active,
+.consent-actions .button:active:not(:disabled) { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) {
+  .reg-cta:active:not(:disabled), button.intro-cta:active:not(:disabled), a.intro-cta:active,
+  .consent-actions .button:active:not(:disabled) { transform: none; }
+}
+/* 해야 할 일을 말하는 안내는 부연 설명(`.reg-hint`)보다 크고 진하게 둔다. */
+.reg-next { margin: 0; color: var(--ink); font-size: var(--t-sm); font-weight: var(--w-strong); }
 
 /* 🔒 유사 확인은 경고가 아니라 질문이다 — 예외색(빨강)을 쓰지 않는다. */
 .reg-similar { border-color: var(--st-user-fg); background: var(--st-user-bg); }
 .reg-similar ul { display: grid; gap: 6px; margin: 10px 0; padding: 0; list-style: none; }
 .reg-similar li { display: grid; gap: 2px; font-size: var(--t-sm); }
 .reg-similar-actions { display: flex; flex-wrap: wrap; gap: var(--touch-gap); margin-bottom: var(--s-2); }
-.reg-similar-actions button { min-height: var(--touch-cta); padding: 0 18px; border: 1px solid var(--line); border-radius: var(--r-md); font-weight: var(--w-title); background: var(--panel); cursor: pointer; }
+/* 🔒 보조 버튼에만 건다 — `.reg-cta`까지 잡으면 주요 버튼의 진한 면을 흰 면으로 덮어 흰 글자가 사라진다(webapp-upgrade F17). */
+.reg-similar-actions button:not(.reg-cta) { min-height: var(--touch-cta); padding: 0 18px; border: 1px solid var(--line); border-radius: var(--r-md); color: var(--ink); font-weight: var(--w-title); background: var(--panel); cursor: pointer; }
+/* 두 선택지가 같은 무게(R7·R8)여도 요청 중 잠김은 보인다 — 다른 비활성 버튼과 같은 면이다. */
+.reg-similar-actions button:disabled { color: var(--sub-on-tint); border-color: var(--line); background: var(--st-sys-bg); cursor: not-allowed; }
 
 .reg-notice { padding: var(--s-3) var(--s-4); border-radius: 10px; color: var(--st-error-fg); font-size: var(--t-sm); background: var(--st-error-bg); }
 /* 🔒 목록 구획만 그리드다 — `.reg-board section` 으로 잡으면 등록 폼·유사 확인 패널의
@@ -1191,19 +1324,50 @@ input[type="checkbox"], input[type="radio"] {
    ⚠️ **행(`.reg-row`) 전체에 씌우면 안 된다.** 그 안에는 지도 검색 입력·후보 버튼·확정
       버튼이 있어서 오버레이가 그것들을 통째로 삼킨다. 머리 블록에만 씌운다 — 여기에는
       링크와 상태 배지(누르는 것이 아니다)뿐이다. */
-.reg-row-head { position: relative; min-height: var(--touch-min); display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); }
+.reg-row-head { position: relative; min-height: var(--touch-min); display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--s-2) var(--s-3); }
 .reg-row-head a::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-sm); }
-.reg-row-head > div { display: grid; gap: 2px; }
+/* 링크 요소 자체도 손가락 높이(44px 이상)를 갖게 한다. 위쪽 여백은 카드 안쪽 여백으로
+   되돌리고, 아래쪽 여백만큼 주소 줄을 내려 링크 상자가 주소 글자를 덮지 않게 한다. */
+.reg-row-head a { display: inline-block; padding-block: 11px; margin-top: -11px; }
+/* 🔒 이름이 길면 배지가 이름 아래로 내려간다. 줄바꿈이 없으면 띄어쓰기 없는 긴 상호가 배지를 카드 밖으로 밀어 글자가 잘렸다(break-ui 2026-10-29). */
+.reg-row-head > div { flex: 1 1 auto; display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 
 .reg-candidates { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.reg-candidates li { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: 10px var(--s-3); border: 1px solid var(--line); border-radius: 10px; }
-.reg-candidates li > div { display: grid; gap: 2px; font-size: var(--t-sm); }
+.reg-candidates li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3); padding: 10px var(--s-3); border: 1px solid var(--line); border-radius: 10px; }
+.reg-candidates li > div { flex: 1 1 10rem; display: grid; gap: 2px; min-width: 0; font-size: var(--t-sm); overflow-wrap: anywhere; }
 .reg-candidates button, .reg-row-search button { min-height: var(--touch-min); padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-sm); font-weight: var(--w-strong); background: var(--panel); cursor: pointer; }
-.reg-candidates button[aria-pressed='true'] { color: var(--on-brand); border-color: var(--brand-dark); background: var(--brand-dark); }
+/* 후보 이름이 고르는 근거다 — 주소보다 한 단계 크게 쓴다. */
+.reg-candidates li > div b { font-size: var(--t-body); font-weight: var(--w-strong); }
+/* 비슷한 후보는 주소로 가려낸다 — 주소와 근거 줄도 본문 보조 크기로 읽히게 한다. 주소는 본문색이다. */
+.reg-candidates li > div .reg-hint { font-size: var(--t-sm); }
+.reg-candidates li > div b + .reg-hint { color: var(--ink); font-size: var(--t-body); }
+/* 🔒 고른 후보는 테두리로 표시한다. 꽉 찬 주황은 '눌러야 할 주 버튼'으로 읽혀, 이미 고른 후보가
+   다음 행동처럼 보였다(2026-10-29 critique E04). 글자 대비 4.57:1. */
+.reg-candidates button[aria-pressed='true'] { color: var(--brand-dark); border-color: var(--brand-dark); background: var(--brand-bg); }
+/* 지금 할 일이 위치 고르기 하나뿐인 업장 상세에서는 첫 후보 버튼을 주 버튼으로 그린다(webapp-upgrade F7).
+   🔒 `:not(:disabled)` — 같은 명시도의 비활성 규칙을 덮으면 처리 중에도 눌러야 할 버튼처럼 보인다. */
+.reg-candidates button.reg-cta:not(:disabled) { color: var(--on-brand); border-color: var(--brand-dark); background: var(--brand-dark); }
+.reg-candidates button.reg-cta:hover:not(:disabled) { border-color: var(--brand-hover); background: var(--brand-hover); }
+/* 넓은 화면에서 후보 이름과 선택 버튼이 1000px 넘게 떨어져 줄을 따라 읽다 다른 후보를 누르기 쉬웠다(webapp-upgrade F6). */
+.reg-candidates, .reg-row-search { max-width: 40rem; }
 
 .reg-row-search { display: flex; gap: var(--touch-gap); }
-.reg-row-search label { flex: 1 1 auto; display: grid; }
+/* 🔒 입력은 줄어들 수 있어야 한다 — 기본 최소 폭이 남으면 320px 에서 찾기 버튼이 카드 밖으로 밀린다. */
+.reg-row-search label { flex: 1 1 auto; display: grid; min-width: 0; }
+.reg-row-search > input, .reg-row-search label input { flex: 1 1 auto; min-width: 0; }
 .reg-row-commit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--touch-gap); }
+/* 매장 행의 등록 3단계. 지금 단계는 사용자 행동 색, 끝난 단계는 확인 표시로 둔다.
+   번호와 확인 표시는 꾸밈이라 읽기 프로그램에 넘기지 않는다(순서는 목록이 전한다). */
+.reg-steps { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); margin: 0; padding: 0; list-style: none; counter-reset: reg-step; color: var(--sub); font-size: var(--t-sm); }
+.reg-steps li { counter-increment: reg-step; display: inline-flex; align-items: center; gap: var(--s-1); }
+.reg-steps li::before { content: counter(reg-step) / ''; display: inline-grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--line); border-radius: 50%; font-size: var(--t-caption); }
+.reg-steps li[aria-current='step'] { color: var(--st-user-fg); font-weight: var(--w-strong); }
+.reg-steps li[aria-current='step']::before { border-color: var(--st-user-fg); background: var(--st-user-bg); }
+.reg-steps li[data-done='true'] { color: var(--st-done-fg); }
+.reg-steps li[data-done='true']::before { content: '✓' / ''; border-color: var(--st-done-fg); background: var(--panel); }
+/* 결제가 남은 단계는 결제 영역으로 가는 링크다. 누르는 영역을 버튼과 같은 높이로 맞춘다. */
+.reg-steps a { display: inline-flex; align-items: center; min-height: var(--touch-min); color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.reg-row-commit a { font-weight: var(--w-strong); color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 
 /* 상태 배지 — 🔒 브랜드 주황과 혼용하지 않는다(`_설계브리프` §1). */
 .state-badge { flex: 0 0 auto; padding: var(--s-1) 10px; border-radius: var(--r-pill); font-size: var(--t-caption); font-weight: var(--w-title); }
@@ -1211,6 +1375,10 @@ input[type="checkbox"], input[type="radio"] {
 .state-badge--sys { color: var(--st-sys-fg); background: var(--st-sys-bg); }
 .state-badge--wait { color: var(--st-wait-fg); background: var(--st-wait-bg); }
 .state-badge--done { color: var(--st-done-fg); background: var(--st-done-bg); }
+/* 후보 주소가 입력한 주소와 글자로 같을 때만 붙는 표시 — 다르다는 표시는 두지 않는다(webapp-upgrade F12). */
+.addr-match { color: var(--st-done-fg); font-size: var(--t-caption); font-weight: var(--w-strong); }
+/* 후보 주소와 같은 크기로 두어 한두 글자 차이도 견줄 수 있게 한다(webapp-upgrade R8). 색은 셸 규칙 뒤에서 정한다. */
+.reg-entered { font-size: var(--t-body); }
 .state-badge--error { color: var(--st-error-fg); background: var(--st-error-bg); }
 .state-badge--policy { color: var(--st-policy-fg); background: var(--st-policy-bg); }
 
@@ -1220,6 +1388,8 @@ input[type="checkbox"], input[type="radio"] {
 .billing-panel { display: grid; gap: var(--s-2); margin-top: var(--s-4); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 .billing-panel h2 { margin: 0; font-size: var(--t-body); font-weight: var(--w-title); }
 .billing-panel .reg-cta { justify-self: start; margin-top: var(--s-1); }
+/* 구독 해지는 패널의 주요 행동이 아니다 — grid 폭으로 늘이지 않고 작은 보조 버튼으로 둔다(webapp-upgrade F14). */
+.billing-panel .billing-cancel { justify-self: start; padding: var(--s-2) var(--s-3); font-size: var(--t-sm); }
 
 /* 기능 게이트 목록 (PLAN_49 M2) — 🔒 잠긴 항목을 숨기지 않는다. */
 .gate-list { display: grid; gap: var(--touch-gap); margin: 0; padding: 0; max-width: 760px; list-style: none; }
@@ -1296,6 +1466,9 @@ input[type="checkbox"], input[type="radio"] {
 .hub-card-lock { grid-column: 2 / -1; margin: 0; color: var(--st-wait-fg); font-size: var(--t-caption); line-height: 1.55; }
 /* 카드 전체가 링크의 히트 영역이 된다 — 제목 글자만 누를 수 있으면 카드처럼 안 보인다. */
 .hub-card a::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-lg); }
+/* Filtering the anchor on press shrinks the stretched link to its text box. */
+.hub-card a:active { filter: none; }
+.hub-card:has(a:active) { background: var(--st-sys-bg); }
 .hub-card { transition: border-color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease); }
 .hub-card:hover { border-color: var(--brand-dark); }
 .hub-card:has(a:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
@@ -1593,9 +1766,9 @@ input[type="checkbox"], input[type="radio"] {
 .ops-area h2 { margin: 0; font-size: var(--t-body); font-weight: var(--w-title); }
 /* 🔒 승인 경계는 정책 미결(보라)이 아니라 시스템 규약이다 — 회색 톤으로 둔다. */
 .ops-boundary { margin: 0; padding: var(--s-2) 10px; border-radius: var(--r-sm); color: var(--st-sys-fg); font-size: var(--t-caption); background: var(--st-sys-bg); }
-.ops-area ul { display: grid; gap: var(--s-1); margin: 0; padding: 0; list-style: none; }
-.ops-area li { display: grid; gap: 1px; padding: 6px 0; border-top: 1px solid var(--line); }
-.ops-area li:first-child { border-top: 0; }
+.ops-area ul:not(.hub-grid) { display: grid; gap: var(--s-1); margin: 0; padding: 0; list-style: none; }
+.ops-area li:not(.hub-card) { display: grid; gap: 1px; padding: 6px 0; border-top: 1px solid var(--line); }
+.ops-area li:not(.hub-card):first-child { border-top: 0; }
 .ops-area li a { min-height: var(--touch-min); display: flex; align-items: center; font-weight: var(--w-strong); }
 .ops-more { justify-self: start; min-height: var(--touch-min); display: inline-flex; align-items: center; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-sm); font-size: var(--t-sm); font-weight: var(--w-strong); }
 
@@ -1755,33 +1928,69 @@ input[type="checkbox"], input[type="radio"] {
 /* ─── `B1a` 약관·개인정보 동의 ────────────────────────────────────────────── */
 
 /* 🔒 셸 밖 화면이다 — 아직 제품을 쓰기로 하지 않은 사람에게 내비를 보여 주지 않는다. */
-.consent-page { max-width: 560px; margin: 0 auto; padding: 40px 20px; }
-.consent-gate { display: grid; gap: var(--s-3); }
+/* 🔒 셸 밖이라 `.workspace-shell` 의 `--sub` 재지정이 닿지 않는다. 회색 바탕 위 보조 글자가
+   4.39:1이었으므로 이 화면에서도 틴트용 보조색(5.95:1)을 쓴다. */
+.consent-page { --sub: var(--sub-on-tint); max-width: 560px; margin: 0 auto; padding: 40px 20px; }
+/* 🔒 트랙을 화면 폭에 묶는다. 띄어쓰기 없는 긴 문안 버전이 auto 트랙을 넓혀 320px에서 버튼까지 화면 밖으로 밀었다(break-ui 2026-10-29). */
+.consent-gate { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
 .consent-gate-title { margin: 0; font-size: 22px; font-weight: var(--w-display); }
 .consent-gate-lead { margin: 0; color: var(--sub); font-size: 14px; }
 .consent-gate-error { margin: 0; color: var(--st-error-fg); font-size: var(--t-sm); font-weight: var(--w-strong); }
-.consent-list { display: grid; gap: var(--s-1); margin: var(--s-2) 0 0; padding: 0; list-style: none; }
+.consent-list { display: grid; gap: var(--s-2); margin: var(--s-2) 0 0; padding: 0; list-style: none; }
+/* 행이 카드다 — 문안 링크를 라벨 밖으로 꺼냈으므로 테두리는 라벨이 아니라 행이 진다.
+   고른 행은 옅은 브랜드 면으로 바뀌어, 무엇을 골랐는지 체크 표시 하나에 기대지 않는다. */
+.consent-row { position: relative; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); transition: background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease); }
+.consent-row:has(input:checked) { border-color: var(--brand-line); background: var(--brand-bg); }
+/* 전체 동의는 항목이 아니라 항목을 묶는 조작이다 — 구분선으로 항목과 떼어 둔다. */
+.consent-row--all { margin-bottom: var(--s-3); }
+.consent-row--all::after { content: ''; position: absolute; right: 0; bottom: calc((var(--s-2) + var(--s-3)) / -2 - 1px); left: 0; border-top: 1px solid var(--line); }
 /* 🔒 행 전체가 라벨이다 — 체크박스만 누를 수 있으면 터치 화면에서 표적이 너무 작다. */
-.consent-row label { display: flex; align-items: flex-start; gap: 10px; min-height: var(--touch-min); padding: 10px var(--s-3); border: 1px solid var(--line); border-radius: 10px; background: var(--panel); cursor: pointer; }
+.consent-row label { display: flex; align-items: flex-start; gap: 10px; min-height: var(--touch-min); padding: 10px var(--s-3); cursor: pointer; }
 .consent-row label > span { display: grid; gap: 2px; min-width: 0; }
+.consent-row .reg-hint { font-size: var(--t-sm); }
 .consent-row input { flex: 0 0 auto; width: 20px; height: 20px; margin-top: 2px; accent-color: var(--brand); }
-.consent-actions { display: grid; gap: var(--touch-gap); margin-top: var(--s-2); }
+/* 문안 링크는 체크박스 글자 줄에 맞춰 들여 쓰고, 손가락 높이(48px)를 준다. */
+.consent-doc-link { display: flex; align-items: center; min-height: var(--touch-min); margin-top: calc(-1 * var(--s-2)); padding: 0 var(--s-3) 0 calc(var(--s-3) + 30px); color: var(--brand-dark); font-size: var(--t-sm); font-weight: var(--w-strong); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.consent-actions { display: grid; gap: var(--s-4); margin-top: var(--s-2); }
 .consent-actions form { display: grid; }
-.consent-actions .button { min-height: var(--touch-cta); }
+.consent-actions .button.primary { min-height: var(--touch-cta); }
+/* 나가기는 거절할 수 있다는 약속이라 늘 보이되, 동의와 같은 무게로 겨루지 않는다. */
+.consent-exit { color: var(--sub); border-color: transparent; background: transparent; }
+.consent-exit:hover { color: var(--ink); text-decoration: underline; }
 
 /* ─── `C7a` 업장 상세 ─────────────────────────────────────────────────────── */
 
-.store-detail { display: grid; gap: var(--s-4); align-content: start; }
+.store-detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-content: start; }
 .store-detail-head { display: grid; gap: 6px; padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
 .store-detail-head h2 { margin: 0; font-size: 18px; font-weight: var(--w-display); }
 /* 🔒 등록 상태와 지도 상태는 **다른 축**이라 나란히 둔다 — 합치면 "위치는 확정됐는데
    확정에 실패한" 매장을 표현할 방법이 사라진다. */
 .store-detail-stages { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--s-1) 0 0; }
-.store-detail-blockers { padding: var(--s-4); border: 1px solid var(--st-wait-fg); border-radius: var(--r-lg); background: var(--st-wait-bg); }
-.store-detail-blockers h3 { margin: 0 0 6px; font-size: 14px; font-weight: var(--w-title); color: var(--st-wait-fg); }
-.store-detail-blockers ul { margin: 0; padding-left: 18px; font-size: var(--t-sm); }
-.store-detail-actions { display: grid; gap: var(--touch-gap); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
-.store-detail-actions h3 { margin: 0; font-size: 14px; font-weight: var(--w-title); }
+/* 소제목은 한 규칙으로 맞춘다 — 구역마다 크기가 다르면 무엇이 같은 수준인지 읽히지 않는다. */
+.store-detail h3 { margin: 0; font-size: var(--t-body); font-weight: var(--w-title); }
+/* 🔒 조건 상자는 다른 구역과 같은 중립 면이다. 노란 면이 화면에서 가장 진해 아직 누를 수 없는
+   확정 버튼이 첫 행동처럼 보였다(2026-10-29 critique E05). 남은 조건은 '필요' 글자색으로 구분한다. */
+.store-detail-blockers { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
+/* 남은 조건은 체크 목록이다 — 완료·남음과 채우러 가는 길을 한 줄에 둔다. */
+.store-detail-blockers ul { display: grid; gap: var(--s-2); margin: 0; padding: 0; list-style: none; font-size: var(--t-sm); }
+.store-detail-blockers li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); }
+.store-detail-condition { flex: 1 1 12rem; min-width: 0; color: var(--ink); }
+.store-detail-condition-state { color: var(--st-wait-fg); }
+.store-detail-blockers li[data-done='true'] .store-detail-condition-state { color: var(--ink); }
+.store-detail-blockers li a { display: inline-flex; align-items: center; min-height: var(--touch-min); color: var(--ink); font-weight: var(--w-strong); text-decoration: underline; text-underline-offset: 3px; }
+.store-detail-commit { display: grid; justify-items: start; gap: var(--s-2); }
+.store-detail-status { margin: 0; color: var(--ink); font-size: var(--t-sm); }
+/* 실패는 진행·성공 안내와 다른 모양이어야 눈에 띈다(critique E05 문제 2). 로그인 막힘 안내와 같은 색 쌍이다. */
+.store-detail-status[data-tone='error'] { padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); color: var(--st-error-fg); background: var(--st-error-bg); }
+/* 확정 결과는 조건 상자 밖에 남는다. 비어 있을 때는 흐름에서 빼서 빈 간격을 만들지 않는다.
+   🔒 `display: none` 은 쓰지 않는다 — 접근성 트리에서 빠지면 나중에 채운 글을 읽기 프로그램이 알리지 못한다. */
+.store-detail-result { padding: var(--s-3) var(--s-4); border-radius: var(--r-lg); color: var(--st-done-fg); font-weight: var(--w-strong); background: var(--st-done-bg); }
+.store-detail-result:empty { position: absolute; padding: 0; }
+/* 🔒 트랙을 `minmax(0, 1fr)` 로 묶는다 — 암시적 `auto` 트랙은 입력 칸의 최소 폭(300px)만큼
+   커져 320px 에서 후보와 찾기 줄이 카드 밖으로 나갔다(2026-10-29 실측). */
+.store-detail-map { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
+.store-detail-search { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-1); }
+.store-detail-search label { font-size: var(--t-sm); font-weight: var(--w-title); }
 
 /* ─── 근태 예외 검토 · A2 정정 결정 `F04` (PLAN_54 C6 Phase 2) ────────────────── */
 
@@ -1850,6 +2059,8 @@ input[type="checkbox"], input[type="radio"] {
 .stat-v { margin-top: var(--s-1); font-size: var(--t-h2); font-weight: var(--w-display); font-variant-numeric: tabular-nums; line-height: 1.15; }
 .stat-d { margin-top: var(--s-1); color: var(--sub); font-size: var(--t-caption); line-height: 1.45; }
 .stat[data-tone='urgent'] .stat-v { color: var(--st-error-fg); }
+/* 사용자가 할 일이 남았다는 뜻 — 잘못이 아니므로 빨강이 아니라 사용자 행동 색이다. */
+.stat[data-tone='action'] .stat-v { color: var(--st-user-fg); }
 .stat[data-tone='up'] .stat-v { color: var(--brand-dark); }
 .stat[data-tone='down'] .stat-v { color: var(--st-wait-fg); }
 
@@ -1981,59 +2192,10 @@ input[type="checkbox"], input[type="radio"] {
    가 잡아 줬다. 남의 컴포넌트 클래스를 빌리면 그 컴포넌트가 죽을 때 조용히 따라 깨진다. */
 .bulkbar-sp { flex: 1 1 auto; }
 
-/* ── AlertBanner — 긴급 ───────────────────────────────────────────────────── */
-
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   매니저 입구 (PLAN70 Phase 8 8.7 2단계)
-
-   질문 패널과 그 스타일을 지우고 그 자리(우하단)에 '매니저에게 물어보기' 링크를 둔다.
-   링크는 매니저 대화(`/manager`)를 연다. 화면 안에서 답하지 않으므로 패널 카드·근거 표·
-   입력창 스타일은 없다.
-
-   🔒 **라벨이 본체다.** 라벨 없는 원형 버블은 무엇을 물을 수 있는지 알려 주지 않는다.
-      아이콘만 남기는 폭은 없고, 좁은 폭에서는 라벨 폭만 줄인다.
-   🔒 `--brand` 위에 흰 글자를 얹지 않는다(3.12:1, AA 미달). 면과 글자를 겸하는 것은
-      `--brand-dark`(5.16:1) 뿐이며, `brand-tokens.test.ts` 가 이것을 강제한다.
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-.mgr-ask-entry { position: fixed; right: var(--s-5); bottom: var(--s-5); z-index: 41; display: flex; align-items: center; gap: var(--s-2); min-height: var(--touch-min); padding: 0 var(--s-5) 0 var(--s-3); color: var(--on-brand); font-size: var(--t-sm); font-weight: var(--w-title); text-align: left; text-decoration: none; background: var(--brand-dark); border: 0; border-radius: var(--r-md); box-shadow: var(--e-1); cursor: pointer; }
-/* 🔒 hover 로만 드러나는 정보를 만들지 않는다 — PoS 터치 패널에는 hover 가 없다.
-   여기서 바뀌는 것은 깊이뿐이고, 라벨은 처음부터 전부 보인다. */
-.mgr-ask-entry:hover { box-shadow: var(--e-2); }
-.mgr-ask-entry:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-/* 🔴 포커스된 조작요소를 덮고 있을 때 비켜선다 (리뷰 D-02 · WCAG 2.2 AA 2.4.11).
-   🔒 `visibility: hidden` 이 아니라 투명이다 — 숨기면 탭 순서에서 빠져 **다시 포커스를
-      줄 수 없고**, 그러면 영원히 안 돌아온다. 투명해도 포커스는 받을 수 있고, 받는
-      순간 비켜설 이유가 없어져 되돌아온다. */
-.mgr-ask-entry[data-yield='true'] { opacity: 0; pointer-events: none; }
-.mgr-ask-entry[data-yield='true']:focus-visible { opacity: 1; pointer-events: auto; }
-.mgr-ask-entry-icon { flex: 0 0 auto; display: grid; place-items: center; width: 32px; height: 32px; color: var(--brand-dark); background: var(--on-brand); border-radius: var(--r-pill); }
-.mgr-ask-entry-icon svg { width: 18px; height: 18px; }
-.mgr-ask-entry-label { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
 /* 진행 중 표시 — 숨쉬는 점. 메뉴 이동 표시(`.pos-nav-pending`)와 로딩 문장(`.surface-state--busy`)이
    함께 쓴다. 질문 패널이 처음 만들었으나 패널이 사라진 뒤에도 이 둘이 쓴다. */
 @keyframes busy-breathe { 0%, 100% { opacity: .25; transform: scale(.7); } 50% { opacity: 1; transform: scale(1); } }
 
-/* ── PoS 4:3 · 모바일 ─────────────────────────────────────────────────────── */
-@media (max-width: 1199px) {
-  /* 좁은 폭에서 줄어드는 것은 라벨 폭뿐이다. 입구 자체는 모든 폭에 남는다. */
-  .mgr-ask-entry-label { max-width: 180px; }
-}
-
-@media (max-width: 520px) {
-  /* 🔒 입구는 남기고 가장자리 여백만 줄인다 — 기능이 도달 불가가 되면 안 된다. */
-  .mgr-ask-entry { right: var(--s-3); bottom: var(--s-3); padding: 0 var(--s-3); }
-  /* 🔴 **라벨을 지우면 라벨 없는 원형 버블이 된다.** 무엇을 물을 수 있는지 안 알려 주는
-     형태다(375px 실측 2026-08-26). 지우지 말고 **줄인다**. */
-  .mgr-ask-entry-label { max-width: 148px; }
-}
-
-/* 🔴 **하단 탭바가 생겼으므로 입구가 그 위로 올라가야 한다** (PLAN_59 Phase 2 · DC-01).
-   ⚠️ 이 블록은 위 두 미디어 쿼리(1199 · 520) **뒤에** 있어야 한다. 앞에 두면 같은
-      특정도라 나중 규칙이 이기고, 520 블록의 `bottom: var(--s-3)` 이 입구를 **탭바
-      밑에** 깐다 — 렌더는 성공하고 센서도 통과하는데 사람 눈에는 입구가 반쯤 가려진다. */
 @media (max-width: 768px) {
   /* 🔴 **매장 이름이 `수` 한 글자로 잘렸다** (375px 실측 2026-08-26). 스위처를 헤더로
      옮기며(Phase 2) 제목과 같은 줄에 뒀는데, 둘 다 `min-width: 0` 이라 좁아지면 스위처가
@@ -2041,7 +2203,6 @@ input[type="checkbox"], input[type="radio"] {
      (A-02·A-04 가 요구한 바로 그 범위 표시다).
      🔒 스위처는 안 줄이고, 대신 부제를 접는다 — 화면 이름은 `h1` 과 하단 탭에 이미 있다. */
   .pos-head-store { flex: 0 0 auto; max-width: 60%; }
-  .mgr-ask-entry { bottom: calc(var(--tabbar-h) + var(--s-3)); }
 }
 
 /* PLAN68 U02~U04 매니저 대화 */
@@ -2069,12 +2230,11 @@ input[type="checkbox"], input[type="radio"] {
 .mgr-time { margin: 0; color: var(--sub); font-size: var(--t-caption); }
 .mgr-message[data-role='user'] .mgr-time { color: var(--sub-on-tint); }
 
-/* PLAN68 U02 점주 Agent-first 셸. 레이아웃은 `.pos-*` 를 그대로 쓰고 셸 고유 줄만 둔다.
+/* 공통 운영 셸의 역할·매장 범위와 장애 안내입니다.
    🔒 역할과 매장은 헤더에 남는다. 768px 이하 탭바에는 계정 줄이 들어가지 않기 때문이다. */
-.agent-shell-scope { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); margin: 0; color: var(--sub); font-size: var(--t-sm); }
-.agent-shell-scope b { color: var(--ink); font-weight: var(--w-strong); }
-.agent-shell-scope a { display: inline-flex; align-items: center; min-height: var(--touch-min); }
-.agent-shell-degraded { margin: 0; padding: var(--s-2) 20px; border-bottom: 1px solid var(--line); color: var(--st-error-fg); font-size: var(--t-sm); background: var(--st-error-bg); }
+.workspace-scope { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); margin: 0; color: var(--sub); font-size: var(--t-sm); }
+.workspace-scope b { color: var(--ink); font-weight: var(--w-strong); }
+.workspace-degraded { margin: 0; padding: var(--s-2) 20px; border-bottom: 1px solid var(--line); color: var(--st-error-fg); font-size: var(--t-sm); background: var(--st-error-bg); }
 .manager-entry { margin: 0 0 var(--s-4); }
 .manager-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); margin-bottom: var(--s-5); min-width: 0; }
 .manager-panel h2 { margin: 0; font-size: var(--t-h3); }
@@ -2086,10 +2246,10 @@ input[type="checkbox"], input[type="radio"] {
 .manager-context-links { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .approval-pick { display: inline-flex; align-items: center; justify-content: center; min-width: var(--touch-min); min-height: var(--touch-min); cursor: pointer; }
 @media (max-width: 768px) {
-  .agent-owner-shell .pos-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-2) var(--s-3); }
-  .agent-owner-shell .pos-head-title { min-width: 0; }
-  .agent-owner-shell .pos-head-store { grid-column: 2; grid-row: 1; max-width: none; }
-  .agent-shell-scope { grid-column: 1 / -1; gap: var(--s-1) var(--s-3); }
+  .workspace-shell .pos-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-2) var(--s-3); }
+  .workspace-shell .pos-head-title { min-width: 0; }
+  .workspace-shell .pos-head-store { grid-column: 2; grid-row: 1; max-width: none; }
+  .workspace-scope { grid-column: 1 / -1; gap: var(--s-1) var(--s-3); }
 }
 .tbl--stacked { --table-min-width: 0px; min-width: var(--table-min-width); }
 @media (max-width: 768px) {
@@ -2110,10 +2270,10 @@ input[type="checkbox"], input[type="radio"] {
   .dossier-summary .kv-list { grid-template-columns: minmax(0, 1fr); }
   .dossier-summary .kv { flex-direction: column; align-items: stretch; gap: var(--s-1); }
   .dossier-summary .kv-v { overflow-wrap: anywhere; }
-  .agent-owner-shell .pos-head { display: flex; flex-wrap: wrap; }
-  .agent-owner-shell .pos-head-title { flex: 1 1 100%; }
-  .agent-owner-shell .pos-head-store { order: 1; flex: 0 1 auto; min-width: 0; max-width: 100%; }
-  .agent-owner-shell .agent-shell-scope { order: 2; flex: 1 1 auto; min-width: 0; }
+  .workspace-shell .pos-head { display: flex; flex-wrap: wrap; }
+  .workspace-shell .pos-head-title { flex: 1 1 100%; }
+  .workspace-shell .pos-head-store { order: 1; flex: 0 1 auto; min-width: 0; max-width: 100%; }
+  .workspace-shell .workspace-scope { order: 2; flex: 1 1 auto; min-width: 0; }
 }
 
 .staff-contact-message {
@@ -2134,3 +2294,415 @@ input[type="checkbox"], input[type="radio"] {
 .dossier-attachments :is(button, label) { scroll-margin-block: calc(var(--touch-min) * 3); }
 .staff-contact-message h3 { font-size: var(--t-body); margin: 0 0 var(--s-2); }
 .staff-contact-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* 모든 운영 화면과 오른쪽 대화가 공유하는 중성 면·대화 위계입니다. */
+.workspace-shell { --rail: 200px; --sub: var(--sub-on-tint); --muted: var(--sub-on-tint); color: var(--ink); background: var(--st-sys-bg); }
+.workspace-shell ::selection { color: var(--ink); background: var(--st-user-bg); }
+.workspace-shell :is(textarea, input) { caret-color: var(--ink); }
+.workspace-shell .pos-rail { padding: var(--s-4) var(--s-3); background: var(--paper); border-color: var(--line); }
+.workspace-shell .pos-brand { padding: var(--s-3); }
+.workspace-shell .pos-brand-text { font-size: var(--t-h3); letter-spacing: -.04em; }
+.workspace-shell .pos-nav { gap: var(--s-1); margin-top: var(--s-7); }
+.workspace-shell .pos-nav a { min-height: var(--touch-min); gap: var(--s-3); padding: var(--s-3); color: var(--sub-on-tint); border-radius: var(--r-md); }
+.workspace-shell .pos-nav a:hover { color: var(--ink); background: var(--line); }
+.workspace-shell .pos-nav a[aria-expanded='true'] { color: var(--ink); background: transparent; text-decoration: underline; }
+.workspace-shell .pos-nav a[data-active='true'] { color: var(--ink); background: var(--line); }
+.workspace-shell .pos-nav a[data-active='true']::before { top: 18px; bottom: 18px; left: 0; background: var(--ink); }
+.workspace-shell .pos-main { display: flex; flex-direction: column; height: 100dvh; background: var(--st-sys-bg); }
+.workspace-shell .pos-head { flex: 0 0 auto; padding: var(--s-4) var(--s-6); background: var(--st-sys-bg); border: 0; }
+.workspace-shell .pos-head-title h1 { font-size: var(--t-h3); letter-spacing: -.03em; }
+.workspace-shell .pos-head-title p { margin-top: var(--s-1); color: var(--sub-on-tint); }
+.workspace-shell .workspace-scope { margin-left: auto; color: var(--sub-on-tint); }
+.workspace-shell .pos-head-store { margin-left: 0; }
+.workspace-shell .pos-storepick-current { min-width: 0; padding-inline: var(--s-4); border-radius: var(--r-lg); border-color: var(--line); box-shadow: none; }
+.workspace-shell .pos-storepick-hint { color: var(--sub-on-tint); }
+.workspace-shell .pos-content { flex: 1; gap: var(--s-5); padding: var(--s-5) var(--s-6) var(--s-6); scrollbar-color: var(--sub-on-tint) transparent; scrollbar-width: thin; }
+.workspace-shell[data-surface='manager'] .pos-content { display: block; }
+.workspace-shell .pos-content > :not(.manager-home) { width: 100%; max-width: none; margin-inline: auto; }
+.workspace-shell .button { border-radius: var(--r-md); background: var(--ink); border-color: var(--ink); color: var(--panel); box-shadow: none; }
+.workspace-shell .button:hover { background: var(--st-sys-fg); }
+.workspace-shell .button.secondary { background: var(--panel); color: var(--ink); border-color: var(--line); }
+.workspace-shell .button.secondary:hover:not(:disabled) { color: var(--ink); background: var(--st-sys-bg); border-color: var(--sub-on-tint); }
+.workspace-shell .button:disabled { color: var(--sub-on-tint); background: var(--st-sys-bg); border-color: var(--line); cursor: not-allowed; }
+.workspace-shell .reg-hint { color: var(--sub-on-tint); }
+/* '입력한 주소' 줄은 견줄 기준이라 후보 주소와 같은 본문색이다 — 바로 위 셸 규칙보다 뒤, 더 구체적으로 둔다(webapp-upgrade R8). */
+.workspace-shell .reg-hint.reg-entered { color: var(--ink); }
+.workspace-shell a { text-underline-offset: .25em; }
+.workspace-shell :is(h2, h3) { letter-spacing: -.025em; text-wrap: balance; }
+.workspace-shell .manager-panel { gap: var(--s-4); margin-bottom: 0; }
+.workspace-shell .manager-panel h3 { margin-block: var(--s-5) var(--s-3); font-size: var(--t-lead); }
+.manager-home { display: block; width: min(100%, 960px); height: 100%; margin-inline: auto; }
+.manager-home-context { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--s-5); width: 100%; min-width: 0; }
+.manager-home-context > section { padding: var(--s-5); background: var(--panel); border-radius: var(--mgr-radius); }
+.manager-home-context h2 { margin: 0; font-size: var(--t-lead); }
+.manager-home-context .button { width: 100%; white-space: normal; }
+@media (min-width: 1280px) {
+  .manager-home-context { height: 100%; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--sub-on-tint) transparent; }
+}
+.manager-overview-counts { display: grid; gap: var(--s-4); margin: var(--s-3) 0; font-size: var(--t-body); }
+.manager-overview-counts > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); }
+.manager-overview-counts dd { margin: 0; font-weight: var(--w-strong); font-variant-numeric: tabular-nums; }
+.manager-overview-counts dd span { margin-left: var(--s-1); color: var(--sub-on-tint); font-weight: var(--w-body); }
+.manager-context-link { display: flex; align-items: center; justify-content: space-between; min-height: var(--touch-min); border-top: 1px solid var(--line); font-size: var(--t-sm); }
+.workspace-shell .mgr-conversation { display: flex; flex-direction: column; gap: var(--s-5); height: 100%; min-height: 0; min-width: 0; }
+.mgr-conversation-body { flex: 1; display: flex; flex-direction: column; gap: var(--s-5); min-height: 0; padding: var(--s-1); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--sub-on-tint) transparent; }
+.mgr-conversation-body > * { flex-shrink: 0; }
+.mgr-conversation-content { display: flex; flex-direction: column; gap: var(--s-5); min-height: 100%; }
+.mgr-conversation-content > * { flex-shrink: 0; }
+.mgr-conversation-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-2); }
+.mgr-conversation-heading h2 { margin: 0; font-size: var(--t-lead); font-weight: var(--w-strong); }
+.mgr-compose-shortcut { display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--touch-min); color: var(--sub-on-tint); font-size: var(--t-sm); }
+.workspace-shell .mgr-timeline { gap: var(--s-5); align-content: start; }
+.workspace-shell .mgr-conversation-content > .mgr-timeline { flex: 1; padding-block: var(--s-2); }
+.workspace-shell .mgr-message { max-width: min(90%, 65ch); gap: var(--s-3); padding: var(--s-4) var(--s-5); border: 0; border-radius: var(--mgr-radius); font-size: var(--t-lead); line-height: 1.65; box-shadow: var(--mgr-shadow); }
+.workspace-shell .mgr-message[data-role='assistant'] { background: var(--panel); border-bottom-left-radius: var(--r-sm); }
+.workspace-shell .mgr-message[data-role='user'] { color: var(--ink); background: var(--st-user-bg); border-bottom-right-radius: var(--r-sm); box-shadow: none; }
+.workspace-shell .mgr-time { color: var(--sub-on-tint); font-size: var(--t-caption); }
+.workspace-shell .mgr-status { color: var(--sub-on-tint); line-height: 1.6; }
+.workspace-shell .mgr-message .button { font-size: var(--t-sm); white-space: normal; }
+.workspace-shell .mgr-intent { padding: var(--s-4) 0; border: 0; border-top: 1px solid var(--line); border-radius: var(--r-sm); }
+.workspace-shell .mgr-intent-facts { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); overflow-wrap: anywhere; }
+.workspace-shell .mgr-composer { flex: 0 0 auto; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--s-2); padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--mgr-radius); background: var(--panel); box-shadow: var(--mgr-shadow); }
+.workspace-shell .mgr-composer .field { grid-column: 1 / -1; padding: var(--s-2); margin: 0; }
+.workspace-shell .mgr-composer .reg-hint { margin: 0; }
+.workspace-shell .mgr-composer { max-height: calc(100% - 64px); overflow: auto; }
+.workspace-shell .mgr-composer-mode { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s-2); }
+.workspace-shell .mgr-composer-mode .reg-hint { grid-column: 1 / -1; margin: 0; }
+.mgr-composer-mode select, .mgr-task-interaction select { min-height: var(--touch-min); min-width: 0; width: 100%; max-width: 100%; padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); color: var(--ink); font: inherit; font-size: var(--mgr-input-size); }
+.mgr-task-interaction { padding: var(--s-4); margin-block: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
+.mgr-task-interaction label { display: block; margin-block-end: var(--s-2); }
+.mgr-reply-preview { margin: var(--s-2) 0; padding: var(--s-2); max-height: 7.5em; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; background: var(--st-sys-bg); border-radius: var(--r-md); }
+.mgr-reply-target p { margin-block: var(--s-1); }
+.workspace-shell .mgr-reply-target { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); }
+.mgr-reply-target > a { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--s-1); min-height: var(--touch-min); overflow-wrap: anywhere; font-size: var(--t-caption); }
+.mgr-reply-target-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: var(--t-sm); }
+.mgr-reply-cancel { width: var(--touch-min); padding: var(--s-2); display: grid; place-items: center; }
+.workspace-shell .mgr-composer textarea { min-height: var(--touch-min); max-height: 240px; padding: var(--s-3); border: 0; border-radius: var(--r-lg); resize: vertical; background: var(--panel); color: var(--ink); font-size: var(--mgr-input-size); line-height: 1.5; }
+.workspace-shell .mgr-composer textarea::placeholder { color: var(--sub-on-tint); opacity: 1; }
+.workspace-shell .mgr-send { min-width: var(--touch-min); gap: var(--s-2); padding-inline: var(--s-4); }
+.workspace-shell .mgr-notice { background: var(--panel); border-radius: var(--mgr-radius); }
+.workspace-shell .mgr-questions { gap: var(--s-2); padding-block: var(--s-3); border-top: 1px solid var(--line); font-size: var(--t-sm); }
+.mgr-questions-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.workspace-shell .mgr-questions-heading h3 { margin: 0; font-size: var(--t-sm); font-weight: var(--w-strong); }
+.workspace-shell .mgr-questions-heading .button { flex: 0 0 auto; padding: var(--s-2) var(--s-3); font-size: var(--t-sm); }
+.workspace-shell .manager-work-list { gap: var(--s-3); }
+.workspace-shell .manager-work-list li { gap: var(--s-2); padding: var(--s-4) var(--s-5); border: 0; border-radius: var(--mgr-radius); background: var(--panel); box-shadow: var(--mgr-shadow); }
+.workspace-shell .manager-work-list a { font-weight: var(--w-strong); }
+.workspace-shell .mgr-questions .manager-work-list li { padding: var(--s-4); box-shadow: none; }
+.workspace-shell .mgr-welcome { justify-content: center; padding-block: var(--s-7); }
+.workspace-shell .mgr-welcome h2 { max-width: 20ch; margin: 0; font-size: var(--t-h1); line-height: 1.4; font-weight: var(--w-strong); }
+.workspace-shell .mgr-welcome .mgr-questions { margin-top: var(--s-6); }
+@media (min-width: 769px) and (max-width: 1279px) {
+  .workspace-shell { --rail: 168px; }
+  .workspace-shell .pos-rail { align-items: stretch; }
+  .workspace-shell .pos-brand-text, .workspace-shell .pos-nav-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
+  .workspace-shell .pos-nav a { justify-content: flex-start; }
+  .workspace-shell .mgr-conversation { flex: 0 0 100%; width: 100%; }
+}
+@media (max-width: 768px) {
+  /* 🔒 탭바는 본문 위에 뜨지 않고 화면 아래 자기 자리를 차지한다 — 본문 스크롤 영역이 탭바 바로 위에서
+     끝난다. 띄워 두면 첫 화면 끝 문장이 탭바 뒤로 들어갔다(등록 진행 768px 결제 안내, webapp-upgrade R1).
+     메뉴 항목·순서·주소는 그대로다. 집중 표시(`data-focus`)는 탭바를 숨기므로 본문이 끝까지 쓴다. */
+  .workspace-shell { --rail: 0px; display: flex; flex-direction: column; height: 100dvh; min-height: 0; }
+  .workspace-shell .pos-main { flex: 1 1 auto; height: auto; min-height: 0; }
+  .workspace-shell .pos-rail { position: static; order: 1; flex: 0 0 auto; padding: var(--s-2) var(--s-2) calc(var(--s-2) + env(safe-area-inset-bottom)); background: var(--st-sys-bg); border-top: 1px solid var(--line); }
+  .workspace-shell .pos-nav { gap: var(--s-1); margin: 0; }
+  .workspace-shell .pos-nav a { min-height: var(--touch-min); gap: var(--s-1); padding: var(--s-1) var(--s-2); border-radius: var(--r-md); }
+  .workspace-shell .pos-nav a[data-active='true']::before { top: auto; bottom: 2px; left: calc(50% - 8px); right: auto; width: 16px; height: 2px; border-radius: var(--r-pill); }
+  .workspace-shell .pos-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-2) var(--s-3); padding: var(--s-4); }
+  .workspace-shell .pos-head-title { grid-column: 1; }
+  .workspace-shell .pos-head-title p { max-width: 22ch; }
+  .workspace-shell .pos-head-store { grid-column: 2; grid-row: 1; width: 100%; }
+  .workspace-shell .workspace-scope { grid-column: 1 / -1; margin: 0; gap: var(--s-2); font-size: var(--t-caption); }
+  .workspace-shell .pos-content { gap: var(--s-5); padding: var(--s-3) var(--s-4) var(--s-7); overflow: hidden auto; }
+  .manager-home-context { gap: var(--s-4); }
+  .workspace-shell .mgr-conversation { flex: 0 0 100%; width: 100%; gap: var(--s-4); }
+  .workspace-shell .mgr-message { max-width: 94%; padding: var(--s-3) var(--s-4); font-size: var(--t-body); }
+  .workspace-shell .mgr-composer { padding: var(--s-2); }
+  .workspace-shell .mgr-composer textarea { padding: var(--s-2); }
+  .workspace-shell .mgr-send { padding-inline: var(--s-3); }
+  .workspace-shell .mgr-welcome h2 { font-size: var(--t-h2); }
+}
+
+.mgr-activity-state,
+.mgr-activity-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+.mgr-activity-state { margin-block-end: var(--s-4); }
+.mgr-activity-state p { flex-basis: 100%; margin: 0; }
+.mgr-message details > summary { min-height: var(--touch-min); padding-block: var(--s-2); cursor: pointer; }
+
+/* The workspace stays mounted while its conversation opens alongside it. */
+.manager-panel-host { --manager-panel-width: clamp(360px, 36vw, 520px); --companion-bottom-space: calc(80px + var(--tabbar-h) + env(safe-area-inset-bottom)); background: var(--st-sys-bg, var(--paper)); }
+.manager-panel-host[data-panel-wide='true'] { --manager-panel-width: clamp(520px, 52vw, 760px); }
+.manager-chat-panel { position: fixed; inset: 0 0 0 auto; z-index: 45; display: flex; flex-direction: column; gap: 0; width: var(--manager-panel-width); max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; border-inline-start: 1px solid var(--line); border-radius: var(--r-lg) 0 0 var(--r-lg); color: var(--ink); background: var(--st-sys-bg); font: inherit; }
+.manager-chat-panel:not([open]) { display: none; }
+.manager-chat-panel::backdrop { background: color-mix(in srgb, var(--ink) 22%, transparent); }
+.manager-chat-panel-head { display: flex; flex: 0 0 auto; align-items: center; flex-wrap: wrap; gap: var(--s-3); padding: var(--s-4); border-bottom: 1px solid var(--line); }
+.manager-chat-panel-head h2 { margin: 0 auto 0 0; font-size: var(--t-lead); }
+.manager-panel-expand { display: inline-flex; align-items: center; min-height: var(--touch-min); padding: 0; border: 0; background: transparent; color: var(--ink); text-decoration: underline; font: inherit; font-size: var(--t-sm); cursor: pointer; }
+.manager-chat-panel-head .button { min-width: var(--touch-min); padding-inline: var(--s-3); }
+.manager-chat-panel-body { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: var(--s-4); overflow: hidden; }
+.manager-chat-panel .mgr-conversation { flex: 1 1 auto; height: 100%; gap: var(--s-3); }
+.manager-chat-panel .mgr-composer { border-radius: var(--r-lg); }
+.manager-chat-panel .mgr-composer-mode { grid-template-columns: minmax(0, 1fr); }
+.manager-chat-panel .mgr-message { max-width: 100%; padding: var(--s-3) var(--s-4); font-size: var(--t-body); }
+.manager-panel-host[data-panel-open='true'] .case-hero,
+.manager-panel-host[data-panel-open='true'] .case-layout { grid-template-columns: minmax(0, 1fr); }
+.manager-panel-host[data-panel-open='true'] .case-command-panel { position: static; }
+@media (min-width: 1100px) {
+  .manager-panel-host[data-panel-open='true'] > .pos-shell { margin-inline-end: var(--manager-panel-width); }
+}
+@media (max-width: 1099px) {
+  .manager-chat-panel { inset: var(--s-3) var(--s-3) calc(var(--s-3) + env(safe-area-inset-bottom)) auto; width: min(500px, calc(100% - 24px)); height: calc(100dvh - 24px - env(safe-area-inset-bottom)); border: 1px solid var(--line); border-radius: var(--r-lg); }
+}
+
+/* One navigation and visual language for manager and existing operational pages. */
+.workspace-navigation { min-height: 0; flex: 1; }
+.workspace-navigation > .pos-nav { margin-top: var(--s-5); }
+.workspace-more { display: none; }
+.workspace-menu:not(:popover-open) { display: none; }
+.workspace-menu { inset: auto var(--s-3) calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--s-3)) auto; width: min(360px, calc(100% - 24px)); max-height: 70dvh; margin: 0; padding: var(--s-4); overflow: auto; border: 1px solid var(--line); border-radius: var(--r-lg); color: var(--ink); background: var(--panel); }
+.workspace-menu > p { margin: 0; font-weight: var(--w-strong); }
+.workspace-menu .pos-nav { flex-direction: column; gap: var(--s-2); margin-top: var(--s-3); }
+.workspace-menu .pos-nav a { flex-direction: row; justify-content: flex-start; min-height: var(--touch-min); }
+.workspace-menu .pos-nav-label { position: static; width: auto; height: auto; clip-path: none; }
+.workspace-store-context { display: grid; gap: var(--s-4); padding-block: var(--s-5); border-top: 1px solid var(--line); }
+.workspace-store-context > .button { justify-self: start; }
+
+/* The assistant belongs to the conversation; its canvas never covers input or navigation. */
+.manager-presence { flex: 0 0 auto; min-width: 0; padding-block-end: var(--s-3); border-bottom: 1px solid var(--line); }
+.manager-presence-head { display: flex; gap: var(--s-2); align-items: center; }
+.manager-presence-head .mgr-compose-shortcut { flex: 0 0 auto; }
+.manager-presence-button { display: flex; flex: 1; min-width: 0; align-items: center; gap: var(--s-3); width: 100%; min-height: 48px; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.manager-presence-button > span:not(.manager-avatar) { min-width: 0; }
+.manager-presence-store { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: var(--s-1); overflow-wrap: anywhere; font-size: var(--t-sm); color: var(--sub-on-tint); }
+.manager-presence-toggle { display: inline-flex; align-items: center; gap: var(--s-1); flex: 0 0 auto; margin-left: auto; padding: var(--s-1); font-size: var(--t-caption); white-space: nowrap; }
+.manager-avatar { position: relative; display: inline-block; flex: 0 0 64px; width: 64px; height: 64px; padding: 0; border: 0; border-radius: var(--r-md); background: transparent; cursor: pointer; touch-action: manipulation; }
+.manager-avatar:hover, .manager-avatar:active { background: transparent; box-shadow: none; }
+.manager-avatar { -webkit-tap-highlight-color: transparent; }
+.manager-avatar[data-pointer-focus="true"]:focus { outline-style: none; box-shadow: none; }
+.manager-avatar img, .manager-avatar canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.manager-avatar[data-large='false'] { overflow: hidden; }
+.manager-avatar[data-large='false'] img { transform: scale(2.5); transform-origin: 50% 0; }
+.manager-avatar[data-renderer='3d'] img { visibility: hidden; }
+.manager-avatar canvas[hidden] { display: none; }
+.manager-avatar-slot { display: inline-block; flex: 0 0 64px; width: 64px; height: 64px; }
+.manager-avatar-slot[data-large='true'] { flex-basis: 120px; width: 120px; height: 120px; }
+.manager-companion { position: fixed; z-index: 46; inset: 0 auto auto 0; width: 80px; height: 80px; transform-origin: 0 0; }
+.manager-companion[hidden] { display: none; }
+.manager-companion-content { width: 80px; height: 80px; touch-action: none; }
+.manager-companion .manager-avatar[data-large] { width: 80px; height: 80px; flex-basis: 80px; }
+.manager-companion[data-location='edge'] .manager-avatar { cursor: grab; }
+.manager-companion[data-location='edge'] .manager-avatar:active { cursor: grabbing; }
+@media (max-width: 768px) {
+  .manager-avatar-slot { width: 48px; height: 48px; flex-basis: 48px; }
+  .manager-avatar-slot[data-large='true'] { width: 88px; height: 88px; flex-basis: 88px; }
+}
+@media (max-height: 600px) {
+  .manager-avatar-slot[data-large='true'] { width: 48px; height: 48px; flex-basis: 48px; }
+}
+.manager-avatar[data-large='true'] { flex-basis: 120px; width: 120px; height: 120px; }
+.manager-presence-status { margin: var(--s-1) 0 0; padding-inline-start: calc(64px + var(--s-3)); font-size: var(--t-sm); line-height: 1.5; color: var(--sub-on-tint); overflow-wrap: anywhere; }
+.manager-presence-summary { display: grid; gap: var(--s-3); max-height: min(340px, 38dvh); overflow: auto; margin-top: var(--s-3); padding: var(--s-3); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); }
+.manager-presence-summary > p { margin: 0; overflow-wrap: anywhere; }
+/* Summary is an in-panel view. Keep the composer mounted without squeezing it below the viewport. */
+.mgr-conversation:has(.manager-presence-summary) > :not(.manager-presence) { display: none; }
+.mgr-conversation:has(.manager-presence-summary) > .manager-presence { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+.mgr-conversation:has(.manager-presence-summary) .manager-presence-head,
+.mgr-conversation:has(.manager-presence-summary) .manager-presence-status { flex: 0 0 auto; }
+.mgr-conversation:has(.manager-presence-summary) .manager-presence-summary { flex: 1; min-height: 0; max-height: none; }
+.manager-motion-choice { display: flex; align-items: center; gap: var(--s-2); min-height: 48px; font-size: var(--t-sm); }
+.manager-motion-choice input { width: 20px; height: 20px; }
+.manager-presence[data-empty='true'] .manager-presence-button { justify-content: center; }
+.manager-presence[data-empty='true'] .manager-presence-status { padding-inline-start: 0; text-align: center; }
+@media (max-width: 768px) {
+  .manager-avatar { flex-basis: 48px; width: 48px; height: 48px; }
+  .manager-presence-status { padding-inline-start: calc(48px + var(--s-3)); }
+  .manager-avatar[data-large='true'] { flex-basis: 88px; width: 88px; height: 88px; }
+}
+@media (max-height: 540px) {
+  .manager-avatar[data-large='true'] { flex-basis: 48px; width: 48px; height: 48px; }
+}
+@media (min-width: 769px) and (max-width: 1199px) {
+  .workspace-shell { --rail: 164px; }
+  .workspace-shell .pos-rail { align-items: stretch; padding-inline: var(--s-2); }
+  .workspace-shell .pos-nav a { justify-content: flex-start; }
+  .workspace-shell .pos-nav-label { position: static; width: auto; height: auto; clip-path: none; }
+  .workspace-shell .pos-brand-text { position: static; width: auto; height: auto; clip-path: none; }
+}
+@media (max-width: 768px) {
+  .workspace-navigation > .pos-nav > li[data-mobile-primary='false'] { display: none; }
+  .workspace-more { display: block; }
+  .workspace-more > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-1); width: 100%; min-height: var(--touch-min); padding: var(--s-1); border: 0; border-radius: var(--r-md); background: transparent; color: var(--sub-on-tint); font: inherit; font-size: var(--t-caption); cursor: pointer; }
+  .workspace-more > button[data-active='true'] { color: var(--ink); background: var(--line); }
+  .workspace-shell .workspace-menu .pos-nav a { flex-direction: row; padding: var(--s-3); }
+  .manager-panel-expand { display: none; }
+}
+
+/* Store workflow authoring shares the product stylesheet and tokens. */
+.store-workflow-studio { color: var(--ink); display: grid; gap: var(--s-5); min-width: 0; }
+.store-workflow-studio p { line-height: 1.6; }
+.store-workflow-intro { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.store-workflow-intro h2 { font-size: var(--t-h3); margin: var(--s-2) 0; letter-spacing: -.03em; }
+.store-workflow-intro p { margin: var(--s-2) 0; color: var(--sub-on-tint); }
+.store-workflow-toolbar { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.store-workflow-studio label { display: grid; gap: var(--s-2); font-size: var(--t-body); color: var(--sub-on-tint); min-width: 0; }
+.store-workflow-studio input:not([type=checkbox]), .store-workflow-studio select { width: 100%; min-width: 0; min-height: 48px; border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--s-2) var(--s-3); font: inherit; font-size: var(--mgr-input-size); color: var(--ink); background: var(--panel); }
+.store-workflow-studio input:focus-visible, .store-workflow-studio select:focus-visible, .store-workflow-studio button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+.store-workflow-studio .button { min-height: 48px; }
+.store-workflow-studio .button:not(.secondary) { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+.store-workflow-library, .store-workflow-review, .store-workflow-results, .store-workflow-block-settings { border: 1px solid var(--line); border-radius: var(--mgr-radius); padding: var(--s-5); background: var(--panel); }
+.store-workflow-library .store-workflow-toolbar { align-items: end; }
+.store-workflow-library label { flex: 1; min-width: 180px; }
+.store-workflow-library p, .store-workflow-review p, .store-workflow-results p { color: var(--sub-on-tint); font-size: var(--t-body); margin-bottom: 0; }
+.store-workflow-head { justify-content: space-between; font-size: var(--t-sm); color: var(--sub-on-tint); }
+.store-workflow-head .state-badge { background: var(--st-sys-bg); color: var(--st-sys-fg); }
+.store-workflow-editor { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: var(--s-4); }
+.store-workflow-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: var(--s-4); }
+.store-workflow-settings p { font-size: var(--t-body); }
+.store-workflow-days { display: flex; flex-wrap: wrap; gap: var(--s-1); align-items: end; }
+.store-workflow-days label { display: flex; align-items: center; min-height: 48px; gap: var(--s-1); padding: var(--s-2); }
+.store-workflow-days input { width: 20px; height: 20px; }
+.store-workflow-hint { font-size: var(--t-sm); color: var(--sub-on-tint); margin: calc(-1 * var(--s-1)) 0 0; }
+.store-workflow-palette h3, .store-workflow-review h3, .store-workflow-results h3, .store-workflow-block-settings h3 { font-size: var(--mgr-input-size); margin: 0 0 var(--s-3); }
+.store-workflow-palette > div { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+.store-workflow-palette p { font-size: var(--t-sm); color: var(--sub-on-tint); margin-bottom: 0; }
+.store-workflow-canvas-scroll { overflow: auto; max-height: 560px; background: var(--st-sys-bg); border: 1px solid var(--line); border-radius: var(--mgr-radius); }
+.store-workflow-canvas { position: relative; }
+.store-workflow-connections { position: absolute; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.store-workflow-connections path { fill: none; stroke: var(--sub); stroke-width: 2; }
+.store-workflow-connections marker path { fill: var(--sub); stroke: none; }
+.store-workflow-connections text { fill: var(--sub-on-tint); font-size: var(--t-caption); }
+.store-workflow-node { position: absolute; width: 240px; border: 1px solid var(--line); background: var(--panel); border-radius: var(--r-lg); }
+.store-workflow-node[data-selected=true] { border-color: var(--ink); }
+.store-workflow-node-main { width: 100%; text-align: left; padding: var(--s-4) var(--s-4) var(--s-2); display: grid; gap: var(--s-2); border: 0; border-radius: var(--r-lg) var(--r-lg) 0 0; background: transparent; color: var(--ink); cursor: grab; font: inherit; }
+.store-workflow-node-main span { font-size: var(--t-caption); color: var(--sub-on-tint); }
+.store-workflow-node-main strong { overflow-wrap: anywhere; font-size: var(--t-body); }
+.store-workflow-input { width: 44px; height: 44px; position: absolute; top: -22px; left: 98px; border: 0; background: transparent; cursor: crosshair; }
+.store-workflow-input::before { content: ''; display: block; margin: auto; border-radius: 50%; width: 10px; height: 10px; border: 2px solid var(--sub); background: var(--panel); }
+.store-workflow-input:disabled { cursor: default; opacity: 1; }
+.store-workflow-ports { display: flex; padding: 0 var(--s-2); gap: var(--s-1); }
+.store-workflow-ports button { flex: 1; min-height: 44px; font: inherit; font-size: var(--t-caption); padding: var(--s-2) var(--s-1); color: var(--sub-on-tint); border: 0; background: none; cursor: crosshair; }
+.store-workflow-ports button[aria-pressed=true] { color: var(--st-user-fg); background: var(--st-user-bg); border-radius: var(--r-sm); }
+.store-workflow-block-settings { display: grid; gap: var(--s-4); }
+.store-workflow-block-settings h3 { margin: 0; }
+.store-workflow-block-settings .store-workflow-toolbar { font-size: var(--t-sm); }
+.store-workflow-error, .store-workflow-conflict, .store-workflow-notice { padding: var(--s-4) var(--s-4); border-radius: var(--r-lg); }
+.store-workflow-error { background: var(--st-error-bg); color: var(--st-error-fg); }
+.store-workflow-error p { margin: 0 0 var(--s-2); }
+.store-workflow-conflict { background: var(--st-wait-bg); color: var(--ink); }
+.store-workflow-conflict dt { font-size: var(--t-sm); color: var(--sub-on-tint); }
+.store-workflow-conflict dd { margin: var(--s-1) 0 var(--s-3); }
+.store-workflow-notice { margin: 0; background: var(--st-user-bg); color: var(--sub-on-tint); }
+.store-workflow-results ul { padding-left: var(--s-5); font-size: var(--t-body); }
+.store-workflow-results li { margin: var(--s-3) 0; line-height: 1.6; }
+.store-workflow-results a { display: block; width: fit-content; padding: var(--s-2) 0; }
+.store-workflow-run { padding: var(--s-4) 0; border-top: 1px solid var(--line); }
+.store-workflow-run:first-child { margin-top: var(--s-4); }
+.store-workflow-run time { font-size: var(--t-sm); color: var(--sub-on-tint); }
+.store-workflow-run-values { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--s-4); margin: var(--s-4) 0; }
+.store-workflow-run-values dt { font-size: var(--t-sm); color: var(--sub-on-tint); }
+.store-workflow-run-values dd { font-size: var(--t-h3); font-weight: var(--w-strong); margin: var(--s-2) 0 0; font-variant-numeric: tabular-nums; }
+.store-workflow-run details { margin-top: var(--s-3); font-size: var(--t-sm); overflow-wrap: anywhere; }
+.store-workflow-run summary { min-height: 44px; padding: var(--s-3) 0; cursor: pointer; }
+.store-workflow-timeline { margin: var(--s-3) 0 0; padding-left: 0; list-style: none; font-size: var(--t-sm); overflow-wrap: anywhere; }
+.store-workflow-timeline ul { margin: var(--s-1) 0 0; font-size: inherit; }
+.store-workflow-timeline ul > li { margin: 0; }
+.store-workflow-timeline > li { padding: var(--s-2) 0; border-top: 1px solid var(--line); }
+.store-workflow-timeline > li:first-child { border-top: 0; }
+.store-workflow-timeline time { color: var(--sub-on-tint); }
+.store-workflow-mobile-view { display: none; }
+@media (max-width: 768px) {
+  .store-workflow-intro { align-items: start; flex-direction: column; }
+  .store-workflow-intro h2 { font-size: var(--t-h3); }
+  .store-workflow-mobile-view { display: block; }
+  .store-workflow-canvas-scroll:not([data-mobile-graph=true]) { max-height: none; padding: var(--s-4); overflow: visible; }
+  .store-workflow-canvas-scroll:not([data-mobile-graph=true]) .store-workflow-canvas { min-width: 0 !important; min-height: 0 !important; display: grid; gap: var(--s-4); }
+  .store-workflow-canvas-scroll:not([data-mobile-graph=true]) .store-workflow-node { position: relative; left: auto !important; top: auto !important; width: 100%; }
+  .store-workflow-canvas-scroll:not([data-mobile-graph=true]) .store-workflow-connections { display: none; }
+  .store-workflow-settings { grid-template-columns: 1fr; }
+  .store-workflow-toolbar > .button { flex: 1 1 auto; }
+  .store-workflow-library, .store-workflow-review, .store-workflow-results, .store-workflow-block-settings { padding: var(--s-4); }
+}
+
+/* R01: current work leads; aggregate counts support the task list. */
+.briefing-normal[data-attention='true'] { color: var(--st-user-fg); background: var(--st-user-bg); }
+.briefing-board .briefing-stats { border-top: 1px solid var(--line); border-bottom: 0; }
+@media (max-width: 768px) {
+  .workspace-shell .manager-entry { margin-bottom: 0; }
+  .workspace-shell .briefing-board { margin-top: 0; }
+  .workspace-shell .briefing-heading { padding: var(--s-4); }
+  .workspace-shell .briefing-heading .eyebrow { display: none; }
+  .workspace-shell .briefing-heading h2 { font-size: var(--t-h3); }
+  .workspace-shell .briefing-heading p:last-child { margin-top: var(--s-1); font-size: var(--t-sm); }
+  .workspace-shell .briefing-normal { gap: var(--s-1); padding: var(--s-3) var(--s-4); font-size: var(--t-sm); }
+  .workspace-shell .briefing-normal strong { font-size: var(--t-body); }
+  .workspace-shell .briefing-section { padding-inline: var(--s-4); }
+  .workspace-shell .briefing-section > h3 { padding-top: var(--s-4); }
+  .workspace-shell .briefing-stats { padding: var(--s-4); }
+}
+
+.manager-goals-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); }
+.manager-goals-heading h2 { margin: 0; }
+.manager-goals-heading > .button { width: auto; }
+.workspace-shell .manager-goals[data-empty='true'] { gap: var(--s-2); padding-block: var(--s-3); border-block: 1px solid var(--line); }
+.manager-goals[data-empty='true'] h2 { font-size: var(--t-body); }
+.manager-goals[data-empty='true'] > p { margin: 0; }
+.manager-work-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; }
+.manager-work summary, .manager-goals summary { min-height: var(--touch-min); padding-block: var(--s-3); cursor: pointer; }
+.manager-work .manager-work-list p { margin: 0; }
+.manager-work .manager-work-list > li > .reg-hint { font-size: var(--t-sm); }
+@media (max-width: 768px) {
+  .workspace-shell .manager-work-list li { padding: var(--s-3) var(--s-4); gap: var(--s-1); }
+  .manager-goals-heading > .button { padding-inline: var(--s-2); font-size: var(--t-caption); }
+}
+
+.workspace-store-context h2, .workspace-store-context > p { margin: 0; }
+.workspace-store-context { border: 0; padding-block: 0; }
+.hub-summary .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
+.hub-summary .stat-v { font-size: var(--t-h2); }
+@media (max-width: 768px) {
+  .workspace-shell .briefing-section .tbl--stacked tr { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-1) var(--s-3); padding: var(--s-2) var(--s-3); }
+  .workspace-shell .briefing-section .tbl--stacked td { order: 3; }
+  .workspace-shell .briefing-section .tbl--stacked td[data-label='항목'] { order: 0; }
+  .workspace-shell .briefing-section .tbl--stacked td[data-label='항목']::before { content: none; }
+  .workspace-shell .briefing-section .tbl--stacked td[data-label='분류'] { order: 1; }
+  .workspace-shell .briefing-section .tbl--stacked td[data-label='보기'] { order: 2; }
+  .workspace-shell .briefing-section .tbl--stacked td[data-label='보기']::before { content: none; }
+  .workspace-shell .briefing-section .tbl--stacked td:is([data-label='항목'], [data-label='분류'], [data-label='보기']) { grid-column: 1 / -1; }
+  .hub-summary .stat-d { font-size: var(--t-caption); }
+}
+.store-section-links { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); }
+.store-section-links a { display: inline-flex; align-items: center; min-height: var(--touch-min); padding-inline: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+#store-memory, #store-features { scroll-margin-block: var(--s-4); }
+
+@media (min-width: 769px) {
+  .workspace-shell .briefing-board { margin-top: 0; }
+  .workspace-shell .briefing-heading { padding: var(--s-5); }
+  .workspace-shell .briefing-heading h2 { font-size: var(--t-h2); }
+  .workspace-shell .briefing-section { padding-inline: var(--s-5); }
+  .workspace-shell .briefing-section .tbl-sub { font-size: var(--t-sm); line-height: 1.6; }
+  .workspace-shell .briefing-section .tbl td { vertical-align: top; }
+  .workspace-shell .briefing-normal { padding-inline: var(--s-5); }
+  .workspace-shell .briefing-stats .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.manager-work-meta { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); align-items: baseline; color: var(--sub-on-tint); font-size: var(--t-sm); }
+.manager-work-meta > span { color: var(--ink); font-weight: var(--w-strong); }
+.manager-work > section { display: grid; gap: var(--s-3); }
+@media (min-width: 769px) {
+  .workspace-shell .manager-work-list li { padding: var(--s-4) var(--s-5); }
+  .workspace-shell .manager-work .manager-work-list a { font-size: var(--t-lead); }
+  .manager-work .manager-work-list > li > p { font-size: var(--t-body); }
+}
+
+@media (min-width: 769px) {
+  .workspace-store-context { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .workspace-store-context > h2, .workspace-store-context > p { grid-column: 1 / -1; }
+  .workspace-store-context > :is(.mgr-task-interaction, .mgr-panel) { min-width: 0; }
+  .workspace-shell .hub-group > h2 { color: var(--ink); font-size: var(--t-body); }
+}

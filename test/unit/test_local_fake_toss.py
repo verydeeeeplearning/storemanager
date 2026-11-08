@@ -173,3 +173,15 @@ def test_the_behavior_can_be_switched_over_http_for_a_manual_run(fake) -> None:
     assert switched.status_code == 200 and fake.post_behavior == "decline"
     refused = httpx.post(fake.base_url + "/__fake__/behavior", json={"post": "unknown-mode"})
     assert refused.status_code == 400 and fake.post_behavior == "decline"
+
+
+def test_delete_is_authenticated_and_records_only_the_requested_synthetic_key(fake):
+    denied = httpx.delete(fake.base_url + "/v1/billing/synthetic-old", headers=_headers(key="bad"))
+    assert denied.status_code == 401
+    assert fake.delete_count == 0
+    first = httpx.delete(fake.base_url + "/v1/billing/synthetic-old", headers=_headers())
+    second = httpx.delete(fake.base_url + "/v1/billing/synthetic-old", headers=_headers())
+    assert first.status_code == second.status_code == 200
+    assert fake.deleted_keys == {"synthetic-old"}
+    assert fake.delete_count == 2
+    assert fake.post_count == 0

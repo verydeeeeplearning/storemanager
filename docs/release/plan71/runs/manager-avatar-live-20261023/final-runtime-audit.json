@@ -1,0 +1,125 @@
+{
+  "state": {
+    "at": "2026-10-23T05:28:45.404485+00:00",
+    "runs": [
+      {
+        "run_id": "f2f0f5ff-060d-5996-b72f-df8602c086da",
+        "status": "completed",
+        "capability": "mgr01"
+      },
+      {
+        "run_id": "641d765f-2bc2-51cd-8b71-9ca67a0acb64",
+        "status": "failed",
+        "capability": "mgr01"
+      },
+      {
+        "run_id": "c78568a6-5226-5b0d-9c52-4651b1d1ae1a",
+        "status": "policy_denied",
+        "capability": "mgr01"
+      },
+      {
+        "run_id": "3bac4c6c-d03b-5ca8-aaf6-e290d1b748e8",
+        "status": "completed",
+        "capability": "mgr01"
+      }
+    ],
+    "cases": [
+      {
+        "case_id": "e3c8a911-5048-56a1-a96c-8d43fabe997c",
+        "title": "맡긴 업무",
+        "lifecycle": "resolved",
+        "version": 7
+      }
+    ],
+    "messages": {
+      "n": 2
+    },
+    "budget": {
+      "monthly_model_budget_krw": 1000
+    },
+    "costs": [
+      {
+        "status": "settled",
+        "n": 19,
+        "reserved": "858",
+        "actual": "185"
+      }
+    ],
+    "outbox_count": 0
+  },
+  "phases": [
+    {
+      "phase": 1,
+      "trace_ids": [
+        "trace:f2f0f5ff-060d-5996-b72f-df8602c086da"
+      ],
+      "calls": 6,
+      "actual_krw": 51,
+      "received_events": 39
+    },
+    {
+      "phase": 2,
+      "trace_ids": [
+        "trace:641d765f-2bc2-51cd-8b71-9ca67a0acb64"
+      ],
+      "calls": 9,
+      "actual_krw": 98,
+      "received_events": 58
+    },
+    {
+      "phase": 3,
+      "trace_ids": [
+        "trace:c78568a6-5226-5b0d-9c52-4651b1d1ae1a"
+      ],
+      "calls": 2,
+      "actual_krw": 19,
+      "received_events": 17
+    },
+    {
+      "phase": 4,
+      "trace_ids": [
+        "trace:3bac4c6c-d03b-5ca8-aaf6-e290d1b748e8"
+      ],
+      "calls": 2,
+      "actual_krw": 17,
+      "received_events": 16
+    }
+  ],
+  "commitments": [
+    {
+      "commitment_id": "7b2ad631-ce20-51f5-afab-1463fbb49d61",
+      "subject_id": "e3c8a911-5048-56a1-a96c-8d43fabe997c",
+      "purpose": "case_agent_followup",
+      "status": "cancelled",
+      "reason_code": "case_left_monitoring",
+      "due_at": "2026-10-23 04:37:42.940832+00:00",
+      "closed_at": "2026-10-23 04:52:00.959792+00:00"
+    },
+    {
+      "commitment_id": "2b17c20d-66e2-5436-bd40-c081c8278caf",
+      "subject_id": "e3c8a911-5048-56a1-a96c-8d43fabe997c",
+      "purpose": "case_monitoring_recheck",
+      "status": "cancelled",
+      "reason_code": "case_left_monitoring",
+      "due_at": "2026-10-23 05:30:00+00:00",
+      "closed_at": "2026-10-23 05:18:50.544446+00:00"
+    }
+  ],
+  "attestations": [
+    {
+      "attestation_id": "d42c8fac-67f9-5277-9faf-c73fdf5efb35",
+      "case_version": 5,
+      "confirmed": true
+    },
+    {
+      "attestation_id": "e70359be-8b44-599b-bb73-8070ee8fc631",
+      "case_version": 6,
+      "confirmed": true
+    }
+  ],
+  "actual_cost_krw": 185,
+  "reserved_cost_krw": 858,
+  "historical_actual_krw": 8294,
+  "automatic_worker_running": false,
+  "boundary": "Synthetic source and simulated owner confirmation through the public UI. Real DeepSeek, PostgreSQL/RLS, product API and bounded workers. No external business action. Not fully autonomous acceptance."
+}

@@ -1,0 +1,11 @@
+{
+  "summaries": [
+    "Success: no issues found in 1064 source files",
+    "12842 passed, 5054 skipped, 1 xfailed, 342 warnings, 79 subtests passed in 1461.92s (0:24:21)",
+    " Test Files  409 passed | 3 skipped (412)",
+    "      Tests  4682 passed | 6 skipped (4688)",
+    "1121 passed, 1049 skipped, 15727 deselected, 1 warning in 145.13s (0:02:25)"
+  ],
+  "source_count": 10286,
+  "finished_at": "2026-11-04T02:11:43.660164+00:00"
+}

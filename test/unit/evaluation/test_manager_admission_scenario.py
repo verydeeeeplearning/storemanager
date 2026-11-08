@@ -132,12 +132,23 @@ def test_isolation_rejects_connection_before_any_customer_sql_and_closes(host, h
 
 
 @pytest.mark.parametrize(
-    "change", ["customer", "redirect", "wrong_role", "actual_redirect", "mixed_endpoints", "valid"]
+    "change",
+    [
+        "customer",
+        "redirect",
+        "wrong_role",
+        "actual_redirect",
+        "actual_database",
+        "actual_role",
+        "unapproved_name",
+        "mixed_endpoints",
+        "valid",
+    ],
 )
 def test_migration_preflight_runs_before_inherited_schema_reset(change):
     from test.integration.test_feature_eval_manager_admission_pg import isolated_migration
 
-    database = "storeos_plan71_eval_unit"
+    database = "customer_live" if change == "unapproved_name" else "storeos_plan71_eval_unit"
     targets = [
         (role, f"postgresql://{role}:password@127.0.0.1:55468/{database}")
         for role in ("postgres", "app", "sandbox_control")
@@ -156,7 +167,7 @@ def test_migration_preflight_runs_before_inherited_schema_reset(change):
         return SimpleNamespace(
             info=SimpleNamespace(
                 host="127.0.0.1",
-                dbname=database,
+                dbname="customer_live" if change == "actual_database" else database,
                 hostaddr=(
                     "203.0.113.1"
                     if change == "actual_redirect"
@@ -164,7 +175,7 @@ def test_migration_preflight_runs_before_inherited_schema_reset(change):
                     if change == "mixed_endpoints" and role != "postgres"
                     else "127.0.0.1"
                 ),
-                user=role,
+                user="app" if change == "actual_role" else role,
                 port=55468,
             ),
             close=lambda: events.append("close:" + role),
@@ -202,7 +213,9 @@ def test_migration_preflight_runs_before_inherited_schema_reset(change):
             ]
         else:
             assert events == (
-                ["connect:postgres", "close:postgres"] if change == "actual_redirect" else []
+                ["connect:postgres", "close:postgres"]
+                if change in {"actual_redirect", "actual_database", "actual_role"}
+                else []
             )
 
 
@@ -230,4 +243,66 @@ def test_profile_fixture_missing_target_never_invokes_inherited_migration(monkey
         ),
     )
     with pytest.raises(PermissionDenied if required else pytest.skip.Exception):
-        list(module.pg_migrated.__wrapped__())
+        list(
+            module.pg_migrated.__wrapped__(
+                SimpleNamespace(
+                    getfixturevalue=lambda name: pytest.fail("parent requested before validation"),
+                )
+            )
+        )
+
+
+@pytest.mark.parametrize("redirect", [False, True])
+def test_profile_validates_endpoints_then_requests_the_shared_parent_fixture(monkeypatch, redirect):
+    from test.integration import test_feature_eval_manager_admission_pg as module
+
+    database = "storeos_plan71_eval_unit"
+    monkeypatch.setenv("STOREOS_FEATURE_EVAL_DATABASE", database)
+    events = []
+
+    def parent(name):
+        assert name == "pg_migrated"
+        events.append("parent-fixture")
+        return True
+
+    def connect(dsn, **kwargs):
+        role = dsn.split("//", 1)[1].split(":", 1)[0]
+        events.append("connect:" + role)
+        return SimpleNamespace(
+            info=SimpleNamespace(
+                host="127.0.0.1",
+                hostaddr="203.0.113.1" if redirect else "127.0.0.1",
+                port=55570,
+                dbname=database,
+                user=role,
+            ),
+            close=lambda: events.append("close:" + role),
+        )
+
+    monkeypatch.setattr(module, "psycopg", SimpleNamespace(connect=connect))
+    monkeypatch.setattr(
+        module,
+        "pg_support",
+        SimpleNamespace(
+            _ADMIN_DSN=f"postgresql://postgres:password@127.0.0.1:55570/{database}",
+            _APP_DSN=f"postgresql://app:password@127.0.0.1:55570/{database}",
+            _SANDBOX_CONTROL_DSN=f"postgresql://sandbox_control:password@127.0.0.1:55570/{database}",
+            pg_migrated=SimpleNamespace(__wrapped__=lambda: pytest.fail("raw duplicate migration")),
+        ),
+    )
+    execution = module.pg_migrated.__wrapped__(SimpleNamespace(getfixturevalue=parent))
+    if redirect:
+        with pytest.raises(PermissionDenied):
+            list(execution)
+        assert "parent-fixture" not in events
+    else:
+        assert list(execution) == [True]
+        assert events == [
+            "connect:postgres",
+            "close:postgres",
+            "connect:app",
+            "close:app",
+            "connect:sandbox_control",
+            "close:sandbox_control",
+            "parent-fixture",
+        ]

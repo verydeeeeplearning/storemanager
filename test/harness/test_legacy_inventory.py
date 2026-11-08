@@ -49,7 +49,7 @@ REPLACEMENTS: tuple[tuple[str, str, str], ...] = (
     ),
     (
         "deploy/gcp/production.env.example",
-        "infra/terraform/envs/prod/terraform.tfvars",
+        "infra/terraform/envs/prod/terraform.tfvars.example",
         "환경 식별자의 정본이 tfvars 로 옮겨졌다",
     ),
 )
@@ -198,6 +198,8 @@ SUPABASE_SURFACES: dict[str, str] = {
     # Decision 게이트웨이 조립(dm1)도 같은 이유로 PostgresStateRepository 를 감사 저장소로 쓴다.
     # supabase_repo 이전 때 이 어댑터 import 를 함께 옮긴다.
     "src/infrastructure/composition/decision_model.py": "rewire",
+    # Native 앱 알림도 같은 Postgres 어댑터를 씁니다. 저장소 이전 때 import를 함께 옮깁니다.
+    "src/infrastructure/persistence/manager_case_notifications.py": "rewire",
     # 아래는 주석·docstring 의 언급뿐이다. 런타임 의존이 아니다.
     "src/domain/interfaces/ports/onboarding.py": "mention",
     "src/infrastructure/drivers/naver_local_search.py": "mention",

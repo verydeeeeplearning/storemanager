@@ -1,0 +1,108 @@
+import hashlib
+import json
+import sqlite3
+from collections import Counter
+from datetime import datetime
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[2]
+out = root / 'docs/release/plan76/p3/evidence/local-server'
+events = [json.loads(line) for line in (out/'trace.jsonl').read_text(encoding='utf-8').splitlines()]
+starts = {e['run_id']: e for e in events if e['event'] in ('chain_start','model_start','tool_start')}
+ends = {e['run_id']: e for e in events if e['event'] in ('chain_end','chain_error','model_end','model_error','tool_end','tool_error')}
+assert set(starts) == set(ends), (set(starts)-set(ends), set(ends)-set(starts))
+roots = [e['run_id'] for e in starts.values() if e.get('parent_run_id') == 'None']
+
+def root_for(value):
+    while starts[value].get('parent_run_id') not in (None, 'None'):
+        value = starts[value]['parent_run_id']
+    return value
+
+observed = {}
+records = {}
+def collect(value, path):
+    if isinstance(value, dict):
+        if 'native_run_id' in value:
+            observed[value['native_run_id']] = (path,value)
+            records[value['run_id']] = value
+        for name,item in value.items(): collect(item,path+':'+name)
+    elif isinstance(value,list):
+        for i,item in enumerate(value): collect(item,path+':'+str(i))
+
+for file in out.glob('*.json'):
+    collect(json.loads(file.read_text(encoding='utf-8')),file.name)
+assert set(roots) == set(observed), {'unlinked_roots': list(set(roots)-set(observed)), 'missing_roots':list(set(observed)-set(roots))}
+
+review = []
+prompts = set()
+for run in roots:
+    related = [e for e in events if e.get('run_id') in starts and root_for(e['run_id']) == run]
+    models, tools = [], []
+    for event in related:
+        if event['event'] == 'model_start':
+            inputs=[]
+            for batch in event['messages']:
+                for message in batch:
+                    if message['type'] == 'system':
+                        content = str(message['content'])
+                        digest = hashlib.sha256(content.encode()).hexdigest()
+                        path = out/'prompts'/(digest+'.txt')
+                        path.parent.mkdir(exist_ok=True)
+                        path.write_text(content,encoding='utf-8')
+                        prompts.add(digest)
+                        inputs.append({'type':'system','content_ref':path.relative_to(root).as_posix(),'characters':len(content)})
+                    else: inputs.append(message)
+            models.append({'span_id':event['run_id'],'inputs':inputs,'response':ends[event['run_id']]})
+        elif event['event'] == 'tool_start':
+            tools.append({'span_id':event['run_id'],'name':event['name'],'arguments':event['arguments'],'result':ends[event['run_id']]})
+    path, native = observed[run]
+    final = ends[run]
+    outputs = final.get('outputs') or {}
+    if isinstance(outputs,dict) and native.get('messages') and outputs.get('messages'):
+        assert native['messages'][-1]['content'] == outputs['messages'][-1]['content'], run
+    if path.startswith('stop.json'):
+        assert final['event'] == 'chain_error' and not tools
+        assert any('retrieve_criteria' in json.dumps(m['response']) for m in models)
+    if path.startswith('approval.json:final'):
+        assert sum(t['name']=='agent_execute' for t in tools)==1
+    review.append({'api_run_id':run,'local_run_id':native['run_id'],'graph':starts[run]['name'],
+       'result_ref':path,'root_status':final['event'],'error':final.get('error'),
+       'elapsed_seconds':(datetime.fromisoformat(final['at'])-datetime.fromisoformat(starts[run]['at'])).total_seconds(),
+       'steps':[e.get('name') for e in related if e['event']=='chain_start'],
+       'models':models,'tools':tools,'native_status':native.get('native_status'),
+       'native_next':native.get('next'),'native_tasks':native.get('tasks'),
+       'native_final_messages':native.get('messages'), 'structured_response':native.get('structured_response'),
+       'observed_span_ids':sorted({e['run_id'] for e in related})})
+
+source = json.loads((Path(__file__).parent/'sources.json').read_text(encoding='utf-8'))
+receipts=[]
+with sqlite3.connect(Path(__file__).parent/'receipts.sqlite') as db:
+    for local, native in records.items():
+        row=db.execute('SELECT source,stopped FROM executions WHERE run_id=?',(local,)).fetchone()
+        assert row
+        record=json.loads(row[0])
+        content=source['payloads'][local]
+        digest=hashlib.sha256(json.dumps(content,sort_keys=True,separators=(',',':'),ensure_ascii=True).encode()).hexdigest()
+        assert digest == record['input_sha256']
+        operations=[]
+        for op in db.execute('SELECT value,sending,consumed,native_run_id FROM operations WHERE run_id=? ORDER BY rowid',(local,)):
+            operations.append({**json.loads(op[0]),'sending':bool(op[1]),'consumed':bool(op[2]),'native_run_id':op[3]})
+        receipts.append({'record':record,'stopped':bool(row[1]),'current_source':source['records'][local],
+                         'input_digest_matches':True,'operations':operations})
+
+counts=Counter(e['event'] for e in events)
+summary={'api_runs_with_received_roots':len(roots),'received_spans':len(starts),'received_events':len(events),
+ 'event_counts':dict(counts),'all_spans_closed':True,'native_results_match':True,
+ 'unique_system_prompts':len(prompts),'scripted_model_turns':counts['model_start'],
+ 'tool_calls':counts['tool_start'],'paid_model_calls':0,'token_usage':'not reported by scripted models',
+ 'boundary':'Actual local Native Agent Server + separate Seoul-role HTTP API + Next BFF. Scripted models, synthetic source, SQLite evaluation receipts and business fakes. No real PG, Cloud or provider call.',
+ 'runs':review}
+(out.parent/'trace-review.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf-8')
+(out.parent/'execution-receipts.json').write_text(json.dumps(receipts,ensure_ascii=False,indent=2),encoding='utf-8')
+print(json.dumps({k:v for k,v in summary.items() if k!='runs'},ensure_ascii=False))
+for item in review:
+    print(json.dumps({'run':item['api_run_id'],'graph':item['graph'],'result_ref':item['result_ref'],
+       'status':item['root_status'],'seconds':item['elapsed_seconds'],
+       'model_inputs':[[m for m in model['inputs'] if m['type']!='system'] for model in item['models']],
+       'model_responses':[model['response'].get('generations') for model in item['models']],
+       'tools':item['tools'],'error':item['error']},ensure_ascii=False))

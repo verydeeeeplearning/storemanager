@@ -1,0 +1,36 @@
+{
+  "checked_at": "2026-11-05T23:34:00.723338+00:00",
+  "deleted_cloud_run_services": 4,
+  "paused_scheduler_jobs": 1,
+  "encrypted_config_backups": 5,
+  "project_status": {
+    "acp-demo-2026": {
+      "cloud_run_services": 0,
+      "running_vms": 0,
+      "stopped_vms_preserved": [],
+      "running_sql_instances": 0,
+      "stopped_sql_preserved": [
+        "acp-dev-db"
+      ]
+    },
+    "aci-sandbox-260910-c77e": {
+      "cloud_run_services": 0,
+      "running_vms": 0,
+      "stopped_vms_preserved": [
+        "aci-sandbox-vm"
+      ],
+      "running_sql_instances": 0,
+      "stopped_sql_preserved": []
+    }
+  },
+  "regional_active_job_executions": 0,
+  "regional_worker_pools": 0,
+  "regional_enabled_schedulers": 0,
+  "store_os_trial_billing_enabled": false,
+  "store_os_trial_lifecycle": "DELETE_REQUESTED",
+  "permanent_project_deletion_confirmed": false,
+  "stopped_vm_and_db_data_preserved": true,
+  "api_disabled_projects_not_enabled_for_inspection": true,
+  "new_cloud_creation_cancelled": true,
+  "billing_amount_verified": false
+}

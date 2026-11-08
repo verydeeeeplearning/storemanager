@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-04T02:15:30.007332+00:00",
+  "head": "c87dc5a99ac2b3d7e78eb6ff5e8bd5374ffac0c5",
+  "branch": "codex/plan71-handoff-20261017",
+  "gate_exit": 0,
+  "gate_source_count": 10286,
+  "gate_source_unchanged": true,
+  "delta_archive_and_current_source_match_gate": true,
+  "delta_source_files": 20,
+  "locks_unchanged": true,
+  "evaluation_ports_listening": {
+    "20288": false,
+    "20389": false,
+    "20489": false
+  },
+  "new_report_and_assembly_local_links_checked": 19,
+  "post_gate_changes": "release documents and evidence only; no implementation changes, commits or deployment",
+  "remaining": "reservation/dossier and approval owners, global runtime assembly, production capability/model/tool acceptance, long-run/expiry recovery, Cloud storage, Terraform and deployed acceptance; one interrupted model callback ending is missing"
+}

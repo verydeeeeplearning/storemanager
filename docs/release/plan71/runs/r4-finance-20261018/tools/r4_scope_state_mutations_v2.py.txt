@@ -1,0 +1,69 @@
+import hashlib
+import json
+import shutil
+import subprocess
+from datetime import UTC, datetime
+from pathlib import Path
+
+root = Path.cwd()
+folder = root / "docs/release/plan71/runs/r4-finance-20261018"
+output = folder / "r4-scope-state-mutations-v2.json"
+assert not output.exists()
+full = json.loads((folder / "tax-packet-full-gate-v1.json").read_text(encoding="utf8"))
+original = {name: (root / name).read_bytes() for name in full["source_before"]["source_sha256"]}
+hashes = {name: hashlib.sha256(body).hexdigest() for name, body in original.items()}
+pnpm = shutil.which("pnpm.cmd") or shutil.which("pnpm")
+assert pnpm
+tests = ["components/StaffingDemandEditor.test.tsx", "components/VacancyRevisionPanel.test.tsx", "components/ScheduleObjections.test.tsx"]
+specs = [
+    ("store", "StaffingDemandEditor", b"key={storeId}", "매장을 바꾼 뒤 늦게 끝난 이전 매장의 저장 결과가 현재 입력을 덮지 않는다"),
+    ("vacancy", "VacancyRevisionPanel", b"key={props.vacancyId}", "결원을 바꾼 뒤 이전 개정 요청의 결과가 새 결원의 선택 화면을 덮지 않는다"),
+    ("cycle", "ScheduleObjectionsPanel", b"key={props.cycleId}", "근무 주기를 바꾸면 이전 주기의 처리 선택을 새 이견에 적용하지 않는다"),
+]
+
+
+def restored():
+    return all((root / name).read_bytes() == body for name, body in original.items())
+
+
+def run(label, expected=None):
+    report = root / f"tmp/r4-scope-state-{label}-v2.json"
+    log = root / f"tmp/r4-scope-state-{label}-v2.log"
+    assert not report.exists() and not log.exists()
+    with log.open("w", encoding="utf8") as stream:
+        code = subprocess.run([pnpm, "--dir", "web", "exec", "vitest", "run", *tests, "--reporter=json", f"--outputFile={report}"], cwd=root, stdout=stream, stderr=subprocess.STDOUT, check=False).returncode
+    data = json.loads(report.read_text(encoding="utf8"))
+    failures = [item["fullName"] for suite in data["testResults"] for item in suite["assertionResults"] if item["status"] == "failed"]
+    assert data["numTotalTests"] == 22 and data["numPendingTests"] == 0 and data.get("numTodoTests", 0) == 0, data
+    assert data.get("numRuntimeErrorTestSuites", 0) == 0
+    if expected is None:
+        assert code == 0 and data["numPassedTests"] == 22 and not failures, (code, data)
+    else:
+        assert code != 0 and data["numPassedTests"] == 21 and len(failures) == 1 and failures[0].endswith(expected), (code, failures)
+    return {"exit": code, "passed": data["numPassedTests"], "failures": failures, "report": str(report.relative_to(root)), "log": str(log.relative_to(root))}
+
+
+proof = {"at": datetime.now(UTC).isoformat(), "source_sha256": hashes, "baseline": None, "mutations": [], "restored": None}
+try:
+    proof["baseline"] = run("baseline")
+    for label, component, target, expected in specs:
+        name = f"web/components/{component}.tsx"
+        assert restored() and original[name].count(target) == 1
+        try:
+            (root / name).write_bytes(original[name].replace(target, b'key="shared"'))
+            result = run(f"mutant-{label}", expected)
+        finally:
+            (root / name).write_bytes(original[name])
+        result.update({"name": label, "detected": True, "all_sources_restored": restored()})
+        assert result["all_sources_restored"]
+        proof["mutations"].append(result)
+        print(label, "detected and restored", flush=True)
+    proof["restored"] = run("restored")
+finally:
+    for _, component, _, _ in specs:
+        name = f"web/components/{component}.tsx"
+        (root / name).write_bytes(original[name])
+    proof["all_sources_restored"] = restored()
+    output.write_text(json.dumps(proof, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+assert len(proof["mutations"]) == 3 and proof["restored"] and proof["all_sources_restored"]
+print("Three scope isolation mutations detected; 22 restored cases passed", flush=True)

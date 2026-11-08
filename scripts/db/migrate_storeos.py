@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from scripts.db.migration_compatibility import FUNCTION_OWNERS, execution_sql  # noqa: E402
 from src.infrastructure.app_env import is_prod  # noqa: E402
 from src.infrastructure.persistence.lab01_rules import (  # noqa: E402
     lab01_trusted_reviewer_keys,
@@ -23,24 +24,35 @@ from src.infrastructure.persistence.lab01_rules import (  # noqa: E402
 
 MIGRATIONS_DIR = ROOT / "src/infrastructure/persistence/migrations"
 MIGRATION_LOCK_ID = 7_120_260_713
+_FUNCTION_OWNERS = FUNCTION_OWNERS
 
 
 def production_app_password(env: Mapping[str, str] = os.environ) -> str:
     """Validate the runtime role credential before any production migration runs."""
-    dsn = env.get("STOREOS_APP_DSN")
+    return _production_role_password(env, "STOREOS_APP_DSN", "app")
+
+
+def production_workspace_password(env: Mapping[str, str] = os.environ) -> str:
+    return _production_role_password(
+        env, "STOREOS_WORKSPACE_PROVISIONING_DSN", "workspace_bootstrap"
+    )
+
+
+def _production_role_password(env: Mapping[str, str], key: str, role: str) -> str:
+    dsn = env.get(key)
     if not dsn:
-        raise RuntimeError("STOREOS_APP_DSN is required for production migration")
+        raise RuntimeError(f"{key} is required for production migration")
     from psycopg.conninfo import conninfo_to_dict
 
     try:
         credentials = conninfo_to_dict(dsn)
-    except Exception as exc:  # psycopg deliberately owns all supported DSN formats
-        raise RuntimeError("STOREOS_APP_DSN is invalid") from exc
-    if credentials.get("user") != "app":
-        raise RuntimeError("STOREOS_APP_DSN username must be exactly app")
+    except Exception:  # psycopg deliberately owns all supported DSN formats
+        raise RuntimeError(f"{key} is invalid") from None
+    if credentials.get("user") != role:
+        raise RuntimeError(f"{key} username must be exactly {role}")
     password = credentials.get("password", "")
     if not isinstance(password, str):
-        raise RuntimeError("STOREOS_APP_DSN password must be text")
+        raise RuntimeError(f"{key} password must be text")
     classes = (
         any(char.islower() for char in password),
         any(char.isupper() for char in password),
@@ -52,7 +64,7 @@ def production_app_password(env: Mapping[str, str] = os.environ) -> str:
         or not all(classes)
         or password.casefold() in {"app", "password", "postgres", "storeos"}
     ):
-        raise RuntimeError("STOREOS_APP_DSN requires a strong non-default password")
+        raise RuntimeError(f"{key} requires a strong non-default password")
     return password
 
 
@@ -63,8 +75,11 @@ def provision_production_app_role(admin_dsn: str, password: str) -> None:
 
     with psycopg.connect(admin_dsn, autocommit=True) as conn:
         conn.execute("SET password_encryption = 'scram-sha-256'")
-        exists = conn.execute("SELECT 1 FROM pg_roles WHERE rolname = 'app'").fetchone()
-        if exists is None:
+        existing = conn.execute(
+            "SELECT rolsuper,rolbypassrls,rolcreatedb,rolcreaterole,rolreplication "
+            "FROM pg_roles WHERE rolname = 'app'"
+        ).fetchone()
+        if existing is None:
             conn.execute(
                 sql.SQL(
                     "CREATE ROLE app LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB "
@@ -74,11 +89,13 @@ def provision_production_app_role(admin_dsn: str, password: str) -> None:
                 .as_string()
             )
         else:
+            if any(bool(value) for value in existing):
+                raise RuntimeError("production app role privilege verification failed")
+            # Managed PostgreSQL administrators cannot restate SUPERUSER,
+            # REPLICATION or BYPASSRLS attributes, even to keep them disabled.
+            # Verify those attributes first, then rotate only the credential.
             conn.execute(
-                sql.SQL(
-                    "ALTER ROLE app LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB "
-                    "NOCREATEROLE NOREPLICATION PASSWORD {}"
-                )
+                sql.SQL("ALTER ROLE app LOGIN PASSWORD {}")
                 .format(sql.Literal(password))
                 .as_string()
             )
@@ -90,6 +107,38 @@ def provision_production_app_role(admin_dsn: str, password: str) -> None:
             raise RuntimeError("production app role privilege verification failed")
         if not str(role[5]).startswith("SCRAM-SHA-256$"):
             raise RuntimeError("production app role is not using a SCRAM verifier")
+
+
+def provision_production_workspace_role(admin_dsn: str, password: str) -> None:
+    """Activate the migrated signup-only login without inherited admin privileges."""
+    import psycopg
+    from psycopg import sql
+
+    with psycopg.connect(admin_dsn, autocommit=True) as conn:
+        role = conn.execute(
+            "SELECT rolsuper,rolbypassrls,rolcreatedb,rolcreaterole,rolreplication "
+            "FROM pg_roles WHERE rolname='workspace_bootstrap'"
+        ).fetchone()
+        inherited = conn.execute(
+            "SELECT EXISTS(SELECT 1 FROM pg_auth_members "
+            "WHERE member=to_regrole('workspace_bootstrap'))"
+        ).fetchone()
+        if role is None or any(role) or inherited != (False,):
+            raise RuntimeError("workspace bootstrap role privilege verification failed")
+        conn.execute("SET password_encryption = 'scram-sha-256'")
+        conn.execute(
+            sql.SQL("ALTER ROLE workspace_bootstrap LOGIN PASSWORD {}")
+            .format(sql.Literal(password))
+            .as_string()
+        )
+        verifier = conn.execute(
+            "SELECT rolsuper,rolbypassrls,rolcreatedb,rolcreaterole,rolreplication,rolpassword "
+            "FROM pg_authid WHERE rolname='workspace_bootstrap'"
+        ).fetchone()
+        if verifier is None or any(verifier[:5]):
+            raise RuntimeError("workspace bootstrap role privilege verification failed")
+        if not str(verifier[5]).startswith("SCRAM-SHA-256$"):
+            raise RuntimeError("workspace bootstrap role is not using a SCRAM verifier")
 
 
 def migration_dsn(env: Mapping[str, str] = os.environ) -> str:
@@ -123,6 +172,41 @@ def _reject_untracked_schema(conn: Any) -> None:
         )
 
 
+def _grant_function_owner_create(conn: Any) -> tuple[str, ...]:
+    """Lease schema CREATE only within the current atomic migration transaction."""
+    from psycopg import sql
+    from psycopg.pq import TransactionStatus
+
+    if conn.info.transaction_status != TransactionStatus.INTRANS:
+        raise RuntimeError("function owner grants require a migration transaction")
+    rows = conn.execute(
+        "SELECT r.rolname,r.rolcanlogin,r.rolsuper,r.rolbypassrls,r.rolcreatedb,"
+        "r.rolcreaterole,r.rolreplication,"
+        "CASE WHEN n.oid IS NULL THEN NULL ELSE has_schema_privilege(r.oid,n.oid,'CREATE') END "
+        "FROM pg_roles r LEFT JOIN pg_namespace n ON n.nspname='app' "
+        "WHERE r.rolname=ANY(%s) ORDER BY r.rolname",
+        (list(_FUNCTION_OWNERS),),
+    ).fetchall()
+    # Validate the entire set before changing any privilege.
+    if any(row[0] not in _FUNCTION_OWNERS or any(row[1:7]) for row in rows):
+        raise RuntimeError("restricted function owner has unexpected privileges")
+    added = tuple(row[0] for row in rows if row[7] is False)
+    for role in added:
+        conn.execute(
+            sql.SQL("GRANT CREATE ON SCHEMA app TO {}").format(sql.Identifier(role)).as_string()
+        )
+    return added
+
+
+def _revoke_function_owner_create(conn: Any, roles: tuple[str, ...]) -> None:
+    from psycopg import sql
+
+    for role in roles:
+        conn.execute(
+            sql.SQL("REVOKE CREATE ON SCHEMA app FROM {}").format(sql.Identifier(role)).as_string()
+        )
+
+
 def apply_migrations(dsn: str, files: Sequence[Path] | None = None) -> tuple[list[str], list[str]]:
     """Apply unseen SQL files atomically and reject edited migration history."""
     import psycopg
@@ -144,27 +228,40 @@ def apply_migrations(dsn: str, files: Sequence[Path] | None = None) -> tuple[lis
                 )
                 """
             )
+            conn.execute(
+                "ALTER TABLE storeos_meta.schema_migrations "
+                "ADD COLUMN IF NOT EXISTS execution_checksum text"
+            )
             for path in files if files is not None else migration_files():
                 source = path.read_bytes()
                 checksum = hashlib.sha256(source).hexdigest()
+                effective = execution_sql(path.name, source)
+                execution_checksum = hashlib.sha256(effective.encode("utf-8")).hexdigest()
                 row = conn.execute(
-                    "SELECT checksum FROM storeos_meta.schema_migrations WHERE filename = %s",
+                    "SELECT checksum,execution_checksum FROM storeos_meta.schema_migrations "
+                    "WHERE filename = %s",
                     (path.name,),
                 ).fetchone()
                 if row:
                     if row[0] != checksum:
                         raise RuntimeError(f"migration checksum changed: {path.name}")
+                    if row[1] is not None and row[1] != execution_checksum:
+                        raise RuntimeError(f"migration execution checksum changed: {path.name}")
                     skipped.append(path.name)
                     continue
-                with conn.transaction():
-                    conn.execute(source.decode("utf-8"))
-                    conn.execute(
-                        (
+                try:
+                    with conn.transaction():
+                        added_grants = _grant_function_owner_create(conn)
+                        conn.execute(effective)
+                        _revoke_function_owner_create(conn, added_grants)
+                        conn.execute(
                             "INSERT INTO storeos_meta.schema_migrations "
-                            "(filename, checksum) VALUES (%s, %s)"
-                        ),
-                        (path.name, checksum),
-                    )
+                            "(filename, checksum, execution_checksum) VALUES (%s, %s, %s)",
+                            (path.name, checksum, execution_checksum),
+                        )
+                except Exception as exc:
+                    exc.add_note(f"Store OS migration: {path.name}")
+                    raise
                 applied.append(path.name)
         finally:
             conn.execute("SELECT pg_advisory_unlock(%s)", (MIGRATION_LOCK_ID,))
@@ -172,16 +269,23 @@ def apply_migrations(dsn: str, files: Sequence[Path] | None = None) -> tuple[lis
 
 
 def run_migrations(env: Mapping[str, str] = os.environ) -> tuple[list[str], list[str]]:
+    from src.infrastructure.deployment_scope import deployment_scope
+
+    scope = deployment_scope(env)
     dsn = migration_dsn(env)
     production = is_prod(env)
     if production:
-        provision_production_app_role(dsn, production_app_password(env))
+        app_password = production_app_password(env)
+        workspace_password = production_workspace_password(env)
+        provision_production_app_role(dsn, app_password)
     result = apply_migrations(dsn)
     if production:
-        provision_reviewed_lab01_rules(
-            dsn,
-            load_reviewed_lab01_bundle(trusted_reviewer_keys=lab01_trusted_reviewer_keys(env)),
-        )
+        provision_production_workspace_role(dsn, workspace_password)
+        if scope == "full":
+            provision_reviewed_lab01_rules(
+                dsn,
+                load_reviewed_lab01_bundle(trusted_reviewer_keys=lab01_trusted_reviewer_keys(env)),
+            )
     return result
 
 

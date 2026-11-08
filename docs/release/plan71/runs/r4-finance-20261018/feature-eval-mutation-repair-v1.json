@@ -1,0 +1,15 @@
+{
+  "failed_attempt": "feature-eval-contract-mutations-v1.json",
+  "failure": "Restoration KeyError: composition/manager_agent.py was edited but absent from protected source set",
+  "first_attempt_claim_limit": "Its all_sources_restored covered203 listed files only, so it is not evidence for complete mutation restoration or a passed mutation round",
+  "restoration": {
+    "path": "src/infrastructure/composition/manager_agent.py",
+    "sha256": "634f6a47d0a57928bfbfb201b51adeaf44687657c3dba87c442776afc6a1b860",
+    "historical_prefix": "634f6a47d0a57928",
+    "git_diff_exit": 0,
+    "all204_current_sources_match_final_baseline": true
+  },
+  "final_attempt": "feature-eval-contract-mutations-v2.json",
+  "verified": "All mutation edit paths must be captured before baseline; two mutants detected, baseline3 and restored3 passed,204 byte hashes restored",
+  "boundary": "Synthetic local PG and fixed model only; not live-model acceptance"
+}

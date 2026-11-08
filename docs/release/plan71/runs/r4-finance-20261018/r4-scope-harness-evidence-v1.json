@@ -1,0 +1,20 @@
+{
+  "archive": "r4-scope-harness-evidence-v1.zip",
+  "sha256": "3e03147cce760bbe0c602ca6cb9d32c211877f557965884a0b3212c705121b91",
+  "entries": {
+    "docs/agents/e2e-control.md": "b28051b810b6826559d41a6511b3bee9443dcaec94512283c57ccb58acf1360a",
+    "docs/release/plan71/runs/r4-finance-20261018/r4-scope-harness-v1.json": "5d866d20aa666009069df1a62055ba99b57691b0d957f94f43816e66401418e3",
+    "tmp/r4-scope-harness-v1.log": "8e6283b061d716dd0b9f636effb7db026a6465dfea04ce85d418d4379d82751d",
+    "tmp/r4-scope-harness-v1.xml": "ac429650b908a8045dc1ba95a0b1cc9812b9398d7e9265acc89e349a2aa6527a",
+    "tmp/r4-scope-suite-registry-red.log": "d3e4cb7df2cbf1bb7b888fc6e0fa73f3f35d3a87abc34649f09d45ec087861ef",
+    "tmp/r4-scope-suite-registry-red.xml": "0129d25a9e277e399edb7312dc163153ffdab1c0283be69e0102b9de81fc5b2a",
+    "tmp/r4-scope-suite-registry-green.log": "52b16dcb993cf1610a2917d194f5960d92ca6a40ed9af3618e42ae7779a05488",
+    "tmp/r4-scope-suite-registry-green.xml": "4e45d87329796a8cf962a686ab3586f92ad2df38a5c0fad3ecd45cd6acc95c6c",
+    "tmp/tax-packet-full-gate-v2.log": "b97cd587bb44b75b662977745f1d17b07f3a50ab8104508ce0747f11f54296fe",
+    "tmp/tax-packet-full-v2-after-stop-collection.txt": "3d98cfe41beb8780e4adffb891401e79a8c1e40b17dc0f489cae870d75b5cd0e",
+    "tmp/run_r4_scope_harness_v1.ps1": "26a919a3ddf3ecc3b381c7579c5496d99e99cea24cb0b272db2bc4554ebc9f7e",
+    "tmp/run_tax_packet_full_gate_v3.py": "d61fdb9a9d0dd259f6abb084f7f8ebefc5fbe8185804a1160ee8cb3e10f82551"
+  },
+  "source_base": "r4-scope-checkpoint-v1.zip contains the unchanged 191 source files; this archive adds the pinned execution guidance document",
+  "scope": "Harness 1019 passed and 2 documented migration skips; whole verification and Agent acceptance remain separate"
+}

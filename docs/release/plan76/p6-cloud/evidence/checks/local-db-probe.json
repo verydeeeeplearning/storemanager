@@ -1,0 +1,29 @@
+{
+  "started_at": "2026-11-05T05:01:19.838588+00:00",
+  "api_image": "sha256:18c6450dd4470289c049ea0b710e876acfd11610d02756a38f95d59540f232ac",
+  "postgres_image": "sha256:1a6ab3f5345eb6dbe04a1349529caabdb0ab09293a09590fad07b2246bfa4b54",
+  "boundary": "Local synthetic PostgreSQL 16 and TLS; no GCP resource, real credentials, provider/model calls or Agent business run.",
+  "production_migration_exit": 1,
+  "production_migration_error_tail": "RuntimeError: LAB-01 trusted reviewer keyring is invalid",
+  "db": {
+    "schema_migrations": 324,
+    "rerun_applied": 0,
+    "rerun_skipped": 324,
+    "app_nonprivileged_scram": true,
+    "tls": {
+      "enabled": true,
+      "version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384"
+    },
+    "two_tenant_store_rls": true,
+    "unscoped_store_rows": 0,
+    "executable_digest": "sha256:c53dc0245e40e466aaf6378c1017d1ec047de556b4f16877df8138f8ce9f0844"
+  },
+  "lab_review_file_exit": 1,
+  "lab_review_file_error_tail": "RuntimeError: LAB-01 approval or exact review target is missing",
+  "prod_api_exit": 1,
+  "prod_api_error_tail": "RuntimeError: runtime requires RUNTIME_ARTIFACT_MANIFEST_JSON and SERVICE_VERSION",
+  "network_internal": true,
+  "cleanup_at": "2026-11-05T05:01:43.683621+00:00",
+  "probe_resources_removed": true
+}

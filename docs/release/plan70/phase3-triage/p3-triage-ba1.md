@@ -1,3 +1,5 @@
+> 2026-10-29 정리: 종료 고객과 폐쇄 환경의 식별정보를 제거했습니다. 아래 내용은 작성 당시의 기록입니다.
+
 # Phase 3 3.1 분류 확정: 바(제품 판단 뒤 코드 수정) 1조
 
 기준: HEAD `fbb25dc7`, 읽기 전용 조사(시험 실행 없음, 보안 기준선 수치는 AST 읽기 전용 실측). 항목은 D-02, D-03, D-09, D-14, D-20, D-22입니다. 모든 항목의 확정 분류는 '바'이고, 결함은 HEAD에도 남아 있습니다. 항목마다 현재 상태, 분류, 사용자에게 물을 질문, 선택지(가 코드 범위, 나 점주·운영 영향, 다 작업 크기, 라 다른 계획과 충돌), 권고, 먼저 할 수 있는 일, 확인과 추정 순서로 적었습니다.
@@ -241,7 +243,7 @@
   2. 그러면 매 `/tick`의 테넌트 순회가 골든 분기(`:3219`)에 들어가고, factory가 없어 `RuntimeError("golden runtime requires an injected runtime factory")`를 내며(`:3241-3248`), `except`가 `errors.append(f"golden:{tid}")`로 기록합니다(`:3278-3282`).
   3. 오류가 하나라도 있으면 worker가 `/tick`에 HTTP 500 `tick_errors`로 응답합니다(`worker_main.py:159-165`). Cloud Scheduler는 1분마다 호출하며 실패 시 3회 재시도합니다(`infra/terraform/modules/runtime/main.tf:649-660`, `retry_config`).
   4. 응답의 `golden_eval_configured`는 참으로 나갑니다(`runtime.py:3386`). 실제로는 실행이 불가능한데 구성됐다고 보고하는 것입니다.
-- 운영 환경은 아직 한 번도 기동하지 않았으므로(D-40, `HANDOFF_20260904_계정교체.md:33`) 운영에서 이 500이 관찰된 적은 없습니다. 시드 스크립트는 이 500을 알려진 상태로 접어 두었습니다(`scripts/seed/seed_franchise_demo.py:2268-2296`의 `_non_golden_tick_errors`). 로컬 QA 보고서도 같은 증상을 BUG-QA-001로 기록했습니다(`docs/qa/report-20260824.md:165-216`).
+- 운영 환경은 아직 한 번도 기동하지 않았으므로(D-40, `GCP_ENVIRONMENT_STATUS.md:33`) 운영에서 이 500이 관찰된 적은 없습니다. 시드 스크립트는 이 500을 알려진 상태로 접어 두었습니다(`scripts/seed/seed_franchise_demo.py:2268-2296`의 `_non_golden_tick_errors`). 로컬 QA 보고서도 같은 증상을 BUG-QA-001로 기록했습니다(`docs/qa/report-20260824.md:165-216`).
 - 팩토리를 배선하려 해도 지금은 재료가 모자랍니다. 팩토리 본체 `build_tenant_golden_eval_runtime`(`src/infrastructure/evaluation/tenant_runtime.py:44-`)은 `capability_service` 인자를 요구하고, 그 서비스의 `decide(ctx, observation)`을 `shadow_runtime.py:167`이 부릅니다. 이 서비스를 만드는 코드(`_TenantCapabilityRuntime`)는 PLAN_44에서 에이전트 층과 함께 빠졌고 PLAN_70 B2(`fc64bda7`)에서 `parts.py`의 잔여 정의도 지웠습니다. `src/`에는 현재 그런 구현이 없습니다(확인: `git grep -E "_TenantCapabilityRuntime|capability_service" -- src`).
 - 골든 평가는 승급 증거를 만드는 경로입니다. 승급 제안은 `eval_runs`의 실행 기록과 통과한 실험 증거를 요구하고(`src/infrastructure/api/eval_promotion.py:1045-1183`), 골든 평가 요청은 `enqueue_eval_run`(`:827`)이 `golden_eval_jobs`에 쌓습니다. 워커가 돌지 않으면 요청이 쌓이기만 하고 평가 기록이 생기지 않으므로 승급 제안이 진행되지 않는 쪽(실패 닫힘)입니다(추정). 웹 화면은 이 API를 부르지 않습니다(`web/app`, `web/lib`에서 `golden` 검색 0건).
 - 두 평가 경로는 의도적으로 갈려 있습니다. 승급 판정의 단일 소유자는 PLAN_11이고, 그 경로의 실행기가 `PostgresGoldenEvalRunner`입니다. Langfuse 어댑터(`LangfuseEvalRunner`, `LangfuseExperimentClient`)는 실험·백테스트용이며 `src/` 생성 지점이 0건입니다(`test/harness/test_langfuse_boundary.py:132-147`). 따라서 사용자 결정 P2-Q6('Langfuse 실험 어댑터 3모듈은 남기고 Phase 5에서 다시 판단')은 골든 평가의 승급 경로를 직접 정하지 않습니다.

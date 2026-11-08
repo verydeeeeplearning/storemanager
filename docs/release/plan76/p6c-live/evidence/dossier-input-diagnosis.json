@@ -1,0 +1,7 @@
+{
+  "type": "GrantDossierConflict",
+  "reason": "preparation answers do not match notice requirements",
+  "facts": [
+    "safe-fact:dossier-answer:8b712ca6-6ea3-4162-a07a-fd56236b2dc6:employee_count:sha256:e003070705920d338d277563951edf7dc335362e05da61f5ce2ad082ae77008a"
+  ]
+}

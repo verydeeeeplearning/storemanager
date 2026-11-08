@@ -1,23 +1,28 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ManualCheckPhoto } from '@/components/ManualCheckPhoto';
 import { OperationInstructionPreview } from '@/components/OperationInstructionPreview';
 import { OperationSessionTransitions } from '@/components/OperationSessionTransitions';
 import { displayDateTime } from '@/lib/display-date';
+import { parseMyManualChecks, type MyManualCheck } from '@/lib/manual-check-mine';
 import styles from './InspectionSession.module.css';
 
 import {
   acceptsSessionEvidence,
+  allowsKind,
   canCloseSession,
   blockedReason,
   canCompleteHere,
   canWaive,
+  decidablePhotoCheckId,
   isSessionMutable,
   itemStatusLabel,
   parseSession,
   orderedSessionItems,
   sessionDependencyMessage,
   sessionLifecycleLabel,
+  STORED_PHOTO_PREFIX,
   type OperationItem,
   type OperationSession,
 } from '@/lib/operation-session';
@@ -98,10 +103,29 @@ async function acknowledgmentBody(
     kind: 'acknowledgment',
     observedAt: new Date().toISOString(),
     contentSha256,
-    targetStatus: 'done',
+    // 🔒 사진이 함께 필요한 항목은 직원이 완료로 보낼 수 없다. 완료는 점주 판정이 정한다.
+    targetStatus: allowsKind(item, 'photo') ? 'uncertain' : 'done',
     deterministicCheckRefs: [],
     purpose: 'operation_evidence',
   };
+}
+
+/** 직원이 항목에 연결할 수 있는 본인 사진 목록의 불러오기 상태. */
+type PhotoPicker =
+  | { itemId: string; kind: 'loading' }
+  | { itemId: string; kind: 'failed' }
+  | { itemId: string; kind: 'ok'; checks: readonly MyManualCheck[] };
+
+/** 재확인·불합격이 된 사진은 다시 낼 수 없으므로 고르는 목록에서 뺀다. */
+const UNUSABLE_PHOTO_STATUS = new Set(['INVALID', 'FAIL']);
+
+/** 이 항목에 낼 수 있는 사진: 이미 낸 사진과 쓸 수 없는 상태의 사진을 뺀다. */
+function photoChoices(checks: readonly MyManualCheck[], item: OperationItem): MyManualCheck[] {
+  const attachedRefs = new Set(item.evidence.map((entry) => entry.ref));
+  return checks.filter(
+    (check) => !UNUSABLE_PHOTO_STATUS.has(check.status)
+      && !attachedRefs.has(`${STORED_PHOTO_PREFIX}${check.id}`),
+  );
 }
 
 type Load =
@@ -117,6 +141,9 @@ export function InspectionSession({ sessionId, storeId, canManage = false, canSu
   const [uncertainTransition, setUncertainTransition] = useState<'open' | 'close' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openItem, setOpenItem] = useState<string | null>(null);
+  const [picker, setPicker] = useState<PhotoPicker | null>(null);
+  const [pickedCheck, setPickedCheck] = useState('');
+  const [notes, setNotes] = useState<Record<string, string>>({});
 
   const scope = `?storeId=${encodeURIComponent(storeId)}`;
 
@@ -177,6 +204,58 @@ export function InspectionSession({ sessionId, storeId, canManage = false, canSu
       mutating.current = false;
       setPending(false);
     }
+  }
+
+  async function openPhotoPicker(itemId: string) {
+    if (picker?.itemId === itemId) { setPicker(null); return; }
+    setPickedCheck('');
+    setPicker({ itemId, kind: 'loading' });
+    try {
+      const response = await fetch('/api/manual-checks/mine', { cache: 'no-store' });
+      const checks = response.ok ? parseMyManualChecks(await response.json().catch(() => null)) : null;
+      setPicker(checks ? { itemId, kind: 'ok', checks } : { itemId, kind: 'failed' });
+    } catch {
+      setPicker({ itemId, kind: 'failed' });
+    }
+  }
+
+  function submitPhoto(session: OperationSession, item: OperationItem) {
+    if (!pickedCheck) return;
+    void send(
+      `items/${encodeURIComponent(item.itemId)}/evidence`,
+      {
+        expectedVersion: session.version,
+        // 🔒 서버가 보관한 사진의 참조만 보낸다. 해시·촬영 시각·판정 근거는 서버가 정한다.
+        evidenceRef: `${STORED_PHOTO_PREFIX}${pickedCheck}`,
+        kind: 'photo',
+        targetStatus: 'uncertain',
+        deterministicCheckRefs: [],
+        purpose: 'operation_evidence',
+      },
+      '사진을 제출하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+    ).then(() => setPicker(null));
+  }
+
+  function decidePhoto(session: OperationSession, item: OperationItem, decision: 'pass' | 'fail') {
+    const checkId = decidablePhotoCheckId(item);
+    if (!checkId) return;
+    const note = (notes[item.itemId] ?? '').trim();
+    if (decision === 'fail' && note === '') {
+      setError('불합격 사유를 입력해 주세요. 입력한 사유가 직원 화면에 그대로 표시됩니다.');
+      return;
+    }
+    void send(
+      `items/${encodeURIComponent(item.itemId)}/evidence-decisions`,
+      {
+        expectedVersion: session.version,
+        evidenceRef: `${STORED_PHOTO_PREFIX}${checkId}`,
+        decision,
+        // 🔒 키는 행동의 이름이다. 같은 사진에 같은 판정을 두 번 보내도 서버가 한 번만 기록한다.
+        idempotencyKey: `decide-${session.sessionId}-${item.itemId}-${checkId}-${decision}`,
+        ...(note === '' ? {} : { note }),
+      },
+      '판정을 기록하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+    );
   }
 
   async function reconcileTransition(action: 'open' | 'close', status?: number) {
@@ -317,22 +396,36 @@ export function InspectionSession({ sessionId, storeId, canManage = false, canSu
                     🔒 낼 수 있는 항목에만 버튼을 준다. 사진이 필요한 항목에 확인 버튼을
                        주면 "제출했다" 고 믿게 되는데 그 항목은 끝나지 않는다. */}
                 {canSubmitEvidence && (sessionDependencyMessage(session, item) ? <span className="reg-hint">{sessionDependencyMessage(session, item)}</span> : canCompleteHere(item) ? (
-                  <button
-                    className="button"
-                    type="button"
-                    disabled={locked}
-                    onClick={() =>
-                      void acknowledgmentBody(session, item).then((body) =>
-                        send(
-                          `items/${encodeURIComponent(item.itemId)}/evidence`,
-                          body,
-                          '확인을 기록하지 못했습니다. 잠시 후 다시 시도해 주세요.',
-                        ),
-                      )
-                    }
-                  >
-                    확인했습니다
-                  </button>
+                  <>
+                    {allowsKind(item, 'acknowledgment') ? (
+                      <button
+                        className="button"
+                        type="button"
+                        disabled={locked}
+                        onClick={() =>
+                          void acknowledgmentBody(session, item).then((body) =>
+                            send(
+                              `items/${encodeURIComponent(item.itemId)}/evidence`,
+                              body,
+                              '확인을 기록하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                            ),
+                          )
+                        }
+                      >
+                        확인했습니다
+                      </button>
+                    ) : null}
+                    {allowsKind(item, 'photo') ? (
+                      <button
+                        className="button secondary"
+                        type="button"
+                        disabled={locked}
+                        onClick={() => void openPhotoPicker(item.itemId)}
+                      >
+                        내 사진에서 고르기
+                      </button>
+                    ) : null}
+                  </>
                 ) : (
                   <span className="reg-hint">{blockedReason(item)}</span>
                 ))}
@@ -347,6 +440,53 @@ export function InspectionSession({ sessionId, storeId, canManage = false, canSu
                 </button>
                 ) : null}
               </p>
+            ) : null}
+            {canSubmitEvidence && accepting && picker?.itemId === item.itemId ? (
+              <div className="support-form">
+                {picker.kind === 'loading' ? <p className="reg-hint" role="status" aria-busy="true">사진 목록을 불러오는 중입니다.</p> : null}
+                {picker.kind === 'failed' ? <p className="shell-warn" role="status">사진 목록을 불러오지 못했습니다. 올린 사진이 없는 것이 아니라 확인하지 못한 것입니다.</p> : null}
+                {picker.kind === 'ok' && photoChoices(picker.checks, item).length === 0 ? (
+                  <p className="reg-hint">이 항목에 낼 수 있는 사진이 없습니다. 점검 사진 제출 화면에서 먼저 사진을 올려 주세요.</p>
+                ) : null}
+                {picker.kind === 'ok' && photoChoices(picker.checks, item).length > 0 ? (
+                  <>
+                    <label htmlFor={`photo-pick-${item.itemId}`}>제출할 사진</label>
+                    <select
+                      id={`photo-pick-${item.itemId}`}
+                      disabled={locked}
+                      value={pickedCheck}
+                      onChange={(event) => setPickedCheck(event.target.value)}
+                    >
+                      <option value="">사진을 고르세요</option>
+                      {photoChoices(picker.checks, item).map((check, index) => (
+                        <option key={check.id} value={check.id}>
+                          {`${index + 1}번째 사진${check.capturedAt ? ` · ${displayDateTime(check.capturedAt) ?? ''}` : ''}`}
+                        </option>
+                      ))}
+                    </select>
+                    <button className="button" type="button" disabled={locked || pickedCheck === ''} onClick={() => submitPhoto(session, item)}>
+                      사진 제출
+                    </button>
+                  </>
+                ) : null}
+              </div>
+            ) : null}
+            {canManage && accepting && decidablePhotoCheckId(item) ? (
+              <div className="support-form">
+                <ManualCheckPhoto checkId={decidablePhotoCheckId(item) ?? ''} label={item.label} />
+                <label htmlFor={`photo-note-${item.itemId}`}>직원에게 보이는 사유</label>
+                <textarea
+                  id={`photo-note-${item.itemId}`}
+                  maxLength={500}
+                  rows={2}
+                  value={notes[item.itemId] ?? ''}
+                  onChange={(event) => setNotes({ ...notes, [item.itemId]: event.target.value })}
+                />
+                <p className={styles.actions}>
+                  <button className="button" type="button" disabled={locked} onClick={() => decidePhoto(session, item, 'pass')}>통과</button>
+                  <button className="button secondary" type="button" disabled={locked} onClick={() => decidePhoto(session, item, 'fail')}>불합격</button>
+                </p>
+              </div>
             ) : null}
           </li>
         ))}

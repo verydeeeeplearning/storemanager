@@ -1,0 +1,25 @@
+{
+  "at": "2026-10-25 00:45:22.476611+00:00",
+  "receipt": {
+    "message_id": "e3ef9e98-29e4-402a-b7d0-adb61b74b5b6",
+    "client_message_id": "1458d087-d996-482a-9ac8-3173da20459e",
+    "target_case_id": null,
+    "selected_workflow_id": "d7cdee0d-2c2a-43f7-8843-0509c01436a4",
+    "expected_workflow_revision": 1,
+    "workflow_run_id": null,
+    "sequence": 1,
+    "role": "user",
+    "text": "이 빈 업무 흐름을 어제 매출·직접 원재료비 확인, 직접원가 마진 계산, 원천 대조, 앱 결과 알림의 순서로 만들어 줘. 매일 한국 시간 09:49에 자동으로 하도록 설정해 줘. 저장한 흐름에 가정 매출 100000원과 직접원가 30000원, 영업일 2026-10-24로 먼저 모의 실행해 보고, 문제가 없으면 바로 이 방식으로 맡길게. 지금 실제 업무를 수동 실행하지는 마. 저장과 시험 결과, 다음 예약을 알려 줘.",
+    "created_at": "2026-10-25T00:45:20.210666Z",
+    "processing": {
+      "status": "pending",
+      "result_message_id": null,
+      "error_code": null
+    },
+    "agent_running": false
+  },
+  "prompt": "이 빈 업무 흐름을 어제 매출·직접 원재료비 확인, 직접원가 마진 계산, 원천 대조, 앱 결과 알림의 순서로 만들어 줘. 매일 한국 시간 09:49에 자동으로 하도록 설정해 줘. 저장한 흐름에 가정 매출 100000원과 직접원가 30000원, 영업일 2026-10-24로 먼저 모의 실행해 보고, 문제가 없으면 바로 이 방식으로 맡길게. 지금 실제 업무를 수동 실행하지는 마. 저장과 시험 결과, 다음 예약을 알려 줘.",
+  "conversation_id": "8b829057-1721-4356-828c-150df4155d44",
+  "message_id": "e3ef9e98-29e4-402a-b7d0-adb61b74b5b6",
+  "entry": "actual browser form through BFF"
+}

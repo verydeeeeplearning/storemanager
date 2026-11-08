@@ -220,6 +220,18 @@ class PostgresManagerDerivedTasks:
             expires_at=expires_at,
             inventory_goal=inventory_goal,
         )
+        from src.infrastructure.persistence.manager_interaction import (
+            initialize_child_task_interaction,
+        )
+
+        initialize_child_task_interaction(
+            cur,
+            access,
+            store_id=store_id,
+            parent_case_id=source.current_case.case_id,
+            child_case_id=child.case_id,
+            expires_at=expires_at,
+        )
         run_id = self._open_run(
             cur,
             access=access,

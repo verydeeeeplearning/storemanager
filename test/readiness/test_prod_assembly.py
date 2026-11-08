@@ -145,6 +145,9 @@ def _prod_env() -> dict[str, str]:
         "TICK_SHARED_SECRET": "probe-tick-secret-not-real-0123456789abcdef",
         "DATABASE_URL": _DUMMY_DSN,
         "STOREOS_SERVICE_DSN": _DUMMY_DSN,
+        "STOREOS_WORKSPACE_PROVISIONING_DSN": (
+            "postgresql://workspace_bootstrap:probe-not-real@127.0.0.1:1/probe"
+        ),
         "SUPABASE_URL": "https://dummy.supabase.co",
         "SUPABASE_SERVICE_ROLE_KEY": "dummy-service-role-not-real",
         "SUPABASE_PUBLISHABLE_KEY": "dummy-publishable-not-real",

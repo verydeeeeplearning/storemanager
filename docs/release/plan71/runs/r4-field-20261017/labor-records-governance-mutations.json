@@ -1,0 +1,94 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 22,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "manifest_counts_wrong_table",
+      "file": "src/infrastructure/governance/store.py",
+      "detected": false,
+      "tests": 22,
+      "failed_tests": [],
+      "setup_errors": []
+    },
+    {
+      "mutation": "purge_ref_wrong_column",
+      "file": "src/infrastructure/governance/store.py",
+      "detected": true,
+      "tests": 22,
+      "failed_tests": [
+        "test_purge_holds_the_ledgers_for_retention_review_and_deletes_nothing"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "idempotency_key_returned",
+      "file": "src/infrastructure/governance/return_artifact.py",
+      "detected": true,
+      "tests": 22,
+      "failed_tests": [
+        "test_the_return_file_leaves_out_internal_keys",
+        "test_return_file_lists_each_store_ledger_without_internal_keys"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "local_delete_registered",
+      "file": "src/infrastructure/governance/store.py",
+      "detected": true,
+      "tests": 22,
+      "failed_tests": [
+        "test_an_append_only_ledger_is_held_for_retention_not_deleted[attendance_manual_entries]",
+        "test_purge_holds_the_ledgers_for_retention_review_and_deletes_nothing"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "demand_slots_not_returned",
+      "file": "src/infrastructure/governance/return_artifact.py",
+      "detected": true,
+      "tests": 22,
+      "failed_tests": [
+        "test_the_return_file_carries_what_the_owner_and_staff_wrote"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "fence_on_wrong_table",
+      "file": "src/infrastructure/persistence/migrations/0352_p71_labor_records_governance.sql",
+      "detected": false,
+      "tests": 22,
+      "failed_tests": [
+        "test_the_table_has_a_store_write_fence[attendance_manual_entries]"
+      ],
+      "setup_errors": [
+        "test_return_file_lists_each_store_ledger_without_internal_keys",
+        "test_offboarding_blocks_new_ledger_rows",
+        "test_purge_holds_the_ledgers_for_retention_review_and_deletes_nothing"
+      ]
+    },
+    {
+      "mutation": "web_label_missing",
+      "file": "web/lib/data-return.ts",
+      "detected": true,
+      "tests": 22,
+      "failed_tests": [
+        "test_the_web_return_label_exists_for_the_kind[attendance_manual_entries]"
+      ],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/infrastructure/governance/return_artifact.py": "18b087d4b5421ef8b5ab47c70229b081570a3b327f2a8014692a48cd5ed769eb",
+    "src/infrastructure/governance/store.py": "1a7f4c2a18f6209480478094cc5ed611f1f71f5eea3b25922ecb4a432c90e488",
+    "src/infrastructure/persistence/migrations/0352_p71_labor_records_governance.sql": "ae00587f0dfefc5287837422cad5a493dc1eb7a8e737e5df38850f8c162569be",
+    "test/harness/test_labor_records_governance_registration.py": "cb82a2f6ea90abc39d87a7a6d4cefd3b26a3feebd47c7fef01cead3129d2d475",
+    "test/integration/test_labor_records_governance_pg.py": "2e2b0c673458febc66a3eb6c8f55bbb5854f4af6ede26b90598d074309e0bcde",
+    "web/lib/data-return.ts": "f0e0cd58ae74595b8ab9892c105d2a079847c0d1686c80d22c1a37a809c82b49"
+  }
+}

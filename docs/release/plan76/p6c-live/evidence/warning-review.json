@@ -1,0 +1,13 @@
+{
+  "p6b2_baseline": {
+    "pool_stop_messages": 16,
+    "closed_logging_stream_messages": 32,
+    "jsdom_navigation_messages": 12
+  },
+  "p6c_final": {
+    "pool_stop_messages": 16,
+    "closed_logging_stream_messages": 32,
+    "jsdom_navigation_messages": 12
+  },
+  "boundary": "The warning patterns exist in prior baseline too. Exact fixture-to-pool creation causality was not established; not a real Agent trace failure or a claimed fix."
+}

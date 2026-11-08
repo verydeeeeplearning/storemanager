@@ -27,6 +27,7 @@ class ManagerIntentReview:
     expected_version: int
     preview_hash: str
     resolved_target_refs: tuple[str, ...]
+    interaction_mode: str | None = None
 
     def __post_init__(self) -> None:
         _uuid(self.intent_id, "intent_id")
@@ -34,6 +35,10 @@ class ManagerIntentReview:
         _integer(self.expected_version, "expected_version")
         _digest(self.preview_hash, "preview_hash")
         _references(self.resolved_target_refs, "resolved target refs")
+        if self.interaction_mode is not None:
+            from src.domain.entities.manager_interaction import validate_interaction_mode
+
+            validate_interaction_mode(self.interaction_mode)
 
 
 @dataclass(frozen=True, slots=True)

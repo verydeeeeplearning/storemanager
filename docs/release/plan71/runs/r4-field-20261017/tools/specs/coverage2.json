@@ -1,0 +1,8 @@
+{
+ "out": "docs/release/plan71/runs/r4-field-20261017/staffing-coverage-mutations-b.json",
+ "tests": ["test/unit/domain/test_staffing_coverage.py"],
+ "mutations": [
+  {"name": "different_shortfalls_merged", "file": "src/domain/services/staffing_coverage.py",
+   "old": "if pieces and pieces[-1].end_at == left and pieces[-1].shortfall == missing:", "new": "if pieces and pieces[-1].end_at == left:"}
+ ]
+}

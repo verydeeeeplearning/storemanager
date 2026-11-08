@@ -1,0 +1,23 @@
+{
+  "at": "2026-10-19T09:55:01.897089+00:00",
+  "state": {
+    "phase": "verify:full",
+    "started_at": "2026-10-19T06:06:12.460840+00:00",
+    "updated_at": "2026-10-19T06:06:49.617531+00:00",
+    "pid": 6620,
+    "collected": 17132
+  },
+  "full_exec_session_id": 54058,
+  "last_percent": 30,
+  "reported_failure_bytes": 0,
+  "protected_sources": 644,
+  "all_hashes_unchanged": true,
+  "final_result_present": false,
+  "handoff": "docs/release/plan71/HANDOFF_next_agent_20261019.md",
+  "governance_checkpoint": "docs/release/plan71/runs/r5-governance-20261019/inventory-policy-stage-checkpoint-v3.json",
+  "stage_only": true,
+  "combined_candidate_operation": "4f50c44d-89e8-4656-8386-c6dd3ac0721d",
+  "actual_model_cost_krw": 8109,
+  "native_additional_reservation_krw": 55,
+  "whole_scope_accepted": false
+}

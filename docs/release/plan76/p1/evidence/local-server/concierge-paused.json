@@ -1,0 +1,466 @@
+{
+  "thread_id": "01a19fd6-5120-79d0-905f-a4d88689fcd8",
+  "run": {
+    "run_id": "01a19fd6-5121-7342-a9b1-04311c445983",
+    "thread_id": "01a19fd6-5120-79d0-905f-a4d88689fcd8",
+    "assistant_id": "238fa152-5553-5c1e-9fcb-7e73045ed915",
+    "metadata": {
+      "created_by": "system",
+      "owner": "22222222-2222-4222-8222-222222222222",
+      "graph_id": "concierge",
+      "assistant_id": "238fa152-5553-5c1e-9fcb-7e73045ed915"
+    },
+    "status": "success",
+    "kwargs": {
+      "input": {
+        "messages": [
+          {
+            "content": "synthetic",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "70bb7636-aa84-40f6-b70a-9839c91d503f"
+          }
+        ]
+      },
+      "command": null,
+      "config": {
+        "recursion_limit": 150,
+        "configurable": {
+          "store_id": "44444444-4444-4444-8444-444444444444",
+          "langgraph_auth_user": {
+            "identity": "22222222-2222-4222-8222-222222222222",
+            "is_authenticated": true,
+            "display_name": "22222222-2222-4222-8222-222222222222",
+            "tenant_id": "11111111-1111-4111-8111-111111111111",
+            "store_id": "44444444-4444-4444-8444-444444444444",
+            "actor_id": "22222222-2222-4222-8222-222222222222"
+          },
+          "langgraph_auth_user_id": "22222222-2222-4222-8222-222222222222",
+          "langgraph_auth_permissions": [],
+          "langgraph_request_id": "67db96e7-e3c2-4ff6-b9ef-b4f7cbdd258e",
+          "__request_start_time_ms__": 1793682985249,
+          "__after_seconds__": 0,
+          "run_id": "01a19fd6-5121-7342-a9b1-04311c445983",
+          "thread_id": "01a19fd6-5120-79d0-905f-a4d88689fcd8",
+          "graph_id": "concierge",
+          "assistant_id": "238fa152-5553-5c1e-9fcb-7e73045ed915",
+          "user_id": "22222222-2222-4222-8222-222222222222",
+          "__pregel_node_finished": null
+        },
+        "metadata": {
+          "created_by": "system",
+          "owner": "22222222-2222-4222-8222-222222222222",
+          "graph_id": "concierge",
+          "assistant_id": "238fa152-5553-5c1e-9fcb-7e73045ed915",
+          "store_id": "44444444-4444-4444-8444-444444444444",
+          "langgraph_auth_user_id": "22222222-2222-4222-8222-222222222222",
+          "langgraph_request_id": "67db96e7-e3c2-4ff6-b9ef-b4f7cbdd258e",
+          "run_id": "01a19fd6-5121-7342-a9b1-04311c445983",
+          "thread_id": "01a19fd6-5120-79d0-905f-a4d88689fcd8",
+          "user_id": "22222222-2222-4222-8222-222222222222",
+          "run_attempt": 1,
+          "langgraph_version": "1.2.11",
+          "langgraph_api_version": "0.13.3",
+          "langgraph_plan": "enterprise",
+          "langgraph_host": "self-hosted",
+          "langgraph_api_url": "http://127.0.0.1:20276"
+        }
+      },
+      "context": {
+        "store_id": "44444444-4444-4444-8444-444444444444"
+      },
+      "stream_mode": [
+        "updates",
+        "values"
+      ],
+      "interrupt_before": null,
+      "interrupt_after": null,
+      "webhook": null,
+      "feedback_keys": null,
+      "temporary": false,
+      "subgraphs": false,
+      "resumable": false,
+      "checkpoint_during": true,
+      "durability": "async"
+    },
+    "multitask_strategy": "enqueue",
+    "created_at": "2026-11-03T05:16:25.250139+00:00",
+    "updated_at": "2026-11-03T05:16:26.262068+00:00",
+    "langsmith_session_name": null
+  },
+  "state": {
+    "values": {
+      "messages": [
+        {
+          "content": "synthetic",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "70bb7636-aa84-40f6-b70a-9839c91d503f"
+        },
+        {
+          "content": "",
+          "additional_kwargs": {
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a19fd6-550d-7030-98fb-f9b64481031a-0",
+          "tool_calls": [
+            {
+              "name": "agent_execute",
+              "args": {
+                "action": "synthetic",
+                "detail": "local fake only",
+                "store_id": "forged"
+              },
+              "id": "call-1",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        }
+      ],
+      "files": {}
+    },
+    "next": [
+      "HumanInTheLoopMiddleware.after_model"
+    ],
+    "tasks": [
+      {
+        "id": "8b269926-0ece-a876-5eca-da0b8bf65c1f",
+        "name": "HumanInTheLoopMiddleware.after_model",
+        "path": [
+          "__pregel_pull",
+          "HumanInTheLoopMiddleware.after_model"
+        ],
+        "error": null,
+        "interrupts": [
+          {
+            "id": "613db8365ab9a5ed08786b2b9280af26",
+            "value": {
+              "action_requests": [
+                {
+                  "name": "agent_execute",
+                  "args": {
+                    "action": "synthetic",
+                    "detail": "local fake only",
+                    "store_id": "forged"
+                  },
+                  "description": "Tool execution requires approval\n\nTool: agent_execute\nArgs: {'action': 'synthetic', 'detail': 'local fake only', 'store_id': 'forged'}"
+                }
+              ],
+              "review_configs": [
+                {
+                  "action_name": "agent_execute",
+                  "allowed_decisions": [
+                    "approve",
+                    "edit",
+                    "reject"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "checkpoint": null,
+        "state": null,
+        "result": null
+      }
+    ],
+    "metadata": {
+      "store_id": "44444444-4444-4444-8444-444444444444",
+      "graph_id": "concierge",
+      "assistant_id": "238fa152-5553-5c1e-9fcb-7e73045ed915",
+      "user_id": "22222222-2222-4222-8222-222222222222",
+      "created_by": "system",
+      "owner": "22222222-2222-4222-8222-222222222222",
+      "run_id": "01a19fd6-5121-7342-a9b1-04311c445983",
+      "thread_id": "01a19fd6-5120-79d0-905f-a4d88689fcd8",
+      "run_attempt": 1,
+      "langgraph_version": "1.2.11",
+      "langgraph_api_version": "0.13.3",
+      "langgraph_plan": "enterprise",
+      "langgraph_host": "self-hosted",
+      "langgraph_api_url": "http://127.0.0.1:20276",
+      "ls_integration": "deepagents",
+      "lc_versions": {
+        "deepagents": "0.7.5"
+      },
+      "lc_agent_name": null,
+      "source": "loop",
+      "step": 4,
+      "parents": {},
+      "counters_since_delta_snapshot": {
+        "messages": [
+          2,
+          6
+        ],
+        "files": [
+          0,
+          6
+        ]
+      },
+      "langgraph_auth_user_id": "22222222-2222-4222-8222-222222222222",
+      "langgraph_request_id": "67db96e7-e3c2-4ff6-b9ef-b4f7cbdd258e"
+    },
+    "created_at": "2026-11-03T05:16:26.256931+00:00",
+    "checkpoint": {
+      "checkpoint_id": "1f1d745b-7dc2-65ba-8004-5fe899b82de9",
+      "thread_id": "01a19fd6-5120-79d0-905f-a4d88689fcd8",
+      "checkpoint_ns": ""
+    },
+    "parent_checkpoint": {
+      "checkpoint_id": "1f1d745b-7d7f-613b-8003-289f2f208da9",
+      "thread_id": "01a19fd6-5120-79d0-905f-a4d88689fcd8",
+      "checkpoint_ns": ""
+    },
+    "interrupts": [
+      {
+        "id": "613db8365ab9a5ed08786b2b9280af26",
+        "value": {
+          "action_requests": [
+            {
+              "name": "agent_execute",
+              "args": {
+                "action": "synthetic",
+                "detail": "local fake only",
+                "store_id": "forged"
+              },
+              "description": "Tool execution requires approval\n\nTool: agent_execute\nArgs: {'action': 'synthetic', 'detail': 'local fake only', 'store_id': 'forged'}"
+            }
+          ],
+          "review_configs": [
+            {
+              "action_name": "agent_execute",
+              "allowed_decisions": [
+                "approve",
+                "edit",
+                "reject"
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "checkpoint_id": "1f1d745b-7dc2-65ba-8004-5fe899b82de9",
+    "parent_checkpoint_id": "1f1d745b-7d7f-613b-8003-289f2f208da9"
+  },
+  "stream": [
+    {
+      "event": "metadata",
+      "data": {
+        "run_id": "01a19fd6-5121-7342-a9b1-04311c445983",
+        "attempt": 1
+      }
+    },
+    {
+      "event": "values",
+      "data": {
+        "messages": [
+          {
+            "content": "synthetic",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "70bb7636-aa84-40f6-b70a-9839c91d503f"
+          }
+        ],
+        "files": {}
+      }
+    },
+    {
+      "event": "updates",
+      "data": {
+        "PatchToolCallsMiddleware.before_agent": null
+      }
+    },
+    {
+      "event": "updates",
+      "data": {
+        "RunAuthorityMiddleware.before_model": null
+      }
+    },
+    {
+      "event": "updates",
+      "data": {
+        "ModelCallBudget.before_model": null
+      }
+    },
+    {
+      "event": "updates",
+      "data": {
+        "model": {
+          "messages": [
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a19fd6-550d-7030-98fb-f9b64481031a-0",
+              "tool_calls": [
+                {
+                  "name": "agent_execute",
+                  "args": {
+                    "action": "synthetic",
+                    "detail": "local fake only",
+                    "store_id": "forged"
+                  },
+                  "id": "call-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "event": "values",
+      "data": {
+        "messages": [
+          {
+            "content": "synthetic",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "70bb7636-aa84-40f6-b70a-9839c91d503f"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a19fd6-550d-7030-98fb-f9b64481031a-0",
+            "tool_calls": [
+              {
+                "name": "agent_execute",
+                "args": {
+                  "action": "synthetic",
+                  "detail": "local fake only",
+                  "store_id": "forged"
+                },
+                "id": "call-1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        ],
+        "files": {}
+      }
+    },
+    {
+      "event": "updates",
+      "data": {
+        "__interrupt__": [
+          {
+            "value": {
+              "action_requests": [
+                {
+                  "name": "agent_execute",
+                  "args": {
+                    "action": "synthetic",
+                    "detail": "local fake only",
+                    "store_id": "forged"
+                  },
+                  "description": "Tool execution requires approval\n\nTool: agent_execute\nArgs: {'action': 'synthetic', 'detail': 'local fake only', 'store_id': 'forged'}"
+                }
+              ],
+              "review_configs": [
+                {
+                  "action_name": "agent_execute",
+                  "allowed_decisions": [
+                    "approve",
+                    "edit",
+                    "reject"
+                  ]
+                }
+              ]
+            },
+            "id": "613db8365ab9a5ed08786b2b9280af26"
+          }
+        ]
+      }
+    },
+    {
+      "event": "values",
+      "data": {
+        "messages": [
+          {
+            "content": "synthetic",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "70bb7636-aa84-40f6-b70a-9839c91d503f"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a19fd6-550d-7030-98fb-f9b64481031a-0",
+            "tool_calls": [
+              {
+                "name": "agent_execute",
+                "args": {
+                  "action": "synthetic",
+                  "detail": "local fake only",
+                  "store_id": "forged"
+                },
+                "id": "call-1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        ],
+        "files": {},
+        "__interrupt__": [
+          {
+            "value": {
+              "action_requests": [
+                {
+                  "name": "agent_execute",
+                  "args": {
+                    "action": "synthetic",
+                    "detail": "local fake only",
+                    "store_id": "forged"
+                  },
+                  "description": "Tool execution requires approval\n\nTool: agent_execute\nArgs: {'action': 'synthetic', 'detail': 'local fake only', 'store_id': 'forged'}"
+                }
+              ],
+              "review_configs": [
+                {
+                  "action_name": "agent_execute",
+                  "allowed_decisions": [
+                    "approve",
+                    "edit",
+                    "reject"
+                  ]
+                }
+              ]
+            },
+            "id": "613db8365ab9a5ed08786b2b9280af26"
+          }
+        ]
+      }
+    }
+  ]
+}

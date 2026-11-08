@@ -1,0 +1,12 @@
+{
+ "out": "docs/release/plan71/runs/r4-field-20261017/my-corrections-mutations.json",
+ "tests": ["test/integration/test_attendance_my_corrections_pg.py"],
+ "mutations": [
+  {"name": "other_staff_corrections_listed", "file": "src/infrastructure/api/operations.py",
+   "old": "\"AND correction.staff_id=%s \"", "new": "\"AND (correction.staff_id=%s OR TRUE) \""},
+  {"name": "version_always_one", "file": "src/infrastructure/api/operations.py",
+   "old": "\"version\": int(row[\"version\"]),", "new": "\"version\": 1,"},
+  {"name": "state_never_follows_decision", "file": "src/infrastructure/api/operations.py",
+   "old": "\"state\": row[\"state\"],", "new": "\"state\": \"requested\","}
+ ]
+}

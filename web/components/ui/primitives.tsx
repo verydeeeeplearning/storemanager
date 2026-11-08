@@ -36,7 +36,7 @@ function orDash(value: ReactNode): ReactNode {
    Stat — 지표 타일
    ───────────────────────────────────────────────────────────────────────────── */
 
-export type StatTone = 'default' | 'urgent' | 'up' | 'down';
+export type StatTone = 'default' | 'urgent' | 'action' | 'up' | 'down';
 
 export function Stat({
   label,

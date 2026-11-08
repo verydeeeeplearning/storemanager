@@ -3,6 +3,7 @@ import { boundedText, isUuid } from './bff-input';
 
 export type SettlementReport = components['schemas']['SettlementReconciliationDTO'];
 export type SettlementSettings = components['schemas']['SettlementSettingsDTO'];
+export type SettlementEntryInput = components['schemas']['ExpectedSettlementBody'] | components['schemas']['DepositBody'];
 export const SETTLEMENT_CURRENCIES = ['KRW', 'USD', 'JPY', 'EUR', 'CNY'] as const;
 export const SETTLEMENT_STATUS = {
   awaiting_deposit: '입금 확인 대기', partially_deposited: '일부 입금', matched: '입금액 일치',
@@ -64,6 +65,15 @@ export function parseSettlementSettings(value: unknown): SettlementSettings | nu
   const v = record(value);
   return v && isUuid(v.store_id) && hour(v.business_day_cutoff_hour) ? v as SettlementSettings : null;
 }
+export function settlementCorrectionCommand(value: unknown) {
+  const v = record(value);
+  const reason = boundedText(v?.reason, 1000);
+  if (!v || !only(v, ['store_id', 'entry_id', 'reason', 'replacement']) || !isUuid(v.store_id)
+    || !Object.hasOwn(v, 'replacement') || !isUuid(v.entry_id) || !reason) return null;
+  const replacement = v.replacement == null ? null : settlementCommand(v.replacement);
+  if (v.replacement != null && (!replacement || replacement.store_id !== v.store_id)) return null;
+  return { store_id: v.store_id, entry_id: v.entry_id, reason, replacement };
+}
 export function parseSettlementReport(value: unknown): SettlementReport | null {
   const v = record(value);
   if (!v || !isUuid(v.store_id) || !settlementDate(v.date_from) || !settlementDate(v.date_to)
@@ -97,8 +107,21 @@ export function parseSettlementReport(value: unknown): SettlementReport | null {
   for (const raw of v.unlinked_deposits) {
     const d = record(raw);
     if (!d || !isUuid(d.id) || !amount(d.amount_minor) || !currency(d.currency) || !settlementDate(d.deposited_on)
+      || !instant(d.deposited_at) || ((d.settles_label == null) !== (d.settles_ref == null))
+      || (d.settles_label != null && (!boundedText(d.settles_label, 64) || !boundedText(d.settles_ref, 200)))
       || !boundedText(d.source_label, 64) || !boundedText(d.source_ref, 200)
       || typeof d.reason !== 'string' || !['no_settlement_reference', 'settlement_not_found'].includes(d.reason)) return null;
+  }
+  if (v.corrections !== undefined) {
+    if (!Array.isArray(v.corrections)) return null;
+    for (const raw of v.corrections) {
+      const c = record(raw);
+      if (!c || !isUuid(c.entry_id) || !isUuid(c.replaces_entry_id) || typeof c.is_void !== 'boolean'
+        || typeof c.entry_kind !== 'string' || !['expected_settlement', 'deposit'].includes(c.entry_kind)
+        || !boundedText(c.reason, 1000) || !boundedText(c.created_by, 200) || !instant(c.created_at)
+        || !boundedText(c.source_label, 64) || !boundedText(c.source_ref, 200)
+        || !currency(c.currency) || !amount(c.amount_minor) || !amount(c.previous_amount_minor)) return null;
+    }
   }
   return v as SettlementReport;
 }

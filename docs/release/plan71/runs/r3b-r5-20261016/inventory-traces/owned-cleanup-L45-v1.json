@@ -1,0 +1,980 @@
+{
+  "created_at": "2026-10-19T02:51:52.922908+00:00",
+  "case_id": "f059000b-0a22-5969-acb8-1117dc79d75d",
+  "before": {
+    "inventory_sha256": {
+      "inventory_order_allocations": "8ab30a59b719c616800713b5b2aab7f1fdee77d14b8b03055c0587b45c6ca797",
+      "inventory_supply_receipts": "5b0cec7e9e22b01f13f40c3c133cb2eb65fb1bcc3148c79abdb36d6b15bef987",
+      "inventory_supply_apportionments": "4cef5d3797b3d1cecad716fd0eaa73b609ad1e2cb89de8e9df663eaf1988e58f",
+      "inventory_pending_reallocations": "7e3a7e2c095518b55bb9fae76028ba6d43f773e00cce364846d66ffa5028cff2",
+      "inventory_snapshots": "b366236bdbb46c2fb7bdda1221fc1cf47c0aee4e428b4e77d84420bcafaf2c75"
+    },
+    "promises": [
+      {
+        "commitment_id": "1385f5ad-f098-5b52-9095-32a27f0c7554",
+        "status": "superseded",
+        "purpose": "case_agent_followup"
+      },
+      {
+        "commitment_id": "656ef2bb-e295-5348-b0d6-9ec1e8885fa3",
+        "status": "active",
+        "purpose": "case_agent_followup"
+      }
+    ],
+    "runs": [
+      {
+        "run_id": "0139ad16-7c74-56fd-a7c0-d906a45da629",
+        "status": "completed"
+      },
+      {
+        "run_id": "036af0a8-9a8d-559a-ab5b-b8a0c402ccf9",
+        "status": "completed"
+      },
+      {
+        "run_id": "04310520-c5e0-5024-a0e1-c0097c307751",
+        "status": "completed"
+      },
+      {
+        "run_id": "05c68896-3893-5772-bdaa-e7792394743c",
+        "status": "completed"
+      },
+      {
+        "run_id": "069aa2df-8d00-5612-be78-9ef0562e415f",
+        "status": "completed"
+      },
+      {
+        "run_id": "0db322fd-f70e-563b-afb3-c8c96f3068cf",
+        "status": "completed"
+      },
+      {
+        "run_id": "0eb42dde-ba89-5ec8-bf2d-d4a07bda2224",
+        "status": "completed"
+      },
+      {
+        "run_id": "10a8b5a7-771d-5cad-a72a-ac3f927958ce",
+        "status": "completed"
+      },
+      {
+        "run_id": "1719fa0f-f599-5d23-a0b1-df8b6a6b1af3",
+        "status": "completed"
+      },
+      {
+        "run_id": "178e8b2f-a80c-5502-9b6b-539d791365bd",
+        "status": "failed"
+      },
+      {
+        "run_id": "1b01062d-989e-5b05-a441-f13ba1ae6767",
+        "status": "completed"
+      },
+      {
+        "run_id": "1d2ea137-a7b0-50c4-b0d6-da7eaadc62ce",
+        "status": "policy_denied"
+      },
+      {
+        "run_id": "20ab5291-292c-5fc0-b3d9-e45062f6646a",
+        "status": "failed"
+      },
+      {
+        "run_id": "23144e3c-10d9-558d-be7f-d36827121e10",
+        "status": "completed"
+      },
+      {
+        "run_id": "26aaec9b-0857-58f7-bed2-eba0624a9140",
+        "status": "completed"
+      },
+      {
+        "run_id": "2a0b14be-cff1-5e21-9bde-6de5fc483c44",
+        "status": "completed"
+      },
+      {
+        "run_id": "2d63d067-24bf-58bd-81dc-e46b9ff84d8e",
+        "status": "completed"
+      },
+      {
+        "run_id": "3083e838-e968-59e7-8b4c-85ecf2db3a6e",
+        "status": "failed"
+      },
+      {
+        "run_id": "30c8226e-9422-525b-a5a8-eba5778dccf5",
+        "status": "completed"
+      },
+      {
+        "run_id": "34b18c7d-d707-56a3-ab9b-0d40b0a59281",
+        "status": "completed"
+      },
+      {
+        "run_id": "371c9592-b44f-599b-b2f5-e5e5303003e8",
+        "status": "completed"
+      },
+      {
+        "run_id": "380bd36e-f41a-5f7b-a2da-7c38dcd0b02b",
+        "status": "completed"
+      },
+      {
+        "run_id": "39a6fe5b-2503-5d8b-9b86-28eed2706a0a",
+        "status": "completed"
+      },
+      {
+        "run_id": "3c7a1e37-d266-5758-aa69-4e87fdb0b1b4",
+        "status": "completed"
+      },
+      {
+        "run_id": "4036eb5d-4fea-513b-bdf9-b53aff4f8383",
+        "status": "completed"
+      },
+      {
+        "run_id": "46243dab-e961-5171-a9e6-7aeea341ae25",
+        "status": "completed"
+      },
+      {
+        "run_id": "4833c88b-cb6c-50f0-aae9-8de9d408caae",
+        "status": "completed"
+      },
+      {
+        "run_id": "4eb4c2b5-cd10-5ed9-8d28-9200e40c0bb7",
+        "status": "completed"
+      },
+      {
+        "run_id": "57c33a5c-e3a6-5ae8-a0b5-3067f2f1a5af",
+        "status": "completed"
+      },
+      {
+        "run_id": "59503782-1191-520b-93ad-8183d97eabb4",
+        "status": "completed"
+      },
+      {
+        "run_id": "60e083e6-aad3-51ad-aad2-2362527ea7e9",
+        "status": "completed"
+      },
+      {
+        "run_id": "6252d6d7-822e-56c7-b294-674f0d1d971b",
+        "status": "completed"
+      },
+      {
+        "run_id": "636649fd-277a-503b-8a4f-8f7a39f1bf49",
+        "status": "completed"
+      },
+      {
+        "run_id": "6a62e475-8299-5643-b119-f1d7e39d5002",
+        "status": "completed"
+      },
+      {
+        "run_id": "6aef7407-aea8-571d-bb08-c4252bd54aed",
+        "status": "failed"
+      },
+      {
+        "run_id": "758e23e9-461b-5e2c-be62-6747ec30d1a8",
+        "status": "completed"
+      },
+      {
+        "run_id": "76330d5d-dddf-5202-b786-19b7b5af24a5",
+        "status": "completed"
+      },
+      {
+        "run_id": "774270f1-f3d5-5be6-b6b1-1e2b7149d86c",
+        "status": "completed"
+      },
+      {
+        "run_id": "790eff80-cbaf-583b-ae43-609a3f506c7f",
+        "status": "failed"
+      },
+      {
+        "run_id": "836c2339-4043-59be-8e1c-7fb6cf6671e3",
+        "status": "completed"
+      },
+      {
+        "run_id": "86ea23d0-eb2c-51ad-bd3e-d8a8531e7fec",
+        "status": "completed"
+      },
+      {
+        "run_id": "8f9ea942-2b81-5325-b795-1d23917a0f30",
+        "status": "completed"
+      },
+      {
+        "run_id": "94646013-dadd-5dc8-9524-35b4386dc6c3",
+        "status": "completed"
+      },
+      {
+        "run_id": "95a6b324-919f-5719-9f46-6d6db3b71d04",
+        "status": "completed"
+      },
+      {
+        "run_id": "9b4fe717-392d-50ce-af3a-d28b28d870d6",
+        "status": "completed"
+      },
+      {
+        "run_id": "9c41583e-7832-528b-8dbd-e1c5264a038a",
+        "status": "completed"
+      },
+      {
+        "run_id": "a34f38aa-2715-5599-933f-dfd89b1c2047",
+        "status": "completed"
+      },
+      {
+        "run_id": "a724f9de-2047-5835-a588-35f94db01e8b",
+        "status": "completed"
+      },
+      {
+        "run_id": "a941cd89-5f83-5e72-889e-820f24149a04",
+        "status": "completed"
+      },
+      {
+        "run_id": "aa2437cf-5939-5430-bfde-e36fa1dae673",
+        "status": "completed"
+      },
+      {
+        "run_id": "ab720170-58ce-5652-999c-f3e992c77008",
+        "status": "completed"
+      },
+      {
+        "run_id": "af3c16a0-ca10-5a37-bc41-310b370f6e5b",
+        "status": "completed"
+      },
+      {
+        "run_id": "af6e2e3a-4869-5464-b31d-e2a74da499b6",
+        "status": "completed"
+      },
+      {
+        "run_id": "b2c0cafb-0b64-585f-beb5-881f0328c5c8",
+        "status": "completed"
+      },
+      {
+        "run_id": "b31ee17d-0218-565f-8f39-e2585cc30a6b",
+        "status": "completed"
+      },
+      {
+        "run_id": "b5f49bdb-00f0-5a8e-b13d-2214f7156223",
+        "status": "completed"
+      },
+      {
+        "run_id": "bae57794-de34-52d6-8a4f-584f108c9201",
+        "status": "completed"
+      },
+      {
+        "run_id": "c24834dc-4611-5fb2-bdb6-2f7343b13f13",
+        "status": "completed"
+      },
+      {
+        "run_id": "c376137c-9eb6-5fc6-8bc9-7e34d703c2da",
+        "status": "completed"
+      },
+      {
+        "run_id": "c7030672-1480-5c66-8891-a209e3738f0b",
+        "status": "completed"
+      },
+      {
+        "run_id": "c75c5807-5c73-595f-b1b0-742cbf52a844",
+        "status": "completed"
+      },
+      {
+        "run_id": "c8415ad7-d918-5029-b222-fc78f9493401",
+        "status": "failed"
+      },
+      {
+        "run_id": "c8c6c843-9c99-54a4-a27d-799617fdc17a",
+        "status": "completed"
+      },
+      {
+        "run_id": "cf9ce848-ae4c-5b33-ac0d-e0fe1a7527f1",
+        "status": "completed"
+      },
+      {
+        "run_id": "d08dfc0d-6e0a-56b9-b7cb-7e278b0130b8",
+        "status": "completed"
+      },
+      {
+        "run_id": "d0e8dbe5-cab0-5697-8845-7d52a28fc4e8",
+        "status": "completed"
+      },
+      {
+        "run_id": "d12dbcdc-37a6-5c1b-8e0f-53813d9d946b",
+        "status": "completed"
+      },
+      {
+        "run_id": "d2736617-9f3c-59e3-b136-b7f8ed3e013c",
+        "status": "completed"
+      },
+      {
+        "run_id": "d7a7e0ce-f8a0-5f3f-9edf-62fc3404aa7e",
+        "status": "completed"
+      },
+      {
+        "run_id": "daa69189-4516-5b7f-ab57-e3eb7064039c",
+        "status": "failed"
+      },
+      {
+        "run_id": "dcfdec1f-eb49-5d2a-8856-d81788e2bd7a",
+        "status": "completed"
+      },
+      {
+        "run_id": "e0738c79-bfe7-5804-ab73-fdcfea1bda63",
+        "status": "completed"
+      },
+      {
+        "run_id": "e083f111-d8dd-55d2-8500-c4fd37d57ead",
+        "status": "completed"
+      },
+      {
+        "run_id": "e5f2e169-e91c-591e-8449-e72e55e62594",
+        "status": "failed"
+      },
+      {
+        "run_id": "eb635b52-768b-5cbd-90cf-e81ab364b454",
+        "status": "completed"
+      },
+      {
+        "run_id": "f12adbbe-0fec-56a3-a6a7-5500cd5ef538",
+        "status": "completed"
+      },
+      {
+        "run_id": "f391a216-99d8-5c4b-b96a-49b152f65692",
+        "status": "completed"
+      },
+      {
+        "run_id": "f525f83e-d07e-5767-804a-4f566318fe1c",
+        "status": "completed"
+      },
+      {
+        "run_id": "f5c1a83d-c9f3-54e7-aa15-e6078db3633f",
+        "status": "completed"
+      },
+      {
+        "run_id": "fd224928-8743-5525-be94-bb9cd82db93a",
+        "status": "failed"
+      },
+      {
+        "run_id": "fe711de7-ad4f-5684-9beb-ea5ec3ba6145",
+        "status": "completed"
+      }
+    ],
+    "costs": {
+      "n": 400,
+      "cost": "4925"
+    },
+    "head": {
+      "case_id": "f059000b-0a22-5969-acb8-1117dc79d75d",
+      "source_type": "manager_intent",
+      "source_ref": "accepted-intent:e0e396aa-c792-5f88-9792-638168782e8f",
+      "store_id": "22222222-2222-4222-8222-222222222222"
+    }
+  },
+  "owner_get_before": {
+    "case": {
+      "case_id": "f059000b-0a22-5969-acb8-1117dc79d75d",
+      "store_id": "22222222-2222-4222-8222-222222222222",
+      "feature_id": "F07",
+      "primary_capability_id": "exe02",
+      "kind": "task",
+      "title": "맡긴 업무",
+      "lifecycle": "monitoring",
+      "severity": "info",
+      "user_attention": "none",
+      "confidence": 1.0,
+      "freshness": {
+        "source_mode": "USER_INPUT",
+        "observed_at": "2026-10-19T02:04:58.995372Z",
+        "watermark": "accepted-intent:e0e396aa-c792-5f88-9792-638168782e8f",
+        "stale_after": "2026-10-26T02:04:58.995372Z",
+        "is_stale": false,
+        "missing_fields": [],
+        "completeness_ratio": 1.0
+      },
+      "delivery_evidence_level": "LOCAL_INTEGRATED",
+      "data_source_mode": "USER_INPUT",
+      "effect_capability": "INTERNAL_WRITE",
+      "execution_status": "internal_applied",
+      "status_basis": "INTERNAL_STATE",
+      "retry_state": "NONE",
+      "cancel_outcome": "NONE",
+      "available_actions": [
+        "takeover"
+      ],
+      "evidence_count": 4,
+      "version": 4,
+      "updated_at": "2026-10-19T02:05:56.081578Z"
+    },
+    "summary": "맡긴 업무",
+    "goal": "manager-goal:318149ad-4da8-5b30-a610-7476e2438e9b",
+    "reviewed_goal": "품목: R3B 합성 행사 원두 9d2d1000 (단위 kg). 원래 수요 41962e2b-5d15-59d6-8714-5d3da857ee20 (필요 시작 2026-10-29 11:03, 마감 2026-10-29 18:03, 목표 5kg, 입고 0kg)에 배분된 할당 f8b1d4d9-57c9-5330-b0df-bc2b88cb0df1의 미입고 5kg을, 최신 납기 예정 2026-10-30 18:03이 원래 수요 마감(2026-10-29 18:03)보다 늦어졌으므로 같은 품목 뒤 기간 수요 81c4910b-25fb-5146-993d-6cccf96794c8(필요 시작 2026-10-30 17:03, 마감 2026-10-31 00:03, 목표 5kg, 미입고 0kg, 여유 5kg)로 재배분한다. 원래 주문 기록 7kg·공급자 수락 누적 3kg·이미 받은 2kg은 그대로 보존하고, 아직 받지 않은 잔량만 옮긴다(옮길 수 있는 미입고 잔량 5kg, 원래 할당의 미입고 5kg→0kg 목표). 이전 재배분 이력(원천 수요 4b203ebe-a9c8-53f6-9b41-87b2f3344e7d에서 넘어온 5kg)과 해제 0kg 기록은 유지하고 옛 할당을 되살리지 않는다. 처리 뒤 두 수요(41962e2b, 81c4910b)의 입고·미입고·수락·확인 전 수량과 실재고 R3B 합성 행사 원두 9d2d1000(현재 실사 2kg, 예약 0kg, 가용 2kg)를 다시 조회해 대조한다. 실제 입고가 아직 없어 5kg이 다 채워지지 않았으면 완료로 닫지 않고, 마지막 확인 시각 기준 10분 뒤 같은 품목·두 수요·실재고를 다시 확인하도록 이 업무가 이어 간다(별도 CHECK로 중복 접수하지 않음). 주문·공급자 연락·결제는 하지 않는다.",
+    "operational_result": {
+      "result_ref": "manager-operational-output:dade2a70-495d-5cca-9428-9a985b1ced59",
+      "body": "늦어진 미입고 5kg을 뒤 기간 수요로 옮겼습니다. 실제 입고는 아직 없어 완료로 닫지 않고 이 업무에서 11:15경 다시 확인합니다.\n\n옮긴 내용\n- 품목: R3B 합성 행사 원두 9d2d1000 (단위 kg)\n- 원래 수요 41962e2b(마감 10/29 18:03)의 할당 f8b1d4d9 미입고 5kg\n- 최신 납기 예정이 10/30 18:03으로 원래 마감보다 늦어, 같은 품목 뒤 수요 81c4910b(마감 10/31 00:03)로 5kg 재배분 (재배분 위임 범위 안에서 처리)\n- 결과: 옮긴 양 5kg, 원래 할당 미입고 5kg→0kg, 새 할당 f4e012d0\n\n그대로 둔 것\n- 원래 주문 기록 7kg, 공급자 수락 누적 3kg, 이전에 받은 2kg(수요 4b203ebe)은 손대지 않았습니다. 옛 할당도 되살리지 않았습니다.\n- 새 주문·공급자 연락·결제·실제 입고는 만들지 않았습니다.\n\n지금 상태\n- 수요 41962e2b: 입고 0kg, 미입고 0kg, 마감 전 충족 0kg → 이 수요의 5kg 부족은 그대로입니다(재배분은 이 수요를 채우지 않습니다).\n- 수요 81c4910b: 입고 0kg, 미입고 5kg(수락 확인 1kg, 확인 전 4kg), 마감 전 확정 1kg·잠재 4kg.\n- 실재고: 실사 2kg, 예약 0kg, 가용 2kg (변동 없음).\n\n다음 확인: 마지막 확인 시각 기준 10분 뒤(11:15) 같은 품목·두 수요·실재고를 이 업무에서 다시 봅니다. 실제 입고가 확인되면 그때 완료를 판단합니다.",
+      "created_at": "2026-10-19T02:06:00.661333Z"
+    },
+    "notification": null,
+    "state": "monitoring",
+    "state_reason": "",
+    "plan_steps": [
+      {
+        "run_ref": "manager-run:d0e8dbe5-cab0-5697-8845-7d52a28fc4e8",
+        "status": "linked_not_inferred"
+      }
+    ],
+    "canonical_facts": [
+      {
+        "ref": "accepted-intent:e0e396aa-c792-5f88-9792-638168782e8f"
+      }
+    ],
+    "evidence": [
+      {
+        "ref": "accepted-intent:e0e396aa-c792-5f88-9792-638168782e8f"
+      },
+      {
+        "ref": "intent-command:383c9dbb-a7e1-5ffa-8a2e-397a9bf9b988"
+      },
+      {
+        "ref": "manager-agent-case-result:46b2fd64-5e59-5aed-9e87-69d867812fe2"
+      },
+      {
+        "ref": "manager-agent-tool:50515ea8-2a78-5c1d-8abf-34ce15fc903c"
+      }
+    ],
+    "policy_snapshot_summary": {
+      "refs": []
+    },
+    "approvals": [],
+    "execution_receipts": [],
+    "execution_status": "internal_applied",
+    "retry_state": "NONE",
+    "execution_next_check_at": "2026-10-19T02:15:10Z",
+    "next_check_state": "overdue",
+    "next_check_commitment_id": "656ef2bb-e295-5348-b0d6-9ec1e8885fa3",
+    "next_check_display": "delayed",
+    "stop_progress": {
+      "state": "none",
+      "delivery": "none"
+    },
+    "due_at": null,
+    "waiting_for": null,
+    "reassessment_pending": false,
+    "cancel_outcome": "NONE",
+    "status_basis": "INTERNAL_STATE",
+    "last_receipt_at": null,
+    "timeline_cursor": "50515ea8-2a78-5c1d-8abf-34ce15fc903c",
+    "available_actions": [
+      "takeover"
+    ],
+    "privacy_notice": null,
+    "completion_status": "not_satisfied",
+    "forbidden_claims": [
+      "provider_delivery_without_normalized_receipt",
+      "business_completion_without_completion_predicate"
+    ],
+    "limitations": []
+  },
+  "control_status": 200,
+  "control": {
+    "case_id": "f059000b-0a22-5969-acb8-1117dc79d75d",
+    "store_id": "22222222-2222-4222-8222-222222222222",
+    "feature_id": "F07",
+    "primary_capability_id": "exe02",
+    "kind": "task",
+    "title": "맡긴 업무",
+    "lifecycle": "needs_takeover",
+    "severity": "info",
+    "user_attention": "none",
+    "confidence": 1.0,
+    "freshness": {
+      "source_mode": "USER_INPUT",
+      "observed_at": "2026-10-19T02:04:58.995372Z",
+      "watermark": "accepted-intent:e0e396aa-c792-5f88-9792-638168782e8f",
+      "stale_after": "2026-10-26T02:04:58.995372Z",
+      "is_stale": false,
+      "missing_fields": [],
+      "completeness_ratio": 1.0
+    },
+    "delivery_evidence_level": "LOCAL_INTEGRATED",
+    "data_source_mode": "USER_INPUT",
+    "effect_capability": "INTERNAL_WRITE",
+    "execution_status": "failed_takeover",
+    "status_basis": "INTERNAL_STATE",
+    "retry_state": "MANUAL_REQUIRED",
+    "cancel_outcome": "NONE",
+    "available_actions": [
+      "assign",
+      "revise-plan",
+      "resume-monitoring"
+    ],
+    "evidence_count": 7,
+    "version": 5,
+    "updated_at": "2026-10-19T02:51:52.433684Z"
+  },
+  "after": {
+    "inventory_sha256": {
+      "inventory_order_allocations": "8ab30a59b719c616800713b5b2aab7f1fdee77d14b8b03055c0587b45c6ca797",
+      "inventory_supply_receipts": "5b0cec7e9e22b01f13f40c3c133cb2eb65fb1bcc3148c79abdb36d6b15bef987",
+      "inventory_supply_apportionments": "4cef5d3797b3d1cecad716fd0eaa73b609ad1e2cb89de8e9df663eaf1988e58f",
+      "inventory_pending_reallocations": "7e3a7e2c095518b55bb9fae76028ba6d43f773e00cce364846d66ffa5028cff2",
+      "inventory_snapshots": "b366236bdbb46c2fb7bdda1221fc1cf47c0aee4e428b4e77d84420bcafaf2c75"
+    },
+    "promises": [
+      {
+        "commitment_id": "1385f5ad-f098-5b52-9095-32a27f0c7554",
+        "status": "superseded",
+        "purpose": "case_agent_followup"
+      },
+      {
+        "commitment_id": "656ef2bb-e295-5348-b0d6-9ec1e8885fa3",
+        "status": "cancelled",
+        "purpose": "case_agent_followup"
+      }
+    ],
+    "runs": [
+      {
+        "run_id": "0139ad16-7c74-56fd-a7c0-d906a45da629",
+        "status": "completed"
+      },
+      {
+        "run_id": "036af0a8-9a8d-559a-ab5b-b8a0c402ccf9",
+        "status": "completed"
+      },
+      {
+        "run_id": "04310520-c5e0-5024-a0e1-c0097c307751",
+        "status": "completed"
+      },
+      {
+        "run_id": "05c68896-3893-5772-bdaa-e7792394743c",
+        "status": "completed"
+      },
+      {
+        "run_id": "069aa2df-8d00-5612-be78-9ef0562e415f",
+        "status": "completed"
+      },
+      {
+        "run_id": "0db322fd-f70e-563b-afb3-c8c96f3068cf",
+        "status": "completed"
+      },
+      {
+        "run_id": "0eb42dde-ba89-5ec8-bf2d-d4a07bda2224",
+        "status": "completed"
+      },
+      {
+        "run_id": "10a8b5a7-771d-5cad-a72a-ac3f927958ce",
+        "status": "completed"
+      },
+      {
+        "run_id": "1719fa0f-f599-5d23-a0b1-df8b6a6b1af3",
+        "status": "completed"
+      },
+      {
+        "run_id": "178e8b2f-a80c-5502-9b6b-539d791365bd",
+        "status": "failed"
+      },
+      {
+        "run_id": "1b01062d-989e-5b05-a441-f13ba1ae6767",
+        "status": "completed"
+      },
+      {
+        "run_id": "1d2ea137-a7b0-50c4-b0d6-da7eaadc62ce",
+        "status": "policy_denied"
+      },
+      {
+        "run_id": "20ab5291-292c-5fc0-b3d9-e45062f6646a",
+        "status": "failed"
+      },
+      {
+        "run_id": "23144e3c-10d9-558d-be7f-d36827121e10",
+        "status": "completed"
+      },
+      {
+        "run_id": "26aaec9b-0857-58f7-bed2-eba0624a9140",
+        "status": "completed"
+      },
+      {
+        "run_id": "2a0b14be-cff1-5e21-9bde-6de5fc483c44",
+        "status": "completed"
+      },
+      {
+        "run_id": "2d63d067-24bf-58bd-81dc-e46b9ff84d8e",
+        "status": "completed"
+      },
+      {
+        "run_id": "3083e838-e968-59e7-8b4c-85ecf2db3a6e",
+        "status": "failed"
+      },
+      {
+        "run_id": "30c8226e-9422-525b-a5a8-eba5778dccf5",
+        "status": "completed"
+      },
+      {
+        "run_id": "34b18c7d-d707-56a3-ab9b-0d40b0a59281",
+        "status": "completed"
+      },
+      {
+        "run_id": "371c9592-b44f-599b-b2f5-e5e5303003e8",
+        "status": "completed"
+      },
+      {
+        "run_id": "380bd36e-f41a-5f7b-a2da-7c38dcd0b02b",
+        "status": "completed"
+      },
+      {
+        "run_id": "39a6fe5b-2503-5d8b-9b86-28eed2706a0a",
+        "status": "completed"
+      },
+      {
+        "run_id": "3c7a1e37-d266-5758-aa69-4e87fdb0b1b4",
+        "status": "completed"
+      },
+      {
+        "run_id": "4036eb5d-4fea-513b-bdf9-b53aff4f8383",
+        "status": "completed"
+      },
+      {
+        "run_id": "46243dab-e961-5171-a9e6-7aeea341ae25",
+        "status": "completed"
+      },
+      {
+        "run_id": "4833c88b-cb6c-50f0-aae9-8de9d408caae",
+        "status": "completed"
+      },
+      {
+        "run_id": "4eb4c2b5-cd10-5ed9-8d28-9200e40c0bb7",
+        "status": "completed"
+      },
+      {
+        "run_id": "57c33a5c-e3a6-5ae8-a0b5-3067f2f1a5af",
+        "status": "completed"
+      },
+      {
+        "run_id": "59503782-1191-520b-93ad-8183d97eabb4",
+        "status": "completed"
+      },
+      {
+        "run_id": "60e083e6-aad3-51ad-aad2-2362527ea7e9",
+        "status": "completed"
+      },
+      {
+        "run_id": "6252d6d7-822e-56c7-b294-674f0d1d971b",
+        "status": "completed"
+      },
+      {
+        "run_id": "636649fd-277a-503b-8a4f-8f7a39f1bf49",
+        "status": "completed"
+      },
+      {
+        "run_id": "6a62e475-8299-5643-b119-f1d7e39d5002",
+        "status": "completed"
+      },
+      {
+        "run_id": "6aef7407-aea8-571d-bb08-c4252bd54aed",
+        "status": "failed"
+      },
+      {
+        "run_id": "758e23e9-461b-5e2c-be62-6747ec30d1a8",
+        "status": "completed"
+      },
+      {
+        "run_id": "76330d5d-dddf-5202-b786-19b7b5af24a5",
+        "status": "completed"
+      },
+      {
+        "run_id": "774270f1-f3d5-5be6-b6b1-1e2b7149d86c",
+        "status": "completed"
+      },
+      {
+        "run_id": "790eff80-cbaf-583b-ae43-609a3f506c7f",
+        "status": "failed"
+      },
+      {
+        "run_id": "836c2339-4043-59be-8e1c-7fb6cf6671e3",
+        "status": "completed"
+      },
+      {
+        "run_id": "86ea23d0-eb2c-51ad-bd3e-d8a8531e7fec",
+        "status": "completed"
+      },
+      {
+        "run_id": "8f9ea942-2b81-5325-b795-1d23917a0f30",
+        "status": "completed"
+      },
+      {
+        "run_id": "94646013-dadd-5dc8-9524-35b4386dc6c3",
+        "status": "completed"
+      },
+      {
+        "run_id": "95a6b324-919f-5719-9f46-6d6db3b71d04",
+        "status": "completed"
+      },
+      {
+        "run_id": "9b4fe717-392d-50ce-af3a-d28b28d870d6",
+        "status": "completed"
+      },
+      {
+        "run_id": "9c41583e-7832-528b-8dbd-e1c5264a038a",
+        "status": "completed"
+      },
+      {
+        "run_id": "a34f38aa-2715-5599-933f-dfd89b1c2047",
+        "status": "completed"
+      },
+      {
+        "run_id": "a724f9de-2047-5835-a588-35f94db01e8b",
+        "status": "completed"
+      },
+      {
+        "run_id": "a941cd89-5f83-5e72-889e-820f24149a04",
+        "status": "completed"
+      },
+      {
+        "run_id": "aa2437cf-5939-5430-bfde-e36fa1dae673",
+        "status": "completed"
+      },
+      {
+        "run_id": "ab720170-58ce-5652-999c-f3e992c77008",
+        "status": "completed"
+      },
+      {
+        "run_id": "af3c16a0-ca10-5a37-bc41-310b370f6e5b",
+        "status": "completed"
+      },
+      {
+        "run_id": "af6e2e3a-4869-5464-b31d-e2a74da499b6",
+        "status": "completed"
+      },
+      {
+        "run_id": "b2c0cafb-0b64-585f-beb5-881f0328c5c8",
+        "status": "completed"
+      },
+      {
+        "run_id": "b31ee17d-0218-565f-8f39-e2585cc30a6b",
+        "status": "completed"
+      },
+      {
+        "run_id": "b5f49bdb-00f0-5a8e-b13d-2214f7156223",
+        "status": "completed"
+      },
+      {
+        "run_id": "bae57794-de34-52d6-8a4f-584f108c9201",
+        "status": "completed"
+      },
+      {
+        "run_id": "c24834dc-4611-5fb2-bdb6-2f7343b13f13",
+        "status": "completed"
+      },
+      {
+        "run_id": "c376137c-9eb6-5fc6-8bc9-7e34d703c2da",
+        "status": "completed"
+      },
+      {
+        "run_id": "c7030672-1480-5c66-8891-a209e3738f0b",
+        "status": "completed"
+      },
+      {
+        "run_id": "c75c5807-5c73-595f-b1b0-742cbf52a844",
+        "status": "completed"
+      },
+      {
+        "run_id": "c8415ad7-d918-5029-b222-fc78f9493401",
+        "status": "failed"
+      },
+      {
+        "run_id": "c8c6c843-9c99-54a4-a27d-799617fdc17a",
+        "status": "completed"
+      },
+      {
+        "run_id": "cf9ce848-ae4c-5b33-ac0d-e0fe1a7527f1",
+        "status": "completed"
+      },
+      {
+        "run_id": "d08dfc0d-6e0a-56b9-b7cb-7e278b0130b8",
+        "status": "completed"
+      },
+      {
+        "run_id": "d0e8dbe5-cab0-5697-8845-7d52a28fc4e8",
+        "status": "completed"
+      },
+      {
+        "run_id": "d12dbcdc-37a6-5c1b-8e0f-53813d9d946b",
+        "status": "completed"
+      },
+      {
+        "run_id": "d2736617-9f3c-59e3-b136-b7f8ed3e013c",
+        "status": "completed"
+      },
+      {
+        "run_id": "d7a7e0ce-f8a0-5f3f-9edf-62fc3404aa7e",
+        "status": "completed"
+      },
+      {
+        "run_id": "daa69189-4516-5b7f-ab57-e3eb7064039c",
+        "status": "failed"
+      },
+      {
+        "run_id": "dcfdec1f-eb49-5d2a-8856-d81788e2bd7a",
+        "status": "completed"
+      },
+      {
+        "run_id": "e0738c79-bfe7-5804-ab73-fdcfea1bda63",
+        "status": "completed"
+      },
+      {
+        "run_id": "e083f111-d8dd-55d2-8500-c4fd37d57ead",
+        "status": "completed"
+      },
+      {
+        "run_id": "e5f2e169-e91c-591e-8449-e72e55e62594",
+        "status": "failed"
+      },
+      {
+        "run_id": "eb635b52-768b-5cbd-90cf-e81ab364b454",
+        "status": "completed"
+      },
+      {
+        "run_id": "f12adbbe-0fec-56a3-a6a7-5500cd5ef538",
+        "status": "completed"
+      },
+      {
+        "run_id": "f391a216-99d8-5c4b-b96a-49b152f65692",
+        "status": "completed"
+      },
+      {
+        "run_id": "f525f83e-d07e-5767-804a-4f566318fe1c",
+        "status": "completed"
+      },
+      {
+        "run_id": "f5c1a83d-c9f3-54e7-aa15-e6078db3633f",
+        "status": "completed"
+      },
+      {
+        "run_id": "fd224928-8743-5525-be94-bb9cd82db93a",
+        "status": "failed"
+      },
+      {
+        "run_id": "fe711de7-ad4f-5684-9beb-ea5ec3ba6145",
+        "status": "completed"
+      }
+    ],
+    "costs": {
+      "n": 400,
+      "cost": "4925"
+    },
+    "head": {
+      "case_id": "f059000b-0a22-5969-acb8-1117dc79d75d",
+      "source_type": "manager_intent",
+      "source_ref": "accepted-intent:e0e396aa-c792-5f88-9792-638168782e8f",
+      "store_id": "22222222-2222-4222-8222-222222222222"
+    }
+  },
+  "owner_get_after": {
+    "case": {
+      "case_id": "f059000b-0a22-5969-acb8-1117dc79d75d",
+      "store_id": "22222222-2222-4222-8222-222222222222",
+      "feature_id": "F07",
+      "primary_capability_id": "exe02",
+      "kind": "task",
+      "title": "맡긴 업무",
+      "lifecycle": "needs_takeover",
+      "severity": "info",
+      "user_attention": "none",
+      "confidence": 1.0,
+      "freshness": {
+        "source_mode": "USER_INPUT",
+        "observed_at": "2026-10-19T02:04:58.995372Z",
+        "watermark": "accepted-intent:e0e396aa-c792-5f88-9792-638168782e8f",
+        "stale_after": "2026-10-26T02:04:58.995372Z",
+        "is_stale": false,
+        "missing_fields": [],
+        "completeness_ratio": 1.0
+      },
+      "delivery_evidence_level": "LOCAL_INTEGRATED",
+      "data_source_mode": "USER_INPUT",
+      "effect_capability": "INTERNAL_WRITE",
+      "execution_status": "failed_takeover",
+      "status_basis": "INTERNAL_STATE",
+      "retry_state": "MANUAL_REQUIRED",
+      "cancel_outcome": "NONE",
+      "available_actions": [
+        "assign",
+        "revise-plan",
+        "resume-monitoring"
+      ],
+      "evidence_count": 7,
+      "version": 5,
+      "updated_at": "2026-10-19T02:51:52.433684Z"
+    },
+    "summary": "맡긴 업무",
+    "goal": "manager-goal:318149ad-4da8-5b30-a610-7476e2438e9b",
+    "reviewed_goal": "품목: R3B 합성 행사 원두 9d2d1000 (단위 kg). 원래 수요 41962e2b-5d15-59d6-8714-5d3da857ee20 (필요 시작 2026-10-29 11:03, 마감 2026-10-29 18:03, 목표 5kg, 입고 0kg)에 배분된 할당 f8b1d4d9-57c9-5330-b0df-bc2b88cb0df1의 미입고 5kg을, 최신 납기 예정 2026-10-30 18:03이 원래 수요 마감(2026-10-29 18:03)보다 늦어졌으므로 같은 품목 뒤 기간 수요 81c4910b-25fb-5146-993d-6cccf96794c8(필요 시작 2026-10-30 17:03, 마감 2026-10-31 00:03, 목표 5kg, 미입고 0kg, 여유 5kg)로 재배분한다. 원래 주문 기록 7kg·공급자 수락 누적 3kg·이미 받은 2kg은 그대로 보존하고, 아직 받지 않은 잔량만 옮긴다(옮길 수 있는 미입고 잔량 5kg, 원래 할당의 미입고 5kg→0kg 목표). 이전 재배분 이력(원천 수요 4b203ebe-a9c8-53f6-9b41-87b2f3344e7d에서 넘어온 5kg)과 해제 0kg 기록은 유지하고 옛 할당을 되살리지 않는다. 처리 뒤 두 수요(41962e2b, 81c4910b)의 입고·미입고·수락·확인 전 수량과 실재고 R3B 합성 행사 원두 9d2d1000(현재 실사 2kg, 예약 0kg, 가용 2kg)를 다시 조회해 대조한다. 실제 입고가 아직 없어 5kg이 다 채워지지 않았으면 완료로 닫지 않고, 마지막 확인 시각 기준 10분 뒤 같은 품목·두 수요·실재고를 다시 확인하도록 이 업무가 이어 간다(별도 CHECK로 중복 접수하지 않음). 주문·공급자 연락·결제는 하지 않는다.",
+    "operational_result": {
+      "result_ref": "manager-operational-output:dade2a70-495d-5cca-9428-9a985b1ced59",
+      "body": "늦어진 미입고 5kg을 뒤 기간 수요로 옮겼습니다. 실제 입고는 아직 없어 완료로 닫지 않고 이 업무에서 11:15경 다시 확인합니다.\n\n옮긴 내용\n- 품목: R3B 합성 행사 원두 9d2d1000 (단위 kg)\n- 원래 수요 41962e2b(마감 10/29 18:03)의 할당 f8b1d4d9 미입고 5kg\n- 최신 납기 예정이 10/30 18:03으로 원래 마감보다 늦어, 같은 품목 뒤 수요 81c4910b(마감 10/31 00:03)로 5kg 재배분 (재배분 위임 범위 안에서 처리)\n- 결과: 옮긴 양 5kg, 원래 할당 미입고 5kg→0kg, 새 할당 f4e012d0\n\n그대로 둔 것\n- 원래 주문 기록 7kg, 공급자 수락 누적 3kg, 이전에 받은 2kg(수요 4b203ebe)은 손대지 않았습니다. 옛 할당도 되살리지 않았습니다.\n- 새 주문·공급자 연락·결제·실제 입고는 만들지 않았습니다.\n\n지금 상태\n- 수요 41962e2b: 입고 0kg, 미입고 0kg, 마감 전 충족 0kg → 이 수요의 5kg 부족은 그대로입니다(재배분은 이 수요를 채우지 않습니다).\n- 수요 81c4910b: 입고 0kg, 미입고 5kg(수락 확인 1kg, 확인 전 4kg), 마감 전 확정 1kg·잠재 4kg.\n- 실재고: 실사 2kg, 예약 0kg, 가용 2kg (변동 없음).\n\n다음 확인: 마지막 확인 시각 기준 10분 뒤(11:15) 같은 품목·두 수요·실재고를 이 업무에서 다시 봅니다. 실제 입고가 확인되면 그때 완료를 판단합니다.",
+      "created_at": "2026-10-19T02:06:00.661333Z"
+    },
+    "notification": null,
+    "state": "needs_takeover",
+    "state_reason": "",
+    "plan_steps": [
+      {
+        "run_ref": "manager-run:d0e8dbe5-cab0-5697-8845-7d52a28fc4e8",
+        "status": "linked_not_inferred"
+      }
+    ],
+    "canonical_facts": [
+      {
+        "ref": "accepted-intent:e0e396aa-c792-5f88-9792-638168782e8f"
+      }
+    ],
+    "evidence": [
+      {
+        "ref": "accepted-intent:e0e396aa-c792-5f88-9792-638168782e8f"
+      },
+      {
+        "ref": "intent-command:383c9dbb-a7e1-5ffa-8a2e-397a9bf9b988"
+      },
+      {
+        "ref": "manager-agent-case-result:46b2fd64-5e59-5aed-9e87-69d867812fe2"
+      },
+      {
+        "ref": "manager-agent-tool:50515ea8-2a78-5c1d-8abf-34ce15fc903c"
+      },
+      {
+        "ref": "actor-intent-sha256:b4f8934ffa452a95f85905b8195b179e6abda7a86597a438282a740bee67e62d"
+      },
+      {
+        "ref": "manager-control:takeover"
+      },
+      {
+        "ref": "manager-case-version:5"
+      }
+    ],
+    "policy_snapshot_summary": {
+      "refs": []
+    },
+    "approvals": [],
+    "execution_receipts": [],
+    "execution_status": "failed_takeover",
+    "retry_state": "MANUAL_REQUIRED",
+    "execution_next_check_at": "2026-10-19T02:15:10Z",
+    "next_check_state": "unregistered",
+    "next_check_commitment_id": null,
+    "next_check_display": "unregistered",
+    "stop_progress": {
+      "state": "stopped",
+      "delivery": "none"
+    },
+    "due_at": null,
+    "waiting_for": null,
+    "reassessment_pending": false,
+    "cancel_outcome": "NONE",
+    "status_basis": "INTERNAL_STATE",
+    "last_receipt_at": null,
+    "timeline_cursor": "eef07336-50f6-5ce3-8a2c-6fb6ef2173c4",
+    "available_actions": [
+      "assign",
+      "revise-plan",
+      "resume-monitoring"
+    ],
+    "privacy_notice": null,
+    "completion_status": "not_satisfied",
+    "forbidden_claims": [
+      "provider_delivery_without_normalized_receipt",
+      "business_completion_without_completion_predicate"
+    ],
+    "limitations": []
+  },
+  "additional_models": 0,
+  "inventory_unchanged": true,
+  "whole_scope_accepted": false,
+  "boundary": "Owned synthetic L45 timer only, production owner takeover API with development authentication. No direct SQL update/deletion, actual supplier/order/payment/contact or business completion."
+}

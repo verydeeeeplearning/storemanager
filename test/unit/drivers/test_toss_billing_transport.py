@@ -423,3 +423,21 @@ def test_a_registration_goes_through_the_gateway_end_to_end() -> None:
     assert registration.customer_ref == _BILLING_KEY
     assert registration.opens_the_gate
     assert json.loads(seen[0].content)["customerKey"] == customer_key_for(_TENANT)
+
+
+@pytest.mark.parametrize(
+    ("billing_key", "expected_path"),
+    [
+        ("key/other", b"/v1/billing/key%2Fother"),
+        ("key?query=synthetic", b"/v1/billing/key%3Fquery%3Dsynthetic"),
+        ("key%2Fpart", b"/v1/billing/key%252Fpart"),
+    ],
+)
+def test_revocation_keeps_the_entire_key_in_one_path_segment(billing_key, expected_path):
+    transport, requests = _transport(_text(200, ""))
+    assert transport.revoke(
+        customer_key=_CUSTOMER, billing_key=billing_key, idempotency_key="synthetic-path-delete"
+    )
+    assert len(requests) == 1
+    assert requests[0].url.raw_path == expected_path
+    assert requests[0].url.query == b""

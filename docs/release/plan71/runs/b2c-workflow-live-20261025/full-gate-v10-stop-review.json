@@ -1,0 +1,47 @@
+{
+  "recorded_at": "2026-10-24T18:16:59.499328+00:00",
+  "status": "interrupted_by_owner",
+  "owner_session": 42829,
+  "stage": "verify:sensors",
+  "last_observed_progress_percent": 16,
+  "setup_error_count": 21,
+  "assertion_failure_count": 0,
+  "failed_nodes": [
+    "test/integration/test_feature_eval_decision_judge_pg.py::test_oracle_and_judge_together_accept_the_case",
+    "test/integration/test_feature_eval_decision_judge_pg.py::test_a_low_score_rejects_a_case_whose_state_oracles_all_passed",
+    "test/integration/test_feature_eval_decision_judge_pg.py::test_a_perfect_judge_cannot_rescue_a_product_whose_state_oracle_failed",
+    "test/integration/test_feature_eval_decision_judge_pg.py::test_a_failing_model_call_leaves_the_judge_unknown_and_the_evaluation_alive",
+    "test/integration/test_feature_eval_decision_judge_pg.py::test_changing_the_question_changes_the_frozen_candidate",
+    "test/integration/test_feature_eval_manager_admission_pg.py::test_real_product_admission_and_human_confirmation_replay_have_persisted_oracles[normal]",
+    "test/integration/test_feature_eval_manager_admission_pg.py::test_real_product_admission_and_human_confirmation_replay_have_persisted_oracles[edge]",
+    "test/integration/test_feature_eval_manager_admission_pg.py::test_current_original_membership_revocation_prevents_any_provider_or_acceptance",
+    "test/integration/test_feature_eval_manager_admission_pg.py::test_view_001_edge_resend_after_response_loss_keeps_accepted_count_with_persisted_oracles",
+    "test/integration/test_feature_eval_manager_admission_pg.py::test_view_001_edge_fails_instead_of_passing_when_the_resend_creates_a_new_message",
+    "test/integration/test_feature_eval_manager_admission_pg.py::test_view_001_edge_driving_the_resend_without_reading_state_executes_nothing",
+    "test/integration/test_feature_eval_manager_admission_pg.py::test_view_001_edge_revoked_membership_stops_before_any_provider_call",
+    "test/integration/test_feature_eval_manual_check_pg.py::test_view_016_normal_is_executed_through_the_http_api_with_persisted_oracles",
+    "test/integration/test_feature_eval_manual_check_pg.py::test_driving_the_api_without_reading_the_state_executes_nothing",
+    "test/integration/test_feature_eval_manual_check_pg.py::test_the_oracle_sees_a_product_side_rewrite_of_the_evidence",
+    "test/integration/test_feature_eval_manual_check_pg.py::test_a_revoked_owner_stops_the_attempt_before_any_staff_upload",
+    "test/integration/test_feature_eval_manual_check_pg.py::test_the_edge_slot_is_reported_as_not_implemented_with_the_observed_product_behavior",
+    "test/integration/test_feature_eval_responsibility_rounds_pg.py::test_view_003_normal_opens_the_latest_round_records_its_result_and_stops_cleanly",
+    "test/integration/test_feature_eval_responsibility_rounds_pg.py::test_a_stop_that_does_not_stop_fails_the_oracle_instead_of_passing",
+    "test/integration/test_feature_eval_responsibility_rounds_pg.py::test_driving_the_whole_round_stack_without_reading_state_executes_nothing",
+    "test/integration/test_feature_eval_responsibility_rounds_pg.py::test_view_003_edge_a_claim_taken_before_the_stop_opens_no_round"
+  ],
+  "root_cause": "Configured approved name storeos_plan71_workflow_full_20261025_v10 did not satisfy existing isolated_migration storeos_plan71_eval_ prefix guard. All21errors stopped in setup before reset/migration callback.",
+  "guard_preserved": true,
+  "code_or_test_changes_during_run": "none",
+  "configuration_only_next_candidate": {
+    "approved_database": "storeos_plan71_eval_workflow_full_20261025_v11",
+    "roles": [
+      "postgres",
+      "app",
+      "sandbox_control"
+    ],
+    "host": "127.0.0.1",
+    "port": 55575,
+    "required_binding": "STOREOS_FEATURE_EVAL_DATABASE and all3STOREOS_TEST role DSNs target the same approved database; parent will preflight actual role endpoints with no-op migration callback"
+  },
+  "boundary": "Parent reported Ctrl+C and confirmed no v10/pytest processes remain. Monitor did not stop runner, query its DB, or edit source/tests. This interrupted attempt has no complete-suite pass claim."
+}

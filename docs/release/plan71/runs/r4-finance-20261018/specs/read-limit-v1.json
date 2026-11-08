@@ -1,0 +1,71 @@
+{
+  "out": "docs/release/plan71/runs/r4-finance-20261018/mutations-read-limit-v1.json",
+  "tests": [
+    "test/integration/test_settlement_read_limit_pg.py"
+  ],
+  "guard": [
+    "src/infrastructure/persistence/settlement_ledger_repository.py",
+    "src/infrastructure/persistence/migrations/0353_p71_settlement_corrections.sql",
+    "src/application/use_cases/settlement_ledger.py",
+    "src/domain/interfaces/ports/settlement_ledger.py",
+    "src/domain/value_objects/settlement.py",
+    "src/domain/services/settlement_reconciliation.py",
+    "src/infrastructure/api/settlement_ledger.py",
+    "src/infrastructure/governance/return_artifact.py",
+    "web/lib/settlement.ts",
+    "web/lib/settlement-bff.ts",
+    "web/components/SettlementWorkspace.tsx",
+    "web/components/SettlementCorrectionForm.tsx",
+    "test/integration/test_settlement_corrections_pg.py",
+    "web/lib/api/generated.ts",
+    "web/app/api/finance/settlement-corrections/route.ts",
+    "e2e/tests/plan71-settlement-withdrawals.spec.ts",
+    "test/integration/test_settlement_ledger_governance_pg.py",
+    "test/unit/api/test_settlement_ledger_contract.py",
+    "web/components/SettlementWorkspace.test.tsx",
+    "web/lib/settlement.test.ts",
+    "web/lib/settlement-bff.test.ts",
+    "test/integration/test_settlement_read_limit_pg.py",
+    "test/integration/test_agent_store_pg.py",
+    "test/unit/domain/test_runtime_contracts.py",
+    "TESTING.md"
+  ],
+  "mutations": [
+    {
+      "name": "ignore_overflow",
+      "file": "src/infrastructure/persistence/settlement_ledger_repository.py",
+      "old": "if len(rows) > MAX_ROWS:",
+      "new": "if False:"
+    },
+    {
+      "name": "reject_exact_limit",
+      "file": "src/infrastructure/persistence/settlement_ledger_repository.py",
+      "old": "if len(rows) > MAX_ROWS:",
+      "new": "if len(rows) >= MAX_ROWS:"
+    },
+    {
+      "name": "truncate_dated",
+      "file": "src/infrastructure/persistence/settlement_ledger_repository.py",
+      "old": "(actor.tenant_id, store_id, date_from, date_to, MAX_ROWS + 1),",
+      "new": "(actor.tenant_id, store_id, date_from, date_to, MAX_ROWS),"
+    },
+    {
+      "name": "truncate_expectations",
+      "file": "src/infrastructure/persistence/settlement_ledger_repository.py",
+      "old": "[ref for _, ref in refs],\n                        MAX_ROWS + 1,",
+      "new": "[ref for _, ref in refs],\n                        MAX_ROWS,"
+    },
+    {
+      "name": "truncate_linked",
+      "file": "src/infrastructure/persistence/settlement_ledger_repository.py",
+      "old": "[ref for _, ref in keys],\n                            MAX_ROWS + 1,",
+      "new": "[ref for _, ref in keys],\n                            MAX_ROWS,"
+    },
+    {
+      "name": "truncate_history",
+      "file": "src/infrastructure/persistence/settlement_ledger_repository.py",
+      "old": "[ref for _, ref in keys],\n                        MAX_ROWS + 1,",
+      "new": "[ref for _, ref in keys],\n                        MAX_ROWS,"
+    }
+  ]
+}

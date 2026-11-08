@@ -1,0 +1,9 @@
+{
+  "before_sha256": "7fb502e99c8178b9117dcac40312a5d83a0f2370e65444edcaf10eea04e2e6ff",
+  "after_sha256": "c3a6c57eb96ba9c0d77cbdc2c727a9fbc1d241672a728f64d354a3574d23bcf8",
+  "before_backup": "tmp\\implementation-status-before-20261018.json",
+  "scope": "Current resume and handoff references, partial F024/F027 evidence, F029 A-stage correction",
+  "preserved": "64 features,12 core tasks, canonical/scenario IDs, hard contracts, all external conditions and accepted tasks unchanged",
+  "full_objective_achieved": false,
+  "current_full_gate": "not_passed"
+}

@@ -272,10 +272,9 @@ def test_actual_worker_factory_binds_its_job_claim_to_the_budget_ledger(
 
 
 def test_produced_job_runs_the_actual_worker_graph_with_one_settled_model_call(
-    seed_tenants, run_store, scope_a, app_conn_factory, pg_admin
+    seed_tenants, run_store, scope_a, app_conn_factory, pg_admin, tmp_path
 ):
     import json
-    from types import SimpleNamespace
 
     from src.application.run_context import RunContextResolver
     from src.domain.interfaces.ports import ModelToolCall
@@ -285,12 +284,14 @@ def test_produced_job_runs_the_actual_worker_graph_with_one_settled_model_call(
     from src.infrastructure.agents.dossier_runner import DossierJobRunner
     from src.infrastructure.model.budget_ledger import PostgresModelBudgetLedger
     from src.infrastructure.model.gateway import StaticModelGateway
+    from src.infrastructure.storage.local_file_storage import LocalFileStorage
 
     from test.builders import make_model_usage
 
     parent = _seed_budgeted_parent(run_store, scope_a, pg_admin, seed_tenants["store_a"])
     job_id = _produce(parent, scope_a, app_conn_factory, f"case-{uuid.uuid4()}")
-    calls, artifacts = [], []
+    calls = []
+    storage = LocalFileStorage(tmp_path)
     structured = {
         "field_evidence_map": [{"field": "연매출", "evidence_ref": "safe-fact:a"}],
         "citations": ["https://www.bizinfo.go.kr/notice/1"],
@@ -325,9 +326,7 @@ def test_produced_job_runs_the_actual_worker_graph_with_one_settled_model_call(
                 store=store,
                 worker_id=_WORKER,
             ),
-            storage=SimpleNamespace(
-                put=lambda key, content, **_kw: artifacts.append((key, content))
-            ),
+            storage=storage,
         ),
     )
     try:
@@ -336,6 +335,10 @@ def test_produced_job_runs_the_actual_worker_graph_with_one_settled_model_call(
         reasons = [entry.get("reason") for entry in gateway.audit]
         pytest.fail(f"worker failed; gateway reason codes: {reasons}")
     assert completed_job == job_id
+    artifacts = [
+        (path.relative_to(tmp_path).as_posix(), path.read_bytes())
+        for path in tmp_path.rglob("*.json")
+    ]
     assert len(calls) == len(artifacts) == 1
     assert json.loads(artifacts[0][1]) == structured
     assert (

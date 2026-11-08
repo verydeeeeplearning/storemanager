@@ -1,0 +1,41 @@
+{
+  "trace:1a8c91dc-50cd-5aff-abfc-140f38ae4d3f": {
+    "found": true,
+    "name": "agent.run",
+    "observation_count": 39,
+    "observation_names": [
+      "agent.run",
+      "agent.step",
+      "eval.sample_decision",
+      "model.turn",
+      "output.sanitize",
+      "privacy.policy_decision",
+      "redaction.apply",
+      "tool.call",
+      "trace.persist"
+    ],
+    "termination_reasons": [
+      "completed"
+    ]
+  },
+  "trace:b2f54bf8-869d-5187-b641-7ca96518c1b3": {
+    "found": true,
+    "name": "agent.run",
+    "observation_count": 31,
+    "observation_names": [
+      "agent.run",
+      "agent.step",
+      "eval.sample_decision",
+      "guardrail.block",
+      "model.turn",
+      "output.sanitize",
+      "privacy.policy_decision",
+      "redaction.apply",
+      "tool.call",
+      "trace.persist"
+    ],
+    "termination_reasons": [
+      "failed"
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+ "out": "docs/release/plan71/runs/r4-field-20261017/billing-replaced-key-mutations.json",
+ "tests": ["test/integration/test_billing_replaced_key_revoke_pg.py"],
+ "mutations": [
+  {"name": "revokes_the_new_key_too", "file": "src/infrastructure/api/onboarding.py",
+   "old": "                elif previous_ref and previous_ref != registration.customer_ref:",
+   "new": "                elif previous_ref:"},
+  {"name": "never_revokes", "file": "src/infrastructure/api/onboarding.py",
+   "old": "        if replaced_ref:",
+   "new": "        if False and replaced_ref:"},
+  {"name": "unconfirmed_not_recorded", "file": "src/infrastructure/api/onboarding.py",
+   "old": "        if revoked:",
+   "new": "        if True:"},
+  {"name": "revoke_failure_rolls_back_card", "file": "src/infrastructure/api/onboarding.py",
+   "old": "            _log.warning(\"billing replaced key revoke failed (%s)\", type(exc).__name__)\n            revoked = False",
+   "new": "            raise"}
+ ]
+}

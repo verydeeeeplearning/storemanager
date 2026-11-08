@@ -1,0 +1,25 @@
+{
+  "boundary": "Actual Next/BFF + synthetic local API; no actual Agent run",
+  "desktop": {
+    "canvases": 1,
+    "height": 679,
+    "overflow": false,
+    "renderer": "3d",
+    "selectedStore": "성수점 · 디자인 검증용",
+    "url": "http://127.0.0.1:33381/store",
+    "width": 1208
+  },
+  "mobile": {
+    "focused": "mgr-input",
+    "height": 766,
+    "overflow": false,
+    "renderer": "3d",
+    "width": 354
+  },
+  "composeReturn": {
+    "focused": "mgr-input",
+    "draftRetained": true,
+    "summaryOpen": false
+  },
+  "console": []
+}

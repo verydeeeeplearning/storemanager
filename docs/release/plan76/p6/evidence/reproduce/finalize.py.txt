@@ -1,0 +1,152 @@
+import hashlib
+import difflib
+import json
+import re
+import shutil
+import subprocess
+import zipfile
+from datetime import UTC, datetime
+from pathlib import Path
+from urllib.parse import unquote
+
+root = Path(__file__).resolve().parents[2]
+scratch = Path(__file__).resolve().parent
+folder = root / 'docs/release/plan76/p6'
+out = folder / 'evidence'
+gate = json.loads((out / 'full-gate.json').read_text('utf-8'))
+assert gate['status'] == 'finished' and gate['exit'] == 0 and gate['source_unchanged'], 'gate not complete'
+frozen = gate['source_after']
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+assert all((root / p).is_file() and digest(root / p) == d for p,d in frozen.items()), 'source drift after full gate'
+raw = subprocess.check_output([
+ 'git','ls-files','-z','--cached','--others','--exclude-standard','--',
+ 'src','agents','test','web','scripts','e2e','archive/mobile','.github/workflows','infra/terraform',
+ 'package.json','pyproject.toml','uv.lock','pnpm-lock.yaml','AGENTS.md','TESTING.md',
+ '.env.example','deploy/gcp/production.env.example',
+],cwd=root)
+current_paths={p.decode('utf-8') for p in raw.split(b'\0') if p and (root/p.decode('utf-8')).is_file() and (not Path(p.decode('utf-8')).name.startswith('.env') or p==b'.env.example')}
+assert current_paths==set(frozen),'source paths changed after freeze'
+intake = json.loads((out / 'intake.json').read_text('utf-8'))
+text = (scratch / 'full-gate.log').read_text('utf-8')
+text = re.sub(r'\x1b\[[0-9;]*[A-Za-z]', '', text)
+lines = [line for line in text.splitlines() if re.search(r'\b\d+ passed.* in \d', line)]
+backend = next(line for line in lines if re.search(r'\b12\d{3} passed',line))
+security = lines[-1]
+web = next(line.strip() for line in text.splitlines() if re.search(r'Tests\s+4682 passed',line))
+count = len(frozen)
+summary = f'전체 `pnpm run verify:full`이 exit 0으로 끝났고 소스 {count:,}개는 전후 동일했습니다.'
+checks = f'커널: {backend.strip()}\n\n보안 재검사: {security.strip()}\n\n웹: {web}. Node 14개(기존 mock 6개·신규 배포 8개), 모바일 61개·정적 검사·타입·OpenAPI·Next build도 통과했습니다.'
+report = folder / 'REPORT_p6_preparation_20261104.md'
+body = report.read_text('utf-8').replace('상태: 로컬 구현·관련 검사 확인, 묶음 게이트 대기', '상태: 로컬 구현·전체 게이트 확인')
+body = body.replace('새 Agent run/trace를 만들지 않았습니다.', '이 변경의 새 Native 제품 인수 run/trace는 실행하지 않았습니다. 전체 pytest의 대역 graph 회귀와 구분합니다.')
+body = body.replace('최종 고정 소스의 전체 게이트 결과는 실행 뒤 반영합니다. evidence에 재현 로그와 설정 snapshot을 보존하며, 키 값·환경 파일·브라우저 인증 상태는 bundle에 넣지 않습니다.', f'''## 묶음 게이트와 재현 근거
+
+{summary}
+
+{checks}
+
+DB 필요 검사는 loopback port 9의 명시적 비연결 프로필에서 건너뛰었습니다. 실제 PG·Cloud·모델·운영 인수를 뜻하지 않습니다. 소스 고정 범위에는 이번에 `.github/workflows`와 `infra/terraform`도 포함했습니다. 브라우저 dev 실행이 생성한 Next 타입 경로는 전체 검사 전에 P5 build 기준 해시와 정확히 일치하도록 정리했습니다.
+
+[전체 게이트](evidence/full-gate.json)와 [로그](evidence/checks/full-gate.log), [배포 검사](evidence/checks/deploy-tests.log), [Node 검사](evidence/checks/node-tests.log), [브라우저 요약](evidence/browser-summary.json), [대상 미구성 차단](evidence/preflight.json)을 보존했습니다. [변경 소스](evidence/source-snapshot.zip)·[인계 기준](evidence/intake.json)·[최종 대조](evidence/final-readback.json)를 함께 봅니다. 키 값·환경 파일·브라우저 인증 상태는 bundle에 넣지 않았습니다.
+
+설치 LangGraph CLI 0.4.33의 help는 `--deployment-type [dev|prod]`, 기본 dev입니다. 현재 공식 문서의 Serverless 표기와 구분해야 하므로 기본값으로 Dedicated를 만들지 않습니다. 이번에는 help 조회만 했습니다. 기존 psycopg_pool 종료 로그가 있으면 별도 집계하며, 테스트 통과만으로 실제 DB 수명을 인수하지 않습니다.
+''')
+body = body.replace('기존 psycopg_pool 종료 로그가 있으면 별도 집계하며, 테스트 통과만으로 실제 DB 수명을 인수하지 않습니다.', f"기존 psycopg_pool 종료 로깅 오류 {text.count('--- Logging error ---')}건을 확인했습니다. P5에도 있던 종료 경고이며 exit 0과 구분합니다. 실제 DB 수명·운영 인수는 미완료입니다.")
+report.write_text(body, 'utf-8')
+
+common = root / 'docs/release/plan76/HANDOFF_next_agent_20261101.md'
+body = common.read_text('utf-8').replace('P6 웹 배포 준비 1차·묶음 검사 대기', 'P6 웹 배포 준비 1차·로컬 전체 게이트 확인',1)
+body = body.replace('새 모델/Native run을 만들지 않았습니다.', '새 실모델·Cloud Native 인수 run은 실행하지 않았습니다.',1)
+body = body.replace('최종 소스를 고정해 전체 게이트를 실행할 예정입니다.', summary,1)
+body = body.replace('아래 P5 수치는 이전 단계의 근거입니다.', '다음 로컬 구현은 실제 매니저의 lease·게시/terminal 소유자 연결부터 진행합니다. `agent_dispatch.py`의 bindings와 `postgres_source.py`의 admission, 기존 `manager_runner.py`·`manager_agent_messages.py`의 현재 권한·lease·게시 계약을 함께 확인합니다. 가짜 claim으로 통과시키지 않고 정상 게시·중지/철회·버전 변경·응답 유실을 실제 저장 결과와 대조해야 합니다. 예약/dossier 소유자는 그 뒤 별도로 연결합니다.\n\n아래 P5 수치는 이전 단계의 근거입니다.',1)
+body = body.replace('다음은 실제 운영 소유자 조립과 P6 배포 준비입니다.', '다음은 실제 운영 소유자 조립과 P6의 외부 배포·인수 잔여입니다.',1)
+body = body.replace('| `PLAN_76` | Accepted, P5 로컬 구조·합성 실행·비DB 전체 게이트 확인. exit 0, 소스 10,217개 동일. 실제 운영 소유자 조립 미연결과 PG/cron/Cloud 인수 잔여. W 미커밋입니다. |', f'| `PLAN_76` | Accepted, P6 웹 배포 준비 1차·비DB 전체 게이트 exit 0, 소스 {count:,}개 동일. 운영 소유자·Terraform 구 web·PG/Cloud·배포/복귀 인수 미완료. W 미커밋입니다. |',1)
+body = body.replace('다음은 P5의 최종 근거를 확인하고 실제 운영 소유자 조립과 P6 배포 준비를 상세화하는 일입니다.', '다음은 P6 준비 기록을 확인하고 실제 매니저 lease·게시/terminal 소유자부터 연결하는 일입니다. 예약/dossier·PG/Cloud·배포/복귀도 인수해야 합니다.',1)
+common.write_text(body,'utf-8')
+
+plan = root / 'docs/plans/PLAN_76_langsmith_agent_platform_migration.md'
+body = plan.read_text('utf-8').replace('- [ ] P6-A 묶음 게이트:', '- [x] P6-A 묶음 게이트:',1)
+body = body.replace('최종 고정 소스의 전체 verify:full 결과를 [준비 검증 기록]', f'최종 고정 소스 {count:,}개의 전체 verify:full exit 0을 확인하고 [준비 검증 기록]',1)
+body = body.replace('에 기록합니다.\n- [ ] P6-B:', '에 기록했습니다.\n- [ ] P6-B:',1)
+plan.write_text(body,'utf-8')
+
+runbook = folder/'RUNBOOK_deployment_20261104.md'
+body=runbook.read_text('utf-8').replace('새 Agent run을 실행하지 않았습니다.', '이 변경의 새 Native 제품 인수 run은 실행하지 않았습니다. 전체 pytest의 대역 graph 회귀는 별도입니다.',1)
+runbook.write_text(body,'utf-8')
+
+index = root / 'docs/plans/PLAN_00_index.md'
+body = index.read_text('utf-8').replace('관련 검사 통과, 묶음 검사 대기 · W 미커밋', f'관련 검사·전체 exit 0, 소스 {count:,}개 동일 · W 미커밋',1)
+index.write_text(body,'utf-8')
+
+for name in ['full-gate.log','static.log','langgraph-deploy-help.log']:
+    shutil.copy2(scratch / name,out / 'checks' / name)
+stats = json.loads((scratch / 'e2e.json').read_text('utf-8'))
+tests=[]
+def collect(suites):
+    for suite in suites:
+        for spec in suite.get('specs',[]):
+            tests.append({'title':spec['title'],'ok':spec['ok'],'projects':[t['projectName'] for t in spec['tests']]})
+        collect(suite.get('suites',[]))
+collect(stats['suites'])
+assert len(tests)==5 and all(t['ok'] for t in tests)
+(out / 'browser-summary.json').write_text(json.dumps({'stats':stats['stats'],'tests':tests,'boundary':'Local fixture; synthetic session; no real API/model/Cloud proof. Auth state and raw browser traces not included.'},ensure_ascii=False,indent=2),'utf-8')
+
+docs = [
+ 'docs/release/plan76/p6/REPORT_p6_preparation_20261104.md',
+ 'docs/release/plan76/p6/RUNBOOK_deployment_20261104.md',
+ 'docs/release/plan76/HANDOFF_next_agent_20261101.md',
+ 'docs/plans/PLAN_62_production_platform_v2.md',
+ 'docs/plans/PLAN_76_langsmith_agent_platform_migration.md',
+ 'docs/plans/PLAN_00_index.md',
+]
+owned = intake['owned_source_files']
+with zipfile.ZipFile(out / 'source-snapshot.zip','w',zipfile.ZIP_DEFLATED) as archive:
+    for name in owned+docs: archive.write(root / name,name)
+changes={name:{'sha256':digest(root / name),'p5_sha256':json.loads((root/'docs/release/plan76/p5/evidence/full-gate.json').read_text('utf-8'))['source_after'].get(name)} for name in owned}
+(out/'source-changes.json').write_text(json.dumps(changes,ensure_ascii=False,indent=2),'utf-8')
+patch=[]
+for name in owned:
+    after=(root/name).read_text('utf-8')
+    before=''
+    if name=='package.json':
+        before=after.replace(' web/scripts/check-deployment.test.mjs','')
+        assert changes[name]['p5_sha256'] in {
+            hashlib.sha256(before.encode('utf-8')).hexdigest(),
+            hashlib.sha256(before.replace('\n','\r\n').encode('utf-8')).hexdigest(),
+        }
+    elif name=='.github/workflows/web-deploy.yml':
+        before=after.replace('name: web-deploy-legacy-cloud-run-disabled','name: web-deploy',1)
+        before=before.replace('    # PLAN76 H9 moves the web app to Vercel. Keep the old rollback path as history.\n    if: ${{ false }}\n','',1)
+        before=before.replace("    if: ${{ false }}","    if: ${{ needs.gate.result == 'success' }}",1)
+    patch.extend(difflib.unified_diff(before.splitlines(keepends=True),after.splitlines(keepends=True),fromfile=f'a/{name}',tofile=f'b/{name}'))
+(out/'source-changes.patch').write_text(''.join(patch),'utf-8',newline='\n')
+for name in ['prepare_bundle.py','run_full_gate.py','finalize.py']:
+    dest=out/'reproduce'/f'{name}.txt'
+    dest.parent.mkdir(exist_ok=True)
+    shutil.copy2(scratch/name,dest)
+broken=[]
+for doc in [report,folder/'RUNBOOK_deployment_20261104.md']:
+    for href in re.findall(r'\]\((?:<([^>]+)>|([^\s)]+))\)',doc.read_text('utf-8')):
+        url=next(x for x in href if x)
+        if url.startswith(('https:','http:','#')):continue
+        path=(doc.parent/unquote(url.split('#')[0])).resolve()
+        if path.name=='final-readback.json':continue
+        if not path.is_file():broken.append(str(path))
+assert not broken,broken
+final={
+ 'at':datetime.now(UTC).isoformat(), 'head':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),
+ 'source_count':count,'full_exit':gate['exit'],'full_source_unchanged':gate['source_unchanged'],
+ 'source_drift_after_doc_updates':[p for p,d in frozen.items() if digest(root/p)!=d],
+ 'source_paths_unchanged':True,
+ 'owned_source_files':len(owned),'locks_unchanged':intake['locks_unchanged'],
+ 'agent_source_unchanged_from_p5':intake['agent_source_unchanged_from_p5'],
+ 'broken_p6_document_links':broken,'targets_configured':False,
+ 'new_native_product_qualification_runs':0,'paid_model_calls':0,'cloud_mutations':0,
+ 'teardown_logging_errors':text.count('--- Logging error ---'),
+}
+assert not final['source_drift_after_doc_updates']
+(out/'final-readback.json').write_text(json.dumps(final,ensure_ascii=False,indent=2),'utf-8')
+print(json.dumps(final,ensure_ascii=False))
+print(backend)
+print(security)

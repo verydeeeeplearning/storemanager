@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "langfuse_delivery_evidence",
+  "state": "query_verified",
+  "success": true,
+  "accepted": true,
+  "received": true,
+  "query_verified": true,
+  "failure_code": null,
+  "endpoint_host": "localhost",
+  "trace_ref": "sha256:ab0cf4ecd619027d6d0d15ba8f75cbf5818cef3bad1d51b440146a871e9cbce0",
+  "tenant_ref_hash": "sha256:e8f682628fc69732246c1638b19d39ba04b4583f19c7e861764be52f1d7861ed",
+  "trace_name": "storeos.obs.synthetic.v1",
+  "required_span_name": "storeos.obs.synthetic.required",
+  "observed_trace_names": [
+    "storeos.obs.synthetic.v1"
+  ],
+  "observed_span_names": [
+    "storeos.obs.synthetic.required",
+    "storeos.obs.synthetic.v1"
+  ],
+  "ingest_http_status": 200,
+  "query_http_status": 200,
+  "query_attempts": 3,
+  "elapsed_ms": 2807,
+  "created_at": "2026-10-19T01:41:53.126024+00:00",
+  "actual_synthetic_trace_id": "ed244a10a39d49e79389a24e7b716fe4",
+  "actual_model_calls": 0,
+  "business_effects": 0,
+  "new_native_agent_trace_verified": false,
+  "boundary": "New bounded synthetic collector probe; no application Agent execution or business replay."
+}

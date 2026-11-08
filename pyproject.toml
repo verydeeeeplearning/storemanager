@@ -109,7 +109,7 @@ python_version = "3.12"
 #    `deploy/api/Dockerfile` 이 `scripts/db/`·`scripts/workers/`·`scripts/checks/` 를 COPY 하므로,
 #    범위를 `src` 로만 두면 실제로 배포되는 코드가 타입 검사를 한 번도 받지 않는다.
 #    범위와 COPY 목록이 어긋나지 않는지는 `test/unit/deploy/test_gate_scope_covers_the_image.py` 가 본다.
-files = ["src", "scripts"]
+files = ["src", "agents", "scripts", "web/scripts"]
 # `scripts/` 아래에는 `__init__.py` 가 없어서 같은 파일명이 여러 디렉터리에 있으면
 # mypy 가 "Source file found twice under different module names" 로 죽는다.
 explicit_package_bases = true

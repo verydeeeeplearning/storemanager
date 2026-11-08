@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any, cast
@@ -52,10 +52,16 @@ class ManagerAgentServices:
     goal_criteria: Any = None
     goal_plan: Any = None
     inventory: Any = None
+    message_task_commands: Any = None
+    workflow_commands: Any = None
 
 
 def build_manager_agent_services(
-    app_factory: Callable[[], Any], *, artifacts: Any, mcp_runtime: Any = None
+    app_factory: Callable[[], Any],
+    *,
+    artifacts: Any,
+    mcp_runtime: Any = None,
+    budget_limits: Mapping[str, int] | None = None,
 ) -> ManagerAgentServices | None:
     """API와 tick이 같은 저장 계약을 조립합니다. 모델이나 run을 실행하지 않습니다."""
     if not parts.manager_message_worker_configured() or artifacts is None:
@@ -84,6 +90,9 @@ def build_manager_agent_services(
     from src.infrastructure.persistence.manager_message_input import (
         PostgresManagerMessageInputSource,
     )
+    from src.infrastructure.persistence.manager_message_task_commands import (
+        PostgresManagerMessageTaskCommands,
+    )
     from src.infrastructure.persistence.operating_instructions import (
         PostgresCurrentDelegations,
         PostgresOperatingInstructions,
@@ -100,7 +109,11 @@ def build_manager_agent_services(
     if inputs is None or sources is None or memory is None:
         raise InvalidValue("native manager requires its actual input, sources and memory storage")
     registry = parts.build_runtime_tool_registry(mcp_runtime, manager_sources=sources)
-    policies = build_runtime_policy_provider(app_factory, registry=registry)
+    policies = build_runtime_policy_provider(
+        app_factory,
+        registry=registry,
+        **({"budget_limits": budget_limits} if budget_limits is not None else {}),
+    )
     runs = PostgresAgentRunFactory(
         app_factory,
         policy_provider=policies,
@@ -277,7 +290,43 @@ def build_manager_agent_services(
         goal_criteria=goal_criteria,
         goal_plan=goal_plan,
         inventory=PostgresManagerInventory(derived_tasks),
+        message_task_commands=PostgresManagerMessageTaskCommands(wakeups),
+        workflow_commands=_workflow_commands(wakeups, app_factory),
     )
+
+
+def _workflow_commands(wakeups: Any, app_factory: Any) -> Any:
+    from src.infrastructure.composition import decision_routing
+    from src.infrastructure.persistence.manager_workflow_commands import (
+        PostgresManagerWorkflowCommands,
+    )
+    from src.infrastructure.persistence.store_workflow_trials import PostgresStoreWorkflowTrials
+    from src.infrastructure.persistence.store_workflow_worker import PostgresWorkflowWorkerHealth
+    from src.infrastructure.runtime.store_workflow_engine import PostgresStoreWorkflowEngine
+
+    return PostgresManagerWorkflowCommands(
+        wakeups,
+        PostgresStoreWorkflowEngine(app_factory, decisions=_workflow_decisions),
+        trial_service=PostgresStoreWorkflowTrials(app_factory),
+        scheduling_configured=parts.manager_message_worker_configured(),
+        worker_status=PostgresWorkflowWorkerHealth(
+            app_factory, parts.manager_maintenance_connector()
+        ).status,
+        decision_available=decision_routing.workflow_decisions_available,
+    )
+
+
+def _workflow_decisions(context: Any) -> Any:
+    """Decision port for workflow Decision steps; None (withheld) unless on and budgeted.
+
+    A workflow branch acts on the answer, so shadow (record, never act) supplies no port either.
+    The owner notice reads the same predicate, so a notice and a withheld run never disagree.
+    """
+    from src.infrastructure.composition import decision_routing
+
+    if not decision_routing.workflow_decisions_available():
+        return None
+    return decision_routing.runtime_decision_port(decision_routing.binding_for_run(context))
 
 
 def native_rounds_enabled() -> bool:
@@ -438,12 +487,19 @@ def build_manager_agent_message_runtime(  # noqa: PLR0913
     gateway: Any,
     worker_id: str,
     tracer: Any,
+    processing: Any | None = None,
+    budget_limits: Mapping[str, int] | None = None,
 ) -> Any | None:
     services = build_manager_agent_services(
-        app_factory, artifacts=artifacts, mcp_runtime=mcp_runtime
+        app_factory,
+        artifacts=artifacts,
+        mcp_runtime=mcp_runtime,
+        **({"budget_limits": budget_limits} if budget_limits is not None else {}),
     )
     if services is None:
         return None
+    if processing is not None:
+        services = replace(services, processing=processing)
     if gateway is None or tracer is None:
         raise InvalidValue("native manager requires the tick's actual gateway and tracer")
     from src.application.run_context import RunContextResolver
@@ -603,6 +659,9 @@ def _drive_manager_agent(  # noqa: PLR0913
     from src.infrastructure.agents.tools.manager_store_query import (
         build_manager_store_query_tool,
     )
+    from src.infrastructure.agents.tools.manager_task_interaction import (
+        build_manager_task_interaction_tool,
+    )
     from src.infrastructure.assistant.manager_store_query import build_manager_store_query
     from src.infrastructure.composition import decision_routing
     from src.infrastructure.kernel.policy_hook import StaticToolPolicyGateway
@@ -613,6 +672,7 @@ def _drive_manager_agent(  # noqa: PLR0913
     from src.infrastructure.persistence.conversation_access import PostgresManagerConversationAccess
     from src.infrastructure.persistence.manager_agent_profile import PostgresManagerAgentProfile
     from src.infrastructure.persistence.manager_decision_calls import PostgresManagerDecisionCalls
+    from src.infrastructure.persistence.manager_interaction import PostgresManagerInteraction
     from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
     from src.infrastructure.runtime.checkpointer import build_graph_checkpointer
     from src.infrastructure.runtime.manager_request_window import manager_request_deadline
@@ -641,6 +701,27 @@ def _drive_manager_agent(  # noqa: PLR0913
         else:
             assert_runnable()
         access = input_source.resolve_access(context)
+
+        def interaction_loader() -> str:
+            import json
+
+            assert_runnable()
+            item = PostgresManagerInteraction(app_factory).for_run(
+                access,
+                store_id=context.identity.store_id,
+                case_id=context.identity.authority_context["manager_case_id"],
+            )
+            return json.dumps(
+                {
+                    "mode": item.mode,
+                    "version": item.version,
+                    "source": item.source,
+                    "feedback_artifact_ref": item.feedback_artifact_ref,
+                }
+                if item is not None
+                else {"mode": None}
+            )
+
         checkpointer = build_graph_checkpointer(
             config.state_db_dsn(), require_durable=True, tenant_id=context.identity.tenant_id
         )
@@ -867,6 +948,38 @@ def _drive_manager_agent(  # noqa: PLR0913
                     services.operating_instructions, context=context
                 )
             )
+        task_context_loader: Callable[[], str] | None = None
+        task_commands = getattr(services, "message_task_commands", None)
+        selected_task = bool(
+            not operational and task_commands is not None and task_commands.context(context)
+        )
+        if selected_task:
+            assert task_commands is not None
+            service_tools.append(
+                build_manager_task_interaction_tool(task_commands, context=context)
+            )
+
+            def load_selected_task() -> str:
+                return str(task_commands.context(context))
+
+            task_context_loader = load_selected_task
+        workflow_context_loader: Callable[[], str] | None = None
+        workflow_commands = getattr(services, "workflow_commands", None)
+        selected_workflow = False
+        if not operational and not selected_task and workflow_commands is not None:
+            from src.infrastructure.agents.tools.manager_workflow import build_manager_workflow_tool
+
+            service_tools.append(
+                build_manager_workflow_tool(
+                    workflow_commands, context=context, assert_runnable=assert_runnable
+                )
+            )
+
+            def load_selected_workflow() -> str:
+                return str(workflow_commands.context(context))
+
+            workflow_context_loader = load_selected_workflow
+            selected_workflow = bool(load_selected_workflow())
         memory_loader: Callable[[str | None], str] | None = None
         delegation_loader: Callable[[], str] | None = None
         if access.role in {"owner", "hq_admin"} and services.current_delegations is not None:
@@ -893,15 +1006,41 @@ def _drive_manager_agent(  # noqa: PLR0913
                 )
 
             memory_loader = load_memory
+        if selected_task:
+            service_tools = [
+                tool
+                for tool in service_tools
+                if tool.name
+                in {
+                    "manager_answer",
+                    "manager_change_task_interaction",
+                    "manager_document_search",
+                    "manager_store_query",
+                    "memory_query",
+                }
+            ]
         read_tools = [tool for tool in read_tools if tool.name in context.policy.allowed_tools]
+        if selected_workflow:
+            service_tools = [
+                tool
+                for tool in service_tools
+                if tool.name in {"manager_answer", "manager_workflow"}
+            ]
+            read_tools = []
         service_tools = [
             tool for tool in service_tools if tool.name in context.policy.allowed_tools
         ]
         required = (
-            {"manager_answer"} if operational else {"manager_answer", "manager_propose_intents"}
+            {"manager_answer", "manager_workflow"}
+            if selected_workflow
+            else {"manager_answer", "manager_change_task_interaction"}
+            if selected_task
+            else {"manager_answer"}
+            if operational
+            else {"manager_answer", "manager_propose_intents"}
         )
         if not required <= {tool.name for tool in service_tools}:
-            raise InvalidValue("native manager policy does not admit its answer and proposal tools")
+            raise InvalidValue("native manager policy does not admit the required message tools")
         store = ProtectedManagerMemoryStore(PostgresTenantStore(app_factory, scope=scope))
         container = parts._default_agent_container(
             store=store,
@@ -965,6 +1104,9 @@ def _drive_manager_agent(  # noqa: PLR0913
                     assert_runnable=assert_runnable,
                     memory_loader=memory_loader,
                     delegation_loader=delegation_loader,
+                    interaction_loader=interaction_loader if operational else None,
+                    task_context_loader=task_context_loader,
+                    workflow_context_loader=workflow_context_loader,
                 ),
             ],
             assert_runnable=assert_runnable,

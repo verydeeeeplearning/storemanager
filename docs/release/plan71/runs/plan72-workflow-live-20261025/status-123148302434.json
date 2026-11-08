@@ -1,0 +1,1203 @@
+{
+  "at": "2026-10-25 12:31:48.082695+00:00",
+  "financial": {
+    "cap": 1700,
+    "reserved": 1592,
+    "actual": 389
+  },
+  "workflow": {
+    "workflow_id": "acb1f859-26ca-4a9d-82a4-1e9493969f15",
+    "store_id": "22222222-2222-4222-8222-222222222222",
+    "draft_revision": 2,
+    "active_revision": 2,
+    "layout_revision": 1,
+    "state": "active",
+    "title": "재고 부족 확인 · 합성 매장",
+    "definition": {
+      "edges": [
+        {
+          "id": "e_start_next",
+          "branch": "next",
+          "source": "start",
+          "target": "read_inventory"
+        },
+        {
+          "id": "e_read_inventory_next",
+          "branch": "next",
+          "source": "read_inventory",
+          "target": "calc_shortage"
+        },
+        {
+          "id": "e_calc_shortage_next",
+          "branch": "next",
+          "source": "calc_shortage",
+          "target": "verify_source"
+        },
+        {
+          "id": "e_verify_source_next",
+          "branch": "next",
+          "source": "verify_source",
+          "target": "decide_order"
+        },
+        {
+          "id": "e_decide_order_yes",
+          "branch": "yes",
+          "source": "decide_order",
+          "target": "notify_urgent"
+        },
+        {
+          "id": "e_decide_order_no",
+          "branch": "no",
+          "source": "decide_order",
+          "target": "notify_record"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "start",
+          "type": "start",
+          "label": "시작",
+          "parameters": {}
+        },
+        {
+          "id": "read_inventory",
+          "type": "read",
+          "label": "재고 자료 확인",
+          "parameters": {
+            "source": "store_inventory"
+          }
+        },
+        {
+          "id": "calc_shortage",
+          "type": "calculate",
+          "label": "부족 품목 수 계산",
+          "parameters": {
+            "operation": "inventory_shortage"
+          }
+        },
+        {
+          "id": "verify_source",
+          "type": "verify",
+          "label": "원천 대조 확인",
+          "parameters": {
+            "check": "source_reconciliation"
+          }
+        },
+        {
+          "id": "decide_order",
+          "type": "decide",
+          "label": "발주 검토 Decision",
+          "parameters": {
+            "question": "오늘 바로 발주를 검토해야 하나요?"
+          }
+        },
+        {
+          "id": "notify_urgent",
+          "type": "notify",
+          "label": "바로 발주 검토 알림",
+          "parameters": {
+            "channel": "in_app"
+          }
+        },
+        {
+          "id": "notify_record",
+          "type": "notify",
+          "label": "기록용 앱 알림",
+          "parameters": {
+            "channel": "in_app"
+          }
+        }
+      ],
+      "title": "재고 부족 확인 · 합성 매장",
+      "trigger": {
+        "kind": "daily",
+        "time": "21:26",
+        "timezone": "Asia/Seoul"
+      },
+      "schema_version": 1
+    },
+    "layout": {
+      "positions": []
+    },
+    "semantic_digest": "09608fa2e1ee7ae04dcc0ad794ffd2c8836901ab4446b36511c437812080179c",
+    "validation": {
+      "valid": true,
+      "issues": []
+    },
+    "updated_at": "2026-10-25T12:14:58.153254+00:00",
+    "control_version": 1,
+    "cancellation_epoch": 0,
+    "schedule": {
+      "next_due_at": "2026-10-26T12:26:00+00:00",
+      "timezone": "Asia/Seoul",
+      "activation_command_id": "a02125f4-256d-5947-9378-b3c92ccc4ef8",
+      "last_error": null,
+      "last_checked_at": "2026-10-25T12:30:58.359733+00:00"
+    }
+  },
+  "changes": {
+    "changes": [
+      {
+        "change_id": "1ad81fc5-8581-4ade-a236-4d0f3314b982",
+        "workflow_id": "acb1f859-26ca-4a9d-82a4-1e9493969f15",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "actor_id": "00000000-0000-4000-8000-0000000000a1",
+        "origin": "manager",
+        "source_message_id": "5287038e-42d5-49cf-baf3-849801fbee22",
+        "status": "applied",
+        "operations": [
+          {
+            "op": "add_node",
+            "node": {
+              "id": "read_inventory",
+              "type": "read",
+              "label": "재고 자료 확인",
+              "parameters": {
+                "source": "store_inventory"
+              }
+            }
+          },
+          {
+            "op": "add_node",
+            "node": {
+              "id": "calc_shortage",
+              "type": "calculate",
+              "label": "부족 품목 수 계산",
+              "parameters": {
+                "operation": "inventory_shortage"
+              }
+            }
+          },
+          {
+            "op": "add_node",
+            "node": {
+              "id": "verify_source",
+              "type": "verify",
+              "label": "원천 대조 확인",
+              "parameters": {
+                "check": "source_reconciliation"
+              }
+            }
+          },
+          {
+            "op": "add_node",
+            "node": {
+              "id": "decide_order",
+              "type": "decide",
+              "label": "발주 검토 Decision",
+              "parameters": {
+                "question": "오늘 바로 발주를 검토해야 하나요?"
+              }
+            }
+          },
+          {
+            "op": "add_node",
+            "node": {
+              "id": "notify_urgent",
+              "type": "notify",
+              "label": "바로 발주 검토 알림",
+              "parameters": {
+                "channel": "in_app"
+              }
+            }
+          },
+          {
+            "op": "add_node",
+            "node": {
+              "id": "notify_record",
+              "type": "notify",
+              "label": "기록용 앱 알림",
+              "parameters": {
+                "channel": "in_app"
+              }
+            }
+          },
+          {
+            "op": "connect",
+            "branch": "next",
+            "source": "start",
+            "target": "read_inventory"
+          },
+          {
+            "op": "connect",
+            "branch": "next",
+            "source": "read_inventory",
+            "target": "calc_shortage"
+          },
+          {
+            "op": "connect",
+            "branch": "next",
+            "source": "calc_shortage",
+            "target": "verify_source"
+          },
+          {
+            "op": "connect",
+            "branch": "next",
+            "source": "verify_source",
+            "target": "decide_order"
+          },
+          {
+            "op": "connect",
+            "branch": "yes",
+            "source": "decide_order",
+            "target": "notify_urgent"
+          },
+          {
+            "op": "connect",
+            "branch": "no",
+            "source": "decide_order",
+            "target": "notify_record"
+          },
+          {
+            "op": "set_trigger",
+            "trigger": {
+              "kind": "daily",
+              "time": "21:26",
+              "timezone": "Asia/Seoul"
+            }
+          }
+        ],
+        "summary": [
+          "'재고 자료 확인' 단계 추가",
+          "'부족 품목 수 계산' 단계 추가",
+          "'원천 대조 확인' 단계 추가",
+          "'발주 검토 Decision' 단계 추가",
+          "'바로 발주 검토 알림' 단계 추가",
+          "'기록용 앱 알림' 단계 추가",
+          "'시작' 단계의 다음 경로를 '재고 자료 확인' 단계에 연결",
+          "'재고 자료 확인' 단계의 다음 경로를 '부족 품목 수 계산' 단계에 연결",
+          "'부족 품목 수 계산' 단계의 다음 경로를 '원천 대조 확인' 단계에 연결",
+          "'원천 대조 확인' 단계의 다음 경로를 '발주 검토 Decision' 단계에 연결",
+          "'발주 검토 Decision' 단계의 예 경로를 '바로 발주 검토 알림' 단계에 연결",
+          "'발주 검토 Decision' 단계의 아니요 경로를 '기록용 앱 알림' 단계에 연결",
+          "실행 시각 변경: 매일 21:26"
+        ],
+        "base_draft_revision": 1,
+        "base_active_revision": null,
+        "base_control_version": 0,
+        "base_state": "draft",
+        "proposed_definition": {
+          "edges": [
+            {
+              "id": "e_start_next",
+              "branch": "next",
+              "source": "start",
+              "target": "read_inventory"
+            },
+            {
+              "id": "e_read_inventory_next",
+              "branch": "next",
+              "source": "read_inventory",
+              "target": "calc_shortage"
+            },
+            {
+              "id": "e_calc_shortage_next",
+              "branch": "next",
+              "source": "calc_shortage",
+              "target": "verify_source"
+            },
+            {
+              "id": "e_verify_source_next",
+              "branch": "next",
+              "source": "verify_source",
+              "target": "decide_order"
+            },
+            {
+              "id": "e_decide_order_yes",
+              "branch": "yes",
+              "source": "decide_order",
+              "target": "notify_urgent"
+            },
+            {
+              "id": "e_decide_order_no",
+              "branch": "no",
+              "source": "decide_order",
+              "target": "notify_record"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "start",
+              "type": "start",
+              "label": "시작",
+              "parameters": {}
+            },
+            {
+              "id": "read_inventory",
+              "type": "read",
+              "label": "재고 자료 확인",
+              "parameters": {
+                "source": "store_inventory"
+              }
+            },
+            {
+              "id": "calc_shortage",
+              "type": "calculate",
+              "label": "부족 품목 수 계산",
+              "parameters": {
+                "operation": "inventory_shortage"
+              }
+            },
+            {
+              "id": "verify_source",
+              "type": "verify",
+              "label": "원천 대조 확인",
+              "parameters": {
+                "check": "source_reconciliation"
+              }
+            },
+            {
+              "id": "decide_order",
+              "type": "decide",
+              "label": "발주 검토 Decision",
+              "parameters": {
+                "question": "오늘 바로 발주를 검토해야 하나요?"
+              }
+            },
+            {
+              "id": "notify_urgent",
+              "type": "notify",
+              "label": "바로 발주 검토 알림",
+              "parameters": {
+                "channel": "in_app"
+              }
+            },
+            {
+              "id": "notify_record",
+              "type": "notify",
+              "label": "기록용 앱 알림",
+              "parameters": {
+                "channel": "in_app"
+              }
+            }
+          ],
+          "title": "재고 부족 확인 · 합성 매장",
+          "trigger": {
+            "kind": "daily",
+            "time": "21:26",
+            "timezone": "Asia/Seoul"
+          },
+          "schema_version": 1
+        },
+        "proposed_semantic_digest": "09608fa2e1ee7ae04dcc0ad794ffd2c8836901ab4446b36511c437812080179c",
+        "check": {
+          "cases": [
+            {
+              "label": "정상 자료",
+              "passed": true,
+              "case_id": "normal",
+              "outcome": {
+                "status": "completed",
+                "branches": {
+                  "decide_order": "yes"
+                },
+                "error_code": null
+              },
+              "expected_status": "completed",
+              "synthetic_inputs": {
+                "stale": false,
+                "decision": "yes",
+                "incomplete": false,
+                "shortage_count": 1
+              },
+              "expected_branches": {
+                "decide_order": "yes"
+              }
+            },
+            {
+              "label": "빠진 자료가 있는 경우",
+              "passed": true,
+              "case_id": "incomplete",
+              "outcome": {
+                "status": "withheld",
+                "branches": {
+                  "decide_order": "no"
+                },
+                "error_code": null
+              },
+              "expected_status": "withheld",
+              "synthetic_inputs": {
+                "stale": false,
+                "decision": "yes",
+                "incomplete": true,
+                "shortage_count": 1
+              },
+              "expected_branches": {}
+            },
+            {
+              "label": "오래된 자료인 경우",
+              "passed": true,
+              "case_id": "stale",
+              "outcome": {
+                "status": "withheld",
+                "branches": {
+                  "decide_order": "no"
+                },
+                "error_code": null
+              },
+              "expected_status": "withheld",
+              "synthetic_inputs": {
+                "stale": true,
+                "decision": "yes",
+                "incomplete": false,
+                "shortage_count": 1
+              },
+              "expected_branches": {}
+            },
+            {
+              "label": "Decision이 '아니요'로 답한 경우",
+              "passed": true,
+              "case_id": "decision_no",
+              "outcome": {
+                "status": "completed",
+                "branches": {
+                  "decide_order": "no"
+                },
+                "error_code": null
+              },
+              "expected_status": "completed",
+              "synthetic_inputs": {
+                "stale": false,
+                "decision": "no",
+                "incomplete": false,
+                "shortage_count": 1
+              },
+              "expected_branches": {
+                "decide_order": "no"
+              }
+            },
+            {
+              "label": "Decision 답을 받지 못한 경우",
+              "passed": true,
+              "case_id": "decision_unavailable",
+              "outcome": {
+                "status": "withheld",
+                "branches": {
+                  "decide_order": "no"
+                },
+                "error_code": null
+              },
+              "expected_status": "withheld",
+              "synthetic_inputs": {
+                "stale": false,
+                "decision": "unavailable",
+                "incomplete": false,
+                "shortage_count": 1
+              },
+              "expected_branches": {}
+            }
+          ],
+          "status": "passed",
+          "blocking": [],
+          "warnings": [],
+          "business_date": "2026-10-25",
+          "semantic_digest": "09608fa2e1ee7ae04dcc0ad794ffd2c8836901ab4446b36511c437812080179c"
+        },
+        "result_revision": 2,
+        "undo_revision": null,
+        "failure_code": null,
+        "created_at": "2026-10-25T12:14:50.518167+00:00",
+        "updated_at": "2026-10-25T12:14:50.518167+00:00",
+        "closed_at": null
+      }
+    ]
+  },
+  "trials": {
+    "trials": [
+      {
+        "trial_id": "e11da5c5-5a31-4933-9b39-29d4fb692421",
+        "workflow_id": "acb1f859-26ca-4a9d-82a4-1e9493969f15",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "revision": 2,
+        "semantic_digest": "09608fa2e1ee7ae04dcc0ad794ffd2c8836901ab4446b36511c437812080179c",
+        "definition": {
+          "edges": [
+            {
+              "id": "e_start_next",
+              "branch": "next",
+              "source": "start",
+              "target": "read_inventory"
+            },
+            {
+              "id": "e_read_inventory_next",
+              "branch": "next",
+              "source": "read_inventory",
+              "target": "calc_shortage"
+            },
+            {
+              "id": "e_calc_shortage_next",
+              "branch": "next",
+              "source": "calc_shortage",
+              "target": "verify_source"
+            },
+            {
+              "id": "e_verify_source_next",
+              "branch": "next",
+              "source": "verify_source",
+              "target": "decide_order"
+            },
+            {
+              "id": "e_decide_order_yes",
+              "branch": "yes",
+              "source": "decide_order",
+              "target": "notify_urgent"
+            },
+            {
+              "id": "e_decide_order_no",
+              "branch": "no",
+              "source": "decide_order",
+              "target": "notify_record"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "start",
+              "type": "start",
+              "label": "시작",
+              "parameters": {}
+            },
+            {
+              "id": "read_inventory",
+              "type": "read",
+              "label": "재고 자료 확인",
+              "parameters": {
+                "source": "store_inventory"
+              }
+            },
+            {
+              "id": "calc_shortage",
+              "type": "calculate",
+              "label": "부족 품목 수 계산",
+              "parameters": {
+                "operation": "inventory_shortage"
+              }
+            },
+            {
+              "id": "verify_source",
+              "type": "verify",
+              "label": "원천 대조 확인",
+              "parameters": {
+                "check": "source_reconciliation"
+              }
+            },
+            {
+              "id": "decide_order",
+              "type": "decide",
+              "label": "발주 검토 Decision",
+              "parameters": {
+                "question": "오늘 바로 발주를 검토해야 하나요?"
+              }
+            },
+            {
+              "id": "notify_urgent",
+              "type": "notify",
+              "label": "바로 발주 검토 알림",
+              "parameters": {
+                "channel": "in_app"
+              }
+            },
+            {
+              "id": "notify_record",
+              "type": "notify",
+              "label": "기록용 앱 알림",
+              "parameters": {
+                "channel": "in_app"
+              }
+            }
+          ],
+          "title": "재고 부족 확인 · 합성 매장",
+          "trigger": {
+            "kind": "daily",
+            "time": "21:26",
+            "timezone": "Asia/Seoul"
+          },
+          "schema_version": 1
+        },
+        "input_snapshot": {
+          "stale": false,
+          "decision": "yes",
+          "incomplete": false,
+          "shortage_count": 1
+        },
+        "runtime": "langgraph",
+        "runtime_version": "1.2.11",
+        "mode": "deterministic",
+        "simulation_only": true,
+        "status": "completed",
+        "steps": [
+          {
+            "branch": null,
+            "output": {
+              "last": "start"
+            },
+            "status": "completed",
+            "node_id": "start",
+            "ordinal": 1,
+            "node_type": "start",
+            "started_at": "2026-10-25T12:14:54.672905+00:00",
+            "finished_at": "2026-10-25T12:14:54.672934+00:00",
+            "source_refs": [],
+            "reason_codes": []
+          },
+          {
+            "branch": null,
+            "output": {
+              "source": {
+                "items": [
+                  {
+                    "sku": "synthetic-0001",
+                    "unit": "ea",
+                    "status": "proposal_ready",
+                    "warnings": [],
+                    "reorder_on": "2026-10-25",
+                    "observed_at": "2026-10-25T12:00:00+09:00",
+                    "depletion_on": "2026-10-25",
+                    "snapshot_ref": "synthetic:workflow-trial",
+                    "available_quantity": "0"
+                  },
+                  {
+                    "sku": "synthetic-healthy",
+                    "unit": "ea",
+                    "status": "proposal_ready",
+                    "warnings": [],
+                    "reorder_on": "2026-11-01",
+                    "observed_at": "2026-10-25T12:00:00+09:00",
+                    "depletion_on": "2026-11-01",
+                    "snapshot_ref": "synthetic:workflow-trial",
+                    "available_quantity": "10"
+                  }
+                ],
+                "snapshot": {
+                  "id": "synthetic",
+                  "observed_at": "2026-10-25T12:00:00+09:00"
+                },
+                "state_ref": "6ae13d89b750c9499f27fb377d7f85ca16b0a18133ff632e7a3f8e515bffa71a",
+                "truncated": false,
+                "catalog_complete": true,
+                "projection_business_date": "2026-10-25"
+              },
+              "source_kind": "inventory",
+              "reason_codes": []
+            },
+            "status": "completed",
+            "node_id": "read_inventory",
+            "ordinal": 2,
+            "node_type": "read",
+            "started_at": "2026-10-25T12:14:54.675993+00:00",
+            "finished_at": "2026-10-25T12:14:54.676064+00:00",
+            "source_refs": [
+              "synthetic:workflow-trial"
+            ],
+            "reason_codes": []
+          },
+          {
+            "branch": null,
+            "output": {
+              "shortage": {
+                "as_of": "2026-10-25",
+                "count": 1,
+                "items": [
+                  {
+                    "sku": "synthetic-0001",
+                    "unit": "ea",
+                    "reorder_on": "2026-10-25",
+                    "depletion_on": "2026-10-25",
+                    "available_quantity": "0"
+                  }
+                ]
+              }
+            },
+            "status": "completed",
+            "node_id": "calc_shortage",
+            "ordinal": 3,
+            "node_type": "calculate",
+            "started_at": "2026-10-25T12:14:54.679807+00:00",
+            "finished_at": "2026-10-25T12:14:54.679830+00:00",
+            "source_refs": [],
+            "reason_codes": []
+          },
+          {
+            "branch": null,
+            "output": {
+              "reason_codes": [],
+              "simulated_verified": true
+            },
+            "status": "completed",
+            "node_id": "verify_source",
+            "ordinal": 4,
+            "node_type": "verify",
+            "started_at": "2026-10-25T12:14:54.682940+00:00",
+            "finished_at": "2026-10-25T12:14:54.683007+00:00",
+            "source_refs": [
+              "synthetic:workflow-trial"
+            ],
+            "reason_codes": []
+          },
+          {
+            "branch": "yes",
+            "output": {
+              "branch": "yes",
+              "decision": {
+                "status": "answered",
+                "node_id": "decide_order",
+                "probability": 0.9
+              },
+              "reason_codes": []
+            },
+            "status": "completed",
+            "node_id": "decide_order",
+            "ordinal": 5,
+            "node_type": "decide",
+            "started_at": "2026-10-25T12:14:54.686083+00:00",
+            "finished_at": "2026-10-25T12:14:54.686104+00:00",
+            "source_refs": [],
+            "reason_codes": []
+          },
+          {
+            "branch": null,
+            "output": {
+              "result": {
+                "margin": null,
+                "status": "completed",
+                "shortage": {
+                  "as_of": "2026-10-25",
+                  "count": 1,
+                  "items": [
+                    {
+                      "sku": "synthetic-0001",
+                      "unit": "ea",
+                      "reorder_on": "2026-10-25",
+                      "depletion_on": "2026-10-25",
+                      "available_quantity": "0"
+                    }
+                  ]
+                },
+                "result_kind": "inventory_shortage",
+                "source_refs": [
+                  "synthetic:workflow-trial"
+                ],
+                "reason_codes": [],
+                "business_date": "2026-10-25",
+                "simulated_verified": true,
+                "external_effect_count": 0
+              }
+            },
+            "status": "completed",
+            "node_id": "notify_urgent",
+            "ordinal": 6,
+            "node_type": "notify",
+            "started_at": "2026-10-25T12:14:54.689865+00:00",
+            "finished_at": "2026-10-25T12:14:54.689889+00:00",
+            "source_refs": [
+              "synthetic:workflow-trial"
+            ],
+            "reason_codes": []
+          }
+        ],
+        "simulation_result": {
+          "margin": null,
+          "status": "completed",
+          "message": "합성 자료로 시험한 결과입니다. 실제 가게의 운영 결과가 아닙니다.",
+          "shortage": {
+            "as_of": "2026-10-25",
+            "count": 1,
+            "items": [
+              {
+                "sku": "synthetic-0001",
+                "unit": "ea",
+                "reorder_on": "2026-10-25",
+                "depletion_on": "2026-10-25",
+                "available_quantity": "0"
+              }
+            ]
+          },
+          "result_kind": "inventory_shortage",
+          "source_refs": [
+            "synthetic:workflow-trial"
+          ],
+          "reason_codes": [],
+          "business_date": "2026-10-25",
+          "simulated_verified": true,
+          "external_effect_count": 0
+        },
+        "error_code": null,
+        "business_date": "2026-10-25",
+        "created_at": "2026-10-25T12:14:54.708671+00:00"
+      }
+    ]
+  },
+  "runs": {
+    "runs": [
+      {
+        "run_id": "25f8818b-aee2-4e71-928c-a5e456c2b55d",
+        "workflow_id": "acb1f859-26ca-4a9d-82a4-1e9493969f15",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "revision": 2,
+        "trigger_kind": "schedule",
+        "activation_command_id": "a02125f4-256d-5947-9378-b3c92ccc4ef8",
+        "scheduled_for_at": "2026-10-25T12:26:00+00:00",
+        "coalesced_from_at": null,
+        "cancellation_epoch": 0,
+        "semantic_digest": "09608fa2e1ee7ae04dcc0ad794ffd2c8836901ab4446b36511c437812080179c",
+        "business_date": "2026-10-24",
+        "status": "withheld",
+        "conversation_id": "77b52d05-935c-4376-b028-ab8ab5a5de10",
+        "message_id": "634e353c-328f-4c66-b85f-1068bedee2ea",
+        "agent_run_id": "c6dda02f-6f92-54e2-bfe7-690cf814f9f8",
+        "result": {
+          "margin": null,
+          "status": "withheld",
+          "message": "Decision 판단을 받지 못했거나 확실하지 않아 결과를 확정하지 않았습니다.",
+          "delivery": "stored_in_app",
+          "shortage": null,
+          "verified": false,
+          "answer_text": "Decision 판단을 받지 못했거나 확실하지 않아 결과를 확정하지 않았습니다.",
+          "result_kind": "inventory_shortage",
+          "source_refs": [
+            "state:inventory_snapshots:bad09aa5-4c89-402b-937e-405277c49bd7"
+          ],
+          "reason_codes": [
+            "decision_unavailable"
+          ],
+          "answer_claims": [],
+          "business_date": "2026-10-24",
+          "external_effect_count": 0
+        },
+        "error_code": null,
+        "created_at": "2026-10-25T12:30:58.375720+00:00",
+        "updated_at": "2026-10-25T12:31:06.356628+00:00",
+        "steps": [
+          {
+            "node_id": "start",
+            "node_type": "start",
+            "ordinal": 1,
+            "output": {
+              "last": "start"
+            },
+            "status": "completed",
+            "reason_codes": [],
+            "source_refs": [],
+            "branch": null,
+            "started_at": "2026-10-25T12:31:05.630274+00:00",
+            "finished_at": "2026-10-25T12:31:05.631667+00:00",
+            "duration_ms": 1
+          },
+          {
+            "node_id": "read_inventory",
+            "node_type": "read",
+            "ordinal": 2,
+            "output": {
+              "source": {
+                "items": [
+                  {
+                    "sku": "beans",
+                    "unit": "kg",
+                    "status": "proposal_ready",
+                    "quantity": 1,
+                    "warnings": [],
+                    "reorder_on": "2026-10-25",
+                    "observed_at": "2026-10-25T20:43:52.080446+09:00",
+                    "source_mode": "USER_INPUT",
+                    "stock_state": "complete",
+                    "supplier_id": "synthetic-supplier",
+                    "depletion_on": "2026-10-26",
+                    "snapshot_ref": "state:inventory_snapshots:bad09aa5-4c89-402b-937e-405277c49bd7",
+                    "supply_timing": {
+                      "time_zone": "Asia/Seoul",
+                      "period_start": "2026-10-25",
+                      "quantity_basis": "recorded_pending_in_current_policy_unit",
+                      "schedule_basis": "manual_order_and_delivery_facts",
+                      "overdue_quantity": "0",
+                      "delivery_guaranteed": false,
+                      "period_end_exclusive": "2026-11-03",
+                      "arrival_unknown_quantity": "0",
+                      "recorded_pending_quantity": "0",
+                      "confirmed_in_period_quantity": "0",
+                      "scheduled_in_period_quantity": "0",
+                      "scheduled_after_period_quantity": "0",
+                      "scheduled_before_period_quantity": "0",
+                      "uncovered_within_period_quantity": "10"
+                    },
+                    "formula_inputs": {
+                      "safety_stock": 2,
+                      "usable_on_hand": 1,
+                      "confirmed_inbound": 0,
+                      "potential_inbound": 0,
+                      "target_period_demand": 9,
+                      "supplier_confirmed_inbound": 0,
+                      "recorded_order_balance_quantity": 0,
+                      "uncovered_without_potential_inbound": 10
+                    },
+                    "policy_version": 1,
+                    "rounding_reason": "pack_size=1;min_order_qty=0",
+                    "reservation_refs": [],
+                    "expected_cost_krw": 10000,
+                    "reservation_count": 0,
+                    "reserved_quantity": "0",
+                    "snapshot_quantity": "1",
+                    "available_quantity": "1",
+                    "conversion_version": "metric-stock-v1",
+                    "recommended_quantity": 10,
+                    "movement_net_quantity": "0",
+                    "reservation_signature": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                    "known_on_hand_quantity": "1",
+                    "uncertain_movement_refs": [],
+                    "uncertain_movement_count": 0,
+                    "supply_reconciliation_required": false
+                  },
+                  {
+                    "sku": "salt",
+                    "unit": "kg",
+                    "status": "proposal_ready",
+                    "quantity": 500,
+                    "warnings": [],
+                    "reorder_on": "2028-03-06",
+                    "observed_at": "2026-10-25T20:43:52.080446+09:00",
+                    "source_mode": "USER_INPUT",
+                    "stock_state": "complete",
+                    "supplier_id": "synthetic-supplier",
+                    "depletion_on": "2028-03-08",
+                    "snapshot_ref": "state:inventory_snapshots:bad09aa5-4c89-402b-937e-405277c49bd7",
+                    "supply_timing": {
+                      "time_zone": "Asia/Seoul",
+                      "period_start": "2026-10-25",
+                      "quantity_basis": "recorded_pending_in_current_policy_unit",
+                      "schedule_basis": "manual_order_and_delivery_facts",
+                      "overdue_quantity": "0",
+                      "delivery_guaranteed": false,
+                      "period_end_exclusive": "2026-11-03",
+                      "arrival_unknown_quantity": "0",
+                      "recorded_pending_quantity": "0",
+                      "confirmed_in_period_quantity": "0",
+                      "scheduled_in_period_quantity": "0",
+                      "scheduled_after_period_quantity": "0",
+                      "scheduled_before_period_quantity": "0",
+                      "uncovered_within_period_quantity": "0"
+                    },
+                    "formula_inputs": {
+                      "safety_stock": 2,
+                      "usable_on_hand": 500,
+                      "confirmed_inbound": 0,
+                      "potential_inbound": 0,
+                      "target_period_demand": 9,
+                      "supplier_confirmed_inbound": 0,
+                      "recorded_order_balance_quantity": 0,
+                      "uncovered_without_potential_inbound": 0
+                    },
+                    "policy_version": 1,
+                    "rounding_reason": "pack_size=1;min_order_qty=0",
+                    "reservation_refs": [],
+                    "expected_cost_krw": 0,
+                    "reservation_count": 0,
+                    "reserved_quantity": "0",
+                    "snapshot_quantity": "500",
+                    "available_quantity": "500",
+                    "conversion_version": "metric-stock-v1",
+                    "recommended_quantity": 0,
+                    "movement_net_quantity": "0",
+                    "reservation_signature": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                    "known_on_hand_quantity": "500",
+                    "uncertain_movement_refs": [],
+                    "uncertain_movement_count": 0,
+                    "supply_reconciliation_required": false
+                  }
+                ],
+                "snapshot": {
+                  "id": "bad09aa5-4c89-402b-937e-405277c49bd7",
+                  "observed_at": "2026-10-25T11:43:52.080446+00:00",
+                  "source_mode": "USER_INPUT",
+                  "inclusion_basis": "physical_count",
+                  "source_watermark": "plan72-count:383f7767-b6e4-481e-9cb0-d402fcd5cb97",
+                  "known_ledger_revision": 0
+                },
+                "store_id": "22222222-2222-4222-8222-222222222222",
+                "state_ref": "d62a32bdeb56159491170b40328526b48e93778442f3dc58d0e444956ac49b22",
+                "time_zone": "Asia/Seoul",
+                "truncated": false,
+                "source_count": 1,
+                "requested_sku": null,
+                "next_after_sku": null,
+                "snapshot_scope": "latest_per_recorded_sku",
+                "ledger_revision": 0,
+                "catalog_complete": true,
+                "data_source_mode": "USER_INPUT",
+                "page_start_after": null,
+                "effect_capability": "PROPOSAL_ONLY",
+                "recorded_sku_count": 2,
+                "delivery_evidence_level": "LOCAL_INTEGRATED",
+                "projection_business_date": "2026-10-25"
+              },
+              "source_kind": "inventory",
+              "reason_codes": []
+            },
+            "status": "completed",
+            "reason_codes": [],
+            "source_refs": [
+              "state:inventory_snapshots:bad09aa5-4c89-402b-937e-405277c49bd7"
+            ],
+            "branch": null,
+            "started_at": "2026-10-25T12:31:05.741297+00:00",
+            "finished_at": "2026-10-25T12:31:05.782261+00:00",
+            "duration_ms": 41
+          },
+          {
+            "node_id": "calc_shortage",
+            "node_type": "calculate",
+            "ordinal": 3,
+            "output": {
+              "shortage": {
+                "as_of": "2026-10-25",
+                "count": 1,
+                "items": [
+                  {
+                    "sku": "beans",
+                    "unit": "kg",
+                    "reorder_on": "2026-10-25",
+                    "depletion_on": "2026-10-26",
+                    "available_quantity": "1"
+                  }
+                ]
+              }
+            },
+            "status": "completed",
+            "reason_codes": [],
+            "source_refs": [],
+            "branch": null,
+            "started_at": "2026-10-25T12:31:05.881006+00:00",
+            "finished_at": "2026-10-25T12:31:05.882933+00:00",
+            "duration_ms": 2
+          },
+          {
+            "node_id": "verify_source",
+            "node_type": "verify",
+            "ordinal": 4,
+            "output": {
+              "verified": true,
+              "reason_codes": []
+            },
+            "status": "completed",
+            "reason_codes": [],
+            "source_refs": [
+              "state:inventory_snapshots:bad09aa5-4c89-402b-937e-405277c49bd7"
+            ],
+            "branch": null,
+            "started_at": "2026-10-25T12:31:05.986813+00:00",
+            "finished_at": "2026-10-25T12:31:06.006220+00:00",
+            "duration_ms": 19
+          },
+          {
+            "node_id": "decide_order",
+            "node_type": "decide",
+            "ordinal": 5,
+            "output": {
+              "branch": "no",
+              "decision": {
+                "status": "unavailable",
+                "node_id": "decide_order",
+                "probability": null
+              },
+              "reason_codes": [
+                "decision_unavailable"
+              ]
+            },
+            "status": "withheld",
+            "reason_codes": [
+              "decision_unavailable"
+            ],
+            "source_refs": [],
+            "branch": "no",
+            "started_at": "2026-10-25T12:31:06.177562+00:00",
+            "finished_at": "2026-10-25T12:31:06.178856+00:00",
+            "duration_ms": 1
+          },
+          {
+            "node_id": "notify_record",
+            "node_type": "notify",
+            "ordinal": 6,
+            "output": {
+              "result": {
+                "margin": null,
+                "status": "withheld",
+                "message": "Decision 판단을 받지 못했거나 확실하지 않아 결과를 확정하지 않았습니다.",
+                "delivery": "stored_in_app",
+                "shortage": null,
+                "verified": false,
+                "answer_text": "Decision 판단을 받지 못했거나 확실하지 않아 결과를 확정하지 않았습니다.",
+                "result_kind": "inventory_shortage",
+                "source_refs": [
+                  "state:inventory_snapshots:bad09aa5-4c89-402b-937e-405277c49bd7"
+                ],
+                "reason_codes": [
+                  "decision_unavailable"
+                ],
+                "answer_claims": [],
+                "business_date": "2026-10-24",
+                "external_effect_count": 0
+              }
+            },
+            "status": "withheld",
+            "reason_codes": [
+              "decision_unavailable"
+            ],
+            "source_refs": [
+              "state:inventory_snapshots:bad09aa5-4c89-402b-937e-405277c49bd7"
+            ],
+            "branch": null,
+            "started_at": "2026-10-25T12:31:06.256506+00:00",
+            "finished_at": "2026-10-25T12:31:06.258307+00:00",
+            "duration_ms": 2
+          }
+        ]
+      }
+    ]
+  },
+  "messages": {
+    "items": [
+      {
+        "message_id": "5287038e-42d5-49cf-baf3-849801fbee22",
+        "client_message_id": "84b59050-f566-4071-8951-ae5854892ead",
+        "target_case_id": null,
+        "selected_workflow_id": "acb1f859-26ca-4a9d-82a4-1e9493969f15",
+        "expected_workflow_revision": 1,
+        "workflow_run_id": null,
+        "sequence": 1,
+        "role": "user",
+        "text": "이 빈 업무 흐름을 재고 부족 확인 흐름으로 만들어 줘. 재고 자료를 읽고, 재주문 시점이 된 부족 품목 수를 센 다음, 원천 대조로 결과를 확인해 줘. 그다음 Decision 분기로 '오늘 바로 발주를 검토해야 하나요?'를 물어서 예이면 바로 앱 알림, 아니요이면 기록용 앱 알림으로 보내 줘. 매일 한국 시간 21:26에 자동으로 하도록 설정해 줘. 저장한 흐름을 부족 품목 1개와 Decision 답 예로 먼저 모의 실행해 보고, 문제가 없으면 바로 이 방식으로 맡길게. 지금 실제 업무를 수동 실행하지는 마. 저장한 버전과 모의 결과, 다음 예약을 알려 줘.",
+        "created_at": "2026-10-25T12:14:15.089927Z",
+        "processing": {
+          "status": "completed",
+          "result_message_id": "f1a291a7-f0c5-51ff-92de-eb3081de957e",
+          "error_code": null
+        },
+        "agent_running": false
+      },
+      {
+        "message_id": "f1a291a7-f0c5-51ff-92de-eb3081de957e",
+        "client_message_id": "f1a291a7-f0c5-51ff-92de-eb3081de957e",
+        "target_case_id": null,
+        "selected_workflow_id": null,
+        "expected_workflow_revision": null,
+        "workflow_run_id": null,
+        "sequence": 2,
+        "role": "assistant",
+        "text": "재고 부족 확인 흐름을 초안 리비전 2로 저장하고, 모의 실행까지 마친 뒤 매일 21:26(한국 시간) 예약으로 활성화했습니다.\n\n저장된 단계 순서\n1) 재고 자료 확인(매장 재고 읽기)\n2) 부족 품목 수 계산(재주문 시점이 된 부족 품목 집계)\n3) 원천 대조 확인\n4) Decision: \"오늘 바로 발주를 검토해야 하나요?\"\n5) 예 → 바로 발주 검토 앱 알림 / 아니요 → 기록용 앱 알림\n\n모의 실행 결과(합성 자료, 실제 매장 결과 아님)\n- 입력: 부족 품목 1개, Decision 답 '예'\n- 상태: 완료, 6단계 모두 지나 '바로 발주 검토 알림' 경로로 진행\n- 집계: 2026-10-25 기준 부족 1개, 가용 수량 0인 합성 품목\n- 원천 대조: 통과로 표시됨\n- 외부 효과: 0건 — 실제 알림 발송이나 발주는 없었습니다\n\n다음 예약: 오늘 2026-10-25 21:26 (한국 시간)에 첫 자동 실행이 예정되어 있습니다. 지금 실제 업무를 수동 실행하지는 않았습니다.\n\n참고로 재고 관련 업무를 검토 없이 접수하는 권한은 아직 위임되지 않은 상태입니다. 예약 실행은 정해진 알림까지만 하고, 실제 발주나 업무 접수는 알림을 보고 점주가 판단해 주셔야 합니다. 흐름을 되돌리거나 시각·문구를 바꾸고 싶으시면 말씀해 주세요.",
+        "created_at": "2026-10-25T12:15:03.523966Z",
+        "processing": null,
+        "agent_running": false
+      }
+    ],
+    "next_cursor": null,
+    "has_previous": false,
+    "processing_delayed": false
+  },
+  "worker": {
+    "status": "running",
+    "workflow_ids": [
+      "acb1f859-26ca-4a9d-82a4-1e9493969f15"
+    ],
+    "last_poll_at": "2026-10-25T12:31:45.385805+00:00",
+    "last_success_at": "2026-10-25T12:31:45.385805+00:00",
+    "last_error": null
+  }
+}

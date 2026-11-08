@@ -1,0 +1,15 @@
+{
+  "host": "127.0.0.1",
+  "port": 55575,
+  "container": "storeos-workflow-gate-20261025",
+  "container_id": "02d0320c00077be99a41adc40b290d8d7682ccf1f46b12906f11fc5041a73749",
+  "image": "sha256:1a6ab3f5345eb6dbe04a1349529caabdb0ab09293a09590fad07b2246bfa4b54",
+  "same_image_as_live_evidence": true,
+  "storage": "ephemeral tmpfs 768MiB",
+  "memory_limit": "1GiB",
+  "postgres": "PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+  "fsync": "on",
+  "synchronous_commit": "on",
+  "max_wal_size": "128MB",
+  "boundary": "Only disposable automated test data. Actual API/Agent evidence remains on original55574 durable volume. No durability flag disabled."
+}

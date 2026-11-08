@@ -11,9 +11,10 @@ import json
 import logging
 from collections.abc import Callable
 from dataclasses import replace
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Annotated, Any, Literal, NoReturn
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from psycopg import Connection
@@ -21,6 +22,7 @@ from psycopg.errors import UniqueViolation
 from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from src.application.use_cases.judge_manual_check import effective_manual_check_status
 from src.application.use_cases.product_actions import ProductIdentity
 from src.application.use_cases.resolve_work_plan import resolve_work_plan
 from src.domain.entities.operation_session import (
@@ -49,6 +51,7 @@ from src.domain.value_objects.manager import (
     DeliveryEvidenceLevel,
     EffectCapability,
 )
+from src.domain.value_objects.manual_check import judge_manual_check
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
 from src.infrastructure.api.authz import TENANT_WIDE_ROLES_DEFAULT, require_store_in_scope
 from src.infrastructure.api.declaration_contracts import DeclarationSnapshotView
@@ -164,20 +167,16 @@ class EvidenceSubmitBody(_Model):
         alias="evidenceRef", min_length=3, max_length=500, pattern=_OPAQUE_REF
     )
     kind: EvidenceKind
-    observed_at: datetime = Field(alias="observedAt")
-    content_sha256: str = Field(alias="contentSha256", pattern=r"^[0-9a-f]{64}$")
+    observed_at: datetime | None = Field(default=None, alias="observedAt")
+    """사진은 서버가 보관한 촬영 시각을 쓴다. 보내더라도 그 값과 같아야 한다."""
+    content_sha256: str | None = Field(
+        default=None, alias="contentSha256", pattern=r"^[0-9a-f]{64}$"
+    )
+    """사진은 서버가 보관한 해시를 쓴다. 보내더라도 그 값과 같아야 한다."""
     target_status: Literal["done", "missing", "uncertain", "rejected"] = Field(alias="targetStatus")
     deterministic_check_refs: tuple[str, ...] = Field(
         default=(), alias="deterministicCheckRefs", max_length=50
     )
-    vision_judgment_ref: str | None = Field(
-        default=None,
-        alias="visionJudgmentRef",
-        min_length=3,
-        max_length=500,
-        pattern=_OPAQUE_REF,
-    )
-    vision_confidence: float | None = Field(default=None, alias="visionConfidence", ge=0, le=1)
     purpose: Literal["operation_evidence"] = "operation_evidence"
     consent_ref: str | None = Field(
         default=None,
@@ -258,6 +257,22 @@ class SessionScheduleBody(_Model):
     @classmethod
     def due_at_is_aware(cls, value: datetime) -> datetime:
         return _aware(value)
+
+
+class EvidenceDecisionBody(_Model):
+    """점주가 항목에 붙은 사진 하나를 판정한다 (F015/F016).
+
+    🔒 판정은 서버가 발급한다. 클라이언트는 신뢰도나 판정 참조를 만들어 보낼 수 없고,
+    사진 필수 항목은 이 판정으로만 완료된다.
+    """
+
+    expected_version: int = Field(alias="expectedVersion", ge=1)
+    evidence_ref: str = Field(
+        alias="evidenceRef", min_length=3, max_length=500, pattern=_OPAQUE_REF
+    )
+    decision: Literal["pass", "fail"]
+    note: str | None = Field(default=None, max_length=500)
+    idempotency_key: str = Field(alias="idempotencyKey", min_length=8, max_length=200)
 
 
 class WaiveBody(_Model):
@@ -1934,6 +1949,86 @@ class PostgresOperationSessionService:
                     cur, projection, scope, actor_type="product_user", actor_ref=actor_id
                 )
 
+    @staticmethod
+    def _business_day_start(cur: Any, entity: OperationSession, parent: dict[str, Any]) -> datetime:
+        """영업일 0시(템플릿 또는 고정된 선언의 시간대 기준)를 돌려준다.
+
+        시간대를 알 수 없으면 기본값으로 메우지 않고 거절한다. 틀린 시간대는 어제 사진을
+        오늘 증빙으로 받거나 오늘 사진을 막는 쪽으로 조용히 틀린다.
+        """
+        plan = frozen_plan(parent)
+        if plan is not None:
+            zone = plan.timezone
+        else:
+            cur.execute(
+                "SELECT timezone FROM operation_templates WHERE tenant_id=%s AND store_id=%s "
+                "AND template_id=%s AND version=%s",
+                (entity.tenant_id, entity.store_id, entity.template_id, entity.template_version),
+            )
+            found = cur.fetchone()
+            if found is None:
+                raise InvalidValue("operation business day timezone is unknown")
+            zone = found["timezone"]
+        return datetime.combine(entity.business_date, time.min, tzinfo=ZoneInfo(zone))
+
+    def _evidence_facts(
+        self,
+        cur: Any,
+        identity: ProductIdentity,
+        body: EvidenceSubmitBody,
+        *,
+        store_id: str,
+        entity: OperationSession,
+        parent: dict[str, Any],
+        now: datetime,
+    ) -> tuple[datetime, str]:
+        """증빙의 촬영 시각과 해시를 정한다.
+
+        사진은 서버가 보관한 점검 사진(`manual_checks`)에 결속한다. 해시와 시각은 그 행의
+        값이며, 클라이언트가 보낸 값은 같을 때만 받는다. 다른 증빙은 보낸 값을 쓰되 미래
+        시각은 받지 않는다.
+        """
+        if body.kind is not EvidenceKind.PHOTO:
+            if body.observed_at is None or body.content_sha256 is None:
+                raise InvalidValue("evidence requires observedAt and contentSha256")
+            if body.observed_at > now:
+                raise InvalidValue("operation evidence cannot be observed in the future")
+            return body.observed_at, body.content_sha256
+        prefix = "manual-check:"
+        if not body.evidence_ref.startswith(prefix):
+            raise InvalidValue("photo evidence must be a stored manual check")
+        try:
+            check_id = str(UUID(body.evidence_ref[len(prefix) :]))
+        except ValueError as exc:
+            raise InvalidValue("photo evidence must name a stored manual check") from exc
+        cur.execute(
+            "SELECT store_id,submitted_by,captured_at,content_sha256 FROM manual_checks "
+            "WHERE tenant_id=%s AND id=%s",
+            (identity.tenant_id, check_id),
+        )
+        check = cur.fetchone()
+        if check is None or str(check["store_id"]) != store_id:
+            raise InvalidValue("stored photo is not available for this store")
+        if check["submitted_by"] != identity.actor_id:
+            raise PermissionDenied("a photo can be attached only by the person who submitted it")
+        stored_sha = check["content_sha256"]
+        if not stored_sha:
+            raise InvalidValue("stored photo has no content hash")
+        captured_at = check["captured_at"]
+        if captured_at > now or captured_at < self._business_day_start(cur, entity, parent):
+            raise InvalidValue("stored photo was not taken during this business day")
+        if body.content_sha256 is not None and body.content_sha256 != stored_sha:
+            raise InvalidValue("photo hash differs from the stored photo")
+        if body.observed_at is not None and body.observed_at != captured_at:
+            raise InvalidValue("photo time differs from the stored photo")
+        cur.execute(
+            "SELECT 1 FROM operation_item_evidence WHERE tenant_id=%s AND evidence_ref=%s",
+            (identity.tenant_id, body.evidence_ref),
+        )
+        if cur.fetchone() is not None:
+            raise OperationSessionConflict("stored photo already satisfies another evidence")
+        return captured_at, stored_sha
+
     def submit_evidence(
         self,
         identity: ProductIdentity,
@@ -1944,8 +2039,6 @@ class PostgresOperationSessionService:
         body: EvidenceSubmitBody,
     ) -> OperationSessionFeatureEnvelopeDTO:
         now = self._now(self._clock)
-        if body.observed_at > now:
-            raise InvalidValue("operation evidence cannot be observed in the future")
         retention_until = self._retention_until(body.retention_until, now=now)
         for reference in body.deterministic_check_refs:
             if len(reference) > 500 or not reference or ":" not in reference:
@@ -1955,7 +2048,7 @@ class PostgresOperationSessionService:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 self._require_store(cur, identity, store_id, roles=_EVIDENCE_ROLES)
-                entity, _, item_rows, evidence_rows = self._load_session_entity(
+                entity, parent, item_rows, evidence_rows = self._load_session_entity(
                     cur,
                     tenant_id=identity.tenant_id,
                     store_id=store_id,
@@ -1967,6 +2060,9 @@ class PostgresOperationSessionService:
                 current, row = self._item(entity, item_rows, item_id)
                 if identity.role == "staff" and current.assignee_id != identity.actor_id:
                     raise PermissionDenied("staff evidence is restricted to the assigned item")
+                observed_at, content_sha256 = self._evidence_facts(
+                    cur, identity, body, store_id=store_id, entity=entity, parent=parent, now=now
+                )
                 self._validate_consent(
                     cur,
                     identity=identity,
@@ -1978,9 +2074,9 @@ class PostgresOperationSessionService:
                     evidence_ref=body.evidence_ref,
                     kind=body.kind,
                     submitted_by=identity.actor_id,
-                    observed_at=body.observed_at,
+                    observed_at=observed_at,
                     received_at=now,
-                    content_sha256=body.content_sha256,
+                    content_sha256=content_sha256,
                 )
                 checks = tuple(
                     dict.fromkeys(current.deterministic_check_refs + body.deterministic_check_refs)
@@ -1991,8 +2087,9 @@ class PostgresOperationSessionService:
                     status=OperationItemStatus(body.target_status),
                     evidence=current.evidence + (evidence,),
                     deterministic_check_refs=checks,
-                    vision_judgment_ref=body.vision_judgment_ref,
-                    vision_confidence=body.vision_confidence,
+                    # 🔒 판정과 신뢰도는 서버가 발급한 판정으로만 붙는다(evidence-decisions).
+                    vision_judgment_ref=None,
+                    vision_confidence=None,
                     override_ref=None,
                     submitted_at=now,
                 )
@@ -2123,6 +2220,149 @@ class PostgresOperationSessionService:
                     session_id=session_id,
                 )
                 return self._session_envelope(cur, entity, item_rows, evidence_rows, now=now)
+
+    def decide_evidence(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        session_id: str,
+        item_id: str,
+        body: EvidenceDecisionBody,
+    ) -> OperationSessionFeatureEnvelopeDTO:
+        """점주가 항목에 붙은 사진을 판정한다. 통과하면 항목이 완료된다 (F015/F016).
+
+        판정 행은 서버가 발급해 `manual_check_judgments` 에 남기고, 항목은 그 판정을
+        참조한다. 판정이 거절되면 같은 트랜잭션에서 아무것도 남지 않는다.
+        """
+        now = self._now(self._clock)
+        scope = self._scope(identity)
+        prefix = "manual-check:"
+        if not body.evidence_ref.startswith(prefix):
+            raise InvalidValue("a decision must name a stored manual check")
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_store(cur, identity, store_id, roles=_MANAGE_ROLES)
+                entity, _, item_rows, evidence_rows = self._load_session_entity(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    store_id=store_id,
+                    session_id=session_id,
+                    for_update=True,
+                )
+                target = "PASS" if body.decision == "pass" else "FAIL"
+                cur.execute(
+                    "SELECT manual_check_id,judgment FROM manual_check_judgments "
+                    "WHERE tenant_id=%s AND idempotency_key=%s",
+                    (identity.tenant_id, body.idempotency_key),
+                )
+                replay = cur.fetchone()
+                if replay is not None:
+                    if (
+                        f"{prefix}{replay['manual_check_id']}" != body.evidence_ref
+                        or replay["judgment"] != target
+                    ):
+                        raise OperationSessionConflict("decision key was used for another decision")
+                    return self._session_envelope(cur, entity, item_rows, evidence_rows, now=now)
+                if entity.version != body.expected_version:
+                    raise OperationSessionConflict("operation session version conflict")
+                current, row = self._item(entity, item_rows, item_id)
+                if not any(
+                    attached.evidence_ref == body.evidence_ref
+                    and attached.kind is EvidenceKind.PHOTO
+                    for attached in current.evidence
+                ):
+                    raise InvalidValue("a decision must name a photo attached to this item")
+                check_id = body.evidence_ref[len(prefix) :]
+                cur.execute(
+                    "SELECT id,status FROM manual_checks WHERE tenant_id=%s AND id=%s",
+                    (identity.tenant_id, check_id),
+                )
+                check = cur.fetchone()
+                if check is None:
+                    raise InvalidValue("stored photo is not available")
+                cur.execute(
+                    "SELECT judgment,judged_at,id,judged_by FROM manual_check_judgments "
+                    "WHERE tenant_id=%s AND manual_check_id=%s",
+                    (identity.tenant_id, check_id),
+                )
+                history = [dict(r) for r in cur.fetchall()]
+                previous = effective_manual_check_status(dict(check), history)
+                # 점검 사진 판정 화면에서 점주가 먼저 판정한 사진은 같은 판정 행에 결속한다.
+                # 최신 판정이 요청과 같고 판정자가 활성 관리자일 때만 결속한다.
+                latest = max(history, key=lambda h: (h["judged_at"], h["id"]), default=None)
+                bound_id = None
+                if latest is not None and latest["judgment"] == target:
+                    cur.execute(
+                        "SELECT 1 FROM tenant_memberships WHERE tenant_id=%s AND user_id=%s "
+                        "AND status='active' AND role = ANY(%s)",
+                        (identity.tenant_id, latest["judged_by"], sorted(_MANAGE_ROLES)),
+                    )
+                    if cur.fetchone() is not None:
+                        bound_id = latest["id"]
+                if bound_id is None:
+                    judge_manual_check(previous, target)
+                    judgment_id = str(uuid4())
+                    cur.execute(
+                        "INSERT INTO manual_check_judgments(id,tenant_id,store_id,manual_check_id,"
+                        "judgment,previous_status,judged_by,judged_at,note,idempotency_key) "
+                        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                        (
+                            judgment_id,
+                            identity.tenant_id,
+                            store_id,
+                            check_id,
+                            target,
+                            previous,
+                            identity.actor_id,
+                            now,
+                            body.note,
+                            body.idempotency_key,
+                        ),
+                    )
+                else:
+                    judgment_id = str(bound_id)
+                passed = target == "PASS"
+                judgment_ref = f"manual-judgment:{judgment_id}" if passed else None
+                wanted = OperationItemStatus.DONE if passed else OperationItemStatus.REJECTED
+                if (
+                    bound_id is not None
+                    and current.status is wanted
+                    and current.vision_judgment_ref == judgment_ref
+                ):
+                    return self._session_envelope(cur, entity, item_rows, evidence_rows, now=now)
+                result = OperationItemResult(
+                    **{
+                        **current.__dict__,
+                        "status": wanted,
+                        "vision_judgment_ref": judgment_ref,
+                        "vision_confidence": 1.0 if passed else None,
+                        "submitted_at": now,
+                    }
+                )
+                desired = entity.record_result(
+                    result=result,
+                    now=now,
+                    dependencies_satisfied=row["dependencies_satisfied"],
+                )
+                self._update_item(
+                    cur,
+                    desired=next(item for item in desired.item_results if item.item_id == item_id),
+                    current_row=row,
+                    assignment_generation=row["assignment_generation"],
+                )
+                self._update_session(cur, desired, entity.version)
+                entity, _, item_rows, evidence_rows = self._load_session_entity(
+                    cur,
+                    tenant_id=identity.tenant_id,
+                    store_id=store_id,
+                    session_id=session_id,
+                )
+                response = self._session_envelope(cur, entity, item_rows, evidence_rows, now=now)
+        if entity.lifecycle is OperationSessionState.EXCEPTION:
+            self._project_current_exception(entity, scope, actor_id=identity.actor_id)
+        return response
 
     def reassign(
         self,
@@ -2505,6 +2745,28 @@ def create_operation_session_router(
             translate(exc)
 
     @router.post(
+        "/v1/operations/sessions/{session_id}/items/{item_id}/evidence-decisions",
+        response_model=OperationSessionFeatureEnvelopeDTO,
+    )
+    def decide_evidence(
+        request: Request,
+        session_id: UUID,
+        item_id: Annotated[str, Field(min_length=1, max_length=100)],
+        body: EvidenceDecisionBody,
+        store_id: Annotated[UUID, Query(alias="storeId")],
+    ) -> OperationSessionFeatureEnvelopeDTO:
+        try:
+            return configured().decide_evidence(
+                identity(request),
+                store_id=str(store_id),
+                session_id=str(session_id),
+                item_id=item_id,
+                body=body,
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.post(
         "/v1/operations/sessions/{session_id}/items/{item_id}/waive",
         response_model=OperationSessionFeatureEnvelopeDTO,
     )
@@ -2641,6 +2903,7 @@ __all__ = [
     "PostgresOperationSessionService",
     "ReassignBody",
     "TemplateCreateBody",
+    "EvidenceDecisionBody",
     "WaiveBody",
     "create_operation_session_router",
 ]

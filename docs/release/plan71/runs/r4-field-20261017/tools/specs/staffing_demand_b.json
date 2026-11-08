@@ -1,0 +1,8 @@
+{
+ "out": "docs/release/plan71/runs/r4-field-20261017/staffing-demand-mutations-b.json",
+ "tests": ["test/integration/test_schedule_staffing_demand_pg.py"],
+ "mutations": [
+  {"name": "demand_not_in_payload_hash", "file": "src/infrastructure/api/schedules.py",
+   "old": "if demand_version is not None:", "new": "if False:"}
+ ]
+}

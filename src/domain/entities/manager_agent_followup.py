@@ -301,8 +301,24 @@ def hold_manager_agent_case(
     run_ref: str,
     now: datetime,
     question: bool,
+    feedback_artifact_ref: str | None = None,
+    feedback_interaction_version: int | None = None,
 ) -> CaseChange:
     require_manager_case_for_agent(case, tenant_id=tenant_id, store_id=store_id)
+    feedback = feedback_artifact_ref is not None
+    artifact_ref = feedback_artifact_ref or ""
+    if feedback != (feedback_interaction_version is not None) or feedback and not question:
+        raise InvalidValue("feedback needs a question, artifact and interaction revision")
+    if feedback:
+        if not isinstance(artifact_ref, str) or not artifact_ref.startswith(
+            "manager-agent-case-result:"
+        ):
+            raise InvalidValue("feedback requires a recorded artifact")
+        _uuid(artifact_ref.split(":", 1)[1], "feedback artifact")
+        if artifact_ref not in case.evidence_refs:
+            raise InvalidValue("feedback artifact is outside this Case")
+        if type(feedback_interaction_version) is not int or feedback_interaction_version < 1:
+            raise InvalidValue("feedback requires a current interaction revision")
     change = transition_manager_case(
         case=case,
         expected_tenant_id=tenant_id,
@@ -318,24 +334,49 @@ def hold_manager_agent_case(
     )
     if not question:
         return change
-    return CaseChange(
-        replace(
-            change.case,
-            user_attention=UserAttention.DECISION,
-            next_user_action=NextUserAction(
-                kind=NextActionKind.PROVIDE_FACTS,
-                label="매니저 질문 확인",
-                choices=(),
-                required_role="store_mgr",
-                risk_tier=ActionRiskTier.R1,
-                approval_contract=ApprovalContract.A0,
-                preview_hash=None,
-                expires_at=None,
-                inaction_behavior="remain_open_for_human_review",
-            ),
+    waiting = replace(
+        change.case,
+        user_attention=UserAttention.DECISION,
+        next_user_action=NextUserAction(
+            kind=NextActionKind.PROVIDE_FEEDBACK if feedback else NextActionKind.PROVIDE_FACTS,
+            label="산출물 의견 남기기" if feedback else "매니저 질문 확인",
+            choices=(),
+            required_role="store_mgr",
+            risk_tier=ActionRiskTier.R1,
+            approval_contract=ApprovalContract.A0,
+            preview_hash=None,
+            expires_at=None,
+            inaction_behavior="wait_for_feedback_or_mode_change"
+            if feedback
+            else "remain_open_for_human_review",
         ),
-        change.event,
     )
+    event = change.event
+    if feedback:
+        event = _event(
+            waiting,
+            event_id=event_id,
+            event_type="case.feedback_requested",
+            idempotency_key=idempotency_key,
+            actor_type="platform_service_account",
+            actor_ref=actor_ref,
+            occurred_at=now,
+            payload={
+                "question_ref": evidence_ref,
+                "artifact_ref": feedback_artifact_ref,
+                "interaction_version": feedback_interaction_version,
+                "version": waiting.version,
+            },
+            evidence_refs=(
+                evidence_ref,
+                artifact_ref,
+                f"manager-feedback-wait:{waiting.version}",
+                f"manager-interaction-version:{feedback_interaction_version}",
+            ),
+            source_type="manager_agent",
+            source_ref=run_ref,
+        )
+    return CaseChange(waiting, event)
 
 
 def activate_manager_agent_check(
@@ -349,7 +390,7 @@ def activate_manager_agent_check(
     evidence_ref: str,
     event_id: str,
     idempotency_key: str,
-    immediate_inventory_task: bool = False,
+    immediate_task: bool = False,
 ) -> CaseChange:
     require_manager_case_for_agent(case, tenant_id=tenant_id, store_id=store_id)
     _aware(now, "accepted check activation time")
@@ -365,17 +406,22 @@ def activate_manager_agent_check(
         raise InvalidValue("accepted check must preserve its exact originally future date")
     if case.lifecycle is not CaseLifecycle.DETECTED or case.version != 1:
         raise IllegalTransition("check activation cannot replace later Case instructions")
-    if immediate_inventory_task and (
-        case.feature_id != "F07"
+    if immediate_task and (
+        case.feature_id not in {"F05", "F07"}
+        or (
+            case.feature_id == "F05"
+            and case.effect_capability
+            not in {EffectCapability.READ_ONLY, EffectCapability.PROPOSAL_ONLY}
+        )
         or case.source_type != "manager_intent"
         or due_at != accepted_at + timedelta(microseconds=1)
         or due_at > now
     ):
-        raise InvalidValue("inventory task starts at its exact accepted server time")
+        raise InvalidValue("supported task starts at its exact accepted server time")
     # The signed date may be overdue after a worker outage. Preserve that date and
     # audit activation at the actual current time; the due worker catches up once.
     if due_at <= now:
-        timestamp_key = "start_at" if immediate_inventory_task else "reviewed_due_at"
+        timestamp_key = "start_at" if immediate_task else "reviewed_due_at"
         updated = replace(
             case,
             lifecycle=CaseLifecycle.MONITORING,
@@ -390,7 +436,7 @@ def activate_manager_agent_check(
                 updated,
                 event_id=event_id,
                 event_type="case.accepted_task_activated"
-                if immediate_inventory_task
+                if immediate_task
                 else "case.accepted_check_activated",
                 idempotency_key=idempotency_key,
                 actor_type="platform_service_account",

@@ -5,6 +5,22 @@ export const RETURN_KIND_LABELS = {
   store_profile: '매장 정보', staff: '직원 소속 기록', attendance: '근태 기록', sales: '매출 기록',
   sales_file_import_batches: '매출 파일 가져오기 이력(원본 파일 제외)',
   settlement_ledger_entries: '정산서·입금 내역(점주 입력)',
+  tax_handoff_recipients: '세무 자료 수신자',
+  tax_handoff_originals: '세무 원본과 보관 상태',
+  tax_handoff_original_storage_attempts: '세무 원본 보관 시도 이력',
+  notification_reminder_attempts: '알림 발송 시도 이력',
+  tax_handoff_document_sources: '세무 증빙 원본의 연결 정본',
+  tax_handoff_recipient_revocations: '세무 자료 수신자 철회 이력',
+  tax_handoff_evidence_policies: '기간별 필요 증빙 기준',
+  tax_handoff_evidence_links: '세무 자료의 원본 증빙 연결',
+  tax_handoff_evidence_link_changes: '세무 증빙 연결의 철회·복원 이력',
+  tax_handoff_packets: '세무 전달 준비본과 원본 묶음',
+  tax_handoff_packet_approvals: '세무 전달 준비본 승인',
+  tax_handoff_owner_reports: '점주의 세무 자료 전달 기록',
+  schedule_participant_objections: '근무표 이견(직원 입력)',
+  schedule_objection_responses: '근무표 이견에 대한 점주 답변',
+  store_staffing_demand_versions: '시간대별 필요 인원 이력(점주 입력)',
+  attendance_manual_entries: '점주가 직접 입력한 근태 기록과 사유',
   inventory: '재고 기록', orders: '발주 기록', forecasts: '예측 기록', campaigns: '캠페인 기록',
   reviews: '리뷰·게시 답변', operations: '점검 기록', operation_evidence: '점검 증빙 기록(파일 제외)',
   pos_connection: 'POS 연결 정보(인증 정보 제외)', runtime_runs: '자동 작업 기록',
@@ -48,6 +64,7 @@ export function emptyReturnCommand(value: unknown) { const v = record(value); re
 export type ReturnRequest = { requestId: string; storeId: string; status: string; effectiveAt: string;
   returnCutoffAt: string; returnScope: string[]; manifestDigest: string; returnArtifactRef: string | null;
   latestArtifact?: ReturnArtifact | null;
+  replacedByRequestId?: string | null;
   items: { resourceKind: string; rowCount: number; included: boolean; reason: string }[] };
 function parseRequest(value: unknown): ReturnRequest | null {
   const v = record(value);
@@ -58,6 +75,7 @@ function parseRequest(value: unknown): ReturnRequest | null {
     || !Array.isArray(v.items) || v.items.some((item) => !record(item) || typeof item.resourceKind !== 'string'
       || !Number.isSafeInteger(item.rowCount) || item.rowCount < 0 || typeof item.included !== 'boolean' || typeof item.reason !== 'string')) return null;
   if (v.latestArtifact !== undefined && v.latestArtifact !== null && !parseReturnArtifact({ item: v.latestArtifact })) return null;
+  if (v.replacedByRequestId !== undefined && v.replacedByRequestId !== null && !isUuid(v.replacedByRequestId)) return null;
   return v as ReturnRequest;
 }
 export function parseReturnRequest(value: unknown): ReturnRequest | null { return parseRequest(record(value)?.item); }

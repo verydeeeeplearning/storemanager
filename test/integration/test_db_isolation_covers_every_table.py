@@ -33,6 +33,8 @@ from langgraph.checkpoint.base import empty_checkpoint
 from langgraph.checkpoint.postgres import PostgresSaver
 
 from test.conftest import _DB_TABLES, _RUNTIME_DB_TABLES, clean_db
+from test.integration.test_store_workflow_governance_pg import seed_workflow
+from test.integration.test_store_workflow_pg import workflow_env as workflow_env
 
 pytestmark = pytest.mark.integration
 
@@ -114,3 +116,28 @@ def test_runtime_checkpoints_are_cleaned_but_migration_ledger_survives(
         assert pg_admin.execute(f"SELECT count(*) AS n FROM {table}").fetchone()["n"] == 0
     assert saver.get_tuple(config) is None
     assert pg_admin.execute("SELECT v FROM checkpoint_migrations ORDER BY v").fetchall() == ledger
+
+
+def test_workflow_records_are_cleared_without_erasing_checkpoint_schema_ledger(
+    workflow_env, pg_migrated
+) -> None:
+    env, identity, store, service = workflow_env
+    seed_workflow(env, service, identity, store)
+    admin = env["admin"]
+    tables = (
+        "store_workflow_run_steps",
+        "store_workflow_runs",
+        "store_workflow_activations",
+        "store_workflow_commands",
+        "store_workflow_revisions",
+        "store_workflows",
+    )
+    for table in tables:
+        assert admin.execute(f"SELECT count(*) AS n FROM {table}").fetchone()["n"] > 0
+    PostgresSaver(admin).setup()
+    ledger = admin.execute("SELECT v FROM checkpoint_migrations ORDER BY v").fetchall()
+    assert ledger
+    assert clean_db.__wrapped__(pg_migrated)
+    for table in tables:
+        assert admin.execute(f"SELECT count(*) AS n FROM {table}").fetchone()["n"] == 0
+    assert admin.execute("SELECT v FROM checkpoint_migrations ORDER BY v").fetchall() == ledger

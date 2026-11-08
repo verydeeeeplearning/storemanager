@@ -110,9 +110,10 @@ locals {
       timeout_seconds = 1200
       env             = var.migration_env
       secret_refs = {
-        STOREOS_MIGRATION_DSN            = var.named_secret_ids["migration_dsn"]
-        STOREOS_APP_DSN                  = var.named_secret_ids["app_dsn"]
-        LAB01_TRUSTED_REVIEWER_KEYS_JSON = var.named_secret_ids["lab_review_keys"]
+        STOREOS_MIGRATION_DSN              = var.named_secret_ids["migration_dsn"]
+        STOREOS_APP_DSN                    = var.named_secret_ids["app_dsn"]
+        STOREOS_WORKSPACE_PROVISIONING_DSN = var.named_secret_ids["workspace_dsn"]
+        LAB01_TRUSTED_REVIEWER_KEYS_JSON   = var.named_secret_ids["lab_review_keys"]
       }
     }
     "checkpointer-setup" = {

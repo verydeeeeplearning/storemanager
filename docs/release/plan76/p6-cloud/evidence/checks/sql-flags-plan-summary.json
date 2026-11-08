@@ -1,0 +1,16 @@
+{
+  "address": "google_sql_database_instance.trial[\"trial\"]",
+  "actions": [
+    "update"
+  ],
+  "flags": [
+    {
+      "name": "cloudsql.pg_authid_select_role",
+      "value": "postgres"
+    },
+    {
+      "name": "password_encryption",
+      "value": "scram-sha-256"
+    }
+  ]
+}

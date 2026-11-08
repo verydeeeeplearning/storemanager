@@ -47,6 +47,12 @@ export const primaryNav: readonly NavItem[] = [
   { key: 'settings', label: '설정', href: '/settings', screen: 'W-SET', icon: 'settings' },
 ];
 
+/** 공통 운영 메뉴에 추가된 매니저 목적지입니다. */
+export const managerNav = [
+  { key: 'manager', href: '/manager', label: '매니저', icon: 'home' },
+  { key: 'work', href: '/manager/work', label: '맡긴 일', icon: 'check' },
+] as const;
+
 /** 데모 `NAVITEMS` 순서 — 센서가 이 배열과 대조한다. */
 export const NAV_ORDER: readonly NavKey[] = [
   'today',

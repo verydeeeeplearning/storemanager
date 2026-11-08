@@ -1,0 +1,1638 @@
+{
+  "review": {
+    "matched": true,
+    "run_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+    "span_count": 13,
+    "node_counts": {
+      "guard": 1,
+      "step": 5,
+      "route": 5,
+      "report": 1
+    },
+    "revision_id": "cd6d1b08-a003-49dd-833f-f029949fbe0a"
+  },
+  "received_trace": {
+    "id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+    "name": "probe",
+    "start_time": "2026-11-03T03:38:11.027180Z",
+    "run_type": "chain",
+    "end_time": "2026-11-03T03:38:11.173104Z",
+    "extra": {
+      "metadata": {
+        "LANGCHAIN_CALLBACKS_BACKGROUND": "true",
+        "LANGSMITH_AUTH_ENDPOINT": "https://apac.api.smith.langchain.com",
+        "LANGSMITH_AUTH_VERIFY_TENANT_ID": "True",
+        "LANGSMITH_ENDPOINT": "https://apac.api.smith.langchain.com",
+        "LANGSMITH_HOST_API_URL": "https://storeos-plan76-p0-probe-a7ad08cee0f75338809c9d17f27633e7.apac.langgraph.app",
+        "LANGSMITH_HOST_PROJECT_ID": "30397c7a-433a-4300-be7a-6627f2859672",
+        "LANGSMITH_HOST_PROJECT_NAME": "storeos-plan76-p0-probe",
+        "LANGSMITH_HOST_REVISION_ID": "cd6d1b08-a003-49dd-833f-f029949fbe0a",
+        "LANGSMITH_LANGGRAPH_API_REVISION": "0476720",
+        "LANGSMITH_LANGGRAPH_API_VARIANT": "cloud",
+        "LANGSMITH_PROJECT": "storeos-plan76-p0-probe-production",
+        "LANGSMITH_TENANT_ID": "9685d878-dcaf-4455-807d-bd09de628e66",
+        "LANGSMITH_TRACING": "true",
+        "assistant_id": "48528212-457f-5d25-96eb-28212162677b",
+        "created_by": "system",
+        "graph_id": "probe",
+        "langgraph_api_url": null,
+        "langgraph_api_version": "0.13.3",
+        "langgraph_auth_user_id": "p0:synthetic-a",
+        "langgraph_host": "saas",
+        "langgraph_plan": "enterprise",
+        "langgraph_request_id": "619c95a7-72c6-4afa-988d-b27277ff4456",
+        "langgraph_version": "1.2.11",
+        "ls_integration": "langgraph",
+        "ls_run_depth": 0,
+        "run_attempt": 1,
+        "run_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+        "synthetic": true,
+        "tenant_id": "synthetic-a",
+        "thread_id": "01a19f7c-5fc9-7282-96d9-c340b90404b7",
+        "user_id": "p0:synthetic-a"
+      },
+      "runtime": {
+        "langchain_core_version": "1.4.8",
+        "langchain_version": null,
+        "library": "langchain-core",
+        "library_version": "1.4.8",
+        "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.41",
+        "py_implementation": "CPython",
+        "runtime": "python",
+        "runtime_version": "3.12.14",
+        "sdk": "langsmith-py",
+        "sdk_version": "0.8.18"
+      }
+    },
+    "error": null,
+    "serialized": null,
+    "events": [
+      {
+        "name": "start",
+        "time": "2026-11-03T03:38:11.027180+00:00"
+      },
+      {
+        "name": "end",
+        "time": "2026-11-03T03:38:11.173104+00:00"
+      }
+    ],
+    "inputs": {
+      "steps": 5,
+      "synthetic": true
+    },
+    "outputs": {
+      "report": {
+        "durations_ms": [
+          14.468098999998347,
+          16.895227999953022,
+          13.888939000025857,
+          15.222428000015498,
+          16.476388999990377
+        ],
+        "finished_at": "2026-11-03T03:38:11.132693+00:00",
+        "revision_id": "cd6d1b08-a003-49dd-833f-f029949fbe0a",
+        "started_at": "2026-11-03T03:38:11.043271+00:00",
+        "steps": 5
+      }
+    },
+    "reference_example_id": null,
+    "parent_run_id": null,
+    "tags": [],
+    "attachments": {},
+    "session_id": "01a19f75-3801-7abd-90b1-2d75971e2fb1",
+    "child_run_ids": [
+      "01a19f7c-60e2-7c90-8d18-1c734e446e0a",
+      "01a19f7c-60f0-7a22-852a-341ab27d8efd",
+      "01a19f7c-60f2-76c2-896f-5e8b0acf8b6e",
+      "01a19f7c-6101-7452-9367-5575534ccbe8",
+      "01a19f7c-6103-78d2-a130-aa26eced59f8",
+      "01a19f7c-610f-7223-840e-3feedefc0bf7",
+      "01a19f7c-6111-78f3-893c-9afa6ed00d25",
+      "01a19f7c-611e-7e01-84bd-184a79b146ac",
+      "01a19f7c-6120-7953-8fdf-b6eb77ce6b7f",
+      "01a19f7c-612f-7db1-bd2a-f8985eee76fe",
+      "01a19f7c-6130-7451-812e-b77aed779b5e",
+      "01a19f7c-613b-7d33-90a4-8edbbc5f932d"
+    ],
+    "child_runs": [
+      {
+        "id": "01a19f7c-60e2-7c90-8d18-1c734e446e0a",
+        "name": "guard",
+        "start_time": "2026-11-03T03:38:11.042242Z",
+        "run_type": "chain",
+        "end_time": "2026-11-03T03:38:11.043889Z",
+        "extra": {
+          "metadata": {
+            "LANGCHAIN_CALLBACKS_BACKGROUND": "true",
+            "LANGSMITH_AUTH_ENDPOINT": "https://apac.api.smith.langchain.com",
+            "LANGSMITH_AUTH_VERIFY_TENANT_ID": "True",
+            "LANGSMITH_ENDPOINT": "https://apac.api.smith.langchain.com",
+            "LANGSMITH_HOST_API_URL": "https://storeos-plan76-p0-probe-a7ad08cee0f75338809c9d17f27633e7.apac.langgraph.app",
+            "LANGSMITH_HOST_PROJECT_ID": "30397c7a-433a-4300-be7a-6627f2859672",
+            "LANGSMITH_HOST_PROJECT_NAME": "storeos-plan76-p0-probe",
+            "LANGSMITH_HOST_REVISION_ID": "cd6d1b08-a003-49dd-833f-f029949fbe0a",
+            "LANGSMITH_LANGGRAPH_API_REVISION": "0476720",
+            "LANGSMITH_LANGGRAPH_API_VARIANT": "cloud",
+            "LANGSMITH_PROJECT": "storeos-plan76-p0-probe-production",
+            "LANGSMITH_TENANT_ID": "9685d878-dcaf-4455-807d-bd09de628e66",
+            "LANGSMITH_TRACING": "true",
+            "assistant_id": "48528212-457f-5d25-96eb-28212162677b",
+            "created_by": "system",
+            "graph_id": "probe",
+            "langgraph_api_url": null,
+            "langgraph_api_version": "0.13.3",
+            "langgraph_auth_user_id": "p0:synthetic-a",
+            "langgraph_checkpoint_ns": "guard:170c5121-96b1-44f3-6c8c-ff1a835a380e",
+            "langgraph_host": "saas",
+            "langgraph_node": "guard",
+            "langgraph_path": [
+              "__pregel_pull",
+              "guard"
+            ],
+            "langgraph_plan": "enterprise",
+            "langgraph_request_id": "619c95a7-72c6-4afa-988d-b27277ff4456",
+            "langgraph_step": 1,
+            "langgraph_triggers": [
+              "branch:to:guard"
+            ],
+            "langgraph_version": "1.2.11",
+            "ls_integration": "langgraph",
+            "ls_run_depth": 1,
+            "run_attempt": 1,
+            "run_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+            "synthetic": true,
+            "tenant_id": "synthetic-a",
+            "thread_id": "01a19f7c-5fc9-7282-96d9-c340b90404b7",
+            "user_id": "p0:synthetic-a"
+          },
+          "runtime": {
+            "langchain_core_version": "1.4.8",
+            "langchain_version": null,
+            "library": "langchain-core",
+            "library_version": "1.4.8",
+            "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.41",
+            "py_implementation": "CPython",
+            "runtime": "python",
+            "runtime_version": "3.12.14",
+            "sdk": "langsmith-py",
+            "sdk_version": "0.8.18"
+          }
+        },
+        "error": null,
+        "serialized": null,
+        "events": [
+          {
+            "name": "start",
+            "time": "2026-11-03T03:38:11.042242+00:00"
+          },
+          {
+            "name": "end",
+            "time": "2026-11-03T03:38:11.043889+00:00"
+          }
+        ],
+        "inputs": {
+          "steps": 5,
+          "synthetic": true
+        },
+        "outputs": {
+          "completed": 0,
+          "report": {},
+          "started_at": "2026-11-03T03:38:11.043271+00:00",
+          "target_steps": 5,
+          "timestamps": [
+            322.189745273
+          ]
+        },
+        "reference_example_id": null,
+        "parent_run_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+        "tags": [
+          "graph:step:1"
+        ],
+        "attachments": {},
+        "session_id": "01a19f75-3801-7abd-90b1-2d75971e2fb1",
+        "child_run_ids": null,
+        "child_runs": null,
+        "feedback_stats": null,
+        "app_path": "/o/9685d878-dcaf-4455-807d-bd09de628e66/projects/p/01a19f75-3801-7abd-90b1-2d75971e2fb1/r/01a19f7c-60e2-7c90-8d18-1c734e446e0a?trace_id=01a19f7c-6072-7fe0-a34f-d25458e9e2a4&start_time=2026-11-03T03:38:11.042242",
+        "manifest_id": null,
+        "status": "success",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "prompt_token_details": null,
+        "completion_token_details": null,
+        "first_token_time": null,
+        "total_cost": null,
+        "prompt_cost": null,
+        "completion_cost": null,
+        "prompt_cost_details": null,
+        "completion_cost_details": null,
+        "parent_run_ids": [
+          "01a19f7c-6072-7fe0-a34f-d25458e9e2a4"
+        ],
+        "trace_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+        "dotted_order": "20261103T033811027180Z01a19f7c-6072-7fe0-a34f-d25458e9e2a4.20261103T033811042242Z01a19f7c-60e2-7c90-8d18-1c734e446e0a",
+        "in_dataset": false
+      },
+      {
+        "id": "01a19f7c-60f0-7a22-852a-341ab27d8efd",
+        "name": "step",
+        "start_time": "2026-11-03T03:38:11.056633Z",
+        "run_type": "chain",
+        "end_time": "2026-11-03T03:38:11.062272Z",
+        "extra": {
+          "metadata": {
+            "LANGCHAIN_CALLBACKS_BACKGROUND": "true",
+            "LANGSMITH_AUTH_ENDPOINT": "https://apac.api.smith.langchain.com",
+            "LANGSMITH_AUTH_VERIFY_TENANT_ID": "True",
+            "LANGSMITH_ENDPOINT": "https://apac.api.smith.langchain.com",
+            "LANGSMITH_HOST_API_URL": "https://storeos-plan76-p0-probe-a7ad08cee0f75338809c9d17f27633e7.apac.langgraph.app",
+            "LANGSMITH_HOST_PROJECT_ID": "30397c7a-433a-4300-be7a-6627f2859672",
+            "LANGSMITH_HOST_PROJECT_NAME": "storeos-plan76-p0-probe",
+            "LANGSMITH_HOST_REVISION_ID": "cd6d1b08-a003-49dd-833f-f029949fbe0a",
+            "LANGSMITH_LANGGRAPH_API_REVISION": "0476720",
+            "LANGSMITH_LANGGRAPH_API_VARIANT": "cloud",
+            "LANGSMITH_PROJECT": "storeos-plan76-p0-probe-production",
+            "LANGSMITH_TENANT_ID": "9685d878-dcaf-4455-807d-bd09de628e66",
+            "LANGSMITH_TRACING": "true",
+            "assistant_id": "48528212-457f-5d25-96eb-28212162677b",
+            "created_by": "system",
+            "graph_id": "probe",
+            "langgraph_api_url": null,
+            "langgraph_api_version": "0.13.3",
+            "langgraph_auth_user_id": "p0:synthetic-a",
+            "langgraph_checkpoint_ns": "step:00cf6c92-0701-8d4d-ab06-8fbe5ef500f4",
+            "langgraph_host": "saas",
+            "langgraph_node": "step",
+            "langgraph_path": [
+              "__pregel_pull",
+              "step"
+            ],
+            "langgraph_plan": "enterprise",
+            "langgraph_request_id": "619c95a7-72c6-4afa-988d-b27277ff4456",
+            "langgraph_step": 2,
+            "langgraph_triggers": [
+              "branch:to:step"
+            ],
+            "langgraph_version": "1.2.11",
+            "ls_integration": "langgraph",
+            "ls_run_depth": 1,
+            "run_attempt": 1,
+            "run_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+            "synthetic": true,
+            "tenant_id": "synthetic-a",
+            "thread_id": "01a19f7c-5fc9-7282-96d9-c340b90404b7",
+            "user_id": "p0:synthetic-a"
+          },
+          "runtime": {
+            "langchain_core_version": "1.4.8",
+            "langchain_version": null,
+            "library": "langchain-core",
+            "library_version": "1.4.8",
+            "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.41",
+            "py_implementation": "CPython",
+            "runtime": "python",
+            "runtime_version": "3.12.14",
+            "sdk": "langsmith-py",
+            "sdk_version": "0.8.18"
+          }
+        },
+        "error": null,
+        "serialized": null,
+        "events": [
+          {
+            "name": "start",
+            "time": "2026-11-03T03:38:11.056633+00:00"
+          },
+          {
+            "name": "end",
+            "time": "2026-11-03T03:38:11.062272+00:00"
+          }
+        ],
+        "inputs": {
+          "completed": 0,
+          "report": {},
+          "started_at": "2026-11-03T03:38:11.043271+00:00",
+          "target_steps": 5,
+          "timestamps": [
+            322.189745273
+          ]
+        },
+        "outputs": {
+          "completed": 1,
+          "timestamps": [
+            322.189745273,
+            322.204213372
+          ]
+        },
+        "reference_example_id": null,
+        "parent_run_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+        "tags": [
+          "graph:step:2"
+        ],
+        "attachments": {},
+        "session_id": "01a19f75-3801-7abd-90b1-2d75971e2fb1",
+        "child_run_ids": null,
+        "child_runs": [
+          {
+            "id": "01a19f7c-60f2-76c2-896f-5e8b0acf8b6e",
+            "name": "route",
+            "start_time": "2026-11-03T03:38:11.058494Z",
+            "run_type": "chain",
+            "end_time": "2026-11-03T03:38:11.061696Z",
+            "extra": {
+              "metadata": {
+                "LANGCHAIN_CALLBACKS_BACKGROUND": "true",
+                "LANGSMITH_AUTH_ENDPOINT": "https://apac.api.smith.langchain.com",
+                "LANGSMITH_AUTH_VERIFY_TENANT_ID": "True",
+                "LANGSMITH_ENDPOINT": "https://apac.api.smith.langchain.com",
+                "LANGSMITH_HOST_API_URL": "https://storeos-plan76-p0-probe-a7ad08cee0f75338809c9d17f27633e7.apac.langgraph.app",
+                "LANGSMITH_HOST_PROJECT_ID": "30397c7a-433a-4300-be7a-6627f2859672",
+                "LANGSMITH_HOST_PROJECT_NAME": "storeos-plan76-p0-probe",
+                "LANGSMITH_HOST_REVISION_ID": "cd6d1b08-a003-49dd-833f-f029949fbe0a",
+                "LANGSMITH_LANGGRAPH_API_REVISION": "0476720",
+                "LANGSMITH_LANGGRAPH_API_VARIANT": "cloud",
+                "LANGSMITH_PROJECT": "storeos-plan76-p0-probe-production",
+                "LANGSMITH_TENANT_ID": "9685d878-dcaf-4455-807d-bd09de628e66",
+                "LANGSMITH_TRACING": "true",
+                "assistant_id": "48528212-457f-5d25-96eb-28212162677b",
+                "created_by": "system",
+                "graph_id": "probe",
+                "langgraph_api_url": null,
+                "langgraph_api_version": "0.13.3",
+                "langgraph_auth_user_id": "p0:synthetic-a",
+                "langgraph_checkpoint_ns": "step:00cf6c92-0701-8d4d-ab06-8fbe5ef500f4",
+                "langgraph_host": "saas",
+                "langgraph_node": "step",
+                "langgraph_path": [
+                  "__pregel_pull",
+                  "step"
+                ],
+                "langgraph_plan": "enterprise",
+                "langgraph_request_id": "619c95a7-72c6-4afa-988d-b27277ff4456",
+                "langgraph_step": 2,
+                "langgraph_triggers": [
+                  "branch:to:step"
+                ],
+                "langgraph_version": "1.2.11",
+                "ls_integration": "langgraph",
+                "ls_run_depth": 2,
+                "run_attempt": 1,
+                "run_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+                "synthetic": true,
+                "tenant_id": "synthetic-a",
+                "thread_id": "01a19f7c-5fc9-7282-96d9-c340b90404b7",
+                "user_id": "p0:synthetic-a"
+              },
+              "runtime": {
+                "langchain_core_version": "1.4.8",
+                "langchain_version": null,
+                "library": "langchain-core",
+                "library_version": "1.4.8",
+                "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.41",
+                "py_implementation": "CPython",
+                "runtime": "python",
+                "runtime_version": "3.12.14",
+                "sdk": "langsmith-py",
+                "sdk_version": "0.8.18"
+              }
+            },
+            "error": null,
+            "serialized": null,
+            "events": [
+              {
+                "name": "start",
+                "time": "2026-11-03T03:38:11.058494+00:00"
+              },
+              {
+                "name": "end",
+                "time": "2026-11-03T03:38:11.061696+00:00"
+              }
+            ],
+            "inputs": {
+              "completed": 1,
+              "report": {},
+              "started_at": "2026-11-03T03:38:11.043271+00:00",
+              "target_steps": 5,
+              "timestamps": [
+                322.189745273,
+                322.204213372
+              ]
+            },
+            "outputs": {
+              "output": "step"
+            },
+            "reference_example_id": null,
+            "parent_run_id": "01a19f7c-60f0-7a22-852a-341ab27d8efd",
+            "tags": [
+              "seq:step:3"
+            ],
+            "attachments": {},
+            "session_id": "01a19f75-3801-7abd-90b1-2d75971e2fb1",
+            "child_run_ids": null,
+            "child_runs": null,
+            "feedback_stats": null,
+            "app_path": "/o/9685d878-dcaf-4455-807d-bd09de628e66/projects/p/01a19f75-3801-7abd-90b1-2d75971e2fb1/r/01a19f7c-60f2-76c2-896f-5e8b0acf8b6e?trace_id=01a19f7c-6072-7fe0-a34f-d25458e9e2a4&start_time=2026-11-03T03:38:11.058494",
+            "manifest_id": null,
+            "status": "success",
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "total_tokens": 0,
+            "prompt_token_details": null,
+            "completion_token_details": null,
+            "first_token_time": null,
+            "total_cost": null,
+            "prompt_cost": null,
+            "completion_cost": null,
+            "prompt_cost_details": null,
+            "completion_cost_details": null,
+            "parent_run_ids": [
+              "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+              "01a19f7c-60f0-7a22-852a-341ab27d8efd"
+            ],
+            "trace_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+            "dotted_order": "20261103T033811027180Z01a19f7c-6072-7fe0-a34f-d25458e9e2a4.20261103T033811056633Z01a19f7c-60f0-7a22-852a-341ab27d8efd.20261103T033811058494Z01a19f7c-60f2-76c2-896f-5e8b0acf8b6e",
+            "in_dataset": false
+          }
+        ],
+        "feedback_stats": null,
+        "app_path": "/o/9685d878-dcaf-4455-807d-bd09de628e66/projects/p/01a19f75-3801-7abd-90b1-2d75971e2fb1/r/01a19f7c-60f0-7a22-852a-341ab27d8efd?trace_id=01a19f7c-6072-7fe0-a34f-d25458e9e2a4&start_time=2026-11-03T03:38:11.056633",
+        "manifest_id": null,
+        "status": "success",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "prompt_token_details": null,
+        "completion_token_details": null,
+        "first_token_time": null,
+        "total_cost": null,
+        "prompt_cost": null,
+        "completion_cost": null,
+        "prompt_cost_details": null,
+        "completion_cost_details": null,
+        "parent_run_ids": [
+          "01a19f7c-6072-7fe0-a34f-d25458e9e2a4"
+        ],
+        "trace_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+        "dotted_order": "20261103T033811027180Z01a19f7c-6072-7fe0-a34f-d25458e9e2a4.20261103T033811056633Z01a19f7c-60f0-7a22-852a-341ab27d8efd",
+        "in_dataset": false
+      },
+      {
+        "id": "01a19f7c-6101-7452-9367-5575534ccbe8",
+        "name": "step",
+        "start_time": "2026-11-03T03:38:11.073429Z",
+        "run_type": "chain",
+        "end_time": "2026-11-03T03:38:11.078544Z",
+        "extra": {
+          "metadata": {
+            "LANGCHAIN_CALLBACKS_BACKGROUND": "true",
+            "LANGSMITH_AUTH_ENDPOINT": "https://apac.api.smith.langchain.com",
+            "LANGSMITH_AUTH_VERIFY_TENANT_ID": "True",
+            "LANGSMITH_ENDPOINT": "https://apac.api.smith.langchain.com",
+            "LANGSMITH_HOST_API_URL": "https://storeos-plan76-p0-probe-a7ad08cee0f75338809c9d17f27633e7.apac.langgraph.app",
+            "LANGSMITH_HOST_PROJECT_ID": "30397c7a-433a-4300-be7a-6627f2859672",
+            "LANGSMITH_HOST_PROJECT_NAME": "storeos-plan76-p0-probe",
+            "LANGSMITH_HOST_REVISION_ID": "cd6d1b08-a003-49dd-833f-f029949fbe0a",
+            "LANGSMITH_LANGGRAPH_API_REVISION": "0476720",
+            "LANGSMITH_LANGGRAPH_API_VARIANT": "cloud",
+            "LANGSMITH_PROJECT": "storeos-plan76-p0-probe-production",
+            "LANGSMITH_TENANT_ID": "9685d878-dcaf-4455-807d-bd09de628e66",
+            "LANGSMITH_TRACING": "true",
+            "assistant_id": "48528212-457f-5d25-96eb-28212162677b",
+            "created_by": "system",
+            "graph_id": "probe",
+            "langgraph_api_url": null,
+            "langgraph_api_version": "0.13.3",
+            "langgraph_auth_user_id": "p0:synthetic-a",
+            "langgraph_checkpoint_ns": "step:49fd6890-8f85-efbe-cb84-372ee9a1c2b0",
+            "langgraph_host": "saas",
+            "langgraph_node": "step",
+            "langgraph_path": [
+              "__pregel_pull",
+              "step"
+            ],
+            "langgraph_plan": "enterprise",
+            "langgraph_request_id": "619c95a7-72c6-4afa-988d-b27277ff4456",
+            "langgraph_step": 3,
+            "langgraph_triggers": [
+              "branch:to:step"
+            ],
+            "langgraph_version": "1.2.11",
+            "ls_integration": "langgraph",
+            "ls_run_depth": 1,
+            "run_attempt": 1,
+            "run_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+            "synthetic": true,
+            "tenant_id": "synthetic-a",
+            "thread_id": "01a19f7c-5fc9-7282-96d9-c340b90404b7",
+            "user_id": "p0:synthetic-a"
+          },
+          "runtime": {
+            "langchain_core_version": "1.4.8",
+            "langchain_version": null,
+            "library": "langchain-core",
+            "library_version": "1.4.8",
+            "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.41",
+            "py_implementation": "CPython",
+            "runtime": "python",
+            "runtime_version": "3.12.14",
+            "sdk": "langsmith-py",
+            "sdk_version": "0.8.18"
+          }
+        },
+        "error": null,
+        "serialized": null,
+        "events": [
+          {
+            "name": "start",
+            "time": "2026-11-03T03:38:11.073429+00:00"
+          },
+          {
+            "name": "end",
+            "time": "2026-11-03T03:38:11.078544+00:00"
+          }
+        ],
+        "inputs": {
+          "completed": 1,
+          "report": {},
+          "started_at": "2026-11-03T03:38:11.043271+00:00",
+          "target_steps": 5,
+          "timestamps": [
+            322.189745273,
+            322.204213372
+          ]
+        },
+        "outputs": {
+          "completed": 2,
+          "timestamps": [
+            322.189745273,
+            322.204213372,
+            322.2211086
+          ]
+        },
+        "reference_example_id": null,
+        "parent_run_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+        "tags": [
+          "graph:step:3"
+        ],
+        "attachments": {},
+        "session_id": "01a19f75-3801-7abd-90b1-2d75971e2fb1",
+        "child_run_ids": null,
+        "child_runs": [
+          {
+            "id": "01a19f7c-6103-78d2-a130-aa26eced59f8",
+            "name": "route",
+            "start_time": "2026-11-03T03:38:11.075510Z",
+            "run_type": "chain",
+            "end_time": "2026-11-03T03:38:11.077382Z",
+            "extra": {
+              "metadata": {
+                "LANGCHAIN_CALLBACKS_BACKGROUND": "true",
+                "LANGSMITH_AUTH_ENDPOINT": "https://apac.api.smith.langchain.com",
+                "LANGSMITH_AUTH_VERIFY_TENANT_ID": "True",
+                "LANGSMITH_ENDPOINT": "https://apac.api.smith.langchain.com",
+                "LANGSMITH_HOST_API_URL": "https://storeos-plan76-p0-probe-a7ad08cee0f75338809c9d17f27633e7.apac.langgraph.app",
+                "LANGSMITH_HOST_PROJECT_ID": "30397c7a-433a-4300-be7a-6627f2859672",
+                "LANGSMITH_HOST_PROJECT_NAME": "storeos-plan76-p0-probe",
+                "LANGSMITH_HOST_REVISION_ID": "cd6d1b08-a003-49dd-833f-f029949fbe0a",
+                "LANGSMITH_LANGGRAPH_API_REVISION": "0476720",
+                "LANGSMITH_LANGGRAPH_API_VARIANT": "cloud",
+                "LANGSMITH_PROJECT": "storeos-plan76-p0-probe-production",
+                "LANGSMITH_TENANT_ID": "9685d878-dcaf-4455-807d-bd09de628e66",
+                "LANGSMITH_TRACING": "true",
+                "assistant_id": "48528212-457f-5d25-96eb-28212162677b",
+                "created_by": "system",
+                "graph_id": "probe",
+                "langgraph_api_url": null,
+                "langgraph_api_version": "0.13.3",
+                "langgraph_auth_user_id": "p0:synthetic-a",
+                "langgraph_checkpoint_ns": "step:49fd6890-8f85-efbe-cb84-372ee9a1c2b0",
+                "langgraph_host": "saas",
+                "langgraph_node": "step",
+                "langgraph_path": [
+                  "__pregel_pull",
+                  "step"
+                ],
+                "langgraph_plan": "enterprise",
+                "langgraph_request_id": "619c95a7-72c6-4afa-988d-b27277ff4456",
+                "langgraph_step": 3,
+                "langgraph_triggers": [
+                  "branch:to:step"
+                ],
+                "langgraph_version": "1.2.11",
+                "ls_integration": "langgraph",
+                "ls_run_depth": 2,
+                "run_attempt": 1,
+                "run_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+                "synthetic": true,
+                "tenant_id": "synthetic-a",
+                "thread_id": "01a19f7c-5fc9-7282-96d9-c340b90404b7",
+                "user_id": "p0:synthetic-a"
+              },
+              "runtime": {
+                "langchain_core_version": "1.4.8",
+                "langchain_version": null,
+                "library": "langchain-core",
+                "library_version": "1.4.8",
+                "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.41",
+                "py_implementation": "CPython",
+                "runtime": "python",
+                "runtime_version": "3.12.14",
+                "sdk": "langsmith-py",
+                "sdk_version": "0.8.18"
+              }
+            },
+            "error": null,
+            "serialized": null,
+            "events": [
+              {
+                "name": "start",
+                "time": "2026-11-03T03:38:11.075510+00:00"
+              },
+              {
+                "name": "end",
+                "time": "2026-11-03T03:38:11.077382+00:00"
+              }
+            ],
+            "inputs": {
+              "completed": 2,
+              "report": {},
+              "started_at": "2026-11-03T03:38:11.043271+00:00",
+              "target_steps": 5,
+              "timestamps": [
+                322.189745273,
+                322.204213372,
+                322.2211086
+              ]
+            },
+            "outputs": {
+              "output": "step"
+            },
+            "reference_example_id": null,
+            "parent_run_id": "01a19f7c-6101-7452-9367-5575534ccbe8",
+            "tags": [
+              "seq:step:3"
+            ],
+            "attachments": {},
+            "session_id": "01a19f75-3801-7abd-90b1-2d75971e2fb1",
+            "child_run_ids": null,
+            "child_runs": null,
+            "feedback_stats": null,
+            "app_path": "/o/9685d878-dcaf-4455-807d-bd09de628e66/projects/p/01a19f75-3801-7abd-90b1-2d75971e2fb1/r/01a19f7c-6103-78d2-a130-aa26eced59f8?trace_id=01a19f7c-6072-7fe0-a34f-d25458e9e2a4&start_time=2026-11-03T03:38:11.075510",
+            "manifest_id": null,
+            "status": "success",
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "total_tokens": 0,
+            "prompt_token_details": null,
+            "completion_token_details": null,
+            "first_token_time": null,
+            "total_cost": null,
+            "prompt_cost": null,
+            "completion_cost": null,
+            "prompt_cost_details": null,
+            "completion_cost_details": null,
+            "parent_run_ids": [
+              "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+              "01a19f7c-6101-7452-9367-5575534ccbe8"
+            ],
+            "trace_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+            "dotted_order": "20261103T033811027180Z01a19f7c-6072-7fe0-a34f-d25458e9e2a4.20261103T033811073429Z01a19f7c-6101-7452-9367-5575534ccbe8.20261103T033811075510Z01a19f7c-6103-78d2-a130-aa26eced59f8",
+            "in_dataset": false
+          }
+        ],
+        "feedback_stats": null,
+        "app_path": "/o/9685d878-dcaf-4455-807d-bd09de628e66/projects/p/01a19f75-3801-7abd-90b1-2d75971e2fb1/r/01a19f7c-6101-7452-9367-5575534ccbe8?trace_id=01a19f7c-6072-7fe0-a34f-d25458e9e2a4&start_time=2026-11-03T03:38:11.073429",
+        "manifest_id": null,
+        "status": "success",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "prompt_token_details": null,
+        "completion_token_details": null,
+        "first_token_time": null,
+        "total_cost": null,
+        "prompt_cost": null,
+        "completion_cost": null,
+        "prompt_cost_details": null,
+        "completion_cost_details": null,
+        "parent_run_ids": [
+          "01a19f7c-6072-7fe0-a34f-d25458e9e2a4"
+        ],
+        "trace_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+        "dotted_order": "20261103T033811027180Z01a19f7c-6072-7fe0-a34f-d25458e9e2a4.20261103T033811073429Z01a19f7c-6101-7452-9367-5575534ccbe8",
+        "in_dataset": false
+      },
+      {
+        "id": "01a19f7c-610f-7223-840e-3feedefc0bf7",
+        "name": "step",
+        "start_time": "2026-11-03T03:38:11.087347Z",
+        "run_type": "chain",
+        "end_time": "2026-11-03T03:38:11.092895Z",
+        "extra": {
+          "metadata": {
+            "LANGCHAIN_CALLBACKS_BACKGROUND": "true",
+            "LANGSMITH_AUTH_ENDPOINT": "https://apac.api.smith.langchain.com",
+            "LANGSMITH_AUTH_VERIFY_TENANT_ID": "True",
+            "LANGSMITH_ENDPOINT": "https://apac.api.smith.langchain.com",
+            "LANGSMITH_HOST_API_URL": "https://storeos-plan76-p0-probe-a7ad08cee0f75338809c9d17f27633e7.apac.langgraph.app",
+            "LANGSMITH_HOST_PROJECT_ID": "30397c7a-433a-4300-be7a-6627f2859672",
+            "LANGSMITH_HOST_PROJECT_NAME": "storeos-plan76-p0-probe",
+            "LANGSMITH_HOST_REVISION_ID": "cd6d1b08-a003-49dd-833f-f029949fbe0a",
+            "LANGSMITH_LANGGRAPH_API_REVISION": "0476720",
+            "LANGSMITH_LANGGRAPH_API_VARIANT": "cloud",
+            "LANGSMITH_PROJECT": "storeos-plan76-p0-probe-production",
+            "LANGSMITH_TENANT_ID": "9685d878-dcaf-4455-807d-bd09de628e66",
+            "LANGSMITH_TRACING": "true",
+            "assistant_id": "48528212-457f-5d25-96eb-28212162677b",
+            "created_by": "system",
+            "graph_id": "probe",
+            "langgraph_api_url": null,
+            "langgraph_api_version": "0.13.3",
+            "langgraph_auth_user_id": "p0:synthetic-a",
+            "langgraph_checkpoint_ns": "step:84446098-dbd3-430e-3eea-994413fe23c4",
+            "langgraph_host": "saas",
+            "langgraph_node": "step",
+            "langgraph_path": [
+              "__pregel_pull",
+              "step"
+            ],
+            "langgraph_plan": "enterprise",
+            "langgraph_request_id": "619c95a7-72c6-4afa-988d-b27277ff4456",
+            "langgraph_step": 4,
+            "langgraph_triggers": [
+              "branch:to:step"
+            ],
+            "langgraph_version": "1.2.11",
+            "ls_integration": "langgraph",
+            "ls_run_depth": 1,
+            "run_attempt": 1,
+            "run_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+            "synthetic": true,
+            "tenant_id": "synthetic-a",
+            "thread_id": "01a19f7c-5fc9-7282-96d9-c340b90404b7",
+            "user_id": "p0:synthetic-a"
+          },
+          "runtime": {
+            "langchain_core_version": "1.4.8",
+            "langchain_version": null,
+            "library": "langchain-core",
+            "library_version": "1.4.8",
+            "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.41",
+            "py_implementation": "CPython",
+            "runtime": "python",
+            "runtime_version": "3.12.14",
+            "sdk": "langsmith-py",
+            "sdk_version": "0.8.18"
+          }
+        },
+        "error": null,
+        "serialized": null,
+        "events": [
+          {
+            "name": "start",
+            "time": "2026-11-03T03:38:11.087347+00:00"
+          },
+          {
+            "name": "end",
+            "time": "2026-11-03T03:38:11.092895+00:00"
+          }
+        ],
+        "inputs": {
+          "completed": 2,
+          "report": {},
+          "started_at": "2026-11-03T03:38:11.043271+00:00",
+          "target_steps": 5,
+          "timestamps": [
+            322.189745273,
+            322.204213372,
+            322.2211086
+          ]
+        },
+        "outputs": {
+          "completed": 3,
+          "timestamps": [
+            322.189745273,
+            322.204213372,
+            322.2211086,
+            322.234997539
+          ]
+        },
+        "reference_example_id": null,
+        "parent_run_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+        "tags": [
+          "graph:step:4"
+        ],
+        "attachments": {},
+        "session_id": "01a19f75-3801-7abd-90b1-2d75971e2fb1",
+        "child_run_ids": null,
+        "child_runs": [
+          {
+            "id": "01a19f7c-6111-78f3-893c-9afa6ed00d25",
+            "name": "route",
+            "start_time": "2026-11-03T03:38:11.089435Z",
+            "run_type": "chain",
+            "end_time": "2026-11-03T03:38:11.092264Z",
+            "extra": {
+              "metadata": {
+                "LANGCHAIN_CALLBACKS_BACKGROUND": "true",
+                "LANGSMITH_AUTH_ENDPOINT": "https://apac.api.smith.langchain.com",
+                "LANGSMITH_AUTH_VERIFY_TENANT_ID": "True",
+                "LANGSMITH_ENDPOINT": "https://apac.api.smith.langchain.com",
+                "LANGSMITH_HOST_API_URL": "https://storeos-plan76-p0-probe-a7ad08cee0f75338809c9d17f27633e7.apac.langgraph.app",
+                "LANGSMITH_HOST_PROJECT_ID": "30397c7a-433a-4300-be7a-6627f2859672",
+                "LANGSMITH_HOST_PROJECT_NAME": "storeos-plan76-p0-probe",
+                "LANGSMITH_HOST_REVISION_ID": "cd6d1b08-a003-49dd-833f-f029949fbe0a",
+                "LANGSMITH_LANGGRAPH_API_REVISION": "0476720",
+                "LANGSMITH_LANGGRAPH_API_VARIANT": "cloud",
+                "LANGSMITH_PROJECT": "storeos-plan76-p0-probe-production",
+                "LANGSMITH_TENANT_ID": "9685d878-dcaf-4455-807d-bd09de628e66",
+                "LANGSMITH_TRACING": "true",
+                "assistant_id": "48528212-457f-5d25-96eb-28212162677b",
+                "created_by": "system",
+                "graph_id": "probe",
+                "langgraph_api_url": null,
+                "langgraph_api_version": "0.13.3",
+                "langgraph_auth_user_id": "p0:synthetic-a",
+                "langgraph_checkpoint_ns": "step:84446098-dbd3-430e-3eea-994413fe23c4",
+                "langgraph_host": "saas",
+                "langgraph_node": "step",
+                "langgraph_path": [
+                  "__pregel_pull",
+                  "step"
+                ],
+                "langgraph_plan": "enterprise",
+                "langgraph_request_id": "619c95a7-72c6-4afa-988d-b27277ff4456",
+                "langgraph_step": 4,
+                "langgraph_triggers": [
+                  "branch:to:step"
+                ],
+                "langgraph_version": "1.2.11",
+                "ls_integration": "langgraph",
+                "ls_run_depth": 2,
+                "run_attempt": 1,
+                "run_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+                "synthetic": true,
+                "tenant_id": "synthetic-a",
+                "thread_id": "01a19f7c-5fc9-7282-96d9-c340b90404b7",
+                "user_id": "p0:synthetic-a"
+              },
+              "runtime": {
+                "langchain_core_version": "1.4.8",
+                "langchain_version": null,
+                "library": "langchain-core",
+                "library_version": "1.4.8",
+                "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.41",
+                "py_implementation": "CPython",
+                "runtime": "python",
+                "runtime_version": "3.12.14",
+                "sdk": "langsmith-py",
+                "sdk_version": "0.8.18"
+              }
+            },
+            "error": null,
+            "serialized": null,
+            "events": [
+              {
+                "name": "start",
+                "time": "2026-11-03T03:38:11.089435+00:00"
+              },
+              {
+                "name": "end",
+                "time": "2026-11-03T03:38:11.092264+00:00"
+              }
+            ],
+            "inputs": {
+              "completed": 3,
+              "report": {},
+              "started_at": "2026-11-03T03:38:11.043271+00:00",
+              "target_steps": 5,
+              "timestamps": [
+                322.189745273,
+                322.204213372,
+                322.2211086,
+                322.234997539
+              ]
+            },
+            "outputs": {
+              "output": "step"
+            },
+            "reference_example_id": null,
+            "parent_run_id": "01a19f7c-610f-7223-840e-3feedefc0bf7",
+            "tags": [
+              "seq:step:3"
+            ],
+            "attachments": {},
+            "session_id": "01a19f75-3801-7abd-90b1-2d75971e2fb1",
+            "child_run_ids": null,
+            "child_runs": null,
+            "feedback_stats": null,
+            "app_path": "/o/9685d878-dcaf-4455-807d-bd09de628e66/projects/p/01a19f75-3801-7abd-90b1-2d75971e2fb1/r/01a19f7c-6111-78f3-893c-9afa6ed00d25?trace_id=01a19f7c-6072-7fe0-a34f-d25458e9e2a4&start_time=2026-11-03T03:38:11.089435",
+            "manifest_id": null,
+            "status": "success",
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "total_tokens": 0,
+            "prompt_token_details": null,
+            "completion_token_details": null,
+            "first_token_time": null,
+            "total_cost": null,
+            "prompt_cost": null,
+            "completion_cost": null,
+            "prompt_cost_details": null,
+            "completion_cost_details": null,
+            "parent_run_ids": [
+              "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+              "01a19f7c-610f-7223-840e-3feedefc0bf7"
+            ],
+            "trace_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+            "dotted_order": "20261103T033811027180Z01a19f7c-6072-7fe0-a34f-d25458e9e2a4.20261103T033811087347Z01a19f7c-610f-7223-840e-3feedefc0bf7.20261103T033811089435Z01a19f7c-6111-78f3-893c-9afa6ed00d25",
+            "in_dataset": false
+          }
+        ],
+        "feedback_stats": null,
+        "app_path": "/o/9685d878-dcaf-4455-807d-bd09de628e66/projects/p/01a19f75-3801-7abd-90b1-2d75971e2fb1/r/01a19f7c-610f-7223-840e-3feedefc0bf7?trace_id=01a19f7c-6072-7fe0-a34f-d25458e9e2a4&start_time=2026-11-03T03:38:11.087347",
+        "manifest_id": null,
+        "status": "success",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "prompt_token_details": null,
+        "completion_token_details": null,
+        "first_token_time": null,
+        "total_cost": null,
+        "prompt_cost": null,
+        "completion_cost": null,
+        "prompt_cost_details": null,
+        "completion_cost_details": null,
+        "parent_run_ids": [
+          "01a19f7c-6072-7fe0-a34f-d25458e9e2a4"
+        ],
+        "trace_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+        "dotted_order": "20261103T033811027180Z01a19f7c-6072-7fe0-a34f-d25458e9e2a4.20261103T033811087347Z01a19f7c-610f-7223-840e-3feedefc0bf7",
+        "in_dataset": false
+      },
+      {
+        "id": "01a19f7c-611e-7e01-84bd-184a79b146ac",
+        "name": "step",
+        "start_time": "2026-11-03T03:38:11.102757Z",
+        "run_type": "chain",
+        "end_time": "2026-11-03T03:38:11.107720Z",
+        "extra": {
+          "metadata": {
+            "LANGCHAIN_CALLBACKS_BACKGROUND": "true",
+            "LANGSMITH_AUTH_ENDPOINT": "https://apac.api.smith.langchain.com",
+            "LANGSMITH_AUTH_VERIFY_TENANT_ID": "True",
+            "LANGSMITH_ENDPOINT": "https://apac.api.smith.langchain.com",
+            "LANGSMITH_HOST_API_URL": "https://storeos-plan76-p0-probe-a7ad08cee0f75338809c9d17f27633e7.apac.langgraph.app",
+            "LANGSMITH_HOST_PROJECT_ID": "30397c7a-433a-4300-be7a-6627f2859672",
+            "LANGSMITH_HOST_PROJECT_NAME": "storeos-plan76-p0-probe",
+            "LANGSMITH_HOST_REVISION_ID": "cd6d1b08-a003-49dd-833f-f029949fbe0a",
+            "LANGSMITH_LANGGRAPH_API_REVISION": "0476720",
+            "LANGSMITH_LANGGRAPH_API_VARIANT": "cloud",
+            "LANGSMITH_PROJECT": "storeos-plan76-p0-probe-production",
+            "LANGSMITH_TENANT_ID": "9685d878-dcaf-4455-807d-bd09de628e66",
+            "LANGSMITH_TRACING": "true",
+            "assistant_id": "48528212-457f-5d25-96eb-28212162677b",
+            "created_by": "system",
+            "graph_id": "probe",
+            "langgraph_api_url": null,
+            "langgraph_api_version": "0.13.3",
+            "langgraph_auth_user_id": "p0:synthetic-a",
+            "langgraph_checkpoint_ns": "step:c2071564-baed-66c1-cacd-4418437448fb",
+            "langgraph_host": "saas",
+            "langgraph_node": "step",
+            "langgraph_path": [
+              "__pregel_pull",
+              "step"
+            ],
+            "langgraph_plan": "enterprise",
+            "langgraph_request_id": "619c95a7-72c6-4afa-988d-b27277ff4456",
+            "langgraph_step": 5,
+            "langgraph_triggers": [
+              "branch:to:step"
+            ],
+            "langgraph_version": "1.2.11",
+            "ls_integration": "langgraph",
+            "ls_run_depth": 1,
+            "run_attempt": 1,
+            "run_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+            "synthetic": true,
+            "tenant_id": "synthetic-a",
+            "thread_id": "01a19f7c-5fc9-7282-96d9-c340b90404b7",
+            "user_id": "p0:synthetic-a"
+          },
+          "runtime": {
+            "langchain_core_version": "1.4.8",
+            "langchain_version": null,
+            "library": "langchain-core",
+            "library_version": "1.4.8",
+            "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.41",
+            "py_implementation": "CPython",
+            "runtime": "python",
+            "runtime_version": "3.12.14",
+            "sdk": "langsmith-py",
+            "sdk_version": "0.8.18"
+          }
+        },
+        "error": null,
+        "serialized": null,
+        "events": [
+          {
+            "name": "start",
+            "time": "2026-11-03T03:38:11.102757+00:00"
+          },
+          {
+            "name": "end",
+            "time": "2026-11-03T03:38:11.107720+00:00"
+          }
+        ],
+        "inputs": {
+          "completed": 3,
+          "report": {},
+          "started_at": "2026-11-03T03:38:11.043271+00:00",
+          "target_steps": 5,
+          "timestamps": [
+            322.189745273,
+            322.204213372,
+            322.2211086,
+            322.234997539
+          ]
+        },
+        "outputs": {
+          "completed": 4,
+          "timestamps": [
+            322.189745273,
+            322.204213372,
+            322.2211086,
+            322.234997539,
+            322.250219967
+          ]
+        },
+        "reference_example_id": null,
+        "parent_run_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+        "tags": [
+          "graph:step:5"
+        ],
+        "attachments": {},
+        "session_id": "01a19f75-3801-7abd-90b1-2d75971e2fb1",
+        "child_run_ids": null,
+        "child_runs": [
+          {
+            "id": "01a19f7c-6120-7953-8fdf-b6eb77ce6b7f",
+            "name": "route",
+            "start_time": "2026-11-03T03:38:11.104661Z",
+            "run_type": "chain",
+            "end_time": "2026-11-03T03:38:11.106781Z",
+            "extra": {
+              "metadata": {
+                "LANGCHAIN_CALLBACKS_BACKGROUND": "true",
+                "LANGSMITH_AUTH_ENDPOINT": "https://apac.api.smith.langchain.com",
+                "LANGSMITH_AUTH_VERIFY_TENANT_ID": "True",
+                "LANGSMITH_ENDPOINT": "https://apac.api.smith.langchain.com",
+                "LANGSMITH_HOST_API_URL": "https://storeos-plan76-p0-probe-a7ad08cee0f75338809c9d17f27633e7.apac.langgraph.app",
+                "LANGSMITH_HOST_PROJECT_ID": "30397c7a-433a-4300-be7a-6627f2859672",
+                "LANGSMITH_HOST_PROJECT_NAME": "storeos-plan76-p0-probe",
+                "LANGSMITH_HOST_REVISION_ID": "cd6d1b08-a003-49dd-833f-f029949fbe0a",
+                "LANGSMITH_LANGGRAPH_API_REVISION": "0476720",
+                "LANGSMITH_LANGGRAPH_API_VARIANT": "cloud",
+                "LANGSMITH_PROJECT": "storeos-plan76-p0-probe-production",
+                "LANGSMITH_TENANT_ID": "9685d878-dcaf-4455-807d-bd09de628e66",
+                "LANGSMITH_TRACING": "true",
+                "assistant_id": "48528212-457f-5d25-96eb-28212162677b",
+                "created_by": "system",
+                "graph_id": "probe",
+                "langgraph_api_url": null,
+                "langgraph_api_version": "0.13.3",
+                "langgraph_auth_user_id": "p0:synthetic-a",
+                "langgraph_checkpoint_ns": "step:c2071564-baed-66c1-cacd-4418437448fb",
+                "langgraph_host": "saas",
+                "langgraph_node": "step",
+                "langgraph_path": [
+                  "__pregel_pull",
+                  "step"
+                ],
+                "langgraph_plan": "enterprise",
+                "langgraph_request_id": "619c95a7-72c6-4afa-988d-b27277ff4456",
+                "langgraph_step": 5,
+                "langgraph_triggers": [
+                  "branch:to:step"
+                ],
+                "langgraph_version": "1.2.11",
+                "ls_integration": "langgraph",
+                "ls_run_depth": 2,
+                "run_attempt": 1,
+                "run_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+                "synthetic": true,
+                "tenant_id": "synthetic-a",
+                "thread_id": "01a19f7c-5fc9-7282-96d9-c340b90404b7",
+                "user_id": "p0:synthetic-a"
+              },
+              "runtime": {
+                "langchain_core_version": "1.4.8",
+                "langchain_version": null,
+                "library": "langchain-core",
+                "library_version": "1.4.8",
+                "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.41",
+                "py_implementation": "CPython",
+                "runtime": "python",
+                "runtime_version": "3.12.14",
+                "sdk": "langsmith-py",
+                "sdk_version": "0.8.18"
+              }
+            },
+            "error": null,
+            "serialized": null,
+            "events": [
+              {
+                "name": "start",
+                "time": "2026-11-03T03:38:11.104661+00:00"
+              },
+              {
+                "name": "end",
+                "time": "2026-11-03T03:38:11.106781+00:00"
+              }
+            ],
+            "inputs": {
+              "completed": 4,
+              "report": {},
+              "started_at": "2026-11-03T03:38:11.043271+00:00",
+              "target_steps": 5,
+              "timestamps": [
+                322.189745273,
+                322.204213372,
+                322.2211086,
+                322.234997539,
+                322.250219967
+              ]
+            },
+            "outputs": {
+              "output": "step"
+            },
+            "reference_example_id": null,
+            "parent_run_id": "01a19f7c-611e-7e01-84bd-184a79b146ac",
+            "tags": [
+              "seq:step:3"
+            ],
+            "attachments": {},
+            "session_id": "01a19f75-3801-7abd-90b1-2d75971e2fb1",
+            "child_run_ids": null,
+            "child_runs": null,
+            "feedback_stats": null,
+            "app_path": "/o/9685d878-dcaf-4455-807d-bd09de628e66/projects/p/01a19f75-3801-7abd-90b1-2d75971e2fb1/r/01a19f7c-6120-7953-8fdf-b6eb77ce6b7f?trace_id=01a19f7c-6072-7fe0-a34f-d25458e9e2a4&start_time=2026-11-03T03:38:11.104661",
+            "manifest_id": null,
+            "status": "success",
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "total_tokens": 0,
+            "prompt_token_details": null,
+            "completion_token_details": null,
+            "first_token_time": null,
+            "total_cost": null,
+            "prompt_cost": null,
+            "completion_cost": null,
+            "prompt_cost_details": null,
+            "completion_cost_details": null,
+            "parent_run_ids": [
+              "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+              "01a19f7c-611e-7e01-84bd-184a79b146ac"
+            ],
+            "trace_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+            "dotted_order": "20261103T033811027180Z01a19f7c-6072-7fe0-a34f-d25458e9e2a4.20261103T033811102757Z01a19f7c-611e-7e01-84bd-184a79b146ac.20261103T033811104661Z01a19f7c-6120-7953-8fdf-b6eb77ce6b7f",
+            "in_dataset": false
+          }
+        ],
+        "feedback_stats": null,
+        "app_path": "/o/9685d878-dcaf-4455-807d-bd09de628e66/projects/p/01a19f75-3801-7abd-90b1-2d75971e2fb1/r/01a19f7c-611e-7e01-84bd-184a79b146ac?trace_id=01a19f7c-6072-7fe0-a34f-d25458e9e2a4&start_time=2026-11-03T03:38:11.102757",
+        "manifest_id": null,
+        "status": "success",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "prompt_token_details": null,
+        "completion_token_details": null,
+        "first_token_time": null,
+        "total_cost": null,
+        "prompt_cost": null,
+        "completion_cost": null,
+        "prompt_cost_details": null,
+        "completion_cost_details": null,
+        "parent_run_ids": [
+          "01a19f7c-6072-7fe0-a34f-d25458e9e2a4"
+        ],
+        "trace_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+        "dotted_order": "20261103T033811027180Z01a19f7c-6072-7fe0-a34f-d25458e9e2a4.20261103T033811102757Z01a19f7c-611e-7e01-84bd-184a79b146ac",
+        "in_dataset": false
+      },
+      {
+        "id": "01a19f7c-612f-7db1-bd2a-f8985eee76fe",
+        "name": "step",
+        "start_time": "2026-11-03T03:38:11.119233Z",
+        "run_type": "chain",
+        "end_time": "2026-11-03T03:38:11.123264Z",
+        "extra": {
+          "metadata": {
+            "LANGCHAIN_CALLBACKS_BACKGROUND": "true",
+            "LANGSMITH_AUTH_ENDPOINT": "https://apac.api.smith.langchain.com",
+            "LANGSMITH_AUTH_VERIFY_TENANT_ID": "True",
+            "LANGSMITH_ENDPOINT": "https://apac.api.smith.langchain.com",
+            "LANGSMITH_HOST_API_URL": "https://storeos-plan76-p0-probe-a7ad08cee0f75338809c9d17f27633e7.apac.langgraph.app",
+            "LANGSMITH_HOST_PROJECT_ID": "30397c7a-433a-4300-be7a-6627f2859672",
+            "LANGSMITH_HOST_PROJECT_NAME": "storeos-plan76-p0-probe",
+            "LANGSMITH_HOST_REVISION_ID": "cd6d1b08-a003-49dd-833f-f029949fbe0a",
+            "LANGSMITH_LANGGRAPH_API_REVISION": "0476720",
+            "LANGSMITH_LANGGRAPH_API_VARIANT": "cloud",
+            "LANGSMITH_PROJECT": "storeos-plan76-p0-probe-production",
+            "LANGSMITH_TENANT_ID": "9685d878-dcaf-4455-807d-bd09de628e66",
+            "LANGSMITH_TRACING": "true",
+            "assistant_id": "48528212-457f-5d25-96eb-28212162677b",
+            "created_by": "system",
+            "graph_id": "probe",
+            "langgraph_api_url": null,
+            "langgraph_api_version": "0.13.3",
+            "langgraph_auth_user_id": "p0:synthetic-a",
+            "langgraph_checkpoint_ns": "step:2da44b3c-c84a-eec3-954d-6c8518ca7adb",
+            "langgraph_host": "saas",
+            "langgraph_node": "step",
+            "langgraph_path": [
+              "__pregel_pull",
+              "step"
+            ],
+            "langgraph_plan": "enterprise",
+            "langgraph_request_id": "619c95a7-72c6-4afa-988d-b27277ff4456",
+            "langgraph_step": 6,
+            "langgraph_triggers": [
+              "branch:to:step"
+            ],
+            "langgraph_version": "1.2.11",
+            "ls_integration": "langgraph",
+            "ls_run_depth": 1,
+            "run_attempt": 1,
+            "run_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+            "synthetic": true,
+            "tenant_id": "synthetic-a",
+            "thread_id": "01a19f7c-5fc9-7282-96d9-c340b90404b7",
+            "user_id": "p0:synthetic-a"
+          },
+          "runtime": {
+            "langchain_core_version": "1.4.8",
+            "langchain_version": null,
+            "library": "langchain-core",
+            "library_version": "1.4.8",
+            "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.41",
+            "py_implementation": "CPython",
+            "runtime": "python",
+            "runtime_version": "3.12.14",
+            "sdk": "langsmith-py",
+            "sdk_version": "0.8.18"
+          }
+        },
+        "error": null,
+        "serialized": null,
+        "events": [
+          {
+            "name": "start",
+            "time": "2026-11-03T03:38:11.119233+00:00"
+          },
+          {
+            "name": "end",
+            "time": "2026-11-03T03:38:11.123264+00:00"
+          }
+        ],
+        "inputs": {
+          "completed": 4,
+          "report": {},
+          "started_at": "2026-11-03T03:38:11.043271+00:00",
+          "target_steps": 5,
+          "timestamps": [
+            322.189745273,
+            322.204213372,
+            322.2211086,
+            322.234997539,
+            322.250219967
+          ]
+        },
+        "outputs": {
+          "completed": 5,
+          "timestamps": [
+            322.189745273,
+            322.204213372,
+            322.2211086,
+            322.234997539,
+            322.250219967,
+            322.266696356
+          ]
+        },
+        "reference_example_id": null,
+        "parent_run_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+        "tags": [
+          "graph:step:6"
+        ],
+        "attachments": {},
+        "session_id": "01a19f75-3801-7abd-90b1-2d75971e2fb1",
+        "child_run_ids": null,
+        "child_runs": [
+          {
+            "id": "01a19f7c-6130-7451-812e-b77aed779b5e",
+            "name": "route",
+            "start_time": "2026-11-03T03:38:11.120973Z",
+            "run_type": "chain",
+            "end_time": "2026-11-03T03:38:11.122630Z",
+            "extra": {
+              "metadata": {
+                "LANGCHAIN_CALLBACKS_BACKGROUND": "true",
+                "LANGSMITH_AUTH_ENDPOINT": "https://apac.api.smith.langchain.com",
+                "LANGSMITH_AUTH_VERIFY_TENANT_ID": "True",
+                "LANGSMITH_ENDPOINT": "https://apac.api.smith.langchain.com",
+                "LANGSMITH_HOST_API_URL": "https://storeos-plan76-p0-probe-a7ad08cee0f75338809c9d17f27633e7.apac.langgraph.app",
+                "LANGSMITH_HOST_PROJECT_ID": "30397c7a-433a-4300-be7a-6627f2859672",
+                "LANGSMITH_HOST_PROJECT_NAME": "storeos-plan76-p0-probe",
+                "LANGSMITH_HOST_REVISION_ID": "cd6d1b08-a003-49dd-833f-f029949fbe0a",
+                "LANGSMITH_LANGGRAPH_API_REVISION": "0476720",
+                "LANGSMITH_LANGGRAPH_API_VARIANT": "cloud",
+                "LANGSMITH_PROJECT": "storeos-plan76-p0-probe-production",
+                "LANGSMITH_TENANT_ID": "9685d878-dcaf-4455-807d-bd09de628e66",
+                "LANGSMITH_TRACING": "true",
+                "assistant_id": "48528212-457f-5d25-96eb-28212162677b",
+                "created_by": "system",
+                "graph_id": "probe",
+                "langgraph_api_url": null,
+                "langgraph_api_version": "0.13.3",
+                "langgraph_auth_user_id": "p0:synthetic-a",
+                "langgraph_checkpoint_ns": "step:2da44b3c-c84a-eec3-954d-6c8518ca7adb",
+                "langgraph_host": "saas",
+                "langgraph_node": "step",
+                "langgraph_path": [
+                  "__pregel_pull",
+                  "step"
+                ],
+                "langgraph_plan": "enterprise",
+                "langgraph_request_id": "619c95a7-72c6-4afa-988d-b27277ff4456",
+                "langgraph_step": 6,
+                "langgraph_triggers": [
+                  "branch:to:step"
+                ],
+                "langgraph_version": "1.2.11",
+                "ls_integration": "langgraph",
+                "ls_run_depth": 2,
+                "run_attempt": 1,
+                "run_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+                "synthetic": true,
+                "tenant_id": "synthetic-a",
+                "thread_id": "01a19f7c-5fc9-7282-96d9-c340b90404b7",
+                "user_id": "p0:synthetic-a"
+              },
+              "runtime": {
+                "langchain_core_version": "1.4.8",
+                "langchain_version": null,
+                "library": "langchain-core",
+                "library_version": "1.4.8",
+                "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.41",
+                "py_implementation": "CPython",
+                "runtime": "python",
+                "runtime_version": "3.12.14",
+                "sdk": "langsmith-py",
+                "sdk_version": "0.8.18"
+              }
+            },
+            "error": null,
+            "serialized": null,
+            "events": [
+              {
+                "name": "start",
+                "time": "2026-11-03T03:38:11.120973+00:00"
+              },
+              {
+                "name": "end",
+                "time": "2026-11-03T03:38:11.122630+00:00"
+              }
+            ],
+            "inputs": {
+              "completed": 5,
+              "report": {},
+              "started_at": "2026-11-03T03:38:11.043271+00:00",
+              "target_steps": 5,
+              "timestamps": [
+                322.189745273,
+                322.204213372,
+                322.2211086,
+                322.234997539,
+                322.250219967,
+                322.266696356
+              ]
+            },
+            "outputs": {
+              "output": "report"
+            },
+            "reference_example_id": null,
+            "parent_run_id": "01a19f7c-612f-7db1-bd2a-f8985eee76fe",
+            "tags": [
+              "seq:step:3"
+            ],
+            "attachments": {},
+            "session_id": "01a19f75-3801-7abd-90b1-2d75971e2fb1",
+            "child_run_ids": null,
+            "child_runs": null,
+            "feedback_stats": null,
+            "app_path": "/o/9685d878-dcaf-4455-807d-bd09de628e66/projects/p/01a19f75-3801-7abd-90b1-2d75971e2fb1/r/01a19f7c-6130-7451-812e-b77aed779b5e?trace_id=01a19f7c-6072-7fe0-a34f-d25458e9e2a4&start_time=2026-11-03T03:38:11.120973",
+            "manifest_id": null,
+            "status": "success",
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "total_tokens": 0,
+            "prompt_token_details": null,
+            "completion_token_details": null,
+            "first_token_time": null,
+            "total_cost": null,
+            "prompt_cost": null,
+            "completion_cost": null,
+            "prompt_cost_details": null,
+            "completion_cost_details": null,
+            "parent_run_ids": [
+              "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+              "01a19f7c-612f-7db1-bd2a-f8985eee76fe"
+            ],
+            "trace_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+            "dotted_order": "20261103T033811027180Z01a19f7c-6072-7fe0-a34f-d25458e9e2a4.20261103T033811119233Z01a19f7c-612f-7db1-bd2a-f8985eee76fe.20261103T033811120973Z01a19f7c-6130-7451-812e-b77aed779b5e",
+            "in_dataset": false
+          }
+        ],
+        "feedback_stats": null,
+        "app_path": "/o/9685d878-dcaf-4455-807d-bd09de628e66/projects/p/01a19f75-3801-7abd-90b1-2d75971e2fb1/r/01a19f7c-612f-7db1-bd2a-f8985eee76fe?trace_id=01a19f7c-6072-7fe0-a34f-d25458e9e2a4&start_time=2026-11-03T03:38:11.119233",
+        "manifest_id": null,
+        "status": "success",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "prompt_token_details": null,
+        "completion_token_details": null,
+        "first_token_time": null,
+        "total_cost": null,
+        "prompt_cost": null,
+        "completion_cost": null,
+        "prompt_cost_details": null,
+        "completion_cost_details": null,
+        "parent_run_ids": [
+          "01a19f7c-6072-7fe0-a34f-d25458e9e2a4"
+        ],
+        "trace_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+        "dotted_order": "20261103T033811027180Z01a19f7c-6072-7fe0-a34f-d25458e9e2a4.20261103T033811119233Z01a19f7c-612f-7db1-bd2a-f8985eee76fe",
+        "in_dataset": false
+      },
+      {
+        "id": "01a19f7c-613b-7d33-90a4-8edbbc5f932d",
+        "name": "report",
+        "start_time": "2026-11-03T03:38:11.131708Z",
+        "run_type": "chain",
+        "end_time": "2026-11-03T03:38:11.133541Z",
+        "extra": {
+          "metadata": {
+            "LANGCHAIN_CALLBACKS_BACKGROUND": "true",
+            "LANGSMITH_AUTH_ENDPOINT": "https://apac.api.smith.langchain.com",
+            "LANGSMITH_AUTH_VERIFY_TENANT_ID": "True",
+            "LANGSMITH_ENDPOINT": "https://apac.api.smith.langchain.com",
+            "LANGSMITH_HOST_API_URL": "https://storeos-plan76-p0-probe-a7ad08cee0f75338809c9d17f27633e7.apac.langgraph.app",
+            "LANGSMITH_HOST_PROJECT_ID": "30397c7a-433a-4300-be7a-6627f2859672",
+            "LANGSMITH_HOST_PROJECT_NAME": "storeos-plan76-p0-probe",
+            "LANGSMITH_HOST_REVISION_ID": "cd6d1b08-a003-49dd-833f-f029949fbe0a",
+            "LANGSMITH_LANGGRAPH_API_REVISION": "0476720",
+            "LANGSMITH_LANGGRAPH_API_VARIANT": "cloud",
+            "LANGSMITH_PROJECT": "storeos-plan76-p0-probe-production",
+            "LANGSMITH_TENANT_ID": "9685d878-dcaf-4455-807d-bd09de628e66",
+            "LANGSMITH_TRACING": "true",
+            "assistant_id": "48528212-457f-5d25-96eb-28212162677b",
+            "created_by": "system",
+            "graph_id": "probe",
+            "langgraph_api_url": null,
+            "langgraph_api_version": "0.13.3",
+            "langgraph_auth_user_id": "p0:synthetic-a",
+            "langgraph_checkpoint_ns": "report:0ecb4e49-794b-f7ee-ec0a-a36ff49c79e0",
+            "langgraph_host": "saas",
+            "langgraph_node": "report",
+            "langgraph_path": [
+              "__pregel_pull",
+              "report"
+            ],
+            "langgraph_plan": "enterprise",
+            "langgraph_request_id": "619c95a7-72c6-4afa-988d-b27277ff4456",
+            "langgraph_step": 7,
+            "langgraph_triggers": [
+              "branch:to:report"
+            ],
+            "langgraph_version": "1.2.11",
+            "ls_integration": "langgraph",
+            "ls_run_depth": 1,
+            "run_attempt": 1,
+            "run_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+            "synthetic": true,
+            "tenant_id": "synthetic-a",
+            "thread_id": "01a19f7c-5fc9-7282-96d9-c340b90404b7",
+            "user_id": "p0:synthetic-a"
+          },
+          "runtime": {
+            "langchain_core_version": "1.4.8",
+            "langchain_version": null,
+            "library": "langchain-core",
+            "library_version": "1.4.8",
+            "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.41",
+            "py_implementation": "CPython",
+            "runtime": "python",
+            "runtime_version": "3.12.14",
+            "sdk": "langsmith-py",
+            "sdk_version": "0.8.18"
+          }
+        },
+        "error": null,
+        "serialized": null,
+        "events": [
+          {
+            "name": "start",
+            "time": "2026-11-03T03:38:11.131708+00:00"
+          },
+          {
+            "name": "end",
+            "time": "2026-11-03T03:38:11.133541+00:00"
+          }
+        ],
+        "inputs": {
+          "completed": 5,
+          "report": {},
+          "started_at": "2026-11-03T03:38:11.043271+00:00",
+          "target_steps": 5,
+          "timestamps": [
+            322.189745273,
+            322.204213372,
+            322.2211086,
+            322.234997539,
+            322.250219967,
+            322.266696356
+          ]
+        },
+        "outputs": {
+          "report": {
+            "durations_ms": [
+              14.468098999998347,
+              16.895227999953022,
+              13.888939000025857,
+              15.222428000015498,
+              16.476388999990377
+            ],
+            "finished_at": "2026-11-03T03:38:11.132693+00:00",
+            "revision_id": "cd6d1b08-a003-49dd-833f-f029949fbe0a",
+            "started_at": "2026-11-03T03:38:11.043271+00:00",
+            "steps": 5
+          }
+        },
+        "reference_example_id": null,
+        "parent_run_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+        "tags": [
+          "graph:step:7"
+        ],
+        "attachments": {},
+        "session_id": "01a19f75-3801-7abd-90b1-2d75971e2fb1",
+        "child_run_ids": null,
+        "child_runs": null,
+        "feedback_stats": null,
+        "app_path": "/o/9685d878-dcaf-4455-807d-bd09de628e66/projects/p/01a19f75-3801-7abd-90b1-2d75971e2fb1/r/01a19f7c-613b-7d33-90a4-8edbbc5f932d?trace_id=01a19f7c-6072-7fe0-a34f-d25458e9e2a4&start_time=2026-11-03T03:38:11.131708",
+        "manifest_id": null,
+        "status": "success",
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "prompt_token_details": null,
+        "completion_token_details": null,
+        "first_token_time": null,
+        "total_cost": null,
+        "prompt_cost": null,
+        "completion_cost": null,
+        "prompt_cost_details": null,
+        "completion_cost_details": null,
+        "parent_run_ids": [
+          "01a19f7c-6072-7fe0-a34f-d25458e9e2a4"
+        ],
+        "trace_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+        "dotted_order": "20261103T033811027180Z01a19f7c-6072-7fe0-a34f-d25458e9e2a4.20261103T033811131708Z01a19f7c-613b-7d33-90a4-8edbbc5f932d",
+        "in_dataset": false
+      }
+    ],
+    "feedback_stats": null,
+    "app_path": "/o/9685d878-dcaf-4455-807d-bd09de628e66/projects/p/01a19f75-3801-7abd-90b1-2d75971e2fb1/r/01a19f7c-6072-7fe0-a34f-d25458e9e2a4?trace_id=01a19f7c-6072-7fe0-a34f-d25458e9e2a4&start_time=2026-11-03T03:38:11.027180",
+    "manifest_id": null,
+    "status": "success",
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0,
+    "prompt_token_details": null,
+    "completion_token_details": null,
+    "first_token_time": null,
+    "total_cost": null,
+    "prompt_cost": null,
+    "completion_cost": null,
+    "prompt_cost_details": null,
+    "completion_cost_details": null,
+    "parent_run_ids": [],
+    "trace_id": "01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+    "dotted_order": "20261103T033811027180Z01a19f7c-6072-7fe0-a34f-d25458e9e2a4",
+    "in_dataset": false
+  }
+}

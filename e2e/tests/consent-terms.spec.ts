@@ -69,8 +69,11 @@ test('🔒 승인 문안이 없으면 동의를 받지 않고 미확정 상태�
   await page.route('**/api/consents?view=terms', (route) => route.fulfill({ json: { items: [] } }));
   await page.goto('/consent-terms');
 
-  await expect(page.getByText(/승인된 문안 확인 대기/)).toBeVisible();
-  await expect(page.getByText(/draft-/)).toBeVisible();
+  const waiting = page.getByText(/약관 문안이 아직 준비되지 않았습니다/);
+  await expect(waiting).toBeVisible();
+  // 🔒 미확정이라는 사실은 '확인 대기' 문구와 비활성 버튼이 밝힌다. 내부 문안 버전
+  //    (`draft-…`)은 점주에게 뜻이 없어 2026-10-29 첫 진입 화면 개선(I8)에서 화면에서 뺐다.
+  await expect(waiting).not.toContainText(/draft-/);
   await expect(page.getByRole('button', { name: '동의하고 시작하기' })).toBeDisabled();
 });
 

@@ -1,10 +1,7 @@
-"""배송 레코드 — 알림이 실제로 채널에 닿았는지의 불변 기록.
+"""알림 시도의 불변 기록입니다. 대기·게시·실제 도달을 증거에 따라 구분합니다.
 
-원장은 append-only다. 처분(`Disposition`)이 "보내기로 정했다"라면, 배송 레코드는
-"실제로 닿았다/못 닿았다"다. pass 처분을 원장에 쓴 뒤 발송이 실패하면, 그 실패가
-FAILED 배송 레코드로 append된다 — 그러면 케이스의 실효 상태는 더 이상 pass가 아니다.
-
-이 분리가 "보냈다고 원장에 쓰고 실제로는 안 갔다"는 조용한 실패를 막는다.
+원장은 append-only입니다. 발송 처분과 실제 시도 결과는 별도로 남깁니다.
+오래된 status만으로 도달을 추정하지 않고 전달 단계와 영수증 참조를 함께 읽습니다.
 """
 
 from __future__ import annotations
@@ -15,6 +12,7 @@ from datetime import datetime
 from src.domain.agents.errors import IncoherentDeliveryError, InvalidLedgerEntryError
 from src.domain.agents.value_objects.enums import DeliveryStatus
 from src.domain.agents.value_objects.ids import CaseId, StoreId
+from src.domain.value_objects.delivery_stage import DeliveryStage
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,6 +29,11 @@ class DeliveryRecord:
 
     detail: str | None = None
     """FAILED일 때 실패 사유. DELIVERED일 때는 선택(영수증 등)."""
+
+    delivery_stage: DeliveryStage | None = None
+    """관측한 전달 단계. 옛 기록이나 증거가 없는 시도는 None입니다."""
+    receipt_ref: str | None = None
+    retry_at: datetime | None = None
 
     def __post_init__(self) -> None:
         if self.attempted_at.tzinfo is None:

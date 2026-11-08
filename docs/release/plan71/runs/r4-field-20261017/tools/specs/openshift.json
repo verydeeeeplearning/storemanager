@@ -1,0 +1,45 @@
+{
+ "out": "docs/release/plan71/runs/r4-field-20261017/open-from-shift-mutations.json",
+ "tests": [
+  "test/integration/test_attendance_open_from_shift_pg.py",
+  "test/integration/test_attendance_missing_candidate_pg.py"
+ ],
+ "mutations": [
+  {
+   "name": "future_shift_allowed",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "if shift[\"end_at\"] > as_of:",
+   "new": "if False:"
+  },
+  {
+   "name": "existing_record_not_checked",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "if taken is None or taken[\"taken\"]:",
+   "new": "if taken is None:"
+  },
+  {
+   "name": "uncommitted_shift_allowed",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "AND id=%s AND status='committed' \"\n                        \"FOR SHARE\",",
+   "new": "AND id=%s \"\n                        \"FOR SHARE\","
+  },
+  {
+   "name": "store_scope_not_checked",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "self._require_store_access(cur, identity, store_id)\n                    cur.execute(\n                        \"SELECT id, start_at, end_at, \"",
+   "new": "cur.execute(\n                        \"SELECT id, start_at, end_at, \""
+  },
+  {
+   "name": "any_role_may_open",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "        self._require_role(identity, _WRITE_ROLES)\n        as_of = self._clock_now()\n        scope = _tenant_scope(identity.tenant_id)\n        try:\n            with self._connect() as conn, conn.transaction():\n                scope.apply(conn)\n                with conn.cursor(row_factory=dict_row) as cur:\n                    self._require_store_access(cur, identity, store_id)\n                    cur.execute(\n                        \"SELECT id, start_at, end_at, \"",
+   "new": "        as_of = self._clock_now()\n        scope = _tenant_scope(identity.tenant_id)\n        try:\n            with self._connect() as conn, conn.transaction():\n                scope.apply(conn)\n                with conn.cursor(row_factory=dict_row) as cur:\n                    self._require_store_access(cur, identity, store_id)\n                    cur.execute(\n                        \"SELECT id, start_at, end_at, \""
+  },
+  {
+   "name": "work_date_taken_from_utc",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "work_date = shift[\"start_at\"].astimezone(KST).date()",
+   "new": "work_date = shift[\"start_at\"].date()"
+  }
+ ]
+}

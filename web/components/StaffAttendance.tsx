@@ -15,6 +15,13 @@ import {
   type CorrectionDraft,
   type CorrectionOutcome,
 } from '@/lib/attendance-history';
+import {
+  STAFF_CORRECTION_STATE_LABEL,
+  hasOpenCorrection,
+  latestByWorkDate,
+  parseStaffCorrections,
+  type StaffCorrectionView,
+} from '@/lib/staff-correction-list';
 import { pickDefaultStore } from '@/lib/staff-store';
 
 /**
@@ -53,6 +60,8 @@ export function StaffAttendance({ staffId }: { staffId: string }) {
   const [draft, setDraft] = useState<CorrectionDraft>(emptyCorrectionDraft);
   const [outcome, setOutcome] = useState<CorrectionOutcome | null>(null);
   const [pending, startTransition] = useTransition();
+  // null은 아직 읽지 못했거나 읽기에 실패한 상태다. 요청이 없다는 뜻이 아니다.
+  const [corrections, setCorrections] = useState<ReadonlyMap<string, StaffCorrectionView> | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -87,12 +96,28 @@ export function StaffAttendance({ staffId }: { staffId: string }) {
     }
   }, []);
 
+  const loadCorrections = useCallback(async (store: string, target: string, signal?: AbortSignal) => {
+    try {
+      const last = new Date(Date.UTC(Number(target.slice(0, 4)), Number(target.slice(5, 7)), 0)).getUTCDate();
+      const response = await fetch(
+        `/api/attendance/corrections/mine?storeId=${encodeURIComponent(store)}&dateFrom=${target}-01&dateTo=${target}-${String(last).padStart(2, '0')}`,
+        { cache: 'no-store', signal },
+      );
+      const items = response.ok ? parseStaffCorrections(await response.json().catch(() => null)) : null;
+      if (signal?.aborted) return;
+      setCorrections(items ? latestByWorkDate(items) : null);
+    } catch {
+      if (!signal?.aborted) setCorrections(null);
+    }
+  }, []);
+
   useEffect(() => {
     if (!storeId || !MONTH.test(month)) return;
     const controller = new AbortController();
     void loadMonth(storeId, month, controller.signal);
+    void loadCorrections(storeId, month, controller.signal);
     return () => controller.abort();
-  }, [loadMonth, month, storeId]);
+  }, [loadCorrections, loadMonth, month, storeId]);
 
   function submit(row: AttendanceRow) {
     if (!storeId) return;
@@ -119,7 +144,10 @@ export function StaffAttendance({ staffId }: { staffId: string }) {
         if (result.kind === 'ok' || result.kind === 'already') {
           setOpenRow(null);
           setDraft(emptyCorrectionDraft);
-          if (result.kind === 'ok' && storeId) await loadMonth(storeId, month);
+          if (result.kind === 'ok' && storeId) {
+            await loadMonth(storeId, month);
+            await loadCorrections(storeId, month);
+          }
         }
       } catch {
         setOutcome({ kind: 'failed', message: '네트워크 연결을 확인한 뒤 다시 시도해 주세요.' });
@@ -184,17 +212,27 @@ export function StaffAttendance({ staffId }: { staffId: string }) {
                     {row.earlyMinutes > 0 ? ` · 조퇴 ${row.earlyMinutes}분` : ''}
                     {` · 근무 ${row.workedHours}시간 / 예정 ${row.plannedHours}시간`}
                   </span>
+                  {corrections?.get(row.workDate) ? (
+                    <span className="reg-hint" data-testid="correction-status">
+                      정정 요청 · {STAFF_CORRECTION_STATE_LABEL[corrections.get(row.workDate)!.state]}
+                    </span>
+                  ) : null}
                 </div>
                 <span className="actions">
                   <button
                     className="button secondary"
+                    disabled={hasOpenCorrection(corrections?.get(row.workDate))}
                     onClick={() => {
                       setOutcome(null);
                       setDraft(emptyCorrectionDraft);
                       setOpenRow((current) => (current === row.id ? null : row.id));
                     }}
                   >
-                    {openRow === row.id ? '닫기' : '정정 요청'}
+                    {openRow === row.id
+                      ? '닫기'
+                      : hasOpenCorrection(corrections?.get(row.workDate))
+                        ? '요청 접수됨'
+                        : '정정 요청'}
                   </button>
                 </span>
                 {openRow === row.id ? <CorrectionForm

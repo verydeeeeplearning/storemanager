@@ -1,0 +1,11 @@
+{
+  "synthetic": true,
+  "checks": [
+    "store menu opens within 375px",
+    "same-case question input accessible",
+    "uncertain reply keeps draft and retry",
+    "question/error axe AA: 0",
+    "empty history and reduced viewport composer",
+    "1024px navigation and store selector"
+  ]
+}

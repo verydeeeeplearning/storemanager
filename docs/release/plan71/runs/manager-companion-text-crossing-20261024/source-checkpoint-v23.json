@@ -1,0 +1,32 @@
+{
+  "at": "2026-10-24T12:33:40.813104+00:00",
+  "kind": "delta_over_v22",
+  "parent_manifest": "docs/release/plan71/runs/manager-companion-free-roam-20261024/source-checkpoint-v22.json",
+  "parent_archive_sha256": "d7fe30a95aac436b2e728a0beb8b7d773573b9d090a9f571a1ae1de6b916c481",
+  "archive": "tmp/mypaiso-companion-text-crossing-20261024-v23.zip",
+  "archive_sha256": "231991059ffee4415761627e551890b41f7f5b538bd8c480bedd4a8ff43bcdfd",
+  "files": {
+    "docs/design/mypaiso-manager-motion-system-20261024.md": "373412db52728c67bdda42289e7373bab7c1acbe0aa27d85c13b9b2996351353",
+    "docs/release/plan71/HANDOFF_next_agent_20261019.md": "1f4a94daec97b201df2f26edc990c7e7082b396b5226cfdd4bf14e6851fc2a6c",
+    "docs/release/plan71/runs/manager-companion-text-crossing-20261024/checks/companion-text-build-final.log": "9049e23d1a981e5a6f754434194a5e62251849e0017d5fe622abed24f2a49b06",
+    "docs/release/plan71/runs/manager-companion-text-crossing-20261024/checks/companion-text-e2e-final.log": "e117b3f869686bb3eb4f2ce32dc7af263ce59365d9d77a889ce1089c5c2583ba",
+    "docs/release/plan71/runs/manager-companion-text-crossing-20261024/checks/companion-text-e2e-new.log": "6b628ba57b571edafd803937f966c6aff1a93c17dc42a081c3cb57bba6e5473e",
+    "docs/release/plan71/runs/manager-companion-text-crossing-20261024/checks/companion-text-e2e.log": "dd443dbc5357c8efae1b6697c665c35fbe9f87da9d4fe1463d03f083090bc24c",
+    "docs/release/plan71/runs/manager-companion-text-crossing-20261024/checks/companion-text-harness.log": "b9038c31d4c732b5d487ec8e5a246079c5afbcd356590351de38fd8ad977b421",
+    "docs/release/plan71/runs/manager-companion-text-crossing-20261024/checks/companion-text-red.log": "3b83af18e9af3bfb22e404c82b9719a8dd0ba1b20feabeab0ff13db8e925523b",
+    "docs/release/plan71/runs/manager-companion-text-crossing-20261024/checks/companion-text-unit.log": "9bf2912d55841b843c363077215ed6aaa18fa51179d3c10edbd82afdc273d5eb",
+    "docs/release/plan71/runs/manager-companion-text-crossing-20261024/checks/companion-text-verify-web-final.log": "b5d00a4fbc4ef9a5c61cafd76c17b6fb41a14d192126fdc191ab565ff9f7e623",
+    "docs/release/plan71/runs/manager-companion-text-crossing-20261024/checks/companion-text-verify-web.log": "64a935647b00cf1231c3c36e2ac014147de42462f10ea46946af740488222ef4",
+    "docs/release/plan71/runs/manager-companion-text-crossing-20261024/checks.json": "7ee8816723275d1508e092914f4dbe70bb8cc010d7eb01aa152795d84eafa9bb",
+    "docs/release/plan71/runs/manager-companion-text-crossing-20261024/implementation.md": "a1056d7325c5e37faf698bae68f7afd69ed8ebe7e65dd8cd74687421e0d7a74c",
+    "docs/release/plan71/runs/manager-companion-text-crossing-20261024/manual-browser.json": "015fc9a83c5e3c1a4cdad4cc68d1206130d32ed3261cdccb2f0bbe6bd74dde68",
+    "docs/release/plan71/runs/manager-companion-text-crossing-20261024/source-freeze-final.json": "2e1027251b7b5de847ed43fed513673f64e2c8ad71a34f48ac9ae7f73be9e2a0",
+    "docs/release/plan71/runs/manager-companion-text-crossing-20261024/source-freeze.json": "c064fe0b835006b2efd39cd763cbc7a0c70707a587c412f72cf03fe7d37d5de2",
+    "docs/release/plan71/runs/manager-companion-text-crossing-20261024/text-overlap-no-box.png": "2b3e027d3270a7c4674a7ba74e2445131f2af331e619f7b6eaa7785c4b059be4",
+    "e2e/tests/manager-companion.spec.ts": "a1cb78a15145465d5890c7674607774caafeed233c76090c0f851894b334bd4f",
+    "web/app/globals.css": "16623714becbeacafecda8386e0a7ab1dbc62705768c936877e62d84801acd22",
+    "web/components/ManagerAvatar.tsx": "c45285cf304fd744ef1d1e7f4204c529214abb91426243822a303bbb8754bd71",
+    "web/components/ManagerCompanion.test.tsx": "0ac6cdbf0daa11d3e7ac1c85e76943d3992bc54ab4039c62ef4bcb7d7dce17b0",
+    "web/components/ManagerCompanion.tsx": "a90b6a3c4b01b20d3f8c59c95a8ff2a2913a4123a197f2adc06779fc1ff24af1"
+  }
+}

@@ -1,0 +1,1 @@
+{"python": "3.13.12 (main, Feb  3 2026, 22:53:26) [MSC v.1944 64 bit (AMD64)]", "packages": {"langgraph": "1.2.11", "langgraph-api": "0.19.0.dev3", "langgraph-runtime-inmem": "0.39.0.dev3", "langgraph-sdk": "0.4.11", "mcp": "2.3.0"}}

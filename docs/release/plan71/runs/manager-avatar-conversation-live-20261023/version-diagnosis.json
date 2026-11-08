@@ -1,0 +1,41 @@
+{
+  "model_versions": [
+    {
+      "id": "afabe225-ea2e-40c8-989d-8089ad267498",
+      "tenant_id": "11111111-1111-1111-1111-111111111111",
+      "capability": "mgr01",
+      "version": "local-v1",
+      "status": "known_good",
+      "traffic_percent": 100,
+      "created_at": "2026-10-23 04:32:42.556449+00:00",
+      "version_bundle": {
+        "agent_version": "agent-v1",
+        "graph_version": "graph-v1",
+        "okf_commit_sha": "okf-v1",
+        "policy_version": "policy-v1",
+        "prompt_version": "prompt-v1",
+        "ruleset_version": "rules-v1",
+        "executable_digest": "sha256:e3ad8b5b6116c0e901a0b71534980083513a247b4fc9e22ea783c501e883c4e9",
+        "model_policy_version": "model-policy-v1",
+        "tool_registry_version": "tools-v1"
+      },
+      "model_name": "deepseek-v4-flash"
+    }
+  ],
+  "manifest": [
+    {
+      "agent_version": "agent-v1",
+      "artifact_ref": "local-v1",
+      "capability": "mgr01",
+      "executable_digest": "sha256:6fb4759792efcf3b9db064d052a8ed90517ef44fc2c95241b56e48908f3cbec6",
+      "graph_version": "graph-v1",
+      "model_name": "deepseek-v4-flash",
+      "model_policy_version": "model-policy-v1",
+      "okf_commit_sha": "okf-v1",
+      "policy_version": "policy-v1",
+      "prompt_version": "prompt-v1",
+      "ruleset_version": "rules-v1",
+      "tool_registry_version": "tools-v1"
+    }
+  ]
+}

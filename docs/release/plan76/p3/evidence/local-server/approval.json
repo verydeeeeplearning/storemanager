@@ -1,0 +1,160 @@
+{
+  "paused": {
+    "run_id": "6d69e928-9628-4815-a65c-d7c2430c66fd",
+    "delivery": "submitted",
+    "thread_id": "a6b10973-46d7-5ce5-a23d-64644d45a079",
+    "stopped": false,
+    "native_run_id": "01a1a128-a23d-7600-8466-3d65b25a4343",
+    "native_status": "success",
+    "next": [
+      "HumanInTheLoopMiddleware.after_model"
+    ],
+    "tasks": [
+      {
+        "id": "08004801-f336-fc58-3a9f-d9b028063aae",
+        "name": "HumanInTheLoopMiddleware.after_model",
+        "path": [
+          "__pregel_pull",
+          "HumanInTheLoopMiddleware.after_model"
+        ],
+        "error": null,
+        "interrupts": [
+          {
+            "id": "2501c5507dc622efbf4498bef08f32b7",
+            "value": {
+              "action_requests": [
+                {
+                  "name": "agent_execute",
+                  "args": {
+                    "action": "synthetic",
+                    "detail": "fake only"
+                  },
+                  "description": "Tool execution requires approval\n\nTool: agent_execute\nArgs: {'action': 'synthetic', 'detail': 'fake only'}"
+                }
+              ],
+              "review_configs": [
+                {
+                  "action_name": "agent_execute",
+                  "allowed_decisions": [
+                    "approve",
+                    "edit",
+                    "reject"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "checkpoint": null,
+        "state": null,
+        "result": null
+      }
+    ],
+    "messages": [
+      {
+        "content": "synthetic",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "human",
+        "name": null,
+        "id": "7a71f1b9-e89a-4ab2-b3c5-2b28d0a85100"
+      },
+      {
+        "content": "",
+        "additional_kwargs": {
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        },
+        "response_metadata": {},
+        "type": "ai",
+        "name": null,
+        "id": "lc_run--01a1a128-a6d0-7700-9300-67cd90e05cba-0",
+        "tool_calls": [
+          {
+            "name": "agent_execute",
+            "args": {
+              "action": "synthetic",
+              "detail": "fake only"
+            },
+            "id": "call-1",
+            "type": "tool_call"
+          }
+        ],
+        "invalid_tool_calls": [],
+        "usage_metadata": null
+      }
+    ],
+    "structured_response": null
+  },
+  "final": {
+    "run_id": "6d69e928-9628-4815-a65c-d7c2430c66fd",
+    "delivery": "submitted",
+    "thread_id": "a6b10973-46d7-5ce5-a23d-64644d45a079",
+    "stopped": false,
+    "native_run_id": "01a1a128-b32f-7d51-937b-1bfabb3b0639",
+    "native_status": "success",
+    "next": [],
+    "tasks": [],
+    "messages": [
+      {
+        "content": "synthetic",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "human",
+        "name": null,
+        "id": "7a71f1b9-e89a-4ab2-b3c5-2b28d0a85100"
+      },
+      {
+        "content": "",
+        "additional_kwargs": {
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        },
+        "response_metadata": {},
+        "type": "ai",
+        "name": null,
+        "id": "lc_run--01a1a128-a6d0-7700-9300-67cd90e05cba-0",
+        "tool_calls": [
+          {
+            "name": "agent_execute",
+            "args": {
+              "action": "synthetic",
+              "detail": "fake only"
+            },
+            "id": "call-1",
+            "type": "tool_call"
+          }
+        ],
+        "invalid_tool_calls": [],
+        "usage_metadata": null
+      },
+      {
+        "content": "synthetic execution recorded",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "tool",
+        "name": "agent_execute",
+        "id": "dc619621-7841-4363-9d4b-e99c7b3622a8",
+        "tool_call_id": "call-1",
+        "artifact": null,
+        "status": "success"
+      },
+      {
+        "content": "synthetic complete",
+        "additional_kwargs": {
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        },
+        "response_metadata": {},
+        "type": "ai",
+        "name": null,
+        "id": "lc_run--01a1a128-b8b8-7923-b203-130cf1aa0099-0",
+        "tool_calls": [],
+        "invalid_tool_calls": [],
+        "usage_metadata": null
+      }
+    ],
+    "structured_response": null
+  },
+  "approval_id": "0df043fa-3890-41e1-8c81-f526efa71717"
+}

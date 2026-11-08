@@ -1,0 +1,44 @@
+{
+  "at": "2026-10-23T06:10:49.307271+00:00",
+  "kind": "delta_over_complete_v10",
+  "parent_manifest": "docs/release/plan71/runs/manager-avatar-live-20261023/source-checkpoint-v10.json",
+  "parent_archive_sha256": "f900b7c38ab5fad64d9a3cc8f05d63258ad4284b704d00414807192201dbc2d6",
+  "archive": "tmp/mypaiso-manager-avatar-living-20261023-v11.zip",
+  "archive_sha256": "76d6990b9c35dfc7741a17d3303ca5c96c5cf63fc48fff4d0baecb39b61c0dca",
+  "files": {
+    "docs/design/mypaiso-3d-manager-character-20261022.md": "8001a4aeba2dcd4f344cec6963c555fe4877e742b552f1fd7d9fe7de47903e3b",
+    "docs/release/plan71/HANDOFF_next_agent_20261019.md": "128784f570aa3dcf48bfb8836376b090079572b7c135d76c8a1380fe4b95ee7c",
+    "docs/release/plan71/runs/manager-avatar-living-20261023/browser-proof.json": "8f11ee57b3ca0b4437237b2b96dce4b9414fa5628db4c330b5ac1cd53aa266b6",
+    "docs/release/plan71/runs/manager-avatar-living-20261023/frame-a.png": "3a491ad86f4c3acfa819cadd794fa35d840ffa3276b786480b683aa159467ba2",
+    "docs/release/plan71/runs/manager-avatar-living-20261023/frame-b.png": "284dcadccad11feae7dde5d99ee300b4b25e488ce7204230afc5dde6fd656c81",
+    "docs/release/plan71/runs/manager-avatar-living-20261023/implementation.md": "b491a94c4f0d9ddca3a71e9abe8f815bd5eb94fb172b598a5c458ee67c3cf74d",
+    "docs/release/plan71/runs/manager-avatar-living-20261023/logs/avatar-living-build-v1.log": "25b65a860b1e9465a1d837c95824ffd1321dde7d4d7a0c9fc3ec46f6d5bd8cbc",
+    "docs/release/plan71/runs/manager-avatar-living-20261023/logs/avatar-living-e2e-v1.log": "b1963fadd527b173201e3a63ed764f97b637e883de7280c655a1b79f40e6d749",
+    "docs/release/plan71/runs/manager-avatar-living-20261023/logs/avatar-living-lint-v1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/release/plan71/runs/manager-avatar-living-20261023/logs/avatar-living-motion-green-v1.log": "7cfe564266f3b38b4df2d7dfb3c667abb542af5f203fc42fac2af570f38ae22e",
+    "docs/release/plan71/runs/manager-avatar-living-20261023/logs/avatar-living-motion-red.log": "ba0031d53cb99317d69cf8416cc101fbe2ada8c843c4462bc0d2cb69d2a99173",
+    "docs/release/plan71/runs/manager-avatar-living-20261023/logs/avatar-living-types-v1.log": "7b2a0e335592736ba1e396b307a878c1fc1ac875ec4a4b686327c0dd57fb8dfc",
+    "docs/release/plan71/runs/manager-avatar-living-20261023/logs/avatar-living-web-v1.log": "90216703048a884e1e8511a74d2756d4f5c1b21c5c85be2d68b3036a895dc305",
+    "e2e/tests/manager-avatar.spec.ts": "fd0303501fc8306809ce3426698e037f6a0257df4ef2c01a0b9cf3c3a2af018f",
+    "tmp/avatar_living_checkpoint.py": "24a5c633efce7d40c952c0566527a93565653d882f34d47122da7a093ec80b48",
+    "web/lib/manager-avatar-renderer.test.ts": "a860455d9adfc5d3fb77f4660be6d4233ca807bfaaef8b9d6ed7bdf28fc88865",
+    "web/lib/manager-avatar-renderer.ts": "a2d74a63838705fb3d104bb1d00964de0b4a2f85264fc201c27fd459e3317d96",
+    "web/scripts/render-manager-avatar.mjs": "dae449eda54928974e52a611cbc66dd314f37031aa4ab771991dc6374cb63542"
+  },
+  "before": {
+    "docs/design/mypaiso-3d-manager-character-20261022.md": "dbc744238dcc0e36468627250dcb9ee034d3527da825b721cc2d1c5e1a309031",
+    "docs/release/plan71/HANDOFF_next_agent_20261019.md": "1f19b81684b453e13e588adadd05952ddae77b30ef1946f5f222a650f08ed157",
+    "e2e/tests/manager-avatar.spec.ts": "0840552ef52535bf165f44f6414309c740fc99012d6e269ab97c0e47ebb88595",
+    "web/lib/manager-avatar-renderer.test.ts": "abd7794c62a46a3bd3b8b53722a8d677553c85d9432a47b082a230705cf72a57",
+    "web/lib/manager-avatar-renderer.ts": "c9cdbe2ac576a90c25b87221abddc81a6383f80c37f19d2b0a823ea2406e2284",
+    "web/scripts/render-manager-avatar.mjs": "bd2869e1ec0b23950c99339a30b6e0a8ca773f848e080adf40760c810cbf18fd"
+  },
+  "verification": {
+    "web_passed": 4371,
+    "web_skipped": 6,
+    "browser_passed": 6,
+    "build": "passed",
+    "actual_agent": "No new model/worker run; motion only",
+    "native_device": "not measured"
+  }
+}

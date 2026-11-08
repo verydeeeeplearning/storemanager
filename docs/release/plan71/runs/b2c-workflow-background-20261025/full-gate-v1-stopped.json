@@ -1,0 +1,19 @@
+{
+  "process_ids": [
+    12428,
+    30908,
+    51972,
+    68508,
+    80016,
+    45224,
+    63420,
+    68216,
+    68584,
+    11668,
+    71404,
+    56644,
+    23084
+  ],
+  "reason": "Security regression test census increased to 1295 while baseline1174 drift exceeds its declared10percent; stop fixed-source run before editing baseline and rerun clean.",
+  "stopped_at": "2026-10-25T01:12:47.3883909Z"
+}

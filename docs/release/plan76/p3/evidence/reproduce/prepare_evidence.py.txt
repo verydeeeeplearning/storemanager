@@ -1,0 +1,34 @@
+import hashlib
+import json
+import shutil
+import subprocess
+import zipfile
+from pathlib import Path
+
+root=Path(__file__).resolve().parents[2]
+scratch=Path(__file__).parent
+out=root/'docs/release/plan76/p3/evidence'
+checks=out/'checks'
+checks.mkdir(exist_ok=True)
+previous=json.loads((root/'docs/release/plan76/p2/evidence/full-gate.json').read_text(encoding='utf-8'))['source_after']
+raw=subprocess.check_output(['git','ls-files','-z','--cached','--others','--exclude-standard','--',
+    'src','agents','test','web','scripts','e2e','archive/mobile','package.json','pyproject.toml',
+    'uv.lock','pnpm-lock.yaml','AGENTS.md','TESTING.md','.env.example','deploy/gcp/production.env.example'],cwd=root)
+paths=sorted({p.decode('utf-8') for p in raw.split(b'\0') if p and (root/p.decode('utf-8')).is_file()
+    and (not Path(p.decode('utf-8')).name.startswith('.env') or p==b'.env.example')})
+current={p:hashlib.sha256((root/p).read_bytes()).hexdigest() for p in paths}
+changed=[p for p in current if previous.get(p)!=current[p]]
+deleted=sorted(set(previous)-set(current))
+data={'baseline':'docs/release/plan76/p2/evidence/full-gate.json:source_after',
+      'files':{p:{'before':previous.get(p),'after':current[p]} for p in changed},'deleted':deleted,
+      'source_count':len(current)}
+(out/'source-changes.json').write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf-8')
+with zipfile.ZipFile(out/'source-snapshot.zip','w',compression=zipfile.ZIP_DEFLATED) as archive:
+    for name in changed: archive.write(root/name,name)
+for file in scratch.glob('*.log'):
+    shutil.copyfile(file,checks/file.name)
+reproduce=out/'reproduce'
+reproduce.mkdir(exist_ok=True)
+for name in ('launch_local.py','run_agent.py','review_trace.py','prepare_evidence.py','run_full_gate.py'):
+    if (scratch/name).exists(): shutil.copyfile(scratch/name,reproduce/(name+'.txt'))
+print(json.dumps({'source_count':len(current),'changed_count':len(changed),'deleted':deleted,'changed':changed},ensure_ascii=False,indent=2))

@@ -1,0 +1,7 @@
+{
+  "motions": 48,
+  "views": 2,
+  "errors": [],
+  "renderer": "manager-avatar-renderer.ts",
+  "model": "manager-v7.glb"
+}

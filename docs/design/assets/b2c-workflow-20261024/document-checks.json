@@ -1,0 +1,12 @@
+{
+  "acceptance_cases": 28,
+  "all_product_cases_not_run": true,
+  "missing_links": [],
+  "standalone_matches_sources": true,
+  "source_hashes": {
+    "index.html": "d9dffc4c77143724d38a7e1a4a9fb4adf0d47c925bbb8bf5207439243c0a1802",
+    "model.mjs": "c84fd5c99d22ec2e7fa27d5023be8ffcb7633ebe1e8306d7cbe44bb2c914568f",
+    "studio.mjs": "8bb8ba38dda33212a7d4228d1f86e076a7799f2070ebd39df4e4e99f9b6df9f0",
+    "preview.html": "e01c86a83a7cea8a27edbb5fde94932f917b283c16526997b3c328a437ec1343"
+  }
+}

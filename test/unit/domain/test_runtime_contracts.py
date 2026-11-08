@@ -228,6 +228,9 @@ def test_runtime_contract_names_exist():
         # 읽기만 필요한 소비자가 쓰기 권한을 함께 얻으면 그 권한은 조용히 넓게 남는다.
         "WorkPlanWriterPort",
         "AuthoringIdentity",
+        "StoreWorkflowTrialsPort",
+        "StoreWorkflowEvaluatorPort",
+        "StoreWorkflowChangesPort",
         "ScheduleAcknowledgementPort",
         "WorkPlanAuthoringPort",
         "DocumentRevisionPort",
@@ -239,6 +242,9 @@ def test_runtime_contract_names_exist():
         "ManagerAgentMessagesPort",
         "ManagerAgentMessageProcessingPort",
         "ManagerMemoryRepositoryPort",
+        "ManagerInteractionPort",
+        "ManagerTaskFeedbackPort",
+        "ManagerConversationDraftsPort",
         "ManagerMessageRunReadPort",
         "AutonomousManagerIntentsPort",
         "ManagerAgentActionChoicesPort",
@@ -997,6 +1003,9 @@ def test_port_aliases_are_real_types():
     # DeliveryResult: 런타임 동일성(3개 notify use case가 ports에서 import).
     assert ports.DeliveryResult is DeliveryResult
     assert typing.get_type_hints(ports.NotifyPort.send)["return"] is DeliveryResult
+    from src.domain.agents.interfaces.notifier import NotifierPort
+
+    assert typing.get_type_hints(NotifierPort.send)["return"] is DeliveryResult
 
 
 def test_subagent_lifecycle_contracts_match_plan_27_task_7():
@@ -1636,10 +1645,14 @@ def test_plan68_next_action_requires_actual_deployment_identity_at_selection():
 
 def test_settlement_setting_contract_uses_the_public_port_surface():
     from src.domain.interfaces.ports import SettlementLedgerStore
+    from src.domain.value_objects.settlement import SettlementError
 
     assert callable(SettlementLedgerStore.read_business_day_cutoff)
     assert callable(SettlementLedgerStore.resolve_expected_cutoff)
     assert callable(SettlementLedgerStore.set_business_day_cutoff)
+    assert callable(SettlementLedgerStore.correct_entry)
+    assert callable(SettlementLedgerStore.read_range)
+    assert SettlementError.READ_LIMIT_EXCEEDED.value == "read_limit_exceeded"
 
 
 def test_inventory_assignment_uses_the_public_port_surface():
@@ -1656,3 +1669,105 @@ def test_inventory_assignment_uses_the_public_port_surface():
             "request",
             "tool_call_id",
         )
+
+
+def test_tax_handoff_packet_uses_the_public_port_surface():
+    import inspect
+
+    from src.domain.interfaces.ports import (
+        TaxHandoffActor,
+        TaxHandoffPacketRepository,
+        TaxHandoffSource,
+    )
+    from src.domain.interfaces.ports.tax_handoff import TaxHandoffActor as ActorDefinition
+
+    assert TaxHandoffActor is ActorDefinition
+    assert callable(TaxHandoffSource.load)
+    for name in (
+        "workspace",
+        "store_original",
+        "retry_original",
+        "get_original",
+        "save_recipient",
+        "save_policy",
+        "revoke_recipient",
+        "save_evidence_link",
+        "save_evidence_link_change",
+        "prepare_packet",
+        "get_packet",
+        "approve_packet",
+        "record_owner_handover",
+    ):
+        assert callable(getattr(TaxHandoffPacketRepository, name))
+    approval = inspect.signature(TaxHandoffPacketRepository.approve_packet).parameters
+    assert "expires_at" not in approval
+    assert approval["approved_at"].kind is inspect.Parameter.KEYWORD_ONLY
+    report = inspect.signature(TaxHandoffPacketRepository.record_owner_handover).parameters
+    assert "owner_ref" not in report
+    assert report["reported_at"].kind is inspect.Parameter.KEYWORD_ONLY
+
+
+def test_workflow_standard_checks_use_a_persistence_free_evaluator_port():
+    from src.domain.interfaces.ports.store_workflow_evaluator import StoreWorkflowEvaluatorPort
+
+    assert ports.StoreWorkflowEvaluatorPort is StoreWorkflowEvaluatorPort
+    parameters = inspect.signature(StoreWorkflowEvaluatorPort.evaluate).parameters
+    assert tuple(parameters) == ("self", "definition", "synthetic_inputs", "business_date")
+    for name in ("synthetic_inputs", "business_date"):
+        assert parameters[name].kind is inspect.Parameter.KEYWORD_ONLY
+
+
+def test_workflow_change_sets_use_a_ledger_port_without_model_supplied_versions():
+    from src.domain.interfaces.ports.store_workflow_changes import StoreWorkflowChangesPort
+
+    assert ports.StoreWorkflowChangesPort is StoreWorkflowChangesPort
+    record = inspect.signature(StoreWorkflowChangesPort.record).parameters
+    # Base active/control versions are read by the adapter under lock, never passed in.
+    assert not {"base_active_revision", "base_control_version"} & set(record)
+    assert tuple(record)[:4] == ("self", "identity", "store_id", "workflow_id")
+    assert all(record[name].kind is inspect.Parameter.KEYWORD_ONLY for name in tuple(record)[4:])
+    for method in (StoreWorkflowChangesPort.cancel, StoreWorkflowChangesPort.undo):
+        parameters = inspect.signature(method).parameters
+        assert tuple(parameters) == (
+            "self",
+            "identity",
+            "store_id",
+            "workflow_id",
+            "change_id",
+            "command_id",
+        )
+        assert parameters["command_id"].kind is inspect.Parameter.KEYWORD_ONLY
+
+
+def test_workflow_trials_use_a_separate_synthetic_execution_port():
+    from src.domain.interfaces.ports.store_workflow_trials import StoreWorkflowTrialsPort
+
+    assert ports.StoreWorkflowTrialsPort is StoreWorkflowTrialsPort
+    assert tuple(inspect.signature(StoreWorkflowTrialsPort.submit).parameters) == (
+        "self",
+        "identity",
+        "store_id",
+        "workflow_id",
+        "command_id",
+        "draft_revision",
+        "synthetic_inputs",
+        "business_date",
+        "assert_current",
+    )
+    for name in (
+        "command_id",
+        "draft_revision",
+        "synthetic_inputs",
+        "business_date",
+        "assert_current",
+    ):
+        assert (
+            inspect.signature(StoreWorkflowTrialsPort.submit).parameters[name].kind
+            is inspect.Parameter.KEYWORD_ONLY
+        )
+    assert tuple(inspect.signature(StoreWorkflowTrialsPort.list).parameters) == (
+        "self",
+        "identity",
+        "store_id",
+        "workflow_id",
+    )

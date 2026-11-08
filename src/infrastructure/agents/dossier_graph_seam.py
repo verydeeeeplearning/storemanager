@@ -35,6 +35,7 @@ identity·policy 는 run 생성 때 얼어붙어 바뀌지 않으므로, 그 필
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 from collections.abc import Callable, Mapping
@@ -42,6 +43,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from langchain.agents.middleware import AgentMiddleware
+from langchain_core.messages import HumanMessage
 
 from src.domain.errors import InvalidValue
 from src.domain.services.async_handoff import VersionUnavailable
@@ -113,6 +115,9 @@ class LeaseHeartbeat(AgentMiddleware[Any, Any]):
             job_id=self._job_id, worker_id=self._worker_id, scope=self._scope
         )
         return None
+
+    async def abefore_model(self, state: Any, runtime: Any) -> dict[str, Any] | None:
+        return await asyncio.to_thread(self.before_model, state, runtime)
 
 
 def _sha256(text: str) -> str:
@@ -207,6 +212,23 @@ def _response_format(job: Mapping[str, Any]) -> Any:
     return ToolStrategy(dict(schema))
 
 
+class DossierProjectionGuard(AgentMiddleware[Any, Any]):
+    """HTTP 입력이 GraphDossierDraft의 고정 projection과 같은지 모델 호출 전에 검사합니다."""
+
+    def __init__(self, job: Mapping[str, Any]) -> None:
+        from src.infrastructure.agents.dossier_draft_seam import _projection_input
+
+        self._expected = _projection_input(job)["messages"][0]["content"]
+
+    def before_agent(self, state: Any, runtime: Any) -> None:
+        messages = state.get("messages", [])
+        # A dossier is one frozen job, not an open-ended conversation. Assistant/tool messages
+        # from an existing checkpoint may follow its single admitted human message.
+        inputs = [message for message in messages if isinstance(message, HumanMessage)]
+        if len(inputs) != 1 or inputs[0].content != self._expected:
+            raise InvalidValue("dossier input disagrees with its frozen context projection")
+
+
 @dataclass(frozen=True)
 class FrozenPinDossierGraphs:
     """`GraphForJob` 자리 — job row 하나를 구동 가능한 그래프로 만든다.
@@ -227,6 +249,7 @@ class FrozenPinDossierGraphs:
     max_model_calls: int = DOSSIER_MAX_MODEL_CALLS
     tracer: Any | None = None
     model_authority: Callable[[Mapping[str, Any], Any, Any], None] | None = None
+    input_guard: AgentMiddleware[Any, Any] | None = None
 
     def __call__(self, job: Mapping[str, Any]) -> Any:
         from langchain.agents import create_agent
@@ -281,6 +304,7 @@ class FrozenPinDossierGraphs:
             system_prompt=spec.system_prompt,
             response_format=response_format,
             middleware=[
+                *(() if self.input_guard is None else (self.input_guard,)),
                 LeaseHeartbeat(
                     store=self.store,
                     job_id=str(job["job_id"]),

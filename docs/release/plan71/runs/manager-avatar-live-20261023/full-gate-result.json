@@ -1,0 +1,8 @@
+{
+  "started_at": "2026-10-23T05:26:17.737013+00:00",
+  "finished_at": "2026-10-23T05:27:31.351278+00:00",
+  "exit_code": 1,
+  "source_changes": [],
+  "log": "tmp/avatar-live-full-gate-v1.log",
+  "boundary": "Real isolated state and local KP; no model opt-in, no provider keys, sink none. maxfail=1, no excluded test."
+}

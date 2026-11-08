@@ -1,7 +1,7 @@
 .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); min-width: 0; }
 .fields { display: grid; gap: var(--s-3); min-width: 0; }
 .field { display: grid; gap: var(--s-1); min-width: 0; }
-.field input, .field select { width: 100%; min-width: 0; min-height: var(--touch-min); padding: 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--paper); color: var(--ink); font: inherit; }
+.field input, .field select, .field textarea { width: 100%; min-width: 0; min-height: var(--touch-min); padding: 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--paper); color: var(--ink); font: inherit; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .list { display: grid; gap: var(--s-2); margin: 0; padding: 0; list-style: none; min-width: 0; }
 .item { display: grid; gap: var(--s-1); padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-sm); min-width: 0; overflow-wrap: anywhere; }

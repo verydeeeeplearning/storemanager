@@ -1,5 +1,7 @@
 # PLAN_71 — 전체 기능 ADLC·LangSmith·Engine 구현 계획
 
+**2026-10-21 UI/UX 후속 개발계획:** [MyPAISO 상세 개발계획](PLAN_71_UX_DEVELOPMENT_20261021.md)에 Task별 진행 방식, 접수·질문·상세·복구·목표 결과·기억 적용을 27개 작업으로 나눴습니다. [작업 목록](PLAN_71_UX_DEVELOPMENT_20261021.tasks.json)과 MX-01~14 인수 대응을 포함합니다. 계획 수립이며 기존 기능·작업의 인수 상태와 운영 권한은 바꾸지 않습니다.
+
 **2026-10-15 구현 계획 v3.3:** [전환·구현 계획](../release/plan71/AUTONOMOUS_REDESIGN_EXECUTION_20261015.md)의 R-1에서 잘못된 기존 구현 제거·대체를 먼저 수행합니다. [RM-01~10](../release/plan71/AUTONOMOUS_LEGACY_RETIREMENT_20261015.md)에 코드 근거·대체·보존·완료 증거를 정리했습니다. 모든 묶음은 baseline trace→build→평가 환경 deploy→test→improve와 실제 결과 비교를 반복합니다. 제품 설계 기준은 v3.2이며, 이번 계획 수립으로 제품 실행을 재개하거나 기존 상태·미결 리뷰를 변경하지 않습니다.
 
 **2026-10-15 v3.2 선택 반영:** 사용자 선택 1·2·3·5·6에 해당하는 목표 기준·계획 채택·UNKNOWN 수요 점유·철회-dispatch·파생 접근권을 [전체 설계](../design/store-os-autonomous-redesign-20261015.md), [기능 계약](../design/store-os-autonomous-feature-contracts-20261015.md), [전환 계획의 REV-01~10](../release/plan71/AUTONOMOUS_REDESIGN_EXECUTION_20261015.md)에 반영했습니다. 선택 범위의 독립 문서 재검토를 마쳤으며 다른 12개 지적은 미결입니다. 제품 실행·기존 76개 작업의 accepted 상태는 변경하지 않았습니다.

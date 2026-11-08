@@ -1,0 +1,96 @@
+{
+  "at": "2026-10-19T10:40:12.129073+00:00",
+  "root": "C:\\Users\\aquap\\.codex\\worktrees\\plan71-next-integration\\내 가게 매니저",
+  "candidate": "candidate-source-v2.json",
+  "input_sources": 1488,
+  "source_hashes_unchanged": true,
+  "executable_digest": "sha256:f2397cbfb84aade58af31f894cf5cf872ae0e5cee1aa522427728cf0177bbf19",
+  "unit_harness": {
+    "tests": 2320,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2,
+    "passed": 2318
+  },
+  "unit_skips": "The exact same two deployment-transition cases in test_legacy_inventory as native-billing-w-harness-api-v1.xml; source and case identities were compared. No test/guard was changed.",
+  "related_pg_before_import_only_fix": {
+    "tests": 221,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 221
+  },
+  "actual_sdk_and_grants_pg_after_fix": {
+    "tests": 25,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 25
+  },
+  "sql_files": 303,
+  "historical_w_sql_preserved": 302,
+  "web": {
+    "passed": 4285,
+    "existing_skipped": 6,
+    "mock_passed": 6,
+    "mobile_passed": 61,
+    "types_lint_openapi": true
+  },
+  "production_build": true,
+  "static": {
+    "format_files": 2608,
+    "mypy_sources": 968,
+    "passed": true
+  },
+  "earlier_failures": [
+    "Missing three cited W evidence files in the new checkout; copied exact existing files without editing TESTING or its sentinel.",
+    "Missing archived mobile dependency path; added the existing dependency link.",
+    "Turbopack rejected the outside-root shared dependency junction; retained own junctions under ignored tmp and installed locked dependencies locally, offline, downloaded0, ignore-scripts."
+  ],
+  "w_integration": "w-named-merge-v1.json;28 named sources plus API regenerated in W and matched byte-for-byte.",
+  "actual_server_log": {
+    "path": "C:\\Users\\aquap\\AppData\\Local\\Temp\\pytest-of-aquap\\pytest-6271\\test_installed_server_enforces0\\server.log",
+    "sha256": "f7045327a82f3b2b91adf3a963c72fb07557fa416d3edef258ea43938410db21"
+  },
+  "boundary": "Real local PostgreSQL, app roles, installed LangGraph API/HTTP and production frontend build; models/providers/auth and source input are synthetic where stated. No paid model, actual business provider effect, original DEV/E2E migration, commit or deployment.",
+  "whole_accepted": false,
+  "w_full_gate": "v4 pending",
+  "actual_model_cost_krw": 8109,
+  "native_additional_reservation_krw": 55,
+  "archive": {
+    "path": "candidate-compatibility-v2.zip",
+    "sha256": "00d8a77a2d7afa6744176785c850c68c89a216750cdf9bcdc9e3a2b2c918e6d1",
+    "entries": {
+      "candidate-evidence/tmp/next-candidate-build-v1.log": "5ec8332e0e867f66f422a44dec30257701e23438296a73bac41c4b9036f101eb",
+      "candidate-evidence/tmp/next-candidate-build-v2.log": "531b36e128e56310bff9bc4470326b28e66282de8492df5c67de28dce8087773",
+      "candidate-evidence/tmp/next-candidate-cold-server-pg-v1.log": "91995a5f359fdc1a731d6c8f4fbf934534d9e2f2afc2f003383a7ac872d64d8e",
+      "candidate-evidence/tmp/next-candidate-cold-server-pg-v1.xml": "6b0d15c52f34fe410da4f97156c5c24c119d07b0914644813f5b2b839164668a",
+      "candidate-evidence/tmp/next-candidate-compatibility-v2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "candidate-evidence/tmp/next-candidate-db-created-v1.json": "4d423bb8ad444098f6f25b1db04c6f57188332f48927b6717115a85a20709862",
+      "candidate-evidence/tmp/next-candidate-dependencies-local-v1.log": "88a9b2c99097e53627b39dce8ff6379d26783b032079dba15bfa43c7239631e7",
+      "candidate-evidence/tmp/next-candidate-eval-db-created-v1.json": "53b4cc55820b046cf166cad838a7a842f2ba741a9eaff1594a1588602c6d89d0",
+      "candidate-evidence/tmp/next-candidate-openapi-check-v2.log": "760098084484ba1049b6a8921e7260ee31cab73f7945beef9d8ae6b0ea68086c",
+      "candidate-evidence/tmp/next-candidate-openapi-v1.log": "20faddea1feb0a6a5d5a82a8651845a759f646a28c59d415563cff8d94f3aea9",
+      "candidate-evidence/tmp/next-candidate-readiness-repair-v1.json": "9f070e70ac872c8cac1fd8978c6ccbfe158360449c61c20bfc614eecf4ee4c56",
+      "candidate-evidence/tmp/next-candidate-related-pg-v1.log": "3ee4cd33090bab58b41de44b0eec0212e855d05dfea0b394195569ca580b093b",
+      "candidate-evidence/tmp/next-candidate-related-pg-v1.xml": "635130cc3318c137851a296308a780776c53ea9bdcc248a194cf2eddabcfd307",
+      "candidate-evidence/tmp/next-candidate-source-v1.log": "39e0119b60fee5dc5839fe72184335f8cd38d2514c8808888f972d4fb8b799dc",
+      "candidate-evidence/tmp/next-candidate-source-v2.log": "7eea51f1370022500013479a47241596a80196f0622641988e0176977f5e0e9d",
+      "candidate-evidence/tmp/next-candidate-static-v1.log": "7afbf9d501e13ee4623dfe859d1e2da9aafce81ef6c24cf9fcfc85a06a8bba05",
+      "candidate-evidence/tmp/next-candidate-static-v2.log": "4bc9e2a2fcb59126bc8004f322f6a5823090d7a6229df3764c2a320f8b35d717",
+      "candidate-evidence/tmp/next-candidate-unit-harness-v1.log": "893f38e99729968889976fc8a423c13c21fc557d57705ffc95c35fadc8f0644c",
+      "candidate-evidence/tmp/next-candidate-unit-harness-v1.xml": "324a4c8b90ac17c360034ff880d14eea05e85b4e9b11dcad12177c991d261453",
+      "candidate-evidence/tmp/next-candidate-unit-harness-v2.log": "cf455743f7112c96b40949023a438accac9c56ed3ad2bd600853350792c80b28",
+      "candidate-evidence/tmp/next-candidate-unit-harness-v2.xml": "bab38521215aa2b3ebfd34f4622d431a211b7486a1e18008aae9da05324ddf73",
+      "candidate-evidence/tmp/next-candidate-web-v1.log": "e5fe631c878c9bae7bb97adb96901bcade0c4b727ae79614af581f2ce3b1232c",
+      "candidate-evidence/tmp/next-candidate-web-v2.log": "82714d47d214a38806e5da567e20f95b50fff334f46027597703b3ace4cb754c",
+      "parents/candidate-assembly-v1.json": "15eaef239ccc02d788e2a0f89ade80a3441ef1a3f7a59c8ab1f4f2adc3d73411",
+      "parents/candidate-source-v1.json": "fd3bef6bc8d76b78f79a18726da8cac278be92cc9c12cb137156a993418adb45",
+      "parents/candidate-source-v2.json": "71023571212c23507fe3668b97c0074b00a074e7ab2bba9b54354e37492b4a06",
+      "parents/w-named-merge-v1.json": "dfea58d2c667a535bea3d6d6e27d843fa895d4a2b2ef245c4374f4b675602af2",
+      "actual-sdk-server/server.log": "f7045327a82f3b2b91adf3a963c72fb07557fa416d3edef258ea43938410db21",
+      "actual-sdk-server/langgraph.json": "d3d975ea63d7f44ae4fb20cf9b5eb8c3f1fced97704941ae13cae6322b3dd69b",
+      "tools/archive_next_candidate_compatibility_v2.py.txt": "013aa18193b706a2a32006016c9dd886e9b0d8af003a2d74d161b791255da786"
+    }
+  }
+}

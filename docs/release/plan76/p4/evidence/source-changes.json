@@ -1,0 +1,111 @@
+{
+  "baseline": "docs/release/plan76/p3/evidence/full-gate.json:source_after",
+  "files": {
+    ".env.example": {
+      "before": "db8d3f1ea55369e245ebd9832c276a08ba4b59a002b6a4ecddcb74215b114753",
+      "after": "9637ebd29add2a40009d99fbbdd5913b270163e7c28a74f517593cc257c40f80"
+    },
+    "agents/shared/remote_ports.py": {
+      "before": null,
+      "after": "a014ab5dcb6b47aa8aa3b937f8c7361fb790befa32f7e60e28308a5ae4acf8e7"
+    },
+    "deploy/gcp/production.env.example": {
+      "before": "bec2d750398e7c43ab5577d4633b9c1900b8d59b1d1652e2c31b52e76148bdd6",
+      "after": "a35c6f5903fa75319325d49e8252962d8d45daf98cc7143a3d6e9fd16b8ec82e"
+    },
+    "src/infrastructure/agent_execution/call_ledger.py": {
+      "before": null,
+      "after": "5c58e9622d4a63026fba3d7c9fa895a5434da4e88475d182d1336fbbab6e738a"
+    },
+    "src/infrastructure/agent_execution/port_service.py": {
+      "before": null,
+      "after": "7c18f0c09e5d4761b2b60cd7d000302b7d01bda04b4795b821043dea2d8b37f7"
+    },
+    "src/infrastructure/agent_execution/ports.py": {
+      "before": null,
+      "after": "97bf23741751992f31646f4c508de3f18eca2cff8bb83aaa68f1397a4ea95cfe"
+    },
+    "src/infrastructure/agent_execution/postgres_calls.py": {
+      "before": null,
+      "after": "374e24ebbecffae479735871a8749108e36034c3676f6f48928b32c81eabb12d"
+    },
+    "src/infrastructure/agents/middleware/kernel_tools.py": {
+      "before": "06781160b97c3b0e4e52b7f3e2630461b863da46e055c1fae916b4a01acfa8c2",
+      "after": "63245ecf472468345d8e142508af6eabf56a4b4a1a96c897dc629de281d5f170"
+    },
+    "src/infrastructure/agents/model_seam.py": {
+      "before": "c34fef1f37cfc3dd1a07dfbbdcfb65e456d6ce99d4f19f777476ab36e4a1fd78",
+      "after": "c1e79fab71db62815efa77abb9a42fbc697ed6e574d1b0b28d11b3ef676f8eeb"
+    },
+    "src/infrastructure/api/agent_runtime.py": {
+      "before": null,
+      "after": "fd7f4e60b09b37f84a96318a376c5944418fd4d07baa624a08503acef522a458"
+    },
+    "src/infrastructure/api/feature_flags.py": {
+      "before": "0df53258e4a2ea23d899804c79aabe69a4378931e210b43eb6bf6b362ce12fde",
+      "after": "72bfc7a456c32f5582b9831b03be06051f29bb67f1b45dbc4d7bcff732c13818"
+    },
+    "src/infrastructure/api/main.py": {
+      "before": "1cb562c1566a75b276fa1375d6ddd035b44ac143cb52f3855b54204939aec312",
+      "after": "89771d9a52171b07cb3556ce5f7b3582b045ab200a830aadf4670e1026905189"
+    },
+    "src/infrastructure/governance/manager_data.py": {
+      "before": "e08c9c199d0ec38f62057276f2fbd28bd6b1bc41e1171a13453c81da6a0e49d6",
+      "after": "903f3a7ddb7f2424f8cdc51ae1204fb3c2e37f3fe493d948c66bf626fe4d79a0"
+    },
+    "src/infrastructure/governance/return_artifact.py": {
+      "before": "65395a9ae8cf179a162345d29b5d71f13bccef4b687f4491a2703359ea61cef8",
+      "after": "357eb4b218954b5317f91a38cc074e9e0a8f244b04fad0746ad3c7b49b6e15be"
+    },
+    "src/infrastructure/persistence/migrations/0381_agent_remote_calls.sql": {
+      "before": null,
+      "after": "5024ea160ba6c4afeb54ea1a35b38f2dabea4dd5f79eb2840246d9d696b8b918"
+    },
+    "test/integration/agents/test_plan76_remote_ports_server.py": {
+      "before": null,
+      "after": "ad9057146f9d15e016303ba23297875bbad98cdff1394209a4d754f1ee647632"
+    },
+    "test/support/plan76_p4_bindings.py": {
+      "before": null,
+      "after": "430c99529d8855ad1e0f5590ab89ab6c50b2549c4d84d6e76ca2431731498641"
+    },
+    "test/support/plan76_p4_seoul.py": {
+      "before": null,
+      "after": "b60358cbfb9a360b4b71b98168f2342aa83d6bfa33f47fa0a942bcbb63cbf7b3"
+    },
+    "test/support/plan76_p4_server.py": {
+      "before": null,
+      "after": "268796ea51e27e34f776eba555a8b9397719c7d6e90094f55c2bf0caf6230e5b"
+    },
+    "test/unit/agents/test_execution_governance.py": {
+      "before": "c471b654f45488141e56c3366ac8f096d589224a7fed34aa14afbe5427403bc8",
+      "after": "2fa3222e4551626f3132bfa78cedef5b33fedb055d6452d72c0a8cce34af9b77"
+    },
+    "test/unit/agents/test_kernel_tools_are_bound.py": {
+      "before": "8a07259fd8613c451e048b058b83aee9bcbd14c528a313c17f84c7f7b4d1459b",
+      "after": "21cb18a157b08039b026b415f1f1c2be2e389561d86cbc9679fd6e15530eb531"
+    },
+    "test/unit/agents/test_remote_port_service.py": {
+      "before": null,
+      "after": "4171881c0758f295d81b56dfc445596808fdb769adc745c1955a3db7ea098bd1"
+    },
+    "test/unit/agents/test_remote_ports.py": {
+      "before": null,
+      "after": "64d6b894ae200bc14ec6acdd10c47ea60a51015786019d6872f1aa1d150b78df"
+    },
+    "test/unit/deploy/test_plan40_flag_deploy_wiring.py": {
+      "before": "44fdb2d424566faea9667ab95dab08b5a49d90005dc22d0649ccbd118f8050c1",
+      "after": "a546cf5a2148d07cefe1d0668fab89c9c6779a5164f6b4a7b1ee4d6647914818"
+    },
+    "web/lib/api/generated.ts": {
+      "before": "35413270ea869165c9d729ea1be9f84153dac2de6ad3918f45ae93a917e82d52",
+      "after": "450758a4bfb435e6b0887b81d6a85ee534e9a7d3b8ba695240b5a7d3b0833d5b"
+    },
+    "web/lib/feature-flags.ts": {
+      "before": "c19d97b92a565e31dcc4d670d4571957e3a8db2efadccef02ef8ee775d8ba890",
+      "after": "418f9c728a6d359eee3f49209be2698765b2e77065db798d24b0847a289fa653"
+    }
+  },
+  "deleted": [],
+  "source_count": 10202
+}

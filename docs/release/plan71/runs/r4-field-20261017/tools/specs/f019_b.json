@@ -1,0 +1,8 @@
+{
+ "out": "docs/release/plan71/runs/r4-field-20261017/vacancy-revision-draft-mutations-b.json",
+ "tests": ["test/integration/test_vacancy_revision_draft_pg.py"],
+ "mutations": [
+  {"name": "stale_reply_accepted", "file": "src/infrastructure/api/schedules.py",
+   "old": "or str(reply[\"id\"]) != str(selection[\"payload\"].get(\"response_id\"))", "new": "or False"}
+ ]
+}

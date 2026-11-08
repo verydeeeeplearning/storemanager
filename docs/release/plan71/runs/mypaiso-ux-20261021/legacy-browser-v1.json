@@ -1,0 +1,27 @@
+{
+  "environment": "Actual Next/BFF at loopback 33381 with synthetic API 33380 and unchanged test authentication; no actual model/Agent trace/DB operation.",
+  "desktop": {
+    "floatingEntry": false,
+    "navCount": 8,
+    "oldShell": false,
+    "overflow": false,
+    "panel": true,
+    "store": "성수점 · 디자인 검증용",
+    "url": "/store",
+    "width": 1208
+  },
+  "activity": {
+    "backLink": true,
+    "navCount": 8,
+    "store": "성수점 · 디자인 검증용",
+    "url": "/manager/activity"
+  },
+  "responsibilities": {
+    "backLink": true,
+    "navCount": 8,
+    "store": "성수점 · 디자인 검증용",
+    "url": "/manager/responsibilities"
+  },
+  "mobile": "Verified in standard fixture E2E e2e-legacy-v1.log; no separate physical-phone check.",
+  "screenshot": "tmp/mypaiso-legacy-desktop-20261022.png"
+}

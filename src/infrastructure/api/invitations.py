@@ -43,6 +43,7 @@ import hashlib
 import logging
 import secrets
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, NoReturn
 from uuid import UUID, uuid4
@@ -91,6 +92,9 @@ _ISSUER_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
 초대 할 수 있게하자 그래야 Account manager 의 버든이 줄어"*. 다점포 점주가 모든 매장의
 모든 직원을 손으로 부르는 구조는 매장이 늘수록 점주 한 사람에게 병목이 된다.
 """
+
+_TERMS_ROLES = frozenset({"owner", "hq_admin"})
+"""채용 조건(입사일·시급)을 확정할 수 있는 역할. 매니저는 초대만 보낼 수 있다."""
 
 _MANAGER_INVITABLE_ROLES = frozenset({"staff"})
 """🔒 **매니저는 매니저를 만들 수 없다.**
@@ -150,6 +154,15 @@ class IssueInvitationBody(BaseModel):
     role: str = Field(default="staff")
     invitee_label: str | None = Field(default=None, alias="inviteeLabel", max_length=40)
     ttl_days: int = Field(default=DEFAULT_INVITATION_TTL_DAYS, alias="ttlDays", ge=1, le=30)
+    hire_date: date | None = Field(default=None, alias="hireDate")
+    hourly_wage_krw: int | None = Field(default=None, alias="hourlyWageKrw", ge=1, le=1_000_000)
+
+    @field_validator("hire_date")
+    @classmethod
+    def _hire_date_not_in_the_future(cls, value: date | None) -> date | None:
+        if value is not None and value > _business_today():
+            raise ValueError("미래 날짜는 받지 않는다")
+        return value
 
     @field_validator("store_id")
     @classmethod
@@ -206,14 +219,15 @@ class AcceptInvitationBody(BaseModel):
     name: str = Field(min_length=1, max_length=40)
     self_consent_ref: str = Field(alias="selfConsentRef", min_length=1, max_length=200)
     birth_date: date = Field(alias="birthDate")
-    hire_date: date = Field(alias="hireDate")
+    # 점주가 입사일을 확정한 초대에서는 보내지 않아도 된다. 보내면 확정값과 같아야 한다.
+    hire_date: date | None = Field(default=None, alias="hireDate")
 
     @field_validator("birth_date", "hire_date")
     @classmethod
-    def _not_in_the_future(cls, value: date) -> date:
+    def _not_in_the_future(cls, value: date | None) -> date | None:
         # 🔒 미래 입사일은 계속근로기간을 음수로 만들고, 미래 생년월일은 나이를 음수로
         #    만든다. `payroll.py:105` 가 그것을 예외로 올리므로 여기서 먼저 거른다.
-        if value > _business_today():
+        if value is not None and value > _business_today():
             raise ValueError("미래 날짜는 받지 않는다")
         return value
 
@@ -227,6 +241,9 @@ class InvitationDTO(BaseModel):
     status: str
     expiresAt: datetime
     createdAt: datetime
+    hireDate: date | None = None
+    # 시급 금액은 발급 화면 밖으로 내지 않는다. 확정 여부만 알린다.
+    wageConfirmed: bool = False
 
 
 class IssuedInvitationDTO(BaseModel):
@@ -253,6 +270,7 @@ class InvitationPreviewDTO(BaseModel):
     expiresAt: datetime
     acceptable: bool
     rejection: str | None = None
+    hireDate: date | None = None
 
 
 class AcceptedInvitationDTO(BaseModel):
@@ -277,6 +295,8 @@ def _invitation_dto(row: dict[str, Any]) -> InvitationDTO:
         status=str(row["status"]),
         expiresAt=row["expires_at"],
         createdAt=row["created_at"],
+        hireDate=row.get("confirmed_hire_date"),
+        wageConfirmed=row.get("confirmed_hourly_wage_krw") is not None,
     )
 
 
@@ -293,11 +313,13 @@ class PostgresStaffInvitationService:
         self._clock = clock
 
     @staticmethod
-    def _require_issuer(identity: ProductIdentity, role: str) -> None:
+    def _require_issuer(identity: ProductIdentity, role: str, *, sets_terms: bool = False) -> None:
         if identity.role not in _ISSUER_ROLES:
             raise PermissionDenied("inviting a member requires an owner or store manager role")
         if identity.role == "store_manager" and role not in _MANAGER_INVITABLE_ROLES:
             raise PermissionDenied("a store manager may only invite staff")
+        if sets_terms and identity.role not in _TERMS_ROLES:
+            raise PermissionDenied("hiring terms are confirmed by an owner or head-office admin")
 
     def issue(
         self,
@@ -307,8 +329,12 @@ class PostgresStaffInvitationService:
         role: str,
         invitee_label: str | None,
         ttl_days: int,
+        hire_date: date | None = None,
+        hourly_wage_krw: int | None = None,
     ) -> IssuedInvitationDTO:
-        self._require_issuer(identity, role)
+        self._require_issuer(
+            identity, role, sets_terms=hire_date is not None or hourly_wage_krw is not None
+        )
         now = self._clock()
         # 🔒 도메인이 먼저 본다 — 역할·만료 불변식은 SQL 이 아니라 여기서 정해진다.
         invitation = StaffInvitation(
@@ -319,6 +345,8 @@ class PostgresStaffInvitationService:
             invited_by=identity.actor_id,
             expires_at=now + timedelta(days=ttl_days),
             invitee_label=invitee_label,
+            confirmed_hire_date=hire_date,
+            confirmed_hourly_wage_krw=hourly_wage_krw,
         )
         token = secrets.token_urlsafe(_TOKEN_BYTES)
 
@@ -338,8 +366,8 @@ class PostgresStaffInvitationService:
                 cur.execute(
                     "INSERT INTO staff_invitations"
                     "(id,tenant_id,store_id,role,token_hash,invited_by,invitee_label,"
-                    "expires_at,created_at) "
-                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,clock_timestamp()) RETURNING *",
+                    "expires_at,confirmed_hire_date,confirmed_hourly_wage_krw,created_at) "
+                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,clock_timestamp()) RETURNING *",
                     (
                         invitation.invitation_id,
                         invitation.tenant_id,
@@ -349,6 +377,8 @@ class PostgresStaffInvitationService:
                         invitation.invited_by,
                         invitation.invitee_label,
                         invitation.expires_at,
+                        invitation.confirmed_hire_date,
+                        invitation.confirmed_hourly_wage_krw,
                     ),
                 )
                 row = cur.fetchone()
@@ -438,6 +468,8 @@ class PostgresInvitationAcceptanceService:
             expires_at=row["expires_at"],
             state=InvitationState(str(row["status"])),
             invitee_label=row.get("invitee_label"),
+            confirmed_hire_date=row.get("confirmed_hire_date"),
+            confirmed_hourly_wage_krw=row.get("confirmed_hourly_wage_krw"),
         )
 
     def preview(self, token: str) -> InvitationPreviewDTO:
@@ -460,6 +492,7 @@ class PostgresInvitationAcceptanceService:
             expiresAt=invitation.expires_at,
             acceptable=rejection is None,
             rejection=None if rejection is None else str(rejection),
+            hireDate=invitation.confirmed_hire_date,
         )
 
     def accept(
@@ -470,7 +503,7 @@ class PostgresInvitationAcceptanceService:
         name: str,
         self_consent_ref: str,
         birth_date: date,
-        hire_date: date,
+        hire_date: date | None,
     ) -> AcceptedInvitationDTO:
         now = self._clock()
         # 🔴 여기가 `now.date()` 였다. 서버는 UTC 로 돌므로 KST 00:00~09:00 에는
@@ -500,6 +533,10 @@ class PostgresInvitationAcceptanceService:
                 )
                 self._require_fresh_reactivation(cur, user.actor_id, invitation)
                 self._ensure_user(cur, user.actor_id, invitation)
+                # 입사일 정본은 점주 확정값이다. 확정값이 없는 옛 초대에서만 수락자 입력을 쓴다.
+                registration = replace(
+                    registration, hire_date=_resolve_hire_date(invitation, hire_date)
+                )
                 self._insert_staff(cur, registration, invitation)
                 self._grant_membership(cur, user.actor_id, invitation)
                 cur.execute(
@@ -607,12 +644,18 @@ class PostgresInvitationAcceptanceService:
         """
         cur.execute(
             "INSERT INTO staff(id,tenant_id,staff_id,name,role,employment_status,"
-            "self_consent_ref,is_minor,hire_date) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) "
+            "self_consent_ref,is_minor,hire_date,hourly_wage_krw) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) "
             "ON CONFLICT (tenant_id,staff_id) DO UPDATE SET "
             "name=EXCLUDED.name, role=EXCLUDED.role, "
             "employment_status=EXCLUDED.employment_status, "
-            "self_consent_ref=EXCLUDED.self_consent_ref, is_minor=EXCLUDED.is_minor, "
-            "hire_date=EXCLUDED.hire_date",
+            "self_consent_ref=EXCLUDED.self_consent_ref, "
+            # 재수락이 연소자 보호를 끄지 못하게 한다. 해제는 점주 확인을 거쳐야 한다.
+            "is_minor=(staff.is_minor OR EXCLUDED.is_minor), "
+            # 점주가 새로 확정한 입사일만 기존 값을 바꾼다. 수락자 입력은 기존 값을 덮지 않는다.
+            "hire_date=CASE WHEN %s THEN EXCLUDED.hire_date "
+            "ELSE COALESCE(staff.hire_date, EXCLUDED.hire_date) END, "
+            "hourly_wage_krw=COALESCE(EXCLUDED.hourly_wage_krw, staff.hourly_wage_krw)",
             (
                 str(uuid4()),
                 invitation.tenant_id,
@@ -623,6 +666,8 @@ class PostgresInvitationAcceptanceService:
                 registration.self_consent_ref,
                 registration.is_minor,
                 registration.hire_date,
+                invitation.confirmed_hourly_wage_krw,
+                invitation.confirmed_hire_date is not None,
             ),
         )
 
@@ -659,6 +704,18 @@ class PostgresInvitationAcceptanceService:
             "AND store_id=%s AND role=%s AND status<>'active'",
             (invitation.tenant_id, actor_id, invitation.store_id, invitation.role),
         )
+
+
+def _resolve_hire_date(invitation: StaffInvitation, submitted: date | None) -> date:
+    """Owner-confirmed date wins; a different submitted date is refused, not ignored."""
+    confirmed = invitation.confirmed_hire_date
+    if confirmed is not None:
+        if submitted is not None and submitted != confirmed:
+            raise InvalidValue("hire date differs from the date the owner confirmed")
+        return confirmed
+    if submitted is None:
+        raise InvalidValue("hire date is required when the owner has not confirmed one")
+    return submitted
 
 
 def _is_minor(birth_date: date, today: date) -> bool:
@@ -747,6 +804,8 @@ def create_invitation_router(
                 role=body.role,
                 invitee_label=body.invitee_label,
                 ttl_days=body.ttl_days,
+                hire_date=body.hire_date,
+                hourly_wage_krw=body.hourly_wage_krw,
             )
         except Exception as exc:
             translate(exc)

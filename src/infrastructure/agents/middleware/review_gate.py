@@ -12,6 +12,7 @@ handler를 부르지 않으면 툴은 실행되지 않는다.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -63,7 +64,7 @@ class ReviewGate(AgentMiddleware[Any, Any]):
         if request.tool_call.get("name") != self._tool_name:
             return await handler(request)
 
-        decision = self._review(request)
+        decision = await asyncio.to_thread(self._review, request)
         if isinstance(decision, ToolMessage):
             return decision
         return await handler(decision)

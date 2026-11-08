@@ -236,7 +236,8 @@ export function BillingPanel({ state, billableStores, subscription }: {
     <section className="billing-panel" aria-labelledby="billing-title">
       <h2 id="billing-title">결제 — {view.label}</h2>
       {/* 🔒 **지금 무슨 상태인가**를 먼저 말한다. 다섯 값이 각각 다른 문장을 갖는다. */}
-      <p className={view.tone === 'done' ? 'reg-hint' : 'shell-warn'} role="status">
+      {/* 떠다니는 캐릭터가 상태 문장을 덮지 않게 피할 자리로 표시한다(webapp-upgrade F6). */}
+      <p className={view.tone === 'done' ? 'reg-hint' : 'shell-warn'} role="status" data-companion-obstacle>
         {view.what}
       </p>
       {operationInFlight || operationUnknown ? (
@@ -257,11 +258,13 @@ export function BillingPanel({ state, billableStores, subscription }: {
           {isFirstRegistration(currentState) ? (
             <p className="reg-hint">
               {/* 🔒 [P3] — 잠금이지 삭제가 아니다. 여기서도 같은 약속을 지킨다. */}
-              결제를 등록하면 매장 등록이 확정되고 마진·재고·지원사업 기능이 열립니다.
-              지금까지 기록한 내용은 그대로 보관됩니다.
+              {/* 🔒 결제만으로 확정되지 않는다 — 결제 뒤 '등록 확정'을 따로 누른다(`commit_store`). */}
+              결제를 등록한 뒤 등록 진행 화면에서 등록을 확정하면 마진·재고·지원사업 기능이
+              열립니다. 지금까지 기록한 내용은 그대로 보관됩니다.
             </p>
           ) : null}
-          <p className="reg-hint">과금 단위는 매장이고, 청구 주체는 계정입니다.</p>
+          {/* [D1] 과금 단위는 매장, 청구 주체는 계정이다. 뜻은 그대로 두고 점주의 말로 쓴다. */}
+          <p className="reg-hint">요금은 매장 1곳마다 계산되고, 계정 하나로 청구됩니다.</p>
           {/*
             🔴 **화면에 요금이 한 번도 나오지 않았다** (리뷰 A-08). 허브 카드는
                `이용 요금` 을 약속했고 본문은 4줄이었다. 요금을 지어낼 수는 없지만
@@ -354,7 +357,8 @@ export function BillingPanel({ state, billableStores, subscription }: {
               해지하면 유료 기능이 잠깁니다. 기록은 지워지지 않고, 다시 등록하면 이어서 쓸 수
               있습니다.
             </p>
-            <button type="button" className="button" onClick={() => setConfirming(true)}>
+            {/* 🔒 패널의 주요 행동이 아니다 — 작은 보조 버튼으로 내용 폭만 차지한다(F14). */}
+            <button type="button" className="button secondary billing-cancel" onClick={() => setConfirming(true)}>
               구독 해지
             </button>
           </>

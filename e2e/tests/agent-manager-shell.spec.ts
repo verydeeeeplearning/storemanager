@@ -8,7 +8,7 @@ import { expect, test } from '../fixtures/seed-state';
  *    셸이 열린 상태는 실제 API 를 쓰는 live 구성에서 다룬다.
  */
 
-for (const path of ['/manager', '/manager/work', '/manager/context']) {
+for (const path of ['/manager', '/manager/work']) {
   test(`${path} 는 열림을 확인하지 못하면 오늘 화면으로 안내한다`, async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole('heading', { name: '매니저를 아직 쓸 수 없어요' })).toBeVisible();
@@ -18,6 +18,15 @@ for (const path of ['/manager', '/manager/work', '/manager/context']) {
     await expect(page).toHaveURL(/\/today$/);
   });
 }
+
+test('이전 우리 가게 주소도 같은 매장 기능과 공통 메뉴를 보여 준다', async ({ page }) => {
+  await page.goto('/manager/context');
+  await expect(page.getByRole('heading', { name: '우리 가게', level: 1 })).toBeVisible();
+  const nav = page.getByRole('navigation', { name: '주요 메뉴' });
+  await expect(nav.locator('> .pos-nav a')).toHaveCount(8);
+  await expect(nav.locator('> .pos-nav a[href="/store"]')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: '매장 화면', exact: true })).toHaveCount(0);
+});
 
 test('오늘 화면은 서버가 열지 않은 매니저 진입 링크를 보이지 않는다', async ({ page }) => {
   await page.goto('/today');

@@ -66,10 +66,11 @@ export interface Hq02Probe {
 }
 
 function runProbe(command: string, ...args: string[]): JsonRecord {
-  const result = spawnSync('uv', ['run', '--frozen', '--no-sync', 'python', HQ02_HELPER, command, ...args], {
+  const result = spawnSync(process.platform === 'win32' ? 'uv.exe' : 'uv', ['run', '--frozen', '--no-sync', 'python', HQ02_HELPER, command, ...args], {
     cwd: process.cwd(),
     encoding: 'utf8',
-    shell: process.platform === 'win32',
+    shell: false,
+    windowsHide: true,
   });
   expect(result.status, result.stderr).toBe(0);
   return JSON.parse(result.stdout) as JsonRecord;

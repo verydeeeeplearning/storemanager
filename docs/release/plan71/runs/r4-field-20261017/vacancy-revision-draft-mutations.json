@@ -1,0 +1,113 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 13,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "unavailable_reply_accepted",
+      "file": "src/infrastructure/api/schedules.py",
+      "detected": false,
+      "tests": 13,
+      "failed_tests": [],
+      "setup_errors": []
+    },
+    {
+      "mutation": "stale_reply_accepted",
+      "file": "src/infrastructure/api/schedules.py",
+      "detected": false,
+      "tests": 13,
+      "failed_tests": [],
+      "setup_errors": []
+    },
+    {
+      "mutation": "withdrawal_ignored",
+      "file": "src/infrastructure/api/schedules.py",
+      "detected": true,
+      "tests": 13,
+      "failed_tests": [
+        "test_a_candidate_who_withdrew_after_the_selection_cannot_be_put_on_the_schedule"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "newer_draft_ignored",
+      "file": "src/infrastructure/api/schedules.py",
+      "detected": true,
+      "tests": 13,
+      "failed_tests": [
+        "test_a_schedule_that_already_has_a_newer_draft_is_a_conflict"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "unconfirmed_cycle_ignored",
+      "file": "src/infrastructure/api/schedules.py",
+      "detected": false,
+      "tests": 13,
+      "failed_tests": [],
+      "setup_errors": []
+    },
+    {
+      "mutation": "other_persons_assignment_swapped",
+      "file": "src/infrastructure/api/schedules.py",
+      "detected": false,
+      "tests": 13,
+      "failed_tests": [],
+      "setup_errors": []
+    },
+    {
+      "mutation": "unpublished_shift_accepted",
+      "file": "src/infrastructure/api/schedules.py",
+      "detected": true,
+      "tests": 13,
+      "failed_tests": [
+        "test_a_vacated_shift_that_no_schedule_approval_published_is_refused"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "stale_base_version",
+      "file": "src/infrastructure/api/schedules.py",
+      "detected": true,
+      "tests": 13,
+      "failed_tests": [
+        "test_the_server_swaps_only_the_vacated_assignment_for_the_selected_candidate",
+        "test_asking_again_returns_the_same_draft_and_makes_no_new_version",
+        "test_the_client_cannot_name_the_assignment_the_staff_or_the_times",
+        "test_the_revision_goes_through_the_normal_approval_and_only_then_changes_the_schedule",
+        "test_the_vacancy_detail_points_at_its_revision_draft"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "replay_key_not_stable",
+      "file": "src/infrastructure/api/schedules.py",
+      "detected": true,
+      "tests": 13,
+      "failed_tests": [
+        "test_asking_again_returns_the_same_draft_and_makes_no_new_version",
+        "test_the_vacancy_detail_points_at_its_revision_draft"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "action_never_offered",
+      "file": "src/infrastructure/api/schedules.py",
+      "detected": true,
+      "tests": 13,
+      "failed_tests": [
+        "test_the_vacancy_detail_points_at_its_revision_draft"
+      ],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/infrastructure/api/schedules.py": "46974905c3f963449dfcfedc46ab9a8038dfb93250af5a6e3b589a6f69280f50",
+    "test/integration/test_vacancy_revision_draft_pg.py": "59c19cf7cdc9e394cec89b3cfb86f32b44fa3e962f32ec6a179649cbdf2c182f"
+  }
+}

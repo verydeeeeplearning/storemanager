@@ -11,9 +11,12 @@ from typing import Protocol
 
 from src.domain.agents.entities.judgment import JudgmentCandidate
 from src.domain.agents.value_objects.ids import CaseId, StoreId
+from src.domain.value_objects.driver_data import DeliveryResult
 
 
 class NotifierPort(Protocol):
     """검토를 통과한 신호를 사장님에게 전달한다."""
 
-    def send(self, store_id: StoreId, case_id: CaseId, candidate: JudgmentCandidate) -> None: ...
+    def send(
+        self, store_id: StoreId, case_id: CaseId, candidate: JudgmentCandidate
+    ) -> DeliveryResult: ...

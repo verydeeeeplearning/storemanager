@@ -205,8 +205,9 @@ export function isMapConfirmed(store: {
 export const STORE_STATE_LABEL: Record<string, string> = {
   STORE_DRAFT: '등록 중',
   STORE_ACTIVE: '운영 중',
-  STORE_FAILED_RETRYABLE: '등록 실패 — 다시 시도',
-  REVIEW_REQUIRED: '확인 필요',
+  // 🔒 화면 머리·등록 진행과 같은 이름으로 시작한다(`onboardingStage`, webapp-upgrade F13).
+  STORE_FAILED_RETRYABLE: '확정 실패 · 다시 확정',
+  REVIEW_REQUIRED: '검토 필요',
 };
 
 /** `31` §2.2 — 확인 화면 도착 시 미완료면 스켈레톤 + 5s 폴링. */

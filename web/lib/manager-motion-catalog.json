@@ -1,0 +1,1071 @@
+{
+  "version": 1,
+  "rigVersion": 2,
+  "motions": [
+    {
+      "id": "ID01",
+      "title": "한쪽 다리에 체중 싣기",
+      "duration_ms": [
+        1400,
+        2200
+      ],
+      "cooldown_ms": 90000,
+      "trigger": "ambient_idle",
+      "surfaces": [
+        "edge",
+        "panel_full"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "pelvis",
+        "foot_contact"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "ID02",
+      "title": "조끼 앞자락 정돈하기",
+      "duration_ms": [
+        1200,
+        1800
+      ],
+      "cooldown_ms": 180000,
+      "trigger": "ambient_idle",
+      "surfaces": [
+        "edge",
+        "panel_full"
+      ],
+      "interrupt": "release_contact",
+      "requirements": [
+        "torso",
+        "hand_vest_contact"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "ID03",
+      "title": "양손을 등 뒤로 모으기",
+      "duration_ms": [
+        1200,
+        1800
+      ],
+      "cooldown_ms": 120000,
+      "trigger": "ambient_idle",
+      "surfaces": [
+        "edge",
+        "panel_full"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "shoulder",
+        "arm"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "ID04",
+      "title": "한쪽씩 귀 움직이기",
+      "duration_ms": [
+        350,
+        650
+      ],
+      "cooldown_ms": 30000,
+      "trigger": "ambient_idle",
+      "surfaces": [
+        "edge",
+        "panel_full",
+        "panel_face"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "ear"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "IN01",
+      "title": "고개를 기울이며 귀 기울이기",
+      "duration_ms": [
+        700,
+        1100
+      ],
+      "cooldown_ms": 15000,
+      "trigger": "user_attention",
+      "surfaces": [
+        "edge",
+        "panel_full",
+        "panel_face"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "head",
+        "ear"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "IN02",
+      "title": "몸을 살짝 앞으로 내밀기",
+      "duration_ms": [
+        700,
+        1100
+      ],
+      "cooldown_ms": 20000,
+      "trigger": "user_attention",
+      "surfaces": [
+        "edge",
+        "panel_full",
+        "panel_face"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "spine",
+        "head"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "IN03",
+      "title": "안경 너머로 바라보기",
+      "duration_ms": [
+        600,
+        900
+      ],
+      "cooldown_ms": 45000,
+      "trigger": "user_attention",
+      "surfaces": [
+        "edge",
+        "panel_full",
+        "panel_face"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "head",
+        "gaze",
+        "glasses_fit"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "IN04",
+      "title": "짧게 윙크하기",
+      "duration_ms": [
+        450,
+        700
+      ],
+      "cooldown_ms": 60000,
+      "trigger": "explicit_greeting",
+      "surfaces": [
+        "edge",
+        "panel_full",
+        "panel_face"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "independent_lids"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "morph_gesture"
+    },
+    {
+      "id": "AC01",
+      "title": "자세를 바로잡기",
+      "duration_ms": [
+        550,
+        850
+      ],
+      "cooldown_ms": 10000,
+      "trigger": "task_receipt",
+      "surfaces": [
+        "edge",
+        "panel_full",
+        "panel_face"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "spine",
+        "head"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "AC02",
+      "title": "소매를 정돈하기",
+      "duration_ms": [
+        1200,
+        1800
+      ],
+      "cooldown_ms": 120000,
+      "trigger": "task_receipt",
+      "surfaces": [
+        "edge",
+        "panel_full"
+      ],
+      "interrupt": "release_contact",
+      "requirements": [
+        "hand_cuff_contact"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "AC03",
+      "title": "손등으로 안경 고쳐 쓰기",
+      "duration_ms": [
+        900,
+        1400
+      ],
+      "cooldown_ms": 90000,
+      "trigger": "task_receipt",
+      "surfaces": [
+        "edge",
+        "panel_full"
+      ],
+      "interrupt": "release_contact",
+      "requirements": [
+        "hand_glasses_contact"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "AC04",
+      "title": "작은 수첩 펼치기",
+      "duration_ms": [
+        900,
+        1400
+      ],
+      "cooldown_ms": 30000,
+      "trigger": "task_receipt",
+      "surfaces": [
+        "edge",
+        "panel_full"
+      ],
+      "interrupt": "release_contact",
+      "requirements": [
+        "notebook",
+        "wrist_socket"
+      ],
+      "repeat": "once",
+      "finish": "hold_prop",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "PR01",
+      "title": "턱에 손 대기",
+      "duration_ms": [
+        1200,
+        1800
+      ],
+      "cooldown_ms": 60000,
+      "trigger": "answer_wait",
+      "surfaces": [
+        "edge",
+        "panel_full"
+      ],
+      "interrupt": "release_contact",
+      "requirements": [
+        "hand_chin_contact"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "PR02",
+      "title": "잠깐 위를 바라보기",
+      "duration_ms": [
+        700,
+        1100
+      ],
+      "cooldown_ms": 45000,
+      "trigger": "answer_wait",
+      "surfaces": [
+        "edge",
+        "panel_full",
+        "panel_face"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "head",
+        "gaze"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "PR03",
+      "title": "안경테를 잡고 생각하기",
+      "duration_ms": [
+        1200,
+        1800
+      ],
+      "cooldown_ms": 90000,
+      "trigger": "answer_wait",
+      "surfaces": [
+        "edge",
+        "panel_full"
+      ],
+      "interrupt": "release_contact",
+      "requirements": [
+        "hand_glasses_contact"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "PR04",
+      "title": "한두 걸음 생각하며 걷기",
+      "duration_ms": [
+        1500,
+        2500
+      ],
+      "cooldown_ms": 90000,
+      "trigger": "stable_answer_wait",
+      "surfaces": [
+        "edge"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "locomotion",
+        "safe_corridor"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "RV01",
+      "title": "화면과 메모를 번갈아 보기",
+      "duration_ms": [
+        1000,
+        1600
+      ],
+      "cooldown_ms": 30000,
+      "trigger": "verified_read_stage",
+      "surfaces": [
+        "edge",
+        "panel_full"
+      ],
+      "interrupt": "release_contact",
+      "requirements": [
+        "notebook",
+        "verified_stage"
+      ],
+      "repeat": "once",
+      "finish": "hold_prop",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "RV02",
+      "title": "두 자료를 비교하듯 좌우 보기",
+      "duration_ms": [
+        900,
+        1400
+      ],
+      "cooldown_ms": 30000,
+      "trigger": "verified_read_stage",
+      "surfaces": [
+        "edge",
+        "panel_full",
+        "panel_face"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "head",
+        "gaze",
+        "verified_stage"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "RV03",
+      "title": "수첩에 짧게 기록하기",
+      "duration_ms": [
+        1200,
+        2000
+      ],
+      "cooldown_ms": 45000,
+      "trigger": "verified_read_stage",
+      "surfaces": [
+        "edge",
+        "panel_full"
+      ],
+      "interrupt": "release_contact",
+      "requirements": [
+        "notebook",
+        "pen",
+        "wrist_socket",
+        "verified_stage"
+      ],
+      "repeat": "once",
+      "finish": "hold_prop",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "RV04",
+      "title": "작은 영수증 살펴보기",
+      "duration_ms": [
+        1100,
+        1800
+      ],
+      "cooldown_ms": 60000,
+      "trigger": "verified_receipt_read",
+      "surfaces": [
+        "edge",
+        "panel_full"
+      ],
+      "interrupt": "release_contact",
+      "requirements": [
+        "receipt",
+        "wrist_socket",
+        "verified_stage"
+      ],
+      "repeat": "once",
+      "finish": "stow_prop",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "EX01",
+      "title": "손을 펴서 결과 카드 안내하기",
+      "duration_ms": [
+        800,
+        1200
+      ],
+      "cooldown_ms": 10000,
+      "trigger": "reply_visible",
+      "surfaces": [
+        "edge",
+        "panel_full"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "arm",
+        "visible_target"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "EX02",
+      "title": "설명 후 사용자 쪽으로 돌아보기",
+      "duration_ms": [
+        550,
+        900
+      ],
+      "cooldown_ms": 10000,
+      "trigger": "reply_visible",
+      "surfaces": [
+        "edge",
+        "panel_full",
+        "panel_face"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "head",
+        "gaze"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "EX03",
+      "title": "안전한 영역 안에서 비켜 안내하기",
+      "duration_ms": [
+        900,
+        1400
+      ],
+      "cooldown_ms": 30000,
+      "trigger": "reply_visible",
+      "surfaces": [
+        "edge"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "locomotion",
+        "safe_corridor",
+        "visible_target"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "EX04",
+      "title": "손으로 결과 영역을 짧게 짚기",
+      "duration_ms": [
+        800,
+        1200
+      ],
+      "cooldown_ms": 20000,
+      "trigger": "reply_visible",
+      "surfaces": [
+        "edge",
+        "panel_full"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "arm",
+        "visible_target"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "CO01",
+      "title": "어깨 힘을 풀며 안도하기",
+      "duration_ms": [
+        900,
+        1400
+      ],
+      "cooldown_ms": 20000,
+      "trigger": "business_completed",
+      "surfaces": [
+        "edge",
+        "panel_full",
+        "panel_face"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "spine",
+        "head",
+        "soft_smile"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "CO02",
+      "title": "작게 두 팔 들기",
+      "duration_ms": [
+        800,
+        1300
+      ],
+      "cooldown_ms": 60000,
+      "trigger": "business_completed",
+      "surfaces": [
+        "edge",
+        "panel_full"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "arm",
+        "shoulder"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "CO03",
+      "title": "수첩을 덮고 고개 들기",
+      "duration_ms": [
+        1000,
+        1500
+      ],
+      "cooldown_ms": 20000,
+      "trigger": "business_completed",
+      "surfaces": [
+        "edge",
+        "panel_full"
+      ],
+      "interrupt": "release_contact",
+      "requirements": [
+        "notebook_already_open",
+        "wrist_socket"
+      ],
+      "repeat": "once",
+      "finish": "stow_prop",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "CO04",
+      "title": "꼬리를 짧게 흔들기",
+      "duration_ms": [
+        600,
+        1000
+      ],
+      "cooldown_ms": 30000,
+      "trigger": "business_completed",
+      "surfaces": [
+        "edge",
+        "panel_full"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "tail"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "AT01",
+      "title": "움직임을 멈추고 바라보기",
+      "duration_ms": [
+        150,
+        300
+      ],
+      "cooldown_ms": 0,
+      "trigger": "attention_or_interrupted",
+      "surfaces": [
+        "edge",
+        "panel_full",
+        "panel_face"
+      ],
+      "interrupt": "immediate",
+      "requirements": [
+        "locomotion",
+        "head"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "AT02",
+      "title": "한 손을 조심스럽게 들기",
+      "duration_ms": [
+        600,
+        1000
+      ],
+      "cooldown_ms": 30000,
+      "trigger": "user_input_needed",
+      "surfaces": [
+        "edge",
+        "panel_full"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "arm",
+        "verified_question"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "AT03",
+      "title": "확인할 항목을 가리킨 뒤 기다리기",
+      "duration_ms": [
+        800,
+        1200
+      ],
+      "cooldown_ms": 30000,
+      "trigger": "user_input_needed",
+      "surfaces": [
+        "edge",
+        "panel_full"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "arm",
+        "visible_target",
+        "verified_question"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "AT04",
+      "title": "차분하게 고개 기울이기",
+      "duration_ms": [
+        600,
+        900
+      ],
+      "cooldown_ms": 30000,
+      "trigger": "attention_or_interrupted",
+      "surfaces": [
+        "edge",
+        "panel_full",
+        "panel_face"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "head"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "MV01",
+      "title": "이동할 방향 먼저 보기",
+      "duration_ms": [
+        150,
+        250
+      ],
+      "cooldown_ms": 0,
+      "trigger": "locomotion_requested",
+      "surfaces": [
+        "edge"
+      ],
+      "interrupt": "immediate",
+      "requirements": [
+        "head",
+        "gaze",
+        "safe_corridor"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "MV02",
+      "title": "몸을 돌려 방향 바꾸기",
+      "duration_ms": [
+        350,
+        650
+      ],
+      "cooldown_ms": 0,
+      "trigger": "locomotion_requested",
+      "surfaces": [
+        "edge"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "pelvis",
+        "foot_contact",
+        "safe_corridor"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "MV03",
+      "title": "속도에 맞춰 걷기",
+      "duration_ms": [
+        800,
+        1200
+      ],
+      "cooldown_ms": 0,
+      "trigger": "locomotion_requested",
+      "surfaces": [
+        "edge"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "pelvis",
+        "foot_contact",
+        "safe_corridor"
+      ],
+      "repeat": "while_moving",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "MV04",
+      "title": "보폭을 줄여 멈추기",
+      "duration_ms": [
+        200,
+        400
+      ],
+      "cooldown_ms": 0,
+      "trigger": "locomotion_stop",
+      "surfaces": [
+        "edge"
+      ],
+      "interrupt": "immediate",
+      "requirements": [
+        "pelvis",
+        "foot_contact"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "DR01",
+      "title": "끌리는 방향으로 살짝 기울기",
+      "duration_ms": [
+        100,
+        200
+      ],
+      "cooldown_ms": 0,
+      "trigger": "drag_active",
+      "surfaces": [
+        "edge"
+      ],
+      "interrupt": "immediate",
+      "requirements": [
+        "spine",
+        "drag_control"
+      ],
+      "repeat": "once",
+      "finish": "hold_until_drag_ends",
+      "playback": "input_driven"
+    },
+    {
+      "id": "DR02",
+      "title": "발을 가볍게 모으기",
+      "duration_ms": [
+        200,
+        350
+      ],
+      "cooldown_ms": 0,
+      "trigger": "drag_active",
+      "surfaces": [
+        "edge"
+      ],
+      "interrupt": "immediate",
+      "requirements": [
+        "leg",
+        "drag_control"
+      ],
+      "repeat": "once",
+      "finish": "hold_until_drag_ends",
+      "playback": "input_driven"
+    },
+    {
+      "id": "DR03",
+      "title": "내려놓은 뒤 균형 잡기",
+      "duration_ms": [
+        400,
+        700
+      ],
+      "cooldown_ms": 2000,
+      "trigger": "safe_drop",
+      "surfaces": [
+        "edge"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "pelvis",
+        "foot_contact",
+        "safe_ground"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "DR04",
+      "title": "자리 잡고 사용자를 바라보기",
+      "duration_ms": [
+        400,
+        700
+      ],
+      "cooldown_ms": 3000,
+      "trigger": "safe_drop",
+      "surfaces": [
+        "edge"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "head",
+        "gaze"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "PN01",
+      "title": "대화 패널 쪽으로 몸 돌리기",
+      "duration_ms": [
+        150,
+        250
+      ],
+      "cooldown_ms": 0,
+      "trigger": "panel_open",
+      "surfaces": [
+        "edge",
+        "panel_full"
+      ],
+      "interrupt": "immediate",
+      "requirements": [
+        "dock_control",
+        "head"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "composed_transition"
+    },
+    {
+      "id": "PN02",
+      "title": "패널 진입 때 짧게 인사하기",
+      "duration_ms": [
+        350,
+        600
+      ],
+      "cooldown_ms": 30000,
+      "trigger": "panel_open",
+      "surfaces": [
+        "edge",
+        "panel_full",
+        "panel_face"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "dock_control",
+        "head"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "PN03",
+      "title": "패널 밖을 살펴보고 나오기",
+      "duration_ms": [
+        300,
+        500
+      ],
+      "cooldown_ms": 30000,
+      "trigger": "panel_close",
+      "surfaces": [
+        "edge",
+        "panel_full",
+        "panel_face"
+      ],
+      "interrupt": "immediate",
+      "requirements": [
+        "dock_control",
+        "head"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "composed_transition"
+    },
+    {
+      "id": "PN04",
+      "title": "대화 헤더 자리에 자세 잡기",
+      "duration_ms": [
+        200,
+        300
+      ],
+      "cooldown_ms": 0,
+      "trigger": "panel_open",
+      "surfaces": [
+        "edge",
+        "panel_full",
+        "panel_face"
+      ],
+      "interrupt": "immediate",
+      "requirements": [
+        "dock_control",
+        "head"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "composed_transition"
+    },
+    {
+      "id": "RE01",
+      "title": "짧게 기지개 켜기",
+      "duration_ms": [
+        1800,
+        2800
+      ],
+      "cooldown_ms": 300000,
+      "trigger": "confirmed_idle_rest",
+      "surfaces": [
+        "edge"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "spine",
+        "shoulder",
+        "safe_corridor"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "RE02",
+      "title": "화면 가장자리에 기대기",
+      "duration_ms": [
+        1200,
+        1800
+      ],
+      "cooldown_ms": 300000,
+      "trigger": "confirmed_idle_rest",
+      "surfaces": [
+        "edge"
+      ],
+      "interrupt": "release_contact",
+      "requirements": [
+        "spine",
+        "edge_contact"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "RE03",
+      "title": "잠깐 앉았다 일어나기",
+      "duration_ms": [
+        2400,
+        3600
+      ],
+      "cooldown_ms": 600000,
+      "trigger": "confirmed_idle_rest",
+      "surfaces": [
+        "edge"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "pelvis",
+        "knee",
+        "foot_contact",
+        "safe_ground"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    },
+    {
+      "id": "RE04",
+      "title": "작게 어깨 풀기",
+      "duration_ms": [
+        1000,
+        1600
+      ],
+      "cooldown_ms": 240000,
+      "trigger": "confirmed_idle_rest",
+      "surfaces": [
+        "edge",
+        "panel_full"
+      ],
+      "interrupt": "blend",
+      "requirements": [
+        "shoulder",
+        "spine"
+      ],
+      "repeat": "once",
+      "finish": "return_to_base",
+      "playback": "authored_clip"
+    }
+  ]
+}

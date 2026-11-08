@@ -6,12 +6,20 @@ import {
   conversationCreateMutation,
   conversationListQuery,
   conversationMessageMutation,
+  conversationMessagesQuery,
   intentConfirmMutation,
   intentDismissMutation,
   intentDraftQuery,
 } from './manager-conversation-bff';
 
 const STORE = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+it('preserves one bounded message window and rejects mixed cursors or foreign fields', () => {
+  expect(conversationMessagesQuery(new URLSearchParams({ latest: '1', limit: '100' }))).toEqual({ latest: 'true', limit: '100' });
+  expect(conversationMessagesQuery(new URLSearchParams({ anchor_message_id: STORE }))).toEqual({ anchor_message_id: STORE });
+  expect(conversationMessagesQuery(new URLSearchParams({ latest: '1', cursor: 'old' }))).toBeNull();
+  expect(conversationMessagesQuery(new URLSearchParams({ before_sequence: '0' }))).toBeNull();
+  expect(conversationMessagesQuery(new URLSearchParams({ before_sequence: '2147483648' }))).toBeNull();
+});
 const CLIENT = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const INTENT = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const KEY = 'manager-key-0001';
@@ -53,10 +61,27 @@ describe('conversation message', () => {
     });
   });
 
+  it('keeps an existing Task target separate from new-work choices and server-owned versions', () => {
+    expect(conversationMessageMutation({ ...valid, target_case_id: INTENT })?.body).toHaveProperty('target_case_id', INTENT);
+    for (const extra of [{ interaction_mode: 'autonomous' }, { interaction_choice_required: true },
+      { target_case_version: 1 }, { target_interaction_version: 1 }, { actor_id: STORE }]) {
+      expect(conversationMessageMutation({ ...valid, target_case_id: INTENT, ...extra })).toBeNull();
+    }
+  });
+
   it('accepts an explicit store choice and omits an unselected store', () => {
     expect(conversationMessageMutation({ ...valid, selected_store_id: STORE })?.body).toMatchObject({ selected_store_id: STORE });
     expect(conversationMessageMutation({ ...valid, selected_store_id: null })?.body).not.toHaveProperty('selected_store_id');
     expect(conversationMessageMutation({ ...valid, selected_store_id: '../other-store' })).toBeNull();
+  });
+
+  it('preserves the selected interaction mode but rejects invented modes and authority', () => {
+    expect(conversationMessageMutation({ ...valid, interaction_mode: 'collaborative' })?.body)
+      .toMatchObject({ interaction_mode: 'collaborative' });
+    expect(conversationMessageMutation({ ...valid, selected_store_id: STORE, interaction_mode: 'autonomous' })?.body)
+      .toMatchObject({ selected_store_id: STORE, interaction_mode: 'autonomous' });
+    expect(conversationMessageMutation({ ...valid, interaction_mode: 'approval' })).toBeNull();
+    expect(conversationMessageMutation({ ...valid, interaction_mode: 'autonomous', actor_id: STORE })).toBeNull();
   });
 
   it.each([

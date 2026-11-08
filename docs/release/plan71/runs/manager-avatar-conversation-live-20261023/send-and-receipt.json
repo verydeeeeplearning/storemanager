@@ -1,0 +1,74 @@
+[
+  {
+    "at": "2026-10-23T08:49:10.045Z",
+    "motion": "sending",
+    "state": "idle",
+    "label": "메시지를 보내고 있어요"
+  },
+  {
+    "at": "2026-10-23T08:49:10.127Z",
+    "motion": "sending",
+    "state": "idle",
+    "label": "메시지를 보내고 있어요"
+  },
+  {
+    "at": "2026-10-23T08:49:10.223Z",
+    "motion": "rest",
+    "state": "completed",
+    "label": "완료 확인 · 맡긴 업무"
+  },
+  {
+    "at": "2026-10-23T08:49:10.310Z",
+    "motion": "rest",
+    "state": "completed",
+    "label": "메시지를 받았어요"
+  },
+  {
+    "at": "2026-10-23T08:49:10.446Z",
+    "motion": "waiting",
+    "state": "acknowledge",
+    "label": "메시지를 받았어요"
+  },
+  {
+    "at": "2026-10-23T08:49:10.585Z",
+    "motion": "waiting",
+    "state": "acknowledge",
+    "label": "메시지를 받았어요"
+  },
+  {
+    "at": "2026-10-23T08:49:10.729Z",
+    "motion": "waiting",
+    "state": "acknowledge",
+    "label": "메시지를 받았어요"
+  },
+  {
+    "at": "2026-10-23T08:49:10.866Z",
+    "motion": "waiting",
+    "state": "acknowledge",
+    "label": "메시지를 받았어요"
+  },
+  {
+    "at": "2026-10-23T08:49:10.989Z",
+    "motion": "waiting",
+    "state": "acknowledge",
+    "label": "메시지를 받았어요"
+  },
+  {
+    "at": "2026-10-23T08:49:11.108Z",
+    "motion": "waiting",
+    "state": "acknowledge",
+    "label": "메시지를 받았어요"
+  },
+  {
+    "at": "2026-10-23T08:49:11.217Z",
+    "motion": "waiting",
+    "state": "acknowledge",
+    "label": "메시지를 받았어요"
+  },
+  {
+    "at": "2026-10-23T08:49:11.343Z",
+    "motion": "waiting",
+    "state": "acknowledge",
+    "label": "메시지를 받았어요"
+  }
+]

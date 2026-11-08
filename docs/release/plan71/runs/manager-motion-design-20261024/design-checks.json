@@ -1,0 +1,24 @@
+{
+  "status": "design_consistency_checked",
+  "motions": 48,
+  "groups": 12,
+  "acceptance_scenarios": 36,
+  "phase_counts": {
+    "P2": 17,
+    "P3": 14,
+    "P1": 13,
+    "P4": 4
+  },
+  "document_lines": 435,
+  "valid_relative_references": 31,
+  "runtime_files_unchanged_against_v19": 17,
+  "new_runtime_tests_executed": false,
+  "live_agent_executed": false,
+  "device_validation_executed": false,
+  "source_files": {
+    "docs/design/mypaiso-manager-motion-system-20261024.md": "912ec807ebdb74d7aad58ee3717af39341188a67b29a68fbccb323351ccc16d0",
+    "docs/design/assets/manager-motion-20261024/motion-catalog.json": "fb9ebdcbf9116a7f8e1670cae9194000fa186515e49dda6ca9c6e29f007b78e5",
+    "docs/design/assets/manager-motion-20261024/acceptance.json": "43d5b8be6f1da1baf6aae190e11f0bc7bc98b704587347a3b3966a3147b06d6b"
+  },
+  "review": "Korean readability and preservation of current/proposed/verified distinctions reviewed separately; fixed numbers are design targets."
+}

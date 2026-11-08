@@ -1,0 +1,42 @@
+{
+  "gate_exit": 0,
+  "source_files": 10143,
+  "source_unchanged": true,
+  "backend": {
+    "passed": 12700,
+    "skipped": 5002,
+    "xfailed": 1,
+    "subtests_passed": 79
+  },
+  "web_vitest": {
+    "passed": 4675,
+    "skipped": 6
+  },
+  "mobile_regression_passed": 61,
+  "mock_guard_passed": 6,
+  "security_subset_rerun": {
+    "passed": 1075,
+    "skipped": 1044,
+    "deselected": 15584
+  },
+  "factory_unit_passed": 39,
+  "local_server_passed": 8,
+  "scoped_regression": {
+    "passed": 329,
+    "skipped": 18
+  },
+  "new_agents_statement_coverage": {
+    "covered": 222,
+    "total": 225,
+    "percent": 98.66666666666667
+  },
+  "lint_warnings": 35,
+  "product_web_build": "passed",
+  "boundary": "Scripted-model local Agent Server verified. Full repository gate passed without available State/KP DBs; skipped checks and real-model/production acceptance remain unverified. Security counts overlap the backend suite.",
+  "logs": {
+    "full": "checks/full-gate.log",
+    "unit": "checks/factory-unit-final.log",
+    "local_server": "checks/local-server-final.log",
+    "regression": "checks/scoped-regression.log"
+  }
+}

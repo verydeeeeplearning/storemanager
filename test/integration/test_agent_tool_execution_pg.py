@@ -6,7 +6,7 @@ import psycopg
 import pytest
 from src.application.use_cases.ingest_grants import ingest_grants
 from src.domain.interfaces.ports import ActionRiskTier
-from src.domain.value_objects.driver_data import GrantCatalog
+from src.domain.value_objects.driver_data import GrantCatalog, GrantRequirements
 from src.infrastructure.runtime.tool_execution import ToolExecutionRegistry
 
 from test.builders import make_identity, make_sync_decision, make_tool_call
@@ -36,6 +36,10 @@ def _seed(pg_admin, platform_repo, platform_scope):
         detail_url=None,
         source_url="https://example.test/agent-g1",
         tenant_id=None,
+        # All four axes were read from the notice and none restricts this store.
+        requirements=GrantRequirements(
+            extracted_axes=("biz_type", "region", "annual_revenue_krw", "employee_count")
+        ),
     )
     ingest_grants(
         catalogs=[catalog],

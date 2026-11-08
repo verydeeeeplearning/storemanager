@@ -1,0 +1,50 @@
+{
+  "at": "2026-10-23T06:47:04.200210+00:00",
+  "kind": "delta_over_v11",
+  "parent_manifest": "docs/release/plan71/runs/manager-avatar-living-20261023/source-checkpoint-v11.json",
+  "parent_archive_sha256": "76d6990b9c35dfc7741a17d3303ca5c96c5cf63fc48fff4d0baecb39b61c0dca",
+  "archive": "tmp/mypaiso-manager-avatar-tap-20261023-v12.zip",
+  "archive_sha256": "4b45c232338cc16a6ff81b8e2c21735fda58d5163f8274570d85050e459cc85f",
+  "files": {
+    "docs/design/mypaiso-3d-manager-character-20261022.md": "a7deac8bf5df6518244850fabb5dc8655ae8d63f919d218331d2dea86460034f",
+    "docs/release/plan71/HANDOFF_next_agent_20261019.md": "687250bb860b2b00d733c720691d8934ece49b638d712fb03203fe1bf3ffa3aa",
+    "docs/release/plan71/runs/manager-avatar-tap-20261023/greeting.png": "97d21de739dde05dea7c8745bb5a6ff4ec8515233d6fbe212c6595da9c9a60fb",
+    "docs/release/plan71/runs/manager-avatar-tap-20261023/implementation.md": "eed281d8f6014250bd648cf3ee5b120491ae6a20f2d461b23a31487b5e595e8d",
+    "docs/release/plan71/runs/manager-avatar-tap-20261023/logs/avatar-tap-build-v1.log": "6feac77660ebd44a67d12bb1f257f1697680fca574b0e2cc89080ab78e3f7842",
+    "docs/release/plan71/runs/manager-avatar-tap-20261023/logs/avatar-tap-e2e-v1.log": "87d8f3fca401436f112e2d04299d6a8ff48bdd0f8bbee8dbd647a58ff6ba4356",
+    "docs/release/plan71/runs/manager-avatar-tap-20261023/logs/avatar-tap-green-v1.log": "a0bcb006752bbf2daf738d4df983e1ee51df0089cb71bcbcef7cbf786df5e608",
+    "docs/release/plan71/runs/manager-avatar-tap-20261023/logs/avatar-tap-red.log": "428bda93d70d07cbc481129748ce70f8bf17e9158beaf6eec806e5b9437d00bd",
+    "docs/release/plan71/runs/manager-avatar-tap-20261023/logs/avatar-tap-regression-v1.log": "0fb023a182e1b7ca84af5a6df7bbd2450027b29abfc2a80e9c383821a068988b",
+    "docs/release/plan71/runs/manager-avatar-tap-20261023/logs/avatar-tap-web-v1.log": "611b456bdfd1727750ac192305448aaa38fc3c9e01f80874d88e70d4ab10dc90",
+    "e2e/tests/manager-avatar.spec.ts": "3485ba135839dcf25bacaa88bf1a1618e40098aae6ea4eeff4a71a91c4243bbd",
+    "web/app/globals.css": "fde2543f65510b4e32eff87302391683d0f95032c92a1df1df453865195ffc40",
+    "web/components/ManagerAvatar.test.tsx": "d9948370903c5cd74947d5df3d4f33a2afadb1cbb36023f4b3cb92308995cdc0",
+    "web/components/ManagerAvatar.tsx": "6e40d5cde63b545eebe5943b7bd6d3e46b357940ae562acffd9c31d0678918d1",
+    "web/components/ManagerPresence.test.tsx": "6d6e1b480b499d1ac9209ee06ab452e3b850d4130e45a6f46c7a3f54d2faa2a7",
+    "web/components/ManagerPresence.tsx": "79c5c2d3903a50541179d31282e7f31ab55318278e0ffa67254ef54e4c9131d0",
+    "web/lib/manager-avatar-renderer.test.ts": "775929068b878f59c4a9319051a7c8c311b17b382aefe397d91f08d62a117263",
+    "web/lib/manager-avatar-renderer.ts": "1a78128352dec9403f02309a52828f8ef01a087c4c4e293627f8f8350df22c32"
+  },
+  "before": {
+    "web/components/ManagerAvatar.tsx": "88aad49dba245e44ff95b4355420e8b5991a786826ed4ab04436cdf7fb85a9d3",
+    "web/components/ManagerAvatar.test.tsx": "6a7208a7a839fa4f65ef66ba71af58983b887d903906328f2847a5b4ecffd705",
+    "web/components/ManagerPresence.tsx": "b649c28e780382c45f3fb4554186d753c12dec4d26e56bb732758644b23bbb22",
+    "web/components/ManagerPresence.test.tsx": "a680da52ee4fe3b9f47a00687844145a6c2cd4b8db70c8613b7716f4f4428123",
+    "web/lib/manager-avatar-renderer.ts": "a2d74a63838705fb3d104bb1d00964de0b4a2f85264fc201c27fd459e3317d96",
+    "web/lib/manager-avatar-renderer.test.ts": "a860455d9adfc5d3fb77f4660be6d4233ca807bfaaef8b9d6ed7bdf28fc88865",
+    "web/app/globals.css": "7a7076812f2591dc6d1fd38126c4c9de45079a47294083232bfba19d0c03ea8c",
+    "e2e/tests/manager-avatar.spec.ts": "fd0303501fc8306809ce3426698e037f6a0257df4ef2c01a0b9cf3c3a2af018f",
+    "docs/design/mypaiso-3d-manager-character-20261022.md": "8001a4aeba2dcd4f344cec6963c555fe4877e742b552f1fd7d9fe7de47903e3b",
+    "docs/release/plan71/HANDOFF_next_agent_20261019.md": "128784f570aa3dcf48bfb8836376b090079572b7c135d76c8a1380fe4b95ee7c"
+  },
+  "verification": {
+    "web_passed": 4374,
+    "web_skipped": 6,
+    "browser_passed": 6,
+    "focused_passed": 16,
+    "conversation_style_passed": 63,
+    "build": "passed",
+    "model_calls_this_task": 0,
+    "native_device": "not tested"
+  }
+}

@@ -44,6 +44,20 @@ _ROOT = Path(__file__).resolve().parents[3]
 _FORBIDDEN = {CLAIM_CASH_RECONCILED, CLAIM_OPERATING_PROFIT, CLAIM_SETTLEMENT_COMPLETE}
 
 
+def test_correction_requires_an_explicit_replacement_or_void():
+    from pydantic import ValidationError
+    from src.infrastructure.api.settlement_ledger import SettlementCorrectionBody
+
+    with pytest.raises(ValidationError):
+        SettlementCorrectionBody.model_validate(
+            {
+                "store_id": _STORE,
+                "entry_id": _STORE,
+                "reason": "입력 누락",
+            }
+        )
+
+
 class MemoryStore:
     """저장소 대역. 같은 참조는 한 줄이고, 내용이 다르면 충돌한다."""
 

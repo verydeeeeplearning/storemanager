@@ -30,7 +30,7 @@ import hashlib
 import json
 from collections.abc import Awaitable, Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Any, NoReturn
 
 from deepagents.middleware.filesystem import FilesystemPermission
 from langchain.agents.middleware import AgentMiddleware
@@ -157,7 +157,7 @@ class ReadOnlyStore(BaseStore):
 class RefusingNotifier:
     """replay에서는 어떤 알림도 보내지 않습니다. 보내려는 시도는 오류로 드러냅니다."""
 
-    def send(self, store_id: StoreId, case_id: CaseId, candidate: JudgmentCandidate) -> None:
+    def send(self, store_id: StoreId, case_id: CaseId, candidate: JudgmentCandidate) -> NoReturn:
         raise PermissionDenied("read-only replay cannot notify")
 
 

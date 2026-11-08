@@ -4,8 +4,8 @@ Real pieces: the owner's own setting (D2-10: nothing is adopted by the tick), th
 pass (`build_native_due_pass`: the day's witness, child Case, service run), the run queue
 claim, the operational current guards, the tool and output
 triggers and the actual agent graph. The model is a fixed transcript, so this is wiring evidence,
-not model quality. What the check may leave behind is only an in-app result record or an in-app
-owner question; no outbox, approval, delivery or staff-contact row ever appears.
+not model quality. A check may record an in-app result; an owner question also publishes one
+actual recipient-bound in-app notice. No external outbox, approval or staff contact is created.
 """
 
 from dataclasses import replace
@@ -14,7 +14,7 @@ from time import monotonic, sleep
 
 import pytest
 from src.domain.entities.manager_morning_check import MORNING_POLICY_REF
-from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.errors import IllegalTransition, PermissionDenied
 from src.domain.interfaces.ports import ModelToolCall
 from src.domain.services.korea_time import kst_date
 from src.domain.value_objects.manager import CaseLifecycle
@@ -209,12 +209,19 @@ def test_a_check_that_needs_the_owner_asks_in_the_app_and_creates_no_external_ef
     ).fetchone()
     assert child["lifecycle"] == CaseLifecycle.NEEDS_TAKEOVER.value
     assert child["user_attention"].lower() == "decision"
-    assert external_effects(production[-1]) == dict.fromkeys(EXTERNAL_TABLES, 0)
+    expected_effects = dict.fromkeys(EXTERNAL_TABLES, 0)
+    expected_effects["notification_deliveries"] = 1
+    assert external_effects(production[-1]) == expected_effects
+    [notice] = admin.execute("SELECT * FROM notification_deliveries").fetchall()
+    assert notice["channel"] == "app"
+    assert notice["target_ref"] == production[-1]["access"].actor_id
+    assert notice["target_ref"] != check_run[5].identity.actor_id
+    assert notice["published_at"] and notice["read_at"] is None and notice["reached_at"] is None
     [setting] = admin.execute("SELECT state,epoch FROM agent_manager_morning_settings").fetchall()
     assert (setting["state"], setting["epoch"]) == ("on", 1), "one question never turns it off"
 
 
-def test_tools_that_need_a_signed_acceptance_are_refused_for_a_check(production):
+def test_a_morning_check_cannot_force_completion_or_schedule_without_a_result(production):
     services = morning_services(production)
     admin = production[-1]["admin"]
     _, check_run = tick_the_check(production, services)
@@ -224,7 +231,7 @@ def test_tools_that_need_a_signed_acceptance_are_refused_for_a_check(production)
     with pytest.raises(PermissionDenied):
         services.followups.complete_case(context, case_id, "forced-complete")
     commitments = admin.execute("SELECT count(*) n FROM agent_wakeup_commitments").fetchone()["n"]
-    with pytest.raises((PermissionDenied, InvalidValue)):
+    with pytest.raises(IllegalTransition, match="only a monitoring case schedules"):
         services.followups.schedule_check(
             context, case_id, datetime.now(UTC) + timedelta(days=1), "forced-next"
         )

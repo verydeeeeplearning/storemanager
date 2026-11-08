@@ -21,7 +21,11 @@ type IssueBody = {
   role?: unknown;
   inviteeLabel?: unknown;
   ttlDays?: unknown;
+  hireDate?: unknown;
+  hourlyWageKrw?: unknown;
 };
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function upstreamBase(): string | null {
   const apiUrl = process.env.STOREOS_API_URL;
@@ -68,6 +72,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ detail: '유효기간은 1~30일 사이여야 합니다.' }, { status: 422 });
   }
 
+  const hireDate = typeof body?.hireDate === 'string' && body.hireDate ? body.hireDate : undefined;
+  if (hireDate !== undefined && !DATE.test(hireDate)) {
+    return NextResponse.json({ detail: '입사일 형식이 올바르지 않습니다.' }, { status: 422 });
+  }
+  const hourlyWageKrw =
+    typeof body?.hourlyWageKrw === 'number' && Number.isInteger(body.hourlyWageKrw)
+      ? body.hourlyWageKrw
+      : undefined;
+  if (body?.hourlyWageKrw !== undefined && body.hourlyWageKrw !== null && hourlyWageKrw === undefined) {
+    return NextResponse.json({ detail: '시급은 원 단위 정수여야 합니다.' }, { status: 422 });
+  }
+  if (hourlyWageKrw !== undefined && (hourlyWageKrw < 1 || hourlyWageKrw > 1_000_000)) {
+    return NextResponse.json({ detail: '시급 범위가 올바르지 않습니다.' }, { status: 422 });
+  }
+
   const base = upstreamBase();
   if (!base || !identity.accessToken) {
     return NextResponse.json({ detail: '운영 API 또는 인증 토큰이 구성되지 않았습니다.' }, { status: 503 });
@@ -83,6 +102,8 @@ export async function POST(request: Request) {
       role,
       ...(label ? { inviteeLabel: label } : {}),
       ...(ttlDays !== undefined ? { ttlDays } : {}),
+      ...(hireDate !== undefined ? { hireDate } : {}),
+      ...(hourlyWageKrw !== undefined ? { hourlyWageKrw } : {}),
     }),
   });
 }

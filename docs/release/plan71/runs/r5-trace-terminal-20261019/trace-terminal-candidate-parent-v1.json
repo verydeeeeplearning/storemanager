@@ -1,0 +1,199 @@
+{
+  "at": "2026-10-19T07:46:55.085812+00:00",
+  "worktree": "C:\\Users\\aquap\\.codex\\worktrees\\plan71-trace-terminal\\내 가게 매니저",
+  "head": "c87dc5a99ac2b3d7e78eb6ff5e8bd5374ffac0c5",
+  "parent_candidate": "../r5-billing-20261019/native-billing-w-candidate-v3.json",
+  "parent_sources": 644,
+  "owned_sources": [
+    "src/infrastructure/observability/runtime_trace.py",
+    "src/infrastructure/runtime/canary.py",
+    "src/infrastructure/composition/parts.py",
+    "test/unit/observability/test_case_terminal_trace.py",
+    "test/integration/test_case_terminal_trace_pg.py"
+  ],
+  "source_sha256": {
+    "src/infrastructure/observability/runtime_trace.py": "8fa2a34d1b1f7c59ad3a23438b395438d891ea99848fa63e02f9550f2d8a447f",
+    "src/infrastructure/runtime/canary.py": "35db08f2b4688ffe7deefd64e6623c208d4af6543f97b5149a31539ba88f2349",
+    "src/infrastructure/composition/parts.py": "583cd571fd0c211e44af1e396f6c31adcd524268033f69d1cca0ad23cdf90011",
+    "test/unit/observability/test_case_terminal_trace.py": "4b733f1f047bbb118472ae044136eee36281c6eb4e67be55a80683ecf13b4897",
+    "test/integration/test_case_terminal_trace_pg.py": "e90b93d4ee6441780caaaeb7e04a066be68a9638f34a19acdc41659719c75846"
+  },
+  "base_w_sha256": {
+    "src/infrastructure/observability/runtime_trace.py": "70bad57132a7200c95639301cac5118aa91983e9ed429d70bce311063c87dd96",
+    "src/infrastructure/runtime/canary.py": "d9386b874d3d308486bad8be736d0169d6fcfea2279598893331e75ffee525c2",
+    "src/infrastructure/composition/parts.py": "839fab82ba25a8b23339b76d9757bed0104466e77341927dea774c236d5da0ef"
+  },
+  "byte_alignment": {
+    "src/application/use_cases/manager_decision_evaluations.py": {
+      "old_sha256": "42177b7e2027d89dfdb6a55914f0c1daab82df685a454806ee6150e2fb381c0a",
+      "w_sha256": "ddb95d1e57603a3da0120d17d5b70825b2d65558eb515f57abd945c2e3c97c99",
+      "only_line_endings": true
+    },
+    "src/application/use_cases/operating_instructions.py": {
+      "old_sha256": "4ce2672080a18a2be52de382964449a2b956a1b33aae660a83ee6c078d86d30f",
+      "w_sha256": "11c83e69580867f02c98a2c77e3e9c1b2b083979ef4f79157b34282b1b1e0c7b",
+      "only_line_endings": true
+    },
+    "src/application/use_cases/phase2_operations.py": {
+      "old_sha256": "9d54fb9e733244511b195c92a6f2a6383fcb5a012efaa22b0492d62aea4661a0",
+      "w_sha256": "10978bc767e1872b5a55b87da0f55ac2a5cccfb125c38694c49e73c85225a35f",
+      "only_line_endings": true
+    },
+    "src/domain/entities/demand_allocation.py": {
+      "old_sha256": "8232b6f9c260cf6dcaafabb17f5242d1b9aceda1c4e3836fe028b802d958a4d7",
+      "w_sha256": "b4c0488ca1b9f71f76796ec3a44e4761904db2f0e5bf145f80c04cef9536cc48",
+      "only_line_endings": true
+    },
+    "src/domain/entities/inventory_ledger.py": {
+      "old_sha256": "c097c3de024042ec7701205f735db4519ec4bfa92d6f14f4c000c14518e9ebda",
+      "w_sha256": "c0a31401f737aa4d731afbc411fcd7706fb75638c0580fbf5ac85c06933284cb",
+      "only_line_endings": true
+    },
+    "src/domain/entities/manager_decision_request.py": {
+      "old_sha256": "dd740fd67e206b0c3c0424f3bd7ce94c9f40ccc0ac8570b7adfe8e0fc65a58ab",
+      "w_sha256": "6f857c71621979f90dfeb31c614ff3800dbe309d61b446a4e245ebeefccd6bfc",
+      "only_line_endings": true
+    },
+    "src/domain/entities/manager_goal_criteria.py": {
+      "old_sha256": "69f2613cd7c94cc24350126ac9d6634d20fa8265a2d6a000119545e4cddbc9b0",
+      "w_sha256": "c2c8eaf752413af09285516fa062bbd0757c0030fee78337fe0ec7fbde734976",
+      "only_line_endings": true
+    },
+    "src/domain/entities/manager_intent_acceptance.py": {
+      "old_sha256": "7888baaebee43cefdfc19cf2c014ebb8e8689bc256f590b753bf2df3a25e2fbf",
+      "w_sha256": "3edcc141815489fad02502c6c8f7d0e65f8c19b5a7d38183495f8dcdfe82e2fe",
+      "only_line_endings": true
+    },
+    "src/domain/entities/manager_plan_revision.py": {
+      "old_sha256": "3aaa5b52d60a34adbd1d9ac119ee83cfb23eaa7f329fe0c83065bcb8ca9eaa75",
+      "w_sha256": "8234dfc632a136c512b7f4e345e324d345ce3d4ebf9a34f14d411acb6a0ad6b6",
+      "only_line_endings": true
+    },
+    "src/domain/entities/phase2_growth.py": {
+      "old_sha256": "dd3ef27d10ef28e1ab47d151632ae88319bda12c35bfab95ca8401fa16f56109",
+      "w_sha256": "fe1e1a2403002403f1ca6c769f459a6697f2c1697f3a08c9315610136d6c39a9",
+      "only_line_endings": true
+    },
+    "src/domain/interfaces/ports/manager_decision_calls.py": {
+      "old_sha256": "acfc907688a97acab43687312c9e809cd0170cc739382b89ad2f6d98c66f04da",
+      "w_sha256": "59fcca50d2962d0d5ee44fc04d3887c5bd21f9756c22eb5f543d12d46d9337f2",
+      "only_line_endings": true
+    },
+    "src/domain/interfaces/ports/manager_goal_criteria.py": {
+      "old_sha256": "805807b04d9f5d74de7fa7f2e21b6c6046fc9051c72206566fe73c25bc41ee87",
+      "w_sha256": "b077a4a59c45750bd3d34c35433d6abcaab0424f41cae57212adfff0ead7543c",
+      "only_line_endings": true
+    },
+    "src/domain/interfaces/ports/manager_goal_plan.py": {
+      "old_sha256": "1a8d8b448ed48bc92ce9fd99cd0022b191428911998f2f71a6370dbeb41390f2",
+      "w_sha256": "1f7864783224e53f010192dd33b73ed6aa3a050e8c34cdfd6e31988bc2d45ca5",
+      "only_line_endings": true
+    },
+    "src/domain/interfaces/ports/operating_instructions.py": {
+      "old_sha256": "4e9441469670e7bfd14069f1a71d72355b36e4b155ca7d6ff6e967f876eefd71",
+      "w_sha256": "d44a5a48937415a3f07d581253416e02a42e1da4eab00a911a4195517a6cd44e",
+      "only_line_endings": true
+    },
+    "src/domain/services/grant_profile_facts.py": {
+      "old_sha256": "b4feca8d329a78e275983fc998711686b8fd876e3932cb82db4e0f2b5fd303e0",
+      "w_sha256": "a630aff8d5888cb356e096b3baff9e2671ee0edfa7ee8b9357e202b5e0f009ba",
+      "only_line_endings": true
+    },
+    "src/domain/services/memory_selection.py": {
+      "old_sha256": "57d98c510dab8a048a1766d8e47b3373800a0d00d8e8c77c8060d83e0a3a2276",
+      "w_sha256": "340c1cd40818844142f3063920901b36665cdfb6630fdb2688fc1b8a4d86f856",
+      "only_line_endings": true
+    },
+    "src/domain/services/schedule_search.py": {
+      "old_sha256": "c204ac3124891862a7fc0073d3b9cf066c5423eb206d17bdc4c42dddae10fe8b",
+      "w_sha256": "9c371502fba651f6d7654374bc6fd4b288c0c74e6dc9f7b452d192accf2e1b0b",
+      "only_line_endings": true
+    },
+    "src/infrastructure/agents/dossier_producer.py": {
+      "old_sha256": "9ca0776d8a3ee0221c472a5fbb5f916f3df625f52dc80f1342edb0aa5454ac62",
+      "w_sha256": "982b24bc9ce14d48c4d48b8d7d139ab49874ccfa28fb0cf686056fd1eb76b4cb",
+      "only_line_endings": true
+    },
+    "src/infrastructure/agents/dossier_result_projection.py": {
+      "old_sha256": "99a51c354d7df4d580cd84c810f218ccbe5da99c1540350f4145ec16631d1cf1",
+      "w_sha256": "f053b7d9a34c0d67fffc660588fc0cac8ed5daa8112d751f59a12136a412f8aa",
+      "only_line_endings": true
+    },
+    "src/infrastructure/agents/skills/manager/inventory-fulfillment/SKILL.md": {
+      "old_sha256": "4d3b09859d7de52721aa1e732454945778f7a2e969ab781da356df5714031a13",
+      "w_sha256": "d206e3a4c5b22d2636c7ae3ae127a73900f375e1cab5ad26074db0dc5c24b9f9",
+      "only_line_endings": true
+    },
+    "src/infrastructure/agents/skills/manager/margin-cause/SKILL.md": {
+      "old_sha256": "b26a2f2afcee5b13babc579449a1b9692c06ef594aa1462062e777bf4fd4f3ba",
+      "w_sha256": "80771fca6b924d2eb8ffd824b1c51a4f05555af12a9aedd5677346d4ccb26dab",
+      "only_line_endings": true
+    },
+    "src/infrastructure/agents/tools/manager_memory.py": {
+      "old_sha256": "d7691e6a0f2728eba3f0bf278a864e9150ea1cb37dc5c6af70a2b49adac6e99e",
+      "w_sha256": "0a82b249dbf9e33084b33501f44e07b859e62cbe0b68b9e37cd2878724982c87",
+      "only_line_endings": true
+    },
+    "src/infrastructure/agents/tools/manager_plan.py": {
+      "old_sha256": "750bfcd8f615926b2f8763e0e039370817bf7c93281dd19915acbca37290f128",
+      "w_sha256": "5b1d426f71b5f12e5978a7d6f7f0c6491b3e51a137446f1176e511f1bceb10a3",
+      "only_line_endings": true
+    },
+    "src/infrastructure/agents/tools/manager_set_goal_outcome.py": {
+      "old_sha256": "9fc91a72e358c8fbdb9222c7915341b55ff63a3c03babb77248be45a2f51e75c",
+      "w_sha256": "ed44ce4a2bbb5d8cfe30ab6c40bc78833c566b9304769c6afa73ccf935b5f29b",
+      "only_line_endings": true
+    },
+    "src/infrastructure/api/grants.py": {
+      "old_sha256": "682c7937f3575d75ac6a80adde49611f2b9f0878618bb5e13603bf8d2f4ba20b",
+      "w_sha256": "159a4f6559aaa45740006aa3ac82328ce03ba4f2053886e9bbc96abc8bd8266c",
+      "only_line_endings": true
+    },
+    "src/infrastructure/data/industry_defaults/cafe.json": {
+      "old_sha256": "c8710c66b387dff48fa64bdf02ce8ff53f53c23f849b6bea3f73e99404ee753f",
+      "w_sha256": "7616845380b73d3b73bbc8d4a32600f054310386b6139bd6fe046f90148a2c14",
+      "only_line_endings": true
+    },
+    "src/infrastructure/kernel/policy_hook.py": {
+      "old_sha256": "fdcb4b9a31e02f344d74b4e774c11407ad726139c9ed23b06b92b8515c9a86e7",
+      "w_sha256": "74a01f96a264ad84152576a6ccccc1070ac0da9481af8010006eb963d46e6fa5",
+      "only_line_endings": true
+    },
+    "src/infrastructure/persistence/autonomous_manager_intents.py": {
+      "old_sha256": "91d276f7c0bb58d9b9b5fecc3d1064a58587c3f4eb6d6d8aa2cf9bcf35b2de11",
+      "w_sha256": "01178702143177f1b84c3fff0dff6be3642d5eeae906de8db8972f864e626a73",
+      "only_line_endings": true
+    },
+    "src/infrastructure/persistence/manager_decision_calls.py": {
+      "old_sha256": "fbafe2684057a3e0ddcdd597e60a431d9840f0f6de902499989c0fd5f887b99d",
+      "w_sha256": "b79fb9f0615a5ada77aae88bc91212a158188cdc9630839affed508a23c3791f",
+      "only_line_endings": true
+    },
+    "src/infrastructure/persistence/manager_goal_criteria.py": {
+      "old_sha256": "cc3c780ed4d714b0a585550f76ab96fb46ace1644a930ffedd0741f5a0ebeba0",
+      "w_sha256": "8f0777a279e35b740bc4e6e881dd9c262714cd08949762ae9b07ff35b99129fe",
+      "only_line_endings": true
+    },
+    "src/infrastructure/persistence/manager_goal_plan.py": {
+      "old_sha256": "245939433ad6461ed0cd6f31692f00ae6131f279b7cdaef56502d3fe3786e522",
+      "w_sha256": "325f9e5ec3e7b9413e80869f8df123e298335db634295b84d0d37b130b9d606c",
+      "only_line_endings": true
+    },
+    "src/infrastructure/persistence/operating_instructions.py": {
+      "old_sha256": "a12ef7b248f8fd3b7ca64fba017f21e6af6de4208bb598abd8c607bed610f7e2",
+      "w_sha256": "7f7d1fa48ce5410eb44e5148b58da0491ed034a4edc775b270e573c716ae8b19",
+      "only_line_endings": true
+    },
+    "src/infrastructure/persistence/vacancy_seat.py": {
+      "old_sha256": "aa9404566a710a4f5508074d9f3a6c2c965bc4862f45e44c693d9492b4168a20",
+      "w_sha256": "b7569458debeaa9f6ae87f1be57c4a530c4b925e01bf2b410c5231447dc6db25",
+      "only_line_endings": true
+    }
+  },
+  "first_sync_assertion": "Detected only newline differences in fresh Git checkout before source acceptance. No model ran. Canonical W bytes were copied only into the fresh evaluation worktree.",
+  "w_and_other_worktrees_unmodified": true,
+  "all_other_executable_bundle_bytes_match_w": true,
+  "applied_database_migrations_modified": false,
+  "stage_inventory_return_patch_not_included": true,
+  "whole_acceptance": false
+}

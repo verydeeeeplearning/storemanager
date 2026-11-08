@@ -86,7 +86,11 @@ def build_dossier_draft_schema() -> dict[str, Any]:
                     "properties": {
                         "field": {
                             "type": "string",
-                            "description": "공고 요건 항목 이름.",
+                            "description": (
+                                "공고 요건 항목의 식별자. 근거 fact.text가 JSON 객체이면 "
+                                "그 객체의 키를 그대로 쓴다(예: employee_count). "
+                                "한국어 표시명으로 번역하거나 키를 바꾸지 않는다."
+                            ),
                         },
                         "evidence_ref": {
                             "type": "string",

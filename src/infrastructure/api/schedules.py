@@ -10,7 +10,7 @@ from typing import Annotated, Any, Literal, NoReturn, Protocol
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from psycopg import Connection
 from psycopg.errors import LockNotAvailable
 from psycopg.rows import dict_row
@@ -23,6 +23,8 @@ from src.domain.entities.manager_responsibility import ManagerContractConflict
 from src.domain.entities.schedule_acknowledgement import (
     ScheduleAcknowledgementCommand,
     ScheduleAcknowledgementConflict,
+    ScheduleObjectionCommand,
+    ScheduleObjectionResponseCommand,
 )
 from src.domain.entities.shift import BlockingInputCode, Shift, StaffProfile
 from src.domain.entities.source_event_receipt import SCHEDULE_VACANCY_SOURCE
@@ -39,6 +41,7 @@ from src.domain.services.manager_case_projection import (
     FeatureCaseProjection,
     project_feature_case,
 )
+from src.domain.services.staffing_coverage import DemandSlot, find_shortfalls, validate_demand
 from src.domain.services.vacancy_candidates import (
     RankedVacancyCandidate,
     VacancyCandidateInput,
@@ -83,6 +86,8 @@ from src.infrastructure.runtime.schedule_approval import (
 
 _log = logging.getLogger("storeos.api.schedules")
 _WRITE_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
+#: 결원 선택에서 만든 개정 초안의 멱등 키 접두사. 초안과 결원의 연결을 이 키가 담는다.
+_REVISION_KEY_PREFIX = "vacancy-revision:"
 _MAX_RANGE_DAYS = 31
 _FRESHNESS = timedelta(days=14)
 _RUNTIME_LINKAGE_REASON = (
@@ -393,6 +398,15 @@ class VacancyArtifactDTO(_ScheduleModel):
     external_effect_count: Literal[0] = 0
 
 
+class VacancyRevisionDraftPointerDTO(_ScheduleModel):
+    """결원 선택에서 만든 근무표 개정 초안. 초안만으로는 확정 근무가 바뀌지 않는다."""
+
+    draft_id: str
+    cycle_id: str
+    version: int
+    selection_proposal_id: str
+
+
 class VacancyDetailDTO(_ScheduleModel):
     vacancy: VacancyDTO
     coordination_state: Literal[
@@ -409,6 +423,7 @@ class VacancyDetailDTO(_ScheduleModel):
     fairness_reviews: tuple[VacancyArtifactDTO, ...] = ()
     approval_previews: tuple[VacancyArtifactDTO, ...] = ()
     selection_proposals: tuple[VacancyArtifactDTO, ...] = ()
+    revision_draft: VacancyRevisionDraftPointerDTO | None = None
     external_effect_count: Literal[0] = 0
 
 
@@ -540,6 +555,95 @@ class ScheduleParticipantPublicationDTO(_ScheduleModel):
 
 class ScheduleParticipantPublicationsDTO(_ScheduleModel):
     items: tuple[ScheduleParticipantPublicationDTO, ...]
+
+
+class ScheduleObjectionBody(_ScheduleModel):
+    expected_draft_version: int = Field(strict=True, ge=1)
+    expected_content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    assignment_id: str | None = Field(default=None, min_length=1, max_length=200)
+    reason: str = Field(min_length=1, max_length=1000)
+    idempotency_key: str = Field(min_length=1, max_length=200)
+
+
+class ScheduleObjectionResponseBody(_ScheduleModel):
+    outcome: Literal["noted_no_change", "revision_planned"]
+    note: str = Field(min_length=1, max_length=1000)
+    idempotency_key: str = Field(min_length=1, max_length=200)
+
+
+class ScheduleObjectionResponseDTO(_ScheduleModel):
+    response_id: str
+    objection_id: str
+    outcome: str
+    note: str
+    created_at: datetime
+
+
+class ScheduleObjectionDTO(_ScheduleModel):
+    """An objection is a statement, not an approval; it never changes the schedule."""
+
+    objection_id: str
+    confirmation_id: str
+    cycle_id: str
+    store_id: str
+    draft_version: int
+    staff_id: str
+    assignment_id: str | None = None
+    reason: str
+    created_at: datetime
+    # False when a newer version has been published since the objection was made.
+    current: bool
+    state: Literal["open", "answered"]
+    response: ScheduleObjectionResponseDTO | None = None
+
+
+class ScheduleObjectionsDTO(_ScheduleModel):
+    items: tuple[ScheduleObjectionDTO, ...]
+
+
+def _objection_dto(objection: Any) -> ScheduleObjectionDTO:
+    response = objection.response
+    return ScheduleObjectionDTO(
+        objection_id=objection.objection_id,
+        confirmation_id=objection.confirmation_id,
+        cycle_id=objection.cycle_id,
+        store_id=objection.store_id,
+        draft_version=objection.draft_version,
+        staff_id=objection.staff_id,
+        assignment_id=objection.assignment_id,
+        reason=objection.reason,
+        created_at=objection.created_at,
+        current=objection.current,
+        state="open" if response is None else "answered",
+        response=None
+        if response is None
+        else ScheduleObjectionResponseDTO(
+            response_id=response.response_id,
+            objection_id=response.objection_id,
+            outcome=response.outcome,
+            note=response.note,
+            created_at=response.created_at,
+        ),
+    )
+
+
+class RecipientAcknowledgementDTO(_ScheduleModel):
+    staff_id: str
+    acknowledged: bool
+    acknowledged_at: datetime | None = None
+
+
+class ScheduleAcknowledgementStatusDTO(_ScheduleModel):
+    """Who confirmed the current published schedule. A receipt is not an approval."""
+
+    confirmation_id: str
+    cycle_id: str
+    store_id: str
+    week_start: str
+    draft_version: int
+    acknowledged_count: int
+    pending_count: int
+    recipients: tuple[RecipientAcknowledgementDTO, ...]
 
 
 class ScheduleAcknowledgeBody(_ScheduleModel):
@@ -715,6 +819,37 @@ class CreateScheduleDraftBody(_ScheduleModel):
         return self
 
 
+class VacancyRevisionDraftBody(_ScheduleModel):
+    """선택 제안 하나만 가리킨다. 배정, 직원, 시간은 서버가 확정 근무표에서 가져온다."""
+
+    selection_proposal_id: UUID
+
+
+class StaffingDemandSlotDTO(_ScheduleModel):
+    """한 요일의 시간대와 필요 인원. weekday는 ISO 요일(월=1), 시각은 0시부터의 분이다."""
+
+    weekday: int = Field(ge=1, le=7)
+    start_minute: int = Field(ge=0, le=1439)
+    end_minute: int = Field(ge=1, le=1440)
+    required: int = Field(ge=1, le=100)
+
+
+class PutStaffingDemandBody(_ScheduleModel):
+    store_id: UUID
+    expected_version: int = Field(ge=0)
+    slots: tuple[StaffingDemandSlotDTO, ...] = Field(max_length=100)
+    idempotency_key: str = Field(min_length=1, max_length=200)
+
+
+class StaffingDemandDTO(_ScheduleModel):
+    """점주가 정한 요일별 필요 인원. 아직 입력하지 않은 매장은 version 0과 빈 목록이다."""
+
+    store_id: str
+    version: int
+    slots: tuple[StaffingDemandSlotDTO, ...]
+    created_at: datetime | None = None
+
+
 class DetectVacanciesBody(_ScheduleModel):
     store_id: UUID
     date_from: date
@@ -880,7 +1015,8 @@ def _draft_from_row(row: Mapping[str, Any]) -> ScheduleDraftVersionDTO:
         version=int(row["version"]),
         base_version=int(row["base_version"]),
         assignments=tuple(row["assignments"]),
-        uncovered_slots=tuple(row["uncovered_slots"]),
+        uncovered_slots=tuple(row["uncovered_slots"])
+        + tuple(row.get("server_uncovered_slots") or ()),
         hard_violations=tuple(row["hard_violations"]),
         soft_tradeoffs=tuple(row["soft_tradeoffs"]),
         diff=dict(row["diff"]),
@@ -1883,10 +2019,13 @@ class PostgresScheduleService:
                 violations.sort(key=lambda item: (item["staff_id"], item["code"], item["detail"]))
                 # 🔒 문자열 리터럴을 쓰지 않는다 — 화면 번역표와의 일치를 센서가
                 #    검사할 수 있어야 한다(`BlockingInputCode` 주석 참조).
+                demand_version, server_uncovered = self._server_shortfall(
+                    cur, identity, cycle, normalized
+                )
                 blocking: list[str] = []
                 if any(item.availability_basis == "missing" for item in normalized):
                     blocking.append(BlockingInputCode.STAFF_AVAILABILITY.value)
-                if uncovered:
+                if uncovered or server_uncovered:
                     blocking.append(BlockingInputCode.UNCOVERED_SLOTS.value)
                 if violations:
                     blocking.append(BlockingInputCode.HARD_CONSTRAINT_VIOLATIONS.value)
@@ -1907,13 +2046,19 @@ class PostgresScheduleService:
                     "ruleset_version": body.ruleset_version,
                     "approval_contract": ApprovalContract.A1.value,
                 }
+                if demand_version is not None:
+                    # 필요 인원을 입력한 매장만 해시에 판단 근거를 더한다. 입력하지 않은 매장의
+                    # 기존 초안 해시는 바뀌지 않는다.
+                    payload["server_uncovered_slots"] = server_uncovered
+                    payload["staffing_demand_version"] = demand_version
                 cur.execute(
                     "INSERT INTO schedule_draft_versions("
                     "id,tenant_id,store_id,cycle_id,version,base_version,assignments,"
                     "uncovered_slots,hard_violations,soft_tradeoffs,diff,input_watermark,"
                     "ruleset_version,blocking_inputs,approval_ready,payload_hash,"
-                    "idempotency_key,created_by) VALUES "
-                    "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *",
+                    "idempotency_key,created_by,server_uncovered_slots,staffing_demand_version) "
+                    "VALUES "
+                    "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *",
                     (
                         str(uuid4()),
                         identity.tenant_id,
@@ -1933,6 +2078,8 @@ class PostgresScheduleService:
                         canonical_payload_hash(payload),
                         body.idempotency_key,
                         identity.actor_id,
+                        Jsonb(server_uncovered),
+                        demand_version,
                     ),
                 )
                 row = cur.fetchone()
@@ -1960,6 +2107,133 @@ class PostgresScheduleService:
                 row = dict(row)
                 row["current_input_watermark"] = input_watermark
                 return _draft_from_row(row)
+
+    @staticmethod
+    def _server_shortfall(
+        cur: Any,
+        identity: ProductIdentity,
+        cycle: Mapping[str, Any],
+        assignments: Sequence[ScheduleAssignmentDTO],
+    ) -> tuple[int | None, list[dict[str, Any]]]:
+        """The shortfall the server computes from the store's current required headcount.
+
+        A store that never entered its demand returns (None, []) and keeps the previous
+        behaviour. Otherwise the result cannot be hidden by the request body.
+        """
+        cur.execute(
+            "SELECT version,slots FROM store_staffing_demand_versions "
+            "WHERE tenant_id=%s AND store_id=%s ORDER BY version DESC LIMIT 1",
+            (identity.tenant_id, cycle["store_id"]),
+        )
+        demand = cur.fetchone()
+        if demand is None:
+            return None, []
+        slots = [
+            DemandSlot(
+                weekday=int(item["weekday"]),
+                start_minute=int(item["start_minute"]),
+                end_minute=int(item["end_minute"]),
+                required=int(item["required"]),
+            )
+            for item in demand["slots"]
+        ]
+        shortfalls = find_shortfalls(
+            slots,
+            [(item.start_at, item.end_at) for item in assignments],
+            week_start=cycle["week_start"],
+            tz=ZoneInfo(str(cycle["timezone"])),
+        )
+        return int(demand["version"]), [
+            UncoveredSlotDTO(
+                start_at=item.start_at, end_at=item.end_at, shortfall=item.shortfall
+            ).model_dump(mode="json")
+            for item in shortfalls
+        ]
+
+    def staffing_demand(self, identity: ProductIdentity, *, store_id: str) -> StaffingDemandDTO:
+        self._require_write(identity)
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._access(cur, identity, store_id)
+                cur.execute(
+                    "SELECT version,slots,created_at FROM store_staffing_demand_versions "
+                    "WHERE tenant_id=%s AND store_id=%s ORDER BY version DESC LIMIT 1",
+                    (identity.tenant_id, store_id),
+                )
+                row = cur.fetchone()
+                return self._demand_dto(store_id, row)
+
+    @staticmethod
+    def _demand_dto(store_id: str, row: Mapping[str, Any] | None) -> StaffingDemandDTO:
+        if row is None:
+            return StaffingDemandDTO(store_id=store_id, version=0, slots=())
+        return StaffingDemandDTO(
+            store_id=store_id,
+            version=int(row["version"]),
+            slots=tuple(StaffingDemandSlotDTO(**item) for item in row["slots"]),
+            created_at=row["created_at"],
+        )
+
+    def put_staffing_demand(
+        self, identity: ProductIdentity, body: PutStaffingDemandBody
+    ) -> StaffingDemandDTO:
+        self._require_write(identity)
+        slots = [
+            DemandSlot(item.weekday, item.start_minute, item.end_minute, item.required)
+            for item in body.slots
+        ]
+        validate_demand(slots)
+        store_id = str(body.store_id)
+        stored = [item.model_dump(mode="json") for item in body.slots]
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._access(cur, identity, store_id)
+                cur.execute(
+                    "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+                    (f"{identity.tenant_id}:{store_id}:staffing-demand",),
+                )
+                cur.execute(
+                    "SELECT version,slots,created_at FROM store_staffing_demand_versions "
+                    "WHERE tenant_id=%s AND store_id=%s AND idempotency_key=%s",
+                    (identity.tenant_id, store_id, body.idempotency_key),
+                )
+                replay = cur.fetchone()
+                if replay is not None:
+                    if replay["slots"] != stored:
+                        raise ScheduleVersionConflict(
+                            "staffing demand idempotency key reused for a different payload"
+                        )
+                    return self._demand_dto(store_id, replay)
+                cur.execute(
+                    "SELECT coalesce(max(version),0) AS current "
+                    "FROM store_staffing_demand_versions WHERE tenant_id=%s AND store_id=%s",
+                    (identity.tenant_id, store_id),
+                )
+                current = cur.fetchone()
+                assert current is not None
+                if int(current["current"]) != body.expected_version:
+                    raise ScheduleVersionConflict(
+                        f"staffing demand version conflict: expected {body.expected_version}, "
+                        f"current {current['current']}"
+                    )
+                cur.execute(
+                    "INSERT INTO store_staffing_demand_versions"
+                    "(tenant_id,store_id,version,slots,created_by,idempotency_key) "
+                    "VALUES (%s,%s,%s,%s,%s,%s) RETURNING version,slots,created_at",
+                    (
+                        identity.tenant_id,
+                        store_id,
+                        body.expected_version + 1,
+                        Jsonb(stored),
+                        identity.actor_id,
+                        body.idempotency_key,
+                    ),
+                )
+                return self._demand_dto(store_id, cur.fetchone())
 
     @staticmethod
     def _validate_assignments(
@@ -3215,6 +3489,160 @@ class PostgresScheduleService:
                 )
         return result
 
+    def create_vacancy_revision_draft(
+        self,
+        identity: ProductIdentity,
+        *,
+        vacancy_id: str,
+        body: VacancyRevisionDraftBody,
+    ) -> ScheduleDraftVersionDTO:
+        """Draft a revision of the confirmed schedule that puts the selected candidate on the
+        vacated assignment (P71-F019).
+
+        Assignment, staff and times come from the confirmed schedule, never from the caller.
+        The draft is only a proposal: the confirmed shifts change when it passes the normal
+        schedule approval. Asking again returns the draft already made for the same selection.
+        """
+        self._require_write(identity)
+        selection_id = str(body.selection_proposal_id)
+        key = f"{_REVISION_KEY_PREFIX}{vacancy_id}:{selection_id}"
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT * FROM schedule_vacancies WHERE tenant_id=%s AND id=%s",
+                    (identity.tenant_id, vacancy_id),
+                )
+                vacancy = cur.fetchone()
+                if vacancy is None:
+                    raise InvalidValue("schedule vacancy not found")
+                store_id = str(vacancy["store_id"])
+                self._access(cur, identity, store_id)
+                cur.execute(
+                    "SELECT * FROM schedule_vacancy_artifacts WHERE tenant_id=%s AND id=%s "
+                    "AND vacancy_id=%s AND artifact_kind='selection_proposal'",
+                    (identity.tenant_id, selection_id, vacancy_id),
+                )
+                selection = cur.fetchone()
+                if selection is None:
+                    raise InvalidValue("selection proposal does not belong to this vacancy")
+                cur.execute(
+                    "SELECT * FROM schedule_draft_versions WHERE tenant_id=%s "
+                    "AND idempotency_key=%s",
+                    (identity.tenant_id, key),
+                )
+                existing = cur.fetchone()
+                if existing is not None:
+                    replay = dict(existing)
+                    replay["current_input_watermark"] = self._current_input_watermark(
+                        cur, identity, cycle_id=str(existing["cycle_id"]), store_id=store_id
+                    )
+                    return _draft_from_row(replay)
+                candidate_id = str(selection["subject_staff_id"])
+                cur.execute(
+                    "SELECT * FROM schedule_vacancy_artifacts WHERE tenant_id=%s "
+                    "AND vacancy_id=%s AND artifact_kind='candidate_response' "
+                    "AND subject_staff_id=%s ORDER BY created_at DESC,id DESC LIMIT 1",
+                    (identity.tenant_id, vacancy_id, candidate_id),
+                )
+                reply = cur.fetchone()
+                if (
+                    reply is None
+                    or str(reply["id"]) != str(selection["payload"].get("response_id"))
+                    or reply["payload"].get("response") != "available"
+                ):
+                    raise ScheduleVersionConflict("the selected candidate's reply no longer stands")
+                cur.execute(
+                    "SELECT 1 FROM schedule_vacancy_artifacts WHERE tenant_id=%s "
+                    "AND vacancy_id=%s AND artifact_kind='withdrawal' AND subject_staff_id=%s "
+                    "AND created_at>%s LIMIT 1",
+                    (identity.tenant_id, vacancy_id, candidate_id, reply["created_at"]),
+                )
+                if cur.fetchone() is not None:
+                    raise ScheduleVersionConflict("the selected candidate withdrew")
+                cur.execute(
+                    "SELECT confirmation.cycle_id,confirmation.draft_id,confirmation.draft_version,"
+                    "shift.schedule_assignment_id "
+                    "FROM shifts shift JOIN schedule_confirmations confirmation "
+                    "ON confirmation.tenant_id=shift.tenant_id "
+                    "AND confirmation.id=shift.schedule_confirmation_id "
+                    "WHERE shift.tenant_id=%s AND shift.id=%s",
+                    (identity.tenant_id, str(vacancy["affected_shift_id"])),
+                )
+                published = cur.fetchone()
+                if published is None or not published["schedule_assignment_id"]:
+                    raise InvalidValue("the vacated shift was not published by a schedule approval")
+                cycle_id = str(published["cycle_id"])
+                cur.execute(
+                    "SELECT * FROM schedule_cycles WHERE tenant_id=%s AND id=%s",
+                    (identity.tenant_id, cycle_id),
+                )
+                cycle = cur.fetchone()
+                if cycle is None:
+                    raise InvalidValue("schedule cycle not found")
+                confirmed = int(published["draft_version"])
+                if (
+                    int(cycle["current_draft_version"]) != confirmed
+                    or cycle["confirmed_version"] != confirmed
+                ):
+                    raise ScheduleVersionConflict(
+                        "the schedule has a newer draft or confirmation than the vacated shift"
+                    )
+                cur.execute(
+                    "SELECT assignments,ruleset_version FROM schedule_draft_versions "
+                    "WHERE tenant_id=%s AND id=%s",
+                    (identity.tenant_id, str(published["draft_id"])),
+                )
+                confirmed_draft = cur.fetchone()
+                if confirmed_draft is None:
+                    raise InvalidValue("confirmed draft not found")
+                target = str(published["schedule_assignment_id"])
+                assignments: list[ScheduleAssignmentDTO] = []
+                swapped = False
+                for stored in confirmed_draft["assignments"]:
+                    attested = stored.get("availability_basis") == "manager_attestation"
+                    fields: dict[str, Any] = {
+                        "assignment_id": stored["assignment_id"],
+                        "staff_id": stored["staff_id"],
+                        "start_at": stored["start_at"],
+                        "end_at": stored["end_at"],
+                        "break_minutes": stored.get("break_minutes", 0),
+                        "role": stored.get("role"),
+                        "availability_basis": "manager_attestation" if attested else "missing",
+                        "availability_ref": stored.get("availability_ref") if attested else None,
+                    }
+                    if stored["assignment_id"] == target:
+                        if str(stored["staff_id"]) != str(vacancy["staff_id"]):
+                            raise ScheduleVersionConflict(
+                                "the vacated assignment now belongs to someone else"
+                            )
+                        # The candidate's standing reply becomes the availability evidence in
+                        # create_draft, so no attestation is carried over.
+                        fields.update(
+                            staff_id=candidate_id,
+                            availability_basis="missing",
+                            availability_ref=None,
+                        )
+                        swapped = True
+                    assignments.append(ScheduleAssignmentDTO(**fields))
+                if not swapped:
+                    raise InvalidValue("the vacated assignment is not in the confirmed schedule")
+                current_version = int(cycle["current_draft_version"])
+                ruleset_version = str(confirmed_draft["ruleset_version"])
+        return self.create_draft(
+            identity,
+            cycle_id=cycle_id,
+            body=CreateScheduleDraftBody(
+                expected_version=current_version,
+                assignments=tuple(assignments),
+                uncovered_slots=(),
+                soft_tradeoffs=(f"vacancy:{vacancy_id}:selection:{selection_id}",),
+                ruleset_version=ruleset_version,
+                idempotency_key=key,
+            ),
+        )
+
     def create_vacancy_approval_preview(
         self,
         identity: ProductIdentity,
@@ -3732,6 +4160,13 @@ class PostgresScheduleService:
                     (identity.tenant_id, vacancy_id),
                 )
                 artifact_rows = [dict(item) for item in cur.fetchall()]
+                cur.execute(
+                    "SELECT id,cycle_id,version,idempotency_key FROM schedule_draft_versions "
+                    "WHERE tenant_id=%s AND idempotency_key LIKE %s "
+                    "ORDER BY version DESC,created_at DESC LIMIT 1",
+                    (identity.tenant_id, f"{_REVISION_KEY_PREFIX}{vacancy_id}:%"),
+                )
+                revision_row = cur.fetchone()
         item = _vacancy_from_row(row)
         by_kind: dict[str, list[dict[str, Any]]] = {}
         for artifact in artifact_rows:
@@ -3782,6 +4217,18 @@ class PostgresScheduleService:
                     _artifact_from_row(row) for row in by_kind.get("contact_bundle", [])
                 ),
                 selection_proposals=tuple(_artifact_from_row(row) for row in selections),
+                revision_draft=(
+                    None
+                    if revision_row is None
+                    else VacancyRevisionDraftPointerDTO(
+                        draft_id=str(revision_row["id"]),
+                        cycle_id=str(revision_row["cycle_id"]),
+                        version=int(revision_row["version"]),
+                        selection_proposal_id=str(revision_row["idempotency_key"]).rsplit(":", 1)[
+                            -1
+                        ],
+                    )
+                ),
             ),
             primary_capability_id="peo01",
             contributing_capability_refs=("peo02",),
@@ -3797,7 +4244,16 @@ class PostgresScheduleService:
             ),
             effect_capability=EffectCapability.PROPOSAL_ONLY,
             available_actions=(
-                ("prepare_candidate_contact", "review_fairness", "propose_selection")
+                (
+                    "prepare_candidate_contact",
+                    "review_fairness",
+                    "propose_selection",
+                    *(
+                        ("create_revision_draft",)
+                        if state == "selection_proposed" and revision_row is None
+                        else ()
+                    ),
+                )
                 if identity.role in _WRITE_ROLES
                 else ()
             ),
@@ -4459,6 +4915,24 @@ def create_schedule_router(
         except Exception as exc:
             translate(exc)
 
+    @router.put("/v1/schedules/staffing-demand", response_model=StaffingDemandDTO)
+    def put_staffing_demand(request: Request, body: PutStaffingDemandBody) -> StaffingDemandDTO:
+        try:
+            actor = identity(request)
+            return configured().put_staffing_demand(actor, body)
+        except Exception as exc:
+            translate(exc)
+
+    @router.get("/v1/schedules/staffing-demand", response_model=StaffingDemandDTO)
+    def get_staffing_demand(
+        request: Request, store_id: Annotated[UUID, Query()]
+    ) -> StaffingDemandDTO:
+        try:
+            actor = identity(request)
+            return configured().staffing_demand(actor, store_id=str(store_id))
+        except Exception as exc:
+            translate(exc)
+
     @router.get("/v1/schedules/cycles/{cycle_id}", response_model=ScheduleDetailEnvelopeDTO)
     def cycle_detail(cycle_id: UUID, request: Request) -> ScheduleDetailEnvelopeDTO:
         try:
@@ -4515,6 +4989,134 @@ def create_schedule_router(
             )
             return ScheduleParticipantPublicationsDTO(
                 items=tuple(ScheduleParticipantPublicationDTO(**asdict(row)) for row in targets)
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.post(
+        "/v1/schedules/confirmations/{confirmation_id}/objections",
+        response_model=ScheduleObjectionDTO,
+        status_code=201,
+    )
+    def object_to_published_schedule(
+        confirmation_id: UUID,
+        request: Request,
+        response: Response,
+        body: ScheduleObjectionBody,
+    ) -> ScheduleObjectionDTO:
+        try:
+            actor = identity(request)
+            objection, created = participant_receipts().object_to_schedule(
+                actor,
+                ScheduleObjectionCommand(
+                    confirmation_id=str(confirmation_id),
+                    expected_draft_version=body.expected_draft_version,
+                    expected_content_sha256=body.expected_content_sha256,
+                    reason=body.reason,
+                    idempotency_key=body.idempotency_key,
+                    assignment_id=body.assignment_id,
+                ),
+            )
+            if not created:
+                response.status_code = 200
+            return _objection_dto(objection)
+        except Exception as exc:
+            translate(exc)
+
+    @router.get("/v1/schedules/objections/me", response_model=ScheduleObjectionsDTO)
+    def my_objections(
+        request: Request, store_id: Annotated[UUID, Query()]
+    ) -> ScheduleObjectionsDTO:
+        try:
+            actor = identity(request)
+            return ScheduleObjectionsDTO(
+                items=tuple(
+                    _objection_dto(row)
+                    for row in participant_receipts().objections_for_participant(
+                        actor, store_id=str(store_id)
+                    )
+                )
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.get("/v1/schedules/cycles/{cycle_id}/objections", response_model=ScheduleObjectionsDTO)
+    def cycle_objections(cycle_id: UUID, request: Request) -> ScheduleObjectionsDTO:
+        try:
+            actor = identity(request)
+            return ScheduleObjectionsDTO(
+                items=tuple(
+                    _objection_dto(row)
+                    for row in participant_receipts().objections_for_manager(
+                        actor, cycle_id=str(cycle_id)
+                    )
+                )
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.post(
+        "/v1/schedules/objections/{objection_id}/response",
+        response_model=ScheduleObjectionResponseDTO,
+        status_code=201,
+    )
+    def answer_objection(
+        objection_id: UUID,
+        request: Request,
+        response: Response,
+        body: ScheduleObjectionResponseBody,
+    ) -> ScheduleObjectionResponseDTO:
+        try:
+            actor = identity(request)
+            answer, created = participant_receipts().respond_to_objection(
+                actor,
+                ScheduleObjectionResponseCommand(
+                    objection_id=str(objection_id),
+                    outcome=body.outcome,
+                    note=body.note,
+                    idempotency_key=body.idempotency_key,
+                ),
+            )
+            if not created:
+                response.status_code = 200
+            return ScheduleObjectionResponseDTO(
+                response_id=answer.response_id,
+                objection_id=answer.objection_id,
+                outcome=answer.outcome,
+                note=answer.note,
+                created_at=answer.created_at,
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.get(
+        "/v1/schedules/cycles/{cycle_id}/acknowledgements",
+        response_model=ScheduleAcknowledgementStatusDTO | None,
+    )
+    def acknowledgement_status(
+        cycle_id: UUID, request: Request
+    ) -> ScheduleAcknowledgementStatusDTO | None:
+        try:
+            actor = identity(request)
+            status = participant_receipts().status_for_manager(actor, cycle_id=str(cycle_id))
+            if status is None:
+                return None
+            return ScheduleAcknowledgementStatusDTO(
+                confirmation_id=status.confirmation_id,
+                cycle_id=status.cycle_id,
+                store_id=status.store_id,
+                week_start=status.week_start,
+                draft_version=status.draft_version,
+                acknowledged_count=status.acknowledged_count,
+                pending_count=status.pending_count,
+                recipients=tuple(
+                    RecipientAcknowledgementDTO(
+                        staff_id=recipient.staff_id,
+                        acknowledged=recipient.acknowledged_at is not None,
+                        acknowledged_at=recipient.acknowledged_at,
+                    )
+                    for recipient in status.recipients
+                ),
             )
         except Exception as exc:
             translate(exc)
@@ -4724,6 +5326,22 @@ def create_schedule_router(
         try:
             actor = identity(request)
             return configured().propose_vacancy_selection(
+                actor, vacancy_id=str(vacancy_id), body=body
+            )
+        except Exception as exc:
+            translate(exc)
+
+    @router.post(
+        "/v1/vacancies/{vacancy_id}/revision-drafts",
+        response_model=ScheduleDraftVersionDTO,
+        status_code=201,
+    )
+    def vacancy_revision_draft(
+        vacancy_id: UUID, request: Request, body: VacancyRevisionDraftBody
+    ) -> ScheduleDraftVersionDTO:
+        try:
+            actor = identity(request)
+            return configured().create_vacancy_revision_draft(
                 actor, vacancy_id=str(vacancy_id), body=body
             )
         except Exception as exc:

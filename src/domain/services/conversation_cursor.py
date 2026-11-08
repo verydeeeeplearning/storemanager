@@ -6,6 +6,7 @@ import base64
 import hashlib
 import hmac
 import json
+import re
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -33,12 +34,19 @@ class ConversationListCursor:
     before_conversation_id: str
 
 
+@dataclass(frozen=True, slots=True)
+class ConversationActivityCursor:
+    as_of: datetime
+    before_created_at: datetime
+    before_key: str
+
+
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 _LIST_KEY_PURPOSE = b"storeos.manager.conversation-list.v1"
 
 
 def _scope_digest(access: ConversationAccess) -> str:
-    value = [access.tenant_id, access.actor_id, sorted(access.authorized_store_ids)]
+    value = [access.tenant_id, access.actor_id, access.role, sorted(access.authorized_store_ids)]
     return hashlib.sha256(json.dumps(value, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -98,6 +106,71 @@ class ConversationCursorCodec:
         self._key = key
         # The list cursor gets its own derived key so the two cursor kinds never share a MAC.
         self._list_key = hmac.new(key, _LIST_KEY_PURPOSE, hashlib.sha256).digest()
+        self._activity_key = hmac.new(
+            key, b"storeos.manager.conversation-activity.v1", hashlib.sha256
+        ).digest()
+
+    def encode_activity(
+        self,
+        conversation: ManagerConversation,
+        access: ConversationAccess,
+        *,
+        before: ConversationActivityCursor,
+        limit: int,
+        now: datetime,
+    ) -> str:
+        require_conversation_access(conversation, access, now=now)
+        _limit(limit)
+        return _sign(
+            self._activity_key,
+            {
+                "v": 1,
+                "c": conversation.conversation_id,
+                "s": _scope_digest(access),
+                "a": _epoch_microseconds(before.as_of),
+                "t": _epoch_microseconds(before.before_created_at),
+                "i": before.before_key,
+                "l": limit,
+                "e": _epoch_microseconds(min(conversation.expires_at, now + timedelta(minutes=10))),
+            },
+        )
+
+    def decode_activity(
+        self,
+        token: str,
+        conversation: ManagerConversation,
+        access: ConversationAccess,
+        *,
+        limit: int,
+        now: datetime,
+    ) -> ConversationActivityCursor:
+        require_conversation_access(conversation, access, now=now)
+        try:
+            _limit(limit)
+            value = _verified_payload(
+                self._activity_key, token, {"v", "c", "s", "a", "t", "i", "l", "e"}
+            )
+            if (
+                value["v"] != 1
+                or value["c"] != conversation.conversation_id
+                or value["s"] != _scope_digest(access)
+                or value["l"] != limit
+                or any(type(value[key]) is not int for key in ("v", "a", "t", "l", "e"))
+                or _epoch_microseconds(now) >= value["e"]
+                or not isinstance(value["i"], str)
+                or re.fullmatch(r"(?:note|reply):[0-9a-f-]{36}", value["i"]) is None
+                or value["t"] > value["a"]
+                or value["a"] > _epoch_microseconds(now)
+            ):
+                raise ValueError
+            UUID(value["i"].partition(":")[2])
+            return ConversationActivityCursor(
+                _EPOCH + timedelta(microseconds=value["a"]),
+                _EPOCH + timedelta(microseconds=value["t"]),
+                value["i"],
+            )
+        except (ValueError, TypeError, KeyError, OverflowError, UnicodeError, InvalidValue) as exc:
+            raise InvalidValue("invalid conversation activity cursor") from exc
 
     def encode(
         self,

@@ -1,0 +1,1340 @@
+- generic [ref=f2e1] [box=0,-625,1440,10394]:
+  - generic [ref=f2e7] [box=0,-560,1440,9684]:
+    - navigation "페이지 콘텐츠" [ref=f2e8] [box=0,65,235,835]:
+      - list [ref=f2e11] [box=16,89,202,664]:
+        - listitem [ref=f2e12] [box=16,89,202,40]:
+          - link "Cloud Run 가격 책정" [ref=f2e13] [cursor=pointer] [box=16,89,202,40]:
+            - /url: /run/pricing#cloud-run-pricing
+        - listitem [ref=f2e14] [box=16,137,202,40]:
+          - link "가격 책정 고려사항" [ref=f2e15] [cursor=pointer] [box=16,137,202,40]:
+            - /url: /run/pricing#pricing-considerations
+        - listitem [ref=f2e16] [box=16,185,202,40]:
+          - link "가격표" [ref=f2e17] [cursor=pointer] [box=16,185,202,40]:
+            - /url: /run/pricing#tables
+        - listitem [ref=f2e18] [box=32,233,186,16]:
+          - link "서비스 (인스턴스 기반 결제)" [ref=f2e19] [cursor=pointer] [box=50,233,168,16]:
+            - /url: /run/pricing#services-instance-based-billing
+        - listitem [ref=f2e20] [box=32,249,186,36]:
+          - link "서비스 (요청 기반 결제)" [ref=f2e21] [cursor=pointer] [box=50,269,168,16]:
+            - /url: /run/pricing#services-requests-based-billing
+        - listitem [ref=f2e22] [box=32,285,186,36]:
+          - link "작업" [ref=f2e23] [cursor=pointer] [box=50,305,168,16]:
+            - /url: /run/pricing#jobs
+        - listitem [ref=f2e24] [box=32,321,186,36]:
+          - link "지연된 작업" [ref=f2e25] [cursor=pointer] [box=50,341,168,16]:
+            - /url: /run/pricing#delayed-jobs
+        - listitem [ref=f2e26] [box=32,357,186,36]:
+          - link "작업자 풀" [ref=f2e27] [cursor=pointer] [box=50,377,168,16]:
+            - /url: /run/pricing#worker-pools
+        - listitem [ref=f2e28] [box=32,393,186,36]:
+          - link "인스턴스" [ref=f2e29] [cursor=pointer] [box=50,413,168,16]:
+            - /url: /run/pricing#instances
+        - listitem [ref=f2e30] [box=32,429,186,36]:
+          - link "이페머럴 디스크" [ref=f2e31] [cursor=pointer] [box=50,449,168,16]:
+            - /url: /run/pricing#ephemeral-disk
+        - listitem [ref=f2e32] [box=16,473,202,40]:
+          - link "지역별 가격 등급" [ref=f2e33] [cursor=pointer] [box=16,473,202,40]:
+            - /url: /run/pricing#tiers
+        - listitem [ref=f2e34] [box=16,521,202,40]:
+          - link "청구 가능한 인스턴스 시간:" [ref=f2e35] [cursor=pointer] [box=16,521,202,40]:
+            - /url: /run/pricing#billable-time
+        - listitem [ref=f2e36] [box=16,569,202,40]:
+          - link "네트워킹" [ref=f2e37] [cursor=pointer] [box=16,569,202,40]:
+            - /url: /run/pricing#networking
+        - listitem [ref=f2e38] [box=16,617,202,40]:
+          - link "가격 책정 예시" [ref=f2e39] [cursor=pointer] [box=16,617,202,40]:
+            - /url: /run/pricing#pricing-examples
+        - listitem [ref=f2e40] [box=16,665,202,40]:
+          - link "소스 배포 및 함수" [ref=f2e41] [cursor=pointer] [box=16,665,202,40]:
+            - /url: /run/pricing#source-deployments-and-functions
+        - listitem [ref=f2e42] [box=16,713,202,40]:
+          - link "다음 단계" [ref=f2e43] [cursor=pointer] [box=16,713,202,40]:
+            - /url: /run/pricing#whats-next
+    - generic [ref=f2e46] [box=235,-500,1205,9536]:
+      - generic [ref=f2e49] [box=307,-500,1061,8928]:
+        - generic [ref=f2e53] [box=307,-500,1061,140]:
+          - heading "Cloud Run 가격 책정" [level=2] [ref=f2e54] [box=307,-500,1061,36]
+          - generic [ref=f2e57] [box=307,-448,1061,88]:
+            - paragraph [ref=f2e1441] [box=307,-448,1061,48]: Cloud Run은 사용한 리소스에 대해서만 비용을 청구하며 가장 근접한 100밀리초 단위로 올림 계산됩니다. 총 Cloud Run 청구액은 무료 등급이 적용된 후 가격 책정 표에 있는 리소스 사용량의 합계입니다.
+            - paragraph [ref=f2e1442] [box=307,-384,1061,24]:
+              - link "동시 실행" [ref=f2e1443] [cursor=pointer] [box=307,-382,68,20]:
+                - /url: https://cloud.google.com/run/docs/about-concurrency
+              - text: 을 한 번에 요청 1개보다 높게 설정하면 여러 요청이 인스턴스의 할당된 CPU와 메모리를 공유할 수 있습니다.
+        - generic [ref=f2e61] [box=307,-324,1061,400]:
+          - generic [ref=f2e64] [box=307,-324,1061,300]:
+            - heading "가격 책정 고려사항" [level=2] [ref=f2e65] [box=307,-324,1061,36]
+            - generic [ref=f2e68] [box=307,-272,1061,248]:
+              - paragraph [ref=f2e1444] [box=307,-272,1061,24]: Cloud Run의 가격을 평가할 때는 다음 사항을 고려하세요.
+              - list [ref=f2e1445] [box=307,-232,1061,168]:
+                - listitem [ref=f2e1446] [box=347,-232,1021,48]: "주문형 및 사용한 만큼만 지불: Cloud Run은 주문형 용량을 제공하고 인스턴스를 자동으로 확장합니다. Cloud Run은 예상되는 최대 사용량을 수용하기 위해 인프라를 사전 프로비저닝할 필요가 없습니다. Cloud Run에서 청구하는 컨테이너 인스턴스는 사용된 컨테이너 인스턴스입니다."
+                - listitem [ref=f2e1447] [box=347,-184,1021,48]:
+                  - text: "총 소유 비용: Cloud Run은 컴퓨팅 비용을 청구하지만 더 많은 가치를 제공합니다. 예를 들어 Cloud Run은"
+                  - link "영역 중복성" [ref=f2e1448] [cursor=pointer] [box=1090,-182,84,20]:
+                    - /url: https://cloud.google.com/run/docs/zonal-redundancy
+                  - text: 을 제공하고,
+                  - link "사이트 안정성 엔지니어" [ref=f2e1449] [cursor=pointer] [box=347,-182,1019,44]:
+                    - /url: https://sre.google/
+                  - text: 가 백그라운드에서 많은 작업을 수행하므로 운영이 거의 필요하지 않으며, 단순성을 통해 사용자와 팀의 생산성을 높여줍니다.
+                - listitem [ref=f2e1450] [box=347,-136,1021,72]:
+                  - text: "약정 사용 할인:"
+                  - link "약정 사용 할인" [ref=f2e1451] [cursor=pointer] [box=459,-134,104,20]:
+                    - /url: https://docs.cloud.google.com/run/cud
+                  - text: 을 구매하면 Cloud Run의 지속적인 사용 비용을 낮출 수 있습니다. 예를 들어 Cloud Run 서비스에 항상 하나 이상의 활성 인스턴스가 있는 경우 최소 이 금액을 약정하여 비용을 낮출 수 있습니다. Compute 가변형 약정 사용 할인은 GKE, Compute Engine, Cloud Run에 적용됩니다.
+              - paragraph [ref=f2e1452] [box=307,-48,1061,24]:
+                - link "비용 최적화" [ref=f2e1453] [cursor=pointer] [box=307,-46,84,20]:
+                  - /url: https://docs.cloud.google.com/run/docs/tips/services-cost-optimization
+                - text: 에 대해 자세히 알아보세요.
+          - generic [ref=f2e81] [box=307,0,1061,76]:
+            - heading [level=3] [ref=f2e82] [box=307,0,1061,36]:
+              - paragraph [ref=f2e1454] [box=307,0,1061,36]: 가격 계산기
+            - paragraph [ref=f2e1455] [box=307,52,1061,24]:
+              - link "Google Cloud 가격 계산기" [ref=f2e1456] [cursor=pointer] [box=307,54,188,20]:
+                - /url: https://cloud.google.com/products/calculator
+              - text: 를 사용해 Cloud Run 사용 비용을 추정할 수 있습니다.
+        - generic [ref=f2e89] [box=307,112,1061,4001]:
+          - generic [ref=f2e92] [box=307,112,1061,244]:
+            - heading "가격표" [level=2] [ref=f2e93] [box=307,112,1061,36]
+            - generic [ref=f2e96] [box=307,164,1061,192]:
+              - paragraph [ref=f2e1457] [box=307,164,1061,48]:
+                - text: 다음 가격표에서는
+                - emphasis [ref=f2e1458] [box=443,166,49,20]: GiB-초
+                - text: 단위를 사용합니다. GiB-초는 예를 들어 1기비바이트 인스턴스를 1초 동안 실행하거나 256메비바이트 인스턴스를 4초 동안 실행하는 것을 의미합니다.
+                - emphasis [ref=f2e1459] [box=499,190,63,20]: vCPU-초
+                - text: 단위에도 동일한 원칙이 적용됩니다. CUD는
+                - link "약정 사용 할인" [ref=f2e1460] [cursor=pointer] [box=880,190,104,20]:
+                  - /url: https://docs.cloud.google.com/run/cud
+                - text: 을 의미합니다.
+              - paragraph [ref=f2e1461] [box=307,228,1061,48]:
+                - text: 무료 등급 사용량은
+                - link "결제 계정" [ref=f2e1462] [cursor=pointer] [box=447,230,68,20]:
+                  - /url: https://cloud.google.com/billing/docs/how-to/manage-billing-account
+                - text: 별로
+                - link "프로젝트" [ref=f2e1463] [cursor=pointer] [box=552,230,64,20]:
+                  - /url: https://cloud.google.com/resource-manager/docs/creating-managing-projects
+                - text: 전체에서 집계되며 매월 재설정됩니다. 무료 등급을 초과한 사용량에 대해서만 요금이 청구됩니다. 무료 등급은 등급 1 가격 책정을 사용하여 지출 기반 할인으로 적용됩니다.
+              - paragraph [ref=f2e1464] [box=307,292,1061,24]:
+                - text: Cloud Run 가격은
+                - link "선택한 리전" [ref=f2e1465] [cursor=pointer] [box=438,294,84,20]:
+                  - /url: /run/pricing#tiers
+                - text: 에 따라 다릅니다. Cloud Run 서비스의 가격은
+                - link "결제" [ref=f2e1466] [cursor=pointer] [box=849,294,32,20]:
+                  - /url: https://cloud.google.com/run/docs/configuring/billing-settings
+                - text: 구성에도 따라 달라집니다.
+              - paragraph [ref=f2e1467] [box=307,332,1061,24]:
+                - text: USD 외의 통화로 지불하는 경우
+                - link "Cloud Platform SKU" [ref=f2e1468] [cursor=pointer] [box=535,334,142,20]:
+                  - /url: https://cloud.google.com/skus/
+                - text: 에 해당 통화로 표기된 가격이 적용됩니다.
+          - generic [ref=f2e111] [box=307,380,1061,180]:
+            - heading [level=3] [ref=f2e112] [box=307,380,1061,36]:
+              - paragraph [ref=f2e1469] [box=307,380,1061,36]: 서비스 (인스턴스 기반 결제)
+            - generic [ref=f2e116] [box=307,432,1061,128]:
+              - paragraph [ref=f2e1470] [box=307,432,1061,24]:
+                - link "인스턴스 기반 결제" [ref=f2e1471] [cursor=pointer] [box=307,434,136,20]:
+                  - /url: https://cloud.google.com/run/docs/configuring/cpu-allocation
+                - text: 방식의 서비스
+              - paragraph [ref=f2e1472] [box=307,472,1061,24]: "무료 등급 (us-central1 가격 책정 기준):"
+              - list [ref=f2e1473] [box=307,512,1061,48]:
+                - listitem [ref=f2e1474] [box=347,512,1021,24]: CPU - 처음 240,000vCPU-초/월 무료
+                - listitem [ref=f2e1475] [box=347,536,1021,24]: "RAM: 처음 450,000GiB-초/월 무료"
+          - generic [ref=f2e123] [box=307,584,1061,235]:
+            - generic [ref=f2e124] [box=307,584,1061,56]:
+              - combobox [active] [ref=f2e127] [cursor=pointer] [box=321,596,320,32]:
+                - generic [box=337,596,256,32]: Seoul (asia-northeast3)
+              - generic [ref=f2e130] [box=1182,596,172,32]:
+                - text: 할인 옵션 표시
+                - switch "Show discount options" [checked] [ref=f2e133] [cursor=pointer] [box=1302,596,52,32]
+            - region "서비스 (인스턴스 기반 결제)" [ref=f2e138] [box=307,640,1061,179]:
+              - table [ref=f2e139] [box=308,641,1080,177]:
+                - row [ref=f2e140] [box=308,641,1080,81]:
+                  - columnheader [ref=f2e141] [box=308,641,180,81]:
+                    - paragraph [ref=f2e1476] [box=322,671,152,20]: 리소스
+                  - columnheader [ref=f2e144] [box=488,641,180,81]:
+                    - generic [ref=f2e145] [box=502,665,152,32]:
+                      - paragraph [ref=f2e1477] [box=502,671,84,18]: 기본값 (USD)
+                      - superscript [ref=f2e147] [box=586,669,5,13]: "*"
+                      - button "tooltip" [ref=f2e149] [cursor=pointer] [box=591,665,32,32]:
+                        - generic [aria-hidden] [ref=f2e151] [box=597,671,20,20]: info
+                  - columnheader [ref=f2e153] [box=668,641,180,81]:
+                    - generic [ref=f2e154] [box=682,655,152,52]:
+                      - text: Cloud Run CUD - 1 Year
+                      - superscript [ref=f2e155] [box=711,679,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=f2e157] [cursor=pointer] [box=758,675,32,32]:
+                        - generic [aria-hidden] [ref=f2e159] [box=764,681,20,20]: info
+                  - columnheader [ref=f2e161] [box=848,641,180,81]:
+                    - generic [ref=f2e162] [box=862,655,152,52]:
+                      - text: Cloud Run CUD - 3 Year
+                      - superscript [ref=f2e163] [box=891,679,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=f2e165] [cursor=pointer] [box=938,675,32,32]:
+                        - generic [aria-hidden] [ref=f2e167] [box=944,681,20,20]: info
+                  - columnheader [ref=f2e169] [box=1028,641,180,81]:
+                    - generic [ref=f2e170] [box=1042,655,152,52]:
+                      - text: Compute Flexible CUD - 1 Year
+                      - superscript [ref=f2e171] [box=1090,679,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=f2e173] [cursor=pointer] [box=1138,675,32,32]:
+                        - generic [aria-hidden] [ref=f2e175] [box=1144,681,20,20]: info
+                  - columnheader [ref=f2e177] [box=1208,641,180,81]:
+                    - generic [ref=f2e178] [box=1222,655,152,52]:
+                      - text: Compute Flexible CUD - 3 Year
+                      - superscript [ref=f2e179] [box=1272,679,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=f2e181] [cursor=pointer] [box=1319,675,32,32]:
+                        - generic [aria-hidden] [ref=f2e183] [box=1325,681,20,20]: info
+                - rowgroup [ref=f2e185] [box=308,722,1080,97]:
+                  - row [ref=f2e1478] [box=308,722,1080,49]:
+                    - cell [ref=f2e187] [box=308,722,180,49]:
+                      - paragraph [ref=f2e1479] [box=322,736,152,20]: CPU (vCPU-초당)
+                    - cell "US$0.0000216" [ref=f2e1480] [box=488,722,180,49]
+                    - cell "US$0.000017928" [ref=f2e1481] [box=668,722,180,49]
+                    - cell "US$0.000017928" [ref=f2e1482] [box=848,722,180,49]
+                    - cell "US$0.000015552" [ref=f2e1483] [box=1028,722,180,49]
+                    - cell "US$0.000011664" [ref=f2e1484] [box=1208,722,180,49]
+                  - row [ref=f2e1485] [box=308,770,1080,48]:
+                    - cell [ref=f2e195] [box=308,770,180,48]:
+                      - paragraph [ref=f2e1486] [box=322,784,152,20]: 메모리 (GiB-초당)
+                    - cell "US$0.0000024" [ref=f2e1487] [box=488,770,180,48]
+                    - cell "US$0.000001992" [ref=f2e1488] [box=668,770,180,48]
+                    - cell "US$0.000001992" [ref=f2e1489] [box=848,770,180,48]
+                    - cell "US$0.000001728" [ref=f2e1490] [box=1028,770,180,48]
+                    - cell "US$0.000001296" [ref=f2e1491] [box=1208,770,180,48]
+          - generic [ref=f2e234] [box=307,843,1061,76]:
+            - generic [ref=f2e235] [box=307,843,1061,20]:
+              - superscript [ref=f2e236] [box=307,843,5,13]: "*"
+              - text: 각 소비 모델에는 고유 ID가 있습니다. 소비 모델 할인을 받으려면 선택해야 할 수 있습니다. 자세히 알아보려면
+              - link "여기" [ref=f2e237] [cursor=pointer] [box=995,844,28,18]:
+                - /url: https://cloud.google.com/docs/cuds-multiprice#how-to-opt-in
+              - text: 를 클릭하세요.
+            - paragraph [ref=f2e1492] [box=307,863,1061,20]: Cloud Run CUD는 Cloud Run 리소스에만 적용됩니다. 유연성을 높이려면 Compute 가변형 CUD를 사용하세요.
+            - paragraph [ref=f2e1493] [box=307,899,1061,20]:
+              - emphasis [ref=f2e1494] [box=307,900,74,18]: 가변형 CUD
+              - text: 는
+              - link [ref=f2e1495] [cursor=pointer] [box=399,900,199,18]:
+                - /url: https://docs.cloud.google.com/run/cud#flexible_cuds
+                - emphasis [ref=f2e1496] [box=399,900,199,18]: Compute 가변형 약정 사용 할인
+              - text: 을 의미합니다.
+          - generic [ref=f2e245] [box=307,943,1061,204]:
+            - heading [level=3] [ref=f2e246] [box=307,943,1061,36]:
+              - paragraph [ref=f2e1497] [box=307,943,1061,36]: 서비스 (요청 기반 결제)
+            - generic [ref=f2e250] [box=307,995,1061,152]:
+              - paragraph [ref=f2e1498] [box=307,995,1061,24]:
+                - link "청구된 인스턴스" [ref=f2e1499] [cursor=pointer] [box=307,997,116,20]:
+                  - /url: /run/pricing#billable-time
+                - text: 시간 동안
+                - link "요청 기반" [ref=f2e1500] [cursor=pointer] [box=499,997,68,20]:
+                  - /url: https://cloud.google.com/run/docs/configuring/cpu-allocation
+                - text: 결제 방식의 서비스
+              - paragraph [ref=f2e1501] [box=307,1035,1061,24]: "무료 등급 (us-central1 활성 가격 책정 기준):"
+              - list [ref=f2e1502] [box=307,1075,1061,72]:
+                - listitem [ref=f2e1503] [box=347,1075,1021,24]: CPU - 처음 180,000vCPU-초/월 무료
+                - listitem [ref=f2e1504] [box=347,1099,1021,24]: "RAM: 처음 360,000GiB-초/월 무료"
+                - listitem [ref=f2e1505] [box=347,1123,1021,24]: 요청 - 매월 200만 회의 요청 무료
+          - generic [ref=f2e259] [box=307,1171,1061,491]:
+            - generic [ref=f2e260] [box=307,1171,1061,56]:
+              - combobox [ref=f2e263] [cursor=pointer] [box=321,1183,320,32]:
+                - generic [box=337,1183,256,32]: Seoul (asia-northeast3)
+              - generic [ref=f2e266] [box=1182,1183,172,32]:
+                - text: 할인 옵션 표시
+                - switch "Show discount options" [checked] [ref=f2e269] [cursor=pointer] [box=1302,1183,52,32]
+            - region "서비스 (요청 기반 결제)" [ref=f2e274] [box=307,1227,1061,435]:
+              - table [ref=f2e275] [box=308,1228,1260,433]:
+                - row [ref=f2e276] [box=308,1228,1260,81]:
+                  - columnheader [ref=f2e277] [box=308,1228,180,81]:
+                    - paragraph [ref=f2e1506] [box=322,1258,152,20]: 리소스
+                  - columnheader [ref=f2e280] [box=488,1228,180,81]:
+                    - paragraph [ref=f2e1507] [box=502,1258,152,20]: 유형
+                  - columnheader [ref=f2e283] [box=668,1228,180,81]:
+                    - generic [ref=f2e284] [box=682,1252,152,32]:
+                      - paragraph [ref=f2e1508] [box=682,1258,84,18]: 기본값 (USD)
+                      - superscript [ref=f2e286] [box=766,1256,5,13]: "*"
+                      - button "tooltip" [ref=f2e288] [cursor=pointer] [box=771,1252,32,32]:
+                        - generic [aria-hidden] [ref=f2e290] [box=777,1258,20,20]: info
+                  - columnheader [ref=f2e292] [box=848,1228,180,81]:
+                    - generic [ref=f2e293] [box=862,1242,152,52]:
+                      - text: Cloud Run CUD - 1 Year
+                      - superscript [ref=f2e294] [box=891,1266,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=f2e296] [cursor=pointer] [box=938,1262,32,32]:
+                        - generic [aria-hidden] [ref=f2e298] [box=944,1268,20,20]: info
+                  - columnheader [ref=f2e300] [box=1028,1228,180,81]:
+                    - generic [ref=f2e301] [box=1042,1242,152,52]:
+                      - text: Cloud Run CUD - 3 Year
+                      - superscript [ref=f2e302] [box=1071,1266,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=f2e304] [cursor=pointer] [box=1118,1262,32,32]:
+                        - generic [aria-hidden] [ref=f2e306] [box=1124,1268,20,20]: info
+                  - columnheader [ref=f2e308] [box=1208,1228,180,81]:
+                    - generic [ref=f2e309] [box=1222,1242,152,52]:
+                      - text: Compute Flexible CUD - 1 Year
+                      - superscript [ref=f2e310] [box=1270,1266,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=f2e312] [cursor=pointer] [box=1318,1262,32,32]:
+                        - generic [aria-hidden] [ref=f2e314] [box=1324,1268,20,20]: info
+                  - columnheader [ref=f2e316] [box=1388,1228,180,81]:
+                    - generic [ref=f2e317] [box=1402,1242,152,52]:
+                      - text: Compute Flexible CUD - 3 Year
+                      - superscript [ref=f2e318] [box=1452,1266,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=f2e320] [cursor=pointer] [box=1499,1262,32,32]:
+                        - generic [aria-hidden] [ref=f2e322] [box=1505,1268,20,20]: info
+                - rowgroup [ref=f2e324] [box=308,1309,1260,353]:
+                  - row [ref=f2e1509] [box=308,1309,1260,85]:
+                    - cell [ref=f2e326] [box=308,1309,180,189]:
+                      - paragraph [ref=f2e1510] [box=322,1323,152,20]: CPU (vCPU-초당)
+                    - cell [ref=f2e328] [box=488,1309,180,85]:
+                      - paragraph [ref=f2e1511] [box=502,1323,152,20]: 사용 시간
+                      - paragraph [ref=f2e1512] [box=502,1359,152,20]
+                    - cell "US$0.0000336" [ref=f2e1513] [box=668,1309,180,85]
+                    - cell "US$0.000027888" [ref=f2e1514] [box=848,1309,180,85]
+                    - cell "US$0.000027888" [ref=f2e1515] [box=1028,1309,180,85]
+                    - cell "US$0.000027888" [ref=f2e1516] [box=1208,1309,180,85]
+                    - cell "US$0.000027888" [ref=f2e1517] [box=1388,1309,180,85]
+                  - row [ref=f2e1518] [box=308,1393,1260,104]:
+                    - cell [ref=f2e337] [box=488,1393,180,104]:
+                      - paragraph [ref=f2e1519] [box=502,1407,152,40]:
+                        - text: 유휴 시간 (최소 인스턴스
+                        - superscript [ref=f2e1520] [box=520,1427,4,13]: "1"
+                        - text: 개)
+                      - paragraph [ref=f2e1521] [box=502,1463,152,20]
+                    - cell "US$0.0000035" [ref=f2e1522] [box=668,1393,180,104]
+                    - cell "US$0.000002905" [ref=f2e1523] [box=848,1393,180,104]
+                    - cell "US$0.000002905" [ref=f2e1524] [box=1028,1393,180,104]
+                    - cell "US$0.000002905" [ref=f2e1525] [box=1208,1393,180,104]
+                    - cell "US$0.000002905" [ref=f2e1526] [box=1388,1393,180,104]
+                  - row [ref=f2e1527] [box=308,1497,1260,48]:
+                    - cell [ref=f2e347] [box=308,1497,180,116]:
+                      - paragraph [ref=f2e1528] [box=322,1511,152,20]: 메모리 (GiB-초당)
+                    - cell [ref=f2e349] [box=488,1497,180,48]:
+                      - paragraph [ref=f2e1529] [box=502,1511,152,20]: 사용 시간
+                    - cell "US$0.0000035" [ref=f2e1530] [box=668,1497,180,48]
+                    - cell "US$0.000002905" [ref=f2e1531] [box=848,1497,180,48]
+                    - cell "US$0.000002905" [ref=f2e1532] [box=1028,1497,180,48]
+                    - cell "US$0.000002905" [ref=f2e1533] [box=1208,1497,180,48]
+                    - cell "US$0.000002905" [ref=f2e1534] [box=1388,1497,180,48]
+                  - row [ref=f2e1535] [box=308,1545,1260,68]:
+                    - cell [ref=f2e357] [box=488,1545,180,68]:
+                      - paragraph [ref=f2e1536] [box=502,1559,152,40]:
+                        - text: 유휴 시간 (최소 인스턴스
+                        - superscript [ref=f2e1537] [box=520,1579,4,13]: "1"
+                        - text: 개)
+                    - cell "US$0.0000035" [ref=f2e1538] [box=668,1545,180,68]
+                    - cell "US$0.000002905" [ref=f2e1539] [box=848,1545,180,68]
+                    - cell "US$0.000002905" [ref=f2e1540] [box=1028,1545,180,68]
+                    - cell "US$0.000002905" [ref=f2e1541] [box=1208,1545,180,68]
+                    - cell "US$0.000002905" [ref=f2e1542] [box=1388,1545,180,68]
+                  - row [ref=f2e365] [box=308,1613,1260,48]:
+                    - cell [ref=f2e366] [box=308,1613,180,48]:
+                      - paragraph [ref=f2e1543] [box=322,1627,152,20]: 요청 (1,000,000개당)
+                    - cell [ref=f2e368] [box=488,1613,180,48]:
+                      - paragraph [ref=f2e1544] [box=502,1627,152,20]: 해당 사항 없음
+                    - cell "US$0.40" [ref=f2e370] [box=668,1613,180,48]
+                    - cell "US$0.332" [ref=f2e371] [box=848,1613,180,48]
+                    - cell "US$0.332" [ref=f2e372] [box=1028,1613,180,48]
+                    - cell "US$0.332" [ref=f2e373] [box=1208,1613,180,48]
+                    - cell "US$0.332" [ref=f2e374] [box=1388,1613,180,48]
+          - generic [ref=f2e375] [box=307,1686,1061,168]:
+            - generic [ref=f2e376] [box=307,1686,1061,20]:
+              - superscript [ref=f2e377] [box=307,1686,5,13]: "*"
+              - text: 각 소비 모델에는 고유 ID가 있습니다. 소비 모델 할인을 받으려면 선택해야 할 수 있습니다. 자세히 알아보려면
+              - link "여기" [ref=f2e378] [cursor=pointer] [box=995,1687,28,18]:
+                - /url: https://cloud.google.com/docs/cuds-multiprice#how-to-opt-in
+              - text: 를 클릭하세요.
+            - paragraph [ref=f2e1545] [box=307,1706,1061,40]:
+              - superscript [ref=f2e1546] [box=307,1706,4,13]: "1"
+              - emphasis [ref=f2e1547] [box=315,1707,119,18]: 유휴 최소 인스턴스
+              - text: 는
+              - link "최소 인스턴스" [ref=f2e1548] [cursor=pointer] [box=452,1707,88,18]:
+                - /url: https://cloud.google.com/run/docs/configuring/min-instances
+              - text: 를 사용하여 준비 상태로 유지되는 인스턴스의
+              - link [ref=f2e1549] [cursor=pointer] [box=827,1707,123,18]:
+                - /url: /run/pricing#billable-time
+                - emphasis [ref=f2e1550] [box=827,1707,123,18]: 유휴 청구 가능 시간
+              - text: 을 나타냅니다. 최소 인스턴스가 아닌 유휴 인스턴스에는 요금이 청구되지 않습니다.
+            - paragraph [ref=f2e1551] [box=307,1762,1061,20]:
+              - text: 요청은 성공적으로
+              - link "인증" [ref=f2e1552] [cursor=pointer] [box=426,1763,28,18]:
+                - /url: https://cloud.google.com/run/docs/authenticating/overview
+              - text: 된 후 컨테이너에 도달할 때만 청구되며, IAM 정책에 의해 거부된 요청은 청구되지 않습니다.
+            - paragraph [ref=f2e1553] [box=307,1798,1061,20]: Cloud Run CUD는 Cloud Run 리소스에만 적용됩니다. 유연성을 높이려면 Compute 가변형 CUD를 사용하세요.
+            - paragraph [ref=f2e1554] [box=307,1834,1061,20]:
+              - emphasis [ref=f2e1555] [box=307,1835,29,18]: CUD
+              - text: 는
+              - link [ref=f2e1556] [cursor=pointer] [box=353,1835,91,18]:
+                - /url: https://docs.cloud.google.com/run/cud#applicable-usage
+                - emphasis [ref=f2e1557] [box=353,1835,91,18]: 약정 사용 할인
+              - text: 을 의미합니다.
+          - generic [ref=f2e394] [box=307,1878,1061,140]:
+            - heading [level=3] [ref=f2e395] [box=307,1878,1061,36]:
+              - paragraph [ref=f2e1558] [box=307,1878,1061,36]: 작업
+            - generic [ref=f2e399] [box=307,1930,1061,88]:
+              - paragraph [ref=f2e1559] [box=307,1930,1061,24]: "무료 등급 (us-central1 가격 책정 기준):"
+              - list [ref=f2e1560] [box=307,1970,1061,48]:
+                - listitem [ref=f2e1561] [box=347,1970,1021,24]: CPU - 처음 240,000vCPU-초/월 무료
+                - listitem [ref=f2e1562] [box=347,1994,1021,24]: "RAM: 처음 450,000GiB-초/월 무료"
+          - generic [ref=f2e404] [box=307,2042,1061,235]:
+            - generic [ref=f2e405] [box=307,2042,1061,56]:
+              - combobox [ref=f2e408] [cursor=pointer] [box=321,2054,320,32]:
+                - generic [box=337,2054,256,32]: Seoul (asia-northeast3)
+              - generic [ref=f2e411] [box=1182,2054,172,32]:
+                - text: 할인 옵션 표시
+                - switch "Show discount options" [checked] [ref=f2e414] [cursor=pointer] [box=1302,2054,52,32]
+            - region "작업" [ref=f2e419] [box=307,2098,1061,179]:
+              - table [ref=f2e420] [box=308,2099,1080,177]:
+                - row [ref=f2e421] [box=308,2099,1080,81]:
+                  - columnheader [ref=f2e422] [box=308,2099,180,81]:
+                    - paragraph [ref=f2e1563] [box=322,2129,152,20]: 리소스
+                  - columnheader [ref=f2e425] [box=488,2099,180,81]:
+                    - generic [ref=f2e426] [box=502,2123,152,32]:
+                      - paragraph [ref=f2e1564] [box=502,2129,84,18]: 기본값 (USD)
+                      - superscript [ref=f2e428] [box=586,2127,5,13]: "*"
+                      - button "tooltip" [ref=f2e430] [cursor=pointer] [box=591,2123,32,32]:
+                        - generic [aria-hidden] [ref=f2e432] [box=597,2129,20,20]: info
+                  - columnheader [ref=f2e434] [box=668,2099,180,81]:
+                    - generic [ref=f2e435] [box=682,2113,152,52]:
+                      - text: Cloud Run CUD - 1 Year
+                      - superscript [ref=f2e436] [box=711,2137,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=f2e438] [cursor=pointer] [box=758,2133,32,32]:
+                        - generic [aria-hidden] [ref=f2e440] [box=764,2139,20,20]: info
+                  - columnheader [ref=f2e442] [box=848,2099,180,81]:
+                    - generic [ref=f2e443] [box=862,2113,152,52]:
+                      - text: Cloud Run CUD - 3 Year
+                      - superscript [ref=f2e444] [box=891,2137,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=f2e446] [cursor=pointer] [box=938,2133,32,32]:
+                        - generic [aria-hidden] [ref=f2e448] [box=944,2139,20,20]: info
+                  - columnheader [ref=f2e450] [box=1028,2099,180,81]:
+                    - generic [ref=f2e451] [box=1042,2113,152,52]:
+                      - text: Compute Flexible CUD - 1 Year
+                      - superscript [ref=f2e452] [box=1090,2137,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=f2e454] [cursor=pointer] [box=1138,2133,32,32]:
+                        - generic [aria-hidden] [ref=f2e456] [box=1144,2139,20,20]: info
+                  - columnheader [ref=f2e458] [box=1208,2099,180,81]:
+                    - generic [ref=f2e459] [box=1222,2113,152,52]:
+                      - text: Compute Flexible CUD - 3 Year
+                      - superscript [ref=f2e460] [box=1272,2137,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=f2e462] [cursor=pointer] [box=1319,2133,32,32]:
+                        - generic [aria-hidden] [ref=f2e464] [box=1325,2139,20,20]: info
+                - rowgroup [ref=f2e466] [box=308,2180,1080,97]:
+                  - row [ref=f2e1565] [box=308,2180,1080,49]:
+                    - cell [ref=f2e468] [box=308,2180,180,49]:
+                      - paragraph [ref=f2e1566] [box=322,2194,152,20]: CPU (vCPU-초당)
+                    - cell "US$0.0000216" [ref=f2e1567] [box=488,2180,180,49]
+                    - cell "US$0.000017928" [ref=f2e1568] [box=668,2180,180,49]
+                    - cell "US$0.000017928" [ref=f2e1569] [box=848,2180,180,49]
+                    - cell "US$0.000015552" [ref=f2e1570] [box=1028,2180,180,49]
+                    - cell "US$0.000011664" [ref=f2e1571] [box=1208,2180,180,49]
+                  - row [ref=f2e1572] [box=308,2228,1080,48]:
+                    - cell [ref=f2e476] [box=308,2228,180,48]:
+                      - paragraph [ref=f2e1573] [box=322,2242,152,20]: 메모리 (GiB-초당)
+                    - cell "US$0.0000024" [ref=f2e1574] [box=488,2228,180,48]
+                    - cell "US$0.000001992" [ref=f2e1575] [box=668,2228,180,48]
+                    - cell "US$0.000001992" [ref=f2e1576] [box=848,2228,180,48]
+                    - cell "US$0.000001728" [ref=f2e1577] [box=1028,2228,180,48]
+                    - cell "US$0.000001296" [ref=f2e1578] [box=1208,2228,180,48]
+          - generic [ref=f2e499] [box=307,2301,1061,76]:
+            - generic [ref=f2e500] [box=307,2301,1061,20]:
+              - superscript [ref=f2e501] [box=307,2301,5,13]: "*"
+              - text: 각 소비 모델에는 고유 ID가 있습니다. 소비 모델 할인을 받으려면 선택해야 할 수 있습니다. 자세히 알아보려면
+              - link "여기" [ref=f2e502] [cursor=pointer] [box=995,2302,28,18]:
+                - /url: https://cloud.google.com/docs/cuds-multiprice#how-to-opt-in
+              - text: 를 클릭하세요.
+            - paragraph [ref=f2e1579] [box=307,2321,1061,20]: Cloud Run CUD는 Cloud Run 리소스에만 적용됩니다. 유연성을 높이려면 Compute 가변형 CUD를 사용하세요.
+            - paragraph [ref=f2e1580] [box=307,2357,1061,20]:
+              - emphasis [ref=f2e1581] [box=307,2358,74,18]: 가변형 CUD
+              - text: 는
+              - link [ref=f2e1582] [cursor=pointer] [box=399,2358,199,18]:
+                - /url: https://docs.cloud.google.com/run/cud#flexible_cuds
+                - emphasis [ref=f2e1583] [box=399,2358,199,18]: Compute 가변형 약정 사용 할인
+              - text: 을 의미합니다.
+          - generic [ref=f2e510] [box=307,2401,1061,140]:
+            - heading [level=3] [ref=f2e511] [box=307,2401,1061,36]:
+              - paragraph [ref=f2e1584] [box=307,2401,1061,36]: 지연된 작업
+            - generic [ref=f2e515] [box=307,2453,1061,88]:
+              - paragraph [ref=f2e1585] [box=307,2453,1061,24]: "무료 등급 (us-central1 가격 기준):"
+              - list [ref=f2e1586] [box=307,2493,1061,48]:
+                - listitem [ref=f2e1587] [box=347,2493,1021,24]: CPU - 처음 342,857vCPU-초/월 무료
+                - listitem [ref=f2e1588] [box=347,2517,1021,24]: RAM - 처음 642,857GiB-초/월 무료
+          - generic [ref=f2e520] [box=307,2565,1061,215]:
+            - generic [ref=f2e521] [box=307,2565,1061,56]:
+              - combobox [ref=f2e524] [cursor=pointer] [box=321,2577,320,32]:
+                - generic [box=337,2577,256,32]: Seoul (asia-northeast3)
+              - generic [ref=f2e527] [box=1182,2577,172,32]:
+                - text: 할인 옵션 표시
+                - switch "Show discount options" [checked] [ref=f2e530] [cursor=pointer] [box=1302,2577,52,32]
+            - region "지연된 작업" [ref=f2e535] [box=307,2621,1061,159]:
+              - table [ref=f2e536] [box=308,2622,1059,157]:
+                - row [ref=f2e537] [box=308,2622,1059,61]:
+                  - columnheader [ref=f2e538] [box=308,2622,196,61]:
+                    - paragraph [ref=f2e1589] [box=322,2642,168,20]: 리소스
+                  - columnheader [ref=f2e541] [box=504,2622,196,61]:
+                    - generic [ref=f2e542] [box=518,2636,168,32]:
+                      - paragraph [ref=f2e1590] [box=518,2642,89,18]:
+                        - text: 기본값 (USD)
+                        - superscript [ref=f2e1591] [box=602,2640,5,13]: "*"
+                      - button "tooltip" [ref=f2e546] [cursor=pointer] [box=607,2636,32,32]:
+                        - generic [aria-hidden] [ref=f2e548] [box=613,2642,20,20]: info
+                  - columnheader [ref=f2e550] [box=699,2622,333,61]:
+                    - generic [ref=f2e551] [box=713,2636,305,32]:
+                      - text: Compute Flexible CUD - 1 Year
+                      - superscript [ref=f2e552] [box=912,2640,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=f2e554] [cursor=pointer] [box=960,2636,32,32]:
+                        - generic [aria-hidden] [ref=f2e556] [box=966,2642,20,20]: info
+                  - columnheader [ref=f2e558] [box=1032,2622,335,61]:
+                    - generic [ref=f2e559] [box=1046,2636,307,32]:
+                      - text: Compute Flexible CUD - 3 Year
+                      - superscript [ref=f2e560] [box=1247,2640,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=f2e562] [cursor=pointer] [box=1294,2636,32,32]:
+                        - generic [aria-hidden] [ref=f2e564] [box=1300,2642,20,20]: info
+                - rowgroup [ref=f2e566] [box=308,2683,1059,97]:
+                  - row [ref=f2e1592] [box=308,2683,1059,49]:
+                    - cell [ref=f2e568] [box=308,2683,196,49]:
+                      - paragraph [ref=f2e1593] [box=322,2697,168,20]: CPU (vCPU-초당)
+                    - cell "US$0.00001512" [ref=f2e1594] [box=504,2683,196,49]
+                    - cell "US$0.000010886" [ref=f2e1595] [box=699,2683,333,49]
+                    - cell "US$0.000008165" [ref=f2e1596] [box=1032,2683,335,49]
+                  - row [ref=f2e1597] [box=308,2731,1059,48]:
+                    - cell [ref=f2e574] [box=308,2731,196,48]:
+                      - paragraph [ref=f2e1598] [box=322,2745,168,20]: 메모리 (GiB-초당)
+                    - cell "US$0.00000168" [ref=f2e1599] [box=504,2731,196,48]
+                    - cell "US$0.00000121" [ref=f2e1600] [box=699,2731,333,48]
+                    - cell "US$0.000000907" [ref=f2e1601] [box=1032,2731,335,48]
+          - generic [ref=f2e591] [box=307,2804,1061,112]:
+            - generic [ref=f2e592] [box=307,2804,1061,20]:
+              - superscript [ref=f2e593] [box=307,2804,5,13]: "*"
+              - text: 각 소비 모델에는 고유 ID가 있습니다. 소비 모델 할인을 받으려면 선택해야 할 수 있습니다. 자세히 알아보려면
+              - link "여기" [ref=f2e594] [cursor=pointer] [box=995,2805,28,18]:
+                - /url: https://cloud.google.com/docs/cuds-multiprice#how-to-opt-in
+              - text: 를 클릭하세요.
+            - paragraph [ref=f2e1602] [box=307,2824,1061,20]: "참고: 지연된 작업 가격은 동적이며 30일마다 최대 한 번 변경될 수 있습니다."
+            - paragraph [ref=f2e1603] [box=307,2860,1061,20]: Cloud Run CUD는 Cloud Run 리소스에만 적용됩니다. 유연성을 높이려면 Compute 가변형 CUD를 사용하세요.
+            - paragraph [ref=f2e1604] [box=307,2896,1061,20]:
+              - emphasis [ref=f2e1605] [box=307,2897,74,18]: 가변형 CUD
+              - text: 는
+              - link [ref=f2e1606] [cursor=pointer] [box=399,2897,199,18]:
+                - /url: https://docs.cloud.google.com/run/cud#flexible_cuds
+                - emphasis [ref=f2e1607] [box=399,2897,199,18]: Compute 가변형 약정 사용 할인
+              - text: 을 의미합니다.
+          - generic [ref=f2e603] [box=307,2940,1061,140]:
+            - heading [level=3] [ref=f2e604] [box=307,2940,1061,36]:
+              - paragraph [ref=f2e1608] [box=307,2940,1061,36]: 작업자 풀
+            - generic [ref=f2e608] [box=307,2992,1061,88]:
+              - paragraph [ref=f2e1609] [box=307,2992,1061,24]: "무료 등급 (us-central1 가격 책정 기준):"
+              - list [ref=f2e1610] [box=307,3032,1061,48]:
+                - listitem [ref=f2e1611] [box=347,3032,1021,24]: CPU - 처음 384,204 vCPU-초/월 무료
+                - listitem [ref=f2e1612] [box=347,3056,1021,24]: RAM - 매월 처음 728,744GiB-초 무료
+          - generic [ref=f2e613] [box=307,3104,1061,215]:
+            - generic [ref=f2e614] [box=307,3104,1061,56]:
+              - combobox [ref=f2e617] [cursor=pointer] [box=321,3116,320,32]:
+                - generic [box=337,3116,256,32]: Seoul (asia-northeast3)
+              - generic [ref=f2e620] [box=1182,3116,172,32]:
+                - text: 할인 옵션 표시
+                - switch "Show discount options" [checked] [ref=f2e623] [cursor=pointer] [box=1302,3116,52,32]
+            - region "작업자 풀" [ref=f2e628] [box=307,3160,1061,159]:
+              - table [ref=f2e629] [box=308,3161,1059,157]:
+                - row [ref=f2e630] [box=308,3161,1059,61]:
+                  - columnheader [ref=f2e631] [box=308,3161,196,61]:
+                    - paragraph [ref=f2e1613] [box=322,3181,168,20]: 리소스
+                  - columnheader [ref=f2e634] [box=504,3161,196,61]:
+                    - generic [ref=f2e635] [box=518,3175,168,32]:
+                      - paragraph [ref=f2e1614] [box=518,3181,84,18]: 기본값 (USD)
+                      - superscript [ref=f2e637] [box=602,3179,5,13]: "*"
+                      - button "tooltip" [ref=f2e639] [cursor=pointer] [box=607,3175,32,32]:
+                        - generic [aria-hidden] [ref=f2e641] [box=613,3181,20,20]: info
+                  - columnheader [ref=f2e643] [box=699,3161,333,61]:
+                    - generic [ref=f2e644] [box=713,3175,305,32]:
+                      - text: Compute Flexible CUD - 1 Year
+                      - superscript [ref=f2e645] [box=912,3179,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=f2e647] [cursor=pointer] [box=960,3175,32,32]:
+                        - generic [aria-hidden] [ref=f2e649] [box=966,3181,20,20]: info
+                  - columnheader [ref=f2e651] [box=1032,3161,335,61]:
+                    - generic [ref=f2e652] [box=1046,3175,307,32]:
+                      - text: Compute Flexible CUD - 3 Year
+                      - superscript [ref=f2e653] [box=1247,3179,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=f2e655] [cursor=pointer] [box=1294,3175,32,32]:
+                        - generic [aria-hidden] [ref=f2e657] [box=1300,3181,20,20]: info
+                - rowgroup [ref=f2e659] [box=308,3222,1059,97]:
+                  - row [ref=f2e1615] [box=308,3222,1059,49]:
+                    - cell [ref=f2e661] [box=308,3222,196,49]:
+                      - paragraph [ref=f2e1616] [box=322,3236,168,20]: CPU (vCPU-초당)
+                    - cell "US$0.000013493" [ref=f2e1617] [box=504,3222,196,49]
+                    - cell "US$0.000009715" [ref=f2e1618] [box=699,3222,333,49]
+                    - cell "US$0.000007286" [ref=f2e1619] [box=1032,3222,335,49]
+                  - row [ref=f2e1620] [box=308,3270,1059,48]:
+                    - cell [ref=f2e667] [box=308,3270,196,48]:
+                      - paragraph [ref=f2e1621] [box=322,3284,168,20]: 메모리 (GiB-초당)
+                    - cell "US$0.000001482" [ref=f2e1622] [box=504,3270,196,48]
+                    - cell "US$0.000001067" [ref=f2e1623] [box=699,3270,333,48]
+                    - cell "US$0.0000008" [ref=f2e1624] [box=1032,3270,335,48]
+          - generic [ref=f2e696] [box=307,3343,1061,76]:
+            - generic [ref=f2e697] [box=307,3343,1061,20]:
+              - superscript [ref=f2e698] [box=307,3343,5,13]: "*"
+              - text: 각 소비 모델에는 고유 ID가 있습니다. 소비 모델 할인을 받으려면 선택해야 할 수 있습니다. 자세히 알아보려면
+              - link "여기" [ref=f2e699] [cursor=pointer] [box=995,3344,28,18]:
+                - /url: https://cloud.google.com/docs/cuds-multiprice#how-to-opt-in
+              - text: 를 클릭하세요.
+            - paragraph [ref=f2e1625] [box=307,3363,1061,20]:
+              - text: USD 외의 통화로 지불하는 경우
+              - link "Cloud Platform SKU" [ref=f2e1626] [cursor=pointer] [box=507,3364,124,18]:
+                - /url: https://cloud.google.com/skus/
+              - text: 에 해당 통화로 표기된 가격이 적용됩니다.
+            - paragraph [ref=f2e1627] [box=307,3399,1061,20]:
+              - emphasis [ref=f2e1628] [box=307,3400,74,18]: 가변형 CUD
+              - text: 는
+              - link [ref=f2e1629] [cursor=pointer] [box=399,3400,199,18]:
+                - /url: https://docs.cloud.google.com/run/cud#flexible_cuds
+                - emphasis [ref=f2e1630] [box=399,3400,199,18]: Compute 가변형 약정 사용 할인
+              - text: 을 의미합니다.
+          - heading [level=3] [ref=f2e709] [box=307,3443,1061,36]:
+            - paragraph [ref=f2e1631] [box=307,3443,1061,36]: 인스턴스
+          - generic [ref=f2e712] [box=307,3503,1061,215]:
+            - generic [ref=f2e713] [box=307,3503,1061,56]:
+              - combobox [ref=f2e716] [cursor=pointer] [box=321,3515,320,32]:
+                - generic [box=337,3515,256,32]: Seoul (asia-northeast3)
+              - generic [ref=f2e719] [box=1182,3515,172,32]:
+                - text: 할인 옵션 표시
+                - switch "Show discount options" [checked] [ref=f2e722] [cursor=pointer] [box=1302,3515,52,32]
+            - region "인스턴스" [ref=f2e727] [box=307,3559,1061,159]:
+              - table [ref=f2e728] [box=308,3560,1059,157]:
+                - row [ref=f2e729] [box=308,3560,1059,61]:
+                  - columnheader [ref=f2e730] [box=308,3560,196,61]:
+                    - paragraph [ref=f2e1632] [box=322,3580,168,20]: 리소스
+                  - columnheader [ref=f2e733] [box=504,3560,196,61]:
+                    - generic [ref=f2e734] [box=518,3574,168,32]:
+                      - paragraph [ref=f2e1633] [box=518,3580,84,18]: 기본값 (USD)
+                      - superscript [ref=f2e736] [box=602,3578,5,13]: "*"
+                      - button "tooltip" [ref=f2e738] [cursor=pointer] [box=607,3574,32,32]:
+                        - generic [aria-hidden] [ref=f2e740] [box=613,3580,20,20]: info
+                  - columnheader [ref=f2e742] [box=699,3560,333,61]:
+                    - generic [ref=f2e743] [box=713,3574,305,32]:
+                      - text: Compute Flexible CUD - 1 Year
+                      - superscript [ref=f2e744] [box=912,3578,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=f2e746] [cursor=pointer] [box=960,3574,32,32]:
+                        - generic [aria-hidden] [ref=f2e748] [box=966,3580,20,20]: info
+                  - columnheader [ref=f2e750] [box=1032,3560,335,61]:
+                    - generic [ref=f2e751] [box=1046,3574,307,32]:
+                      - text: Compute Flexible CUD - 3 Year
+                      - superscript [ref=f2e752] [box=1247,3578,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=f2e754] [cursor=pointer] [box=1294,3574,32,32]:
+                        - generic [aria-hidden] [ref=f2e756] [box=1300,3580,20,20]: info
+                - rowgroup [ref=f2e758] [box=308,3621,1059,97]:
+                  - row [ref=f2e1634] [box=308,3621,1059,49]:
+                    - cell [ref=f2e760] [box=308,3621,196,49]:
+                      - paragraph [ref=f2e1635] [box=322,3635,168,20]: CPU (vCPU-초당)
+                    - cell "US$0.000000324" [ref=f2e1636] [box=504,3621,196,49]
+                    - cell "US$0.000000233" [ref=f2e1637] [box=699,3621,333,49]
+                    - cell "US$0.000000175" [ref=f2e1638] [box=1032,3621,335,49]
+                  - row [ref=f2e1639] [box=308,3669,1059,48]:
+                    - cell [ref=f2e766] [box=308,3669,196,48]:
+                      - paragraph [ref=f2e1640] [box=322,3683,168,20]: 메모리 (GiB-초당)
+                    - cell "US$0.000002316" [ref=f2e1641] [box=504,3669,196,48]
+                    - cell "US$0.000001668" [ref=f2e1642] [box=699,3669,333,48]
+                    - cell "US$0.000001251" [ref=f2e1643] [box=1032,3669,335,48]
+          - generic [ref=f2e771] [box=307,3742,1061,76]:
+            - generic [ref=f2e772] [box=307,3742,1061,20]:
+              - superscript [ref=f2e773] [box=307,3742,5,13]: "*"
+              - text: 각 소비 모델에는 고유 ID가 있습니다. 소비 모델 할인을 받으려면 선택해야 할 수 있습니다. 자세히 알아보려면
+              - link "여기" [ref=f2e774] [cursor=pointer] [box=995,3743,28,18]:
+                - /url: https://cloud.google.com/docs/cuds-multiprice#how-to-opt-in
+              - text: 를 클릭하세요.
+            - paragraph [ref=f2e1644] [box=307,3762,1061,20]:
+              - text: USD 외의 통화로 지불하는 경우
+              - link "Cloud Platform SKU" [ref=f2e1645] [cursor=pointer] [box=507,3763,124,18]:
+                - /url: https://cloud.google.com/skus/
+              - text: 에 해당 통화로 표기된 가격이 적용됩니다.
+            - paragraph [ref=f2e1646] [box=307,3798,1061,20]:
+              - emphasis [ref=f2e1647] [box=307,3799,74,18]: 가변형 CUD
+              - text: 는
+              - emphasis [ref=f2e1648] [box=395,3799,4,18]
+              - link [ref=f2e1649] [cursor=pointer] [box=399,3799,199,18]:
+                - /url: https://docs.cloud.google.com/run/cud#flexible_cuds
+                - emphasis [ref=f2e1650] [box=399,3799,199,18]: Compute 가변형 약정 사용 할인
+              - text: 을 의미합니다.
+          - heading [level=3] [ref=f2e785] [box=307,3842,1061,36]:
+            - paragraph [ref=f2e1651] [box=307,3842,1061,36]: 이페머럴 디스크
+          - generic [ref=f2e788] [box=307,3902,1061,167]:
+            - generic [ref=f2e789] [box=307,3902,1061,56]:
+              - combobox [ref=f2e792] [cursor=pointer] [box=321,3914,320,32]:
+                - generic [box=337,3914,256,32]: Seoul (asia-northeast3)
+              - generic [ref=f2e794] [box=657,3914,697,32]:
+                - generic [ref=f2e795] [box=965,3914,172,32]:
+                  - text: 할인 옵션 표시
+                  - switch "Show discount options" [checked] [ref=f2e798] [cursor=pointer] [box=1085,3914,52,32]
+                - radiogroup "Duration" [ref=f2e803] [box=1153,3914,201,32]:
+                  - generic [ref=f2e804] [box=1170,3914,184,32]:
+                    - radio "매시간" [checked] [ref=f2e805] [cursor=pointer] [box=1170,3914,92,32]
+                    - radio "매월" [ref=f2e813] [cursor=pointer] [box=1262,3914,92,32]
+            - region "이페머럴 디스크" [ref=f2e821] [box=307,3958,1061,111]:
+              - table [ref=f2e822] [box=308,3959,1059,109]:
+                - row [ref=f2e823] [box=308,3959,1059,61]:
+                  - columnheader [ref=f2e824] [box=308,3959,184,61]:
+                    - paragraph [ref=f2e1652] [box=322,3979,156,20]: 리소스
+                  - columnheader [ref=f2e827] [box=492,3959,249,61]:
+                    - generic [ref=f2e828] [box=506,3973,221,32]:
+                      - paragraph [ref=f2e1653] [box=506,3979,60,18]: 기본 USD
+                      - superscript [ref=f2e830] [box=566,3977,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=f2e832] [cursor=pointer] [box=613,3973,32,32]:
+                        - generic [aria-hidden] [ref=f2e834] [box=619,3979,20,20]: info
+                  - columnheader [ref=f2e836] [box=740,3959,313,61]:
+                    - generic [ref=f2e837] [box=754,3973,285,32]:
+                      - text: Compute Flexible CUD - 1 Year
+                      - superscript [ref=f2e838] [box=953,3977,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=f2e840] [cursor=pointer] [box=1000,3973,32,32]:
+                        - generic [aria-hidden] [ref=f2e842] [box=1006,3979,20,20]: info
+                  - columnheader [ref=f2e844] [box=1053,3959,314,61]:
+                    - generic [ref=f2e845] [box=1067,3973,286,32]:
+                      - text: Compute Flexible CUD - 3 Year
+                      - superscript [ref=f2e846] [box=1267,3977,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=f2e848] [cursor=pointer] [box=1315,3973,32,32]:
+                        - generic [aria-hidden] [ref=f2e850] [box=1321,3979,20,20]: info
+                - rowgroup [ref=f2e852] [box=308,4020,1059,49]:
+                  - row [ref=f2e1654] [box=308,4020,1059,49]:
+                    - cell [ref=f2e854] [box=308,4020,184,49]:
+                      - paragraph [ref=f2e1655] [box=322,4034,156,20]: 이페머럴 디스크
+                    - cell "US$0.000131507 / 1 gibibyte hour" [ref=f2e1656] [box=492,4020,249,49]
+                    - cell "US$0.000094685 / 1 gibibyte hour" [ref=f2e1657] [box=740,4020,313,49]
+                    - cell "US$0.000071014 / 1 gibibyte hour" [ref=f2e1658] [box=1053,4020,314,49]
+          - generic [ref=f2e860] [box=307,4093,1061,20]:
+            - superscript [ref=f2e861] [box=307,4093,5,13]: "*"
+            - text: 각 소비 모델에는 고유 ID가 있습니다. 소비 모델 할인을 받으려면 선택해야 할 수 있습니다. 자세히 알아보려면
+            - link "여기" [ref=f2e862] [cursor=pointer] [box=995,4094,28,18]:
+              - /url: https://cloud.google.com/docs/cuds-multiprice#how-to-opt-in
+            - text: 를 클릭하세요.
+        - generic [ref=f2e863] [box=307,4149,1061,1268]:
+          - heading "지역별 가격 등급" [level=2] [ref=f2e867] [box=307,4149,1061,36]
+          - generic [ref=f2e871] [box=307,4209,1061,604]:
+            - heading [level=3] [ref=f2e872] [box=307,4209,1061,36]:
+              - paragraph [ref=f2e1659] [box=307,4209,1061,36]: 등급 1 가격 적용
+            - list [ref=f2e1660] [box=307,4261,1061,552]:
+              - listitem [ref=f2e1661] [box=347,4261,1021,24]: africa-south1 (요하네스버그)
+              - listitem [ref=f2e1662] [box=347,4285,1021,24]: asia-east1 (타이완)
+              - listitem [ref=f2e1663] [box=347,4309,1021,24]: asia-northeast1 (도쿄)
+              - listitem [ref=f2e1664] [box=347,4333,1021,24]: asia-northeast2 (오사카)
+              - listitem [ref=f2e1665] [box=347,4357,1021,24]: asia-south1 (인도 뭄바이)
+              - listitem [ref=f2e1666] [box=347,4381,1021,24]: asia-southeast3 (방콕)
+              - listitem [ref=f2e1667] [box=347,4405,1021,24]: asia-southeast4 (쿠알라룸푸르)
+              - listitem [ref=f2e1668] [box=347,4429,1021,24]:
+                - text: europe-north1 (핀란드)
+                - link [ref=f2e1669] [cursor=pointer] [box=531,4431,65,20]:
+                  - /url: https://cloud.google.com/sustainability/region-carbon#region-picker
+                  - text: 낮은 CO
+                  - subscript [ref=f2e1670] [box=590,4437,6,15]: "2"
+              - listitem [ref=f2e1671] [box=347,4453,1021,24]:
+                - text: europe-north2 (스톡홀름)
+                - link [ref=f2e1672] [cursor=pointer] [box=549,4455,65,20]:
+                  - /url: https://cloud.google.com/sustainability/region-carbon#region-picker
+                  - text: 낮은 CO
+                  - subscript [ref=f2e1673] [box=608,4461,6,15]: "2"
+              - listitem [ref=f2e1674] [box=347,4477,1021,24]:
+                - text: europe-southwest1 (마드리드)
+                - link [ref=f2e1675] [cursor=pointer] [box=585,4479,65,20]:
+                  - /url: https://cloud.google.com/sustainability/region-carbon#region-picker
+                  - text: 낮은 CO
+                  - subscript [ref=f2e1676] [box=645,4485,6,15]: "2"
+              - listitem [ref=f2e1677] [box=347,4501,1021,24]:
+                - text: europe-west1 (벨기에)
+                - link [ref=f2e1678] [cursor=pointer] [box=525,4503,65,20]:
+                  - /url: https://cloud.google.com/sustainability/region-carbon#region-picker
+                  - text: 낮은 CO
+                  - subscript [ref=f2e1679] [box=584,4509,6,15]: "2"
+              - listitem [ref=f2e1680] [box=347,4525,1021,24]:
+                - text: europe-west4 (네덜란드)
+                - link [ref=f2e1681] [cursor=pointer] [box=544,4527,65,20]:
+                  - /url: https://cloud.google.com/sustainability/region-carbon#region-picker
+                  - text: 낮은 CO
+                  - subscript [ref=f2e1682] [box=603,4533,6,15]: "2"
+              - listitem [ref=f2e1683] [box=347,4549,1021,24]: europe-west8 (밀라노)
+              - listitem [ref=f2e1684] [box=347,4573,1021,24]:
+                - text: europe-west9 (파리)
+                - link [ref=f2e1685] [cursor=pointer] [box=511,4575,65,20]:
+                  - /url: https://cloud.google.com/sustainability/region-carbon#region-picker
+                  - text: 낮은 CO
+                  - subscript [ref=f2e1686] [box=570,4581,6,15]: "2"
+              - listitem [ref=f2e1687] [box=347,4597,1021,24]: me-west1 (텔아비브)
+              - listitem [ref=f2e1688] [box=347,4621,1021,24]: northamerica-south1 (멕시코)
+              - listitem [ref=f2e1689] [box=347,4645,1021,24]:
+                - text: us-central1 (아이오와)
+                - link [ref=f2e1690] [cursor=pointer] [box=522,4647,65,20]:
+                  - /url: https://cloud.google.com/sustainability/region-carbon#region-picker
+                  - text: 낮은 CO
+                  - subscript [ref=f2e1691] [box=581,4653,6,15]: "2"
+              - listitem [ref=f2e1692] [box=347,4669,1021,24]: us-east1 (사우스캐롤라이나)
+              - listitem [ref=f2e1693] [box=347,4693,1021,24]: us-east4 (북 버지니아)
+              - listitem [ref=f2e1694] [box=347,4717,1021,24]: us-east5 (콜럼버스)
+              - listitem [ref=f2e1695] [box=347,4741,1021,24]:
+                - text: us-south1 (댈러스)
+                - link [ref=f2e1696] [cursor=pointer] [box=496,4743,65,20]:
+                  - /url: https://cloud.google.com/sustainability/region-carbon#region-picker
+                  - text: 낮은 CO
+                  - subscript [ref=f2e1697] [box=555,4749,6,15]: "2"
+              - listitem [ref=f2e1698] [box=347,4765,1021,24]:
+                - text: us-west1 (오리건)
+                - link [ref=f2e1699] [cursor=pointer] [box=489,4767,65,20]:
+                  - /url: https://cloud.google.com/sustainability/region-carbon#region-picker
+                  - text: 낮은 CO
+                  - subscript [ref=f2e1700] [box=548,4773,6,15]: "2"
+              - listitem [ref=f2e1701] [box=347,4789,1021,24]: us-west8 (피닉스)
+          - generic [ref=f2e921] [box=307,4837,1061,580]:
+            - heading [level=3] [ref=f2e922] [box=307,4837,1061,36]:
+              - paragraph [ref=f2e1702] [box=307,4837,1061,36]: 등급 2 가격 적용
+            - list [ref=f2e1703] [box=307,4889,1061,528]:
+              - listitem [ref=f2e1704] [box=347,4889,1021,24]: asia-east2 (홍콩)
+              - listitem [ref=f2e1705] [box=347,4913,1021,24]: asia-northeast3 (대한민국 서울)
+              - listitem [ref=f2e1706] [box=347,4937,1021,24]: asia-southeast1 (싱가포르)
+              - listitem [ref=f2e1707] [box=347,4961,1021,24]: asia-southeast2 (자카르타)
+              - listitem [ref=f2e1708] [box=347,4985,1021,24]: asia-south2 (인도 델리)
+              - listitem [ref=f2e1709] [box=347,5009,1021,24]: australia-southeast1 (시드니)
+              - listitem [ref=f2e1710] [box=347,5033,1021,24]: australia-southeast2 (멜버른)
+              - listitem [ref=f2e1711] [box=347,5057,1021,24]: europe-central2 (폴란드 바르샤바)
+              - listitem [ref=f2e1712] [box=347,5081,1021,24]:
+                - text: europe-west10 (베를린)
+                - link [ref=f2e1713] [cursor=pointer] [box=536,5083,65,20]:
+                  - /url: https://cloud.google.com/sustainability/region-carbon#region-picker
+                  - text: 낮은 CO
+                  - subscript [ref=f2e1714] [box=595,5089,6,15]: "2"
+              - listitem [ref=f2e1715] [box=347,5105,1021,24]: europe-west12 (토리노)
+              - listitem [ref=f2e1716] [box=347,5129,1021,24]:
+                - text: europe-west2 (영국 런던)
+                - link [ref=f2e1717] [cursor=pointer] [box=547,5131,65,20]:
+                  - /url: https://cloud.google.com/sustainability/region-carbon#region-picker
+                  - text: 낮은 CO
+                  - subscript [ref=f2e1718] [box=606,5137,6,15]: "2"
+              - listitem [ref=f2e1719] [box=347,5153,1021,24]:
+                - text: europe-west3 (독일 프랑크푸르트)
+                - link [ref=f2e1720] [cursor=pointer] [box=611,5155,65,20]:
+                  - /url: https://cloud.google.com/sustainability/region-carbon#region-picker
+                  - text: 낮은 CO
+                  - subscript [ref=f2e1721] [box=670,5161,6,15]: "2"
+              - listitem [ref=f2e1722] [box=347,5177,1021,24]:
+                - text: europe-west6 (스위스 취리히)
+                - link [ref=f2e1723] [cursor=pointer] [box=579,5179,65,20]:
+                  - /url: https://cloud.google.com/sustainability/region-carbon#region-picker
+                  - text: 낮은 CO
+                  - subscript [ref=f2e1724] [box=639,5185,6,15]: "2"
+              - listitem [ref=f2e1725] [box=347,5201,1021,24]: me-central1 (도하)
+              - listitem [ref=f2e1726] [box=347,5225,1021,24]: me-central2 (담맘)
+              - listitem [ref=f2e1727] [box=347,5249,1021,24]:
+                - text: northamerica-northeast1 (몬트리올)
+                - link [ref=f2e1728] [cursor=pointer] [box=632,5251,65,20]:
+                  - /url: https://cloud.google.com/sustainability/region-carbon#region-picker
+                  - text: 낮은 CO
+                  - subscript [ref=f2e1729] [box=691,5257,6,15]: "2"
+              - listitem [ref=f2e1730] [box=347,5273,1021,24]:
+                - text: northamerica-northeast2 (토론토)
+                - link [ref=f2e1731] [cursor=pointer] [box=618,5275,65,20]:
+                  - /url: https://cloud.google.com/sustainability/region-carbon#region-picker
+                  - text: 낮은 CO
+                  - subscript [ref=f2e1732] [box=677,5281,6,15]: "2"
+              - listitem [ref=f2e1733] [box=347,5297,1021,24]:
+                - text: southamerica-east1 (브라질 상파울루)
+                - link [ref=f2e1734] [cursor=pointer] [box=642,5299,65,20]:
+                  - /url: https://cloud.google.com/sustainability/region-carbon#region-picker
+                  - text: 낮은 CO
+                  - subscript [ref=f2e1735] [box=702,5305,6,15]: "2"
+              - listitem [ref=f2e1736] [box=347,5321,1021,24]:
+                - text: southamerica-west1 (칠레 산티아고)
+                - link [ref=f2e1737] [cursor=pointer] [box=630,5323,65,20]:
+                  - /url: https://cloud.google.com/sustainability/region-carbon#region-picker
+                  - text: 낮은 CO
+                  - subscript [ref=f2e1738] [box=689,5329,6,15]: "2"
+              - listitem [ref=f2e1739] [box=347,5345,1021,24]: us-west2 (로스앤젤레스)
+              - listitem [ref=f2e1740] [box=347,5369,1021,24]: us-west3 (솔트레이크시티)
+              - listitem [ref=f2e1741] [box=347,5393,1021,24]: us-west4 (라스베이거스)
+        - generic [ref=f2e966] [box=307,5453,1061,624]:
+          - heading "청구 가능한 인스턴스 시간:" [level=2] [ref=f2e970] [box=307,5453,1061,36]
+          - generic [ref=f2e976] [box=307,5513,1061,88]:
+            - paragraph [ref=f2e1742] [box=307,5513,1061,48]:
+              - text: 모든 Cloud Run 인스턴스에서 집계된 청구 가능한 시간은 Cloud Monitoring 측정항목으로 노출됩니다. 자세한 내용은
+              - link "container/billable_instance_time 측정항목" [ref=f2e1743] [cursor=pointer] [box=327,5539,299,20]:
+                - /url: https://cloud.google.com/monitoring/api/metrics_gcp#gcp-run
+              - text: 을 참조하세요.
+            - paragraph [ref=f2e1744] [box=307,5577,1061,24]:
+              - text: 청구 가능한 인스턴스 시간은 100밀리초 단위로 올림되며 Cloud Run 서비스의
+              - link "결제" [ref=f2e1745] [cursor=pointer] [box=863,5579,32,20]:
+                - /url: https://cloud.google.com/run/docs/configuring/cpu-allocation
+              - text: 구성에 따라 달라집니다.
+          - generic [box=307,5625,1061,0]:
+            - generic [box=397,5625,880,0]:
+              - generic [box=397,5625,880,0]:
+                - generic [box=397,5625,880,0]:
+                  - generic [box=397,5625,880,0]:
+                    - generic [box=397,5625,880,0]:
+                      - generic [box=837,5625,0,0]:
+                        - img "청구 가능한 인스턴스 시간:" [box=397,5625,880,0]
+          - generic [ref=f2e983] [box=307,5625,1061,228]:
+            - heading [level=3] [ref=f2e984] [box=307,5625,1061,36]:
+              - paragraph [ref=f2e1746] [box=307,5625,1061,36]: 요청 기반 결제 서비스의 청구 가능 인스턴스 시간
+            - generic [ref=f2e988] [box=307,5677,1061,176]:
+              - paragraph [ref=f2e1747] [box=307,5677,1061,24]: 기본적으로 Cloud Run은 다음과 같은 경우에만 인스턴스에 할당된 CPU 및 메모리에 대해 요금을 청구합니다.
+              - list [ref=f2e1748] [box=307,5717,1061,96]:
+                - listitem [ref=f2e1749] [box=347,5717,1021,24]:
+                  - text: 인스턴스가
+                  - link "시작" [ref=f2e1750] [cursor=pointer] [box=431,5719,32,20]:
+                    - /url: https://cloud.google.com/run/docs/reference/container-contract#startup
+                  - text: 중입니다.
+                - listitem [ref=f2e1751] [box=347,5741,1021,24]:
+                  - text: 인스턴스가 단계적으로
+                  - link "종료" [ref=f2e1752] [cursor=pointer] [box=515,5743,32,20]:
+                    - /url: https://cloud.google.com/run/docs/reference/container-contract#instance-shutdown
+                  - text: 됩니다(SIGTERM 신호 처리).
+                - listitem [ref=f2e1753] [box=347,5765,1021,48]: 인스턴스에서 하나 이상의 요청을 처리하고 있습니다. 청구 가능한 인스턴스 시간은 다음 다이어그램과 같이 첫 번째 요청의 시작부터 마지막 요청의 끝까지입니다.
+              - paragraph [ref=f2e1754] [box=307,5829,1061,24]:
+                - link "최소 인스턴스 수를 설정" [ref=f2e1755] [cursor=pointer] [box=307,5831,172,20]:
+                  - /url: https://cloud.google.com/run/docs/configuring/min-instances
+                - text: 하면 이러한 인스턴스가 요청을 처리하지 않을 때 다른 '유휴' 요율로도 청구됩니다. 위의 표를 참고하세요.
+          - generic [ref=f2e1000] [box=307,5877,1061,100]:
+            - heading [level=3] [ref=f2e1001] [box=307,5877,1061,36]:
+              - paragraph [ref=f2e1756] [box=307,5877,1061,36]: 인스턴스 기반 결제를 사용하는 서비스의 청구 가능한 인스턴스 시간
+            - paragraph [ref=f2e1757] [box=307,5929,1061,48]:
+              - link "인스턴스 기반 결제" [ref=f2e1758] [cursor=pointer] [box=307,5931,136,20]:
+                - /url: https://cloud.google.com/run/docs/configuring/cpu-allocation
+              - text: 를 선택하면 컨테이너가 시작된 시점부터 종료될 때까지 Cloud Run 컨테이너 인스턴스의 전체 수명에 대해 요금이 청구되며, 최소 1분이 적용됩니다.
+          - generic [ref=f2e1010] [box=307,6001,1061,76]:
+            - heading [level=3] [ref=f2e1011] [box=307,6001,1061,36]:
+              - paragraph [ref=f2e1759] [box=307,6001,1061,36]: Cloud Run 작업의 청구 가능한 인스턴스 시간
+            - paragraph [ref=f2e1760] [box=307,6053,1061,24]:
+              - text: Cloud Run 작업은 시작된 모든 인스턴스의 전체 수명 주기에 대해
+              - link "인스턴스 기반 결제" [ref=f2e1761] [cursor=pointer] [box=770,6055,136,20]:
+                - /url: https://cloud.google.com/run/docs/configuring/cpu-allocation
+              - text: 요율로 청구되며 최소 1분입니다.
+        - generic [ref=f2e1018] [box=307,6113,1061,507]:
+          - generic [ref=f2e1021] [box=307,6113,1061,228]:
+            - heading "네트워킹" [level=2] [ref=f2e1022] [box=307,6113,1061,36]
+            - generic [ref=f2e1025] [box=307,6165,1061,176]:
+              - paragraph [ref=f2e1762] [box=307,6165,1061,48]:
+                - text: 아웃바운드 인터넷 데이터 전송은
+                - link "프리미엄 네트워크 서비스 등급" [ref=f2e1763] [cursor=pointer] [box=547,6167,220,20]:
+                  - /url: https://cloud.google.com/network-tiers/docs/overview#premium_tier
+                - text: 을 사용하며
+                - link "Google Cloud 네트워킹 가격 책정" [ref=f2e1764] [cursor=pointer] [box=856,6167,240,20]:
+                  - /url: https://cloud.google.com/vpc/network-pricing
+                - text: 에 따라 요금이 청구됩니다. 무료 등급의 경우 북미 내에서 매월 1GiB의 데이터 전송이 무료로 제공됩니다.
+              - paragraph [ref=f2e1765] [box=307,6229,1061,48]:
+                - text: 가상 프라이빗 클라우드 네트워크로의 데이터 전송은 VM에서의 데이터 전송으로 청구되며
+                - link "가상 프라이빗 클라우드 데이터 전송 요금" [ref=f2e1766] [cursor=pointer] [box=947,6231,292,20]:
+                  - /url: https://cloud.google.com/vpc/network-pricing#egress
+                - text: 이 부과됩니다. 서버리스 VPC 액세스 커넥터는 실행에 필요한 컴퓨팅에 대해서도 요금을 청구합니다.
+                - link "서버리스 VPC 액세스 가격 책정" [ref=f2e1767] [cursor=pointer] [box=895,6255,223,20]:
+                  - /url: https://cloud.google.com/vpc/network-pricing#serverless-vpc-pricing
+                - text: 을 참조하세요.
+              - paragraph [ref=f2e1768] [box=307,6293,1061,48]:
+                - text: "동일한 리전의 Google Cloud 리소스로 데이터를 전송하는 경우 (예: 한 Cloud Run 서비스에서 다른 Cloud Run 서비스로의 트래픽) 요금이 부과되지 않습니다."
+                - link "Media CDN" [ref=f2e1769] [cursor=pointer] [box=363,6319,82,20]:
+                  - /url: https://cloud.google.com/media-cdn/docs
+                - text: ","
+                - link "Cloud CDN" [ref=f2e1770] [cursor=pointer] [box=454,6319,80,20]:
+                  - /url: https://cloud.google.com/cdn/docs
+                - text: ","
+                - link "Cloud Load Balancing" [ref=f2e1771] [cursor=pointer] [box=542,6319,158,20]:
+                  - /url: https://cloud.google.com/load-balancing
+                - text: 으로의 데이터 전송에는 요금이 부과되지 않습니다.
+          - paragraph [ref=f2e1772] [box=307,6365,1061,48]: 앰비언트 네트워킹은 통합하는 특정 기능에 따라 포괄적인 무료 등급과 확장 가능한 유료 등급을 제공합니다. 기능이 무료 등급 또는 유료 등급으로 청구되는지 여부는 앰비언트 네트워킹을 활용하는 특정 기능에 따라 다릅니다. 자세한 결제 할당은 각 기능의 문서를 참고하세요.
+          - region "Pricing Table 0" [ref=f2e1043] [box=307,6437,1061,183]:
+            - table [ref=f2e1044] [box=308,6438,1059,181]:
+              - row [ref=f2e1045] [box=308,6438,1059,49]:
+                - columnheader [ref=f2e1046] [box=308,6438,207,49]:
+                  - paragraph [ref=f2e1773] [box=322,6452,179,20]: 등급
+                - columnheader [ref=f2e1049] [box=515,6438,499,49]:
+                  - paragraph [ref=f2e1774] [box=529,6452,471,20]: 기본 요금
+                - columnheader [ref=f2e1052] [box=1014,6438,353,49]:
+                  - paragraph [ref=f2e1775] [box=1028,6452,325,20]: 사용량 기반 요금
+              - rowgroup [ref=f2e1055] [box=308,6487,1059,133]:
+                - row [ref=f2e1056] [box=308,6487,1059,49]:
+                  - cell [ref=f2e1057] [box=308,6487,207,49]:
+                    - paragraph [ref=f2e1776] [box=322,6501,179,20]: 무료 등급
+                  - cell [ref=f2e1059] [box=515,6487,499,49]:
+                    - paragraph [ref=f2e1777] [box=529,6501,471,20]: $0/월
+                  - cell [ref=f2e1061] [box=1014,6487,353,49]:
+                    - paragraph [ref=f2e1778] [box=1028,6501,325,20]: $0 (무제한 요청)
+                - row [ref=f2e1063] [box=308,6535,1059,84]:
+                  - cell [ref=f2e1064] [box=308,6535,207,84]:
+                    - paragraph [ref=f2e1779] [box=322,6549,179,20]: 유료 등급
+                  - cell [ref=f2e1066] [box=515,6535,499,84]:
+                    - paragraph [ref=f2e1780] [box=529,6549,471,20]: $10/월/컨테이너 인스턴스 (사용 설정된 동안 활성 분당 비례 배분)
+                  - cell [ref=f2e1068] [box=1014,6535,353,84]:
+                    - paragraph [ref=f2e1781] [box=1028,6549,325,20]: $2.00/요청 100만 회
+                    - paragraph [ref=f2e1782] [box=1028,6585,325,20]: (인바운드 및 아웃바운드 트래픽 모두에 적용)
+        - generic [ref=f2e1071] [box=307,6656,1061,1380]:
+          - heading "가격 책정 예시" [level=2] [ref=f2e1075] [box=307,6656,1061,36]
+          - generic [ref=f2e1079] [box=307,6716,1061,204]:
+            - heading [level=3] [ref=f2e1080] [box=307,6716,1061,36]:
+              - paragraph [ref=f2e1783] [box=307,6716,1061,36]: "예시 1: 공개 API/웹사이트 – 외부 애플리케이션 데이터 액세스"
+            - generic [ref=f2e1084] [box=307,6768,1061,152]:
+              - paragraph [ref=f2e1784] [box=307,6768,1061,72]: 웹사이트, 웹 앱, API 또는 모바일 백엔드를 제공하기 위해 europe-west1 (벨기에)에 요청 기반 결제를 사용하는 Cloud Run 서비스를 배포했다고 가정해 보겠습니다. 서비스는 요청당 평균 지연 시간이 400밀리초인 요청을 월 1,000만 건 수신합니다. 이 서비스는 vCPU 1개, 메모리 512MiB, 인스턴스당 최대 동시 요청 수 20개로 구성됩니다. 트래픽 패턴은 24시간 주기를 따르며, 요청 볼륨은 12시간 동안 종형 곡선 분포로 변동합니다.
+              - paragraph [ref=f2e1785] [box=307,6856,1061,24]: 이 워크로드의 월간 예상 비용은 $13.69입니다. vCPU/메모리 무료 등급이 없으면 비용은 $18.91입니다.
+              - paragraph [ref=f2e1786] [box=307,6896,1061,24]:
+                - text: 이러한 계산을 자세히 이해하고 설정 및 사용량 추정치를 조정하려면
+                - link "가격 계산기" [ref=f2e1787] [cursor=pointer] [box=792,6898,84,20]:
+                  - /url: https://cloud.google.com/products/calculator?dl=CjhDaVEyT1dRek5EUXdNQzFoWlRVMUxUUXhOMkV0WVRkak5pMWhOamcxT1dJNVlUWXdNV0lRQVE9PRAcGiRBMDJCNDgwMi0yMkEzLTQxNTgtQTM5Qy0zOEI1QTQyNTdFMUI
+                - text: 를 사용하세요.
+          - generic [ref=f2e1091] [box=307,6944,1061,204]:
+            - heading [level=3] [ref=f2e1092] [box=307,6944,1061,36]:
+              - paragraph [ref=f2e1788] [box=307,6944,1061,36]: "예시 2: 단일 동시 실행 - CPU 집약적/스레드 안전하지 않은 앱, 인스턴스당 요청 1개"
+            - generic [ref=f2e1096] [box=307,6996,1061,152]:
+              - paragraph [ref=f2e1789] [box=307,6996,1061,72]: 한 번에 하나의 요청을 처리하는 CPU 집약적인 비스레드 안전 애플리케이션에 대해 요청 기반 결제를 사용하여 europe-west1 (벨기에)에 Cloud Run 서비스를 배포했다고 가정해 보겠습니다. 서비스는 요청당 평균 지연 시간이 400밀리초인 요청을 월 1,000만 건 수신합니다. 이 서비스는 vCPU 1개와 512MiB의 메모리로 구성됩니다.
+              - paragraph [ref=f2e1790] [box=307,7084,1061,24]: 이 워크로드의 월간 예상 비용은 $81.72입니다. vCPU/메모리 무료 등급이 없으면 비용은 $86.49입니다.
+              - paragraph [ref=f2e1791] [box=307,7124,1061,24]:
+                - text: 이러한 계산을 자세히 이해하고 설정 및 사용량 추정치를 조정하려면
+                - link "가격 계산기" [ref=f2e1792] [cursor=pointer] [box=792,7126,84,20]:
+                  - /url: https://cloud.google.com/products/calculator?dl=CjhDaVJrTnpreU5ERTRZaTAzTm1Zd0xUUTJNREl0T0dKaU55MHpabUl3TnpVek5tSTFNemNRQVE9PRAcGiQ3MTMxODdGOC03QTc5LTRFMTItQTRGMi01NzI2NDU1QUQzNkI
+                - text: 를 사용하세요.
+          - generic [ref=f2e1103] [box=307,7172,1061,204]:
+            - heading [level=3] [ref=f2e1104] [box=307,7172,1061,36]:
+              - paragraph [ref=f2e1793] [box=307,7172,1061,36]: "예시 3: AI 추론 엔드포인트 - Ollama를 사용한 로컬 모델 서빙"
+            - generic [ref=f2e1108] [box=307,7224,1061,152]:
+              - paragraph [ref=f2e1794] [box=307,7224,1061,72]: 실시간 GPU 가속 LLM 또는 이미지 생성을 제공하기 위해 europe-west1 (벨기에)에 Cloud Run 서비스를 배포했다고 가정해 보겠습니다. 이 서비스는 vCPU 4개, 메모리 16GiB, NVIDIA-L4 (영역 중복 없음)로 구성됩니다. 이 서비스는 하루에 최대 2개의 인스턴스에 도달하며 트래픽 패턴은 24시간 주기를 따르고 요청 볼륨은 12시간 동안 종형 곡선 분포로 변동합니다.
+              - paragraph [ref=f2e1795] [box=307,7312,1061,24]: 이 워크로드의 월별 예상 비용은 $822.40입니다. vCPU/메모리 무료 등급이 없다면 비용은 $827.62입니다.
+              - paragraph [ref=f2e1796] [box=307,7352,1061,24]:
+                - text: 이러한 계산을 자세히 이해하고 설정 및 사용량 추정치를 조정하려면
+                - link "가격 계산기" [ref=f2e1797] [cursor=pointer] [box=792,7354,84,20]:
+                  - /url: https://cloud.google.com/products/calculator?dl=CjhDaVEzTTJWak56VXhZUzFsWW1ZMkxUUTFOMkV0T1RJMllTMDNNVFUxTURReU1HSXhaallRQVE9PRAcGiRDODU2N0I5Qy03MUVGLTRGNzYtQjQwQy05ODhBNzQ4QUE0NjI
+                - text: 를 사용하세요.
+          - generic [ref=f2e1115] [box=307,7400,1061,204]:
+            - heading [level=3] [ref=f2e1116] [box=307,7400,1061,36]:
+              - paragraph [ref=f2e1798] [box=307,7400,1061,36]: "예시 4: 서버리스 함수 - 업로드 시 이미지 크기 조정을 위한 경량 FaaS"
+            - generic [ref=f2e1120] [box=307,7452,1061,152]:
+              - paragraph [ref=f2e1799] [box=307,7452,1061,72]: "이벤트 트리거 코드 실행 (예: 파일 업로드, HTTP 요청)을 제공하기 위해 europe-west1 (벨기에)에 요청 기반 결제 방식의 Cloud Run 서비스를 배포했다고 가정해 보겠습니다. 서비스는 월 1,000만 건의 요청을 수신하며 요청당 평균 지연 시간은 200밀리초입니다. 이 서비스는 0.167 vCPU, 256MiB의 메모리, 인스턴스당 최대 동시 요청 수 1개로 구성됩니다."
+              - paragraph [ref=f2e1800] [box=307,7540,1061,24]: 이 워크로드의 월간 예상 비용은 $7.25입니다. vCPU/메모리 무료 등급이 없으면 비용은 $12.47입니다.
+              - paragraph [ref=f2e1801] [box=307,7580,1061,24]:
+                - text: 이러한 계산을 자세히 이해하고 설정 및 사용량 추정치를 조정하려면
+                - link "가격 계산기" [ref=f2e1802] [cursor=pointer] [box=792,7582,84,20]:
+                  - /url: https://cloud.google.com/products/calculator?dl=CjhDaVJrTldZME1qQmlOeTB3WmpJNUxUUm1ORFV0T0dOaU1pMDJZak01WTJVNU9ERm1NMlVRQVE9PRAcGiQzOUQ3OEI5OS1FNzlCLTQ4NDMtQkVGNi1BOUVCQjIxQzBBODc
+                - text: 를 사용하세요.
+          - generic [ref=f2e1127] [box=307,7628,1061,180]:
+            - heading [level=3] [ref=f2e1128] [box=307,7628,1061,36]:
+              - paragraph [ref=f2e1803] [box=307,7628,1061,36]: "예시 5: 일괄 작업 처리 - 대규모의 예약된 데이터 변환"
+            - generic [ref=f2e1132] [box=307,7680,1061,128]:
+              - paragraph [ref=f2e1804] [box=307,7680,1061,48]: "대규모의 예약된 데이터 변환 (예: 보고서)을 처리하기 위해 europe-west1 (벨기에)에 Cloud Run 작업을 배포했다고 가정해 보겠습니다. 작업은 시간당 한 번 (월 730회) 실행되며 각 실행은 1분 동안 지속됩니다. 이 작업은 vCPU 1개, 512MiB의 메모리, 실행당 1개의 태스크로 구성됩니다."
+              - paragraph [ref=f2e1805] [box=307,7744,1061,24]: 이 워크로드의 월간 예상 비용은 $0.00입니다. vCPU/메모리 무료 등급이 없다면 비용은 $0.45입니다.
+              - paragraph [ref=f2e1806] [box=307,7784,1061,24]:
+                - text: 이러한 계산을 자세히 이해하고 설정 및 사용량 추정치를 조정하려면
+                - link "가격 계산기" [ref=f2e1807] [cursor=pointer] [box=792,7786,84,20]:
+                  - /url: https://cloud.google.com/products/calculator?dl=CjhDaVExT0RnNVpUZGtOUzFoTlRCbUxUUTBaV010WWpGaFl5MW1NRFF6TlRabVl6Vm1NRFlRQVE9PRAcGiRCQzU5NUQxRC0zNkFGLTQxQTAtQjY5QS0wRTRGQjU2MkE1NTU
+                - text: 를 사용하세요.
+          - generic [ref=f2e1139] [box=307,7832,1061,204]:
+            - heading [level=3] [ref=f2e1140] [box=307,7832,1061,36]:
+              - paragraph [ref=f2e1808] [box=307,7832,1061,36]: "예시 6: 백그라운드 작업자 - 집약적인 작업의 비동기 오프로드"
+            - generic [ref=f2e1144] [box=307,7884,1061,152]:
+              - paragraph [ref=f2e1809] [box=307,7884,1061,72]: "기본 애플리케이션의 응답성을 유지하기 위해 장기 실행 작업이나 무거운 작업 (예: 대량 이메일, 동영상 처리)을 오프로드하기 위해 europe-west1 (벨기에)에 Cloud Run 작업자 풀을 배포했다고 가정해 보겠습니다. 작업자 풀은 한 달 내내 단일 인스턴스를 실행하도록 구성되어 있습니다. 이 작업자 풀은 vCPU 1개와 512MiB의 메모리로 구성되어 있습니다."
+              - paragraph [ref=f2e1810] [box=307,7972,1061,24]: 이 워크로드의 월간 예상 비용은 $11.61입니다. vCPU/메모리 무료 등급이 없다면 비용은 $16.83입니다.
+              - paragraph [ref=f2e1811] [box=307,8012,1061,24]:
+                - text: 이러한 계산을 자세히 이해하고 설정 및 사용량 추정치를 조정하려면
+                - link "가격 계산기" [ref=f2e1812] [cursor=pointer] [box=792,8014,84,20]:
+                  - /url: https://cloud.google.com/products/calculator?dl=CjhDaVF4TlRGallXUTRaQzB3WkRFNUxUUTRaRGN0T0dWallpMHpaREUxTXpNMFkySTVaRFFRQVE9PRAcGiRENzU2OTFDRi04RjNBLTQzRUMtOThBNy0wOTNDRkRCRjBDN0Y
+                - text: 를 사용하세요.
+        - generic [ref=f2e1152] [box=307,8072,1061,356]:
+          - heading "소스 배포 및 함수" [level=2] [ref=f2e1153] [box=307,8072,1061,36]
+          - generic [ref=f2e1156] [box=307,8124,1061,304]:
+            - paragraph [ref=f2e1813] [box=307,8124,1061,24]:
+              - text: Cloud Run
+              - link "소스에서 배포" [ref=f2e1814] [cursor=pointer] [box=386,8126,100,20]:
+                - /url: https://cloud.google.com/run/docs/deploying-source-code
+              - text: 및
+              - link "함수" [ref=f2e1815] [cursor=pointer] [box=510,8126,32,20]:
+                - /url: https://cloud.google.com/run/docs/deploy-functions
+              - text: 는 Cloud Run 서비스로 작동하며 위의 조건에 따라 요금이 청구됩니다.
+            - paragraph [ref=f2e1816] [box=307,8164,1061,96]:
+              - text: 소스에서 배포하거나 함수를 만들 때 Cloud Run은 Cloud Build를 사용하여 소스 코드 또는 함수를 실행 가능한 이미지로 변환합니다. 이미지는 Cloud Build에서 생성되고 Artifact Registry에 저장됩니다. Artifact Registry에는 자체
+              - link "무료 등급 스토리지" [ref=f2e1817] [cursor=pointer] [box=863,8190,136,20]:
+                - /url: https://cloud.google.com/artifact-registry/pricing#storage
+              - text: 가 있습니다. Artifact Registry에 소스 코드 또는 함수를 배포하고 Artifact Registry 무료 등급 사용량을 초과하면 함수 배포에 대한 요금이 청구됩니다. Cloud Run 사용이 무료 등급에 해당하는 경우에도 마찬가지입니다.
+            - paragraph [ref=f2e1818] [box=307,8276,1061,48]:
+              - text: Cloud Build 및 Artifact Registry의 가격은 Cloud Run 가격에 포함되지 않습니다. 해당 서비스의 가격은
+              - link "Cloud Build 가격 책정" [ref=f2e1819] [cursor=pointer] [box=1031,8278,155,20]:
+                - /url: https://cloud.google.com/build/pricing
+              - text: 및
+              - link "Artifact Registry 가격 책정" [ref=f2e1820] [cursor=pointer] [box=307,8278,1057,44]:
+                - /url: https://cloud.google.com/artifact-registry/pricing
+              - text: 페이지에서 확인할 수 있습니다.
+            - paragraph [ref=f2e1821] [box=307,8340,1061,48]:
+              - text: Cloud Run은 이벤트 전송에 Eventarc를 사용합니다. Eventarc 가격은 위의 Cloud Run 가격에 포함되지 않습니다.
+              - link "Eventarc 가격 책정" [ref=f2e1822] [cursor=pointer] [box=1103,8342,135,20]:
+                - /url: https://cloud.google.com/eventarc/pricing
+              - text: 페이지에서 가격을 검토합니다.
+            - paragraph [ref=f2e1823] [box=307,8404,1061,24]:
+              - text: Cloud Run Functions (1세대) 함수의 가격은 Cloud Run 가격에 포함되지 않습니다.
+              - link "Cloud Run Functions (1세대) 가격 책정" [ref=f2e1824] [cursor=pointer] [box=890,8406,276,20]:
+                - /url: https://cloud.google.com/functions/pricing-1stgen
+              - text: 에서 가격을 검토합니다.
+      - generic [ref=f2e1172] [box=307,8516,1061,196]:
+        - heading "다음 단계" [level=2] [ref=f2e1173] [box=307,8516,1061,36]
+        - list [ref=f2e1176] [box=307,8576,1061,112]:
+          - listitem [ref=f2e1177] [box=347,8576,1021,28]:
+            - link "Cloud Run 문서" [ref=f2e1178] [cursor=pointer] [box=347,8579,125,22]:
+              - /url: https://cloud.google.com/run/docs
+            - text: 읽어보기
+          - listitem [ref=f2e1179] [box=347,8604,1021,28]:
+            - link "Cloud Run" [ref=f2e1180] [cursor=pointer] [box=347,8607,84,22]:
+              - /url: https://cloud.google.com/run/docs/quickstarts
+            - text: 시작하기
+          - listitem [ref=f2e1181] [box=347,8632,1021,28]:
+            - link "가격 계산기" [ref=f2e1182] [cursor=pointer] [box=347,8635,95,22]:
+              - /url: https://cloud.google.com/products/calculator
+            - text: 사용해 보기
+          - listitem [ref=f2e1183] [box=347,8660,1021,28]:
+            - link "Cloud Run 솔루션 및 사용 사례" [ref=f2e1184] [cursor=pointer] [box=347,8663,246,22]:
+              - /url: https://cloud.google.com/architecture?text=Cloud%20Run
+            - text: 알아보기
+      - generic [ref=f2e1189] [box=343,8836,989,164]:
+        - heading "커스텀 견적 요청" [level=2] [ref=f2e1191] [box=343,8836,989,36]
+        - generic [ref=f2e1193] [box=343,8888,989,112]:
+          - generic [ref=f2e1194] [box=343,8888,989,48]: Google Cloud의 사용한 만큼만 지불하는 가격 책정 방식을 사용하면 사용한 서비스에 대한 요금만 지불하면 됩니다. 영업팀에 문의하여 조직에 대한 커스텀 견적을 받아 보세요.
+          - generic [ref=f2e1198] [cursor=pointer] [box=763,8952,148,48]:
+            - generic [aria-hidden] [ref=f2e1199] [box=787,8966,100,20]: 영업팀에 문의
+            - link "영업팀에 문의" [ref=f2e1200] [box=763,8952,148,48]:
+              - /url: https://cloud.google.com/contact?direct=true
+  - banner [ref=f2e1201] [box=0,0,1440,65]:
+    - generic [ref=f2e1204] [box=0,0,1440,65]:
+      - link [ref=f2e1206] [cursor=pointer] [box=16,25,123,20]:
+        - /url: https://cloud.google.com/
+        - img "Google Cloud" [ref=f2e1207] [box=16,25,123,20]
+      - generic [ref=f2e1208] [box=159,0,955,65]:
+        - navigation [ref=f2e1211] [box=159,0,883,65]:
+          - text: chevron_left
+          - link "개요" [ref=f2e1213] [cursor=pointer] [box=179,0,26,65]:
+            - /url: https://cloud.google.com/why-google-cloud
+          - link "솔루션" [ref=f2e1215] [cursor=pointer] [box=225,0,39,65]:
+            - /url: https://cloud.google.com/solutions
+          - link "제품" [ref=f2e1217] [cursor=pointer] [box=283,0,26,65]:
+            - /url: https://cloud.google.com/products
+          - link "가격 책정" [ref=f2e1219] [cursor=pointer] [box=329,0,55,65]:
+            - /url: https://cloud.google.com/pricing
+          - link "리소스" [ref=f2e1221] [cursor=pointer] [box=404,0,39,65]:
+            - /url: https://cloud.google.com/docs/get-started
+          - text: chevron_right
+          - link "문의하기" [ref=f2e1223] [cursor=pointer] [box=451,1,72,64]:
+            - /url: https://cloud.google.com/contact
+        - generic [ref=f2e1227] [box=1066,15,48,36]:
+          - generic [aria-hidden] [box=1078,21,24,24]:
+            - generic [aria-hidden] [box=1078,21,24,24]: 
+          - textbox "Search" [ref=f2e1228] [box=1066,15,48,36]
+      - generic [ref=f2e1229] [box=1134,0,78,65]:
+        - link "Docs" [ref=f2e1231] [cursor=pointer] [box=1134,8,32,49]:
+          - /url: https://cloud.google.com/docs
+        - link "지원" [ref=f2e1233] [cursor=pointer] [box=1186,8,26,49]:
+          - /url: https://cloud.google.com/support-hub
+      - link "로그인" [ref=f2e1236] [cursor=pointer] [box=1224,15,55,36]:
+        - /url: https://accounts.google.com/AccountChooser?continue=https://cloud.google.com/run/pricing&hl=ko&prompt=select_account&service=cloudconsole
+      - generic [ref=f2e1241] [cursor=pointer] [box=1290,15,134,36]:
+        - generic [aria-hidden] [ref=f2e1242] [box=1306,21,102,24]: 무료로 시작하기
+        - link "무료로 시작하기" [ref=f2e1243] [box=1290,9,134,48]:
+          - /url: https://console.cloud.google.com/freetrial
+  - contentinfo [ref=f2e1244] [box=0,9124,1440,645]:
+    - generic [ref=f2e1245] [box=0,9124,1440,645]:
+      - navigation "Footer Links" [ref=f2e1247] [box=24,9125,1392,559]:
+        - list [ref=f2e1248] [box=24,9125,1392,559]:
+          - listitem [ref=f2e1249] [box=24,9149,259,511]:
+            - heading "Google을 선택해야 하는 이유" [level=3] [ref=f2e1250] [box=24,9150,259,26]
+            - list [ref=f2e1251] [box=24,9180,259,320]:
+              - listitem [ref=f2e1252] [box=24,9180,259,32]:
+                - link "Google Cloud 선택" [ref=f2e1253] [cursor=pointer] [box=24,9180,113,32]:
+                  - /url: https://cloud.google.com/why-google-cloud
+              - listitem [ref=f2e1254] [box=24,9212,259,32]:
+                - link "신뢰 및 보안" [ref=f2e1255] [cursor=pointer] [box=24,9212,71,32]:
+                  - /url: https://cloud.google.com/trust-center
+              - listitem [ref=f2e1256] [box=24,9244,259,32]:
+                - link "최신 인프라 클라우드" [ref=f2e1257] [cursor=pointer] [box=24,9244,123,32]:
+                  - /url: https://cloud.google.com/solutions/modern-infrastructure
+              - listitem [ref=f2e1258] [box=24,9276,259,32]:
+                - link "멀티 클라우드" [ref=f2e1259] [cursor=pointer] [box=24,9276,81,32]:
+                  - /url: https://cloud.google.com/multicloud
+              - listitem [ref=f2e1260] [box=24,9308,259,32]:
+                - link "글로벌 인프라" [ref=f2e1261] [cursor=pointer] [box=24,9308,81,32]:
+                  - /url: https://cloud.google.com/infrastructure
+              - listitem [ref=f2e1262] [box=24,9340,259,32]:
+                - link "위치" [ref=f2e1263] [cursor=pointer] [box=24,9340,26,32]:
+                  - /url: https://cloud.google.com/about/locations
+              - listitem [ref=f2e1264] [box=24,9372,259,32]:
+                - link "고객 및 우수사례" [ref=f2e1265] [cursor=pointer] [box=24,9372,97,32]:
+                  - /url: https://cloud.google.com/customers
+              - listitem [ref=f2e1266] [box=24,9404,259,32]:
+                - link "애널리스트 보고서" [ref=f2e1267] [cursor=pointer] [box=24,9404,107,32]:
+                  - /url: https://cloud.google.com/analyst-reports
+              - listitem [ref=f2e1268] [box=24,9436,259,32]:
+                - link "백서" [ref=f2e1269] [cursor=pointer] [box=24,9436,26,32]:
+                  - /url: https://cloud.google.com/whitepapers
+              - listitem [ref=f2e1270] [box=24,9468,259,32]:
+                - link "블로그" [ref=f2e1271] [cursor=pointer] [box=24,9468,39,32]:
+                  - /url: https://cloud.google.com/blog/ko
+          - listitem [ref=f2e1272] [box=307,9149,259,511]:
+            - heading "제품 및 가격 책정" [level=3] [ref=f2e1273] [box=307,9150,259,26]
+            - list [ref=f2e1274] [box=307,9180,259,96]:
+              - listitem [ref=f2e1275] [box=307,9180,259,32]:
+                - link "Google Cloud 가격 책정" [ref=f2e1276] [cursor=pointer] [box=307,9180,142,32]:
+                  - /url: https://cloud.google.com/pricing
+              - listitem [ref=f2e1277] [box=307,9212,259,32]:
+                - link "Google Workspace 가격 책정" [ref=f2e1278] [cursor=pointer] [box=307,9212,176,32]:
+                  - /url: https://workspace.google.com/pricing.html
+              - listitem [ref=f2e1279] [box=307,9244,259,32]:
+                - link "모든 제품 보기" [ref=f2e1280] [cursor=pointer] [box=307,9244,84,32]:
+                  - /url: https://cloud.google.com/products
+          - listitem [ref=f2e1281] [box=590,9149,259,511]:
+            - heading "솔루션" [level=3] [ref=f2e1282] [box=590,9150,259,26]
+            - list [ref=f2e1283] [box=590,9180,259,352]:
+              - listitem [ref=f2e1284] [box=590,9180,259,32]:
+                - link "인프라 현대화" [ref=f2e1285] [cursor=pointer] [box=590,9180,81,32]:
+                  - /url: https://cloud.google.com/solutions/infrastructure-modernization/
+              - listitem [ref=f2e1286] [box=590,9212,259,32]:
+                - link "데이터베이스" [ref=f2e1287] [cursor=pointer] [box=590,9212,77,32]:
+                  - /url: https://cloud.google.com/solutions/databases
+              - listitem [ref=f2e1288] [box=590,9244,259,32]:
+                - link "애플리케이션 현대화" [ref=f2e1289] [cursor=pointer] [box=590,9244,119,32]:
+                  - /url: https://cloud.google.com/solutions/application-modernization
+              - listitem [ref=f2e1290] [box=590,9276,259,32]:
+                - link "스마트 분석" [ref=f2e1291] [cursor=pointer] [box=590,9276,68,32]:
+                  - /url: https://cloud.google.com/solutions/data-analytics-and-ai
+              - listitem [ref=f2e1292] [box=590,9308,259,32]:
+                - link "인공지능" [ref=f2e1293] [cursor=pointer] [box=590,9308,52,32]:
+                  - /url: https://cloud.google.com/solutions/ai
+              - listitem [ref=f2e1294] [box=590,9340,259,32]:
+                - link "보안" [ref=f2e1295] [cursor=pointer] [box=590,9340,26,32]:
+                  - /url: https://cloud.google.com/solutions/security
+              - listitem [ref=f2e1296] [box=590,9372,259,32]:
+                - link "생산성 및 작업 방식의 혁신" [ref=f2e1297] [cursor=pointer] [box=590,9372,156,32]:
+                  - /url: https://workspace.google.com/enterprise
+              - listitem [ref=f2e1298] [box=590,9404,259,32]:
+                - link "업종별 솔루션" [ref=f2e1299] [cursor=pointer] [box=590,9404,81,32]:
+                  - /url: https://cloud.google.com/solutions/#industry-solutions
+              - listitem [ref=f2e1300] [box=590,9436,259,32]:
+                - link "DevOps 솔루션" [ref=f2e1301] [cursor=pointer] [box=590,9436,90,32]:
+                  - /url: https://cloud.google.com/devops
+              - listitem [ref=f2e1302] [box=590,9468,259,32]:
+                - link "중소기업용 솔루션" [ref=f2e1303] [cursor=pointer] [box=590,9468,107,32]:
+                  - /url: https://cloud.google.com/solutions#section-14
+              - listitem [ref=f2e1304] [box=590,9500,259,32]:
+                - link "모든 솔루션 보기" [ref=f2e1305] [cursor=pointer] [box=590,9500,97,32]:
+                  - /url: https://cloud.google.com/solutions
+          - listitem [ref=f2e1306] [box=874,9149,259,511]:
+            - heading "리소스" [level=3] [ref=f2e1307] [box=874,9150,259,26]
+            - list [ref=f2e1308] [box=874,9180,259,480]:
+              - listitem [ref=f2e1309] [box=874,9180,259,32]:
+                - link "Google Cloud 제휴 프로그램" [ref=f2e1310] [cursor=pointer] [box=874,9180,168,32]:
+                  - /url: https://cloud.google.com/affiliate-program
+              - listitem [ref=f2e1311] [box=874,9212,259,32]:
+                - link "Google Cloud 문서" [ref=f2e1312] [cursor=pointer] [box=874,9212,113,32]:
+                  - /url: https://docs.cloud.google.com/
+              - listitem [ref=f2e1313] [box=874,9244,259,32]:
+                - link "Google Cloud 빠른 시작" [ref=f2e1314] [cursor=pointer] [box=874,9244,142,32]:
+                  - /url: https://docs.cloud.google.com/docs/get-started/
+              - listitem [ref=f2e1315] [box=874,9276,259,32]:
+                - link "Google Cloud Marketplace" [ref=f2e1316] [cursor=pointer] [box=874,9276,164,32]:
+                  - /url: https://cloud.google.com/marketplace
+              - listitem [ref=f2e1317] [box=874,9308,259,32]:
+                - link "클라우드 컴퓨팅 알아보기" [ref=f2e1318] [cursor=pointer] [box=874,9308,149,32]:
+                  - /url: https://cloud.google.com/discover
+              - listitem [ref=f2e1319] [box=874,9340,259,32]:
+                - link "지원" [ref=f2e1320] [cursor=pointer] [box=874,9340,26,32]:
+                  - /url: https://cloud.google.com/support-hub
+              - listitem [ref=f2e1321] [box=874,9372,259,32]:
+                - link "코드 샘플" [ref=f2e1322] [cursor=pointer] [box=874,9372,55,32]:
+                  - /url: https://docs.cloud.google.com/docs/samples
+              - listitem [ref=f2e1323] [box=874,9404,259,32]:
+                - link "클라우드 아키텍처 센터" [ref=f2e1324] [cursor=pointer] [box=874,9404,136,32]:
+                  - /url: https://docs.cloud.google.com/architecture
+              - listitem [ref=f2e1325] [box=874,9436,259,32]:
+                - link "학습" [ref=f2e1326] [cursor=pointer] [box=874,9436,26,32]:
+                  - /url: https://cloud.google.com/learn/training
+              - listitem [ref=f2e1327] [box=874,9468,259,32]:
+                - link "빌더 허브" [ref=f2e1328] [cursor=pointer] [box=874,9468,55,32]:
+                  - /url: https://me.developers.google.com
+              - listitem [ref=f2e1329] [box=874,9500,259,32]:
+                - link "인증" [ref=f2e1330] [cursor=pointer] [box=874,9500,26,32]:
+                  - /url: https://cloud.google.com/learn/certification
+              - listitem [ref=f2e1331] [box=874,9532,259,32]:
+                - link "Google Developers" [ref=f2e1332] [cursor=pointer] [box=874,9532,117,32]:
+                  - /url: https://developers.google.com
+              - listitem [ref=f2e1333] [box=874,9564,259,32]:
+                - link "Google Cloud for Startups" [ref=f2e1334] [cursor=pointer] [box=874,9564,161,32]:
+                  - /url: https://cloud.google.com/startup
+              - listitem [ref=f2e1335] [box=874,9596,259,32]:
+                - link "시스템 상태" [ref=f2e1336] [cursor=pointer] [box=874,9596,68,32]:
+                  - /url: https://status.cloud.google.com
+              - listitem [ref=f2e1337] [box=874,9628,259,32]:
+                - link "출시 노트" [ref=f2e1338] [cursor=pointer] [box=874,9628,55,32]:
+                  - /url: https://docs.cloud.google.com/release-notes
+          - listitem [ref=f2e1339] [box=1157,9149,259,511]:
+            - heading "참여" [level=3] [ref=f2e1340] [box=1157,9150,259,26]
+            - list [ref=f2e1341] [box=1157,9180,259,416]:
+              - listitem [ref=f2e1342] [box=1157,9180,259,32]:
+                - link "영업팀에 문의" [ref=f2e1343] [cursor=pointer] [box=1157,9180,81,32]:
+                  - /url: https://cloud.google.com/contact
+              - listitem [ref=f2e1344] [box=1157,9212,259,32]:
+                - link "파트너 찾기" [ref=f2e1345] [cursor=pointer] [box=1157,9212,68,32]:
+                  - /url: https://cloud.google.com/partners
+              - listitem [ref=f2e1346] [box=1157,9244,259,32]:
+                - link "파트너 되기" [ref=f2e1347] [cursor=pointer] [box=1157,9244,68,32]:
+                  - /url: https://cloud.google.com/partners/become-a-partner
+              - listitem [ref=f2e1348] [box=1157,9276,259,32]:
+                - link "이벤트" [ref=f2e1349] [cursor=pointer] [box=1157,9276,39,32]:
+                  - /url: https://cloud.google.com/events
+              - listitem [ref=f2e1350] [box=1157,9308,259,32]:
+                - link "팟캐스트" [ref=f2e1351] [cursor=pointer] [box=1157,9308,52,32]:
+                  - /url: https://cloud.google.com/podcasts
+              - listitem [ref=f2e1352] [box=1157,9340,259,32]:
+                - link "Developer Center" [ref=f2e1353] [cursor=pointer] [box=1157,9340,107,32]:
+                  - /url: https://cloud.google.com/developers
+              - listitem [ref=f2e1354] [box=1157,9372,259,32]:
+                - link "보도자료 코너" [ref=f2e1355] [cursor=pointer] [box=1157,9372,81,32]:
+                  - /url: https://www.googlecloudpresscorner.com
+              - listitem [ref=f2e1356] [box=1157,9404,259,32]:
+                - link "Google Cloud의 YouTube 채널" [ref=f2e1357] [cursor=pointer] [box=1157,9404,184,32]:
+                  - /url: https://www.youtube.com/googlecloud
+              - listitem [ref=f2e1358] [box=1157,9436,259,32]:
+                - link "Google Cloud Tech의 YouTube 채널" [ref=f2e1359] [cursor=pointer] [box=1157,9436,217,32]:
+                  - /url: https://www.youtube.com/googlecloudplatform
+              - listitem [ref=f2e1360] [box=1157,9468,259,32]:
+                - link "Twitter 팔로우" [ref=f2e1361] [cursor=pointer] [box=1157,9468,85,32]:
+                  - /url: https://twitter.com/googlecloud
+              - listitem [ref=f2e1362] [box=1157,9500,259,32]:
+                - link "사용자 연구 참여" [ref=f2e1363] [cursor=pointer] [box=1157,9500,97,32]:
+                  - /url: https://userresearch.google.com/?reserved=1&utm_source=website&Q_Language=en&utm_medium=own_srch&utm_campaign=CloudWebFooter&utm_term=0&utm_content=0&productTag=clou&campaignDate=jul19&pType=devel&referral_code=jk212693
+              - listitem [ref=f2e1364] [box=1157,9532,259,32]:
+                - link "Google Cloud 채용 정보" [ref=f2e1365] [cursor=pointer] [box=1157,9532,142,32]:
+                  - /url: https://careers.google.com/cloud
+              - listitem [ref=f2e1366] [box=1157,9564,259,32]:
+                - link "Google Cloud 커뮤니티" [ref=f2e1367] [cursor=pointer] [box=1157,9564,139,32]:
+                  - /url: https://discuss.google.dev/c/google-cloud/14
+      - navigation "Utility links" [ref=f2e1369] [box=24,9685,1392,84]:
+        - list [ref=f2e1370] [box=24,9709,1246,36]:
+          - listitem [ref=f2e1371] [box=24,9719,73,16]:
+            - link "Google 정보" [ref=f2e1372] [cursor=pointer] [box=24,9719,73,16]:
+              - /url: https://about.google
+          - listitem [ref=f2e1373] [box=105,9719,114,16]:
+            - text: "|"
+            - link "개인정보처리방침" [ref=f2e1374] [cursor=pointer] [box=117,9719,103,16]:
+              - /url: https://policies.google.com/privacy
+          - listitem [ref=f2e1375] [box=228,9719,79,16]:
+            - text: "|"
+            - link "사이트 약관" [ref=f2e1376] [cursor=pointer] [box=239,9719,68,16]:
+              - /url: https://policies.google.com/terms
+          - listitem [ref=f2e1377] [box=315,9719,124,16]:
+            - text: "|"
+            - link "Google Cloud 약관" [ref=f2e1378] [cursor=pointer] [box=327,9719,113,16]:
+              - /url: https://cloud.google.com/product-terms
+          - text: "|"
+          - listitem [ref=f2e1379] [box=589,9719,230,16]:
+            - text: "|"
+            - 'link "Google의 기후 행동 30년: 동참하기" [ref=f2e1380] [cursor=pointer] [box=613,9719,206,16]':
+              - /url: https://cloud.google.com/sustainability
+          - listitem [ref=f2e1381] [box=969,9709,302,36]:
+            - generic [ref=f2e1382] [box=985,9717,194,20]: Google Cloud 뉴스레터 구독하기
+            - generic [ref=f2e1386] [cursor=pointer] [box=1194,9709,76,36]:
+              - text: 구독
+              - link "구독" [ref=f2e1387] [box=1194,9703,76,48]:
+                - /url: https://cloud.google.com/newsletter
+        - combobox "Language Selector" [ref=f2e1391] [cursor=pointer] [box=1286,9709,130,36]:
+          - generic [aria-hidden] [ref=f2e1392] [box=1297,9715,24,24]: language
+          - generic [box=1329,9709,39,36]: ‪한국어‬

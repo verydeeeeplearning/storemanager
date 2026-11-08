@@ -1,0 +1,59 @@
+import json
+import shutil
+import subprocess
+import time
+import urllib.request
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+out=Path(__file__).resolve().parent
+trial=json.loads((out/'approved-trial.json').read_text('utf-8'))
+assert datetime.fromisoformat(trial['expires_at'])-datetime.now(UTC)>timedelta(minutes=25)
+project=trial['project_id']
+job='storeos-stg-db-qualification'
+gc=shutil.which('gcloud.cmd')
+
+def gcloud(*args):
+    result=subprocess.run([gc,*args,'--quiet'],capture_output=True,text=True,encoding='utf-8',timeout=120)
+    if result.returncode: raise RuntimeError(result.stderr[-2500:])
+    return result.stdout
+
+def api(url,body=None):
+    token=gcloud('auth','print-access-token').strip()
+    request=urllib.request.Request(url,data=None if body is None else json.dumps(body).encode(),
+        headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'})
+    with urllib.request.urlopen(request,timeout=60) as response: return json.load(response)
+
+base='https://run.googleapis.com/v2/projects/'+project+'/locations/asia-northeast3/jobs/'+job
+current=api(base)
+assert current['labels']['trial']==trial['trial_id']
+previous=api(base+'/executions').get('executions',[])
+assert len(previous)<4,'At most four deliberate DB qualification attempts, no automatic retries.'
+attempt=len(previous)+1
+operation=api(base+':run',{})
+deadline=time.monotonic()+780
+print('Watching Cloud Run DB qualification attempt '+str(attempt)+'.',flush=True)
+while not operation.get('done'):
+    assert time.monotonic()<deadline,'Read the existing execution; do not create a replacement.'
+    time.sleep(5)
+    operation=api('https://run.googleapis.com/v2/'+operation['name'])
+(out/f'db-execution-{attempt}.json').write_text(json.dumps(operation,indent=2),'utf-8')
+name=operation.get('response',{}).get('name') or operation.get('metadata',{}).get('name')
+assert name and '/executions/'+job+'-' in name
+short=name.rsplit('/',1)[-1]
+logs=[]
+observation=None
+for _ in range(8):
+    filter='resource.type="cloud_run_job" AND resource.labels.job_name="'+job+'" AND labels."run.googleapis.com/execution_name"="'+short+'"'
+    logs=json.loads(gcloud('logging','read',filter,'--project='+project,'--limit=100','--format=json(timestamp,severity,textPayload,jsonPayload)'))
+    for entry in logs:
+        text=entry.get('textPayload','')
+        if text.startswith('STOREOS_DB_PROBE '): observation=json.loads(text.removeprefix('STOREOS_DB_PROBE '))
+    if observation: break
+    time.sleep(3)
+(out/f'db-logs-{attempt}.json').write_text(json.dumps(logs,indent=2),'utf-8')
+result={'attempt':attempt,'execution':name,'operation_error':operation.get('error'),
+        'observation':observation,'finished_at':datetime.now(UTC).isoformat(),
+        'boundary':'Real Cloud Run/private Cloud SQL component probe; no Agent model/tool business or full API readiness.'}
+(out/f'db-result-{attempt}.json').write_text(json.dumps(result,indent=2),'utf-8')
+print(json.dumps(result,ensure_ascii=False),flush=True)

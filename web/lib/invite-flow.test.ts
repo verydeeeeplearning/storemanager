@@ -72,6 +72,7 @@ describe('F0 — 미리보기 파싱', () => {
       expiresAt: '2026-08-25T00:00:00Z',
       acceptable: true,
       rejection: null,
+      hireDate: null,
     });
   });
 
@@ -200,5 +201,24 @@ describe('F0 — 수락 결과', () => {
       expect(copy.retryable).toBe(false);
       expect(copy.text).not.toContain('잠시 후');
     }
+  });
+});
+
+describe('F023 — 점주가 확정한 입사일', () => {
+  const valid = { name: '김직원', birthDate: '2000-03-05', hireDate: '', consented: true };
+
+  it('🔒 확정 입사일이 있으면 수락자 입사일이 비어 있어도 통과한다', () => {
+    expect(joinDraftIssues(valid, TODAY, '2026-07-01')).toEqual([]);
+  });
+
+  it('확정 입사일이 없으면 여전히 입사일을 요구한다 (옛 초대)', () => {
+    expect(joinDraftIssues(valid, TODAY).some((issue) => issue.includes('입사일'))).toBe(true);
+  });
+
+  it('미리보기가 확정 입사일을 읽는다', () => {
+    const base = { storeName: '성수점', role: 'staff', acceptable: true };
+    expect(parseInvitePreview({ ...base, hireDate: '2026-07-01' })?.hireDate).toBe('2026-07-01');
+    expect(parseInvitePreview(base)?.hireDate).toBeNull();
+    expect(parseInvitePreview({ ...base, hireDate: '내일' })?.hireDate).toBeNull();
   });
 });

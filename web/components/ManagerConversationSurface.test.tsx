@@ -62,9 +62,21 @@ function json(body: unknown, status = 200) {
 
 type Route = (url: string, init?: RequestInit) => Response | Promise<Response>;
 
-function stubFetch(route: Route) {
+function stubFetch(route: Route, questions: unknown[] = [], feedback: unknown[] = [], initialDraft: unknown = null, activities: unknown[] = []) {
+  let draftVersion = 0;
+  let savedDraft: unknown = initialDraft;
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
-    String(input).startsWith('/api/manager/questions?') ? json({ items: [] }) : route(String(input), init),
+    String(input).endsWith('/draft') ? (() => {
+      if (init?.method === 'PUT') {
+        const body = JSON.parse(String(init.body));
+        savedDraft = { ...body, conversation_id: CONVERSATION.conversation_id,
+          version: ++draftVersion, updated_at: '2026-10-21T00:00:00Z', expires_at: '2099-01-01T00:00:00Z' };
+      }
+      return json({ draft: savedDraft });
+    })() : String(input).startsWith('/api/manager/questions?') ? json({ items: questions })
+      : String(input).startsWith('/api/manager/feedback?') ? json({ items: feedback })
+        : String(input).startsWith('/api/manager/interaction-default?') ? json({ interaction: null })
+          : String(input).includes('/activity?') ? json({ items: activities, next_cursor: null, as_of: '2026-10-04T00:00:00Z' }) : route(String(input), init),
   );
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
@@ -79,7 +91,216 @@ function conversationReads(url: string, messages: unknown[]) {
 const initial = { ok: true as const, page: { items: [CONVERSATION], next_cursor: null } };
 
 describe('ManagerConversationSurface', () => {
-  it('offers input before a long history and keeps the draft when older messages are expanded', async () => {
+  it('connects send, receipt, running and answer to the avatar without claiming business completion',async()=>{
+    let phase=0;
+    let release!:()=>void;
+    const delivered=new Promise<void>(resolve=>{release=resolve;});
+    let releaseHistory!:()=>void,refreshRequested=false;
+    const historyReady=new Promise<void>(resolve=>{releaseHistory=resolve;});
+    let client='';
+    stubFetch(async(url,init)=>{
+      if(url.endsWith('/messages') && init?.method==='POST'){
+        client=JSON.parse(String(init.body)).client_message_id;
+        await delivered; phase=1; return json({message_id:USER.message_id});
+      }
+      if(phase===1 && url.includes('/messages')){refreshRequested=true;await historyReady;}
+      const messages=phase===0?[]:phase===3?[{...USER,client_message_id:client},ANSWER]:[
+        {...USER,client_message_id:client,processing:{status:'pending',result_message_id:null},agent_running:phase===2}];
+      return conversationReads(url,messages) ?? json({items:[],accepted_outcomes:[]});
+    });
+    const view=render(<ManagerConversationSurface initial={initial} store={STORE}/>);
+    const input=await screen.findByLabelText('매니저에게 보낼 메시지');
+    await waitFor(()=>expect(input.hasAttribute('disabled')).toBe(false));
+    fireEvent.change(input,{target:{value:'오늘 상태를 알려줘'}});
+    fireEvent.submit(input.closest('form')!);
+    const avatar=()=>view.container.querySelector('.manager-avatar')!;
+    await waitFor(()=>expect(avatar().getAttribute('data-motion')).toBe('sending'));
+    await act(async()=>release());
+    await waitFor(()=>expect(refreshRequested).toBe(true));
+    expect(avatar().getAttribute('data-motion')).toBe('sending');
+    await act(async()=>releaseHistory());
+    await waitFor(()=>expect(avatar().getAttribute('data-motion')).toBe('waiting'));
+    expect(avatar().getAttribute('data-state')).toBe('acknowledge');
+    fireEvent.click(screen.getByRole('button',{name:'매니저의 현재 업무 보기'}));
+    phase=2; fireEvent.click(screen.getByRole('button',{name:'대화 상태 새로 확인'}));
+    await waitFor(()=>expect(avatar().getAttribute('data-state')).toBe('working'));
+    phase=3; fireEvent.click(screen.getByRole('button',{name:'대화 상태 새로 확인'}));
+    await waitFor(()=>expect(avatar().getAttribute('data-motion')).toBe('reply'));
+    expect(avatar().getAttribute('data-state')).toBe('idle');
+    fireEvent.click(screen.getByRole('button',{name:'대화로 돌아가기'}));
+    expect(screen.getByText(ANSWER.text)).toBeTruthy();
+    expect((input as HTMLTextAreaElement).value).toBe('');
+  });
+  it('reports a failed personal default lookup without claiming it is still loading', async () => {
+    const fetchMock = stubFetch((url) => conversationReads(url, [USER, ANSWER])!);
+    const read = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((input, init) => String(input).startsWith('/api/manager/interaction-default?')
+      ? Promise.resolve(json({ error: 'unavailable' }, 503)) : read(input, init));
+    render(<ManagerConversationSurface initial={initial} store={STORE} />);
+    await screen.findByText('개인 기본값을 불러오지 못했습니다. 이번 요청의 방식을 직접 골라 주세요.');
+    expect(screen.queryByText(/개인 기본값을 확인하고 있습니다/)).toBeNull();
+    expect(screen.getByLabelText('이번 업무의 진행 방식').hasAttribute('disabled')).toBe(false);
+  });
+  it.each([true, false])('reconciles an unknown reply only with the original command identity (%s)', async (matches) => {
+    const target = { kind: 'facts', note_id: '11111111-1111-4111-8111-111111111111', case_id: '22222222-2222-4222-8222-222222222222', store_id: STORE.id,
+      artifact_ref: null, interaction_version: null };
+    const command = { target, body: '어제 폐기는 3개입니다.', idempotency_key: 'original-reply-command' };
+    const saved = { conversation_id: CONVERSATION.conversation_id, text: '', pending: [], selected_store_id: null,
+      interaction_mode: null, reply_target: target, pending_reply: command, version: 1, expires_at: '2099-01-01T00:00:00Z' };
+    const posts: string[] = [];
+    const receipt = { ...target, activity_id: 'reply:33333333-3333-4333-8333-333333333333', kind: 'reply',
+      body: command.body, created_at: '2026-10-04T02:00:00Z', source_message_id: USER.message_id,
+      case_version: 3, case_state: 'monitoring', expires_at: '2099-01-01T00:00:00Z', observed_at: '2026-10-04T02:01:00Z',
+      reply_idempotency_key: matches ? command.idempotency_key : 'another-reply-command' };
+    stubFetch((url, init) => {
+      if (init?.method === 'POST') posts.push(url);
+      return conversationReads(url, [USER, ANSWER])!;
+    }, [], [], saved, [receipt]);
+    render(<ManagerConversationSurface initial={initial} store={STORE} />);
+    if (matches) await screen.findByText('답변이 같은 업무에 저장된 것을 확인했습니다.');
+    else await screen.findByRole('button', { name: '같은 답변으로 접수 확인' });
+    expect(await screen.findByRole('link', { name: '이 업무의 현재 상태' })).toBeTruthy();
+    expect(posts).toHaveLength(0);
+  });
+  it('reconciles a lost message response from its received client ID without resending', async () => {
+    const client = '11111111-1111-4111-8111-111111111111';
+    const saved = { conversation_id: CONVERSATION.conversation_id, text: '', selected_store_id: null, interaction_mode: null,
+      reply_target: null, pending_reply: null, version: 1, expires_at: '2099-01-01T00:00:00Z', pending: [{
+        client_message_id: client, idempotency_key: 'received-original-message', message: USER.text, expected_version: 1,
+      }] };
+    const posts: string[] = [];
+    stubFetch((url, init) => { if (init?.method === 'POST') posts.push(url);
+      return conversationReads(url, [{ ...USER, client_message_id: client }, ANSWER])!;
+    }, [], [], saved);
+    render(<ManagerConversationSurface initial={initial} store={STORE} />);
+    await screen.findByText(ANSWER.text);
+    await waitFor(() => expect(screen.queryByRole('button', { name: '접수 여부 다시 확인하기' })).toBeNull());
+    expect(screen.getAllByText(USER.text)).toHaveLength(1);
+    expect(posts).toHaveLength(0);
+  });
+  it('starts at recent messages and loads an older window explicitly', async () => {
+    const paths: string[] = [];
+    stubFetch((url) => {
+      paths.push(url);
+      if (url.endsWith(`/conversations/${CONVERSATION.conversation_id}`)) return json(CONVERSATION);
+      if (url.includes('/messages?')) return url.includes('before_sequence=2')
+        ? json({ items: [USER], next_cursor: null, has_previous: false })
+        : json({ items: [ANSWER], next_cursor: null, has_previous: true });
+      return json({ items: [], accepted_outcomes: [] });
+    });
+    render(<ManagerConversationSurface initial={initial} store={STORE} />);
+    await screen.findByText(ANSWER.text);
+    expect(paths.some((url) => url.includes('/messages?') && url.includes('latest=1'))).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: '앞선 대화 더 불러오기' }));
+    await screen.findByText(USER.text);
+    expect(paths.some((url) => url.includes('before_sequence=2'))).toBe(true);
+  });
+  it('loads the verified return message window instead of the latest window', async () => {
+    const paths: string[] = [];
+    stubFetch((url) => {
+      paths.push(url);
+      if (url.endsWith(`/conversations/${CONVERSATION.conversation_id}`)) return json(CONVERSATION);
+      return json({ items: [USER], next_cursor: null });
+    });
+    render(<ManagerConversationSurface initial={initial} store={STORE} anchorMessageId={USER.message_id} />);
+    await screen.findByText(USER.text);
+    expect(paths.some((url) => url.includes(`anchor_message_id=${USER.message_id}`))).toBe(true);
+    expect(paths.some((url) => url.includes('/messages?') && url.includes('latest=1'))).toBe(false);
+  });
+  it('keeps reply selection disabled until the server draft is restored', async () => {
+    const note = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+    const fetchMock = stubFetch((url) => conversationReads(url, []) ?? json({ items: [] }), [{
+      note_id: note, case_id: DRAFT.intent_id, store_id: STORE.id, kind: 'question',
+      result_ref: `manager-agent-case-question:${note}`, body: '폐기한 수량은 얼마인가요?',
+      created_at: '2026-10-20T00:00:00Z', conflicting_instructions: false,
+    }]);
+    const read = fetchMock.getMockImplementation()!;
+    let release!: (response: Response) => void;
+    const restored = new Promise<Response>((resolve) => { release = resolve; });
+    fetchMock.mockImplementation((input, init) => String(input).endsWith('/draft') && !init?.method ? restored : read(input, init));
+    render(<ManagerConversationSurface initial={initial} store={STORE} />);
+    const action = await screen.findByRole('button', { name: '이 질문에 답변' }) as HTMLButtonElement;
+    expect(action.disabled).toBe(true);
+    await act(async () => release(json({ draft: null })));
+    await waitFor(() => expect(action.disabled).toBe(false));
+    fireEvent.click(action);
+    expect(screen.getByLabelText('질문에 대한 답변')).toBeTruthy();
+  });
+  it('returns keyboard focus to the composer when cancelling a reply target without losing text', async () => {
+    const note = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+    const fetchMock = stubFetch((url) => conversationReads(url, []) ?? json({ items: [] }), [{
+      note_id: note, case_id: DRAFT.intent_id, store_id: STORE.id, kind: 'question',
+      result_ref: `manager-agent-case-question:${note}`, body: '폐기한 수량은 얼마인가요?',
+      created_at: '2026-10-20T00:00:00Z', conflicting_instructions: false,
+    }]);
+    render(<ManagerConversationSurface initial={initial} store={STORE} />);
+    fireEvent.click(await screen.findByRole('button', { name: '이 질문에 답변' }));
+    screen.getByRole('region', { name: '선택한 답변 대상' }).scrollIntoView = vi.fn();
+    const input = screen.getByLabelText('질문에 대한 답변') as HTMLTextAreaElement;
+    fireEvent.change(input, { target: { value: '현재 작성하던 내용' } });
+    await waitFor(() => expect(document.activeElement).toBe(input));
+    const cancel = screen.getByRole('button', { name: '답변 대상 해제하고 새 요청으로 작성하기' });
+    cancel.focus(); fireEvent.click(cancel);
+    await waitFor(() => expect(document.activeElement).toBe(input));
+    expect(input.value).toBe('현재 작성하던 내용');
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
+  });
+  it('answers a selected facts question in the common composer without submitting a new Task', async () => {
+    const noteId = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+    const question = { note_id: noteId, case_id: DRAFT.intent_id, store_id: STORE.id, kind: 'question',
+      result_ref: `manager-agent-case-question:${noteId}`, body: '어제 폐기한 우유는 몇 개인가요?',
+      created_at: '2026-10-20T00:00:00Z', conflicting_instructions: false };
+    const sent: { url: string; body: Record<string, unknown> }[] = [];
+    const questions = [question];
+    stubFetch((url, init) => {
+      if (init?.method === 'POST') {
+        sent.push({ url, body: JSON.parse(String(init.body)) }); questions.splice(0);
+        return json({ note_id: noteId, case_id: question.case_id, store_id: STORE.id,
+          response_ref: `manager-owner-reply:${noteId}`, case_version: 3, next_check_at: '2026-10-21T02:00:00Z' });
+      }
+      return conversationReads(url, []) ?? json({ items: [] });
+    }, questions);
+    render(<ManagerConversationSurface initial={initial} store={STORE} />);
+    await waitFor(() => expect((screen.getByLabelText('매니저에게 보낼 메시지') as HTMLTextAreaElement).disabled).toBe(false));
+    fireEvent.click(await screen.findByRole('button', { name: '이 질문에 답변' }));
+    expect(screen.getByRole('region', { name: '선택한 답변 대상' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /성수점 · 질문 답변/ }).textContent).toContain(question.body);
+    fireEvent.change(screen.getByLabelText('질문에 대한 답변'), { target: { value: '두 개입니다.' } });
+    fireEvent.click(screen.getByRole('button', { name: '답변 보내기' }));
+    await screen.findByText('답변을 같은 업무에 기록하고 다음 확인을 요청했습니다.');
+    expect(sent).toHaveLength(1);
+    expect(sent[0].url).toBe(`/api/manager/questions/${noteId}/reply`);
+    expect(sent[0].body).toMatchObject({ body: '두 개입니다.', store_id: STORE.id,
+      conversation_id: CONVERSATION.conversation_id });
+  });
+
+  it('restores an unknown feedback reply with its original target and key and never retries automatically', async () => {
+    const noteId = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+    const target = { kind: 'feedback', note_id: noteId, case_id: DRAFT.intent_id, store_id: STORE.id,
+      artifact_ref: `manager-agent-case-result:${DRAFT.intent_id}`, interaction_version: 2 };
+    const command = { target, body: '원가가 오른 메뉴도 비교해 주세요.', idempotency_key: 'original-feedback-reply-key' };
+    const restored = { conversation_id: CONVERSATION.conversation_id, text: '', pending: [],
+      selected_store_id: null, interaction_mode: 'collaborative', reply_target: target, pending_reply: command,
+      version: 4, expires_at: '2099-01-01T00:00:00Z' };
+    const sent: Record<string, unknown>[] = [];
+    stubFetch((url, init) => {
+      if (init?.method === 'POST') { sent.push(JSON.parse(String(init.body))); throw new Error('response lost'); }
+      return conversationReads(url, []) ?? json({ items: [] });
+    }, [], [], restored);
+    render(<ManagerConversationSurface initial={initial} store={STORE} />);
+    const input = await screen.findByLabelText('산출물에 대한 의견');
+    expect((input as HTMLTextAreaElement).value).toBe(command.body);
+    expect((input as HTMLTextAreaElement).disabled).toBe(true);
+    expect(sent).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: '같은 답변으로 접수 확인' }));
+    await screen.findByText('답변 접수 여부를 확인하지 못했습니다. 같은 답변으로 다시 확인해 주세요.');
+    fireEvent.click(screen.getByRole('button', { name: '같은 답변으로 접수 확인' }));
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[0]).toEqual(sent[1]);
+    expect(sent[0]).toMatchObject({ idempotency_key: command.idempotency_key,
+      artifact_ref: target.artifact_ref, expected_interaction_version: 2, body: command.body });
+  });
+  it('reaches the composer from above a long history and keeps the draft when older messages are expanded', async () => {
     const history = Array.from({ length: 14 }, (_, index) => ({
       ...ANSWER, message_id: `history-${index}`, sequence: index + 1, text: `이전 확인 ${index}`,
     }));
@@ -87,7 +308,10 @@ describe('ManagerConversationSurface', () => {
     render(<ManagerConversationSurface initial={initial} store={STORE} />);
     const latest = await screen.findByText('이전 확인 13');
     const input = screen.getByLabelText('매니저에게 보낼 메시지');
-    expect(input.compareDocumentPosition(latest) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const shortcut = screen.getByRole('link', { name: '메시지 쓰기' });
+    expect(shortcut.compareDocumentPosition(latest) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(shortcut);
+    expect(document.activeElement).toBe(input);
     expect(screen.queryByText('이전 확인 0')).toBeNull();
     fireEvent.change(input, { target: { value: '추가로 맡길 일' } });
     fireEvent.click(screen.getByRole('button', { name: '이전 대화 8개 보기' }));
@@ -131,7 +355,7 @@ describe('ManagerConversationSurface', () => {
     expect(posts[1]).toEqual(posts[0]);
   });
 
-  it('restores a confirmed card after revisiting when the acceptance decision is null', async () => {
+  it('automatically restores a confirmed card without requiring a review click or a fabricated decision', async () => {
     stubFetch((url) => {
       if (url.startsWith('/api/manager/intents')) return json({ items: [DRAFT], accepted_outcomes: [{
         intent_id: DRAFT.intent_id, draft_version: 1, status: 'accepted', intent_state: 'accepted',
@@ -141,10 +365,22 @@ describe('ManagerConversationSurface', () => {
       return conversationReads(url, [USER, ANSWER])!;
     });
     render(<ManagerConversationSurface initial={initial} store={STORE} />);
-    fireEvent.click(await screen.findByRole('button', { name: '맡길 내용 확인하기' }));
     expect(await screen.findByText('업무가 접수됐어요.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '이 업무 맡기기' })).toBeNull();
-    expect(screen.getByRole('link', { name: '업무 보기' }).getAttribute('href')).toBe('/cases/case-1');
+    expect(screen.getByRole('link', { name: '업무 보기' }).getAttribute('href')).toBe('/cases/case-1?from=manager');
+  });
+  it('shows an accepted Task even when the later message response failed', async () => {
+    stubFetch((url) => {
+      if (url.startsWith('/api/manager/intents')) return json({ items: [DRAFT], accepted_outcomes: [{
+        intent_id: DRAFT.intent_id, draft_version: 1, status: 'accepted', intent_state: 'accepted',
+        command_receipt_id: 'receipt-1', snapshot_id: 'snapshot-1', acceptance_decision_id: null,
+        accepted_at: '2026-10-09T00:00:00Z', case_ids: ['case-1'], responsibility_ids: [], reason_code: null,
+      }] });
+      return conversationReads(url, [{ ...USER, processing: { status: 'failed', result_message_id: null, error_code: 'failed' } }])!;
+    });
+    render(<ManagerConversationSurface initial={initial} store={STORE} />);
+    expect(await screen.findByText('업무가 접수됐어요.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: '업무 보기' })).toBeTruthy();
   });
   it('says why sending is closed instead of showing a composer', () => {
     render(
@@ -245,7 +481,8 @@ describe('ManagerConversationSurface', () => {
     await waitFor(() => expect(posts).toHaveLength(1));
   });
 
-  it('does not write the draft or sent text to browser storage', async () => {
+  it('keeps draft and sent text out of browser storage while allowing tab-local scroll coordinates', async () => {
+    window.localStorage.clear(); window.sessionStorage.clear();
     const setItem = vi.spyOn(Storage.prototype, 'setItem');
     const posts: unknown[] = [];
     stubFetch((url, init) => {
@@ -253,7 +490,8 @@ describe('ManagerConversationSurface', () => {
         posts.push(JSON.parse(String(init.body)));
         return json({ message_id: 'm1' }, 201);
       }
-      return conversationReads(url, [])!;
+      if (url.startsWith('/api/manager/intents?')) return json({ items: [] });
+      return conversationReads(url, [USER, ANSWER])!;
     });
     render(<ManagerConversationSurface initial={initial} store={STORE} />);
     fireEvent.change(await screen.findByLabelText('매니저에게 보낼 메시지'), {
@@ -261,9 +499,12 @@ describe('ManagerConversationSurface', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: '보내기' }));
     await waitFor(() => expect(posts).toHaveLength(1));
-    expect(setItem).not.toHaveBeenCalled();
-    for (const storage of [window.localStorage, window.sessionStorage]) {
-      expect(storage.length).toBe(0);
+    await act(async () => { await new Promise(requestAnimationFrame); });
+    expect(window.localStorage.length).toBe(0);
+    for (const [key, value] of setItem.mock.calls) {
+      expect(key).toMatch(/^mgr-scroll:[0-9a-f-]+(?::tail)?$/);
+      expect(value).toMatch(/^\d+(?:\.\d+)?$/);
+      expect(value).not.toContain('개인 사정으로 내일 쉬어요');
     }
     setItem.mockRestore();
   });
@@ -310,6 +551,7 @@ describe('ManagerConversationSurface', () => {
     let pages = 0;
     stubFetch((url) => {
       if (url.endsWith(`/conversations/${CONVERSATION.conversation_id}`)) return json(CONVERSATION);
+      if (url.startsWith('/api/manager/intents?')) return json({ items: [] });
       pages += 1;
       return json({
         items: [{ ...USER, agent_running: pages < 3 }, ANSWER],
@@ -465,7 +707,7 @@ describe('ManagerConversationSurface', () => {
     fireEvent.click(await screen.findByRole('button', { name: '맡길 내용 확인하기' }));
     fireEvent.click(await screen.findByRole('button', { name: '이 업무 맡기기' }));
     expect(await screen.findByText(/업무가 접수됐어요\./)).toBeTruthy();
-    expect(screen.getByRole('link', { name: '업무 보기' }).getAttribute('href')).toBe('/cases/case-1');
+    expect(screen.getByRole('link', { name: '업무 보기' }).getAttribute('href')).toBe('/cases/case-1?from=manager');
     expect(confirms[0]).toMatchObject({
       idempotency_key: `manager-confirm-${DRAFT.intent_id}-v1`,
       items: [{ intent_id: DRAFT.intent_id, preview_hash: DRAFT.preview_hash }],

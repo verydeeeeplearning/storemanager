@@ -78,7 +78,11 @@ export async function loadManagerCase(
 }
 
 /** PLAN68 U02/U03: `/manager` 첫 렌더의 대화 목록. 실패도 상태 번호와 함께 돌려준다. */
-export function loadManagerConversations(): Promise<ManagerConversationsLoad> {
+export async function loadManagerConversations(conversationId?: string): Promise<ManagerConversationsLoad> {
+  if (conversationId) {
+    const loaded = await loadManagerList(`/v1/manager/conversations/${conversationId}`, {}, CONVERSATION_DETAILS);
+    return loaded.ok ? { ok: true, page: { items: [loaded.page], next_cursor: null } } : loaded;
+  }
   return loadManagerList('/v1/manager/conversations', { limit: '100' }, CONVERSATION_DETAILS);
 }
 

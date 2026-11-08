@@ -1,0 +1,11 @@
+{
+  "at": "2026-10-25 00:31:43.769574+00:00",
+  "digest": "sha256:aa427105830a68b536e7e71cf60644c643ca2f3c3031b2f6f01cd26173a6c7d8",
+  "updated": 6,
+  "financial": {
+    "cap": 1300,
+    "reserved": 987,
+    "actual": 217
+  },
+  "model_calls": 0
+}

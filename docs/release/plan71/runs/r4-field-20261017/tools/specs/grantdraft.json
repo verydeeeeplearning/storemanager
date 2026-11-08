@@ -1,0 +1,39 @@
+{
+ "out": "docs/release/plan71/runs/r4-field-20261017/grant-draft-judge-mutations.json",
+ "tests": [
+  "test/unit/kernel/test_tool_execution.py",
+  "test/integration/test_agent_tool_execution_pg.py"
+ ],
+ "mutations": [
+  {
+   "name": "judge_never_refuses",
+   "file": "src/infrastructure/runtime/tool_execution.py",
+   "old": "if assessment.status != \"pass\":",
+   "new": "if False:"
+  },
+  {
+   "name": "unread_axes_treated_as_read",
+   "file": "src/infrastructure/runtime/tool_execution.py",
+   "old": "extracted_axes=_extracted_axes(catalog.get(\"requirement_axes_extracted\")),",
+   "new": "extracted_axes=None,"
+  },
+  {
+   "name": "notice_biz_type_ignored",
+   "file": "src/infrastructure/runtime/tool_execution.py",
+   "old": "eligible_biz_types=(str(catalog[\"biz_type\"]),) if catalog.get(\"biz_type\") else (),",
+   "new": "eligible_biz_types=(),"
+  },
+  {
+   "name": "axis_filter_dropped",
+   "file": "src/infrastructure/runtime/tool_execution.py",
+   "old": "return frozenset(axis for axis in value if axis in ELIGIBILITY_AXES)",
+   "new": "return frozenset(ELIGIBILITY_AXES)"
+  },
+  {
+   "name": "employee_limits_ignored",
+   "file": "src/infrastructure/runtime/tool_execution.py",
+   "old": "min_employee_count=_count_or_none(catalog.get(\"min_employee_count\")),",
+   "new": "min_employee_count=None,"
+  }
+ ]
+}

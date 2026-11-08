@@ -45,7 +45,7 @@ test('등록 폼이 실 Postgres 에 매장을 만든다', async ({ page }) => {
 
   await page.getByLabel('상호').fill(STORE);
   await page.getByLabel('주소').fill(ADDRESS);
-  await page.getByRole('button', { name: '매장 등록' }).click();
+  await page.getByRole('button', { name: '매장 추가' }).click();
 
   // 화면에 줄이 생긴다.
   await expect(page.getByRole('link', { name: STORE })).toBeVisible({ timeout: 15_000 });

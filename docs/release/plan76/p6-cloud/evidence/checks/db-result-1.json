@@ -1,0 +1,26 @@
+{
+  "attempt": 1,
+  "execution": "projects/storeos-p76-stg-261105-7abde5/locations/asia-northeast3/jobs/storeos-stg-db-qualification/executions/storeos-stg-db-qualification-qhr6p",
+  "operation_error": {
+    "code": 10,
+    "message": "Task storeos-stg-db-qualification-qhr6p-task0 failed with exit code: 1 and message: The container exited with an error."
+  },
+  "observation": {
+    "executable_digest": "sha256:c53dc0245e40e466aaf6378c1017d1ec047de556b4f16877df8138f8ce9f0844",
+    "production_migration_complete": false,
+    "admin_role": [
+      "postgres",
+      false,
+      false
+    ],
+    "admin_catalog_read": false,
+    "migration_error": {
+      "type": "InsufficientPrivilege",
+      "sqlstate": "42501",
+      "message": "permission denied for table pg_authid"
+    },
+    "schema_migrations": 0
+  },
+  "finished_at": "2026-11-05T05:22:12.290211+00:00",
+  "boundary": "Real Cloud Run/private Cloud SQL component probe; no Agent model/tool business or full API readiness."
+}

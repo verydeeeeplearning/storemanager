@@ -1,0 +1,64 @@
+{
+  "run_id": "01a19f7c-3933-7711-9681-84e7534b22cb",
+  "thread_id": "01a19f7b-f1f1-7782-98f7-6d617619f3d2",
+  "run_status": "success",
+  "run_fields": [
+    "run_id",
+    "thread_id",
+    "assistant_id",
+    "created_at",
+    "updated_at",
+    "status",
+    "metadata",
+    "kwargs",
+    "multitask_strategy",
+    "langsmith_session_name"
+  ],
+  "kwargs_fields": [
+    "input",
+    "config",
+    "context",
+    "command",
+    "stream_mode",
+    "interrupt_before",
+    "interrupt_after",
+    "webhook",
+    "feedback_keys",
+    "temporary",
+    "subgraphs",
+    "resumable",
+    "checkpoint_during",
+    "durability"
+  ],
+  "stored_input": {
+    "steps": 5,
+    "synthetic": true
+  },
+  "checkpoint_values": {
+    "target_steps": 5,
+    "completed": 5,
+    "timestamps": [
+      312.119934887,
+      312.136649055,
+      312.147251864,
+      312.156468463,
+      312.167722392,
+      312.178508541
+    ],
+    "started_at": "2026-11-03T03:38:00.973456+00:00",
+    "report": {
+      "steps": 5,
+      "durations_ms": [
+        16.714168000021346,
+        10.602808999976787,
+        9.216599000012593,
+        11.253928999963136,
+        10.786149000011847
+      ],
+      "started_at": "2026-11-03T03:38:00.973456+00:00",
+      "finished_at": "2026-11-03T03:38:01.043454+00:00",
+      "revision_id": "cd6d1b08-a003-49dd-833f-f029949fbe0a"
+    }
+  },
+  "stream_matches_checkpoint": true
+}

@@ -1,0 +1,17 @@
+{
+  "start": {
+    "location": "edge",
+    "renderer": "3d",
+    "x": 1119,
+    "y": 390.9375915527344
+  },
+  "end": {
+    "characters": 1,
+    "contentClear": true,
+    "controlsClear": true,
+    "location": "edge",
+    "renderer": "3d",
+    "x": 1119,
+    "y": 436.7065124511719
+  }
+}

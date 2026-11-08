@@ -1,0 +1,143 @@
+{
+  "name": "projects/storeos-p76-stg-261105-7abde5/locations/asia-northeast3/operations/39572939-3c10-448b-999e-3910a2c099be",
+  "metadata": {
+    "@type": "type.googleapis.com/google.cloud.run.v2.Execution",
+    "name": "projects/storeos-p76-stg-261105-7abde5/locations/asia-northeast3/jobs/storeos-stg-db-qualification/executions/storeos-stg-db-qualification-pvf5g",
+    "uid": "06b8efc9-44c8-4ea8-8d3c-9bc279d7eb42",
+    "generation": "1",
+    "createTime": "2026-11-05T05:26:32.431777Z",
+    "completionTime": "2026-11-05T05:26:45.685522Z",
+    "updateTime": "2026-11-05T05:26:32.431777Z",
+    "launchStage": "GA",
+    "job": "storeos-stg-db-qualification",
+    "parallelism": 1,
+    "taskCount": 1,
+    "template": {
+      "containers": [
+        {
+          "image": "asia-northeast3-docker.pkg.dev/storeos-p76-stg-261105-7abde5/storeos-stg/api@sha256:cffc6ff16d2e0108f17d05eab1cf5780629b589a70cc9432e4903591350684ea",
+          "command": [
+            "python"
+          ],
+          "args": [
+            "-c",
+            "\nimport json,os,sys,uuid\nimport psycopg\nfrom scripts.db.migrate_storeos import run_migrations,apply_migrations\nfrom src.infrastructure.runtime.executable_digest import compute_executable_digest\nout={'executable_digest':compute_executable_digest('/app'),'production_migration_complete':False}\nadmin=os.environ['STOREOS_MIGRATION_DSN']\nwith psycopg.connect(admin) as c:\n out['server_version']=c.execute('SHOW server_version').fetchone()[0]\n out['admin_role']=c.execute('SELECT current_user,rolsuper,rolbypassrls FROM pg_roles WHERE rolname=current_user').fetchone()\n out['admin_catalog_read']=c.execute(\"SELECT has_table_privilege(current_user,'pg_catalog.pg_authid','SELECT')\").fetchone()[0]\ntry:\n applied,skipped=run_migrations()\n out.update(production_migration_complete=True,applied=len(applied),skipped=len(skipped))\nexcept Exception as exc:\n out['migration_error']={'type':type(exc).__name__,'sqlstate':getattr(exc,'sqlstate',None),'message':str(exc).splitlines()[0][:160]}\nwith psycopg.connect(admin,autocommit=True) as c:\n tracker=c.execute(\"SELECT to_regclass('storeos_meta.schema_migrations')\").fetchone()[0]\n out['schema_migrations']=0 if tracker is None else c.execute('SELECT count(*) FROM storeos_meta.schema_migrations').fetchone()[0]\n if out['schema_migrations']:\n  ids=[str(uuid.uuid5(uuid.NAMESPACE_URL,'p76-261105-tenant-'+s)) for s in ('a','b')]\n  for i,tenant in enumerate(ids):\n   with c.transaction():\n    c.execute(\"SELECT set_config('app.tenant_id',%s,true)\",(tenant,))\n    c.execute(\"INSERT INTO tenants(id,name) VALUES (%s,%s) ON CONFLICT(id) DO NOTHING\",(tenant,'synthetic-'+str(i)))\n    c.execute(\"INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,%s) ON CONFLICT(id) DO NOTHING\",(str(uuid.uuid5(uuid.NAMESPACE_URL,'p76-261105-store-'+str(i))),tenant,'synthetic-'+str(i)))\n  with psycopg.connect(os.environ['STOREOS_APP_DSN']) as app:\n   role=app.execute('SELECT rolsuper,rolbypassrls,rolcreatedb,rolcreaterole,rolreplication FROM pg_roles WHERE rolname=current_user').fetchone()\n   assert role==(False,False,False,False,False)\n   catalog=app.execute(\"SELECT has_table_privilege(current_user,'pg_catalog.pg_authid','SELECT')\").fetchone()[0]\n   assert not catalog\n   out['app_catalog_read']=catalog\n   tls=app.execute('SELECT ssl,version,cipher FROM pg_stat_ssl WHERE pid=pg_backend_pid()').fetchone()\n   assert tls[0]\n   assert app.execute('SELECT count(*) FROM stores').fetchone()[0]==0\n   app.execute(\"SELECT set_config('app.tenant_id',%s,true)\",(ids[0],))\n   assert app.execute('SELECT DISTINCT tenant_id::text FROM stores').fetchall()==[(ids[0],)]\n   assert app.execute('SELECT count(*) FROM stores WHERE tenant_id=%s',(ids[1],)).fetchone()[0]==0\n   out.update(app_nonprivileged=True,tls={'enabled':tls[0],'version':tls[1],'cipher':tls[2]},two_tenant_rls=True)\n  applied,skipped=apply_migrations(admin)\n  out['rerun']={'applied':len(applied),'skipped':len(skipped)}\nprint('STOREOS_DB_PROBE '+json.dumps(out),flush=True)\nsys.exit(0 if out['production_migration_complete'] else 1)\n"
+          ],
+          "env": [
+            {
+              "name": "STOREOS_MIGRATION_DSN",
+              "valueSource": {
+                "secretKeyRef": {
+                  "secret": "storeos-stg-storeos-migration-dsn",
+                  "version": "1"
+                }
+              }
+            },
+            {
+              "name": "STOREOS_APP_DSN",
+              "valueSource": {
+                "secretKeyRef": {
+                  "secret": "storeos-stg-storeos-app-dsn",
+                  "version": "1"
+                }
+              }
+            },
+            {
+              "name": "APP_ENV",
+              "value": "prod"
+            },
+            {
+              "name": "STOREOS_PRODUCTION_MIGRATIONS",
+              "value": "1"
+            },
+            {
+              "name": "STOREOS_TRACE_SINK",
+              "value": "none"
+            },
+            {
+              "name": "LANGSMITH_TRACING",
+              "value": "false"
+            },
+            {
+              "name": "LANGSMITH_TRACING_V2",
+              "value": "false"
+            },
+            {
+              "name": "LANGCHAIN_TRACING",
+              "value": "false"
+            },
+            {
+              "name": "LANGCHAIN_TRACING_V2",
+              "value": "false"
+            },
+            {
+              "name": "AGENT_REMOTE_EXECUTION",
+              "value": "false"
+            },
+            {
+              "name": "AGENT_REMOTE_PORTS",
+              "value": "false"
+            },
+            {
+              "name": "AGENT_REMOTE_STORE",
+              "value": "false"
+            },
+            {
+              "name": "AGENT_REMOTE_DISPATCH",
+              "value": "false"
+            }
+          ],
+          "resources": {
+            "limits": {
+              "cpu": "1",
+              "memory": "512Mi"
+            }
+          }
+        }
+      ],
+      "maxRetries": 0,
+      "timeout": "600s",
+      "serviceAccount": "storeos-stg-migrate@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+      "executionEnvironment": "EXECUTION_ENVIRONMENT_GEN2"
+    },
+    "conditions": [
+      {
+        "type": "Started",
+        "state": "CONDITION_SUCCEEDED",
+        "message": "Started deployed execution in 5.44s.",
+        "lastTransitionTime": "2026-11-05T05:26:39.016864Z"
+      },
+      {
+        "type": "Completed",
+        "state": "CONDITION_FAILED",
+        "message": "Task storeos-stg-db-qualification-pvf5g-task0 failed with exit code: 1 and message: The container exited with an error.",
+        "lastTransitionTime": "2026-11-05T05:26:45.685522Z",
+        "executionReason": "NON_ZERO_EXIT_CODE"
+      },
+      {
+        "type": "ContainerReady",
+        "state": "CONDITION_SUCCEEDED",
+        "message": "Imported container image.",
+        "lastTransitionTime": "2026-11-05T05:26:33.118463Z"
+      },
+      {
+        "type": "ResourcesAvailable",
+        "state": "CONDITION_SUCCEEDED",
+        "message": "Provisioned imported containers.",
+        "lastTransitionTime": "2026-11-05T05:26:33.570897Z"
+      }
+    ],
+    "observedGeneration": "1",
+    "failedCount": 1,
+    "startTime": "2026-11-05T05:26:35.747648Z",
+    "logUri": "https://console.cloud.google.com/logs/viewer?project=storeos-p76-stg-261105-7abde5&advancedFilter=resource.type%3D%22cloud_run_job%22%0Aresource.labels.job_name%3D%22storeos-stg-db-qualification%22%0Aresource.labels.location%3D%22asia-northeast3%22%0Alabels.%22run.googleapis.com/execution_name%22%3D%22storeos-stg-db-qualification-pvf5g%22",
+    "satisfiesPzs": true,
+    "creator": "[redacted-operator]",
+    "etag": "\"CIinsNcGEOjJ8c0B/cHJvamVjdHMvc3RvcmVvcy1wNzYtc3RnLTI2MTEwNS03YWJkZTUvbG9jYXRpb25zL2FzaWEtbm9ydGhlYXN0My9qb2JzL3N0b3Jlb3Mtc3RnLWRiLXF1YWxpZmljYXRpb24vZXhlY3V0aW9ucy9zdG9yZW9zLXN0Zy1kYi1xdWFsaWZpY2F0aW9uLXB2ZjVn\""
+  },
+  "done": true,
+  "error": {
+    "code": 10,
+    "message": "Task storeos-stg-db-qualification-pvf5g-task0 failed with exit code: 1 and message: The container exited with an error."
+  }
+}

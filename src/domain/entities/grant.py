@@ -12,8 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
-ELIGIBILITY_AXES: tuple[str, ...] = ("biz_type", "region", "annual_revenue_krw", "employee_count")
-"""적격 판정이 보는 네 축. 순서는 판정 규칙 목록의 순서와 같다."""
+from src.domain.value_objects.driver_data import ELIGIBILITY_AXES
 
 
 class RequirementOutcome(StrEnum):

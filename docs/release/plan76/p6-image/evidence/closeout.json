@@ -1,0 +1,61 @@
+{
+  "at": "2026-11-05T04:54:00.640744+00:00",
+  "gate_status": "passed",
+  "source_count": 10329,
+  "gate_markdown_count": 733,
+  "source_still_unchanged": true,
+  "source_path_set_unchanged": true,
+  "locks_unchanged": {
+    "uv.lock": true,
+    "pnpm-lock.yaml": true,
+    "pyproject.toml": true
+  },
+  "evaluation_ports_closed": {
+    "20290": true,
+    "20390": true,
+    "20489": true
+  },
+  "head": "c87dc5a99ac2b3d7e78eb6ff5e8bd5374ffac0c5",
+  "branch": "codex/plan71-handoff-20261017",
+  "bundle_files": 8,
+  "source_bundle_sha256": "0eb246fb64bac24e82a19b6580ba39ff380f90f7011fbd74853f39fea874f141",
+  "actual_key_values_absent_from_scoped_evidence": true,
+  "actual_provider_requests_after_full_gate": 6,
+  "task_containers_remaining": [],
+  "docker_engine_version": "29.8.2",
+  "local_images_retained": {
+    "api": {
+      "id": "sha256:18c6450dd4470289c049ea0b710e876acfd11610d02756a38f95d59540f232ac",
+      "tags": [
+        "codex/storeos-plan76-api:20261105-abi-fix1"
+      ]
+    },
+    "ingest": {
+      "id": "sha256:33432111d47b7064b645d8d49d040ff8013fb177ad3dcbb24f2f3e4c20ba1902",
+      "tags": [
+        "codex/storeos-plan76-ingest:20261105-abi-fix1"
+      ]
+    }
+  },
+  "versions": {
+    "langgraph": "1.2.11",
+    "langgraph-api": "0.13.3",
+    "langgraph-sdk": "0.4.2",
+    "langgraph-cli": "0.4.33",
+    "langgraph-runtime-inmem": "0.33.6",
+    "langchain": "1.3.15",
+    "langchain-core": "1.5.4",
+    "langchain-deepseek": "1.1.0",
+    "openai": "3.28.0",
+    "deepagents": "0.7.5",
+    "psycopg": "3.3.4"
+  },
+  "final_document_sha256": {
+    "docs/release/plan76/p6-image/REPORT_images_20261105.md": "41a880a8e739c29d13e79aa255907233c8495fb3e1b2608e16f290e7722f4701",
+    "docs/release/plan76/HANDOFF_next_agent_20261101.md": "015ecfe21ea57bf2feb6b4902964f4368fb21a20110e3a712c438179cb765dfb",
+    "docs/plans/PLAN_76_langsmith_agent_platform_migration.md": "d52a8470982c97ddd2f5bcb299efbbf946eb3e7f75739af2921d2f900b981e93",
+    "docs/plans/PLAN_00_index.md": "493ca35b9c2b2198fbc94dd0ee129756c4ca4973ca16edd9890faf40ce886eb0",
+    "docs/release/plan76/p6-staging/REPORT_staging_20261105.md": "691a4c25c233a999d63619eabce9a1813b3b77ea4c2d84a31a7a7cf061a6fc14"
+  },
+  "boundary": "Incremental source bundle relative to staging closure. Runtime base ABI fix and image smoke regression. Final result prose updated only after gate. Actual local image build, sealed synthetic dev API startup and default-off entrypoints verified. No real production/Agent business/Cloud acceptance. No commit/push/Cloud provisioning."
+}

@@ -1,0 +1,131 @@
+{
+  "at": "2026-10-24 15:37:59.162857+00:00",
+  "cost": {
+    "id": "26392cd7-97b3-4aec-9fdd-eb356555c1e8",
+    "store_id": "22222222-2222-4222-8222-222222222222",
+    "menu_id": "workflow-synthetic-7186d7f7-9298-4fb8-a23d-7b24e2adcf5e",
+    "name": "업무 흐름 검증용 합성 메뉴",
+    "unit_cost_krw": 3000,
+    "sell_price_krw": 10000,
+    "effective_from": "2026-10-24",
+    "source": "user_input"
+  },
+  "sale": {
+    "id": "75588e66-4a95-4e8d-9921-79a6df64d3c3",
+    "store_id": "22222222-2222-4222-8222-222222222222",
+    "business_date": "2026-10-24",
+    "menu_id": "workflow-synthetic-7186d7f7-9298-4fb8-a23d-7b24e2adcf5e",
+    "units_sold": 10,
+    "source": "user_input",
+    "deduplicated": false
+  },
+  "projection": {
+    "data": {
+      "store_id": "22222222-2222-4222-8222-222222222222",
+      "business_date": "2026-10-24",
+      "metric_name": "direct_cost_margin_krw",
+      "metric_label": "상품 직접 원재료비 기준 마진",
+      "metric_definition_version": "f05.direct_cost_margin.v1",
+      "metric_scope": "sales_minus_direct_ingredient_cost",
+      "sales_value_basis": "configured_sell_price_x_units_sold",
+      "included_costs": [
+        "direct_ingredient_cost"
+      ],
+      "excluded_costs": [
+        "labor",
+        "rent",
+        "utilities",
+        "payment_fees",
+        "delivery_fees",
+        "tax",
+        "depreciation",
+        "settlement_adjustments"
+      ],
+      "calculation_status": "complete",
+      "totals_scope": "all_priced_sales",
+      "lines": [
+        {
+          "menu_id": "workflow-synthetic-7186d7f7-9298-4fb8-a23d-7b24e2adcf5e",
+          "name": "업무 흐름 검증용 합성 메뉴",
+          "units_sold": 10,
+          "sell_price_krw": 10000,
+          "direct_ingredient_cost_per_unit_krw": 3000,
+          "sales_krw": 100000,
+          "direct_ingredient_cost_krw": 30000,
+          "direct_cost_margin_krw": 70000,
+          "direct_cost_margin_rate": 0.7,
+          "zone": "healthy",
+          "cost_basis_kind": "menu_cost",
+          "cost_input_ref": "menu_cost:26392cd7-97b3-4aec-9fdd-eb356555c1e8",
+          "sales_input_refs": [
+            "sales:75588e66-4a95-4e8d-9921-79a6df64d3c3"
+          ],
+          "variable_cost_krw": null,
+          "variable_cost_breakdown": null,
+          "contribution_margin_krw": null,
+          "contribution_margin_rate": null
+        }
+      ],
+      "total_sales_krw": 100000,
+      "total_direct_ingredient_cost_krw": 30000,
+      "total_direct_cost_margin_krw": 70000,
+      "direct_cost_margin_rate": 0.7,
+      "input_quality_score": 0.8,
+      "input_completeness_ratio": 1.0,
+      "missing_fields": [],
+      "excluded_menu_ids": [],
+      "accuracy_warnings": [],
+      "peer_baseline": null,
+      "contribution": null,
+      "settlement_status": "unavailable",
+      "forbidden_claims": [
+        "operating_profit",
+        "settlement_complete",
+        "cash_reconciled"
+      ],
+      "allowed_claims": [
+        "break_even_estimate_from_declared_fixed_costs"
+      ],
+      "external_effect_count": 0
+    },
+    "primary_capability_id": "mon02",
+    "contributing_capability_refs": [],
+    "delivery_evidence_level": "LOCAL_INTEGRATED",
+    "data_source_mode": "USER_INPUT",
+    "source_evidence": [
+      {
+        "source_ref": "sales:user_input:22222222-2222-4222-8222-222222222222:2026-10-24",
+        "source_mode": "USER_INPUT",
+        "observed_at": "2026-10-24T15:37:59.113624Z",
+        "watermark": "sales:75588e66-4a95-4e8d-9921-79a6df64d3c3",
+        "freshness": {
+          "source_mode": "USER_INPUT",
+          "observed_at": "2026-10-24T15:37:59.113624Z",
+          "watermark": "sales:75588e66-4a95-4e8d-9921-79a6df64d3c3",
+          "stale_after": "2026-10-25T15:37:59.113624Z",
+          "is_stale": false,
+          "missing_fields": [],
+          "completeness_ratio": 1.0
+        }
+      },
+      {
+        "source_ref": "menu_costs:user_input:22222222-2222-4222-8222-222222222222:2026-10-24",
+        "source_mode": "USER_INPUT",
+        "observed_at": "2026-10-24T15:37:59.075879Z",
+        "watermark": "menu_costs:26392cd7-97b3-4aec-9fdd-eb356555c1e8",
+        "freshness": {
+          "source_mode": "USER_INPUT",
+          "observed_at": "2026-10-24T15:37:59.075879Z",
+          "watermark": "menu_costs:26392cd7-97b3-4aec-9fdd-eb356555c1e8",
+          "stale_after": "2026-10-25T15:37:59.075879Z",
+          "is_stale": false,
+          "missing_fields": [],
+          "completeness_ratio": 1.0
+        }
+      }
+    ],
+    "effect_capability": "READ_ONLY",
+    "available_actions": [],
+    "projection_as_of": "2026-10-24T15:37:59.146620Z"
+  }
+}

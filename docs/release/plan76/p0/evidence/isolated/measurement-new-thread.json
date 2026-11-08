@@ -1,0 +1,707 @@
+{
+  "recorded_at": "2026-11-03T02:07:37.320662+00:00",
+  "mode": "new-thread",
+  "synthetic": true,
+  "model_calls": 0,
+  "warm_runs": 20,
+  "steps_per_run": 5,
+  "cold_start": {
+    "index": 0,
+    "thread_id": "01a19f29-2290-7253-aa81-88e8ac6dc864",
+    "run_id": "01a19f29-2292-7f40-9e09-0719a94bb5f4",
+    "elapsed_ms": 987.392800001544,
+    "server_status": "success",
+    "observed_nodes": [
+      "guard",
+      "step",
+      "step",
+      "step",
+      "step",
+      "step",
+      "report"
+    ],
+    "history_entries_returned": 9,
+    "stream_matches_stored_state": true,
+    "report": {
+      "steps": 5,
+      "durations_ms": [
+        1.611100000445731,
+        1.7934000061359257,
+        1.1737000022549182,
+        1.0793999972520396,
+        0.9710000013001263
+      ],
+      "started_at": "2026-11-03T02:07:16.579048+00:00",
+      "finished_at": "2026-11-03T02:07:16.586713+00:00",
+      "revision_id": null
+    }
+  },
+  "warm_round_trip_ms": {
+    "count": 20,
+    "median": 1027.5617500010412,
+    "p95": 1036.7250999988755
+  },
+  "warm_superstep_ms": {
+    "count": 100,
+    "median": 1.3644999926327728,
+    "p95": 2.657699995324947
+  },
+  "runs": [
+    {
+      "index": 0,
+      "thread_id": "01a19f29-2290-7253-aa81-88e8ac6dc864",
+      "run_id": "01a19f29-2292-7f40-9e09-0719a94bb5f4",
+      "elapsed_ms": 987.392800001544,
+      "server_status": "success",
+      "observed_nodes": [
+        "guard",
+        "step",
+        "step",
+        "step",
+        "step",
+        "step",
+        "report"
+      ],
+      "history_entries_returned": 9,
+      "stream_matches_stored_state": true,
+      "report": {
+        "steps": 5,
+        "durations_ms": [
+          1.611100000445731,
+          1.7934000061359257,
+          1.1737000022549182,
+          1.0793999972520396,
+          0.9710000013001263
+        ],
+        "started_at": "2026-11-03T02:07:16.579048+00:00",
+        "finished_at": "2026-11-03T02:07:16.586713+00:00",
+        "revision_id": null
+      }
+    },
+    {
+      "index": 1,
+      "thread_id": "01a19f29-2675-7763-9091-750e1ff0cd99",
+      "run_id": "01a19f29-2677-7450-8297-072a782a084a",
+      "elapsed_ms": 1004.0882000030251,
+      "server_status": "success",
+      "observed_nodes": [
+        "guard",
+        "step",
+        "step",
+        "step",
+        "step",
+        "step",
+        "report"
+      ],
+      "history_entries_returned": 9,
+      "stream_matches_stored_state": true,
+      "report": {
+        "steps": 5,
+        "durations_ms": [
+          1.4104000001680106,
+          1.0161999962292612,
+          0.9759999957168475,
+          0.9979000024031848,
+          1.0832999978447333
+        ],
+        "started_at": "2026-11-03T02:07:17.593778+00:00",
+        "finished_at": "2026-11-03T02:07:17.600298+00:00",
+        "revision_id": null
+      }
+    },
+    {
+      "index": 2,
+      "thread_id": "01a19f29-2a6c-7062-8ef8-c4a2d9fbc34d",
+      "run_id": "01a19f29-2a6d-78f2-a169-91945c38570b",
+      "elapsed_ms": 1016.9273000065004,
+      "server_status": "success",
+      "observed_nodes": [
+        "guard",
+        "step",
+        "step",
+        "step",
+        "step",
+        "step",
+        "report"
+      ],
+      "history_entries_returned": 9,
+      "stream_matches_stored_state": true,
+      "report": {
+        "steps": 5,
+        "durations_ms": [
+          1.388099990435876,
+          1.1845000117318705,
+          1.2272000021766871,
+          1.1953999928664416,
+          1.179200000478886
+        ],
+        "started_at": "2026-11-03T02:07:18.619505+00:00",
+        "finished_at": "2026-11-03T02:07:18.626822+00:00",
+        "revision_id": null
+      }
+    },
+    {
+      "index": 3,
+      "thread_id": "01a19f29-2e6f-7c71-9e8c-5e452155dd78",
+      "run_id": "01a19f29-2e71-7d21-9050-f73320257339",
+      "elapsed_ms": 1012.9965999949491,
+      "server_status": "success",
+      "observed_nodes": [
+        "guard",
+        "step",
+        "step",
+        "step",
+        "step",
+        "step",
+        "report"
+      ],
+      "history_entries_returned": 9,
+      "stream_matches_stored_state": true,
+      "report": {
+        "steps": 5,
+        "durations_ms": [
+          1.3636999938171357,
+          1.481300001614727,
+          1.1731999984476715,
+          1.1362000077497214,
+          0.9575000003678724
+        ],
+        "started_at": "2026-11-03T02:07:19.643943+00:00",
+        "finished_at": "2026-11-03T02:07:19.651101+00:00",
+        "revision_id": null
+      }
+    },
+    {
+      "index": 4,
+      "thread_id": "01a19f29-326d-7130-b27c-5eb4fd8ccbcc",
+      "run_id": "01a19f29-326f-7411-8f95-da778a4aa7b1",
+      "elapsed_ms": 1019.213600011426,
+      "server_status": "success",
+      "observed_nodes": [
+        "guard",
+        "step",
+        "step",
+        "step",
+        "step",
+        "step",
+        "report"
+      ],
+      "history_entries_returned": 9,
+      "stream_matches_stored_state": true,
+      "report": {
+        "steps": 5,
+        "durations_ms": [
+          1.354500011075288,
+          1.2310000020079315,
+          1.2716999917756766,
+          1.7153000080725178,
+          1.1726999946404248
+        ],
+        "started_at": "2026-11-03T02:07:20.671237+00:00",
+        "finished_at": "2026-11-03T02:07:20.679155+00:00",
+        "revision_id": null
+      }
+    },
+    {
+      "index": 5,
+      "thread_id": "01a19f29-3674-7cb0-ac26-f41d29d5ceba",
+      "run_id": "01a19f29-3677-7002-9f99-e602930de691",
+      "elapsed_ms": 1027.1110000030603,
+      "server_status": "success",
+      "observed_nodes": [
+        "guard",
+        "step",
+        "step",
+        "step",
+        "step",
+        "step",
+        "report"
+      ],
+      "history_entries_returned": 9,
+      "stream_matches_stored_state": true,
+      "report": {
+        "steps": 5,
+        "durations_ms": [
+          1.5110999956959859,
+          1.3159000081941485,
+          1.2485999905038625,
+          1.1802000080933794,
+          1.2547999940579757
+        ],
+        "started_at": "2026-11-03T02:07:21.710027+00:00",
+        "finished_at": "2026-11-03T02:07:21.717874+00:00",
+        "revision_id": null
+      }
+    },
+    {
+      "index": 6,
+      "thread_id": "01a19f29-3a82-7ff0-8a08-a2430d7e59fc",
+      "run_id": "01a19f29-3a85-75b3-b895-f1b7f42e4dff",
+      "elapsed_ms": 1021.8199999944773,
+      "server_status": "success",
+      "observed_nodes": [
+        "guard",
+        "step",
+        "step",
+        "step",
+        "step",
+        "step",
+        "report"
+      ],
+      "history_entries_returned": 9,
+      "stream_matches_stored_state": true,
+      "report": {
+        "steps": 5,
+        "durations_ms": [
+          2.384799998253584,
+          1.7612999945413321,
+          1.4714999997522682,
+          1.0700999991968274,
+          1.0522000084165484
+        ],
+        "started_at": "2026-11-03T02:07:22.741911+00:00",
+        "finished_at": "2026-11-03T02:07:22.750696+00:00",
+        "revision_id": null
+      }
+    },
+    {
+      "index": 7,
+      "thread_id": "01a19f29-3e8e-7781-8fc8-b3f355f393d1",
+      "run_id": "01a19f29-3e90-7650-8fcd-12bc82237cb5",
+      "elapsed_ms": 1020.4977000103099,
+      "server_status": "success",
+      "observed_nodes": [
+        "guard",
+        "step",
+        "step",
+        "step",
+        "step",
+        "step",
+        "report"
+      ],
+      "history_entries_returned": 9,
+      "stream_matches_stored_state": true,
+      "report": {
+        "steps": 5,
+        "durations_ms": [
+          3.4357999975327402,
+          2.5058000028366223,
+          2.174099994590506,
+          2.595300000393763,
+          2.1566999930655584
+        ],
+        "started_at": "2026-11-03T02:07:23.770697+00:00",
+        "finished_at": "2026-11-03T02:07:23.784974+00:00",
+        "revision_id": null
+      }
+    },
+    {
+      "index": 8,
+      "thread_id": "01a19f29-4294-7ab2-9ae2-0b2425114194",
+      "run_id": "01a19f29-4296-78f3-858f-e9606926e083",
+      "elapsed_ms": 1032.204000002821,
+      "server_status": "success",
+      "observed_nodes": [
+        "guard",
+        "step",
+        "step",
+        "step",
+        "step",
+        "step",
+        "report"
+      ],
+      "history_entries_returned": 9,
+      "stream_matches_stored_state": true,
+      "report": {
+        "steps": 5,
+        "durations_ms": [
+          3.2254999969154596,
+          2.5814999971771613,
+          2.338699996471405,
+          2.260799999930896,
+          2.2229000023799017
+        ],
+        "started_at": "2026-11-03T02:07:24.812757+00:00",
+        "finished_at": "2026-11-03T02:07:24.826537+00:00",
+        "revision_id": null
+      }
+    },
+    {
+      "index": 9,
+      "thread_id": "01a19f29-46a7-7753-b467-b558fdbf6076",
+      "run_id": "01a19f29-46a9-7f03-985c-4ca7d0a29109",
+      "elapsed_ms": 1026.8709999945713,
+      "server_status": "success",
+      "observed_nodes": [
+        "guard",
+        "step",
+        "step",
+        "step",
+        "step",
+        "step",
+        "report"
+      ],
+      "history_entries_returned": 9,
+      "stream_matches_stored_state": true,
+      "report": {
+        "steps": 5,
+        "durations_ms": [
+          1.2955999991390854,
+          1.3652999914484099,
+          1.6183000116143376,
+          2.6089999882970005,
+          1.6611000028206035
+        ],
+        "started_at": "2026-11-03T02:07:25.854504+00:00",
+        "finished_at": "2026-11-03T02:07:25.864165+00:00",
+        "revision_id": null
+      }
+    },
+    {
+      "index": 10,
+      "thread_id": "01a19f29-4ab2-7270-a580-a89851ab3a48",
+      "run_id": "01a19f29-4ab4-7e60-bede-1fde18622991",
+      "elapsed_ms": 1029.526900005294,
+      "server_status": "success",
+      "observed_nodes": [
+        "guard",
+        "step",
+        "step",
+        "step",
+        "step",
+        "step",
+        "report"
+      ],
+      "history_entries_returned": 9,
+      "stream_matches_stored_state": true,
+      "report": {
+        "steps": 5,
+        "durations_ms": [
+          2.75580000015907,
+          2.158400006010197,
+          1.0198999952990562,
+          2.082699997117743,
+          3.0740999936824664
+        ],
+        "started_at": "2026-11-03T02:07:26.889912+00:00",
+        "finished_at": "2026-11-03T02:07:26.902671+00:00",
+        "revision_id": null
+      }
+    },
+    {
+      "index": 11,
+      "thread_id": "01a19f29-4ec0-7bf1-9f2c-f946e51331a0",
+      "run_id": "01a19f29-4ec1-74b3-9bda-604aba89b808",
+      "elapsed_ms": 1034.848700001021,
+      "server_status": "success",
+      "observed_nodes": [
+        "guard",
+        "step",
+        "step",
+        "step",
+        "step",
+        "step",
+        "report"
+      ],
+      "history_entries_returned": 9,
+      "stream_matches_stored_state": true,
+      "report": {
+        "steps": 5,
+        "durations_ms": [
+          2.361100006964989,
+          1.5270000003511086,
+          1.9936999888159335,
+          1.1421000090194866,
+          1.196700002765283
+        ],
+        "started_at": "2026-11-03T02:07:27.933766+00:00",
+        "finished_at": "2026-11-03T02:07:27.944058+00:00",
+        "revision_id": null
+      }
+    },
+    {
+      "index": 12,
+      "thread_id": "01a19f29-52d4-7552-a69e-36e2f2ac686b",
+      "run_id": "01a19f29-52d6-7761-9e2d-cd982e8d1a5c",
+      "elapsed_ms": 1028.012499999022,
+      "server_status": "success",
+      "observed_nodes": [
+        "guard",
+        "step",
+        "step",
+        "step",
+        "step",
+        "step",
+        "report"
+      ],
+      "history_entries_returned": 9,
+      "stream_matches_stored_state": true,
+      "report": {
+        "steps": 5,
+        "durations_ms": [
+          1.4277000009315088,
+          1.1343000078340992,
+          1.1181999871041626,
+          0.9773000056156889,
+          1.1249999952269718
+        ],
+        "started_at": "2026-11-03T02:07:28.976767+00:00",
+        "finished_at": "2026-11-03T02:07:28.983602+00:00",
+        "revision_id": null
+      }
+    },
+    {
+      "index": 13,
+      "thread_id": "01a19f29-56e2-7920-ac8a-50856c24807c",
+      "run_id": "01a19f29-56e3-7780-97d7-0698febf9890",
+      "elapsed_ms": 1023.7074000033317,
+      "server_status": "success",
+      "observed_nodes": [
+        "guard",
+        "step",
+        "step",
+        "step",
+        "step",
+        "step",
+        "report"
+      ],
+      "history_entries_returned": 9,
+      "stream_matches_stored_state": true,
+      "report": {
+        "steps": 5,
+        "durations_ms": [
+          2.657699995324947,
+          1.1677000002237037,
+          1.3002000050619245,
+          0.9522000036668032,
+          1.1184000031789765
+        ],
+        "started_at": "2026-11-03T02:07:30.007598+00:00",
+        "finished_at": "2026-11-03T02:07:30.016026+00:00",
+        "revision_id": null
+      }
+    },
+    {
+      "index": 14,
+      "thread_id": "01a19f29-5aea-7341-b2da-64c6b8818e48",
+      "run_id": "01a19f29-5aec-73a2-a306-15eae6c4019b",
+      "elapsed_ms": 1031.1068000009982,
+      "server_status": "success",
+      "observed_nodes": [
+        "guard",
+        "step",
+        "step",
+        "step",
+        "step",
+        "step",
+        "report"
+      ],
+      "history_entries_returned": 9,
+      "stream_matches_stored_state": true,
+      "report": {
+        "steps": 5,
+        "durations_ms": [
+          1.6797999996924773,
+          1.2184999941382557,
+          1.0282000002916902,
+          0.9991000115405768,
+          1.3903999933972955
+        ],
+        "started_at": "2026-11-03T02:07:31.047288+00:00",
+        "finished_at": "2026-11-03T02:07:31.055167+00:00",
+        "revision_id": null
+      }
+    },
+    {
+      "index": 15,
+      "thread_id": "01a19f29-5efb-7251-ba45-2749c6359e9f",
+      "run_id": "01a19f29-5efd-7123-95ee-948051bbcdcd",
+      "elapsed_ms": 1032.7721000066958,
+      "server_status": "success",
+      "observed_nodes": [
+        "guard",
+        "step",
+        "step",
+        "step",
+        "step",
+        "step",
+        "report"
+      ],
+      "history_entries_returned": 9,
+      "stream_matches_stored_state": true,
+      "report": {
+        "steps": 5,
+        "durations_ms": [
+          2.2250999900279567,
+          1.0891999991144985,
+          1.0954000026686117,
+          1.0520000068936497,
+          0.986300001386553
+        ],
+        "started_at": "2026-11-03T02:07:32.090958+00:00",
+        "finished_at": "2026-11-03T02:07:32.098385+00:00",
+        "revision_id": null
+      }
+    },
+    {
+      "index": 16,
+      "thread_id": "01a19f29-630d-7410-8e63-0ed7ee69e87a",
+      "run_id": "01a19f29-630f-7510-8db1-eaa38b5f457c",
+      "elapsed_ms": 1030.1446999947075,
+      "server_status": "success",
+      "observed_nodes": [
+        "guard",
+        "step",
+        "step",
+        "step",
+        "step",
+        "step",
+        "report"
+      ],
+      "history_entries_returned": 9,
+      "stream_matches_stored_state": true,
+      "report": {
+        "steps": 5,
+        "durations_ms": [
+          1.4641000016126782,
+          1.5985999925760552,
+          2.0483000116655603,
+          2.0573999936459586,
+          1.0344000038458034
+        ],
+        "started_at": "2026-11-03T02:07:33.128636+00:00",
+        "finished_at": "2026-11-03T02:07:33.137812+00:00",
+        "revision_id": null
+      }
+    },
+    {
+      "index": 17,
+      "thread_id": "01a19f29-671c-7593-8f3a-e08636d51eb3",
+      "run_id": "01a19f29-671d-7062-8992-68ab17d923a6",
+      "elapsed_ms": 1032.7026000013575,
+      "server_status": "success",
+      "observed_nodes": [
+        "guard",
+        "step",
+        "step",
+        "step",
+        "step",
+        "step",
+        "report"
+      ],
+      "history_entries_returned": 9,
+      "stream_matches_stored_state": true,
+      "report": {
+        "steps": 5,
+        "durations_ms": [
+          1.8099000008078292,
+          1.334500004304573,
+          1.2627999967662618,
+          1.1842999956570566,
+          1.1470000026747584
+        ],
+        "started_at": "2026-11-03T02:07:34.170625+00:00",
+        "finished_at": "2026-11-03T02:07:34.178491+00:00",
+        "revision_id": null
+      }
+    },
+    {
+      "index": 18,
+      "thread_id": "01a19f29-6b2f-7260-a559-d7d934b9ceee",
+      "run_id": "01a19f29-6b30-7752-9ef1-a1086d20ebe9",
+      "elapsed_ms": 1025.5203999986406,
+      "server_status": "success",
+      "observed_nodes": [
+        "guard",
+        "step",
+        "step",
+        "step",
+        "step",
+        "step",
+        "report"
+      ],
+      "history_entries_returned": 9,
+      "stream_matches_stored_state": true,
+      "report": {
+        "steps": 5,
+        "durations_ms": [
+          1.4312999992398545,
+          1.1235000129090622,
+          2.2548999986611307,
+          1.0590999881969765,
+          1.0245000012218952
+        ],
+        "started_at": "2026-11-03T02:07:35.206891+00:00",
+        "finished_at": "2026-11-03T02:07:35.214813+00:00",
+        "revision_id": null
+      }
+    },
+    {
+      "index": 19,
+      "thread_id": "01a19f29-6f39-7b03-9f03-43c734303b46",
+      "run_id": "01a19f29-6f3a-7ee1-b241-c2a95f415e68",
+      "elapsed_ms": 1036.7250999988755,
+      "server_status": "success",
+      "observed_nodes": [
+        "guard",
+        "step",
+        "step",
+        "step",
+        "step",
+        "step",
+        "report"
+      ],
+      "history_entries_returned": 9,
+      "stream_matches_stored_state": true,
+      "report": {
+        "steps": 5,
+        "durations_ms": [
+          1.397300002281554,
+          1.1649999942164868,
+          2.195200009737164,
+          1.9523999944794923,
+          1.814400005969219
+        ],
+        "started_at": "2026-11-03T02:07:36.248797+00:00",
+        "finished_at": "2026-11-03T02:07:36.258903+00:00",
+        "revision_id": null
+      }
+    },
+    {
+      "index": 20,
+      "thread_id": "01a19f29-734f-7972-bd7a-51da8f2c9e5e",
+      "run_id": "01a19f29-7352-71f3-ad07-e6f596552d70",
+      "elapsed_ms": 1036.8833999964409,
+      "server_status": "success",
+      "observed_nodes": [
+        "guard",
+        "step",
+        "step",
+        "step",
+        "step",
+        "step",
+        "report"
+      ],
+      "history_entries_returned": 9,
+      "stream_matches_stored_state": true,
+      "report": {
+        "steps": 5,
+        "durations_ms": [
+          3.0756999913137406,
+          2.2419000015361235,
+          1.6508999979123473,
+          2.311200005351566,
+          1.5005000022938475
+        ],
+        "started_at": "2026-11-03T02:07:37.293911+00:00",
+        "finished_at": "2026-11-03T02:07:37.305968+00:00",
+        "revision_id": null
+      }
+    }
+  ],
+  "notes": [
+    "The first run in this invocation is separate; a fresh cloud container is not proven.",
+    "Superstep timing includes node and checkpoint overhead, not database-only latency.",
+    "The tool adds no retries, deletion, model calls, or external trace client."
+  ]
+}

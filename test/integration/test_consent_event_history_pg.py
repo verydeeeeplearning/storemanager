@@ -37,14 +37,16 @@ def consent_client(seed_tenants, pg_admin, app_conn_factory):
         (uuid4(), DB_TENANT_A, _DIGEST),
     )
     identity = ProductIdentity(DB_TENANT_A, _ACTOR, "staff", DB_STORE_A)
-    return TestClient(
+    # Share one ASGI portal while the concurrent handlers still use separate DB transactions.
+    with TestClient(
         create_app(
             readiness_probe=lambda: [],
             tick_runner=lambda: {},
             product_identity_resolver=lambda _: identity,
             control_plane_service=PostgresControlPlaneService(app_conn_factory),
         )
-    )
+    ) as client:
+        yield client
 
 
 def _grant(**changes):

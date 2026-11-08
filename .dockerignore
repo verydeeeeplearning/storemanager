@@ -29,6 +29,13 @@ deploy/local/kp-db
 .pytest_cache
 .ruff_cache
 .mypy_cache
+# Local trial provider caches, states and plan/input files never enter an image context.
+tmp
+**/.terraform
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfplan
+**/terraform.tfvars
 # 빌드 산출물 — 이미지 안에서 다시 만든다. 컨텍스트에 넣으면 크기만 커지고,
 # 로컬 `next dev`가 남긴 `.next/dev/` 같은 **낡은 산출물이 빌드에 섞인다**
 # (2026-08-16 실측: 그 파일 때문에 로컬 `pnpm build`가 타입체크에서 죽었다).

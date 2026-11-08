@@ -13,6 +13,8 @@ from src.application.agents.use_cases.emit_signal import EmitSignalUseCase
 from src.domain.agents.entities.delivery import DeliveryRecord
 from src.domain.agents.entities.judgment import JudgmentCandidate
 from src.domain.agents.value_objects.ids import CaseId, StoreId
+from src.domain.value_objects.delivery_stage import DeliveryEvidence
+from src.domain.value_objects.driver_data import DeliveryResult
 from src.infrastructure.agents.tools.signal import EMIT_SIGNAL_TOOL, build_emit_signal_tool
 
 from test.support.notifiers import NullNotifier
@@ -52,8 +54,17 @@ class RecordingNotifier:
     def __init__(self) -> None:
         self.sent: list[tuple[StoreId, CaseId, JudgmentCandidate]] = []
 
-    def send(self, store_id: StoreId, case_id: CaseId, candidate: JudgmentCandidate) -> None:
+    def send(
+        self, store_id: StoreId, case_id: CaseId, candidate: JudgmentCandidate
+    ) -> DeliveryResult:
         self.sent.append((store_id, case_id, candidate))
+        return DeliveryResult(
+            status="delivered",
+            channel="app",
+            target_id="synthetic-recipient",
+            receipt_ref="synthetic:confirmed-reach",
+            evidence=DeliveryEvidence(published_at=NOW, reached_at=NOW),
+        )
 
 
 def build_tool(notifier: object) -> tuple[Any, CapturingLedger]:
@@ -84,7 +95,11 @@ class TestEmission:
 
     def test_returns_the_case_it_was_emitted_under(self) -> None:
         tool, _ = build_tool(RecordingNotifier())
-        assert tool.invoke(GOOD_ARGS) == {"status": "emitted", "case_id": "case-0001"}
+        assert tool.invoke(GOOD_ARGS) == {
+            "status": "emitted",
+            "case_id": "case-0001",
+            "delivery_stage": "reached",
+        }
 
     def test_records_the_delivery_outcome(self) -> None:
         tool, ledger = build_tool(RecordingNotifier())
@@ -123,6 +138,6 @@ class TestUngatedCallsAreRefused:
 
 
 class TestNullNotifier:
-    def test_accepts_a_signal_and_reports_emitted(self) -> None:
+    def test_a_null_notifier_does_not_prove_delivery(self) -> None:
         tool, _ = build_tool(NullNotifier())
-        assert tool.invoke(GOOD_ARGS)["status"] == "emitted"
+        assert tool.invoke(GOOD_ARGS)["status"] == "delivery_unknown"

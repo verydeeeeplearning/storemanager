@@ -1,0 +1,13 @@
+{
+  "staging_baseline": {
+    "pool_stop_messages": 16,
+    "closed_logging_stream_messages": 32,
+    "jsdom_navigation_messages": 12
+  },
+  "image_final": {
+    "pool_stop_messages": 16,
+    "closed_logging_stream_messages": 32,
+    "jsdom_navigation_messages": 12
+  },
+  "boundary": "Same pre-existing warning patterns, not repaired in this image ABI change. No real Agent execution diagnosis."
+}

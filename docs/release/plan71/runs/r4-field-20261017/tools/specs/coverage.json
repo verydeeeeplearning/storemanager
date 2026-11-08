@@ -1,0 +1,24 @@
+{
+ "out": "docs/release/plan71/runs/r4-field-20261017/staffing-coverage-mutations.json",
+ "tests": ["test/unit/domain/test_staffing_coverage.py"],
+ "mutations": [
+  {"name": "equal_cover_counted_as_missing", "file": "src/domain/services/staffing_coverage.py",
+   "old": "if missing <= 0:", "new": "if missing < 0:"},
+  {"name": "different_shortfalls_merged", "file": "src/domain/services/staffing_coverage.py",
+   "old": "if pieces and pieces[-1].end_at == left and pieces[-1].shortfall == missing:", "new": "if pieces and pieces[-1].end_at == left:"},
+  {"name": "adjacent_equal_not_merged", "file": "src/domain/services/staffing_coverage.py",
+   "old": "if pieces and pieces[-1].end_at == left and pieces[-1].shortfall == missing:", "new": "if False:"},
+  {"name": "spans_not_clipped_to_slot", "file": "src/domain/services/staffing_coverage.py",
+   "old": "(max(start, slot_start), min(end, slot_end))", "new": "(start, end)"},
+  {"name": "partial_overlap_ignored", "file": "src/domain/services/staffing_coverage.py",
+   "old": "if start < slot_end and end > slot_start", "new": "if start <= slot_start and end >= slot_end"},
+  {"name": "coverage_needs_full_segment_off", "file": "src/domain/services/staffing_coverage.py",
+   "old": "if start <= left and end >= right)", "new": "if start < right and end > left)"},
+  {"name": "adjacent_slots_called_overlap", "file": "src/domain/services/staffing_coverage.py",
+   "old": "current.start_minute < previous.end_minute", "new": "current.start_minute <= previous.end_minute"},
+  {"name": "overlap_not_detected", "file": "src/domain/services/staffing_coverage.py",
+   "old": "current.start_minute < previous.end_minute", "new": "False"},
+  {"name": "headcount_upper_bound_off", "file": "src/domain/services/staffing_coverage.py",
+   "old": "if not 1 <= slot.required <= _MAX_REQUIRED:", "new": "if not 1 <= slot.required:"}
+ ]
+}

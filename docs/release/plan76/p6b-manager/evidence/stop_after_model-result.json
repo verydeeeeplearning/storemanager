@@ -1,0 +1,61 @@
+{
+  "run_id": "7d2a59d0-3405-5efb-bf08-fdf5f5d775ef",
+  "mode": "stop_after_model",
+  "native": {
+    "run_id": "7d2a59d0-3405-5efb-bf08-fdf5f5d775ef",
+    "delivery": "submitted",
+    "thread_id": "c0027652-402b-5bfc-8d56-4909b0a51abf",
+    "stopped": true,
+    "native_run_id": "01a1a431-6a7f-78a1-8103-3e4faa154b52",
+    "native_status": "interrupted",
+    "next": [
+      "model"
+    ],
+    "tasks": [
+      {
+        "id": "e1bc3a17-93e8-d2f8-7b3d-ac96712beb37",
+        "name": "model",
+        "path": [
+          "__pregel_pull",
+          "model"
+        ],
+        "error": null,
+        "interrupts": [],
+        "checkpoint": null,
+        "state": null,
+        "result": null
+      }
+    ],
+    "messages": [
+      {
+        "content": "오늘 메뉴 원가를 확인해 주세요.",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "human",
+        "name": null,
+        "id": "9b424bb1-881b-4ecb-a561-4f01faa037bf"
+      }
+    ],
+    "structured_response": null
+  },
+  "final": {
+    "run_id": "7d2a59d0-3405-5efb-bf08-fdf5f5d775ef",
+    "thread_id": "c0027652-402b-5bfc-8d56-4909b0a51abf",
+    "delivery": "submitted",
+    "native_run_id": "01a1a431-6a7f-78a1-8103-3e4faa154b52",
+    "native_status": "error",
+    "business_status": "cancelled",
+    "stopped": true,
+    "result_ref": "664f7251-b58a-5721-8ef9-dbcf35b024a4",
+    "result_message_id": null
+  },
+  "visible": {
+    "cancelled_without_answer": true
+  },
+  "database": {
+    "status": "cancelled",
+    "run_version": 2,
+    "receipt": "664f7251-b58a-5721-8ef9-dbcf35b024a4",
+    "publication_count": 0
+  }
+}

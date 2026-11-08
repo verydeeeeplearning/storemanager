@@ -221,22 +221,29 @@ _NO_AUTH_DIRECTORY = (
 def build_workspace_provisioning_service() -> Any | None:
     """가입 직후 TRIAL 워크스페이스 생성 (PLAN_49 M1.1 · `23` §2.1·[L3]).
 
-    🔒 **서비스 롤 DSN 이 필수다.** `tenants` 는 FORCE RLS 이고 정책이 `id = app.tenant_id`
-    라, app 롤로는 "아직 없는 테넌트"를 만들 수 없다. 폴백을 두면 조립이 조용히 실패한다.
+    운영에서는 가입 전용 DB 연결이 필수입니다. 일반 app 연결과 배치 관리자 연결을
+    사용하지 않습니다. 개발 환경은 기존 owner 연결을 사용할 수 있습니다.
 
     🔒 **Admin 키가 없으면 조립하지 않는다.** 키 없이 세우면 테넌트는 만들어지는데
     토큰은 영원히 그것을 모르는 계정이 생긴다 — 사용자에게는 401 로만 보인다.
     """
-    service_dsn = resolve_service_dsn()
-    directory = _auth_directory()
+    from src.infrastructure.workspace_env import (
+        WORKSPACE_PROVISIONING_DSN_ENV,
+        WorkspaceProvisioningConnFactory,
+    )
 
-    if not service_dsn:
-        if config._is_prod():
-            raise RuntimeError(
-                "APP_ENV=prod requires a service-role DSN for workspace provisioning "
-                f"({' or '.join(SERVICE_DSN_ENV)})"
-            )
-        return None
+    workspace_dsn = os.environ.get(WORKSPACE_PROVISIONING_DSN_ENV, "").strip()
+    factory: ServiceConnFactory
+    if workspace_dsn:
+        factory = WorkspaceProvisioningConnFactory(workspace_dsn)
+    elif config._is_prod():
+        raise RuntimeError(f"APP_ENV=prod requires {WORKSPACE_PROVISIONING_DSN_ENV}")
+    else:
+        service_dsn = resolve_service_dsn()
+        if not service_dsn:
+            return None
+        factory = ServiceConnFactory(service_dsn)
+    directory = _auth_directory()
     if directory is None:
         if config._is_prod():
             raise RuntimeError(
@@ -247,7 +254,7 @@ def build_workspace_provisioning_service() -> Any | None:
     from src.infrastructure.api.onboarding import PostgresWorkspaceProvisioningService
 
     return PostgresWorkspaceProvisioningService(
-        ServiceConnFactory(service_dsn),
+        factory,
         auth_directory=directory,
     )
 
@@ -710,6 +717,62 @@ def build_manager_memory_service(conn_factory: Callable[[], Any] | None = None) 
     )
 
 
+def build_manager_interaction_service() -> Any | None:
+    from src.application.use_cases.manager_interaction import ManagerInteraction
+    from src.domain.interfaces.ports import ManagerInteractionPort
+    from src.infrastructure.persistence.conversation_access import PostgresManagerConversationAccess
+    from src.infrastructure.persistence.manager_interaction import PostgresManagerInteraction
+
+    dsn = config.state_db_dsn()
+    if not dsn or os.environ.get("MANAGER_AGENT_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    connect = config._conn_factory(dsn)
+    store: ManagerInteractionPort = PostgresManagerInteraction(
+        connect,
+        preference_retention_seconds=env_int(
+            "MANAGER_RETENTION_SECONDS", 0, minimum=0, maximum=31_536_000
+        ),
+        preference_retention_policy_ref=os.environ.get("MANAGER_RETENTION_POLICY_REF", "").strip(),
+    )
+    return ManagerInteraction(store, PostgresManagerConversationAccess(connect))
+
+
+def build_manager_conversation_drafts_service() -> Any | None:
+    from src.application.use_cases.manager_conversation_drafts import ManagerConversationDrafts
+    from src.domain.interfaces.ports import ManagerConversationDraftsPort
+    from src.infrastructure.persistence.conversation_access import PostgresManagerConversationAccess
+    from src.infrastructure.persistence.manager_conversation_drafts import (
+        PostgresManagerConversationDrafts,
+    )
+
+    dsn = config.state_db_dsn()
+    if not dsn or os.environ.get("MANAGER_CONVERSATIONS_ENABLED", "").lower() not in {
+        "1",
+        "true",
+        "on",
+    }:
+        return None
+    connect = config._conn_factory(dsn)
+    store: ManagerConversationDraftsPort = PostgresManagerConversationDrafts(connect)
+    return ManagerConversationDrafts(store, PostgresManagerConversationAccess(connect))
+
+
+def build_manager_task_feedback_service() -> Any | None:
+    from src.application.use_cases.manager_task_feedback import ManagerTaskFeedbackService
+    from src.domain.interfaces.ports import ManagerTaskFeedbackPort
+    from src.infrastructure.persistence.conversation_access import PostgresManagerConversationAccess
+    from src.infrastructure.persistence.manager_agent_case_notes import (
+        PostgresManagerAgentCaseNotes,
+    )
+
+    dsn = config.state_db_dsn()
+    if not dsn or os.environ.get("MANAGER_AGENT_ENABLED", "").lower() not in {"1", "true", "on"}:
+        return None
+    connect = config._conn_factory(dsn)
+    store: ManagerTaskFeedbackPort = PostgresManagerAgentCaseNotes(connect)
+    return ManagerTaskFeedbackService(store, PostgresManagerConversationAccess(connect))
+
+
 def build_manager_completion_confirmation_service() -> Any | None:
     from src.application.use_cases.manager_agent_attestations import (
         ManagerCompletionConfirmationService,
@@ -834,6 +897,58 @@ def build_manager_goal_progress_service() -> Any | None:
         else None
     )
     return ManagerGoalProgressService(PostgresManagerGoalProgress(connect), rounds=rounds)
+
+
+def build_store_workflows_service() -> Any | None:
+    settings = _manager_metadata_settings()
+    if settings is None:
+        return None
+    from src.application.use_cases.store_workflows import StoreWorkflowService
+    from src.infrastructure.composition import decision_routing
+    from src.infrastructure.persistence.store_workflow_changes import PostgresStoreWorkflowChanges
+    from src.infrastructure.persistence.store_workflow_queue import PostgresStoreWorkflowQueue
+    from src.infrastructure.persistence.store_workflow_trials import PostgresStoreWorkflowTrials
+    from src.infrastructure.persistence.store_workflow_worker import PostgresWorkflowWorkerHealth
+    from src.infrastructure.persistence.store_workflows import PostgresStoreWorkflowRepository
+    from src.infrastructure.runtime.store_workflow_engine import PostgresStoreWorkflowEngine
+    from src.infrastructure.runtime.store_workflow_evaluator import SyntheticWorkflowEvaluator
+
+    dsn, policy, seconds = settings
+    connect = config._conn_factory(dsn)
+    queue = PostgresStoreWorkflowQueue(
+        connect, retention_policy_ref=policy, retention_seconds=seconds
+    )
+    engine = PostgresStoreWorkflowEngine(connect, enqueue=queue)
+    return StoreWorkflowService(
+        PostgresStoreWorkflowRepository(connect),
+        run_submitter=engine.submit if manager_message_worker_configured() else None,
+        run_reader=engine.runs,
+        scheduling_configured=manager_message_worker_configured(),
+        trial_service=PostgresStoreWorkflowTrials(connect),
+        worker_status=PostgresWorkflowWorkerHealth(connect, manager_maintenance_connector()).status,
+        evaluator=SyntheticWorkflowEvaluator(),
+        changes=PostgresStoreWorkflowChanges(connect),
+        decision_available=decision_routing.workflow_decisions_available,
+    )
+
+
+def build_store_workflow_schedules(app_factory: Callable[[], Any] | None = None) -> Any:
+    settings = _manager_metadata_settings()
+    if settings is None:
+        raise InvalidValue("workflow schedule storage is not configured")
+    from src.infrastructure.persistence.store_workflow_queue import PostgresStoreWorkflowQueue
+    from src.infrastructure.persistence.store_workflow_schedules import (
+        PostgresStoreWorkflowSchedules,
+    )
+    from src.infrastructure.runtime.store_workflow_engine import PostgresStoreWorkflowEngine
+
+    dsn, policy, seconds = settings
+    connect = app_factory or config._conn_factory(dsn)
+    queue = PostgresStoreWorkflowQueue(
+        connect, retention_policy_ref=policy, retention_seconds=seconds
+    )
+    engine = PostgresStoreWorkflowEngine(connect, enqueue=queue)
+    return PostgresStoreWorkflowSchedules(connect, engine.submit_scheduled)
 
 
 def build_manager_conversations_service() -> ManagerConversations | None:
@@ -2210,11 +2325,17 @@ def _record_terminal_events(tracer: Any, ctx: Any, run_id: str, outcome: Any) ->
             termination_reason=outcome.termination_reason,
         )
     if outcome.done:
+        terminal_payload = (
+            {"payload_ref": outcome.payload_ref}
+            if outcome.event_name == "manager.operational_terminal"
+            else {}
+        )
         tracer.record_guarded(
             ctx,
             "trace.persist",
             f"agent:run:{run_id}:persist",
             termination_reason=outcome.termination_reason,
+            **terminal_payload,
         )
         tracer.check_terminal_coverage(ctx, terminal_status=outcome.termination_reason)
 
@@ -2656,6 +2777,7 @@ def build_agent_notifier(
     (실측 2026-08-15). 골격 `InAppNotifyDriver`조차 `src/`에 생성 지점이 0이었다 —
     발신 경로 자체가 production에 없었고 도너 스텁이 그 부재를 가리고 있었다.
     """
+    from src.domain.services.reminder_policy import ReminderPolicy
     from src.infrastructure.agents.notifier_seam import (
         ChannelBoundNotifier,
         render_judgment_candidate,
@@ -2665,9 +2787,21 @@ def build_agent_notifier(
         build_state_notification_deliver,
     )
     from src.infrastructure.outbox.worker import OutboxService
+    from src.infrastructure.persistence.notification_reminders import PostgresNotificationAdmission
     from src.infrastructure.persistence.supabase_repo import PostgresStateRepository
 
     repo = PostgresStateRepository(app_factory)
+
+    def transaction_io(connection: Any) -> tuple[Any, Any]:
+        bound_repo = PostgresStateRepository(app_factory, connection=connection)
+        return (
+            InAppNotifyDriver(
+                deliver=build_state_notification_deliver(bound_repo, scope),
+                opt_out=_inapp_opt_out(app_factory, scope, channel, connection=connection),
+            ),
+            OutboxService(app_factory, enqueue_connection=connection),
+        )
+
     return ChannelBoundNotifier(
         ctx=ctx,
         scope=scope,
@@ -2687,10 +2821,19 @@ def build_agent_notifier(
         ),
         render=render_judgment_candidate,
         channel=channel,
+        transactional_dispatch=PostgresNotificationAdmission(
+            app_factory,
+            context=ctx,
+            scope=scope,
+            policy=ReminderPolicy.from_limits(ctx.policy.autonomy_limits),
+        ),
+        transaction_io=transaction_io,
     )
 
 
-def _inapp_opt_out(app_factory: Any, scope: Any, channel: str) -> set[str]:
+def _inapp_opt_out(
+    app_factory: Any, scope: Any, channel: str, *, connection: Any = None
+) -> set[str]:
     """인앱 수신거부 집합 — 조립 시점에 한 번 읽는다.
 
     🔒 **조회가 실패하면 빈 집합이다(=전원 수신).** 수신거부를 못 읽었다고 알림을 전부
@@ -2700,6 +2843,8 @@ def _inapp_opt_out(app_factory: Any, scope: Any, channel: str) -> set[str]:
     ⚠️ 이 판정은 `channel` 을 주제로 쓴다. 발신 지점이 주제를 알려 주기 시작하면
     그 값으로 바꾼다 — 지금 조립은 채널만 안다.
     """
+    from contextlib import nullcontext
+
     from psycopg.rows import dict_row
 
     from src.infrastructure.api.notification_preferences import (
@@ -2711,7 +2856,10 @@ def _inapp_opt_out(app_factory: Any, scope: Any, channel: str) -> set[str]:
     if not tenant_id:
         return set()
     try:
-        with app_factory() as conn, conn.transaction():
+        with (
+            app_factory() if connection is None else nullcontext(connection) as conn,
+            conn.transaction(),
+        ):
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 blocked: set[str] = set()

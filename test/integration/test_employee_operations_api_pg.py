@@ -187,8 +187,10 @@ def test_employee_operations_happy_path_persists_and_queries(client_and_service,
         },
     )
     assert payroll.status_code == 201
-    assert payroll.json()["item"]["gross"] == 80000
-    assert payroll.json()["item"]["net"] == 72400
+    # 독립 전문가 검수 번들이 없으면 금액은 숨긴다. 초안은 저장되고 외부 효과는 없다.
+    assert payroll.json()["item"]["gross"] is None
+    assert payroll.json()["item"]["net"] is None
+    assert payroll.json()["item"]["amounts_hidden"] is True
     assert payroll.json()["item"]["external_effect"] is False
 
     payroll_replay = client.post(

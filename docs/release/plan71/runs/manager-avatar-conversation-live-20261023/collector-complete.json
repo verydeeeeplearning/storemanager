@@ -1,0 +1,48 @@
+{
+  "event_count": 8,
+  "observations": [
+    {
+      "name": "eval.sample_decision",
+      "event_seq": "7",
+      "parent": "be87cc197af5c7d5"
+    },
+    {
+      "name": "trace.persist",
+      "event_seq": "8",
+      "parent": "be87cc197af5c7d5"
+    },
+    {
+      "name": "output.sanitize",
+      "event_seq": "6",
+      "parent": "be87cc197af5c7d5"
+    },
+    {
+      "name": "model.turn",
+      "event_seq": "5",
+      "parent": "be87cc197af5c7d5"
+    },
+    {
+      "name": "redaction.apply",
+      "event_seq": "4",
+      "parent": "be87cc197af5c7d5"
+    },
+    {
+      "name": "privacy.policy_decision",
+      "event_seq": "3",
+      "parent": "be87cc197af5c7d5"
+    },
+    {
+      "name": "agent.step",
+      "event_seq": "2",
+      "parent": "be87cc197af5c7d5"
+    },
+    {
+      "name": "agent.run",
+      "event_seq": "1",
+      "parent": null
+    }
+  ],
+  "actor_identity_exported": false,
+  "sink": "existing localhost Langfuse",
+  "final_status_source": "graph_runs.status and agent_message_processing.status"
+}

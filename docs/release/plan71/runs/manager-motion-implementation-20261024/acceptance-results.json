@@ -1,0 +1,221 @@
+{
+  "status": "not_fully_accepted",
+  "cases": [
+    {
+      "id": "QA01",
+      "title": "전체 48종과 변형의 재생 가능성",
+      "status": "partial",
+      "reason": "Assets or a subset of scenarios checked; complete behavior remains unaccepted"
+    },
+    {
+      "id": "QA02",
+      "title": "새 rig의 기본 자세와 마이그레이션",
+      "status": "passed_local",
+      "reason": "Local evidence is summarized in checks.json; not a production acceptance"
+    },
+    {
+      "id": "QA03",
+      "title": "잘못된 rig·확장 묶음",
+      "status": "passed_local",
+      "reason": "Local evidence is summarized in checks.json; not a production acceptance"
+    },
+    {
+      "id": "QA04",
+      "title": "눈·안경·얼굴 접합",
+      "status": "partial",
+      "reason": "Assets or a subset of scenarios checked; complete behavior remains unaccepted"
+    },
+    {
+      "id": "QA05",
+      "title": "손 접촉과 머리의 일치",
+      "status": "partial",
+      "reason": "Assets or a subset of scenarios checked; complete behavior remains unaccepted"
+    },
+    {
+      "id": "QA06",
+      "title": "소품 전체 수명",
+      "status": "partial",
+      "reason": "Assets or a subset of scenarios checked; complete behavior remains unaccepted"
+    },
+    {
+      "id": "QA07",
+      "title": "발 접지",
+      "status": "partial",
+      "reason": "Assets or a subset of scenarios checked; complete behavior remains unaccepted"
+    },
+    {
+      "id": "QA08",
+      "title": "거리·속도·모서리 회전",
+      "status": "partial",
+      "reason": "Assets or a subset of scenarios checked; complete behavior remains unaccepted"
+    },
+    {
+      "id": "QA09",
+      "title": "세로 이동과 착지",
+      "status": "partial",
+      "reason": "Assets or a subset of scenarios checked; complete behavior remains unaccepted"
+    },
+    {
+      "id": "QA10",
+      "title": "빠른 드래그와 놓기",
+      "status": "passed_local",
+      "reason": "Local evidence is summarized in checks.json; not a production acceptance"
+    },
+    {
+      "id": "QA11",
+      "title": "접촉 중 드래그·중단",
+      "status": "partial",
+      "reason": "Assets or a subset of scenarios checked; complete behavior remains unaccepted"
+    },
+    {
+      "id": "QA12",
+      "title": "패널 왕복과 즉시 입력",
+      "status": "passed_local",
+      "reason": "Local evidence is summarized in checks.json; not a production acceptance"
+    },
+    {
+      "id": "QA13",
+      "title": "좁은 공간·메뉴·가상 키보드",
+      "status": "passed_local",
+      "reason": "Local evidence is summarized in checks.json; not a production acceptance"
+    },
+    {
+      "id": "QA14",
+      "title": "키보드 접근",
+      "status": "passed_local",
+      "reason": "Local evidence is summarized in checks.json; not a production acceptance"
+    },
+    {
+      "id": "QA15",
+      "title": "운영체제 모션 줄이기",
+      "status": "passed_local",
+      "reason": "Local evidence is summarized in checks.json; not a production acceptance"
+    },
+    {
+      "id": "QA16",
+      "title": "표현 설정의 유지",
+      "status": "passed_local",
+      "reason": "Local preference parser plus calm mode retained after panel close/open in the real app; restored to lively afterward. See manual-browser.json."
+    },
+    {
+      "id": "QA17",
+      "title": "동작 빈도와 변형",
+      "status": "passed_local",
+      "reason": "Local evidence is summarized in checks.json; not a production acceptance"
+    },
+    {
+      "id": "QA18",
+      "title": "가능한 동작이 없는 상태",
+      "status": "partial",
+      "reason": "Assets or a subset of scenarios checked; complete behavior remains unaccepted"
+    },
+    {
+      "id": "QA19",
+      "title": "우선순위와 잘못된 의미 결합",
+      "status": "partial",
+      "reason": "Assets or a subset of scenarios checked; complete behavior remains unaccepted"
+    },
+    {
+      "id": "QA20",
+      "title": "오래된 완료·중복 답변",
+      "status": "passed_local",
+      "reason": "Local evidence is summarized in checks.json; not a production acceptance"
+    },
+    {
+      "id": "QA21",
+      "title": "매장 전환과 늦은 응답",
+      "status": "passed_local",
+      "reason": "Local evidence is summarized in checks.json; not a production acceptance"
+    },
+    {
+      "id": "QA22",
+      "title": "부분적으로 오래된 읽기와 시계 변화",
+      "status": "passed_local",
+      "reason": "Local evidence is summarized in checks.json; not a production acceptance"
+    },
+    {
+      "id": "QA23",
+      "title": "전송·접수·답변·업무 완료 구분",
+      "status": "passed_local",
+      "reason": "Local evidence is summarized in checks.json; not a production acceptance"
+    },
+    {
+      "id": "QA24",
+      "title": "실제 완료의 필수 근거",
+      "status": "passed_local",
+      "reason": "Local evidence is summarized in checks.json; not a production acceptance"
+    },
+    {
+      "id": "QA25",
+      "title": "검증된 업무 단계의 정상·실패 경로",
+      "status": "not_run",
+      "reason": "missing_verified_stage_producer"
+    },
+    {
+      "id": "QA26",
+      "title": "여러 업무 중 표현 범위",
+      "status": "partial",
+      "reason": "Assets or a subset of scenarios checked; complete behavior remains unaccepted"
+    },
+    {
+      "id": "QA27",
+      "title": "예약·취소·늦은 종료 통지",
+      "status": "passed_local",
+      "reason": "Local evidence is summarized in checks.json; not a production acceptance"
+    },
+    {
+      "id": "QA28",
+      "title": "자원 수명",
+      "status": "passed_local",
+      "reason": "Local evidence is summarized in checks.json; not a production acceptance"
+    },
+    {
+      "id": "QA29",
+      "title": "파일 실패·context loss",
+      "status": "passed_local",
+      "reason": "Local evidence is summarized in checks.json; not a production acceptance"
+    },
+    {
+      "id": "QA30",
+      "title": "실제 기기의 성능",
+      "status": "not_run",
+      "reason": "no_physical_device"
+    },
+    {
+      "id": "QA31",
+      "title": "화면 전체 회귀",
+      "status": "passed_local",
+      "reason": "Local evidence is summarized in checks.json; not a production acceptance"
+    },
+    {
+      "id": "QA32",
+      "title": "허용된 실제 Agent 경로",
+      "status": "not_run",
+      "reason": "no_new_live_agent_run"
+    },
+    {
+      "id": "QA33",
+      "title": "탭 숨김과 복귀",
+      "status": "partial",
+      "reason": "Assets or a subset of scenarios checked; complete behavior remains unaccepted"
+    },
+    {
+      "id": "QA34",
+      "title": "전체 동작의 시각 품질",
+      "status": "partial",
+      "reason": "Assets or a subset of scenarios checked; complete behavior remains unaccepted"
+    },
+    {
+      "id": "QA35",
+      "title": "이전 묶음으로 복구",
+      "status": "not_run",
+      "reason": "rollback_not_exercised"
+    },
+    {
+      "id": "QA36",
+      "title": "제작·배포 계약과 비용",
+      "status": "passed_local",
+      "reason": "Local evidence is summarized in checks.json; not a production acceptance"
+    }
+  ]
+}

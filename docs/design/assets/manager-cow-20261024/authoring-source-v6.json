@@ -1,0 +1,31 @@
+{
+  "created": "2026-10-24",
+  "device": "NVIDIA GeForce RTX 4070 Laptop GPU 8GB",
+  "code_revision": "442aa1e1afb9014e80681d3bf604e8d728a86ee7",
+  "model": "microsoft/TRELLIS-image-large",
+  "model_revision": "25e0d31ffbebe4b5a97464dd851910efc3002d96",
+  "seed": 20261024,
+  "input": "cow-material-front-no-glasses.png",
+  "input_sha256": "56bf12d0d031b8c18f40a7271adbea2e563f0dd3f2c3baf0b5bf2d6caf5a3942",
+  "artifact": "cow-authoring-source-v6.zip",
+  "sha256": "93c8d71e006f86c80d35e9566576a2bad8caaf1b2f68a7b7fdac8920c0d83a50",
+  "source": [
+    "local_trellis_face_v6.py",
+    "simplify_face_v6.py",
+    "bake_face_v6.py",
+    "trellis1-pipeline.json",
+    "trellis-face-v6-generated.npz",
+    "trellis-face-v6-result.json",
+    "trellis-windows.patch",
+    "authoring-environment.txt"
+  ],
+  "generation": {
+    "model": "microsoft/TRELLIS-image-large",
+    "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU",
+    "seconds": 53.28,
+    "peak_gpu_mb": 6223.8,
+    "triangles": 363776,
+    "bytes": 7276600
+  },
+  "notes": "Generated without glasses; yaw corrected by 180 degrees; eye-region subdivision, front/back texture baking; web rig supplies fitted glasses and morph eyelids."
+}

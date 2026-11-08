@@ -22,7 +22,7 @@ from psycopg import Connection
 from psycopg.rows import dict_row
 
 from src.application.use_cases.product_actions import ProductIdentity
-from src.domain.interfaces.ports.tax_handoff import TaxHandoffActor
+from src.domain.interfaces.ports import TaxHandoffActor
 from src.domain.services.korea_time import KST
 from src.domain.services.tax_handoff import (
     DayFigures,
@@ -77,23 +77,32 @@ class PostgresTaxHandoffSource:
     def load(
         self, actor: TaxHandoffActor, *, store_id: str, period_start: date, period_end: date
     ) -> HandoffInput:
-        identity = ProductIdentity(
-            actor.tenant_id,
-            actor.actor_id,
-            actor.role,  # type: ignore[arg-type]
-            actor.store_id,
-        )
         with self._connect() as conn, conn.transaction():
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
             GucTenantScope(actor.tenant_id).apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
-                days: list[DayFigures] = []
-                day = period_start
-                while day <= period_end:
-                    # 첫 호출이 역할, 매장 범위, 유료 기능을 모두 확인한다.
-                    days.append(self._day(cur, identity, store_id, day))
-                    day += timedelta(days=1)
-                purchases = self._purchases(cur, identity, store_id, period_start, period_end)
-                fixed = self._fixed_cost(cur, identity, store_id, period_end)
+                return self.load_from_cursor(
+                    cur, actor, store_id=store_id, period_start=period_start, period_end=period_end
+                )
+
+    def load_from_cursor(
+        self,
+        cur: Any,
+        actor: TaxHandoffActor,
+        *,
+        store_id: str,
+        period_start: date,
+        period_end: date,
+    ) -> HandoffInput:
+        """준비본 저장소가 소유한 동일 snapshot에서 기존 계산을 재사용합니다."""
+        identity = ProductIdentity(actor.tenant_id, actor.actor_id, actor.role, actor.store_id)  # type: ignore[arg-type]
+        days: list[DayFigures] = []
+        day = period_start
+        while day <= period_end:
+            days.append(self._day(cur, identity, store_id, day))
+            day += timedelta(days=1)
+        purchases = self._purchases(cur, identity, store_id, period_start, period_end)
+        fixed = self._fixed_cost(cur, identity, store_id, period_end)
         return HandoffInput(
             store_id=store_id,
             period_start=period_start,

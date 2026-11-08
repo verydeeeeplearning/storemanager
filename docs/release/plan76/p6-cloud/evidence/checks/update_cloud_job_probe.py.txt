@@ -1,0 +1,43 @@
+import json
+import shutil
+import subprocess
+import time
+import urllib.request
+from pathlib import Path
+
+out=Path(__file__).resolve().parent
+trial=json.loads((out/'approved-trial.json').read_text('utf-8'))
+assert trial.get('sql_catalog_patch_exit')==0
+body=json.loads((out/'db-job-definition.json').read_text('utf-8'))
+container=body['template']['template']['containers'][0]
+code=container['args'][1]
+old=" out['admin_role']=c.execute"
+assert old in code
+code=code.replace(old," out['server_version']=c.execute('SHOW server_version').fetchone()[0]\n"+old,1)
+old="   assert role==(False,False,False,False,False)"
+assert old in code
+code=code.replace(old,old+"\n   catalog=app.execute(\"SELECT has_table_privilege(current_user,'pg_catalog.pg_authid','SELECT')\").fetchone()[0]\n   assert not catalog\n   out['app_catalog_read']=catalog",1)
+container['args'][1]=code
+name='projects/'+trial['project_id']+'/locations/asia-northeast3/jobs/storeos-stg-db-qualification'
+body['name']=name
+(out/'db-job-definition-v2.json').write_text(json.dumps(body,indent=2),'utf-8')
+
+def api(url,body=None):
+    token=subprocess.check_output([shutil.which('gcloud.cmd'),'auth','print-access-token','--quiet'],text=True,encoding='utf-8').strip()
+    request=urllib.request.Request(url,data=None if body is None else json.dumps(body).encode(),
+        method=None if body is None else 'PATCH',headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'})
+    with urllib.request.urlopen(request,timeout=60) as response:return json.load(response)
+
+current=api('https://run.googleapis.com/v2/'+name)
+assert current['labels']['trial']==trial['trial_id']
+assert current['template']['template']['containers'][0]['image']==trial['registry_image']
+body['etag']=current['etag']
+op=api('https://run.googleapis.com/v2/'+name,body)
+deadline=time.monotonic()+240
+while not op.get('done'):
+    assert time.monotonic()<deadline
+    time.sleep(3)
+    op=api('https://run.googleapis.com/v2/'+op['name'])
+(out/'db-job-update.json').write_text(json.dumps(op,indent=2),'utf-8')
+assert 'error' not in op,op.get('error')
+print('Updated the same qualification job to check app catalog denial and server version.',flush=True)

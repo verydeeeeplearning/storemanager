@@ -1,0 +1,72 @@
+{
+  "run_id": "c304d5f3-6e4a-46e3-bea9-9f16b050b340",
+  "delivery": "submitted",
+  "thread_id": "9d42b554-033d-5e71-b62a-a9b7e5f9b0dd",
+  "stopped": false,
+  "native_run_id": "01a1a128-f91a-7ae0-99ff-4ed4e5533b31",
+  "native_status": "success",
+  "next": [],
+  "tasks": [],
+  "messages": [
+    {
+      "content": "{\"facts\": [{\"fact_ref\": \"safe-fact:p1\", \"value\": \"synthetic\"}]}",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "human",
+      "name": null,
+      "id": "0840d3d5-351c-47c7-b791-1b63fb61f6a7"
+    },
+    {
+      "content": "",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a1a128-fe7d-7f50-8cf0-0b298295172d-0",
+      "tool_calls": [
+        {
+          "name": "MON03DossierDraft",
+          "args": {
+            "field_evidence_map": [
+              {
+                "field": "synthetic",
+                "evidence_ref": "safe-fact:p1"
+              }
+            ],
+            "citations": [
+              "https://example.invalid/synthetic"
+            ],
+            "unresolved_conflicts": []
+          },
+          "id": "synthetic-dossier-1",
+          "type": "tool_call"
+        }
+      ],
+      "invalid_tool_calls": [],
+      "usage_metadata": null
+    },
+    {
+      "content": "Returning structured response: {'field_evidence_map': [{'field': 'synthetic', 'evidence_ref': 'safe-fact:p1'}], 'citations': ['https://example.invalid/synthetic'], 'unresolved_conflicts': []}",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "tool",
+      "name": "MON03DossierDraft",
+      "id": "d0af045d-fdd2-4f98-ac41-71ed594aae2a",
+      "tool_call_id": "synthetic-dossier-1",
+      "artifact": null,
+      "status": "success"
+    }
+  ],
+  "structured_response": {
+    "field_evidence_map": [
+      {
+        "field": "synthetic",
+        "evidence_ref": "safe-fact:p1"
+      }
+    ],
+    "citations": [
+      "https://example.invalid/synthetic"
+    ],
+    "unresolved_conflicts": []
+  }
+}

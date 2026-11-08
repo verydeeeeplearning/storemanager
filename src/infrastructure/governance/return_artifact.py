@@ -26,6 +26,10 @@ from src.domain.interfaces.ports import StoragePort
 from src.domain.services.governance import GovernanceConflict
 from src.domain.services.knowledge_upload_policy import storage_key_for
 from src.domain.services.korea_time import kst_date
+from src.infrastructure.governance.manager_data import (
+    WORKSPACE_OWNER_SCOPE_SQL,
+    agent_workspace_scope_sql,
+)
 
 MAX_RETURN_ROWS = 10000
 MAX_RETURN_BYTES = 16 * 1024 * 1024
@@ -77,21 +81,114 @@ _INTENT_DRAFT_SCOPE = (
     + ")"
 )
 _MEMORY_SCOPE = "namespace[1]='manager_memory' AND namespace[2]=%(store)s"
-_WORKSPACE_SCOPE = "namespace[1]='store' AND namespace[2]=%(store)s"
+_WORKSPACE_SCOPE = agent_workspace_scope_sql("%(store)s") + " AND " + WORKSPACE_OWNER_SCOPE_SQL
 
 
 RETURN_SOURCES: dict[str, tuple[ReturnSource, ...]] = {
+    "notification_reminder_attempts": (
+        ReturnSource(
+            "notification_reminder_attempts",
+            "attempt_ref,topic_ref,case_ref,run_id,run_version,recipient_ref,notification_key,"
+            "notification_ref,outbox_ref,policy_version,max_repeats,minimum_interval_seconds,created_at,"
+            "native_receipt_id,disposition,suppression_reason,retry_at",
+            "created_at",
+            identity=("attempt_ref",),
+        ),
+    ),
+    "tax_handoff_originals": (
+        ReturnSource(
+            "tax_handoff_originals",
+            "original_ref,filename,content_type,extension,original_sha256,byte_size,"
+            "manifest,manifest_sha256,storage_state,created_by,created_at,stored_at",
+            "created_at",
+        ),
+    ),
+    "tax_handoff_original_storage_attempts": (
+        ReturnSource(
+            "tax_handoff_original_storage_attempts",
+            "attempt_ref,original_ref,created_by,created_at,outcome,finished_at",
+            "created_at",
+        ),
+    ),
+    "tax_handoff_document_sources": (
+        ReturnSource(
+            "tax_handoff_document_sources",
+            "document_ref,legacy_track_id,private_original_ref,created_by,created_at",
+            "created_at",
+        ),
+    ),
+    "tax_handoff_recipients": (
+        ReturnSource(
+            "tax_handoff_recipients",
+            "recipient_ref,display_name,created_by,created_at",
+            "created_at",
+        ),
+    ),
+    "tax_handoff_recipient_revocations": (
+        ReturnSource(
+            "tax_handoff_recipient_revocations", "recipient_ref,created_by,created_at", "created_at"
+        ),
+    ),
+    "tax_handoff_evidence_policies": (
+        ReturnSource(
+            "tax_handoff_evidence_policies",
+            "policy_ref,period_start,period_end,required_kinds,"
+            "approval_valid_for_seconds,created_by,created_at",
+            "created_at",
+        ),
+    ),
+    "tax_handoff_evidence_links": (
+        ReturnSource(
+            "tax_handoff_evidence_links",
+            "link_ref,period_start,period_end,kind_key,track_id,created_by,created_at",
+            "created_at",
+        ),
+    ),
+    "tax_handoff_evidence_link_changes": (
+        ReturnSource(
+            "tax_handoff_evidence_link_changes",
+            "change_ref,link_ref,version,active,reason,changed_by,changed_at,created_at",
+            "created_at",
+        ),
+    ),
+    "tax_handoff_packets": (
+        ReturnSource(
+            "tax_handoff_packets",
+            "packet_ref,recipient_ref,policy_ref,period_start,period_end,"
+            "required_kinds,source_gaps,documents,state,content_sha256,fingerprint,byte_size,"
+            "created_by,created_at,stored_at,evidence_revision",
+            "created_at",
+        ),
+    ),
+    "tax_handoff_packet_approvals": (
+        ReturnSource(
+            "tax_handoff_packet_approvals",
+            "approval_ref,packet_ref,packet_fingerprint,approver_ref,approved_at,expires_at",
+            "approved_at",
+        ),
+    ),
+    "tax_handoff_owner_reports": (
+        ReturnSource(
+            "tax_handoff_owner_reports",
+            "report_ref,packet_ref,approval_ref,packet_fingerprint,"
+            "owner_ref,handed_over_at,reported_at,provider_receipt,"
+            "recipient_acknowledged,professional_review_done",
+            "reported_at",
+        ),
+    ),
     "grant_application_sources": (
         ReturnSource(
             "grant_application_sources",
-            "id,case_id,opportunity_id,source_version,source_url,content_type,content_sha256,observed_at,retention_until",
+            "id,case_id,opportunity_id,source_version,source_url,content_type,"
+            "content_sha256,observed_at,retention_until",
             "observed_at",
         ),
     ),
     "store_profile": (
         ReturnSource(
             "stores",
-            "id,name,biz_type,region,address,annual_revenue_krw,employee_count,business_day_cutoff_hour",
+            "id,name,biz_type,region,address,annual_revenue_krw,"
+            "employee_count,business_day_cutoff_hour",
             None,
             "id",
         ),
@@ -104,7 +201,8 @@ RETURN_SOURCES: dict[str, tuple[ReturnSource, ...]] = {
     "attendance": (
         ReturnSource(
             "attendance_records",
-            "id,work_date,staff_id,status,late_minutes,early_minutes,worked_hours,planned_hours,early_leave_reason",
+            "id,work_date,staff_id,status,late_minutes,early_minutes,"
+            "worked_hours,planned_hours,early_leave_reason",
             "work_date",
             date_only=True,
         ),
@@ -112,7 +210,8 @@ RETURN_SOURCES: dict[str, tuple[ReturnSource, ...]] = {
     "sales": (
         ReturnSource(
             "sales",
-            "id,sold_at,menu_id,qty,amount,units_sold,source,source_row_id,business_date,ingested_at",
+            "id,sold_at,menu_id,qty,amount,units_sold,source,source_row_id,"
+            "business_date,ingested_at",
             "sold_at",
         ),
     ),
@@ -140,11 +239,48 @@ RETURN_SOURCES: dict[str, tuple[ReturnSource, ...]] = {
             "id,entry_kind,source_label,source_ref,currency,amount_minor,gross_minor,"
             "cancel_minor,fee_minor,period_start_at,period_end_at,first_business_date,"
             "last_business_date,period_aligned,cutoff_hour,expected_deposit_on,deposited_at,"
-            "deposited_on,settles_label_key,settles_ref,created_by,created_at",
+            "deposited_on,settles_label_key,settles_ref,created_by,created_at,"
+            "replaces_entry_id,correction_reason,is_void",
+            "created_at",
+        ),
+    ),
+    # 추가만 가능한 원장. 중복 방지용 idempotency_key는 점주 반환 자료가 아니라서 뺀다.
+    "schedule_participant_objections": (
+        ReturnSource(
+            "schedule_participant_objections",
+            "objection_id,cycle_id,confirmation_id,draft_version,actor_id,membership_id,"
+            "assignment_id,reason,created_at",
+            "created_at",
+        ),
+    ),
+    "schedule_objection_responses": (
+        ReturnSource(
+            "schedule_objection_responses",
+            "response_id,objection_id,responder_id,outcome,note,created_at",
+            "created_at",
+        ),
+    ),
+    "store_staffing_demand_versions": (
+        ReturnSource(
+            "store_staffing_demand_versions",
+            "version,slots,created_by,created_at",
+            "created_at",
+        ),
+    ),
+    "attendance_manual_entries": (
+        ReturnSource(
+            "attendance_manual_entries",
+            "attendance_id,entry_kind,entered_by,reason,created_at",
             "created_at",
         ),
     ),
     "inventory": (
+        ReturnSource(
+            "inventory_policies",
+            "id,sku,version,unit,target_cover_days,safety_stock_units,lead_time_days,"
+            "pack_size,min_order_qty,supplier_id,freshness_max_hours,created_at",
+            "created_at",
+        ),
         ReturnSource(
             "inventory_items", "id,sku,name,on_hand,unit_cost_krw,updated_at", "updated_at"
         ),
@@ -215,7 +351,8 @@ RETURN_SOURCES: dict[str, tuple[ReturnSource, ...]] = {
             "inventory_supplier_events",
             "id,demand_id,allocation_id,kind,attestation_id,requested_quantity,requested_unit,"
             "accepted_quantity,cancelled_quantity,released_quantity,"
-            "unallocated_accepted_quantity,occurred_at,source_ref,evidence_basis,created_by,created_at",
+            "unallocated_accepted_quantity,occurred_at,source_ref,"
+            "evidence_basis,created_by,created_at",
             "created_at",
         ),
         ReturnSource(
@@ -234,7 +371,8 @@ RETURN_SOURCES: dict[str, tuple[ReturnSource, ...]] = {
         ReturnSource(
             "inventory_reallocation_settlements",
             "id,reallocation_id,demand_id,allocation_id,source_receipt_id,source_supplier_event_id,"
-            "received_quantity,released_quantity,source_quantity,reservation_id,created_by,created_at",
+            "received_quantity,released_quantity,source_quantity,"
+            "reservation_id,created_by,created_at",
             "created_at",
         ),
         ReturnSource(
@@ -307,28 +445,32 @@ RETURN_SOURCES: dict[str, tuple[ReturnSource, ...]] = {
     "operations": (
         ReturnSource(
             "operation_sessions",
-            "session_id,operation_kind,business_date,template_id,template_version,template_sha256,template_snapshot,lifecycle,opened_at,due_at,closed_at,version,created_at,updated_at",
+            "session_id,operation_kind,business_date,template_id,"
+            "template_version,template_sha256,template_snapshot,lifecycle,opened_at,due_at,closed_at,version,created_at,updated_at",
             "created_at",
         ),
     ),
     "operation_evidence": (
         ReturnSource(
             "operation_item_evidence",
-            "evidence_id,session_id,item_id,assignment_generation,evidence_ref,kind,submitted_by,observed_at,received_at,content_sha256,purpose,consent_ref,retention_until,privacy_class,created_at",
+            "evidence_id,session_id,item_id,assignment_generation,"
+            "evidence_ref,kind,submitted_by,observed_at,received_at,content_sha256,purpose,consent_ref,retention_until,privacy_class,created_at",
             "observed_at",
         ),
     ),
     "pos_connection": (
         ReturnSource(
             "pos_connections",
-            "id,provider,merchant_ref,consent_version,status,connected_at,contract_version,contract_migration_state",
+            "id,provider,merchant_ref,consent_version,status,connected_at,"
+            "contract_version,contract_migration_state",
             "connected_at",
         ),
     ),
     "runtime_runs": (
         ReturnSource(
             "graph_runs",
-            "run_id,run_version,status,termination_reason,created_at,updated_at,capability,execution_mode,stop_requested_at,stop_reason,workflow_declaration_ref",
+            "run_id,run_version,status,termination_reason,created_at,"
+            "updated_at,capability,execution_mode,stop_requested_at,stop_reason,workflow_declaration_ref",
             "created_at",
         ),
     ),
@@ -360,12 +502,69 @@ RETURN_SOURCES: dict[str, tuple[ReturnSource, ...]] = {
         ReturnSource(
             "agent_conversation_messages",
             "message_id,conversation_id,client_message_id,sequence,role,content_id,"
-            "content_sha256,created_at,selected_store_id",
+            "content_sha256,created_at,selected_store_id,target_case_id,"
+            "target_case_version,target_interaction_version,selected_workflow_id,"
+            "expected_workflow_revision,workflow_run_id",
             "created_at",
             scope_sql=_conversation_scope("agent_conversation_messages"),
         ),
     ),
     "manager_intents": (
+        ReturnSource(
+            "store_workflows",
+            "workflow_id,store_id,draft_revision,active_revision,layout_revision,layout,state,"
+            "created_by,created_at,updated_at,control_version,cancellation_epoch,"
+            "current_activation_command_id,next_due_at,last_schedule_error,last_schedule_checked_at",
+            "created_at",
+        ),
+        ReturnSource(
+            "store_workflow_revisions",
+            "workflow_id,store_id,revision,definition,semantic_digest,created_by,created_at",
+            "created_at",
+            identity=("workflow_id", "revision"),
+        ),
+        ReturnSource(
+            "store_workflow_commands",
+            "command_id,store_id,workflow_id,actor_id,operation,request_digest,created_at",
+            "created_at",
+        ),
+        ReturnSource(
+            "store_workflow_activations",
+            "command_id,store_id,workflow_id,revision,state,actor_id,created_at,"
+            "acting_for_role,membership_ref",
+            "created_at",
+        ),
+        ReturnSource(
+            "store_workflow_runs",
+            "run_id,store_id,workflow_id,revision,semantic_digest,requested_by,command_id,"
+            "business_date,status,conversation_id,message_id,agent_run_id,result,error_code,"
+            "created_at,updated_at,trigger_kind,activation_command_id,scheduled_for_at,"
+            "cancellation_epoch,coalesced_from_at",
+            "created_at",
+        ),
+        ReturnSource(
+            "store_workflow_run_steps",
+            "run_id,store_id,node_id,node_type,ordinal,output,created_at,started_at,"
+            "finished_at,status,reason_codes,source_refs,branch",
+            "created_at",
+            identity=("run_id", "node_id"),
+        ),
+        ReturnSource(
+            "store_workflow_trials",
+            "trial_id,store_id,workflow_id,revision,semantic_digest,definition,command_id,"
+            "requested_by,request_digest,business_date,input_snapshot,runtime,runtime_version,"
+            "mode,simulation_only,status,steps,simulation_result,error_code,created_at",
+            "created_at",
+        ),
+        ReturnSource(
+            "store_workflow_change_sets",
+            "change_id,store_id,workflow_id,command_id,request_digest,actor_id,origin,"
+            "source_message_id,operations,summary,base_draft_revision,base_active_revision,"
+            "base_control_version,base_state,proposed_definition,proposed_semantic_digest,"
+            "check_report,status,result_revision,undo_revision,failure_code,closed_command_id,"
+            "closed_by,closed_at,created_at,updated_at",
+            "created_at",
+        ),
         ReturnSource(
             "agent_intent_drafts",
             "intent_id,conversation_id,owner_actor_id,source_message_id,item_index,"
@@ -430,6 +629,34 @@ RETURN_SOURCES: dict[str, tuple[ReturnSource, ...]] = {
     ),
     "manager_cases": (
         ReturnSource(
+            "agent_remote_calls",
+            "call_id,run_id,operation_ref,store_id,method,request_sha256,"
+            "state,created_at,completed_at,expires_at",
+            "created_at",
+        ),
+        ReturnSource(
+            "agent_remote_call_payloads",
+            "call_id,run_id,store_id,reply,created_at,expires_at",
+            "created_at",
+            scope_sql="store_id=%(store)s AND expires_at>clock_timestamp()",
+        ),
+        ReturnSource(
+            "agent_remote_executions",
+            "run_id,source,stopped,last_polled_at,result_key,result_ref,result_sha256,"
+            "result_status,result_message_id,result_native_run_id,settled_run_version",
+            None,
+            scope_sql="source->>'store_id'=%(store)s::text",
+        ),
+        ReturnSource(
+            "agent_remote_operations",
+            "operation_id,run_id,value,sending,consumed,native_run_id,created_at",
+            "created_at",
+            scope_sql=(
+                "run_id IN (SELECT e.run_id FROM agent_remote_executions e "
+                "WHERE e.tenant_id=%(tenant)s AND e.source->>'store_id'=%(store)s::text)"
+            ),
+        ),
+        ReturnSource(
             "manager_cases",
             "case_id,store_id,kind,feature_id,primary_capability_id,source_type,source_ref,"
             "goal_ref,title,severity,user_attention,next_user_action,owner_kind,owner_ref,"
@@ -441,7 +668,7 @@ RETURN_SOURCES: dict[str, tuple[ReturnSource, ...]] = {
         ReturnSource(
             "agent_manager_case_notes",
             "note_id,case_id,store_id,receipt_id,owner_actor_id,kind,body,content_sha256,"
-            "created_at,expires_at,retention_policy_ref,conflicting_instructions",
+            "created_at,expires_at,retention_policy_ref,conflicting_instructions,question_purpose",
             "created_at",
         ),
         ReturnSource(
@@ -617,6 +844,106 @@ def capture_originals(
     }
 
 
+def capture_tax_packets(
+    cur: Any, request: dict[str, Any], storage: StoragePort | None
+) -> dict[str, Any]:
+    from src.domain.interfaces.ports import TaxHandoffActor
+    from src.infrastructure.persistence.tax_handoff_packets import PostgresTaxHandoffPackets
+
+    tenant, store = str(request["tenant_id"]), str(request["store_id"])
+    cur.execute("SELECT app.current_actor_id() AS actor,app.current_actor_role() AS role")
+    identity = cur.fetchone()
+    actor = TaxHandoffActor(tenant, identity["actor"], identity["role"], store)
+    resource = capture_resource(
+        cur, tenant, store, request["return_cutoff_at"], "tax_handoff_packets"
+    )
+    total = 0
+    for row in resource["rows"]:
+        for evidence in row["documents"]:
+            try:
+                original = PostgresTaxHandoffPackets._document(
+                    cur, actor, store, evidence["revision_ref"]
+                )
+            except Exception as exc:
+                raise GovernanceConflict("tax packet original source access changed") from exc
+            if original is None or (original["content_hash"], original["digest"]) != (
+                evidence["original_sha256"],
+                evidence["manifest_sha256"],
+            ):
+                raise GovernanceConflict("tax packet original source access changed")
+        cur.execute(
+            "SELECT pending_content,blob_key,state FROM tax_handoff_packets "
+            "WHERE tenant_id=%s AND store_id=%s AND packet_ref=%s",
+            (tenant, store, row["packet_ref"]),
+        )
+        source = cur.fetchone()
+        expected = (
+            f"{tenant}/stores/{store}/tax-handoff/{row['packet_ref']}/{row['content_sha256']}.zip"
+        )
+        if source is None or source["blob_key"] != expected:
+            raise GovernanceConflict("tax packet source is outside its verified scope")
+        if source["state"] == "pending":
+            content = bytes(source["pending_content"])
+        else:
+            if storage is None:
+                raise GovernanceConflict("verified tax packet storage is unavailable")
+            try:
+                content = storage.get(expected)
+            except Exception as exc:
+                raise GovernanceConflict("tax packet could not be read") from exc
+        if (
+            not isinstance(content, bytes)
+            or len(content) != row["byte_size"]
+            or hashlib.sha256(content).hexdigest() != row["content_sha256"]
+        ):
+            raise GovernanceConflict("tax packet bytes differ from their prepared source")
+        encoded = base64.b64encode(content).decode("ascii")
+        total += len(encoded)
+        if total > MAX_RETURN_BYTES:
+            raise InvalidValue("tax packets exceed the bounded return size")
+        row.update(contentBase64=encoded, encoding="base64", contentType="application/zip")
+    return resource
+
+
+def capture_private_tax_originals(
+    cur: Any, request: dict[str, Any], storage: StoragePort | None
+) -> dict[str, Any]:
+    from src.infrastructure.persistence.tax_handoff_packets import PostgresTaxHandoffPackets
+
+    tenant, store = str(request["tenant_id"]), str(request["store_id"])
+    resource = capture_resource(
+        cur, tenant, store, request["return_cutoff_at"], "tax_handoff_originals"
+    )
+    total = 0
+    for item in resource["rows"]:
+        row = PostgresTaxHandoffPackets._original_row(
+            cur, tenant, store, item["original_ref"], body=True
+        )
+        try:
+            original = PostgresTaxHandoffPackets._original_value(row)
+            content = (
+                bytes(row["pending_content"])
+                if original.storage_state == "pending"
+                else storage.get(original.blob_key())
+                if storage is not None
+                else None
+            )
+        except Exception as exc:
+            raise GovernanceConflict("private tax original cannot be verified") from exc
+        if (
+            not isinstance(content, bytes)
+            or len(content) != original.byte_size
+            or hashlib.sha256(content).hexdigest() != original.original_sha256
+        ):
+            raise GovernanceConflict("private tax original bytes differ from their source")
+        encoded = base64.b64encode(content).decode("ascii")
+        total += len(encoded)
+        if total > MAX_RETURN_BYTES:
+            raise InvalidValue("private tax originals exceed the bounded return size")
+        item.update(contentBase64=encoded, encoding="base64", contentType=original.content_type)
+    return resource
+
+
 def _payload(
     cur: Any,
     request: dict[str, Any],
@@ -626,6 +953,10 @@ def _payload(
     resources = {
         kind: capture_originals(cur, request, storage)
         if kind == "knowledge_original"
+        else capture_tax_packets(cur, request, storage)
+        if kind == "tax_handoff_packets"
+        else capture_private_tax_originals(cur, request, storage)
+        if kind == "tax_handoff_originals"
         else capture_resource(
             cur,
             str(request["tenant_id"]),

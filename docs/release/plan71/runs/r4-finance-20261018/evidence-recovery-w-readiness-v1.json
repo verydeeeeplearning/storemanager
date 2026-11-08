@@ -1,0 +1,92 @@
+{
+  "merge_performed": false,
+  "candidate": "evidence-recovery-checkpoint-v2.json",
+  "checks": {
+    "TESTING.md": {
+      "expected_W_baseline": "6dc676015928be23981fa7984c78b40a4bbd994bae0404f38e6dc6673207003d",
+      "current_W": "6dc676015928be23981fa7984c78b40a4bbd994bae0404f38e6dc6673207003d",
+      "unchanged_W_or_new_path": true
+    },
+    "src/application/use_cases/tax_handoff_packets.py": {
+      "expected_W_baseline": "ce9542a5b11651c707f182017b112c81d0b06770c912780d2b4f15ab4c5b7fb1",
+      "current_W": "ce9542a5b11651c707f182017b112c81d0b06770c912780d2b4f15ab4c5b7fb1",
+      "unchanged_W_or_new_path": true
+    },
+    "src/domain/interfaces/ports/tax_handoff.py": {
+      "expected_W_baseline": "7ce219241d160cd1cce2b5b85da985a8a3f951d8a66f62e54bb4dd2454cb8777",
+      "current_W": "7ce219241d160cd1cce2b5b85da985a8a3f951d8a66f62e54bb4dd2454cb8777",
+      "unchanged_W_or_new_path": true
+    },
+    "src/domain/services/governance.py": {
+      "expected_W_baseline": "1e85d5aefd5a31cefa7e974cd23bce22936aae0fc8c02c7d8558820280974097",
+      "current_W": "1e85d5aefd5a31cefa7e974cd23bce22936aae0fc8c02c7d8558820280974097",
+      "unchanged_W_or_new_path": true
+    },
+    "src/domain/services/tax_handoff_packet.py": {
+      "expected_W_baseline": "a6d5d65f30d80d88b12c93c67e40f7fd83ef927691202f56c191ee2f9c987061",
+      "current_W": "a6d5d65f30d80d88b12c93c67e40f7fd83ef927691202f56c191ee2f9c987061",
+      "unchanged_W_or_new_path": true
+    },
+    "src/domain/value_objects/tax_handoff_packet.py": {
+      "expected_W_baseline": "89d009b83c06a57925e7b62e238f0f428eb5254fee0840fd83b908e16c5c9115",
+      "current_W": "89d009b83c06a57925e7b62e238f0f428eb5254fee0840fd83b908e16c5c9115",
+      "unchanged_W_or_new_path": true
+    },
+    "src/infrastructure/api/tax_handoff_packets.py": {
+      "expected_W_baseline": "ae1a4711a9be25929c048541ee68beed807ba6f088d05e7571e795a6f6761161",
+      "current_W": "ae1a4711a9be25929c048541ee68beed807ba6f088d05e7571e795a6f6761161",
+      "unchanged_W_or_new_path": true
+    },
+    "src/infrastructure/governance/return_artifact.py": {
+      "expected_W_baseline": "f37c0ca322afff21314a707195617d0dc2a25d64c81ae51181d51d6723357da2",
+      "current_W": "f37c0ca322afff21314a707195617d0dc2a25d64c81ae51181d51d6723357da2",
+      "unchanged_W_or_new_path": true
+    },
+    "src/infrastructure/governance/store.py": {
+      "expected_W_baseline": "da062795603c720ad862447be83a4bede2c43f3d7f3e5f499325137758c642af",
+      "current_W": "da062795603c720ad862447be83a4bede2c43f3d7f3e5f499325137758c642af",
+      "unchanged_W_or_new_path": true
+    },
+    "src/infrastructure/persistence/migrations/0355_p71_tax_evidence_changes.sql": {
+      "expected_W_baseline": null,
+      "current_W": null,
+      "unchanged_W_or_new_path": true
+    },
+    "src/infrastructure/persistence/tax_handoff_packets.py": {
+      "expected_W_baseline": "e0c846b5d701ff38496162f229540d324e5ab4f29e7f9eb5ec42c5536ae3a26a",
+      "current_W": "e0c846b5d701ff38496162f229540d324e5ab4f29e7f9eb5ec42c5536ae3a26a",
+      "unchanged_W_or_new_path": true
+    },
+    "test/conftest.py": {
+      "expected_W_baseline": "09a4dd71c197a63b8182808b8d78f7a5a6aa47244c1556a2625d3561a5537236",
+      "current_W": "09a4dd71c197a63b8182808b8d78f7a5a6aa47244c1556a2625d3561a5537236",
+      "unchanged_W_or_new_path": true
+    },
+    "test/integration/test_tax_evidence_changes_pg.py": {
+      "expected_W_baseline": null,
+      "current_W": null,
+      "unchanged_W_or_new_path": true
+    },
+    "test/integration/test_tax_handoff_packets_pg.py": {
+      "expected_W_baseline": "4fbb6633701a20f7af8d1213fd51450937937f230fe02218124f139972715184",
+      "current_W": "4fbb6633701a20f7af8d1213fd51450937937f230fe02218124f139972715184",
+      "unchanged_W_or_new_path": true
+    },
+    "test/unit/api/test_tax_evidence_changes_contract.py": {
+      "expected_W_baseline": null,
+      "current_W": null,
+      "unchanged_W_or_new_path": true
+    },
+    "test/unit/domain/test_runtime_contracts.py": {
+      "expected_W_baseline": "7f5718c3f3f9ce91b780058cb51aa5555957ab8928755325b2a5037b68c2e215",
+      "current_W": "7f5718c3f3f9ce91b780058cb51aa5555957ab8928755325b2a5037b68c2e215",
+      "unchanged_W_or_new_path": true
+    },
+    "test/unit/domain/test_tax_evidence_changes.py": {
+      "expected_W_baseline": null,
+      "current_W": null,
+      "unchanged_W_or_new_path": true
+    }
+  },
+  "remaining": "Owner UI,BFF,generated types,parser and browser before W integration. Preserve newer W evaluation fixture and ledger updates."
+}

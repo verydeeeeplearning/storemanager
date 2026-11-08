@@ -24,9 +24,12 @@ class ManagerAgentQuestions:
         store_id: str,
         body: str,
         idempotency_key: str,
+        conversation_id: str | None = None,
     ) -> ManagerQuestionReply:
         memory_uuid(note_id, "note_id")
         memory_uuid(store_id, "store_id")
+        if conversation_id is not None:
+            memory_uuid(conversation_id, "conversation_id")
         text = validate_question_reply(body, idempotency_key)
         access = self._access.resolve(identity)
         if (
@@ -34,18 +37,33 @@ class ManagerAgentQuestions:
             or store_id not in access.authorized_store_ids
         ):
             raise PermissionDenied("question reply requires the current private store scope")
+        if conversation_id is not None:
+            return self._notes.reply(
+                note_id,
+                access,
+                store_id=store_id,
+                body=text,
+                idempotency_key=idempotency_key,
+                conversation_id=conversation_id,
+            )
         return self._notes.reply(
             note_id, access, store_id=store_id, body=text, idempotency_key=idempotency_key
         )
 
     def list(
-        self, identity: AuthoringIdentity, *, store_id: str
+        self, identity: AuthoringIdentity, *, store_id: str, case_id: str | None = None
     ) -> tuple[ManagerAgentCaseNote, ...]:
         memory_uuid(store_id, "store_id")
+        if case_id is not None:
+            memory_uuid(case_id, "case_id")
         access = self._access.resolve(identity)
         if (
             access.role not in {"owner", "hq_admin", "store_manager"}
             or store_id not in access.authorized_store_ids
         ):
             raise PermissionDenied("questions require the current private acceptor store scope")
+        if case_id is not None:
+            return self._notes.pending_questions(
+                access, store_id=store_id, case_id=case_id, limit=50
+            )
         return self._notes.pending_questions(access, store_id=store_id, limit=50)

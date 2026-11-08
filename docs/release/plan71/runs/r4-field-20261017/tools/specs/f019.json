@@ -1,0 +1,26 @@
+{
+ "out": "docs/release/plan71/runs/r4-field-20261017/vacancy-revision-draft-mutations.json",
+ "tests": ["test/integration/test_vacancy_revision_draft_pg.py"],
+ "mutations": [
+  {"name": "unavailable_reply_accepted", "file": "src/infrastructure/api/schedules.py",
+   "old": "or reply[\"payload\"].get(\"response\") != \"available\"", "new": "or False"},
+  {"name": "stale_reply_accepted", "file": "src/infrastructure/api/schedules.py",
+   "old": "or str(reply[\"id\"]) != str(selection[\"payload\"].get(\"response_id\"))", "new": "or False"},
+  {"name": "withdrawal_ignored", "file": "src/infrastructure/api/schedules.py",
+   "old": "raise ScheduleVersionConflict(\"the selected candidate withdrew\")", "new": "pass"},
+  {"name": "newer_draft_ignored", "file": "src/infrastructure/api/schedules.py",
+   "old": "int(cycle[\"current_draft_version\"]) != confirmed", "new": "False"},
+  {"name": "unconfirmed_cycle_ignored", "file": "src/infrastructure/api/schedules.py",
+   "old": "or cycle[\"confirmed_version\"] != confirmed", "new": "or False"},
+  {"name": "other_persons_assignment_swapped", "file": "src/infrastructure/api/schedules.py",
+   "old": "if str(stored[\"staff_id\"]) != str(vacancy[\"staff_id\"]):", "new": "if False:"},
+  {"name": "unpublished_shift_accepted", "file": "src/infrastructure/api/schedules.py",
+   "old": "if published is None or not published[\"schedule_assignment_id\"]:", "new": "if False:"},
+  {"name": "stale_base_version", "file": "src/infrastructure/api/schedules.py",
+   "old": "expected_version=current_version,", "new": "expected_version=0,"},
+  {"name": "replay_key_not_stable", "file": "src/infrastructure/api/schedules.py",
+   "old": "idempotency_key=key,", "new": "idempotency_key=f\"{key}:{uuid4()}\","},
+  {"name": "action_never_offered", "file": "src/infrastructure/api/schedules.py",
+   "old": "\"create_revision_draft\",", "new": "\"propose_selection\","}
+ ]
+}

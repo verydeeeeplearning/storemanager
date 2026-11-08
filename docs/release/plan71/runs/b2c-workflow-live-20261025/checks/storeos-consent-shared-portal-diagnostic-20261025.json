@@ -1,0 +1,405 @@
+{
+  "scope": "original full app, shared TestClient lifespan portal, two original DB writer calls synchronized before entry; no workflow/business/auth code changes",
+  "records": [
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[True]-shared-0",
+      "same_key": true,
+      "asgi_threads": [
+        30796,
+        30796
+      ],
+      "loop_ids": [
+        2117758785856,
+        2117758785856
+      ],
+      "writer_threads": [
+        66816,
+        35252
+      ],
+      "statuses": [
+        201,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[True]-shared-1",
+      "same_key": true,
+      "asgi_threads": [
+        55816,
+        55816
+      ],
+      "loop_ids": [
+        2117759126736,
+        2117759126736
+      ],
+      "writer_threads": [
+        77176,
+        62052
+      ],
+      "statuses": [
+        201,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[True]-shared-2",
+      "same_key": true,
+      "asgi_threads": [
+        66616,
+        66616
+      ],
+      "loop_ids": [
+        2117779881680,
+        2117779881680
+      ],
+      "writer_threads": [
+        66132,
+        54620
+      ],
+      "statuses": [
+        201,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[True]-shared-3",
+      "same_key": true,
+      "asgi_threads": [
+        55356,
+        55356
+      ],
+      "loop_ids": [
+        2117697495744,
+        2117697495744
+      ],
+      "writer_threads": [
+        77644,
+        65788
+      ],
+      "statuses": [
+        201,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[True]-shared-4",
+      "same_key": true,
+      "asgi_threads": [
+        46732,
+        46732
+      ],
+      "loop_ids": [
+        2117697493616,
+        2117697493616
+      ],
+      "writer_threads": [
+        67080,
+        20940
+      ],
+      "statuses": [
+        201,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[True]-shared-5",
+      "same_key": true,
+      "asgi_threads": [
+        31888,
+        31888
+      ],
+      "loop_ids": [
+        2117697497872,
+        2117697497872
+      ],
+      "writer_threads": [
+        57604,
+        53208
+      ],
+      "statuses": [
+        201,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[True]-shared-6",
+      "same_key": true,
+      "asgi_threads": [
+        23000,
+        23000
+      ],
+      "loop_ids": [
+        2117697493312,
+        2117697493312
+      ],
+      "writer_threads": [
+        26228,
+        21788
+      ],
+      "statuses": [
+        201,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[True]-shared-7",
+      "same_key": true,
+      "asgi_threads": [
+        54148,
+        54148
+      ],
+      "loop_ids": [
+        2117697497568,
+        2117697497568
+      ],
+      "writer_threads": [
+        32124,
+        72888
+      ],
+      "statuses": [
+        201,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[True]-shared-8",
+      "same_key": true,
+      "asgi_threads": [
+        51880,
+        51880
+      ],
+      "loop_ids": [
+        2117697491184,
+        2117697491184
+      ],
+      "writer_threads": [
+        13236,
+        832
+      ],
+      "statuses": [
+        201,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[True]-shared-9",
+      "same_key": true,
+      "asgi_threads": [
+        72884,
+        72884
+      ],
+      "loop_ids": [
+        2117697496960,
+        2117697496960
+      ],
+      "writer_threads": [
+        78360,
+        38176
+      ],
+      "statuses": [
+        201,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[False]-shared-0",
+      "same_key": false,
+      "asgi_threads": [
+        61984,
+        61984
+      ],
+      "loop_ids": [
+        2117697490272,
+        2117697490272
+      ],
+      "writer_threads": [
+        26992,
+        41088
+      ],
+      "statuses": [
+        409,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[False]-shared-1",
+      "same_key": false,
+      "asgi_threads": [
+        59972,
+        59972
+      ],
+      "loop_ids": [
+        2117697494528,
+        2117697494528
+      ],
+      "writer_threads": [
+        57976,
+        55664
+      ],
+      "statuses": [
+        409,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[False]-shared-2",
+      "same_key": false,
+      "asgi_threads": [
+        53972,
+        53972
+      ],
+      "loop_ids": [
+        2117697495136,
+        2117697495136
+      ],
+      "writer_threads": [
+        80680,
+        36336
+      ],
+      "statuses": [
+        409,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[False]-shared-3",
+      "same_key": false,
+      "asgi_threads": [
+        48236,
+        48236
+      ],
+      "loop_ids": [
+        2117697494224,
+        2117697494224
+      ],
+      "writer_threads": [
+        80212,
+        62836
+      ],
+      "statuses": [
+        409,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[False]-shared-4",
+      "same_key": false,
+      "asgi_threads": [
+        39056,
+        39056
+      ],
+      "loop_ids": [
+        2117697496048,
+        2117697496048
+      ],
+      "writer_threads": [
+        13072,
+        43384
+      ],
+      "statuses": [
+        409,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[False]-shared-5",
+      "same_key": false,
+      "asgi_threads": [
+        66292,
+        66292
+      ],
+      "loop_ids": [
+        2117697490576,
+        2117697490576
+      ],
+      "writer_threads": [
+        71788,
+        36268
+      ],
+      "statuses": [
+        409,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[False]-shared-6",
+      "same_key": false,
+      "asgi_threads": [
+        75912,
+        75912
+      ],
+      "loop_ids": [
+        2117697497264,
+        2117697497264
+      ],
+      "writer_threads": [
+        60468,
+        48300
+      ],
+      "statuses": [
+        409,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[False]-shared-7",
+      "same_key": false,
+      "asgi_threads": [
+        41692,
+        41692
+      ],
+      "loop_ids": [
+        2117697492096,
+        2117697492096
+      ],
+      "writer_threads": [
+        71752,
+        3428
+      ],
+      "statuses": [
+        409,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[False]-shared-8",
+      "same_key": false,
+      "asgi_threads": [
+        20736,
+        20736
+      ],
+      "loop_ids": [
+        2117697491488,
+        2117697491488
+      ],
+      "writer_threads": [
+        75332,
+        52232
+      ],
+      "statuses": [
+        409,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[False]-shared-9",
+      "same_key": false,
+      "asgi_threads": [
+        68376,
+        68376
+      ],
+      "loop_ids": [
+        2117697490880,
+        2117697490880
+      ],
+      "writer_threads": [
+        69156,
+        71072
+      ],
+      "statuses": [
+        409,
+        201
+      ]
+    }
+  ]
+}

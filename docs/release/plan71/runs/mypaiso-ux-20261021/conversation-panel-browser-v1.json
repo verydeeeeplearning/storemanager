@@ -1,0 +1,21 @@
+{
+  "date": "2026-10-22",
+  "boundary": "Actual W Next dev server + local synthetic API; no real model or customer database",
+  "current_page": "/manager/context",
+  "workspace_preserved": true,
+  "desktop": { "effective_width": 1162, "panel_modal": false, "horizontal_overflow": false, "visible_action_radius": "10px" },
+  "narrow": { "requested_width": 320, "effective_width": 302, "panel_modal": true, "keyboard_focus_inside": true, "horizontal_overflow": false },
+  "escape_closes_panel": true,
+  "focus_returns_to_launcher": true,
+  "reopen_keeps_workspace": true,
+  "legacy_today_floating_launcher": { "page": "/today", "workspace_preserved": true, "panel_opened": true, "horizontal_overflow": false },
+  "source_component_draft_retention": "Unit integration with a controlled conversation component; no user draft was overwritten during browser checks",
+  "failure_and_repair": [
+    "A viewport callback attempted showModal on a detached dialog, producing InvalidStateError and leaving an empty panel column.",
+    "The real failure was reproduced with a queued resize after unmount. A second regression reproduced an unwanted reopen after close.",
+    "The effect now uses the current connected dialog, opens after layout on a frame, and rejects callbacks after cleanup. It cancels pending frames.",
+    "After loading the repaired source, desktop to narrow modal and back, Tab containment, Escape, focus return and reopen were checked. Viewport overrides were reset."
+  ],
+  "screenshots": ["tmp/mypaiso-panel-desktop-final-20261022.png", "tmp/mypaiso-panel-mobile-final-20261022.png"],
+  "not_checked": ["real mobile hardware and virtual keyboard", "full accessibility certification", "real model/Agent execution", "production deployment"]
+}

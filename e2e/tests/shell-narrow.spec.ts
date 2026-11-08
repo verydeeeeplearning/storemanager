@@ -99,6 +99,27 @@ for (const width of [320, 375, 768]) {
   });
 }
 
+for (const width of [320, 390, 768]) {
+  test(`${width}px 에서 본문 스크롤 영역이 하단 메뉴 위에서 끝난다 (webapp-upgrade F10)`, async ({ page }) => {
+    /* 🔴 탭바가 본문 위에 떠 있으면 첫 화면 끝 문장이 탭바 뒤로 들어간다 — 등록 진행 768px 에서
+       결제 안내 문장이 탭바 글자와 겹쳤다(webapp-upgrade R1, 2026-10-31).
+       🔒 문서 높이가 아니라 두 상자의 경계를 직접 대조한다. */
+    await page.setViewportSize({ width, height: 812 });
+    await page.goto('/today');
+    const got = await page.evaluate(() => {
+      const main = document.querySelector('#pos-content')?.getBoundingClientRect();
+      const rail = document.querySelector('.pos-rail')?.getBoundingClientRect();
+      return main && rail ? { mainBottom: main.bottom, railTop: rail.top, railHeight: rail.height, vh: innerHeight } : null;
+    });
+    expect(got, '본문 영역이나 하단 메뉴를 못 찾았다').not.toBeNull();
+    // 양성 대조 — 하단 메뉴가 실제로 화면 아래에 있어야 이 비교가 뜻을 갖는다.
+    expect(got!.railHeight).toBeGreaterThan(0);
+    expect(Math.round(got!.railTop + got!.railHeight)).toBeLessThanOrEqual(got!.vh + 1);
+    expect(got!.mainBottom, `본문 아래 끝 ${got!.mainBottom}, 메뉴 위 끝 ${got!.railTop}`)
+      .toBeLessThanOrEqual(got!.railTop + 1);
+  });
+}
+
 test('320px 에서 본문 가용 폭이 280px 이상이다', async ({ page }) => {
   /* 🔒 비율이 아니라 **절대 폭**으로도 못박는다. 비율만 두면 뷰포트가 좁아질 때 같은
      비율로 함께 좁아져 "통과" 하는데, 폼 한 줄이 들어가는지는 절대 폭이 정한다. */

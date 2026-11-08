@@ -118,11 +118,80 @@ _CONVERSATION_BOUND = (
     "대화 메시지에 외래 키로 묶인 파생 기록이다. 이 기록이 있는 대화는 삭제하지 않고 보류한다."
 )
 _LEDGER = "변경 불가 원장이다. 내용이 아니라 식별자와 해시를 담으며, 삭제는 보존 결정이 필요하다."
+_WORKFLOW_RECORD = "업무 정의·실행 결과와 결속된 보존 기록이다. 삭제하려면 보존 기준과 참조 순서를 먼저 확정해야 한다."
 _MECHANISM = (
     "처리 장치(임대, 하트비트, 재생 캐시, 서명 키 등)이다. 개인 내용이 없어 반환 대상이 아니다."
 )
 
 MANAGER_TABLE_DISPOSITION: dict[str, TableDisposition] = {
+    "agent_remote_calls": _d(
+        "manager_cases",
+        "manager_case",
+        "모델·도구 호출의 입력 해시와 소비 표이다. 응답 삭제 뒤에도 중복 실행 방지를 위해 보존 검토로 남긴다.",
+    ),
+    "agent_remote_call_payloads": _d(
+        "manager_cases",
+        "manager_operational_output",
+        "입력 기한을 상속한 일시 응답이다. 유효한 응답만 반환하며 응답을 파기해도 별도 소비 표는 지우지 않는다.",
+    ),
+    "agent_remote_executions": _d(
+        "manager_cases",
+        "manager_case",
+        "Agent 접수 원천과 실행 소유권을 연결하는 영수증이다. 반환하며 삭제는 기존 사례 원장과 같이 보존 검토로 남긴다.",
+    ),
+    "agent_remote_operations": _d(
+        "manager_cases",
+        "manager_case",
+        "중복 실행을 막는 일회용 소비·전송·Native run 연결 원장이다. 비밀 표와 입력 본문은 저장하지 않으며 반환하고 삭제는 보류한다.",
+    ),
+    # Workflow definitions and their pinned execution records retain the existing ledger policy.
+    "store_workflows": _d(
+        "manager_intents",
+        "manager_intent",
+        "매장 업무 정의와 배치이다. 반환하고 삭제는 보존 검토로 남긴다.",
+    ),
+    "store_workflow_revisions": _d(
+        "manager_intents",
+        "manager_intent",
+        "변경 불가 업무 정의 이력이다. 반환하고 삭제는 보류한다. " + _WORKFLOW_RECORD,
+    ),
+    "store_workflow_commands": _d(
+        "manager_intents",
+        "manager_intent",
+        "업무 편집 명령의 식별자·해시이다. 재생 응답 본문은 반환하지 않는다. " + _WORKFLOW_RECORD,
+    ),
+    "store_workflow_activations": _d(
+        "manager_intents",
+        "manager_intent",
+        "적용·중지·재개 결정 이력이다. 반환하고 삭제는 보류한다. " + _WORKFLOW_RECORD,
+    ),
+    "store_workflow_runs": _d(
+        "manager_intents",
+        "manager_intent",
+        "고정한 정의 버전과 실제 실행 결과이다. 반환하고 삭제는 보류한다. " + _WORKFLOW_RECORD,
+    ),
+    "store_workflow_run_steps": _d(
+        "manager_intents",
+        "manager_intent",
+        "업무 단계의 실제 자료·계산·확인 결과이다. 반환하고 삭제는 보류한다. " + _WORKFLOW_RECORD,
+    ),
+    "store_workflow_trials": _d(
+        "manager_intents",
+        "manager_intent",
+        "업무 정의의 시험 입력과 경로·결과이다. 합성 입력도 점주가 제공한 업무 자료일 수 있으므로 반환하고 삭제는 보류한다. "
+        + _WORKFLOW_RECORD,
+    ),
+    "store_workflow_change_sets": _d(
+        "manager_intents",
+        "manager_intent",
+        "매니저 수정 연산과 기준 버전, 표준 검사 결과, 적용·막힘·취소·되돌림 결과이다. 반환하고 삭제는 보류한다. "
+        + _WORKFLOW_RECORD,
+    ),
+    "store_workflow_worker_health": _d(
+        _NONE,
+        _NONE,
+        "worker의 동작 여부와 마지막 확인 시각을 담는 처리 장치이다. 업무 결과와 입력 본문은 담지 않아 반환·파기 대상에서 제외한다.",
+    ),
     # 대화 접수: 점주의 비공개 대화. 반환하고, 파생 기록이 없으면 삭제한다.
     "agent_conversations": _d(
         "manager_conversations", "manager_conversation", "비공개 대화 본체. 반환과 삭제 대상이다."
@@ -138,7 +207,7 @@ MANAGER_TABLE_DISPOSITION: dict[str, TableDisposition] = {
     "agent_conversation_messages": _d(
         "manager_conversations",
         "manager_conversation",
-        "메시지 메타데이터이다. 반환과 삭제 대상이다.",
+        "메시지 메타데이터와 선택한 업무·접수 당시 업무 및 진행 방식 버전이다. 반환과 삭제 대상이다.",
     ),
     "agent_message_processing": _d(
         _NONE,
@@ -337,7 +406,7 @@ MANAGER_TABLE_DISPOSITION: dict[str, TableDisposition] = {
     "agent_store": _d(
         "manager_memory+agent_workspace",
         "manager_memory+agent_workspace",
-        "에이전트 문서 저장소이다. 이름공간이 manager_memory(점주 기억)와 store(매장 작업 문서)인 행만 매장에 귀속된다.",
+        "점주 기억, 매장 작업 문서, 업무 진행 방식·접수 선택·변경 영수증을 저장한다. 매장 필드와 대화의 매장 목록으로 반환·파기 범위를 확인한다.",
     ),
 }
 
@@ -352,7 +421,10 @@ DELETED_TABLES: dict[str, tuple[str, ...]] = {
         "agent_conversations",
     ),
     "manager_case_note": ("agent_manager_case_notes", "agent_manager_question_replies"),
-    "manager_operational_output": ("agent_manager_operational_outputs",),
+    "manager_operational_output": (
+        "agent_manager_operational_outputs",
+        "agent_remote_call_payloads",
+    ),
     "manager_memory": ("agent_store", "pending_writes"),
     "agent_workspace": ("agent_store",),
 }
@@ -385,9 +457,32 @@ MANAGER_PURGE_KINDS: frozenset[str] = frozenset(
 
 _AGENT_STORE_REF = "'agent_store/'||array_to_string(namespace,'/')||'/'||key"
 _STORE_PARAM = "%(store_text)s"
+WORKSPACE_OWNER_SCOPE_SQL = (
+    "(namespace[1]='store' OR value->>'owner_actor_id'="
+    "NULLIF(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')"
+)
+
+
+def agent_workspace_scope_sql(store_ref: str | None) -> str:
+    """Internal SQL references only; request values remain bound parameters."""
+    names = "('manager_task_interaction','manager_task_interaction_receipts','manager_task_feedback','manager_conversation_reply_links','manager_interaction_default','manager_interaction_default_receipts')"
+    if store_ref is None:
+        return (
+            "namespace[1] IN ('store','manager_message_interaction',"
+            "'manager_task_interaction','manager_task_interaction_receipts','manager_task_feedback','manager_conversation_reply_links','manager_interaction_default','manager_interaction_default_receipts',"
+            "'manager_conversation_draft','manager_conversation_draft_receipts')"
+        )
+    return (
+        f"((namespace[1]='store' AND namespace[2]={store_ref}) OR "
+        f"(namespace[1] IN {names} AND value->>'store_id'={store_ref}) OR "
+        f"(namespace[1] IN ('manager_message_interaction','manager_conversation_draft',"
+        f"'manager_conversation_draft_receipts') AND value->'store_ids' ? {store_ref}))"
+    )
 
 
 def _agent_store_scope(kind: str, *, store: bool) -> str:
+    if kind == "agent_workspace":
+        return agent_workspace_scope_sql(_STORE_PARAM if store else None)
     names = (
         "('manager_memory','manager_memory_receipts')" if kind == "manager_memory" else "('store')"
     )
@@ -415,8 +510,18 @@ def _enumeration_sql(kind: str, *, store: bool) -> str:
             "WHERE c.tenant_id=%(tenant)s" + _conversation_filter(store=store) + " ORDER BY 1"
         )
     if kind == "manager_case":
+        remote_scope = " AND e.source->>'store_id'=%(store_text)s" if store else ""
         return (
             f"SELECT case_id::text AS ref FROM manager_cases WHERE tenant_id=%(tenant)s{store_eq} "
+            "UNION ALL SELECT 'remote_execution/'||e.run_id::text "
+            "FROM agent_remote_executions e WHERE e.tenant_id=%(tenant)s"
+            + remote_scope
+            + " UNION ALL SELECT 'remote_operation/'||o.operation_id::text "
+            "FROM agent_remote_operations o JOIN agent_remote_executions e "
+            "ON e.tenant_id=o.tenant_id AND e.run_id=o.run_id WHERE e.tenant_id=%(tenant)s"
+            + remote_scope
+            + " UNION ALL SELECT 'remote_call/'||call_id::text FROM agent_remote_calls "
+            f"WHERE tenant_id=%(tenant)s{store_eq} "
             "ORDER BY 1"
         )
     if kind == "manager_case_note":
@@ -429,6 +534,8 @@ def _enumeration_sql(kind: str, *, store: bool) -> str:
     if kind == "manager_operational_output":
         return (
             "SELECT output_id::text AS ref FROM agent_manager_operational_outputs "
+            f"WHERE tenant_id=%(tenant)s{store_eq} "
+            "UNION ALL SELECT 'remote_call_payload/'||call_id::text FROM agent_remote_call_payloads "
             f"WHERE tenant_id=%(tenant)s{store_eq} ORDER BY 1"
         )
     if kind == "manager_intent":
@@ -440,7 +547,23 @@ def _enumeration_sql(kind: str, *, store: bool) -> str:
             "UNION ALL SELECT 'native_responsibility/'||responsibility_id::text "
             f"FROM agent_manager_native_responsibilities WHERE tenant_id=%(tenant)s{store_eq} "
             "UNION ALL SELECT 'goal/'||goal_id::text "
-            f"FROM manager_goals WHERE tenant_id=%(tenant)s{store_eq} ORDER BY 1"
+            f"FROM manager_goals WHERE tenant_id=%(tenant)s{store_eq} "
+            "UNION ALL SELECT 'workflow/'||workflow_id::text "
+            f"FROM store_workflows WHERE tenant_id=%(tenant)s{store_eq} "
+            "UNION ALL SELECT 'workflow_revision/'||workflow_id::text||'/'||revision::text "
+            f"FROM store_workflow_revisions WHERE tenant_id=%(tenant)s{store_eq} "
+            "UNION ALL SELECT 'workflow_command/'||command_id::text "
+            f"FROM store_workflow_commands WHERE tenant_id=%(tenant)s{store_eq} "
+            "UNION ALL SELECT 'workflow_activation/'||command_id::text "
+            f"FROM store_workflow_activations WHERE tenant_id=%(tenant)s{store_eq} "
+            "UNION ALL SELECT 'workflow_run/'||run_id::text "
+            f"FROM store_workflow_runs WHERE tenant_id=%(tenant)s{store_eq} "
+            "UNION ALL SELECT 'workflow_run_step/'||run_id::text||'/'||node_id "
+            f"FROM store_workflow_run_steps WHERE tenant_id=%(tenant)s{store_eq} "
+            "UNION ALL SELECT 'workflow_trial/'||trial_id::text "
+            f"FROM store_workflow_trials WHERE tenant_id=%(tenant)s{store_eq} "
+            "UNION ALL SELECT 'workflow_change/'||change_id::text "
+            f"FROM store_workflow_change_sets WHERE tenant_id=%(tenant)s{store_eq} ORDER BY 1"
         )
     if kind in {"manager_memory", "agent_workspace"}:
         query = (
@@ -649,6 +772,15 @@ def execute_item(cur: Any, request: Any, item: Any) -> Outcome:
             cur, "agent_manager_case_notes", "note_id", _uuid(ref), tenant, store
         )
     if kind == "manager_operational_output":
+        if ref.startswith("remote_call_payload/"):
+            return _delete_and_verify(
+                cur,
+                "agent_remote_call_payloads",
+                "call_id",
+                _uuid(ref.removeprefix("remote_call_payload/")),
+                tenant,
+                store,
+            )
         return _delete_and_verify(
             cur, "agent_manager_operational_outputs", "output_id", _uuid(ref), tenant, store
         )

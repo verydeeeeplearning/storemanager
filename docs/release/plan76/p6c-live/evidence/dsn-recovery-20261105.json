@@ -1,0 +1,7 @@
+{
+  "started_at": "2026-11-04T23:34:05.443580+00:00",
+  "finished_at": "2026-11-04T23:35:27.291415+00:00",
+  "exit": 0,
+  "log": "tmp/plan76-p6c-live-20261104/dsn-recovery-20261105.log",
+  "boundary": "Failed DSN convention regression; live qualification flags/keys removed, State/KP unavailable on loopback port 9. Live tests must skip; no inference or Cloud calls."
+}

@@ -1,0 +1,28 @@
+{
+  "at": "2026-10-23 08:49:50.428455+00:00",
+  "message": {
+    "message_id": "1214381f-7eac-491d-8a89-6247fa1fcbb1",
+    "sequence": 3,
+    "role": "user",
+    "created_at": "2026-10-23 08:49:10.105124+00:00",
+    "body": "안녕, 매니저. 대화 연결을 확인하고 있어. 메시지를 받았으면 한 문장으로 짧게 인사해 줘. 새 업무를 만들거나 기존 업무를 재개하지 말고, 조회·주문·결제·외부 연락 없이 대화로만 답해 줘.",
+    "status": "pending",
+    "result_message_id": null,
+    "error_code": null
+  },
+  "settings": {
+    "mode": "live",
+    "trace_sink": "langfuse",
+    "langfuse_host": "http://localhost:3001",
+    "decision_mode": "off",
+    "max_turns": 3,
+    "business_day": "2026-10-22",
+    "model": "deepseek-v4-flash",
+    "max_output_tokens_per_call": 8192,
+    "shared_monthly_cap_krw": 1000,
+    "provider_max_retries": 0,
+    "port": 55574,
+    "max_cost_krw": 142,
+    "prior_monthly_cap_unchanged": 1000
+  }
+}

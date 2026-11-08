@@ -72,6 +72,8 @@ class _FakeTossServer(ThreadingHTTPServer):
         self.post_count = 0
         self.approved_count = 0
         self.get_count = 0
+        self.delete_count = 0
+        self.deleted_keys: set[str] = set()
         self._thread: threading.Thread | None = None
 
     @property
@@ -140,6 +142,20 @@ class _Handler(BaseHTTPRequestHandler):
         return key.startswith(_TEST_SECRET_PREFIX) and len(key) >= len(_TEST_SECRET_PREFIX) + 8
 
     # ── 경로 ───────────────────────────────────────────────────────────────
+
+    def do_DELETE(self) -> None:  # noqa: N802 - http.server contract
+        if not self._authorized():
+            self._send(401, {"code": "UNAUTHORIZED_KEY"})
+            return
+        prefix = "/v1/billing/"
+        target = self.path.removeprefix(prefix)
+        if not self.path.startswith(prefix) or not target or "/" in target:
+            self._send(400, {"code": "INVALID_REQUEST"})
+            return
+        with self.server.lock:
+            self.server.delete_count += 1
+            self.server.deleted_keys.add(target)
+        self._send(200, {})
 
     def do_POST(self) -> None:  # noqa: N802 - http.server contract
         path = self.path.split("?", 1)[0]

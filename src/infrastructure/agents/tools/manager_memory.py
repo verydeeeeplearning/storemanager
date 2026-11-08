@@ -2,25 +2,61 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Protocol
 
 from langchain.tools import ToolRuntime
 from langchain_core.tools import BaseTool, StructuredTool
 from pydantic import Field
 
-from src.application.use_cases.manager_memory import ManagerMemoryService
 from src.domain.entities.manager_conversation import ConversationAccess
-from src.domain.entities.manager_memory import memory_digest, memory_uuid
+from src.domain.entities.manager_memory import ManagerMemory, memory_digest, memory_uuid
 from src.domain.errors import InvalidValue
-from src.domain.services.memory_selection import MEMORY_QUERY_BUDGET_BYTES
-from src.infrastructure.api.manager_memory import memory_dto
+from src.domain.services.memory_selection import (
+    MEMORY_CONTEXT_BUDGET_BYTES,
+    MEMORY_QUERY_BUDGET_BYTES,
+)
+from src.infrastructure.api.manager_memory import ManagerMemoryDTO, memory_dto
+
+
+class ManagerMemoryToolService(Protocol):
+    def save(
+        self,
+        access: ConversationAccess,
+        *,
+        store_id: str,
+        category: str,
+        text: str,
+        idempotency_key: str,
+        memory_id: str | None = None,
+        expected_version: int = 0,
+    ) -> ManagerMemory | ManagerMemoryDTO: ...
+
+    def forget(
+        self,
+        access: ConversationAccess,
+        *,
+        store_id: str,
+        memory_id: str,
+        expected_version: int,
+        idempotency_key: str,
+    ) -> ManagerMemory | ManagerMemoryDTO: ...
+
+    def context(
+        self,
+        access: ConversationAccess,
+        *,
+        store_id: str,
+        query: str | None = None,
+        budget_bytes: int = MEMORY_CONTEXT_BUDGET_BYTES,
+    ) -> str: ...
+
 
 #: 찾을 낱말의 최대 길이다. 길이 제한은 긴 문장 통째 검색으로 예산이 흔들리는 것을 막는다.
 MAX_QUERY_CHARS = 200
 
 
 def build_manager_memory_tools(
-    service: ManagerMemoryService,
+    service: ManagerMemoryToolService,
     *,
     access: ConversationAccess,
     store_id: str,

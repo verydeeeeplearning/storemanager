@@ -218,3 +218,22 @@ def test_the_page_matching_more_query_words_ranks_first(world):
     document({0: "마감 점검 목록", 1: "마감 점검 시 냉장고 온도 기록", 2: "냉장고 이야기"})
     pages = [p.citation.page_index for p in search()("냉장고 온도 마감").citations]
     assert pages[0] == 1
+
+
+def test_the_best_matching_old_document_is_not_dropped_behind_many_newer_partial_matches(world):
+    """The search reads a bounded number of documents. Which ones it reads must follow how well
+    they match, not only how recent they are, or a newer pile of weak matches hides the answer
+    without any error."""
+    document, search = world
+    best, _ = document({0: "냉장고 온도 점검 기록은 매일 작성한다"})
+    for number in range(55):
+        document({0: f"냉장고 청소 안내 {number}"})
+    outcome = search()("냉장고 온도 점검 기록")
+    assert outcome.status == "found"
+    assert refs(outcome) == [best]
+
+
+def test_documents_that_match_fewer_tokens_than_the_rule_requires_are_never_returned(world):
+    document, search = world
+    document({0: "냉장고 청소 안내"})
+    assert search()("냉장고 온도 점검 기록").status != "found"

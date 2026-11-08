@@ -16,7 +16,8 @@ test('보드 카드에서 상세로 갈 수 있다 [C7a]', async ({ page, seedTo
   await seedTo('onboarding:trial');
   await page.goto('/onboarding');
 
-  await page.getByRole('link', { name: '성수점' }).click();
+  // 결제 단계 링크 이름('결제 등록, 성수점')에도 매장 이름이 들어가므로 정확히 같은 이름만 찾는다.
+  await page.getByRole('link', { name: '성수점', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/onboarding/stores/${STORE}`));
 });
 
@@ -47,9 +48,12 @@ test('잠금 사유를 해제 조건으로 말한다 [C7a]', async ({ page, seed
   await seedTo('onboarding:trial');
   await page.goto(`/onboarding/stores/${STORE}`);
 
+  // 조건 이름과 상태어는 첫 안내·등록 진행과 같다. 남은 조건마다 채우러 가는 링크가 있다.
   const blockers = page.locator('.store-detail-blockers');
-  await expect(blockers).toContainText('지도에서 위치를 확정');
-  await expect(blockers).toContainText('결제 수단을 등록');
+  await expect(blockers).toContainText('위치 확정');
+  await expect(blockers).toContainText('결제 등록');
+  await expect(blockers.getByRole('link', { name: '위치 고르기' })).toBeVisible();
+  await expect(blockers.getByRole('link', { name: '결제 등록하기' })).toBeVisible();
   await expect(page.getByRole('button', { name: '등록 확정' })).toBeDisabled();
 });
 
@@ -87,4 +91,48 @@ test('없는 매장은 빈 화면이 아니라 404 다 [C7a]', async ({ page, se
   await page.goto('/onboarding/stores/99999999-9999-4999-8999-999999999999');
 
   await expect(page.locator('.deep-state')).toContainText('찾는 자료가 없습니다');
+});
+
+test('🔒 위치를 확정한 매장에는 다시 고르는 조작을 그리지 않고, 다음 할 일로 잇는다 [C7a]', async ({
+  page,
+  seedTo,
+}) => {
+  // 지도 상태표에 확정 뒤로 가는 전이가 없어 서버가 409 로 거절한다(webapp-upgrade R41).
+  await seedTo('onboarding:failed-retryable');
+  await page.goto(`/onboarding/stores/${STORE}`);
+
+  const map = page.locator('.store-detail-map');
+  await expect(map).toContainText('여기로 확정했습니다');
+  await expect(page.getByRole('button', { name: /여기가 맞아요|위치 다시 고르기/ })).toHaveCount(0);
+  await expect(page.getByLabel('지도에서 직접 찾기')).toHaveCount(0);
+  // 결제가 활성인 갈래다 — 다음 할 일은 등록 확정이다.
+  await expect(map.getByRole('link', { name: '등록 확정으로 이동' })).toHaveAttribute(
+    'href',
+    '#store-detail-blockers-title',
+  );
+  // 지금 할 일(등록 확정)이 지도 위치보다 앞에 있다(F7).
+  const order = await page.evaluate(() => {
+    const blockers = document.querySelector('.store-detail-blockers');
+    const mapSection = document.querySelector('.store-detail-map');
+    return blockers && mapSection ? blockers.compareDocumentPosition(mapSection) & Node.DOCUMENT_POSITION_FOLLOWING : 0;
+  });
+  expect(order).toBeTruthy();
+});
+
+test('위치를 아직 고르지 않았으면 후보가 먼저고 후보 버튼은 모두 같은 무게다 [C7a]', async ({ page, seedTo }) => {
+  await seedTo('onboarding:trial');
+  await page.goto(`/onboarding/stores/${STORE}`);
+
+  // 🔒 첫 후보만 주요 버튼이면 근거 없이 추천처럼 읽힌다 — 확정은 되돌릴 수 없다(webapp-upgrade F12).
+  const buttons = page.locator('.store-detail-map').getByRole('button', { name: /여기가 맞아요/ });
+  await expect(buttons.first()).toBeVisible();
+  for (const button of await buttons.all()) await expect(button).not.toHaveClass(/reg-cta/);
+  // 후보와 견줄 수 있게 입력한 주소를 후보 위에 다시 보인다.
+  await expect(page.locator('.store-detail-map').getByText(/^입력한 주소:/)).toBeVisible();
+  const order = await page.evaluate(() => {
+    const blockers = document.querySelector('.store-detail-blockers');
+    const mapSection = document.querySelector('.store-detail-map');
+    return blockers && mapSection ? mapSection.compareDocumentPosition(blockers) & Node.DOCUMENT_POSITION_FOLLOWING : 0;
+  });
+  expect(order).toBeTruthy();
 });

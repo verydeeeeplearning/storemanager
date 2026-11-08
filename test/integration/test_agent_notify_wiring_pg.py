@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import uuid
+from dataclasses import replace
 
 import pytest
 from psycopg.rows import dict_row
@@ -38,7 +39,7 @@ def _ctx(tenant_id: str, store_id: str):
     )
 
 
-def _seeded_ctx(seed_tenants, run_store, scope):
+def _seeded_ctx(seed_tenants, run_store, scope, app_conn_factory, *, limits=None):
     """부모 run이 실제로 존재하는 ctx.
 
     `outbox.run_id`는 `graph_runs`를 참조하는 **하드 FK**다(실측: `outbox_run_fk`).
@@ -46,8 +47,17 @@ def _seeded_ctx(seed_tenants, run_store, scope):
     쓴다 — frozen identity/policy 직렬화 규약을 아는 것은 run_store다.
     """
     ctx = _ctx(seed_tenants["tenant_a"], seed_tenants["store_a"])
+    if limits is not None:
+        ctx = replace(
+            ctx,
+            policy=replace(ctx.policy, autonomy_limits={**ctx.policy.autonomy_limits, **limits}),
+        )
     run_store.create(ctx.identity, ctx.policy, scope, capability="mon03")
-    return ctx
+    from src.infrastructure.kernel.run_queue import PostgresRunQueue
+
+    [claim] = PostgresRunQueue(app_conn_factory).claim_due(_LEASE, scope, limit=1)
+    assert claim.run_id == ctx.identity.run_id
+    return replace(ctx, run_version=claim.run_version, lease_owner=claim.lease_owner)
 
 
 def _candidate(claim: str = "소상공인 정책자금 신청 대상입니다"):
@@ -93,7 +103,7 @@ def _outbox(app_conn_factory, scope, run_id: str):
 
 
 def test_an_inapp_notification_lands_in_the_database_not_stdout(
-    seed_tenants, scope_a, app_conn_factory
+    seed_tenants, run_store, scope_a, app_conn_factory
 ):
     """🚨 인앱 알림은 `notification_deliveries`에 남는다 — stdout이 아니다.
 
@@ -102,7 +112,7 @@ def test_an_inapp_notification_lands_in_the_database_not_stdout(
     """
     from src.infrastructure.composition import build_agent_notifier
 
-    ctx = _ctx(seed_tenants["tenant_a"], seed_tenants["store_a"])
+    ctx = _seeded_ctx(seed_tenants, run_store, scope_a, app_conn_factory)
     notifier = build_agent_notifier(ctx=ctx, scope=scope_a, app_factory=app_conn_factory)
 
     result = notifier.dispatch(case_id="case-notify-1", candidate=_candidate())
@@ -126,7 +136,7 @@ def test_an_external_channel_never_sends_directly_and_always_goes_to_outbox(
     """
     from src.infrastructure.composition import build_agent_notifier
 
-    ctx = _seeded_ctx(seed_tenants, run_store, scope_a)
+    ctx = _seeded_ctx(seed_tenants, run_store, scope_a, app_conn_factory)
     notifier = build_agent_notifier(
         ctx=ctx, scope=scope_a, app_factory=app_conn_factory, channel="kakao"
     )
@@ -149,13 +159,19 @@ def test_a_rejected_inapp_delivery_falls_through_to_the_outbox(
     """
     from src.infrastructure.composition import build_agent_notifier
 
-    ctx = _seeded_ctx(seed_tenants, run_store, scope_a)
+    ctx = _seeded_ctx(seed_tenants, run_store, scope_a, app_conn_factory)
     notifier = build_agent_notifier(ctx=ctx, scope=scope_a, app_factory=app_conn_factory)
 
     def _always_fails(*_args, **_kwargs):
         raise RuntimeError("인앱 채널 장애")
 
-    broken = type(notifier)(**{**notifier.__dict__, "inapp": _FailingInApp(_always_fails)})
+    original_io = notifier.transaction_io
+
+    def failing_io(connection):
+        _, outbox = original_io(connection)
+        return _FailingInApp(_always_fails), outbox
+
+    broken = replace(notifier, transaction_io=failing_io)
     result = broken.dispatch(case_id="case-fallback-1", candidate=_candidate())
 
     assert result.startswith("outbox:"), result
@@ -177,7 +193,7 @@ class _FailingInApp:
 
 
 def test_dispatching_the_same_notification_twice_delivers_once(
-    seed_tenants, scope_a, app_conn_factory
+    seed_tenants, run_store, scope_a, app_conn_factory
 ):
     """🔒 같은 알림을 두 번 내도 점주는 한 번 받는다.
 
@@ -186,7 +202,7 @@ def test_dispatching_the_same_notification_twice_delivers_once(
     """
     from src.infrastructure.composition import build_agent_notifier
 
-    ctx = _ctx(seed_tenants["tenant_a"], seed_tenants["store_a"])
+    ctx = _seeded_ctx(seed_tenants, run_store, scope_a, app_conn_factory)
     notifier = build_agent_notifier(ctx=ctx, scope=scope_a, app_factory=app_conn_factory)
 
     first = notifier.dispatch(case_id="case-idem-1", candidate=_candidate())
@@ -197,7 +213,9 @@ def test_dispatching_the_same_notification_twice_delivers_once(
 
 
 @pytest.mark.security
-def test_the_store_id_the_donor_passes_is_ignored(seed_tenants, scope_a, app_conn_factory):
+def test_the_store_id_the_donor_passes_is_ignored(
+    seed_tenants, run_store, scope_a, app_conn_factory
+):
     """🔒 도너가 넘긴 `store_id`는 버린다 — 권위는 frozen identity에서만 온다.
 
     모델이 고른 값이 발신 대상을 정하면, 프롬프트 주입 한 번으로 다른 매장에 알림이 간다.
@@ -206,7 +224,7 @@ def test_the_store_id_the_donor_passes_is_ignored(seed_tenants, scope_a, app_con
     from src.domain.agents.value_objects.ids import StoreId
     from src.infrastructure.composition import build_agent_notifier
 
-    ctx = _ctx(seed_tenants["tenant_a"], seed_tenants["store_a"])
+    ctx = _seeded_ctx(seed_tenants, run_store, scope_a, app_conn_factory)
     notifier = build_agent_notifier(ctx=ctx, scope=scope_a, app_factory=app_conn_factory)
 
     notifier.send(StoreId(str(uuid.uuid4())), "case-authority-1", _candidate())
@@ -218,12 +236,14 @@ def test_the_store_id_the_donor_passes_is_ignored(seed_tenants, scope_a, app_con
 
 
 @pytest.mark.security
-def test_a_notification_never_crosses_the_tenant_boundary(seed_tenants, scope_a, app_conn_factory):
+def test_a_notification_never_crosses_the_tenant_boundary(
+    seed_tenants, run_store, scope_a, app_conn_factory
+):
     """🔒 A 테넌트의 알림이 B 테넌트에게 보이지 않는다 — RLS가 판정한다."""
     from src.infrastructure.composition import build_agent_notifier
     from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
-    ctx = _ctx(seed_tenants["tenant_a"], seed_tenants["store_a"])
+    ctx = _seeded_ctx(seed_tenants, run_store, scope_a, app_conn_factory)
     notifier = build_agent_notifier(ctx=ctx, scope=scope_a, app_factory=app_conn_factory)
 
     notifier.dispatch(case_id="case-tenant-1", candidate=_candidate())

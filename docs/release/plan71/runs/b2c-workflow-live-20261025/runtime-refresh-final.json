@@ -1,0 +1,7 @@
+{
+  "at": "2026-10-24T16:25:29.959170+00:00",
+  "refreshed_local_routes": 6,
+  "current_executable_digest": "sha256:3271dab9139093d1d9d053b6079e547316bc05b7902c65c4e9a818668ded69cd",
+  "post_live_change": "governance manifest descriptive label shortened to fit existing bound; workflow agent logic unchanged",
+  "old_frozen_runs_unchanged": true
+}

@@ -1,0 +1,20 @@
+{
+  "normal_ref": "storage:11111111-1111-1111-1111-111111111111/dossier-drafts/efe9307a-aaa6-5ea2-86e3-c9767896f2cf/083dcc0efa91a4570a135f20a4f3da876fd4a0243375e4d9bebcad210d92a545.json",
+  "sha256": "083dcc0efa91a4570a135f20a4f3da876fd4a0243375e4d9bebcad210d92a545",
+  "content": {
+    "citations": [
+      "https://x/1"
+    ],
+    "field_evidence_map": [
+      {
+        "evidence_ref": "safe-fact:a",
+        "field": "revenue"
+      }
+    ],
+    "unresolved_conflicts": []
+  },
+  "matches_case_artifact": true,
+  "stopped_job_has_no_artifact": true,
+  "field_preview_status": "unavailable",
+  "boundary": "Synthetic safe-fact:a is an admitted job projection; it is not a seeded F06 preview value."
+}

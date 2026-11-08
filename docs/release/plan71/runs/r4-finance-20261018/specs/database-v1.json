@@ -1,0 +1,44 @@
+{
+  "out": "docs/release/plan71/runs/r4-finance-20261018/mutations-database-v1.json",
+  "tests": [
+    "test/integration/test_settlement_corrections_pg.py::test_database_rejects_a_void_that_changes_the_original_amount",
+    "test/integration/test_settlement_corrections_pg.py::test_application_role_cannot_delete_the_evidence"
+  ],
+  "guard": [
+    "src/infrastructure/persistence/settlement_ledger_repository.py",
+    "src/infrastructure/persistence/migrations/0353_p71_settlement_corrections.sql",
+    "src/application/use_cases/settlement_ledger.py",
+    "src/domain/interfaces/ports/settlement_ledger.py",
+    "src/domain/value_objects/settlement.py",
+    "src/domain/services/settlement_reconciliation.py",
+    "src/infrastructure/api/settlement_ledger.py",
+    "src/infrastructure/governance/return_artifact.py",
+    "web/lib/settlement.ts",
+    "web/lib/settlement-bff.ts",
+    "web/components/SettlementWorkspace.tsx",
+    "web/components/SettlementCorrectionForm.tsx",
+    "test/integration/test_settlement_corrections_pg.py",
+    "web/lib/api/generated.ts",
+    "web/app/api/finance/settlement-corrections/route.ts",
+    "e2e/tests/plan71-settlement-withdrawals.spec.ts",
+    "test/integration/test_settlement_ledger_governance_pg.py",
+    "test/unit/api/test_settlement_ledger_contract.py",
+    "web/components/SettlementWorkspace.test.tsx",
+    "web/lib/settlement.test.ts",
+    "web/lib/settlement-bff.test.ts"
+  ],
+  "mutations": [
+    {
+      "name": "allow_modified_void_evidence",
+      "file": "src/infrastructure/persistence/migrations/0353_p71_settlement_corrections.sql",
+      "old": "IF NEW.is_void AND\n       (to_jsonb(NEW)",
+      "new": "IF FALSE AND\n       (to_jsonb(NEW)"
+    },
+    {
+      "name": "allow_app_deletion",
+      "file": "src/infrastructure/persistence/migrations/0353_p71_settlement_corrections.sql",
+      "old": "REVOKE DELETE ON settlement_ledger_entries FROM app;",
+      "new": "GRANT DELETE ON settlement_ledger_entries TO app;"
+    }
+  ]
+}

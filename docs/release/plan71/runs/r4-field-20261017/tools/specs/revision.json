@@ -1,0 +1,87 @@
+{
+ "out": "docs/release/plan71/runs/r4-field-20261017/payslip-revision-mutations.json",
+ "tests": [
+  "test/integration/test_payslip_revision_pg.py",
+  "test/unit/lab01/test_payroll_close_gate.py"
+ ],
+ "mutations": [
+  {
+   "name": "applied_ids_not_recorded",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "\"applied_correction_ids\": \"{\" + \",\".join(sorted(applied_ids)) + \"}\",",
+   "new": "\"applied_correction_ids\": \"{}\","
+  },
+  {
+   "name": "unchanged_input_not_a_conflict",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "if {str(item) for item in current[\"applied_correction_ids\"]} == set(applied_ids):",
+   "new": "if False:"
+  },
+  {
+   "name": "changed_input_is_a_conflict",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "if {str(item) for item in current[\"applied_correction_ids\"]} == set(applied_ids):",
+   "new": "if True:"
+  },
+  {
+   "name": "pending_corrections_applied",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "AND latest.resulting_state='approved' ORDER BY",
+   "new": "AND latest.resulting_state IN ('approved','pending') ORDER BY"
+  },
+  {
+   "name": "projection_ignored",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "                for row in effective_rows\n",
+   "new": "                for row in session_rows\n"
+  },
+  {
+   "name": "revision_number_skips",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "return int(current[\"revision\"]) + 1",
+   "new": "return int(current[\"revision\"]) + 2"
+  },
+  {
+   "name": "list_shows_superseded",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "clauses = [\"tenant_id=%s\", \"store_id=%s\", \"superseded_at IS NULL\"]",
+   "new": "clauses = [\"tenant_id=%s\", \"store_id=%s\"]"
+  },
+  {
+   "name": "close_reads_superseded",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "AND month=%s AND superseded_at IS NULL ORDER BY staff_id,id\"",
+   "new": "AND month=%s ORDER BY staff_id,id\""
+  },
+  {
+   "name": "applied_flag_always_false",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "                (bool(payslips) and not approved_corrections_unproven)\n                if approved_corrections\n",
+   "new": "                False\n                if approved_corrections\n"
+  },
+  {
+   "name": "gate_blind_to_applied_set_on_payslip_route",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "                has_payslips=bool(payslips),\n                applied_correction_ids=_applied_correction_ids(payslips),\n                signed_review_target_sha256=bundle.review_target_sha256 if bundle else None,",
+   "new": "                has_payslips=bool(payslips),\n                signed_review_target_sha256=bundle.review_target_sha256 if bundle else None,"
+  },
+  {
+   "name": "correction_break_ignored",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "            if \"break_minutes\" in patch:\n                target[\"break_minutes\"] = int(patch[\"break_minutes\"])\n",
+   "new": ""
+  },
+  {
+   "name": "overlapping_session_silently_skipped",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "            if len(same_day) != 1:\n",
+   "new": "            if len(same_day) < 1:\n"
+  },
+  {
+   "name": "gate_set_check_one_sided",
+   "file": "src/domain/services/payroll_close_gate.py",
+   "old": "has_payslips and approved_ids != {str(item) for item in applied_correction_ids}",
+   "new": "has_payslips and not approved_ids <= {str(item) for item in applied_correction_ids}"
+  }
+ ]
+}

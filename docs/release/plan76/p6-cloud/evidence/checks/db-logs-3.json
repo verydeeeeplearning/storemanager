@@ -1,0 +1,36 @@
+[
+  {
+    "severity": "ERROR",
+    "timestamp": "2026-11-05T05:34:04.796770Z"
+  },
+  {
+    "severity": "WARNING",
+    "textPayload": "Container called exit(1).",
+    "timestamp": "2026-11-05T05:33:59.813308Z"
+  },
+  {
+    "textPayload": "PL/pgSQL function app.initialize_soft_memory_retention_health() line 3 at SQL statement",
+    "timestamp": "2026-11-05T05:33:59.740801Z"
+  },
+  {
+    "textPayload": "  ON CONFLICT (tenant_id) DO NOTHING\"",
+    "timestamp": "2026-11-05T05:33:59.740795Z"
+  },
+  {
+    "textPayload": "  VALUES (NEW.id)",
+    "timestamp": "2026-11-05T05:33:59.740788Z"
+  },
+  {
+    "textPayload": "CONTEXT:  SQL statement \"INSERT INTO public.soft_memory_retention_health(tenant_id)",
+    "timestamp": "2026-11-05T05:33:59.740781Z"
+  },
+  {
+    "severity": "ERROR",
+    "textPayload": "Traceback (most recent call last):\n  File \"<string>\", line 26, in <module>\n  File \"/app/.venv/lib/python3.12/site-packages/psycopg/connection.py\", line 300, in execute\n    raise ex.with_traceback(None)\npsycopg.errors.InsufficientPrivilege: new row violates row-level security policy for table \"soft_memory_retention_health\"",
+    "timestamp": "2026-11-05T05:33:59.740748Z"
+  },
+  {
+    "textPayload": "STOREOS_DB_MIGRATION {\"executable_digest\": \"sha256:fea02c49fba06a219677c6e6f4a76a5e4f0e5ec1d360b10d2f940478e9be6763\", \"production_migration_complete\": false, \"server_version\": \"16.15\", \"admin_role\": [\"postgres\", false, false], \"admin_catalog_read\": true, \"migration_error\": {\"type\": \"InsufficientPrivilege\", \"sqlstate\": \"42501\", \"message\": \"permission denied for schema app\", \"detail\": null}, \"schema_migrations\": 155}",
+    "timestamp": "2026-11-05T05:33:59.720989Z"
+  }
+]

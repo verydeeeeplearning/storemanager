@@ -14,14 +14,23 @@ from psycopg.rows import dict_row
 from src.domain.entities.schedule_acknowledgement import (
     PublishedParticipantSchedule,
     PublishedParticipantShift,
+    RecipientAcknowledgement,
     ScheduleAcknowledgementCommand,
     ScheduleAcknowledgementConflict,
     ScheduleAcknowledgementReceipt,
+    ScheduleAcknowledgementStatus,
+    ScheduleObjection,
+    ScheduleObjectionCommand,
+    ScheduleObjectionResponse,
+    ScheduleObjectionResponseCommand,
 )
 from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import AuthoringIdentity
 from src.domain.value_objects.approval import canonical_payload_hash
+from src.infrastructure.api.authz import require_store_in_scope
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
+
+_MANAGER_ROLES = frozenset({"owner", "hq_admin", "store_manager"})
 
 
 class PostgresScheduleAcknowledgements:
@@ -221,6 +230,299 @@ class PostgresScheduleAcknowledgements:
                         )
                     )
                 return tuple(targets)
+
+    def status_for_manager(
+        self, identity: AuthoringIdentity, *, cycle_id: str
+    ) -> ScheduleAcknowledgementStatus | None:
+        """Receipts of the current published version of one cycle, for its store's manager.
+
+        Returns None when the cycle has no published version yet. Receipts of older
+        versions belong to other confirmations and are never counted here.
+        """
+        if identity.role not in _MANAGER_ROLES:
+            raise PermissionDenied("acknowledgement status requires a schedule manager role")
+        scope = GucTenantScope(identity.tenant_id, identity.actor_id, identity.role)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT store_id FROM schedule_cycles WHERE tenant_id=%s AND id=%s",
+                    (identity.tenant_id, cycle_id),
+                )
+                cycle = cur.fetchone()
+                if cycle is None:
+                    raise InvalidValue("schedule cycle does not exist")
+                require_store_in_scope(cur, identity, str(cycle["store_id"]))
+                cur.execute(
+                    "SELECT c.id,c.cycle_id,c.store_id,c.draft_version,cycle.week_start,"
+                    "p.recipient_ids FROM schedule_confirmations c "
+                    "JOIN schedule_cycles cycle ON cycle.tenant_id=c.tenant_id "
+                    "AND cycle.id=c.cycle_id "
+                    "JOIN schedule_approval_preparations p ON p.tenant_id=c.tenant_id "
+                    "AND p.store_id=c.store_id AND p.id=c.preparation_id "
+                    "WHERE c.tenant_id=%s AND c.cycle_id=%s "
+                    "AND cycle.confirmed_version=c.draft_version",
+                    (identity.tenant_id, cycle_id),
+                )
+                current = cur.fetchone()
+                if current is None:
+                    return None
+                cur.execute(
+                    "SELECT actor_id,acknowledged_at FROM schedule_participant_acknowledgements "
+                    "WHERE tenant_id=%s AND confirmation_id=%s",
+                    (identity.tenant_id, current["id"]),
+                )
+                receipts = {str(row["actor_id"]): row["acknowledged_at"] for row in cur.fetchall()}
+                recipients = tuple(
+                    RecipientAcknowledgement(
+                        staff_id=str(staff_id), acknowledged_at=receipts.get(str(staff_id))
+                    )
+                    for staff_id in sorted(str(item) for item in current["recipient_ids"])
+                )
+                return ScheduleAcknowledgementStatus(
+                    confirmation_id=str(current["id"]),
+                    cycle_id=str(current["cycle_id"]),
+                    store_id=str(current["store_id"]),
+                    week_start=current["week_start"].isoformat(),
+                    draft_version=int(current["draft_version"]),
+                    recipients=recipients,
+                )
+
+    _OBJECTION_SELECT = (
+        "SELECT o.*,(o.draft_version=cycle.confirmed_version) AS is_current,"
+        "r.response_id,r.outcome,r.note,r.created_at AS response_created_at "
+        "FROM schedule_participant_objections o "
+        "JOIN schedule_cycles cycle ON cycle.tenant_id=o.tenant_id AND cycle.id=o.cycle_id "
+        "LEFT JOIN schedule_objection_responses r ON r.tenant_id=o.tenant_id "
+        "AND r.objection_id=o.objection_id "
+    )
+
+    @staticmethod
+    def _objection(row: Mapping[str, Any]) -> ScheduleObjection:
+        response = None
+        if row.get("response_id") is not None:
+            response = ScheduleObjectionResponse(
+                response_id=str(row["response_id"]),
+                objection_id=str(row["objection_id"]),
+                outcome=str(row["outcome"]),
+                note=str(row["note"]),
+                created_at=row["response_created_at"],
+            )
+        return ScheduleObjection(
+            objection_id=str(row["objection_id"]),
+            confirmation_id=str(row["confirmation_id"]),
+            cycle_id=str(row["cycle_id"]),
+            store_id=str(row["store_id"]),
+            draft_version=int(row["draft_version"]),
+            staff_id=str(row["actor_id"]),
+            assignment_id=row["assignment_id"],
+            reason=str(row["reason"]),
+            created_at=row["created_at"],
+            current=bool(row["is_current"]),
+            response=response,
+        )
+
+    def object_to_schedule(
+        self, identity: AuthoringIdentity, command: ScheduleObjectionCommand
+    ) -> tuple[ScheduleObjection, bool]:
+        """Record one employee objection. The bool tells whether a new row was written."""
+        store_id = identity.store_id or ""
+        scope = GucTenantScope(identity.tenant_id, identity.actor_id, identity.role)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._access(cur, identity, store_id)
+                cur.execute(
+                    self._OBJECTION_SELECT
+                    + "WHERE o.tenant_id=%s AND o.actor_id=%s AND o.idempotency_key=%s",
+                    (identity.tenant_id, identity.actor_id, command.idempotency_key),
+                )
+                prior = cur.fetchone()
+                if prior is not None:
+                    if (
+                        str(prior["confirmation_id"]) != command.confirmation_id
+                        or prior["draft_version"] != command.expected_draft_version
+                        or prior["reason"] != command.reason
+                        or prior["assignment_id"] != command.assignment_id
+                    ):
+                        raise ScheduleAcknowledgementConflict("objection replay changed")
+                    self._access(cur, identity, store_id, hold=True)
+                    return self._objection(prior), False
+                cur.execute(
+                    self._publication_query()
+                    + "AND c.id=%s AND cycle.confirmed_version=c.draft_version FOR UPDATE OF cycle",
+                    (
+                        identity.tenant_id,
+                        store_id,
+                        identity.actor_id,
+                        command.confirmation_id,
+                    ),
+                )
+                publication = cur.fetchone()
+                if (
+                    publication is None
+                    or publication["draft_version"] != command.expected_draft_version
+                ):
+                    raise ScheduleAcknowledgementConflict("current published version changed")
+                digest, shifts = self._view(cur, identity, publication)
+                if not hmac.compare_digest(digest, command.expected_content_sha256):
+                    raise ScheduleAcknowledgementConflict("participant content changed")
+                own_assignments = {shift.assignment_id for shift in shifts}
+                if (
+                    command.assignment_id is not None
+                    and command.assignment_id not in own_assignments
+                ):
+                    raise InvalidValue("the objection must name one of the employee's own shifts")
+                membership_id = self._access(cur, identity, store_id)
+                objection_id = str(
+                    uuid5(
+                        NAMESPACE_URL,
+                        f"store-os:schedule-objection:{identity.tenant_id}:"
+                        f"{identity.actor_id}:{command.idempotency_key}",
+                    )
+                )
+                cur.execute(
+                    "INSERT INTO schedule_participant_objections "
+                    "(tenant_id,objection_id,store_id,cycle_id,confirmation_id,draft_version,"
+                    "actor_id,membership_id,assignment_id,reason,idempotency_key) "
+                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                    (
+                        identity.tenant_id,
+                        objection_id,
+                        store_id,
+                        publication["cycle_id"],
+                        command.confirmation_id,
+                        command.expected_draft_version,
+                        identity.actor_id,
+                        membership_id,
+                        command.assignment_id,
+                        command.reason,
+                        command.idempotency_key,
+                    ),
+                )
+                cur.execute(
+                    self._OBJECTION_SELECT + "WHERE o.tenant_id=%s AND o.objection_id=%s",
+                    (identity.tenant_id, objection_id),
+                )
+                row = cur.fetchone()
+                assert row is not None
+                self._access(cur, identity, store_id, hold=True)
+                return self._objection(row), True
+
+    def objections_for_participant(
+        self, identity: AuthoringIdentity, *, store_id: str
+    ) -> tuple[ScheduleObjection, ...]:
+        scope = GucTenantScope(identity.tenant_id, identity.actor_id, identity.role)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._access(cur, identity, store_id)
+                cur.execute(
+                    self._OBJECTION_SELECT
+                    + "WHERE o.tenant_id=%s AND o.store_id=%s AND o.actor_id=%s "
+                    "ORDER BY o.created_at DESC,o.objection_id LIMIT 200",
+                    (identity.tenant_id, store_id, identity.actor_id),
+                )
+                return tuple(self._objection(row) for row in cur.fetchall())
+
+    def objections_for_manager(
+        self, identity: AuthoringIdentity, *, cycle_id: str
+    ) -> tuple[ScheduleObjection, ...]:
+        if identity.role not in _MANAGER_ROLES:
+            raise PermissionDenied("objections are read by a schedule manager role")
+        scope = GucTenantScope(identity.tenant_id, identity.actor_id, identity.role)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT store_id FROM schedule_cycles WHERE tenant_id=%s AND id=%s",
+                    (identity.tenant_id, cycle_id),
+                )
+                cycle = cur.fetchone()
+                if cycle is None:
+                    raise InvalidValue("schedule cycle does not exist")
+                require_store_in_scope(cur, identity, str(cycle["store_id"]))
+                cur.execute(
+                    self._OBJECTION_SELECT + "WHERE o.tenant_id=%s AND o.cycle_id=%s "
+                    "ORDER BY o.created_at DESC,o.objection_id LIMIT 500",
+                    (identity.tenant_id, cycle_id),
+                )
+                return tuple(self._objection(row) for row in cur.fetchall())
+
+    def respond_to_objection(
+        self, identity: AuthoringIdentity, command: ScheduleObjectionResponseCommand
+    ) -> tuple[ScheduleObjectionResponse, bool]:
+        if identity.role not in _MANAGER_ROLES:
+            raise PermissionDenied("objections are answered by a schedule manager role")
+        scope = GucTenantScope(identity.tenant_id, identity.actor_id, identity.role)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT store_id FROM schedule_participant_objections "
+                    "WHERE tenant_id=%s AND objection_id=%s",
+                    (identity.tenant_id, command.objection_id),
+                )
+                objection = cur.fetchone()
+                if objection is None:
+                    raise InvalidValue("objection does not exist")
+                require_store_in_scope(cur, identity, str(objection["store_id"]))
+                cur.execute(
+                    "SELECT * FROM schedule_objection_responses WHERE tenant_id=%s "
+                    "AND responder_id=%s AND idempotency_key=%s",
+                    (identity.tenant_id, identity.actor_id, command.idempotency_key),
+                )
+                prior = cur.fetchone()
+                if prior is not None:
+                    if (
+                        str(prior["objection_id"]) != command.objection_id
+                        or prior["outcome"] != command.outcome
+                        or prior["note"] != command.note
+                    ):
+                        raise ScheduleAcknowledgementConflict("objection response replay changed")
+                    return self._response(prior), False
+                cur.execute(
+                    "SELECT 1 FROM schedule_objection_responses "
+                    "WHERE tenant_id=%s AND objection_id=%s",
+                    (identity.tenant_id, command.objection_id),
+                )
+                if cur.fetchone() is not None:
+                    raise ScheduleAcknowledgementConflict("the objection is already answered")
+                response_id = str(
+                    uuid5(
+                        NAMESPACE_URL,
+                        f"store-os:schedule-objection-response:{identity.tenant_id}:"
+                        f"{command.objection_id}",
+                    )
+                )
+                cur.execute(
+                    "INSERT INTO schedule_objection_responses "
+                    "(tenant_id,response_id,store_id,objection_id,responder_id,outcome,note,"
+                    "idempotency_key) VALUES (%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *",
+                    (
+                        identity.tenant_id,
+                        response_id,
+                        objection["store_id"],
+                        command.objection_id,
+                        identity.actor_id,
+                        command.outcome,
+                        command.note,
+                        command.idempotency_key,
+                    ),
+                )
+                row = cur.fetchone()
+                assert row is not None
+                return self._response(row), True
+
+    @staticmethod
+    def _response(row: Mapping[str, Any]) -> ScheduleObjectionResponse:
+        return ScheduleObjectionResponse(
+            response_id=str(row["response_id"]),
+            objection_id=str(row["objection_id"]),
+            outcome=str(row["outcome"]),
+            note=str(row["note"]),
+            created_at=row["created_at"],
+        )
 
     def acknowledge(
         self, identity: AuthoringIdentity, command: ScheduleAcknowledgementCommand

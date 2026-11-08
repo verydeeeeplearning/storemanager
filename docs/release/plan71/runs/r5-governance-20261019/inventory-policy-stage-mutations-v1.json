@@ -1,0 +1,93 @@
+{
+  "stage_source_sha256": "d498fedc3889a87586b1eca925fa84c708b1a77a4281d7ff06988f1d6b521278",
+  "records": [
+    {
+      "name": "mutation_baseline",
+      "exit": 0,
+      "checks": {
+        "version_ids": true,
+        "versions": true,
+        "cutoff_column": true,
+        "no_operational_key": true,
+        "foreign_store_and_future_excluded": true,
+        "mismatched_tenant_rls_empty": true
+      },
+      "fixtures_rolled_back": true
+    },
+    {
+      "name": "source_omitted",
+      "exit": 1,
+      "checks": {
+        "version_ids": false,
+        "versions": false,
+        "cutoff_column": false,
+        "no_operational_key": true,
+        "foreign_store_and_future_excluded": true,
+        "mismatched_tenant_rls_empty": true
+      },
+      "fixtures_rolled_back": true,
+      "detected": true
+    },
+    {
+      "name": "cutoff_omitted",
+      "exit": 1,
+      "checks": {
+        "version_ids": false,
+        "versions": false,
+        "cutoff_column": false,
+        "no_operational_key": true,
+        "foreign_store_and_future_excluded": false,
+        "mismatched_tenant_rls_empty": true
+      },
+      "fixtures_rolled_back": true,
+      "detected": true
+    },
+    {
+      "name": "store_scope_omitted",
+      "exit": 1,
+      "checks": {
+        "version_ids": false,
+        "versions": true,
+        "cutoff_column": true,
+        "no_operational_key": true,
+        "foreign_store_and_future_excluded": false,
+        "mismatched_tenant_rls_empty": true
+      },
+      "fixtures_rolled_back": true,
+      "detected": true
+    },
+    {
+      "name": "operational_key_exported",
+      "exit": 1,
+      "checks": {
+        "version_ids": true,
+        "versions": true,
+        "cutoff_column": true,
+        "no_operational_key": false,
+        "foreign_store_and_future_excluded": true,
+        "mismatched_tenant_rls_empty": true
+      },
+      "fixtures_rolled_back": true,
+      "detected": true
+    },
+    {
+      "name": "mutation_restored",
+      "exit": 0,
+      "checks": {
+        "version_ids": true,
+        "versions": true,
+        "cutoff_column": true,
+        "no_operational_key": true,
+        "foreign_store_and_future_excluded": true,
+        "mismatched_tenant_rls_empty": true
+      },
+      "fixtures_rolled_back": true
+    }
+  ],
+  "stage_source_restored": true,
+  "w_644_sources_unchanged": true,
+  "schema_or_persistent_data_writes": 0,
+  "actual_pg": true,
+  "actual_model": false,
+  "full_artifact_pg_tests_executed": false
+}

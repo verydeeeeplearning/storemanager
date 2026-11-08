@@ -5,10 +5,16 @@ import {
   canCommit,
   candidateOrigin,
   commitBlockers,
+  failureMessage,
   findStore,
   mapStage,
+  matchesEnteredAddress,
   onboardingStage,
+  registrationSteps,
 } from '@/lib/store-detail';
+
+const remaining = (store: OnboardingStore, paid: boolean) =>
+  commitBlockers(store, paid).filter((condition) => !condition.done).map((condition) => condition.text);
 
 function store(patch: Partial<OnboardingStore> = {}): OnboardingStore {
   return {
@@ -83,19 +89,33 @@ describe('candidateOrigin', () => {
   });
 });
 
+const CONFIRMED = { mapState: 'MATCH_CONFIRMED', mapPlaceRef: 'place-1' } as const;
+
 describe('commitBlockers', () => {
   it('위치 미확정과 미결제를 각각 말한다', () => {
-    expect(commitBlockers(store(), false)).toHaveLength(2);
+    expect(remaining(store(), false)).toHaveLength(2);
   });
 
   it('위치를 확정하면 결제만 남는다', () => {
-    const blockers = commitBlockers(store({ mapState: 'MATCH_CONFIRMED' }), false);
-    expect(blockers).toEqual(['결제 수단을 등록해 주세요.']);
+    expect(remaining(store(CONFIRMED), false)).toEqual(['결제 등록']);
   });
 
   it('둘 다 되면 막는 것이 없다', () => {
-    expect(commitBlockers(store({ mapState: 'MATCH_CONFIRMED' }), true)).toEqual([]);
-    expect(canCommit(store({ mapState: 'MATCH_CONFIRMED' }), true)).toBe(true);
+    expect(remaining(store(CONFIRMED), true)).toEqual([]);
+    expect(canCommit(store(CONFIRMED), true)).toBe(true);
+  });
+
+  it('조건마다 완료 여부와 채우러 가는 곳이 있다 — 끝난 조건도 목록에 남는다', () => {
+    const conditions = commitBlockers(store(CONFIRMED), false);
+    expect(conditions.map(({ key, done, href }) => ({ key, done, href }))).toEqual([
+      { key: 'location', done: true, href: '#store-detail-map-title' },
+      { key: 'payment', done: false, href: '/settings/billing' },
+    ]);
+    // 🔒 조건 문구의 뜻은 그대로다.
+    expect(conditions.map((condition) => condition.text)).toEqual([
+      '위치 확정',
+      '결제 등록',
+    ]);
   });
 
   it('🔒 이미 완료된 매장에는 확정 버튼도 잠금 사유도 없다', () => {
@@ -106,11 +126,60 @@ describe('commitBlockers', () => {
   });
 
   it('🔒 확정 실패 상태는 다시 확정할 수 있다 — 그것이 재시도의 정의다', () => {
-    const failed = store({
-      onboardingState: 'STORE_FAILED_RETRYABLE',
-      mapState: 'MATCH_CONFIRMED',
-    });
+    const failed = store({ ...CONFIRMED, onboardingState: 'STORE_FAILED_RETRYABLE' });
     expect(canCommit(failed, true)).toBe(true);
+  });
+});
+
+describe('registrationSteps', () => {
+  it('위치 확정 → 결제 등록 → 등록 확정 순서이고, 처음 남은 단계가 현재 단계다', () => {
+    const { steps, current } = registrationSteps(store(), false);
+    expect(steps.map((step) => step.label)).toEqual(['위치 확정', '결제 등록', '등록 확정']);
+    expect(current).toBe('location');
+  });
+
+  it('🔒 위치 단계는 서버의 확정 조건(위치 상태)과 같은 답을 내고, 업장 상세 조건과 갈리지 않는다', () => {
+    // 2026-10-31 사용자 결정(webapp-upgrade R16): 좌표 참조가 비어 있어도 서버는 등록 확정을 허락한다.
+    const orphan = store({ mapState: 'MATCH_CONFIRMED', mapPlaceRef: null });
+    expect(registrationSteps(orphan, false).current).toBe('payment');
+    expect(commitBlockers(orphan, false).find((c) => c.key === 'location')?.done).toBe(true);
+    expect(canCommit(orphan, true)).toBe(true);
+    expect(registrationSteps(store({ mapState: 'MATCH_SUGGESTED' }), false).current).toBe('location');
+  });
+
+  it('등록을 마친 매장은 모든 단계가 끝났고 마지막 단계에 머문다', () => {
+    const { steps, current } = registrationSteps(
+      store({ onboardingState: 'STORE_ACTIVE', mapState: 'MATCH_CONFIRMED', mapPlaceRef: 'p-1' }),
+      true,
+    );
+    expect(steps.every((step) => step.done)).toBe(true);
+    expect(current).toBe('commit');
+  });
+});
+
+describe('failureMessage', () => {
+  it('응답 상태마다 다음 행동이 다르다', () => {
+    const what = '위치를 확정하지 못했습니다.';
+    const messages = [401, 403, 409, 503].map((status) => failureMessage(status, what));
+    expect(new Set(messages).size).toBe(4);
+    for (const message of messages) expect(message.startsWith(what)).toBe(true);
+    expect(failureMessage(401, what)).toContain('만료');
+    // 🔒 매장 등록·위치·확정은 owner·hq_admin('본사 관리자')만 할 수 있다. 매장 관리자는 403 을 받는 쪽이다.
+    expect(failureMessage(403, what)).toContain('본사 관리자');
+    expect(failureMessage(403, what)).not.toContain('매장 관리자');
+    // 🔒 409 는 결제 미등록·위치 미확정에도 온다. 화면을 다시 불러왔다고 말하지 않는다.
+    expect(failureMessage(409, what)).toContain('남은 조건');
+    expect(failureMessage(409, what)).not.toContain('다시 불러왔');
+    // 🔒 서버 문제일 때는 입력이 남아 있다고 말한다 — 처음부터 다시 적게 하지 않는다.
+    expect(failureMessage(503, what)).toContain('그대로');
+    expect(failureMessage(0, what)).toBe(failureMessage(503, what));
+  });
+
+  it('🔒 422 는 같은 내용으로는 다시 보내도 결과가 같다고 말한다 — "잠시 후 다시"로 안내하지 않는다', () => {
+    const what = '매장을 등록하지 못했습니다.';
+    expect(failureMessage(422, what).startsWith(what)).toBe(true);
+    expect(failureMessage(422, what)).toContain('입력한 내용을 확인해 주세요');
+    expect(failureMessage(422, what)).not.toContain('잠시 후');
   });
 });
 
@@ -118,5 +187,23 @@ describe('findStore', () => {
   it('없는 id 는 null 이다 — 빈 매장을 지어내지 않는다', () => {
     expect(findStore([store()], 'nope')).toBeNull();
     expect(findStore([store()], 'store-1')?.name).toBe('성수점');
+  });
+});
+
+describe('matchesEnteredAddress (webapp-upgrade F12)', () => {
+  it('공백만 다른 같은 주소는 같다고 본다', () => {
+    expect(matchesEnteredAddress('서울 성동구 성수동 1', '서울 성동구 성수동 1')).toBe(true);
+    expect(matchesEnteredAddress(' 서울  성동구 성수동 1 ', '서울 성동구 성수동 1')).toBe(true);
+  });
+
+  it('🔒 글자가 다르면 같다고 하지 않는다 — 표기만 다른 같은 곳일 수 있어 다르다고도 말하지 않는다', () => {
+    expect(matchesEnteredAddress('서울 성동구 성수동 1', '서울 성동구 성수동 1-2')).toBe(false);
+    expect(matchesEnteredAddress('서울 성동구 성수동 1', '서울특별시 성동구 성수동1가')).toBe(false);
+  });
+
+  it('어느 쪽이든 주소가 없으면 같다고 하지 않는다', () => {
+    expect(matchesEnteredAddress('서울 성동구 성수동 1', null)).toBe(false);
+    expect(matchesEnteredAddress('', '')).toBe(false);
+    expect(matchesEnteredAddress(null, '서울 성동구 성수동 1')).toBe(false);
   });
 });

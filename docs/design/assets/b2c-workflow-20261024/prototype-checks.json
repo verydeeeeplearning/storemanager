@@ -1,0 +1,77 @@
+{
+  "date": "2026-10-24",
+  "scope": "standalone_design_prototype_only",
+  "product_agent_execution": false,
+  "product_api_db_calls": false,
+  "model_assertions": {
+    "passed": 7,
+    "command": "node --test docs/design/assets/b2c-workflow-20261024/model.test.mjs"
+  },
+  "browser_initial": {
+    "checks": [
+      "GUI-only add",
+      "GUI-only connected valid definition",
+      "No false calculation for flow without calculate",
+      "Mock apply",
+      "Cycle blocked",
+      "Palette drag adds block",
+      "Both condition branches editable",
+      "Canvas node drag",
+      "Chat partial edit reflected in GUI",
+      "Other structure preserved",
+      "Mobile no page overflow",
+      "Mobile chat tab",
+      "Troubleshoot returns to related block"
+    ],
+    "scope": "standalone prototype; no model, API, DB or external effect"
+  },
+  "browser_final": {
+    "checks": [
+      "Keyboard connection target receives focus",
+      "GUI-only valid after correction",
+      "Chat change retained",
+      "Desktop no page overflow",
+      "Mobile no page overflow",
+      "Mobile chat input visible"
+    ],
+    "scope": "prototype-only correction confirmation"
+  },
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 1080,
+      "view": "desktop"
+    },
+    {
+      "width": 375,
+      "height": 900,
+      "view": "flow"
+    },
+    {
+      "width": 375,
+      "height": 900,
+      "view": "chat"
+    }
+  ],
+  "render_mode": "authored HTML in isolated memory document; no preview server",
+  "screenshots": [
+    "output/playwright/b2c-workflow-20261024/desktop.png",
+    "output/playwright/b2c-workflow-20261024/mobile.png",
+    "output/playwright/b2c-workflow-20261024/mobile-chat.png"
+  ],
+  "limitations": [
+    "canned example chat; no LLM",
+    "page state only; no persistent save or resume",
+    "no actual workflow execution, supplier effect, billing or deployment"
+  ],
+  "review": {
+    "initial": "fix",
+    "findings": [
+      "overlapping added block",
+      "undefined numeric threshold"
+    ],
+    "verdict": "both identified fixes resolved; scope limited",
+    "report": ".impeccable/review/b2c-workflow-20261024/review.md",
+    "model_note": "named role unavailable; independent default-role review completed"
+  }
+}

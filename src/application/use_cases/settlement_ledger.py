@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from uuid import uuid4
 
@@ -24,6 +25,7 @@ from src.domain.value_objects.settlement import (
     SettlementRejected,
     build_deposit,
     build_expected_settlement,
+    correction_reason,
     normalize_reference,
     normalize_source_label,
 )
@@ -65,6 +67,8 @@ class SettlementLedgerService:
         period_end_at: datetime,
         cutoff_hour: int | None = None,
         expected_deposit_on: date | None = None,
+        replaces_entry_id: str | None = None,
+        reason: str | None = None,
     ) -> RecordedEntry:
         now = self._clock()
         if cutoff_hour is None:
@@ -89,6 +93,16 @@ class SettlementLedgerService:
             cutoff_hour=cutoff_hour,
             expected_deposit_on=expected_deposit_on,
         )
+        if replaces_entry_id is not None:
+            return self._store.correct_entry(
+                actor,
+                store_id=store_id,
+                target_entry_id=replaces_entry_id,
+                reason=correction_reason(reason),
+                replacement=entry,
+                entry_id=str(uuid4()),
+                recorded_at=now,
+            )
         return self._store.record_expected(
             actor, store_id=store_id, entry=entry, entry_id=str(uuid4()), recorded_at=now
         )
@@ -105,6 +119,8 @@ class SettlementLedgerService:
         deposited_at: datetime,
         settles_label: str | None = None,
         settles_ref: str | None = None,
+        replaces_entry_id: str | None = None,
+        reason: str | None = None,
     ) -> RecordedEntry:
         now = self._clock()
         entry = build_deposit(
@@ -117,8 +133,31 @@ class SettlementLedgerService:
             settles_label=settles_label,
             settles_ref=settles_ref,
         )
+        if replaces_entry_id is not None:
+            return self._store.correct_entry(
+                actor,
+                store_id=store_id,
+                target_entry_id=replaces_entry_id,
+                reason=correction_reason(reason),
+                replacement=entry,
+                entry_id=str(uuid4()),
+                recorded_at=now,
+            )
         return self._store.record_deposit(
             actor, store_id=store_id, entry=entry, entry_id=str(uuid4()), recorded_at=now
+        )
+
+    def void_entry(
+        self, actor: SettlementActor, *, store_id: str, entry_id: str, reason: str
+    ) -> RecordedEntry:
+        return self._store.correct_entry(
+            actor,
+            store_id=store_id,
+            target_entry_id=entry_id,
+            reason=correction_reason(reason),
+            replacement=None,
+            entry_id=str(uuid4()),
+            recorded_at=self._clock(),
         )
 
     def reconciliation(
@@ -131,6 +170,9 @@ class SettlementLedgerService:
         ledger = self._store.read_range(
             actor, store_id=store_id, date_from=date_from, date_to=date_to
         )
-        return reconcile_settlements(
-            ledger.expectations, ledger.deposits, today=kst_date(self._clock())
+        return replace(
+            reconcile_settlements(
+                ledger.expectations, ledger.deposits, today=kst_date(self._clock())
+            ),
+            corrections=ledger.corrections,
         )

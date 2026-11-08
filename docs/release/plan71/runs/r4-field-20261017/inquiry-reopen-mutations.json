@@ -1,0 +1,57 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 10,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "recipient_may_reopen",
+      "file": "src/infrastructure/api/internal_operations.py",
+      "detected": true,
+      "tests": 10,
+      "failed_tests": [
+        "test_the_recipient_cannot_reopen_on_the_senders_behalf[manager]",
+        "test_the_recipient_cannot_reopen_on_the_senders_behalf[hq]"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "resolution_times_kept",
+      "file": "src/infrastructure/api/internal_operations.py",
+      "detected": true,
+      "tests": 10,
+      "failed_tests": [
+        "test_the_sender_reopens_a_closed_case_with_a_reason_and_staff_continue_it"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "empty_reason_accepted",
+      "file": "src/infrastructure/api/internal_operations.py",
+      "detected": true,
+      "tests": 10,
+      "failed_tests": [
+        "test_a_reason_is_required[   ]"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "any_state_reopens",
+      "file": "src/infrastructure/api/internal_operations.py",
+      "detected": true,
+      "tests": 10,
+      "failed_tests": [
+        "test_only_a_closed_case_can_be_reopened"
+      ],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/infrastructure/api/internal_operations.py": "dfba65027d81570750e5331555ec89bb4cdea3f31d464a9064fdcebdfdc8b818",
+    "test/integration/test_support_inquiry_reopen_pg.py": "87ba120492e644b094c4a8542604c5437da4f263aa15e5de08a98de09b40e03f"
+  }
+}

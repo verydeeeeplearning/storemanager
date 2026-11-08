@@ -1,0 +1,19 @@
+{
+  "renderer": "3d",
+  "state": "completed",
+  "before": "frame-a.png",
+  "after": "frame-b.png",
+  "region": [
+    789,
+    98,
+    855,
+    163
+  ],
+  "changed_pixels": 3291,
+  "image_size": [
+    1207,
+    679
+  ],
+  "comparison": "Read-only RGB pixel comparison of the observed avatar bounds; no image modification.",
+  "model_calls_this_task": 0
+}

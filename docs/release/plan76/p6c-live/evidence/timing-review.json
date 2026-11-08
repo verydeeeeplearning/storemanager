@@ -1,0 +1,20 @@
+{
+  "scheduled": {
+    "first_event_at": "2026-11-04T07:04:58.958441+00:00",
+    "last_event_at": "2026-11-04T07:05:32.322318+00:00",
+    "observed_event_window_seconds": 33.364,
+    "boundary": "Callback event window, not Cloud latency or end-to-end user wait."
+  },
+  "dossier-normal": {
+    "first_event_at": "2026-11-04T07:26:00.281650+00:00",
+    "last_event_at": "2026-11-04T07:26:08.663229+00:00",
+    "observed_event_window_seconds": 8.382,
+    "boundary": "Callback event window, not Cloud latency or end-to-end user wait."
+  },
+  "dossier-stop_after_model": {
+    "first_event_at": "2026-11-04T07:17:11.181434+00:00",
+    "last_event_at": "2026-11-04T07:17:27.443925+00:00",
+    "observed_event_window_seconds": 16.262,
+    "boundary": "Callback event window, not Cloud latency or end-to-end user wait."
+  }
+}

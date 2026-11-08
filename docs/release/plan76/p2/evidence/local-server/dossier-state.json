@@ -1,0 +1,107 @@
+{
+  "values": {
+    "messages": [
+      {
+        "content": "{\"facts\": [{\"fact_ref\": \"safe-fact:p1\", \"value\": \"synthetic\"}]}",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "human",
+        "name": null,
+        "id": "a0a4b4f5-3e23-4e08-ada5-809d709a7d0f"
+      },
+      {
+        "content": "",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "ai",
+        "name": null,
+        "id": "lc_run--01a1a084-3113-79f2-835d-192706defefa-0",
+        "tool_calls": [
+          {
+            "name": "MON03DossierDraft",
+            "args": {
+              "field_evidence_map": [
+                {
+                  "field": "synthetic",
+                  "evidence_ref": "safe-fact:p1"
+                }
+              ],
+              "citations": [
+                "https://example.invalid/synthetic"
+              ],
+              "unresolved_conflicts": []
+            },
+            "id": "synthetic-dossier-1",
+            "type": "tool_call"
+          }
+        ],
+        "invalid_tool_calls": [],
+        "usage_metadata": null
+      },
+      {
+        "content": "Returning structured response: {'field_evidence_map': [{'field': 'synthetic', 'evidence_ref': 'safe-fact:p1'}], 'citations': ['https://example.invalid/synthetic'], 'unresolved_conflicts': []}",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "tool",
+        "name": "MON03DossierDraft",
+        "id": "533c0166-9135-4b37-87e7-2aba5ec8eb51",
+        "tool_call_id": "synthetic-dossier-1",
+        "artifact": null,
+        "status": "success"
+      }
+    ],
+    "structured_response": {
+      "field_evidence_map": [
+        {
+          "field": "synthetic",
+          "evidence_ref": "safe-fact:p1"
+        }
+      ],
+      "citations": [
+        "https://example.invalid/synthetic"
+      ],
+      "unresolved_conflicts": []
+    }
+  },
+  "next": [],
+  "tasks": [],
+  "metadata": {
+    "store_id": "44444444-4444-4444-8444-444444444444",
+    "graph_id": "dossier",
+    "assistant_id": "6f0d1b3f-8f88-5868-abef-02dd4c45cfaa",
+    "user_id": "22222222-2222-4222-8222-222222222222",
+    "created_by": "system",
+    "storage_ref": "storage:8667f3a6-390b-4010-a5a8-28759eb95953",
+    "tenant_id": "11111111-1111-4111-8111-111111111111",
+    "owner": "22222222-2222-4222-8222-222222222222",
+    "input_expires_at": "2026-11-03T07:41:06.968948+00:00",
+    "run_id": "01a1a084-2db1-7790-85d3-84ca219d72bd",
+    "thread_id": "5269bdfb-37df-46ef-bd81-062d096310be",
+    "run_attempt": 1,
+    "langgraph_version": "1.2.11",
+    "langgraph_api_version": "0.13.3",
+    "langgraph_plan": "enterprise",
+    "langgraph_host": "self-hosted",
+    "langgraph_api_url": "http://127.0.0.1:20278",
+    "ls_integration": "langchain_create_agent",
+    "source": "loop",
+    "step": 4,
+    "parents": {},
+    "langgraph_auth_user_id": "22222222-2222-4222-8222-222222222222",
+    "langgraph_request_id": "ce537003-629b-4f79-9d7b-6c7be882a69a"
+  },
+  "created_at": "2026-11-03T08:26:20.312187+00:00",
+  "checkpoint": {
+    "checkpoint_id": "1f1d7603-f3f0-613a-8004-0594fe49359e",
+    "thread_id": "5269bdfb-37df-46ef-bd81-062d096310be",
+    "checkpoint_ns": ""
+  },
+  "parent_checkpoint": {
+    "checkpoint_id": "1f1d7603-f3d5-63b3-8003-04e51210b597",
+    "thread_id": "5269bdfb-37df-46ef-bd81-062d096310be",
+    "checkpoint_ns": ""
+  },
+  "interrupts": [],
+  "checkpoint_id": "1f1d7603-f3f0-613a-8004-0594fe49359e",
+  "parent_checkpoint_id": "1f1d7603-f3d5-63b3-8003-04e51210b597"
+}

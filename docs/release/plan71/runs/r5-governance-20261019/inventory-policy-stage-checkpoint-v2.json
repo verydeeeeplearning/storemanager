@@ -1,0 +1,173 @@
+{
+  "stage_root": "C:\\Users\\aquap\\.codex\\worktrees\\plan71-tax-recovery\\내 가게 매니저",
+  "head": "c87dc5a99ac2b3d7e78eb6ff5e8bd5374ffac0c5",
+  "owned_sources": [
+    "src/infrastructure/governance/return_artifact.py",
+    "test/integration/test_governance_return_artifact_pg.py"
+  ],
+  "source_sha256": {
+    "src/infrastructure/governance/return_artifact.py": "d498fedc3889a87586b1eca925fa84c708b1a77a4281d7ff06988f1d6b521278",
+    "test/integration/test_governance_return_artifact_pg.py": "7f0497040c27e8da831de9543c633f3773ea2f5524ac4281250a8dd8b2ac4a41"
+  },
+  "base_w_sha256": {
+    "src/infrastructure/governance/return_artifact.py": "5ba373ca085672c41c1974d8ba5c2b7708c962a788c7e22bca50641d3a8ddcd2",
+    "test/integration/test_governance_return_artifact_pg.py": "f1d187bdb1798edf021c1c532463f15c710bf492a20fb9e1cf99cbba7d1c36e0"
+  },
+  "delta": "One fixed inventory_policies return-source projection plus two PG regression functions/helper; no change to kind names, purge, role gates, schema or applied SQL.",
+  "stage_only_not_integrated": true,
+  "w_644_frozen_sources_unchanged": true,
+  "unit": {
+    "tests": "12",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "1.147"
+  },
+  "source_reader": "Real app/RLS read-only RED omitted 3 existing synthetic policies; GREEN returned exactly those 3.",
+  "boundaries": "Real PostgreSQL fixture evaluation: two historical versions included; future/other-store/other-tenant excluded; operating idempotency key omitted. All fixture writes rolled back.",
+  "mutations": {
+    "detected": 4,
+    "sources_restored": true,
+    "persistent_data_writes": 0
+  },
+  "service_validation": {
+    "committed_artifacts_revalidated": 2,
+    "normal_app_sessions": true,
+    "isolation_guards_preserved": true,
+    "pytest_runner_executed": true,
+    "in_process_http_verified": true,
+    "browser_or_production_auth_verified": false
+  },
+  "earlier_probe_failures": [
+    "v1 collided with pre-existing conftest IDs; guard rejected before writes.",
+    "v2 borrowed/savepoint connection could not set REPEATABLE READ after queries; all fixtures rolled back; product isolation was not bypassed.",
+    "v3 actual separate app connections/commits ran the regression bodies, but final metadata ORDER BY created_at was invalid. Nonzero exit retained. v4 independently downloaded/revalidated the two committed artifacts; offboarding was not replayed."
+  ],
+  "schema": {
+    "owned_database": "127.0.0.1:55572/storeos_governance_stage_20261019",
+    "migration_count": 301,
+    "tip": "0361_billing_key_revocation_null_guard.sql",
+    "all_checksums_match": true,
+    "fresh_not_cloned": true
+  },
+  "static": "Passed: Ruff/check-format 2599 files and mypy 966 source files.",
+  "model_calls": 0,
+  "project_model_cost_krw": 7990,
+  "commit_or_deployment": false,
+  "whole_scope_accepted": false,
+  "at": "2026-10-19T07:24:38.085976+00:00",
+  "predecessor": "inventory-policy-stage-checkpoint-v1.json",
+  "official_pg": {
+    "tests": 29,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 112.905
+  },
+  "related_pg_and_harness": {
+    "tests": 66,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 72.757
+  },
+  "official_tests_total": 95,
+  "parallel_isolation": {
+    "rule": "test/conftest.py _claim_db_or_fail explicitly allows separate databases for parallel sessions",
+    "stage_test_database": "127.0.0.1:55572/storeos_governance_test_20261019",
+    "fresh": true,
+    "w_full_database_not_shared": true,
+    "native_and_governance_evidence_databases_not_reset": true
+  },
+  "http": {
+    "at": "2026-10-19T07:23:35.167933+00:00",
+    "records": [
+      {
+        "kind": "legacy_selection_fails_closed",
+        "status": 409,
+        "artifact_bytes_disclosed": false
+      },
+      {
+        "kind": "current_inventory_artifact",
+        "status": 200,
+        "rows": 2,
+        "versions": [
+          1,
+          2
+        ],
+        "sha256": "3f0753541de5a33de8a264a1d3925f778d8cd59cfafd999499b57484dbc0e311",
+        "foreign_owner_status": 404,
+        "unauthenticated_status": 401,
+        "download_headers_verified": true
+      }
+    ],
+    "database_metadata_unchanged": true,
+    "source_sha256": {
+      "src/infrastructure/governance/return_artifact.py": "d498fedc3889a87586b1eca925fa84c708b1a77a4281d7ff06988f1d6b521278",
+      "test/integration/test_governance_return_artifact_pg.py": "7f0497040c27e8da831de9543c633f3773ea2f5524ac4281250a8dd8b2ac4a41"
+    },
+    "boundary": "In-process FastAPI TestClient with production router/service and normal app RLS sessions; synthetic bearer identity resolver. No TCP/BFF/browser or production authentication acceptance.",
+    "approvals_preparation_or_offboarding_replayed": false,
+    "model_calls": 0,
+    "w_integration": false
+  },
+  "unqualified": [
+    "Not yet integrated into W; W full v3 still running with its 644 frozen sources.",
+    "No BFF/browser or production authentication acceptance for this return delta.",
+    "No complete export/purge/retention governance or whole R5 acceptance."
+  ],
+  "archive": "inventory-policy-stage-checkpoint-v2.zip",
+  "archive_sha256": "8d82c0e863fead85f6a812ccc8ac49a985f0f9e0ab686c67bc516477910dd79e",
+  "entry_sha256": {
+    "candidate/src/infrastructure/governance/return_artifact.py": "d498fedc3889a87586b1eca925fa84c708b1a77a4281d7ff06988f1d6b521278",
+    "base-w/src/infrastructure/governance/return_artifact.py": "5ba373ca085672c41c1974d8ba5c2b7708c962a788c7e22bca50641d3a8ddcd2",
+    "candidate/test/integration/test_governance_return_artifact_pg.py": "7f0497040c27e8da831de9543c633f3773ea2f5524ac4281250a8dd8b2ac4a41",
+    "base-w/test/integration/test_governance_return_artifact_pg.py": "f1d187bdb1798edf021c1c532463f15c710bf492a20fb9e1cf99cbba7d1c36e0",
+    "evidence/tmp/governance-inventory-boundaries-baseline-v1.log": "9bd56f0623e682e0f27f490e772c4458bd14ead1cb8335293bf34b771682f3d8",
+    "evidence/tmp/governance-inventory-mutation-cutoff_omitted-v1.log": "a9eca916a778e1d0924ffbb08c6f64b0528bf361656df0044a5031041a553b4d",
+    "evidence/tmp/governance-inventory-mutation-mutation_baseline-v1.log": "9bd56f0623e682e0f27f490e772c4458bd14ead1cb8335293bf34b771682f3d8",
+    "evidence/tmp/governance-inventory-mutation-mutation_restored-v1.log": "9bd56f0623e682e0f27f490e772c4458bd14ead1cb8335293bf34b771682f3d8",
+    "evidence/tmp/governance-inventory-mutation-operational_key_exported-v1.log": "2a09d8060808470c8370b35fd957099fe310e191d9a734919099729ec7c10a4b",
+    "evidence/tmp/governance-inventory-mutation-source_omitted-v1.log": "fef01875b22d703c76d3dde48b789ee569be0ef1925be9cc3a89bbdf5ab51089",
+    "evidence/tmp/governance-inventory-mutation-store_scope_omitted-v1.log": "766be529caa11965166092da65a8e208fcabc7f12c1f8bf2da6578622f0d6337",
+    "evidence/tmp/governance-inventory-mutations-v1.log": "093aa775b2d8450f6b22f452bcebf5d1d0b8bbb594ebafb559aaab2e027fb07f",
+    "evidence/tmp/governance-inventory-return-green-v1.log": "70805a668c02c57ff12b029d7b45da3914307826fc2dc3d1cb2d781be026ea00",
+    "evidence/tmp/governance-inventory-return-red-v1.log": "260bc2e5474872fb1d3c9a84d7a1d6721610e62d9ce47cc6a14d87447b0c6752",
+    "evidence/tmp/governance-inventory-service-probe-v1.log": "7a3ddf0ed320a6f9020b3e6b2cecb2f833e47995d459ce438aed3ce3b6b9a924",
+    "evidence/tmp/governance-inventory-service-probe-v2.log": "85f5088857ade92f3ea297e4c990fbad318d3ca5f64eb3b618517ad3d3ca58e5",
+    "evidence/tmp/governance-inventory-service-probe-v3.log": "3630f1c7e302fdd71b8ed93f2c146fdb412001c3f1e4a6baf7d2419bb2e90b5a",
+    "evidence/tmp/governance-inventory-service-recovery-v4.log": "7fbf1fbce70b28feff43512b573cd6133fb8b7719bac32269c5a28b0de40b2e7",
+    "evidence/tmp/governance-inventory-stage-static-v1.log": "c175dd9e89d2ecfae9c9e323e091b3e6eb5a713d9d5d843bac3fd7da68173d2b",
+    "evidence/tmp/governance-inventory-unit-v1.log": "9f0420014fad1fa64797fec0a08114acc12156c8c113ff5ba77cbe29831b764e",
+    "evidence/tmp/governance-inventory-boundaries-baseline-v1.json": "6462037fd2df36f760ef663751c66a11a7facd1242a184fa3135812d4c1d6944",
+    "evidence/tmp/governance-inventory-boundaries-cutoff_omitted-v1.json": "5feaa37669faeae1ff60848c928049becb0b75160dca0ea5b42b535af572b560",
+    "evidence/tmp/governance-inventory-boundaries-mutation_baseline-v1.json": "8d9fdb158da6644781b2b8d26f4a6c2da030f949b9d49e5ffe2546a443752889",
+    "evidence/tmp/governance-inventory-boundaries-mutation_restored-v1.json": "83fbab92afab92789a13c84a50c87842e708edaf5a65e6c8fb9704e922847a6f",
+    "evidence/tmp/governance-inventory-boundaries-operational_key_exported-v1.json": "ca4ed7b0c098a0b2990a27d3ed8ffcbf5215aadbe519cc2e15e1a9a1639875c0",
+    "evidence/tmp/governance-inventory-boundaries-source_omitted-v1.json": "3dad4f7094dad4a53495e790f140354ec457c92b8960710d67504d341c6b7c50",
+    "evidence/tmp/governance-inventory-boundaries-store_scope_omitted-v1.json": "d7a01a2f9412a772a4895382125360524875e9edc3c81281ccfbb2ebeadb7034",
+    "evidence/tmp/governance-inventory-return-green-v1.json": "43d6af2db20bab33752672833a7e43619b815ca7665d7eb3c091d99bc0a78ffe",
+    "evidence/tmp/governance-inventory-return-red-v1.json": "f00aa4062a4d87c5ad02fc01a3ede0e98f20b04dcd8c9c464ad47eb437486eeb",
+    "evidence/tmp/governance-inventory-service-probe-v2.json": "1372bbc4b27a9b6f115574478959a5c733526801476fe0858f745ad84ca46906",
+    "evidence/tmp/governance-inventory-service-recovery-v4.json": "c71e75efca14c79c5ca6353dee66da478505800236015bc2fb0465687937285f",
+    "evidence/tmp/governance-inventory-unit-v1.xml": "56108fb2f2bbae82a43722d41db6b711f483d4cb35c86f046ead39b521980529",
+    "evidence/tmp/governance-stage-db-migrate-v1.log": "81813a330a5ad79fccf398be4659643ddadc4be95bd57589b2066ab9c50410bc",
+    "evidence/tmp/governance-stage-db-created-v1.json": "83b1919052c0291051b371a1f9331fd4ded6ea257ba2120853986f5629fd1b02",
+    "evidence/tmp/governance_inventory_boundaries_v1.py": "1a1fa9de8fc7f42a29dd4caaef07de540fa8452bddd3eaff2dbc0f0ef2181e57",
+    "evidence/tmp/governance_inventory_mutations_v1.py": "bdd7d12b472623bd36d06b7040d41b35a5b3d41c833eabae4a2d3bbbcfe1bb65",
+    "evidence/tmp/governance_inventory_return_read_v1.py": "8a3f5c58d37332b2227499b4e8c50a940a90720d54bc99736dec98907e86e6e8",
+    "evidence/tmp/governance_inventory_service_probe_v1.py": "0e43ffddae7338ef5f278e5bc94482dac79d6a690356d28ad28da2d958ec1bb1",
+    "evidence/tmp/governance_inventory_service_probe_v2.py": "0c3488c5d42f79fe07ab28448a6915050a5d44469d6bd7711b7991dcad1defae",
+    "evidence/tmp/governance_inventory_service_probe_v3.py": "fecd2d65cde7269480f2f9102ecc35f2cde419b140fa421cb39e82465caa67e1",
+    "evidence/tmp/governance_inventory_service_recover_v4.py": "fa8a3c159e6db2adf0dfc97b250c32c05ec94f766ce09936ac327fe8fdb8fae3",
+    "evidence/inventory-policy-stage-mutations-v1.json": "a7261c608abb6fceb0e42bc25bb525a93644c656ae4e53c386b119d15498949c",
+    "evidence/tmp/governance-inventory-pytest-db-created-v1.json": "a78a652877bad0956a2805ed6b5f87a30ad743dab43bc0d54460baaec52c0339",
+    "evidence/tmp/governance-inventory-official-pg-v1.xml": "c3caaac7f384def82c4a02398e6d649ddeae4e7848d2781f31eafc9b13922cc4",
+    "evidence/tmp/governance-inventory-official-pg-v1.log": "3c39b786d49e22a584f5a37f9ee21b16e2d2c8410f5dc5b67be41c7fb117db72",
+    "evidence/tmp/governance-inventory-related-pg-v1.xml": "b37babaa3bbfafb0f790d6241e330a875f6ee4049e6efd3c349d2afc3555fdd0",
+    "evidence/tmp/governance-inventory-related-pg-v1.log": "f967470a4c99342fb6cc798dc19b275faa83e65685b96352d5b8c21b8cc79a64",
+    "evidence/tmp/governance_inventory_http_v1.py": "ca2214e939200607acc0749323f420711938b155af9f17f1a6cc189d500650ac",
+    "evidence/tmp/governance-inventory-http-v1.json": "7efda77b2515dbe96adf7796ecba22694aef0b6ac09a56863bb50805e8c9c66f",
+    "evidence/tmp/governance-inventory-http-v1.log": "7d8c8dfa56be9eeba5dacab95c8948865f93ccd866d547e8e97b36443208affe"
+  }
+}

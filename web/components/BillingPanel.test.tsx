@@ -71,4 +71,14 @@ describe('결제 패널 — 해지 도달', () => {
 
     expect(screen.queryByRole('button', { name: '해지하겠습니다' })).toBeNull();
   });
+
+  it('🔒 해지 버튼은 패널의 주요 버튼이 아니라 작은 보조 버튼이다 [F14]', () => {
+    // 셸의 기본 버튼은 짙은 채움이고 결제 패널은 grid라서, 변형 없는 해지 버튼이 패널 폭 전체로
+    // 늘어나 화면에서 가장 큰 버튼이 됐다(critique E04). 보이는 조건은 그대로 `canCancel`이다.
+    render(<BillingPanel state="PAYMENT_ACTIVE" billableStores={12} />);
+
+    const cancel = screen.getByRole('button', { name: CANCEL });
+    expect(cancel.classList.contains('secondary')).toBe(true);
+    expect(cancel.classList.contains('billing-cancel')).toBe(true);
+  });
 });

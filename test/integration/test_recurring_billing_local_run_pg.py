@@ -32,7 +32,13 @@ from test.integration.test_billing_worker_pg import _authorize, _row
 pytestmark = pytest.mark.integration
 
 _FAKE_SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "dev" / "local_fake_toss.py"
-_IDLE = {"reconciled": 0, "dispatched": 0, "unresolved": 0, "errors": 0}
+_IDLE = {
+    "reconciled": 0,
+    "dispatched": 0,
+    "unresolved": 0,
+    "errors": 0,
+    "key_revocations": {"checked": 0, "revoked": 0, "unresolved": 0},
+}
 
 
 def _fake_module():

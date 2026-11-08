@@ -1,0 +1,18 @@
+{
+  "at": "2026-10-25 12:14:15.148402+00:00",
+  "receipt": {
+    "message_id": "5287038e-42d5-49cf-baf3-849801fbee22",
+    "client_message_id": "84b59050-f566-4071-8951-ae5854892ead",
+    "conversation_id": "86c2f5aa-d186-45cd-a45a-176383bdc03d",
+    "sequence": 1,
+    "conversation_version": 2,
+    "accepted_at": "2026-10-25T12:14:15.089927Z",
+    "processing": {
+      "status": "pending",
+      "result_message_id": null,
+      "error_code": null
+    }
+  },
+  "prompt": "이 빈 업무 흐름을 재고 부족 확인 흐름으로 만들어 줘. 재고 자료를 읽고, 재주문 시점이 된 부족 품목 수를 센 다음, 원천 대조로 결과를 확인해 줘. 그다음 Decision 분기로 '오늘 바로 발주를 검토해야 하나요?'를 물어서 예이면 바로 앱 알림, 아니요이면 기록용 앱 알림으로 보내 줘. 매일 한국 시간 21:26에 자동으로 하도록 설정해 줘. 저장한 흐름을 부족 품목 1개와 Decision 답 예로 먼저 모의 실행해 보고, 문제가 없으면 바로 이 방식으로 맡길게. 지금 실제 업무를 수동 실행하지는 마. 저장한 버전과 모의 결과, 다음 예약을 알려 줘.",
+  "message_id": "5287038e-42d5-49cf-baf3-849801fbee22"
+}

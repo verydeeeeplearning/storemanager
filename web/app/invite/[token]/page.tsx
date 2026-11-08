@@ -117,6 +117,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
         storeName={preview.storeName}
         role={preview.role}
         today={seoulToday()}
+        confirmedHireDate={preview.hireDate}
       />
     </main>
   );

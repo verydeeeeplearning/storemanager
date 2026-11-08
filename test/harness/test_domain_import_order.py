@@ -32,6 +32,8 @@ _ROOT = Path(__file__).resolve().parents[2]
 
 #: 각각이 **첫 src import** 인 상태로 성립해야 한다. 순서가 곧 검사다.
 _ENTRY_POINTS = (
+    "src.domain.value_objects.driver_data",
+    "src.infrastructure.agents.config.container",
     "src.domain.interfaces.ports",
     "src.domain.entities",
     "src.domain.entities.assistant",

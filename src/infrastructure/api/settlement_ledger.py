@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import asdict
 from datetime import date, datetime
 from typing import Annotated, Literal, NoReturn
 from uuid import UUID
@@ -81,6 +82,13 @@ class DepositBody(_Model):
 SettlementEntryBody = Annotated[
     ExpectedSettlementBody | DepositBody, Field(discriminator="entry_kind")
 ]
+
+
+class SettlementCorrectionBody(_Model):
+    store_id: UUID
+    entry_id: UUID
+    reason: Annotated[str, Field(min_length=1, max_length=1000)]
+    replacement: SettlementEntryBody | None
 
 
 class SettlementEntryReceiptDTO(_Model):
@@ -158,7 +166,10 @@ class UnlinkedDepositDTO(_Model):
     source_ref: str
     amount_minor: int
     currency: str
+    deposited_at: datetime
     deposited_on: date
+    settles_label: str | None
+    settles_ref: str | None
     reason: Literal["no_settlement_reference", "settlement_not_found"]
 
 
@@ -169,6 +180,21 @@ class CurrencyTotalsDTO(_Model):
     difference_minor: int
 
 
+class SettlementCorrectionDTO(_Model):
+    entry_id: str
+    replaces_entry_id: str
+    entry_kind: Literal["expected_settlement", "deposit"]
+    source_label: str
+    source_ref: str
+    currency: str
+    amount_minor: int
+    previous_amount_minor: int
+    reason: str
+    is_void: bool
+    created_by: str
+    created_at: datetime
+
+
 class SettlementReconciliationDTO(_Model):
     store_id: str
     date_from: date
@@ -176,6 +202,7 @@ class SettlementReconciliationDTO(_Model):
     lines: list[SettlementLineDTO]
     unlinked_deposits: list[UnlinkedDepositDTO]
     totals: list[CurrencyTotalsDTO]
+    corrections: list[SettlementCorrectionDTO] = Field(default_factory=list)
     warnings: list[Literal["mixed_business_day_rules"]]
     #: 이 응답을 근거로 말하면 안 되는 주장. 항상 `cash_reconciled`, `operating_profit`을
     #: 포함하고, 범위 안의 모든 정산이 입금과 일치할 때만 `settlement_complete`가 빠진다.
@@ -249,7 +276,10 @@ def _report_dto(
                 source_ref=item.source_ref,
                 amount_minor=item.amount_minor,
                 currency=item.currency,
+                deposited_at=item.deposited_at,
                 deposited_on=item.deposited_on,
+                settles_label=item.settles_label,
+                settles_ref=item.settles_ref,
                 reason=item.reason,  # type: ignore[arg-type]
             )
             for item in report.unlinked_deposits
@@ -263,6 +293,7 @@ def _report_dto(
             )
             for total in report.totals
         ],
+        corrections=[SettlementCorrectionDTO(**asdict(item)) for item in report.corrections],
         warnings=[warning.value for warning in report.warnings],  # type: ignore[misc]
         forbidden_claims=list(report.forbidden_claims),  # type: ignore[arg-type]
         evidence_basis="owner_entered_statements",
@@ -332,39 +363,77 @@ def create_settlement_ledger_router(
             translate(exc)
         return SettlementSettingsDTO(store_id=str(body.store_id), business_day_cutoff_hour=hour)
 
+    def record_body(
+        identity: SettlementActor,
+        body: ExpectedSettlementBody | DepositBody,
+        *,
+        replaces_entry_id: str | None = None,
+        reason: str | None = None,
+    ) -> RecordedEntry:
+        if isinstance(body, ExpectedSettlementBody):
+            return configured().record_expected_settlement(
+                identity,
+                store_id=str(body.store_id),
+                source_label=body.source_label,
+                source_ref=body.source_ref,
+                currency=body.currency,
+                gross_minor=body.gross_minor,
+                cancel_minor=body.cancel_minor,
+                fee_minor=body.fee_minor,
+                expected_net_minor=body.expected_net_minor,
+                period_start_at=body.period_start_at,
+                period_end_at=body.period_end_at,
+                cutoff_hour=body.business_day_cutoff_hour,
+                expected_deposit_on=body.expected_deposit_on,
+                replaces_entry_id=replaces_entry_id,
+                reason=reason,
+            )
+        return configured().record_deposit(
+            identity,
+            store_id=str(body.store_id),
+            source_label=body.source_label,
+            source_ref=body.source_ref,
+            currency=body.currency,
+            amount_minor=body.amount_minor,
+            deposited_at=body.deposited_at,
+            settles_label=body.settles_label,
+            settles_ref=body.settles_ref,
+            replaces_entry_id=replaces_entry_id,
+            reason=reason,
+        )
+
     @router.post("/v1/finance/settlement-entries", response_model=SettlementEntryReceiptDTO)
     def record_entry(
         request: Request, body: SettlementEntryBody, response: Response
     ) -> SettlementEntryReceiptDTO:
+        try:
+            receipt = record_body(actor(request), body)
+        except Exception as exc:
+            translate(exc)
+        response.status_code = 200 if receipt.deduplicated else 201
+        return _receipt_dto(receipt)
+
+    @router.post("/v1/finance/settlement-corrections", response_model=SettlementEntryReceiptDTO)
+    def correct_entry(
+        request: Request, body: SettlementCorrectionBody, response: Response
+    ) -> SettlementEntryReceiptDTO:
         identity = actor(request)
         try:
-            if isinstance(body, ExpectedSettlementBody):
-                receipt = configured().record_expected_settlement(
+            if body.replacement is None:
+                receipt = configured().void_entry(
                     identity,
                     store_id=str(body.store_id),
-                    source_label=body.source_label,
-                    source_ref=body.source_ref,
-                    currency=body.currency,
-                    gross_minor=body.gross_minor,
-                    cancel_minor=body.cancel_minor,
-                    fee_minor=body.fee_minor,
-                    expected_net_minor=body.expected_net_minor,
-                    period_start_at=body.period_start_at,
-                    period_end_at=body.period_end_at,
-                    cutoff_hour=body.business_day_cutoff_hour,
-                    expected_deposit_on=body.expected_deposit_on,
+                    entry_id=str(body.entry_id),
+                    reason=body.reason,
                 )
             else:
-                receipt = configured().record_deposit(
+                if body.replacement.store_id != body.store_id:
+                    raise InvalidValue("replacement store must match the correction scope")
+                receipt = record_body(
                     identity,
-                    store_id=str(body.store_id),
-                    source_label=body.source_label,
-                    source_ref=body.source_ref,
-                    currency=body.currency,
-                    amount_minor=body.amount_minor,
-                    deposited_at=body.deposited_at,
-                    settles_label=body.settles_label,
-                    settles_ref=body.settles_ref,
+                    body.replacement,
+                    replaces_entry_id=str(body.entry_id),
+                    reason=body.reason,
                 )
         except Exception as exc:
             translate(exc)

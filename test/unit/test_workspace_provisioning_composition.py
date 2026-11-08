@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import ast
+import traceback
 from pathlib import Path
 
 import pytest
@@ -25,6 +26,7 @@ from src.infrastructure.composition import (
 
 _APP_DSN = "postgresql://app@localhost/app"
 _SERVICE_DSN = "postgresql://owner@localhost/app"
+_WORKSPACE_DSN = "postgresql://workspace_bootstrap@localhost/app"
 _URL = "https://project.supabase.co"
 _ADMIN_KEY = "service-role-key"
 
@@ -38,6 +40,7 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
         "STOREOS_APP_DSN",
         "STOREOS_SERVICE_DSN",
         "STOREOS_MIGRATION_DSN",
+        "STOREOS_WORKSPACE_PROVISIONING_DSN",
         "SUPABASE_URL",
         "SUPABASE_SERVICE_ROLE_KEY",
         "SUPABASE_PUBLISHABLE_KEY",
@@ -80,7 +83,7 @@ class TestProductionFailsLoudly:
         clean_env.setenv("APP_ENV", "prod")
         clean_env.setenv("SUPABASE_URL", _URL)
         clean_env.setenv("SUPABASE_SERVICE_ROLE_KEY", _ADMIN_KEY)
-        with pytest.raises(RuntimeError, match="service-role"):
+        with pytest.raises(RuntimeError, match="STOREOS_WORKSPACE_PROVISIONING_DSN"):
             build_workspace_provisioning_service()
 
     def test_prod_without_an_admin_key_refuses_to_start(
@@ -88,9 +91,39 @@ class TestProductionFailsLoudly:
     ) -> None:
         clean_env.setenv("APP_ENV", "prod")
         clean_env.setenv("STOREOS_SERVICE_DSN", _SERVICE_DSN)
+        clean_env.setenv("STOREOS_WORKSPACE_PROVISIONING_DSN", _WORKSPACE_DSN)
         clean_env.setenv("SUPABASE_URL", _URL)
         with pytest.raises(RuntimeError, match="SUPABASE_SERVICE_ROLE_KEY"):
             build_workspace_provisioning_service()
+
+    def test_cloud_api_uses_dedicated_connection_without_admin_dsn(self, clean_env):
+        clean_env.setenv("APP_ENV", "prod")
+        clean_env.setenv("STOREOS_WORKSPACE_PROVISIONING_DSN", _WORKSPACE_DSN)
+        clean_env.setenv("SUPABASE_URL", _URL)
+        clean_env.setenv("SUPABASE_SERVICE_ROLE_KEY", _ADMIN_KEY)
+        service = build_workspace_provisioning_service()
+        assert service is not None and service._conn.dsn == _WORKSPACE_DSN
+
+    def test_production_cannot_fall_back_to_general_admin_connection(self, clean_env):
+        _fully_configured(clean_env)
+        clean_env.setenv("APP_ENV", "prod")
+        with pytest.raises(RuntimeError, match="STOREOS_WORKSPACE_PROVISIONING_DSN"):
+            build_workspace_provisioning_service()
+
+    @pytest.mark.parametrize("dsn", [_APP_DSN, _SERVICE_DSN])
+    def test_dedicated_connection_rejects_a_different_db_identity(self, clean_env, dsn):
+        _fully_configured(clean_env)
+        clean_env.setenv("STOREOS_WORKSPACE_PROVISIONING_DSN", dsn)
+        with pytest.raises(RuntimeError, match="workspace_bootstrap"):
+            build_workspace_provisioning_service()
+
+    def test_invalid_connection_traceback_does_not_echo_the_credential(self, clean_env):
+        _fully_configured(clean_env)
+        credential = "private-credential-must-not-appear"
+        clean_env.setenv("STOREOS_WORKSPACE_PROVISIONING_DSN", credential)
+        with pytest.raises(RuntimeError) as caught:
+            build_workspace_provisioning_service()
+        assert credential not in "".join(traceback.format_exception(caught.value))
 
 
 class TestFullyConfigured:

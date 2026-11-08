@@ -1,0 +1,56 @@
+{
+  "version": 2,
+  "author": "MyPAISO project",
+  "source": "web/scripts/build-manager-avatar.mjs",
+  "license": "Project-owned original geometry; no third-party model assets",
+  "bytes": 128276,
+  "triangles": 23232,
+  "sha256": "e737623f1fb7644cb7e0d15de7447d6f13de26b2a277001cddcb40f2f88ef85a",
+  "clips": [
+    {
+      "name": "idle",
+      "duration": 1.2,
+      "loop": false
+    },
+    {
+      "name": "acknowledge",
+      "duration": 0.8,
+      "loop": false
+    },
+    {
+      "name": "working",
+      "duration": 2.4,
+      "loop": false
+    },
+    {
+      "name": "attention",
+      "duration": 1.1,
+      "loop": false
+    },
+    {
+      "name": "completed",
+      "duration": 1,
+      "loop": false
+    },
+    {
+      "name": "interrupted",
+      "duration": 0.85,
+      "loop": false
+    }
+  ],
+  "camera": {
+    "position": [
+      0,
+      0.35,
+      6
+    ],
+    "target": [
+      0,
+      0.25,
+      0
+    ],
+    "orthographicHeight": 3.3
+  },
+  "materials": "Original untextured matte materials",
+  "posters": "Rendered from the shipped GLB and renderer with render-manager-avatar.mjs"
+}

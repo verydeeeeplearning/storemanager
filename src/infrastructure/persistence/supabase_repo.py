@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import nullcontext
 from typing import Any
 
 from psycopg import Connection, sql
@@ -91,8 +92,9 @@ def _guard_service_role_insert(row: dict[str, Any], scope: Any) -> None:
 class PostgresStateRepository:
     """StateRepository — TenantScope로 RLS 강제. conn_factory는 `app` role 커넥션을 준다."""
 
-    def __init__(self, conn_factory: ConnFactory) -> None:
+    def __init__(self, conn_factory: ConnFactory, *, connection: Connection | None = None) -> None:
         self._connect = conn_factory
+        self._connection = connection
 
     def query(self, entity: str, filter: dict[str, Any], scope: Any) -> list[dict[str, Any]]:
         _check_entity(entity)
@@ -109,7 +111,10 @@ class PostgresStateRepository:
         stmt = sql.SQL("SELECT * FROM {tbl} WHERE {where}").format(
             tbl=sql.Identifier(entity), where=where
         )
-        with self._connect() as conn, conn.transaction():
+        with (
+            self._connect() if self._connection is None else nullcontext(self._connection) as conn,
+            conn.transaction(),
+        ):
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(stmt, params)
@@ -123,7 +128,10 @@ class PostgresStateRepository:
         stmt = sql.SQL("INSERT INTO {tbl} ({cols}) VALUES ({phs}) RETURNING *").format(
             tbl=sql.Identifier(entity), cols=cols, phs=phs
         )
-        with self._connect() as conn, conn.transaction():
+        with (
+            self._connect() if self._connection is None else nullcontext(self._connection) as conn,
+            conn.transaction(),
+        ):
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(stmt, _adapt(dict(row)))

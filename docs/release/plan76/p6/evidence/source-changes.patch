@@ -1,0 +1,361 @@
+--- a/.github/workflows/web-deploy.yml
++++ b/.github/workflows/web-deploy.yml
+@@ -6,7 +6,7 @@
+ # → 승격)는 동일하게 유지한다.
+ #
+ # ⚠️ `workflow_dispatch` 전용이다. 사인오프 전 자동 발화 금지.
+-name: web-deploy
++name: web-deploy-legacy-cloud-run-disabled
+ 
+ on:
+   workflow_dispatch:
+@@ -21,11 +21,13 @@
+ 
+ jobs:
+   gate:
++    # PLAN76 H9 moves the web app to Vercel. Keep the old rollback path as history.
++    if: ${{ false }}
+     uses: ./.github/workflows/e2e.yml
+ 
+   deploy:
+     needs: gate
+-    if: ${{ needs.gate.result == 'success' }}
++    if: ${{ false }}
+     runs-on: ubuntu-latest
+     timeout-minutes: 60
+     # 🔴 **이 레포에서 environment 시크릿/변수는 읽히지 않는다** (2026-08-19 실측).
+--- a/.github/workflows/plan76-deployment-checks.yml
++++ b/.github/workflows/plan76-deployment-checks.yml
+@@ -0,0 +1,26 @@
++name: plan76-deployment-checks
++on:
++  pull_request:
++  push:
++    branches: [main]
++  workflow_dispatch:
++
++permissions:
++  contents: read
++
++jobs:
++  configuration:
++    runs-on: ubuntu-latest
++    timeout-minutes: 5
++    steps:
++      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
++        with:
++          persist-credentials: false
++      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
++        with:
++          node-version: 22
++      - name: Check local deployment configuration (does not authorize a release)
++        run: node web/scripts/check-deployment.mjs --repository
++      - name: Exercise environment isolation and credential rejection
++        if: ${{ !cancelled() }}
++        run: node --test web/scripts/check-deployment.test.mjs
+--- a/package.json
++++ b/package.json
+@@ -11,7 +11,7 @@
+     "verify": "pnpm run verify:static && pnpm run verify:sensors && pnpm run verify:web",
+     "verify:static": "uv lock --check && uv run ruff check . && uv run ruff format --check . && uv run mypy",
+     "verify:sensors": "uv run pytest test",
+-    "verify:web": "pnpm run typecheck && pnpm --dir web lint && pnpm --dir web test:unit && node --test web/lib/e2e-mock.test.mjs && pnpm --dir archive/mobile test && pnpm run api:check",
++    "verify:web": "pnpm run typecheck && pnpm --dir web lint && pnpm --dir web test:unit && node --test web/lib/e2e-mock.test.mjs web/scripts/check-deployment.test.mjs && pnpm --dir archive/mobile test && pnpm run api:check",
+     "verify:full": "pnpm run verify && pnpm --dir web build && uv run pytest -m security",
+     "build": "pnpm --dir web build",
+     "typecheck": "pnpm --dir web typecheck && pnpm --dir archive/mobile typecheck && pnpm run typecheck:e2e",
+--- a/web/vercel.json
++++ b/web/vercel.json
+@@ -0,0 +1,7 @@
++{
++  "$schema": "https://openapi.vercel.sh/vercel.json",
++  "framework": "nextjs",
++  "regions": ["icn1"],
++  "git": { "deploymentEnabled": false },
++  "buildCommand": "node scripts/check-deployment.mjs && pnpm build"
++}
+--- a/web/deployment-targets.json
++++ b/web/deployment-targets.json
+@@ -0,0 +1,5 @@
++{
++  "projectId": null,
++  "preview": { "apiOrigin": null, "supabaseOrigin": null },
++  "production": { "apiOrigin": null, "supabaseOrigin": null }
++}
+--- a/web/scripts/check-deployment.mjs
++++ b/web/scripts/check-deployment.mjs
+@@ -0,0 +1,119 @@
++// PLAN76 H9. This is a local configuration check, not deployment authorization.
++import { readFileSync } from 'node:fs';
++import { fileURLToPath } from 'node:url';
++
++const buildCommand = 'node scripts/check-deployment.mjs && pnpm build';
++const publicKeys = new Set([
++  'NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
++  'NEXT_PUBLIC_OAUTH_PROVIDERS', 'NEXT_PUBLIC_TOSS_CLIENT_KEY', 'NEXT_PUBLIC_MOCK_BILLING',
++]);
++// Vercel automatically provides these documented Next.js framework variables.
++// Keep a finite list: NEXT_PUBLIC_VERCEL_* is not a credential exemption.
++const platformPublicKeys = new Set([
++  'ENV', 'TARGET_ENV', 'URL', 'BRANCH_URL', 'PROJECT_PRODUCTION_URL', 'HASH_SALT',
++  'GIT_PROVIDER', 'GIT_REPO_SLUG', 'GIT_REPO_OWNER', 'GIT_REPO_ID', 'GIT_COMMIT_REF',
++  'GIT_COMMIT_SHA', 'GIT_COMMIT_MESSAGE', 'GIT_COMMIT_AUTHOR_LOGIN',
++  'GIT_COMMIT_AUTHOR_NAME', 'GIT_PULL_REQUEST_ID',
++].map(key => `NEXT_PUBLIC_VERCEL_${key}`));
++const serverCredentials = [
++  'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEY', 'DATABASE_URL', 'STOREOS_DATABASE_URL',
++  'LANGSMITH_API_KEY', 'LANGCHAIN_API_KEY', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY',
++  'DEEPSEEK_API_KEY', 'STOREOS_AGENT_INTERNAL_TOKEN',
++];
++
++function requireCondition(condition, label) {
++  if (!condition) throw new Error(label);
++}
++
++function origin(value, label) {
++  requireCondition(typeof value === 'string' && value.length > 0, label);
++  let url;
++  try { url = new URL(value); } catch { throw new Error(label); }
++  requireCondition(
++    url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash
++    && url.pathname === '/' && url.hostname.includes('.')
++    && !/^[\d.]+$/.test(url.hostname) && !url.hostname.endsWith('.localhost'),
++    label,
++  );
++  return url.origin;
++}
++
++function configuredTargets(targets) {
++  requireCondition(targets && typeof targets === 'object', 'deployment targets are invalid');
++  const projectReady = typeof targets.projectId === 'string' && /^prj_[A-Za-z0-9]+$/.test(targets.projectId);
++  requireCondition(targets.projectId === null || projectReady, 'deployment project pin is invalid');
++  let complete = projectReady;
++  for (const target of ['preview', 'production']) {
++    requireCondition(targets[target] && typeof targets[target] === 'object', 'deployment target is missing');
++    for (const key of ['apiOrigin', 'supabaseOrigin']) {
++      const value = targets[target][key];
++      if (value === null) complete = false;
++      else origin(value, `deployment ${target} ${key} pin is invalid`);
++    }
++  }
++  const hosts = target => ['apiOrigin', 'supabaseOrigin']
++    .map(key => targets[target][key]).filter(value => value !== null)
++    .map(value => new URL(value).hostname);
++  const productionHosts = new Set(hosts('production'));
++  requireCondition(hosts('preview').every(host => !productionHosts.has(host)), 'preview and production must use separate API and auth hosts');
++  return complete;
++}
++
++export function checkRepository(config, targets) {
++  requireCondition(config?.framework === 'nextjs', 'Vercel must build the web Next.js app');
++  requireCondition(JSON.stringify(config.regions) === '["icn1"]', 'Vercel functions must stay in icn1');
++  requireCondition(config.git?.deploymentEnabled === false, 'automatic Git deployment is not enabled for PLAN76');
++  requireCondition(config.buildCommand === buildCommand, 'Vercel must check the environment before building');
++  // Avoid a function override or a second environment/route surface bypassing H9.
++  const supported = new Set(['$schema', 'framework', 'regions', 'git', 'buildCommand']);
++  requireCondition(Object.keys(config).every(key => supported.has(key)), 'unreviewed Vercel configuration');
++  return { repositoryConfigurationValid: true, targetsConfigured: configuredTargets(targets) };
++}
++
++function publicSupabaseKey(value) {
++  if (typeof value !== 'string') return false;
++  if (/^sb_publishable_[A-Za-z0-9_-]+$/.test(value)) return true;
++  if (!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(value)) return false;
++  // Classify legacy public keys only. Authentication remains Supabase's job.
++  try { return JSON.parse(Buffer.from(value.split('.')[1], 'base64url').toString('utf8')).role === 'anon'; }
++  catch { return false; }
++}
++
++export function checkDeployment(env, targets) {
++  requireCondition(env.VERCEL === '1' && ['preview', 'production'].includes(env.VERCEL_ENV), 'a Vercel preview or production target is required');
++  requireCondition(configuredTargets(targets), 'deployment targets are not configured');
++  requireCondition(env.VERCEL_PROJECT_ID === targets.projectId, 'Vercel project differs from the reviewed target');
++  const selected = targets[env.VERCEL_ENV];
++  for (const [variable, pin] of [['STOREOS_API_URL', 'apiOrigin'], ['NEXT_PUBLIC_SUPABASE_URL', 'supabaseOrigin']]) {
++    requireCondition(origin(env[variable], `${variable} requires an HTTPS origin`) === origin(selected[pin], 'invalid deployment pin'), `${variable} differs from its environment pin`);
++  }
++  requireCondition(!Object.keys(env).some(key => key.startsWith('NEXT_PUBLIC_') && !publicKeys.has(key) && !platformPublicKeys.has(key) && env[key]), 'unreviewed browser environment variable');
++  requireCondition(!env.NEXT_PUBLIC_VERCEL_ENV || env.NEXT_PUBLIC_VERCEL_ENV === env.VERCEL_ENV, 'public Vercel environment differs from the build target');
++  requireCondition(serverCredentials.every(key => !env[key]), 'backend credentials must not be supplied to the web project');
++  requireCondition(!env.E2E_TEST_SECRET, 'E2E test credentials must not be deployed');
++  for (const key of ['E2E_MOCK', 'NEXT_PUBLIC_MOCK_BILLING']) {
++    requireCondition(!env[key] || ['0', 'false'].includes(env[key]), `${key} must be disabled`);
++  }
++  requireCondition(publicSupabaseKey(env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY), 'Supabase requires a public publishable or anon key');
++  const providers = (env.NEXT_PUBLIC_OAUTH_PROVIDERS ?? '').split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
++  requireCondition(providers.length > 0 && providers.every(provider => ['kakao', 'google', 'apple'].includes(provider)), 'at least one supported OAuth provider is required');
++  const paymentPrefix = env.VERCEL_ENV === 'production' ? 'live_ck_' : 'test_ck_';
++  requireCondition(typeof env.NEXT_PUBLIC_TOSS_CLIENT_KEY === 'string' && env.NEXT_PUBLIC_TOSS_CLIENT_KEY.startsWith(paymentPrefix) && env.NEXT_PUBLIC_TOSS_CLIENT_KEY.length > paymentPrefix.length, 'Toss client key differs from the deployment environment');
++  return { target: env.VERCEL_ENV, region: 'icn1' };
++}
++
++if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
++  try {
++    const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
++    const targets = JSON.parse(readFileSync(new URL('../deployment-targets.json', import.meta.url), 'utf8'));
++    const repository = checkRepository(config, targets);
++    const args = process.argv.slice(2);
++    requireCondition(args.length === 0 || (args.length === 1 && args[0] === '--repository'), 'unsupported deployment check argument');
++    console.log(JSON.stringify(args.length ? repository : checkDeployment(process.env, targets)));
++  } catch (error) {
++    // Do not echo a parser error, environment value or secret-bearing file.
++    const message = error instanceof SyntaxError || error?.code ? 'deployment configuration cannot be read' : error.message;
++    console.error(`PLAN76 deployment check failed: ${message}`);
++    process.exitCode = 2;
++  }
++}
+--- a/web/scripts/check-deployment.test.mjs
++++ b/web/scripts/check-deployment.test.mjs
+@@ -0,0 +1,114 @@
++import assert from 'node:assert/strict';
++import { spawnSync } from 'node:child_process';
++import { readFileSync } from 'node:fs';
++import { test } from 'node:test';
++import { fileURLToPath } from 'node:url';
++import { checkDeployment, checkRepository } from './check-deployment.mjs';
++
++const targets = {
++  projectId: 'prj_synthetic',
++  preview: { apiOrigin: 'https://preview-api.synthetic.invalid', supabaseOrigin: 'https://preview-auth.synthetic.invalid' },
++  production: { apiOrigin: 'https://api.synthetic.invalid', supabaseOrigin: 'https://auth.synthetic.invalid' },
++};
++
++function environment(target = 'preview') {
++  return {
++    VERCEL: '1', VERCEL_ENV: target, VERCEL_PROJECT_ID: targets.projectId,
++    STOREOS_API_URL: targets[target].apiOrigin,
++    NEXT_PUBLIC_SUPABASE_URL: targets[target].supabaseOrigin,
++    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_synthetic',
++    NEXT_PUBLIC_OAUTH_PROVIDERS: 'kakao,google',
++    NEXT_PUBLIC_TOSS_CLIENT_KEY: `${target === 'production' ? 'live' : 'test'}_ck_synthetic`,
++  };
++}
++
++test('separate preview and production builds accept their pinned public configuration', () => {
++  for (const target of ['preview', 'production']) {
++    assert.deepEqual(checkDeployment(environment(target), targets), { target, region: 'icn1' });
++  }
++});
++
++test('documented Vercel public metadata is allowed without a wildcard exemption', () => {
++  checkDeployment({ ...environment(), NEXT_PUBLIC_VERCEL_ENV: 'preview', NEXT_PUBLIC_VERCEL_URL: 'preview.synthetic.invalid', NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA: 'abc123' }, targets);
++  assert.throws(() => checkDeployment({ ...environment(), NEXT_PUBLIC_VERCEL_SECRET: 'private-value' }, targets));
++  assert.throws(() => checkDeployment({ ...environment(), NEXT_PUBLIC_VERCEL_ENV: 'production' }, targets));
++});
++
++test('an unconfigured project and missing or unknown platform target cannot build', () => {
++  for (const env of [{}, { ...environment(), VERCEL_ENV: 'development' }, { ...environment(), VERCEL: '' }]) {
++    assert.throws(() => checkDeployment(env, targets));
++  }
++  assert.throws(() => checkDeployment(environment(), { ...targets, projectId: null }));
++  assert.throws(() => checkDeployment({ ...environment(), VERCEL_PROJECT_ID: 'another-project' }, targets));
++});
++
++test('a preview cannot reach production API or auth, including URL spelling variants', () => {
++  for (const [key, value] of [
++    ['STOREOS_API_URL', targets.production.apiOrigin],
++    ['NEXT_PUBLIC_SUPABASE_URL', targets.production.supabaseOrigin],
++    ['STOREOS_API_URL', `${targets.preview.apiOrigin}/private`],
++    ['STOREOS_API_URL', `${targets.preview.apiOrigin}?token=private-value`],
++    ['STOREOS_API_URL', 'http://127.0.0.1:8000'],
++    ['STOREOS_API_URL', 'https://user:private-value@preview-api.synthetic.invalid'],
++  ]) {
++    assert.throws(() => checkDeployment({ ...environment(), [key]: value }, targets), error => {
++      assert.equal(error.message.includes(value), false);
++      assert.equal(error.message.includes('private-value'), false);
++      return true;
++    });
++  }
++  const sameBackend = structuredClone(targets);
++  sameBackend.production.apiOrigin = `${targets.preview.apiOrigin}/`;
++  assert.throws(() => checkDeployment(environment(), sameBackend));
++  const crossService = structuredClone(targets);
++  crossService.preview.apiOrigin = targets.production.supabaseOrigin;
++  assert.throws(() => checkDeployment(environment(), crossService));
++});
++
++test('browser secrets, unsafe test switches and wrong payment environments are rejected', () => {
++  for (const [key, value] of [
++    ['NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'sb_secret_private-value'],
++    ['NEXT_PUBLIC_UNREVIEWED_KEY', 'private-value'],
++    ['SUPABASE_SERVICE_ROLE_KEY', 'private-value'],
++    ['LANGSMITH_API_KEY', 'private-value'],
++    ['E2E_TEST_SECRET', 'private-value'],
++    ['E2E_MOCK', '1'], ['NEXT_PUBLIC_MOCK_BILLING', '1'],
++    ['NEXT_PUBLIC_TOSS_CLIENT_KEY', 'live_ck_private-value'],
++    ['NEXT_PUBLIC_OAUTH_PROVIDERS', 'naver'],
++  ]) {
++    assert.throws(() => checkDeployment({ ...environment(), [key]: value }, targets), error => {
++      assert.equal(error.message.includes('private-value'), false);
++      return true;
++    });
++  }
++  assert.throws(() => checkDeployment({ ...environment('production'), NEXT_PUBLIC_TOSS_CLIENT_KEY: 'test_ck_synthetic' }, targets));
++});
++
++test('legacy public anon keys are allowed, service-role JWTs and malformed keys are not', () => {
++  const jwt = role => `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify({ role })).toString('base64url')}.synthetic`;
++  checkDeployment({ ...environment(), NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: jwt('anon') }, targets);
++  for (const value of [jwt('service_role'), 'unrecognised', 'a.invalid.c']) {
++    assert.throws(() => checkDeployment({ ...environment(), NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: value }, targets));
++  }
++});
++
++test('repository check reports absent targets separately from valid local settings', () => {
++  const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
++  const unconfigured = JSON.parse(readFileSync(new URL('../deployment-targets.json', import.meta.url), 'utf8'));
++  assert.deepEqual(checkRepository(config, unconfigured), { repositoryConfigurationValid: true, targetsConfigured: false });
++  assert.deepEqual(checkRepository(config, targets), { repositoryConfigurationValid: true, targetsConfigured: true });
++  for (const altered of [
++    { ...config, regions: ['iad1'] },
++    { ...config, git: { deploymentEnabled: true } },
++    { ...config, functions: { 'app/api/**': { regions: ['iad1'] } } },
++    { ...config, buildCommand: 'pnpm build' },
++  ]) assert.throws(() => checkRepository(altered, targets));
++});
++
++test('CLI failure does not echo environment credentials or raw parser errors', () => {
++  const result = spawnSync(process.execPath, [fileURLToPath(new URL('./check-deployment.mjs', import.meta.url))], {
++    env: { ...process.env, ...environment(), NEXT_PUBLIC_UNREVIEWED_KEY: 'private-value' }, encoding: 'utf8',
++  });
++  assert.notEqual(result.status, 0);
++  assert.equal((result.stdout + result.stderr).includes('private-value'), false);
++});
+--- a/test/unit/deploy/test_plan76_web_delivery.py
++++ b/test/unit/deploy/test_plan76_web_delivery.py
+@@ -0,0 +1,35 @@
++"""H9: the active web target cannot silently return to Cloud Run or bypass checks."""
++
++import json
++from pathlib import Path
++
++import yaml
++
++
++def test_legacy_cloud_run_workflow_cannot_authenticate_or_deploy() -> None:
++    workflow = yaml.safe_load(Path(".github/workflows/web-deploy.yml").read_text("utf-8"))
++    assert workflow["jobs"]
++    assert all(job.get("if") == "${{ false }}" for job in workflow["jobs"].values())
++
++
++def test_vercel_build_runs_environment_check_before_next_build() -> None:
++    config = json.loads(Path("web/vercel.json").read_text("utf-8"))
++    assert config["regions"] == ["icn1"]
++    assert config["git"]["deploymentEnabled"] is False
++    assert config["buildCommand"] == "node scripts/check-deployment.mjs && pnpm build"
++    root = json.loads(Path("package.json").read_text("utf-8"))
++    assert "web/scripts/check-deployment.test.mjs" in root["scripts"]["verify:web"]
++
++
++def test_configuration_ci_is_read_only_and_runs_without_deployment_secrets() -> None:
++    source = Path(".github/workflows/plan76-deployment-checks.yml").read_text("utf-8")
++    workflow = yaml.safe_load(source)
++    assert workflow["permissions"] == {"contents": "read"}
++    assert "secrets." not in source and "pull_request_target" not in source
++    steps = workflow["jobs"]["configuration"]["steps"]
++    commands = [step["run"] for step in steps if "run" in step]
++    assert commands == [
++        "node web/scripts/check-deployment.mjs --repository",
++        "node --test web/scripts/check-deployment.test.mjs",
++    ]
++    assert steps[-1]["if"] == "${{ !cancelled() }}"

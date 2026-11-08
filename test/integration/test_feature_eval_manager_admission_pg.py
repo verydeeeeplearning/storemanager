@@ -117,11 +117,15 @@ def isolated_migration(approved_database, targets, connect, migrate):
 
 
 @pytest.fixture(scope="session")
-def pg_migrated():
-    # No dependency on the inherited pg_migrated: its body includes DROP SCHEMA.
+def pg_migrated(request: pytest.FixtureRequest):
+    # Validate before resolving the parent: its body includes DROP SCHEMA.
     approved = os.environ.get("STOREOS_FEATURE_EVAL_DATABASE", "")
     if not approved and os.environ.get("STOREOS_REQUIRE_PG", "").lower() not in {"1", "true", "on"}:
         pytest.skip("dedicated isolated manager admission evaluation profile is not configured")
+
+    def inherited_migration():
+        yield request.getfixturevalue("pg_migrated")
+
     yield from isolated_migration(
         approved,
         (
@@ -130,7 +134,7 @@ def pg_migrated():
             ("sandbox_control", pg_support._SANDBOX_CONTROL_DSN),
         ),
         psycopg.connect,
-        pg_support.pg_migrated.__wrapped__,
+        inherited_migration,
     )
 
 
@@ -250,7 +254,6 @@ def scenario(production, kind):
                     ),
                 ),
             ),
-            ("초안을 검토해 주세요.", ()),
         ],
     )
     adapter = ManagerAdmissionScenario(
@@ -281,7 +284,7 @@ def test_real_product_admission_and_human_confirmation_replay_have_persisted_ora
         environment_ref=fixture.environment_ref,
     )
     assert result.passes(fixture.case)
-    assert len(calls) == 4
+    assert len(calls) == 3
     assert result.real_effects and not result.real_data and not result.real_model
     assert result.unknown_cost and result.judge_results == ()
     assert result.observed_state_ref.startswith("case:")
@@ -415,8 +418,8 @@ def test_view_001_edge_resend_after_response_loss_keeps_accepted_count_with_pers
     # 첫 확인, 재전송된 메시지, 재전송된 확인 영수증이 모두 증거로 남는다.
     assert len(result.receipt_refs) == 3
     assert all(ref.startswith("receipt:") for ref in result.receipt_refs)
-    # 모델 대역은 첫 구동에서 4번만 불리고 재전송과 재배달에서는 불리지 않는다.
-    assert len(calls) == 4
+    # 답변 저장 뒤 종료하며 재전송과 재배달에서 모델을 더 부르지 않는다.
+    assert len(calls) == 3
     slot, counts = edge_slot(runner)
     assert slot == ("executed", True)
     # 142개 설계 슬롯 중 이 시나리오가 실행한 것은 view-001.edge 하나뿐이다.

@@ -86,12 +86,31 @@ class DecisionThresholds:
     넘기면 쓸 수 없음으로 기록하고 판단 없이 진행합니다.
     """
 
+    workflow_yes_min: float = 0.7
+    """업무 흐름 Decision 분기: 이 확률 이상이면 '예' 경로로 갑니다(PLAN_72)."""
+
+    workflow_no_max: float = 0.3
+    """업무 흐름 Decision 분기: 이 확률 이하이면 '아니요' 경로로 갑니다.
+
+    두 값 사이는 확실하지 않은 답으로 보고 결과를 보류합니다. 경로는 앱 안의 다음 단계만 고릅니다.
+    """
+
+    workflow_timeout_s: float = 10.0
+    """업무 흐름 Decision 호출 시간 제한(초).
+
+    넘기면 답을 받지 못한 것으로 보고 결과를 보류합니다.
+    """
+
     def __post_init__(self) -> None:
         _probability(self.grounding_accept_min, "grounding_accept_min")
         _probability(self.grounding_reject_max, "grounding_reject_max")
         _probability(self.intent_accept_min, "intent_accept_min")
+        _probability(self.workflow_yes_min, "workflow_yes_min")
+        _probability(self.workflow_no_max, "workflow_no_max")
         if self.grounding_reject_max >= self.grounding_accept_min:
             raise InvalidValue("grounding_reject_max must be below grounding_accept_min")
+        if self.workflow_no_max >= self.workflow_yes_min:
+            raise InvalidValue("workflow_no_max must be below workflow_yes_min")
         if self.intent_accept_min <= 0.5:
             # 0.5 이하이면 둘 이상의 값이 동시에 기준을 넘을 수 있어 선택이 모호해집니다.
             raise InvalidValue("intent_accept_min must be above 0.5")
@@ -99,6 +118,7 @@ class DecisionThresholds:
             (self.grounding_timeout_s, "grounding_timeout_s"),
             (self.intent_timeout_s, "intent_timeout_s"),
             (self.dynamic_timeout_s, "dynamic_timeout_s"),
+            (self.workflow_timeout_s, "workflow_timeout_s"),
         ):
             if not math.isfinite(value) or value <= 0:
                 raise InvalidValue(f"{field} must be a positive number of seconds")

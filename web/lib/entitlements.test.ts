@@ -4,11 +4,17 @@ import {
   FEATURE_CODES,
   featureIcon,
   featureLabel,
+  featureSummary,
   isUnlocked,
   parseEntitlements,
   unlockHint,
 } from '@/lib/entitlements';
 import { ICON_NAMES } from '@/lib/icons';
+
+it('describes all known features without inventing an unknown feature scope', () => {
+  for (const code of FEATURE_CODES) expect(featureSummary(code)?.length).toBeGreaterThan(0);
+  expect(featureSummary('F-unknown')).toBeNull();
+});
 
 /**
  * 기능 게이트 표시 (PLAN_49 M2 · `42` §3 · `_설계브리프` §6-2).

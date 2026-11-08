@@ -1,0 +1,132 @@
+import hashlib
+import importlib.metadata
+import json
+import os
+import re
+import shutil
+import socket
+import sqlite3
+import subprocess
+import sys
+import zipfile
+from datetime import UTC, datetime
+from pathlib import Path
+
+root=Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(root))
+out=Path(__file__).resolve().parent
+folder=root/'docs/release/plan76/p6-cloud/evidence'
+gate=json.loads((folder/'full-gate.json').read_text('utf-8'))
+assert gate['status']=='passed' and gate['exit']==0 and gate['source_unchanged'] and gate['docs_unchanged']
+digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+assert all(digest(root/name)==sha for name,sha in gate['source_after'].items())
+baseline=json.loads((root/'docs/release/plan76/p6-image/evidence/full-gate.json').read_text('utf-8'))['source_after']
+changed=json.loads((out/'changed-files.json').read_text('utf-8'))
+assert set(changed)=={name for name,sha in gate['source_after'].items() if baseline.get(name)!=sha}
+raw=subprocess.check_output(['git','ls-files','-z','--cached','--others','--exclude-standard','--',
+    'src','agents','test','web','scripts','e2e','archive/mobile','.github/workflows','infra/terraform',
+    'package.json','pyproject.toml','uv.lock','pnpm-lock.yaml','AGENTS.md','TESTING.md','.env.example',
+    'deploy/gcp/production.env.example','deploy/langsmith/staging-plan.json','deploy/api/Dockerfile',
+    'deploy/local/ingest-worker/Dockerfile','.dockerignore'],cwd=root)
+paths={v.decode('utf-8') for v in raw.split(b'\0') if v and (root/v.decode('utf-8')).is_file()
+       and (not Path(v.decode('utf-8')).name.startswith('.env') or v==b'.env.example')}
+assert paths==set(gate['source_after'])
+locks={name:digest(root/name)==baseline[name] for name in ('uv.lock','pyproject.toml','pnpm-lock.yaml')}
+assert all(locks.values())
+head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()
+assert head=='c87dc5a99ac2b3d7e78eb6ff5e8bd5374ffac0c5'
+ports={}
+for port in (20290,20390,20489):
+    with socket.socket() as probe:
+        probe.settimeout(1)
+        ports[str(port)]=probe.connect_ex(('127.0.0.1',port))!=0
+assert all(ports.values())
+with sqlite3.connect((root/'tmp/plan76-p6c-live-20261104/live-model-attempts.sqlite').as_uri()+'?mode=ro',uri=True) as db:
+    previous_model_requests=db.execute('SELECT count(*) FROM attempts').fetchone()[0]
+assert previous_model_requests==6
+
+cleanup=json.loads((out/'cleanup-final.json').read_text('utf-8'))
+assert cleanup['billing_after_cleanup']['billingEnabled'] is False and cleanup['project_lifecycle_after_cleanup']=='DELETE_REQUESTED'
+assert not any(cleanup['remaining_before_project_delete'].values()) and not cleanup['buckets_remaining']
+assert cleanup['backups_after_removal']==[] and cleanup['state_bucket_remove_exit']==0 and cleanup['within_approved_window']
+assert cleanup['terraform_destroy_passed'] is False  # Preserve the actual producer-connection failure.
+for label in ('plan76-cloud-trial-20261105','plan76-image-live-20261105'):
+    assert not subprocess.check_output(['docker','ps','-a','--filter','label=codex.task='+label,'--format','{{.ID}}'],text=True).strip()
+trial=json.loads((out/'approved-trial.json').read_text('utf-8'))
+images={}
+for name,ident in [('api',trial['api_image_id']),('ingest',trial['ingest_image_id'])]:
+    observed=json.loads(subprocess.check_output(['docker','image','inspect',ident],text=True,encoding='utf-8'))[0]
+    assert observed['Id']==ident
+    images[name]={'id':ident,'tags':observed['RepoTags'],'user':observed['Config'].get('User') or '0'}
+from src.infrastructure.runtime.executable_digest import compute_executable_digest
+assert compute_executable_digest(root)==trial['executable_digest']
+engine=json.loads(subprocess.check_output(['docker','version','--format','{{json .Server}}'],text=True))
+
+checks=folder/'checks'
+checks.mkdir(exist_ok=True)
+def archival_json(value):
+    if isinstance(value,list): return [archival_json(item) for item in value]
+    if not isinstance(value,dict): return value
+    result={}
+    for key,item in value.items():
+        if key in {'billing_account_id','billingAccountName'} and isinstance(item,str) and item:
+            result[key]='[redacted-billing-account]'
+        elif key in {'creator','lastModifier','user'} and isinstance(item,str) and '@' in item and not item.endswith('.gserviceaccount.com'):
+            result[key]='[redacted-operator]'
+        else: result[key]=archival_json(item)
+    return result
+for path in out.iterdir():
+    if path.is_file() and path.suffix in {'.log','.json','.py','.exit','.id'}:
+        # Keep diagnostic scripts as inert evidence, outside source/test discovery.
+        name=path.name+'.txt' if path.suffix=='.py' else path.name
+        if path.suffix=='.json':
+            value=json.loads(path.read_text('utf-8-sig'))
+            (checks/name).write_text(json.dumps(archival_json(value),ensure_ascii=False,indent=2),'utf-8')
+        else: shutil.copy2(path,checks/name)
+documents=['docs/release/plan76/p6-cloud/REPORT_trial_20261105.md',
+    'docs/release/plan76/HANDOFF_next_agent_20261101.md','docs/plans/PLAN_76_langsmith_agent_platform_migration.md',
+    'docs/plans/PLAN_00_index.md','docs/operations/GCP_ENVIRONMENT_STATUS.md',
+    'docs/release/plan76/p6-image/REPORT_images_20261105.md','infra/terraform/envs/staging/README.md']
+files=sorted(set(changed+documents))
+assert len(files)==11
+secret_scan=json.loads((out/'secret-scan.json').read_text('utf-8'))
+assert secret_scan['credential_values_absent'] and secret_scan['scoped_files']==72
+from dotenv import dotenv_values
+keys=[v for k,v in dotenv_values('C:/Users/aquap/Desktop/내 가게 매니저/.env').items()
+      if k in {'LANGSMITH_API_KEY','OPENAI_API_KEY','DEEPSEEK_API_KEY'} and v]
+keys += [os.environ[k] for k in ('LANGSMITH_API_KEY','OPENAI_API_KEY','DEEPSEEK_API_KEY') if os.environ.get(k)]
+scan=[root/name for name in files]+[p for p in folder.rglob('*') if p.is_file() and p.suffix in {'.log','.json','.py','.md','.txt'}]
+leaks=[str(p.relative_to(root)) for p in scan if any(key in p.read_text('utf-8',errors='replace') for key in keys)]
+assert not leaks,'Provider credential found; do not archive.'
+archive=folder/'source-bundle.zip'
+with zipfile.ZipFile(archive,'w',compression=zipfile.ZIP_DEFLATED) as zipped:
+    for name in files:
+        path=(root/name).resolve()
+        assert path.is_relative_to(root.resolve()) and not path.name.startswith('.env')
+        zipped.write(path,name)
+(folder/'source-bundle-files.json').write_text(json.dumps({name:digest(root/name) for name in files},ensure_ascii=False,indent=2),'utf-8')
+report={'at':datetime.now(UTC).isoformat(),'local_gate_status':gate['status'],
+    'source_count':len(gate['source_after']),'gate_markdown_count':len(gate['docs_after']),
+    'source_still_unchanged':True,'source_path_set_unchanged':True,'locks_unchanged':locks,'head':head,
+    'branch':subprocess.check_output(['git','branch','--show-current'],cwd=root,text=True).strip(),
+    'evaluation_ports_closed':ports,'probe_containers_remaining':0,'docker_engine_version':engine['Version'],
+    'local_images_retained':images,'executable_digest':trial['executable_digest'],
+    'prior_model_journal_requests':previous_model_requests,'new_cloud_model_requests':0,'new_dedicated_deployments':0,
+    'cloud_acceptance_complete':False,'cloud_migrations_applied':155,
+    'remaining_cloud_gates':['0156 function ownership/schema CREATE','tenant memory-health initializer RLS',
+        'independent LAB01 signature','production manifests/auth/adapters/API','Dedicated/Agent business/trace/UI/restore'],
+    'cleanup':cleanup,'project_permanent_deletion_verified':False,'actual_billed_cost_usd':None,
+    'pre_cleanup_trial_credentials_scan':secret_scan,'configured_provider_keys_absent_from_final_scope':True,
+    'evidence_redactions':['billing-account identifiers','human creator/lastModifier emails; original scoped files remain in ignored scratch'],
+    'bundle_files':len(files),'source_bundle_sha256':digest(archive),
+    'host_validation_versions':{name:importlib.metadata.version(name) for name in ('langgraph','langgraph-api','langgraph-sdk','langchain','langchain-core','deepagents','psycopg')},
+    'final_document_sha256':{name:digest(root/name) for name in documents},
+    'boundary':'Incremental bundle relative to image qualification closure. Local full gate and actual Cloud DB components distinguished. Four synthetic Cloud DB attempts, three known Cloud failures and one read-only connection pass. No new Agent/model/production business acceptance. Managed teardown incomplete; active SQL/Run/Registry/Secrets/backups/buckets empty, billing disabled and project deletion requested. No commit/Git push.'}
+(folder/'closeout.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),'utf-8')
+text=(root/documents[0]).read_text('utf-8')
+missing=[]
+for target in re.findall(r'\]\(([^)]+)\)',text):
+    if not target.startswith(('https://','http://')) and not (root/documents[0]).parent.joinpath(target).exists(): missing.append(target)
+assert not missing,missing
+print(json.dumps({k:report[k] for k in ('local_gate_status','source_count','gate_markdown_count','bundle_files',
+    'source_still_unchanged','cloud_acceptance_complete','new_cloud_model_requests','configured_provider_keys_absent_from_final_scope')},ensure_ascii=False),flush=True)

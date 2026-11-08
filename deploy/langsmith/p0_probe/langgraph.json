@@ -1,0 +1,18 @@
+{
+  "python_version": "3.12",
+  "api_version": "0.13.3",
+  "dependencies": ["."],
+  "graphs": {"probe": "./probe_graph.py:graph"},
+  "auth": {"path": "./auth.py:auth", "disable_studio_auth": true},
+  "checkpointer": {
+    "ttl": {"strategy": "delete", "default_ttl": 60, "sweep_interval_minutes": 1}
+  },
+  "http": {
+    "disable_store": true,
+    "disable_mcp": true,
+    "disable_a2a": true,
+    "disable_ui": true,
+    "disable_webhooks": true
+  }
+}
+

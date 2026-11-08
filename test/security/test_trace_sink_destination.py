@@ -59,9 +59,12 @@ def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "STOREOS_TRACE_SINK_HOSTS",
         "LANGFUSE_PUBLIC_KEY",
         "LANGFUSE_SECRET_KEY",
+        "STOREOS_TRACE_SINK_PREVIOUS",
+        "STOREOS_TRACE_SINK_SWITCH_AT",
     ):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("APP_ENV", "dev")
+    monkeypatch.setenv("STOREOS_TRACE_SINK", "langfuse")
 
 
 @pytest.mark.parametrize("endpoint", REFUSED)

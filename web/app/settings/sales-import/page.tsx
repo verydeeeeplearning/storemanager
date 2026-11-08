@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import { AppShell } from '@/components/AppShell';
 import { BackLink } from '@/components/BackLink';
 import { SalesImportWorkspace } from '@/components/SalesImportWorkspace';
+import { StoreScopedForm } from '@/components/StoreScopedForm';
+import { selectedStoreFirst } from '@/lib/store-context';
 import { getVerifiedIdentity } from '@/lib/auth';
 import { loadShellIdentity } from '@/lib/shell-identity';
 import { loadStoreContext } from '@/lib/store-context-server';
@@ -31,10 +33,12 @@ export default async function SalesImportPage() {
     >
       <BackLink href="/settings" label="설정" />
       {READ_ROLES.includes(identity.role) ? (
+        <StoreScopedForm key={`${identity.tenantId}:${identity.actorId}:${identity.role}:${context.selected?.id ?? 'none'}`}>
         <SalesImportWorkspace
           canImport={IMPORT_ROLES.includes(identity.role)}
-          stores={context.stores.map((store) => ({ id: store.id, name: store.name }))}
+          stores={selectedStoreFirst(context.stores, context.selected?.id ?? null).map((store) => ({ id: store.id, name: store.name }))}
         />
+        </StoreScopedForm>
       ) : (
         <p>점주, 본사 관리자, 매장 관리자, 감사 역할만 매출 파일 가져오기 화면을 볼 수 있습니다.</p>
       )}

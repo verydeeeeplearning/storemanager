@@ -77,18 +77,15 @@ def _tracked() -> list[str]:
     return result.stdout.splitlines()
 
 
-def test_terraform_root_exists_with_a_single_environment() -> None:
-    """선언의 뿌리가 있고 환경이 하나인가.
-
-    환경이 둘이 되는 순간 `.infra/spec.md` 의 T3 전환 조건(`environment_count >= 2`)에
-    걸리므로, 그때는 이 단언이 빨개지며 **모듈 재사용 구조를 다시 보라**고 말한다.
-    """
+def test_terraform_root_contains_only_reviewed_environments() -> None:
+    """PLAN76의 두 번째 환경은 독립 state·최소 trial 범위의 T3 재검토를 거친다."""
     assert TF_ROOT.is_dir(), f"{TF_ROOT} 가 없다. PLAN_62 Phase 1 의 골격을 먼저 만들어라."
     envs = sorted(p.name for p in (TF_ROOT / "envs").iterdir() if p.is_dir())
-    assert envs == ["prod"], (
-        f"환경이 {envs} 다. 둘 이상이면 `.infra/spec.md` T3 전환 조건에 걸린다 "
-        "(environment_count >= 2 → terraform_migration 재검토)."
+    assert envs == ["prod", "staging"], (
+        f"검토하지 않은 환경 {envs}; PLAN62/76의 범위와 T3 검토를 갱신하라."
     )
+    assert (TF_ROOT / "envs/staging/tests/staging.tftest.hcl").is_file()
+    assert "T3" in (TF_ROOT / "envs/staging/README.md").read_text(encoding="utf-8")
 
 
 def test_every_expected_module_exists(tf_files: list[Path]) -> None:
@@ -165,15 +162,14 @@ def test_environment_identifiers_come_from_variables(tf_files: list[Path]) -> No
 
     🔒 예외는 `envs/prod` 의 값 파일 하나다. 거기가 환경 식별자의 정본이다.
     """
-    ledger = yaml.safe_load(LEDGER.read_text(encoding="utf-8"))
-    project_id = ledger["verified_facts"]["gcp"]["project_id"]
     offenders = [
         path.as_posix()
         for path in tf_files
-        if path.is_relative_to(MODULES_ROOT) and project_id in path.read_text(encoding="utf-8")
+        if path.is_relative_to(MODULES_ROOT)
+        and re.search(r'\bproject\s*=\s*"[^"$]+"', path.read_text(encoding="utf-8"))
     ]
     assert not offenders, (
-        f"모듈 본문에 프로젝트 ID {project_id!r} 가 박혀 있다: {offenders}\n"
+        f"모듈 본문에 프로젝트 ID가 박혀 있다: {offenders}\n"
         "변수로 받아라. 환경 식별자의 정본은 envs/prod 다."
     )
 
@@ -185,12 +181,14 @@ def test_the_environment_pins_the_project_the_ledger_records() -> None:
     두 곳에 적히므로, 갈라지는 순간을 잡는다.
     """
     ledger = yaml.safe_load(LEDGER.read_text(encoding="utf-8"))
-    expected = ledger["verified_facts"]["gcp"]["project_id"]
-    tfvars = ENV_ROOT / "terraform.tfvars"
+    gcp = ledger["verified_facts"]["gcp"]
+    assert gcp["project_id"] is None
+    assert gcp["billing_account"] is None
+    assert gcp["project_exists"] is False
+    assert gcp["billing_enabled"] is False
+    tfvars = ENV_ROOT / "terraform.tfvars.example"
     assert tfvars.is_file(), f"{tfvars} 가 없다"
-    assert expected in tfvars.read_text(encoding="utf-8"), (
-        f"{tfvars} 가 원장의 프로젝트 ID {expected!r} 를 가리키지 않는다"
-    )
+    assert re.search(r'^project_id\s*=\s*""', tfvars.read_text(encoding="utf-8"), re.M)
 
 
 def test_provider_and_terraform_versions_are_pinned() -> None:

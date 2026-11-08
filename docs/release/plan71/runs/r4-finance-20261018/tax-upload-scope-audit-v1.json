@@ -1,0 +1,37 @@
+{
+  "code": {
+    "src/infrastructure/api/knowledge.py": {
+      "stage_sha256": "465c40740a3586d03920ce0f8c26241f0b79a05893f6f38f80c30ebcd5737b90",
+      "W_sha256": "465c40740a3586d03920ce0f8c26241f0b79a05893f6f38f80c30ebcd5737b90",
+      "normalized_code_equal": true
+    },
+    "src/infrastructure/okf/ingest_queue.py": {
+      "stage_sha256": "d8325e02eb37e18284c4dbe10f6844781f21c284259460aa25d1ce380d91a7f2",
+      "W_sha256": "d8325e02eb37e18284c4dbe10f6844781f21c284259460aa25d1ce380d91a7f2",
+      "normalized_code_equal": true
+    },
+    "src/domain/value_objects/knowledge.py": {
+      "stage_sha256": "b3059649e0e582d454917e6d0d0fdc0529ce5f05901ce8fc0857a8558deccc70",
+      "W_sha256": "b3059649e0e582d454917e6d0d0fdc0529ce5f05901ce8fc0857a8558deccc70",
+      "normalized_code_equal": true
+    },
+    "src/infrastructure/okf/dossier_attachment_files.py": {
+      "stage_sha256": "47e68e6bc477febca55b7536f690cb738e35b2d33d71db727b98438735fa0cdd",
+      "W_sha256": "47e68e6bc477febca55b7536f690cb738e35b2d33d71db727b98438735fa0cdd",
+      "normalized_code_equal": true
+    }
+  },
+  "counterexample": "Same bytes in two authorized stores, or tenant-wide then one store, reuse one track because uniqueness is tenant+content-hash key.",
+  "contract_dependency": "workspace_for is tenant scoped and DocumentRef doc_id equals content_hash; dossier_attachment_files explicitly verifies that equality. Do not change one key merely to pass the new tests while breaking retrieval,attachments or purge.",
+  "new_test": {
+    "stage_path": "C:\\Users\\aquap\\.codex\\worktrees\\plan71-tax-recovery\\내 가게 매니저\\test\\unit\\api\\test_tax_evidence_upload_scope.py",
+    "sha256": "cda88658ed733051422e5ee54744f838b0ac239b43ef640a6f6249b1ecbdf12a",
+    "merged_into_W": false
+  },
+  "result": "2 body failures,0 setup errors. Real upload service with synthetic storage/queue and overridden membership/counters; no actual PG,worker,model or provider verification.",
+  "next": "After W full gate finishes, reproduce normal multi-store upload in owned PG and inspect doc identity,scoped source binding,status,current membership,index and purge contracts before implementing.",
+  "evidence": [
+    "stage/tmp/tax-upload-scope-red-v1.xml",
+    "stage/tmp/tax-upload-scope-red-v1.log"
+  ]
+}

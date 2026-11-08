@@ -1,0 +1,39 @@
+{
+  "created_at": "2026-10-24T20:06:37.526Z",
+  "original": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저",
+  "patch_sha256": "b45cdb1f6928eb854e5c4607405ba0bc5b7617196b9f6205db14db2746b4348f",
+  "files": [
+    {
+      "path": "web/components/ManagerConversationPanel.tsx",
+      "sha256": "232603b19ab1f5cc2b94d6dc7830e9ecbd600a57cee3f51747a70232c83da9e7"
+    },
+    {
+      "path": "web/components/ManagerConversationSurface.tsx",
+      "sha256": "bd29e29fd6b6b7235c17b4169f3b9c9503d61506347bc4e8e6d90870aa51a1a3"
+    },
+    {
+      "path": "web/components/StoreWorkflowStudio.tsx",
+      "sha256": "d9845ca841cfe9cfe206b66280240cfad80b245c5bc77363a89767ce65ba5ede"
+    },
+    {
+      "path": "web/components/ManagerConversationSurface.workflow-failure.test.tsx",
+      "sha256": "9d3f3bd26e20ba09b530110e6b06f67b676efd204b4bb0812c28128c23adb283"
+    },
+    {
+      "path": "web/components/ManagerConversationSurface.workflow-prepare.test.tsx",
+      "sha256": "e7796a9e3b56fb52447a98f3edc9618f89bd20f1f2a443f8ba2d3f512675e25b"
+    },
+    {
+      "path": "web/app/manager/page.tsx",
+      "sha256": "78a20ad7c968fc9967582e88c203be41c5bd8bc5730acbe9baef8ff1426b159e"
+    },
+    {
+      "path": "web/app/manager/page.test.tsx",
+      "sha256": "2225ddad833d9a85282c6762b6265906ceae8c6e50eff116800258a2a8134173"
+    },
+    {
+      "path": "web/app/work/page.tsx",
+      "sha256": "15652e8c2077f3ce6650ad926c1ad1ae4d82c9e78641eb09272186048b0325d2"
+    }
+  ]
+}

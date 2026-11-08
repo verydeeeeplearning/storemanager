@@ -374,7 +374,7 @@ jobs:
           #    API·worker에 주입한다. public key는 위의 non-secret GitHub variable이다. 이
           #    둘은 Langfuse 서버 내부 비밀과도 분리되며, Cloud/Enterprise license는 없다.
           # ✅ PAYMENT_GATEWAY_API_KEY — 토스페이먼츠 시크릿 키 (B1 결정 2026-09-04).
-          required=(STOREOS_APP_DSN DEEPSEEK_API_KEY OPENAI_API_KEY \
+          required=(STOREOS_APP_DSN STOREOS_WORKSPACE_PROVISIONING_DSN DEEPSEEK_API_KEY OPENAI_API_KEY \
             KP_APP_DATABASE_URL \
             TOOL_RECEIPT_HMAC_KEY SUPABASE_URL SUPABASE_PUBLISHABLE_KEY \
             SUPABASE_SERVICE_ROLE_KEY LANGFUSE_SECRET_KEY MCP_MANIFEST_JSON \
@@ -407,6 +407,7 @@ jobs:
             echo "DEEPSEEK_API_KEY_SECRET_REF=${secret_refs[DEEPSEEK_API_KEY]}"
             echo "OPENAI_API_KEY_SECRET_REF=${secret_refs[OPENAI_API_KEY]}"
             echo "BIZINFO_KEY_SECRET_REF=${secret_refs[BIZINFO_CRTFC_KEY]}"
+            echo "WORKSPACE_DSN_SECRET_REF=${secret_refs[STOREOS_WORKSPACE_PROVISIONING_DSN]}"
           } >> "$GITHUB_ENV"
 
       - name: Authenticate with keyless Workload Identity Federation
@@ -515,7 +516,7 @@ jobs:
             --vpc-egress private-ranges-only \
             --command python --args scripts/db/migrate_storeos.py \
             --set-env-vars APP_ENV=prod,STOREOS_PRODUCTION_MIGRATIONS=1 \
-            --set-secrets "STOREOS_MIGRATION_DSN=${MIGRATION_SECRET_REF},STOREOS_APP_DSN=${APP_DSN_SECRET_REF},LAB01_TRUSTED_REVIEWER_KEYS_JSON=${LAB_REVIEW_KEYS_SECRET_REF}" \
+            --set-secrets "STOREOS_MIGRATION_DSN=${MIGRATION_SECRET_REF},STOREOS_APP_DSN=${APP_DSN_SECRET_REF},STOREOS_WORKSPACE_PROVISIONING_DSN=${WORKSPACE_DSN_SECRET_REF},LAB01_TRUSTED_REVIEWER_KEYS_JSON=${LAB_REVIEW_KEYS_SECRET_REF}" \
             --tasks 1 --max-retries 0 --task-timeout 20m --quiet
           gcloud run jobs execute "$MIGRATION_JOB" \
             --project "$PROJECT_ID" --region "$REGION" --wait --quiet

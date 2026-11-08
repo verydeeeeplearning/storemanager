@@ -41,12 +41,20 @@ describe('정산 상태 어휘', () => {
     expect(view.canRegister).toBe(false);
   });
 
-  it('처리 중에는 사용자가 할 일이 없다고 말한다', () => {
+  it('결제 대기에서는 등록 버튼을 다시 주지 않고, 등록 여부를 단정하지 않는다', () => {
     const view = billingView('PAYMENT_PENDING', 1);
 
     // ⚠️ 기다리면 되는 상태에 버튼을 주면, 누른 사람은 두 번 낸 줄 안다.
     expect(view.canRegister).toBe(false);
-    expect(view.what).toContain('확인하고 있습니다');
+    // 🔒 결제 전 점주도 이 상태를 본다. '확인하고 있습니다'·'잠시 뒤'는 이미 낸 사람에게만 맞고,
+    //    언제 바뀌는지는 이 화면이 모른다(webapp-upgrade F14).
+    expect(view.label).toBe('결제 대기');
+    // 🔒 이 상태는 처음 등록 전에도, 카드 등록 요청을 처리하거나 결제사 응답을 받지 못한 동안에도 유지된다
+    //    (백엔드 onboarding.py). 따라서 '등록되지 않았다'고 단정하지 않는다(webapp-upgrade R7·R10).
+    expect(view.what).toContain('아직 확인되지 않았습니다');
+    expect(view.what).not.toContain('등록되지 않았습니다');
+    expect(view.what).not.toContain('확인하고 있습니다');
+    expect(view.what).not.toContain('잠시 뒤');
   });
 
   it('거절은 사용자가 고칠 수 있는 일이라고 말한다', () => {

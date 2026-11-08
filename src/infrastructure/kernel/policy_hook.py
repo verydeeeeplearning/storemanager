@@ -31,7 +31,9 @@ from src.domain.services.capability_catalog import require_capability, risk_tier
 DecisionKind = Literal[
     "DENY", "EXECUTE_SYNC", "STAGE_AND_INTERRUPT", "ENQUEUE_OUTBOX_AFTER_APPROVAL", "DEGRADE"
 ]
-JsonTypeName = Literal["string", "integer", "number", "boolean", "object", "array"]
+JsonTypeName = Literal[
+    "string", "integer", "integer_or_null", "number", "boolean", "object", "array"
+]
 Sanitizer = Callable[[Mapping[str, Any]], Mapping[str, Any]]
 
 _SYNC_CATEGORIES = {"read", "context", "driver", "domain"}
@@ -294,6 +296,23 @@ TOOL_SCHEMAS: Mapping[str, ToolArgumentSchema] = MappingProxyType(
             },
             required=("action", "effect", "scope", "source_quote"),
         ),
+        "schema:manager_change_task_interaction": _schema(
+            {"mode": "string", "source_quote": "string"}, required=("mode", "source_quote")
+        ),
+        # 🔒 PLAN_72: 업무, 초안·운영·제어 버전은 서버가 정한다. 모델 인자는 의도뿐이다.
+        "schema:manager_workflow": _schema(
+            {
+                "action": "string",
+                "source_quote": "string",
+                "definition": "object",
+                "operations": "array",
+                "change_id": "string",
+                "control_action": "string",
+                "synthetic_inputs": "object",
+                "business_date": "string",
+            },
+            required=("action",),
+        ),
         # 🔒 모델 인자는 기능, 업무 요약, 완료 조건뿐이다. 매장, 점주, 부모 Case, 위임 근거는 서버가
         #    정한다(PLAN71 R2, RM-02).
         "schema:manager_open_task": _schema(
@@ -364,7 +383,14 @@ TOOL_SCHEMAS: Mapping[str, ToolArgumentSchema] = MappingProxyType(
         "schema:record_result": _schema({"summary": "string"}, required=("summary",)),
         "schema:complete_case": _EMPTY_SCHEMA,
         "schema:ask_owner": _schema(
-            {"question": "string", "conflicting_instructions": "boolean"}, required=("question",)
+            {
+                "question": "string",
+                "conflicting_instructions": "boolean",
+                "question_purpose": "string",
+                "artifact_ref": "string",
+                "expected_interaction_version": "integer",
+            },
+            required=("question",),
         ),
         "schema:handover": _schema({"reason_code": "string"}, required=("reason_code",)),
         "schema:memory_write": _schema(
@@ -447,7 +473,10 @@ def _tool_spec(
         arguments_schema=MappingProxyType(
             {
                 "type": "object",
-                "properties": {key: {"type": value} for key, value in schema.properties.items()},
+                "properties": {
+                    key: {"type": ["integer", "null"] if value == "integer_or_null" else value}
+                    for key, value in schema.properties.items()
+                },
                 "required": tuple(sorted(schema.required)),
                 "additionalProperties": False,
             }
@@ -522,6 +551,13 @@ TOOL_SPECS: Mapping[str, ToolSpec] = MappingProxyType(
                 capabilities=("mgr01",),
                 effect=ExternalEffect.NONE,
             ),
+            _tool_spec(
+                "manager_change_task_interaction",
+                "domain",
+                ActionRiskTier.R1,
+                capabilities=("mgr01",),
+                effect=ExternalEffect.NONE,
+            ),
             # Opens one agent-owned, read-only task inside the owner's current delegation. It writes
             # a witness and a child Case, never a human acceptance, so it has no external effect.
             _tool_spec(
@@ -549,6 +585,7 @@ TOOL_SPECS: Mapping[str, ToolSpec] = MappingProxyType(
                     "manager_refine_goal_outcome",
                     "manager_read_plan",
                     "manager_revise_plan",
+                    "manager_workflow",
                     "manager_evaluate_decision",
                 )
             ),
@@ -1288,6 +1325,8 @@ class PolicyBoundExecutor:
 
 
 def _json_type_matches(value: Any, expected: JsonTypeName) -> bool:
+    if expected == "integer_or_null":
+        return value is None or (isinstance(value, int) and not isinstance(value, bool))
     if expected == "string":
         return isinstance(value, str)
     if expected == "integer":

@@ -1,3 +1,5 @@
+> 2026-10-29 정리: 종료 고객과 폐쇄 환경의 식별정보를 제거했습니다. 아래 내용은 작성 당시의 기록입니다.
+
 # scripts/ 와 시험 지원 코드의 쓸모없는 항목 조사
 
 상태: 완료. 기준일 2026-10-07, 브랜치 codex/plan68-u05. 대상은 `git ls-files -z` 와 미추적 파일 전체이며 `archive/reference/` 와 `tmp/` 는 제외했다. 레포 파일은 수정하지 않았다.
@@ -76,15 +78,15 @@
 | scripts/e2e/qa_collect_artifacts.py | 자동 실행처 없음. `docs/qa/report-20260824.md:563` 이 수동 명령으로 안내한다. e2e 명세는 주석으로만 언급(`e2e/qa/a11y/axe.spec.ts:68`, `e2e/qa/frontend/smoke.spec.ts:158`) | MANUAL | 확실 | `scripts/README.md:97` 색인. 시험 참조 없음. 185줄 |
 | scripts/e2e/reset_demo_runs.py | `e2e/demo/fixtures/reset.setup.ts:32` (`e2e:demo`, `e2e:rehearsal`) | KEEP | 확실 | T 다수(`test/unit/test_live_e2e_harness_contract.py:596` 등) |
 | scripts/e2e/reset_live_e2e.py | `e2e/live/fixtures/reset.setup.ts:22` (`e2e:live`, `e2e:hq-revision`) | KEEP | 확실 | T 다수. 다른 스크립트 4개가 import |
-| scripts/ops/emit_github_variables.py | 자동 실행처 없음. `docs/operations/HANDOFF_20260904_계정교체.md:154` 가 수동 실행으로 안내 | MANUAL | 확실 | T: `test/unit/deploy/test_github_variable_coverage.py:41`. Terraform 주석 3곳(`infra/terraform/envs/prod/outputs.tf:76,137`, `modules/runtime/outputs.tf:34`)이 소비자로 지목 |
+| scripts/ops/emit_github_variables.py | 자동 실행처 없음. `docs/operations/GCP_ENVIRONMENT_STATUS.md:154` 가 수동 실행으로 안내 | MANUAL | 확실 | T: `test/unit/deploy/test_github_variable_coverage.py:41`. Terraform 주석 3곳(`infra/terraform/envs/prod/outputs.tf:76,137`, `modules/runtime/outputs.tf:34`)이 소비자로 지목 |
 | scripts/ops/import_manual_sales_csv.py | 실행처 없음. `docs/release/plan66/local-continuation-20260911.md:44` 가 수동 실행으로 안내 | MANUAL | 확실 | T: `test/unit/test_manual_sales_csv.py:8`, `test/integration/test_manual_sales_csv_pg.py:5`. POS 연동 전 임시 입력 경로(같은 문서 :16) |
 | scripts/ops/manage_cost_evidence.py | 자동 실행처 없음. `docs/release/plan66/cost-evidence-operations.md:26,36,44` 가 수동 실행으로 안내 | MANUAL | 확실 | IMG `deploy/api/Dockerfile:25` 에 실려 있으나 Job 이 없다. T: `test/unit/test_cost_evidence_cli.py:10`, `test/integration/test_cost_evidence_cli_pg.py:25` |
 | scripts/ops/propose_fix.py | `.github/workflows/ops-remediation.yml:157` | KEEP | 확실 | T: `test/unit/ops/test_propose_fix_refusal.py:25` |
-| scripts/ops/provision_db_credentials.py | 자동 실행처 없음. `docs/operations/HANDOFF_20260904_계정교체.md:99`, `docs/operations/PRODUCTION_READINESS_20260903.md:326,347` 이 수동 실행으로 안내. Terraform 주석 `infra/terraform/modules/data/kp_startup.sh.tftpl:25` | MANUAL | 확실 | T: `test/unit/deploy/test_db_credential_provisioning.py:30`. 432줄 |
-| scripts/ops/put_secrets.py | 실행처 없음. `docs/operations/HANDOFF_20260904_계정교체.md:98,172` 가 수동 실행으로 안내 | MANUAL | 확실 | 시험 참조 없음. 113줄 |
+| scripts/ops/provision_db_credentials.py | 자동 실행처 없음. `docs/operations/GCP_ENVIRONMENT_STATUS.md:99`, `docs/operations/PRODUCTION_READINESS_20260903.md:326,347` 이 수동 실행으로 안내. Terraform 주석 `infra/terraform/modules/data/kp_startup.sh.tftpl:25` | MANUAL | 확실 | T: `test/unit/deploy/test_db_credential_provisioning.py:30`. 432줄 |
+| scripts/ops/put_secrets.py | 실행처 없음. `docs/operations/GCP_ENVIRONMENT_STATUS.md:98,172` 가 수동 실행으로 안내 | MANUAL | 확실 | 시험 참조 없음. 113줄 |
 | scripts/ops/reconcile_model_budget.py | 자동 실행처 없음. `docs/operations/BILLING_RECONCILIATION.md:27-28` 이 수동 실행으로 안내 | MANUAL | 확실 | IMG `deploy/api/Dockerfile:26`. T: `test/unit/deploy/test_recurring_worker_packaging.py:14`, `test/integration/test_budget_recovery_operator_pg.py:67` |
 | scripts/ops/remediation_gate.py | `.github/workflows/ops-remediation.yml:84` | KEEP | 확실 | 시험의 파일명 직접 참조는 없고 워크플로를 통해서만 실행된다 |
-| scripts/ops/seed_structural_config.py | 실행처 없음. `docs/operations/HANDOFF_20260904_계정교체.md:100` 이 표에서 '구조 설정을 심는다'로 나열 | MANUAL | 확실 | 시험 참조 없음. 96줄. 값을 출력하는 도구다(자기 docstring `:9`) |
+| scripts/ops/seed_structural_config.py | 실행처 없음. `docs/operations/GCP_ENVIRONMENT_STATUS.md:100` 이 표에서 '구조 설정을 심는다'로 나열 | MANUAL | 확실 | 시험 참조 없음. 96줄. 값을 출력하는 도구다(자기 docstring `:9`) |
 | scripts/seed/_qa_guard.py | `seed_qa_screens.py:40`, `seed_qa_foreign_tenant.py:22` 가 import | KEEP | 확실 | 21줄 |
 | scripts/seed/_qa_operation_screens.py | `seed_qa_screens.py:41` 이 import | KEEP | 확실 | T: `test/unit/test_qa_operation_screens_seed.py:14` |
 | scripts/seed/live_e2e_seed_campaign_opportunity.py | `e2e/live/harness.ts:295` | KEEP | 확실 | |

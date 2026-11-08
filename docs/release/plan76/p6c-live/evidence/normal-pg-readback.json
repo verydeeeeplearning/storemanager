@@ -1,0 +1,272 @@
+{
+  "job": {
+    "job_id": "5bb43b79-07f6-5035-ac15-a4a1878c6c2c",
+    "tenant_id": "11111111-1111-1111-1111-111111111111",
+    "parent_run_id": "b89cdd91-0d4c-5577-975c-79c76ca44124",
+    "parent_run_version": 1,
+    "enqueued_by_lease_owner": "p6b2-enqueue-parent",
+    "parent_step_id": "dossier:d5d16077-484d-405e-ab1a-09aa00a97e59",
+    "capability": "mon03",
+    "job_kind": "mon03_grant_dossier",
+    "status": "completed",
+    "task_ref": "task:mon03-grant-dossier",
+    "input_ref": "dossier-input:sha256:cded20979de5508a2c433ba092ab0c9f69f5e03efeb80b8e58ef7b9f1d9c07c5",
+    "input_schema_ref": "schema:mon03-deep-agent-job.v1",
+    "output_schema_ref": "schema:mon03-dossier.v1",
+    "policy_snapshot_hash": "sha256:feba5bb80cf2afbe577533a72a248bfa1a6a01069d102564f176932cfb703d0e",
+    "graph_version": "graph-v1",
+    "prompt_version": "prompt-v1",
+    "agent_version": "agent-v1",
+    "model_name": "deepseek-flash",
+    "tool_registry_version": "tools-v1",
+    "model_policy_version": "model-policy-v1",
+    "policy_version": "policy-v1",
+    "context_projection": {
+      "facts": [
+        {
+          "text": "{\"biz_type\":\"음식점\"}",
+          "fact_ref": "safe-fact:store-profile:aaaaaaaa-1111-1111-1111-111111111111:biz_type:sha256:8c16992cd97b5ff67b68b744d13c7ffec7e09f5d6ac21f75dbba3ec38ab60e69",
+          "data_class": "internal",
+          "trust_level": "reviewed",
+          "citation_ref": "safe-fact:store-profile:aaaaaaaa-1111-1111-1111-111111111111:biz_type:sha256:8c16992cd97b5ff67b68b744d13c7ffec7e09f5d6ac21f75dbba3ec38ab60e69",
+          "contains_pii": false
+        },
+        {
+          "text": "{\"region\":\"서울\"}",
+          "fact_ref": "safe-fact:store-profile:aaaaaaaa-1111-1111-1111-111111111111:region:sha256:3b26a0e5825c7398d312d771dfab1f16ab2684baed5afa06478f4f0975d0aec0",
+          "data_class": "internal",
+          "trust_level": "reviewed",
+          "citation_ref": "safe-fact:store-profile:aaaaaaaa-1111-1111-1111-111111111111:region:sha256:3b26a0e5825c7398d312d771dfab1f16ab2684baed5afa06478f4f0975d0aec0",
+          "contains_pii": false
+        },
+        {
+          "text": "{\"annual_revenue_krw\":50000000}",
+          "fact_ref": "safe-fact:store-profile:aaaaaaaa-1111-1111-1111-111111111111:annual_revenue_krw:sha256:03e46b660ed6d688f8b5951626e238e95b195a47bb957e06955ad73ce1e2fc80",
+          "data_class": "internal",
+          "trust_level": "reviewed",
+          "citation_ref": "safe-fact:store-profile:aaaaaaaa-1111-1111-1111-111111111111:annual_revenue_krw:sha256:03e46b660ed6d688f8b5951626e238e95b195a47bb957e06955ad73ce1e2fc80",
+          "contains_pii": false
+        },
+        {
+          "text": "{\"employee_count\":4}",
+          "fact_ref": "safe-fact:dossier-answer:d5d16077-484d-405e-ab1a-09aa00a97e59:employee_count:sha256:b6a28085cd35a470d14c18101cd526716b7595c3ed5d58b5920a75c59ad75acc",
+          "data_class": "internal",
+          "trust_level": "reviewed",
+          "citation_ref": "safe-fact:dossier-answer:d5d16077-484d-405e-ab1a-09aa00a97e59:employee_count:sha256:b6a28085cd35a470d14c18101cd526716b7595c3ed5d58b5920a75c59ad75acc",
+          "contains_pii": false
+        }
+      ],
+      "capability": "mon03",
+      "summary_ref": "summary:dossier:d5d16077-484d-405e-ab1a-09aa00a97e59",
+      "dropped_refs": [],
+      "blocked_count": 0,
+      "citation_refs": [
+        "https://official.example/dossier-currency"
+      ],
+      "selected_refs": [
+        "safe-fact:store-profile:aaaaaaaa-1111-1111-1111-111111111111:biz_type:sha256:8c16992cd97b5ff67b68b744d13c7ffec7e09f5d6ac21f75dbba3ec38ab60e69",
+        "safe-fact:store-profile:aaaaaaaa-1111-1111-1111-111111111111:region:sha256:3b26a0e5825c7398d312d771dfab1f16ab2684baed5afa06478f4f0975d0aec0",
+        "safe-fact:store-profile:aaaaaaaa-1111-1111-1111-111111111111:annual_revenue_krw:sha256:03e46b660ed6d688f8b5951626e238e95b195a47bb957e06955ad73ce1e2fc80",
+        "safe-fact:dossier-answer:d5d16077-484d-405e-ab1a-09aa00a97e59:employee_count:sha256:b6a28085cd35a470d14c18101cd526716b7595c3ed5d58b5920a75c59ad75acc"
+      ],
+      "candidate_tools": [],
+      "estimator_version": "dossier-projection.v1",
+      "estimated_input_tokens": 28
+    },
+    "model_request": {
+      "seed": null,
+      "top_p": null,
+      "purpose": "store_monitor",
+      "data_class": "internal",
+      "prompt_ref": "dossier-prompt:d5d16077-484d-405e-ab1a-09aa00a97e59",
+      "request_id": "model-request:dossier:d5d16077-484d-405e-ab1a-09aa00a97e59",
+      "legal_basis": "legitimate_interest",
+      "model_route": "identity",
+      "temperature": null,
+      "consent_refs": [],
+      "payload_refs": [],
+      "tool_schemas": [],
+      "trace_policy": "redacted_trace",
+      "cache_profile": "none",
+      "pii_categories": [],
+      "retention_class": "short",
+      "privacy_decision": {
+        "reason": null,
+        "purpose": "store_monitor",
+        "data_class": "internal",
+        "request_id": "model-request:dossier:d5d16077-484d-405e-ab1a-09aa00a97e59",
+        "decision_id": "pd:model-request:dossier:d5d16077-484d-405e-ab1a-09aa00a97e59",
+        "legal_basis": "legitimate_interest",
+        "consent_refs": [],
+        "trace_policy": "redacted_trace",
+        "policy_version": "policy-v1",
+        "redaction_profile": "default",
+        "allowed_provider_transfer": true,
+        "data_classification_row_id": "DCM-001",
+        "data_classification_policy_ref": "dc1"
+      },
+      "replay_semantics": "semantic",
+      "output_schema_ref": "schema:mon03-dossier-draft.v1",
+      "redaction_profile": "default",
+      "provider_allowlist": [
+        "deepseek"
+      ],
+      "eval_sampling_policy": "default",
+      "model_policy_version": "model-policy-v1"
+    },
+    "specialist_manifest": [
+      {
+        "name": "dossier-drafter",
+        "max_depth": 1,
+        "skill_name": "mon03-grant-dossier",
+        "tool_names": [],
+        "skill_sha256": "ef40ae5af7e001294aa782bc060cb13dd7e044a738abbbeb588dfd82d1b94e8b",
+        "prompt_sha256": "5e9b50651a32085ea1347860ce9839fa3be223919ddc12fb71bb9714e909e29b",
+        "input_schema_ref": "schema:mon03-dossier-input.v1",
+        "output_schema_ref": "schema:mon03-dossier-draft.v1",
+        "memory_write_policy": "never"
+      }
+    ],
+    "payload_hash": "b83706c2b46f750c52537861c936094d3b7e7704623bf3efb76f986dd86b8043",
+    "idempotency_key": "mon03-dossier:d5d16077-484d-405e-ab1a-09aa00a97e59",
+    "timeout_seconds": 1800,
+    "max_attempts": 3,
+    "attempts": 1,
+    "deadline_at": "2026-11-04 16:55:18.160584+09:00",
+    "lease_owner": null,
+    "lease_expires_at": null,
+    "error_code": null,
+    "created_at": "2026-11-04 16:25:18.160584+09:00",
+    "started_at": "2026-11-04 16:25:37.016397+09:00",
+    "finished_at": "2026-11-04 16:26:44.410789+09:00",
+    "updated_at": "2026-11-04 16:26:44.410789+09:00",
+    "executable_digest": "sha256:31a421756cef785fd048b49f9d26ceeb6e5311b2ed7c1d6eab74847abee481d7",
+    "execution_backend": "langsmith"
+  },
+  "receipt": {
+    "tenant_id": "11111111-1111-1111-1111-111111111111",
+    "run_id": "5bb43b79-07f6-5035-ac15-a4a1878c6c2c",
+    "request_key": "27cca3a5c26039fac46d8efc8983d7586aa48707bb1566e78b345a9758552879",
+    "source": {
+      "graph": "dossier",
+      "run_id": "5bb43b79-07f6-5035-ac15-a4a1878c6c2c",
+      "stopped": false,
+      "actor_id": "27032ebc-481d-4693-b1bf-5e3fa21e9dec",
+      "store_id": "aaaaaaaa-1111-1111-1111-111111111111",
+      "tenant_id": "11111111-1111-1111-1111-111111111111",
+      "source_ref": "dossier-input:sha256:cded20979de5508a2c433ba092ab0c9f69f5e03efeb80b8e58ef7b9f1d9c07c5",
+      "run_version": 1,
+      "input_sha256": "2ec78db894dd6e57127453ea61863c6e45ee096fb994d2fbb9beea0e6fb0466c",
+      "context_run_id": "b89cdd91-0d4c-5577-975c-79c76ca44124",
+      "authority_sha256": "dfc2013380e72987555c931671437024b6f89ff9b405a40070fc0627c93aa43d",
+      "input_expires_at": "2026-11-04T16:55:18.160584+09:00",
+      "context_run_version": 1
+    },
+    "stopped": false,
+    "last_polled_at": "2026-11-04 16:26:44.937137+09:00",
+    "result_key": "edcd54e2-4803-578d-9970-28b5568b7b6c",
+    "result_ref": "6c1c7c2a-fad0-5344-b8b8-1f146aa49e38",
+    "result_sha256": "fb8467a02fdfdf600817a3e7c030ddc68659685b3c10fb4023581bb83dc8fc90",
+    "result_status": "completed",
+    "result_message_id": null,
+    "result_native_run_id": "01a1a573-3105-70d1-9b8c-eafe8f4b04b7",
+    "settled_run_version": 1,
+    "graph_run_id": null,
+    "job_id": "5bb43b79-07f6-5035-ac15-a4a1878c6c2c"
+  },
+  "parent": {
+    "runtime_identity": {
+      "run_id": "b89cdd91-0d4c-5577-975c-79c76ca44124",
+      "actor_id": "27032ebc-481d-4693-b1bf-5e3fa21e9dec",
+      "event_id": "automation-event:c0823364-9a37-424d-bb01-2b16c73505dd:dossier:d5d16077-484d-405e-ab1a-09aa00a97e59",
+      "store_id": "aaaaaaaa-1111-1111-1111-111111111111",
+      "trace_id": "trace:b89cdd91-0d4c-5577-975c-79c76ca44124",
+      "auth_type": "platform_service_account",
+      "tenant_id": "11111111-1111-1111-1111-111111111111",
+      "thread_id": "thread:11111111-1111-1111-1111-111111111111:aaaaaaaa-1111-1111-1111-111111111111:automation:c0823364-9a37-424d-bb01-2b16c73505dd:dossier:d5d16077-484d-405e-ab1a-09aa00a97e59",
+      "actor_role": "platform_service_account",
+      "model_name": "deepseek-flash",
+      "session_id": "automation:c0823364-9a37-424d-bb01-2b16c73505dd:dossier:d5d16077-484d-405e-ab1a-09aa00a97e59",
+      "agent_version": "agent-v1",
+      "graph_version": "graph-v1",
+      "okf_commit_sha": "okf-v1",
+      "policy_version": "policy-v1",
+      "prompt_version": "prompt-v1",
+      "caller_actor_id": null,
+      "idempotency_key": "automation:11111111-1111-1111-1111-111111111111:c0823364-9a37-424d-bb01-2b16c73505dd:dossier:d5d16077-484d-405e-ab1a-09aa00a97e59",
+      "ruleset_version": "rules-v1",
+      "authority_context": {
+        "automation_id": "c0823364-9a37-424d-bb01-2b16c73505dd",
+        "authority_kind": "automation",
+        "source_event_id": "dossier:d5d16077-484d-405e-ab1a-09aa00a97e59",
+        "source_payload_ref": "case:dossier:d5d16077-484d-405e-ab1a-09aa00a97e59",
+        "source_payload_hash": "sha256:94cc364d9d940f4ed8fa403ab402806ff6614fe0e8547465d985fc9e095ff589",
+        "service_revocation_epoch": 0,
+        "service_credential_version": "p6b2-worker"
+      },
+      "executable_digest": "sha256:31a421756cef785fd048b49f9d26ceeb6e5311b2ed7c1d6eab74847abee481d7",
+      "model_policy_version": "model-policy-v1",
+      "tool_registry_version": "tools-v1"
+    },
+    "policy_snapshot": {
+      "tenant_id": "11111111-1111-1111-1111-111111111111",
+      "budget_caps": {
+        "max_turns": 200,
+        "step_budget": 1000,
+        "max_cost_krw": 100000,
+        "max_input_tokens": 1000000,
+        "max_output_tokens": 78643200,
+        "max_no_progress_turns": 20,
+        "max_repeated_tool_calls": 30,
+        "max_output_tokens_per_call": 393216
+      },
+      "review_model": null,
+      "allowed_tools": {
+        "draft_grant_match": "R2"
+      },
+      "snapshot_hash": "sha256:feba5bb80cf2afbe577533a72a248bfa1a6a01069d102564f176932cfb703d0e",
+      "allowed_models": [
+        "deepseek-flash"
+      ],
+      "policy_version": "policy-v1",
+      "autonomy_limits": {
+        "max_subagents": 3,
+        "max_tool_calls": 8,
+        "max_tool_calls_per_day": 1000,
+        "max_notification_reminders": 2,
+        "notification_reminder_interval_seconds": 21600
+      },
+      "embedding_model": null,
+      "review_provider": null,
+      "revocation_epoch": 0,
+      "trace_policy_ref": "trace-redacted-v1",
+      "forbidden_actions": [],
+      "allowed_a0_actions": [],
+      "embedding_provider": null,
+      "provider_allowlist": [
+        "deepseek"
+      ],
+      "approval_thresholds": {
+        "R3": "store_mgr",
+        "R4": "tenant",
+        "hitl_approval_timeout_ms": "259200000"
+      },
+      "tool_policy_version": "tool-policy:policy-v1",
+      "model_policy_version": "model-policy-v1",
+      "redaction_policy_ref": "redact-contact-v1",
+      "budget_policy_version": "budget-policy:policy-v1",
+      "delegation_policy_ref": "delegation-policy:server-conservative-default",
+      "tool_registry_version": "tools-v1",
+      "delegation_policy_hash": "ee9b4214ffed081ce9d9daed305441b91f22d183dd4bc56a2a765124813ef5b2",
+      "trace_retention_policy": {
+        "runtime": "trace_standard"
+      },
+      "approval_policy_version": "approval-policy:policy-v1",
+      "delegation_policy_version": 1,
+      "compiled_authorization_digest": "sha256:8a7ebb1d7540473960b08f30dd23dc1cf081460db016436ca0e420b1f82fbe56",
+      "data_classification_policy_ref": "dc1"
+    },
+    "status": "created",
+    "run_version": 1
+  }
+}

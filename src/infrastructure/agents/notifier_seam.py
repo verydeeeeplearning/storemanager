@@ -27,6 +27,7 @@ from typing import Any
 
 from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import RunContext
+from src.domain.value_objects.driver_data import DeliveryResult
 
 INAPP_CHANNELS = frozenset({"web", "app", "magiclink"})
 OUTBOX_JOB_TYPE = "agent_notify"
@@ -94,14 +95,25 @@ class ChannelBoundNotifier:
     inapp: Any
     render: RenderCandidate
     channel: str = "app"
+    transactional_dispatch: Any | None = None
+    transaction_io: Callable[[Any], tuple[Any, Any]] | None = None
 
-    def send(self, store_id: object, case_id: object, candidate: object) -> None:
+    def send(self, store_id: object, case_id: object, candidate: object) -> DeliveryResult:
         """도너 `NotifierPort.send` 시그니처. `store_id`는 받되 **사용하지 않는다**."""
         del store_id  # 권위는 frozen identity에서만 온다.
-        self.dispatch(case_id=case_id, candidate=candidate)
+        return self.dispatch_result(case_id=case_id, candidate=candidate)
 
     def dispatch(self, *, case_id: object, candidate: object) -> str:
         """발신 처분을 수행하고 무엇을 했는지 돌려준다(`inapp:{status}` 또는 `outbox:{id}`)."""
+        result = self.dispatch_result(case_id=case_id, candidate=candidate)
+        if result.detail == "duplicate":
+            return "outbox:duplicate"
+        if result.status == "queued":
+            return f"outbox:{result.receipt_ref}"
+        return f"inapp:{result.status}"
+
+    def dispatch_result(self, *, case_id: object, candidate: object) -> DeliveryResult:
+        """발송 대기와 앱 게시의 증거를 호출자에게 그대로 돌려줍니다."""
         title, body = self.render(candidate)
         title = _bounded(title, "title", _MAX_TITLE_LEN)
         body = _bounded(body, "body", _MAX_BODY_LEN)
@@ -112,9 +124,45 @@ class ChannelBoundNotifier:
         payload_hash = hashlib.sha256(
             f"{run_id}\0{case_ref}\0{self.channel}\0{title}\0{body}".encode()
         ).hexdigest()
+        if self.transactional_dispatch is not None:
+            if self.transaction_io is None:
+                raise InvalidValue("notification admission requires its transaction-bound writers")
+
+            def emit(connection: Any) -> DeliveryResult:
+                assert self.transaction_io is not None
+                inapp, outbox = self.transaction_io(connection)
+                return self._emit_prepared(
+                    title, body, case_ref, payload_hash, inapp=inapp, outbox=outbox
+                )
+
+            return self.transactional_dispatch.dispatch(
+                case_ref=case_ref,
+                attempt_ref=hashlib.sha256(
+                    f"{run_id}\0{case_ref}\0{title}\0{body}".encode()
+                ).hexdigest(),
+                notification_key=_notify_key(run_id, payload_hash),
+                channel=self.channel,
+                emit=emit,
+            )
+        return self._emit_prepared(
+            title, body, case_ref, payload_hash, inapp=self.inapp, outbox=self.outbox
+        )
+
+    def _emit_prepared(
+        self,
+        title: str,
+        body: str,
+        case_ref: str,
+        payload_hash: str,
+        *,
+        inapp: Any,
+        outbox: Any,
+    ) -> DeliveryResult:
+        identity = self.ctx.identity
+        run_id = str(identity.run_id)
 
         if self.channel in INAPP_CHANNELS:
-            result = self.inapp.send(
+            result = inapp.send(
                 {"id": identity.actor_id},
                 # `ref`는 인앱과 outbox가 **같은 중복 판정**을 쓰게 한다(PLAN_46 Phase 2).
                 # 두 경로가 각자 키를 만들면 같은 알림이 한쪽에서만 걸러진다.
@@ -132,16 +180,22 @@ class ChannelBoundNotifier:
                 self.channel,
             )
             status = str(getattr(result, "status", "unknown"))
-            if status == "delivered":
-                return f"inapp:{status}"
+            if status in {"delivered", "skipped_opt_out", "skipped_frequency", "unknown"}:
+                if isinstance(result, DeliveryResult):
+                    return result
+                return DeliveryResult(
+                    status="delivered", channel=self.channel, target_id=identity.actor_id
+                )
             # 인앱이 거부·실패했다고 알림을 버리지 않는다 — durable 경로로 흘린다.
-            return self._enqueue(run_id, case_ref, payload_hash)
+            return self._enqueue(run_id, case_ref, payload_hash, outbox=outbox)
 
         # 외부 채널은 **직접 발신 금지** — 항상 outbox.
-        return self._enqueue(run_id, case_ref, payload_hash)
+        return self._enqueue(run_id, case_ref, payload_hash, outbox=outbox)
 
-    def _enqueue(self, run_id: str, case_ref: str, payload_hash: str) -> str:
-        outbox_id = self.outbox.enqueue(
+    def _enqueue(
+        self, run_id: str, case_ref: str, payload_hash: str, *, outbox: Any
+    ) -> DeliveryResult:
+        outbox_id = outbox.enqueue(
             idempotency_key=_notify_key(run_id, payload_hash),
             job_type=OUTBOX_JOB_TYPE,
             payload_ref=f"agent-notify:sha256:{payload_hash}",
@@ -149,4 +203,10 @@ class ChannelBoundNotifier:
             run_id=run_id,
         )
         # enqueue는 중복 시 None을 돌려준다(부작용 0). 그것도 정상 경로다.
-        return f"outbox:{outbox_id}" if outbox_id else "outbox:duplicate"
+        return DeliveryResult(
+            status="queued" if outbox_id else "unknown",
+            channel=self.channel,
+            target_id=self.ctx.identity.actor_id,
+            receipt_ref=str(outbox_id) if outbox_id else _notify_key(run_id, payload_hash),
+            detail=None if outbox_id else "duplicate",
+        )

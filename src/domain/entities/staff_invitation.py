@@ -17,7 +17,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from enum import StrEnum
 
 from ..errors import InvalidValue
@@ -60,6 +60,9 @@ class StaffInvitation:
     expires_at: datetime
     state: InvitationState = InvitationState.PENDING
     invitee_label: str | None = None
+    # 점주가 초대 때 확정한 채용 조건. 비어 있으면 수락자 입력을 따른다(옛 초대).
+    confirmed_hire_date: date | None = None
+    confirmed_hourly_wage_krw: int | None = None
 
     def __post_init__(self) -> None:
         if self.role not in INVITABLE_ROLES:

@@ -37,8 +37,10 @@ from __future__ import annotations
 import hashlib
 import re
 from dataclasses import dataclass
+from uuid import UUID
 
 from src.domain.errors import InvalidValue
+from src.domain.value_objects.approval import canonical_payload_hash
 
 # 단건 업로드 상한(기본 20MB). env 를 읽지 않는다 — 도메인은 순수해야 하고, 운영값은
 # 호출자가 `max_bytes` 로 넘긴다(가장자리에서 더 좁히는 것은 언제나 허용).
@@ -213,3 +215,40 @@ def storage_key_for(
     if ".." in key or "//" in key or not key.startswith(f"{tenant_id}/"):
         raise InvalidValue("스토리지 키 경계 위반(경로 탈출 차단)")
     return key
+
+
+def _identity_scope_id(value: str) -> str:
+    try:
+        return str(UUID(value))
+    except ValueError:
+        return value
+
+
+def document_identity_for(*, tenant_id: str, store_id: str | None, content_hash: str) -> str:
+    """새 원본의 신원. 같은 바이트라도 매장·전역 범위가 다르면 분리합니다."""
+    storage_key_for(
+        tenant_id=tenant_id, store_id=store_id, content_hash=content_hash, extension="txt"
+    )
+    return "doc-v2-" + canonical_payload_hash(
+        {
+            "schema": "knowledge-document-v2",
+            "tenant_id": _identity_scope_id(tenant_id),
+            "store_id": None if store_id is None else _identity_scope_id(store_id),
+            "content_hash": content_hash,
+        }
+    )
+
+
+def document_identity_matches(
+    doc_id: str, *, tenant_id: str, store_id: str | None, content_hash: str
+) -> bool:
+    """기존 내용 해시 신원과 현재 범위에 맞는 새 신원만 인정합니다."""
+    if not isinstance(doc_id, str):
+        return False
+    try:
+        expected = document_identity_for(
+            tenant_id=tenant_id, store_id=store_id, content_hash=content_hash
+        )
+    except InvalidValue:
+        return False
+    return doc_id in {content_hash, expected}

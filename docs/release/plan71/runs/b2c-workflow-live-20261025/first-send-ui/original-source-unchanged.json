@@ -1,0 +1,61 @@
+{
+  "checked_at": "2026-10-24T20:06:37.525Z",
+  "original": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저",
+  "all_unchanged": true,
+  "files": [
+    {
+      "path": "web/components/ManagerConversationPanel.tsx",
+      "sha256": "1B83EDF9DA83389D8FF28C0944C2A659A59730B79FD27C79FB7A62BE91D9E6C4",
+      "actual": "1B83EDF9DA83389D8FF28C0944C2A659A59730B79FD27C79FB7A62BE91D9E6C4",
+      "unchanged": true
+    },
+    {
+      "path": "web/components/ManagerConversationSurface.tsx",
+      "sha256": "CEC252A85536F572A135A36838A020327D790B09D437E1E9A7E8294E31A557EC",
+      "actual": "CEC252A85536F572A135A36838A020327D790B09D437E1E9A7E8294E31A557EC",
+      "unchanged": true
+    },
+    {
+      "path": "web/components/StoreWorkflowStudio.tsx",
+      "sha256": "79F462763E85614BF3BC34AD8084375DFF77166DB6BBE082668A172C30388689",
+      "actual": "79F462763E85614BF3BC34AD8084375DFF77166DB6BBE082668A172C30388689",
+      "unchanged": true
+    },
+    {
+      "path": "web/components/StoreWorkflowStudio.test.tsx",
+      "sha256": "E56851B59CC6480E2BF278CF7410162828EA4018E0A478E1EABB82B6460C8712",
+      "actual": "E56851B59CC6480E2BF278CF7410162828EA4018E0A478E1EABB82B6460C8712",
+      "unchanged": true
+    },
+    {
+      "path": "web/components/ManagerConversationSurface.workflow.test.tsx",
+      "sha256": "2FF520E026942BEB9EAF901A478BA146D8C0E63643296E65C4D8249FF030BFE0",
+      "actual": "2FF520E026942BEB9EAF901A478BA146D8C0E63643296E65C4D8249FF030BFE0",
+      "unchanged": true
+    },
+    {
+      "path": "web/components/ManagerConversationSurface.workflow-failure.test.tsx",
+      "sha256": "43EA5044930DD7B17378B440FCC8A51879EB34E1AC63AB098205B919F00FF3B5",
+      "actual": "43EA5044930DD7B17378B440FCC8A51879EB34E1AC63AB098205B919F00FF3B5",
+      "unchanged": true
+    },
+    {
+      "path": "web/app/manager/page.tsx",
+      "sha256": "4E58EE1C6CFCF0B9C9CDBD49D87F2FC6AF4DC318E5980FADE850B719CE4CA0DE",
+      "actual": "4E58EE1C6CFCF0B9C9CDBD49D87F2FC6AF4DC318E5980FADE850B719CE4CA0DE",
+      "unchanged": true
+    },
+    {
+      "path": "web/app/manager/page.test.tsx",
+      "sha256": "1D8D55D92A45F6D85DDCF0AD1AD7AB5FAFB3665C279B4BEBF312DD495427B6CF",
+      "actual": "1D8D55D92A45F6D85DDCF0AD1AD7AB5FAFB3665C279B4BEBF312DD495427B6CF",
+      "unchanged": true
+    },
+    {
+      "path": "web/app/work/page.tsx",
+      "sha256": "C1C108A42775E0C5DDDF80CD3C1C61DBFD2FA5721F7A415A46266B1C60E1CFE7",
+      "actual": "C1C108A42775E0C5DDDF80CD3C1C61DBFD2FA5721F7A415A46266B1C60E1CFE7",
+      "unchanged": true
+    }
+  ]
+}

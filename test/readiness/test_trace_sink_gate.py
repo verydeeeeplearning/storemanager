@@ -43,6 +43,14 @@ pytestmark = [pytest.mark.readiness]
 LOCAL_SINK = "http://localhost:3001/api/public/otel/v1/traces"
 
 
+@pytest.fixture(autouse=True)
+def _langfuse_endpoint_contract(monkeypatch: pytest.MonkeyPatch) -> None:
+    # These endpoint checks select Langfuse independently of the process sink plan.
+    monkeypatch.setenv("STOREOS_TRACE_SINK", "langfuse")
+    monkeypatch.delenv("STOREOS_TRACE_SINK_PREVIOUS", raising=False)
+    monkeypatch.delenv("STOREOS_TRACE_SINK_SWITCH_AT", raising=False)
+
+
 def test_a_failing_sink_is_not_release_ready(monkeypatch: pytest.MonkeyPatch) -> None:
     """🚨 양성 대조 — 전송 실패가 관측되면 게이트가 빨개진다."""
     monkeypatch.setenv("APP_ENV", "dev")

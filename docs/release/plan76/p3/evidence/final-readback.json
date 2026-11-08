@@ -1,0 +1,12 @@
+{
+  "checked_at": "2026-11-03T12:03:31.103467+00:00",
+  "full_gate_exit": 0,
+  "frozen_files": 10189,
+  "current_source_matches_final_gate": true,
+  "report_links_ok": true,
+  "plan_registration_checks_passed": 11,
+  "synthetic_listeners_remaining": 0,
+  "changed_code_files": 45,
+  "source_snapshot_sha256": "9108c59c2b3f50b757608d47c5000a131e3984f36eb334eb6dd4ba4e2b53466a",
+  "boundary": "Local implementation and synthetic execution only. Actual PG, input/approval owners, live model/tool ledger and deployment remain unaccepted. Feature stays OFF."
+}

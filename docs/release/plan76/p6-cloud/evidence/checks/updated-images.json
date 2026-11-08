@@ -1,0 +1,10 @@
+{
+  "api": {
+    "image_id": "sha256:2c7d821d03efbf07ea1b65f71d1ce8a0d4ad4d1d4e2bb1f2a54155f6547f322e",
+    "executable_digest": "sha256:fea02c49fba06a219677c6e6f4a76a5e4f0e5ec1d360b10d2f940478e9be6763"
+  },
+  "ingest": {
+    "image_id": "sha256:ee81f64cc3e2ff16e558a5f6fb264cc525165195eac646ab5ca60e07f61d5432",
+    "executable_digest": "sha256:fea02c49fba06a219677c6e6f4a76a5e4f0e5ec1d360b10d2f940478e9be6763"
+  }
+}

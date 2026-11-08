@@ -11,6 +11,15 @@ pytestmark = pytest.mark.integration
 HEADER = "business_date,menu_id,units_sold,source_row_id\n"
 
 
+def _import_receipt(response):
+    # Starlette uses httpx2; the production importer's client uses legacy httpx.
+    httpx.Response(
+        response.status_code,
+        request=httpx.Request("POST", "http://testserver/v1/finance/sales-entries"),
+    ).raise_for_status()
+    return response.json()
+
+
 def test_uncertain_commit_replay_and_overlapping_files_do_not_duplicate_sales(entry_client):
     client, db = entry_client
     raw = (HEADER + "2026-09-01,m1,2,a\n2026-09-01,m2,4,b\n").encode()
@@ -22,11 +31,11 @@ def test_uncertain_commit_replay_and_overlapping_files_do_not_duplicate_sales(en
         response = client.post(
             "/v1/finance/sales-entries", headers={"Authorization": "Bearer owner"}, json=body
         )
-        response.raise_for_status()
+        receipt = _import_receipt(response)
         if uncertain:
             uncertain = False
             raise httpx.ReadTimeout("response lost after actual database commit")
-        return response.json()
+        return receipt
 
     first = apply_batch(plan, approved_digest=plan["approvalDigest"], post=post, batch_size=1)
     assert first["counts"]["failed"] == 1
@@ -41,6 +50,7 @@ def test_uncertain_commit_replay_and_overlapping_files_do_not_duplicate_sales(en
     )
     result = apply_batch(overlap, approved_digest=overlap["approvalDigest"], post=post)
     assert result["counts"]["applied"] == 1 and result["counts"]["failed"] == 1
+    assert result["rows"][1]["error"] == "HTTPStatusError"
     rows = db.execute("SELECT menu_id,units_sold,source FROM sales ORDER BY menu_id").fetchall()
     assert [(r["menu_id"], r["units_sold"], r["source"]) for r in rows] == [
         ("m1", 2, "user_input"),
@@ -59,9 +69,9 @@ def test_import_cannot_bypass_existing_identity_scope_or_staff_readonly(entry_cl
         response = client.post(
             "/v1/finance/sales-entries", headers={"Authorization": f"Bearer {token}"}, json=body
         )
-        response.raise_for_status()
-        return response.json()
+        return _import_receipt(response)
 
     result = apply_batch(plan, approved_digest=plan["approvalDigest"], post=post)
     assert result["counts"]["failed"] == 1
+    assert result["rows"][0]["error"] == "HTTPStatusError"
     assert db.execute("SELECT count(*) AS n FROM sales").fetchone()["n"] == 0

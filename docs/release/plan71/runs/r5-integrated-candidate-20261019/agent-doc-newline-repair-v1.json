@@ -1,0 +1,16 @@
+{
+  "at": "2026-10-19T10:55:44.307940+00:00",
+  "trigger": "Full W v4 context budget failed:20051>20000 bytes after link update normalized mixed line endings to CRLF.",
+  "path": "AGENTS.md",
+  "before_sha256": "bdc7578df83bdb92a185c820cde2c81a412d4caeb41a315b3e323bd13639b204",
+  "after_sha256": "74c2f9d7ea6ab05ee99919f81ca09771d580376459f09c63103c673e559c38ae",
+  "before_bytes": 18981,
+  "after_bytes": 18804,
+  "auto_loaded_total_bytes": 19874,
+  "budget_bytes": 20000,
+  "normalized_instruction_content_unchanged": true,
+  "original_mixed_newlines_restored": true,
+  "limits_or_tests_weakened": false,
+  "product_code_changed": false,
+  "v4_input_archive_preserved": true
+}

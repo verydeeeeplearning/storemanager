@@ -466,6 +466,13 @@ class Pair:
 
 _PAIRS: tuple[Pair, ...] = (
     Pair(
+        label="기존 증빙 지식 잡 상태 (IngestStatus)",
+        web_file=_WEB_LIB / "tax-handoff.ts",
+        web_map="TAX_UPLOAD_LABELS",
+        web_size=9,
+        required=((_ROOT / "src/domain/value_objects/knowledge.py", "IngestStatus", 9),),
+    ),
+    Pair(
         label="케이스 주의도 (UserAttention)",
         web_file=_CASE_LABELS,
         web_map="ATTENTION_LABEL",
@@ -483,8 +490,8 @@ _PAIRS: tuple[Pair, ...] = (
         label="실행 상태 (ExecutionStatus)",
         web_file=_CASE_LABELS,
         web_map="EXECUTION_LABEL",
-        web_size=15,
-        required=((_MANAGER_VO, "ExecutionStatus", 15),),
+        web_size=18,
+        required=((_MANAGER_VO, "ExecutionStatus", 18),),
     ),
     Pair(
         label="상태 근거 (StatusBasis)",
@@ -584,16 +591,6 @@ _PAIRS: tuple[Pair, ...] = (
         required=((_ONBOARDING, "MapState", 4),),
     ),
     Pair(
-        # ⚠️ 같은 enum 을 **두 표**가 번역한다(상세 화면 · 등록 보드). 한쪽만 갱신되는
-        #    것이 정확히 이 센서가 잡을 일이라 둘 다 등재한다.
-        label="지도 매칭 단계 (MapState · 등록 보드)",
-        web_file=_REGISTRATION_BOARD,
-        web_map="MAP_LABEL",
-        web_size=4,
-        web_value_key="text",
-        required=((_ONBOARDING, "MapState", 4),),
-    ),
-    Pair(
         # 🔴 이 쌍이 있기 전에는 **연체·해지·카드거절** 점주가 신규 점주와 같은 안내를
         #    받았다 — "결제를 등록하면 …" 은 그들에게 *이미 한 일을 하라는 말*이다.
         label="정산 상태 (BillingState)",
@@ -642,11 +639,35 @@ _PAIRS: tuple[Pair, ...] = (
         required=((_ATTENDANCE_VO, f"import:{_OPERATIONS_MODULE}:DAILY_EXCEPTION_KINDS", 8),),
     ),
     Pair(
-        label="근태 정정 후보 종류 (ATTENDANCE_CORRECTION_TYPES)",
+        # 정정이 이어지는 6종에 정정이 이어지지 않는 후보 전용 종류(퇴근 누락)를 더한 7종이다.
+        label="근태 예외 종류 (ATTENDANCE_EXCEPTION_TYPES)",
         web_file=_LABOR_CORRECTION_TSX,
         web_map="TYPE_LABEL",
-        web_size=6,
-        required=((_ATTENDANCE_VO, f"import:{_OPERATIONS_MODULE}:ATTENDANCE_CORRECTION_TYPES", 6),),
+        web_size=7,
+        required=((_ATTENDANCE_VO, f"import:{_OPERATIONS_MODULE}:ATTENDANCE_EXCEPTION_TYPES", 7),),
+    ),
+    Pair(
+        # 직원이 본인 정정 요청 상태를 읽는 표(P71-F020). 값이 하나라도 빠지면 그 상태에서
+        # 화면이 영문 상태 코드를 그대로 보인다.
+        label="근태 정정 요청 상태 (AttendanceCorrectionState)",
+        web_file=_WEB_LIB / "staff-correction-list.ts",
+        web_map="STAFF_CORRECTION_STATE_LABEL",
+        web_size=5,
+        required=(
+            (
+                _ROOT / "src/domain/services/attendance_correction.py",
+                "AttendanceCorrectionState",
+                5,
+            ),
+        ),
+    ),
+    Pair(
+        # 점주가 직원 이견에 남기는 답변 결과(P71-F022). 정본은 pydantic Literal이다.
+        label="근무표 이견 답변 결과 (ScheduleObjectionResponseBody.outcome)",
+        web_file=_WEB_LIB / "schedule-objections.ts",
+        web_map="OBJECTION_OUTCOME_LABEL",
+        web_size=2,
+        required=((_SCHEDULES_PY, "ScheduleObjectionResponseBody.outcome", 2),),
     ),
     Pair(
         # 🔴 2026-08-23 (C6 Phase 1): 화면이 **원문 코드를 그대로** 띄우고 있었다 —
@@ -994,6 +1015,16 @@ def _allowed_values(pair: Pair) -> set[str]:
 # ─────────────────────────────────────────────────────────────────────────────
 # 검사
 # ─────────────────────────────────────────────────────────────────────────────
+def test_registration_board_uses_the_shared_map_stage_labels() -> None:
+    """등록 보드의 옛 MAP_LABEL은 mapStage 공통 표로 통합됐습니다."""
+    source = _strip_ts_comments(_REGISTRATION_BOARD.read_text(encoding="utf-8"))
+    imports = re.findall(r"import\s*\{([^}]+)\}\s*from\s*'@/lib/store-detail'", source, re.S)
+    assert any(re.search(r"\bmapStage\b", names) for names in imports)
+    assert re.search(r"\bconst\s+map\s*=\s*mapStage\(store\.mapState\)", source)
+    assert "map.label" in source and "map.tone" in source
+    assert not _record_body(source, "MAP_LABEL")
+
+
 def test_every_label_map_is_extracted() -> None:
     """🔒 공허한 통과 방지 — 아래 두 검사는 집합 연산이라 추출이 0건이면 그냥 통과한다."""
     for pair in _PAIRS:
@@ -1101,6 +1132,14 @@ def test_inventory_item_state_labels_match_what_the_endpoint_emits() -> None:
     assert set(web) == backend, (
         f"재고 품목 상태 어휘가 어긋났다 — 웹 {sorted(web)} vs 백엔드 {sorted(backend)}"
     )
+
+
+def test_interaction_labels_match_the_task_mode_contract() -> None:
+    labels = _label_map(_ROOT / "web/lib/manager-interaction.ts", "INTERACTION_LABEL")
+    modes = _literal_alias(_ROOT / "src/domain/entities/manager_interaction.py", "InteractionMode")
+    assert len(modes) == 2
+    assert set(labels) == modes
+    assert all(re.search(r"[가-힣]", label) for label in labels.values())
 
 
 def _finance_literal(name: str) -> set[str]:
@@ -1714,7 +1753,7 @@ def _emitted_literals(path: Path, function: str, key: str) -> set[str]:
 def test_order_proposal_status_vocabulary_is_its_own() -> None:
     """🔴 **같은 이름의 두 어휘** — 재활용하면 세 값 다 영문으로 샌다 (C8 Phase 5).
 
-    발주안 상세의 `execution_status`·`status_basis` 는 케이스 쪽 `ExecutionStatus`(15종)·
+    발주안 상세의 `execution_status`·`status_basis` 는 케이스 쪽 `ExecutionStatus`(18종)·
     `StatusBasis`(6종)와 **값이 하나도 겹치지 않는다.** 이름이 같아서 기존 표를 재활용하기
     쉬운데, 그러면 전부 fallback 으로 떨어지고 **화면은 정상으로 렌더된다.**
     """

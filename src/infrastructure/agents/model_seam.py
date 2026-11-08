@@ -34,9 +34,10 @@ from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from pydantic import ConfigDict
 
-from src.domain.errors import DomainError, InvalidValue
+from src.domain.errors import BudgetExhausted, DomainError, InvalidValue
 from src.domain.interfaces.ports import ModelRequest, PrivacyDecision, RunContext
 from src.domain.value_objects.model import ModelPurpose
+from src.infrastructure.model.monthly_budget import MONTHLY_BUDGET_EXHAUSTED_REASON
 
 
 class ModelCallBlocked(DomainError):
@@ -136,7 +137,10 @@ class GatewayBoundModel(BaseChatModel):
             # 조용히 끝낸다. `BaseChatModel` 계약에는 '차단' 반환값이 없으므로 raise가
             # 유일한 fail-closed 표현이다.
             why = getattr(result, "reason", "") or decision
+            if why == MONTHLY_BUDGET_EXHAUSTED_REASON:
+                raise BudgetExhausted(why)
             raise ModelCallBlocked(f"모델 호출이 게이트웨이에서 차단됐습니다: {why}")
+        usage = getattr(result, "usage", None)
         message = AIMessage(
             content=getattr(result, "output_ref", None) or "",
             tool_calls=[
@@ -148,6 +152,15 @@ class GatewayBoundModel(BaseChatModel):
                 }
                 for call in getattr(result, "tool_calls", ())
             ],
+            usage_metadata=(
+                {
+                    "input_tokens": usage["input_tokens"],
+                    "output_tokens": usage["output_tokens"],
+                    "total_tokens": usage["input_tokens"] + usage["output_tokens"],
+                }
+                if usage
+                else None
+            ),
         )
         return ChatResult(generations=[ChatGeneration(message=message)])
 

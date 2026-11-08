@@ -137,7 +137,7 @@ test('320px 에서 연결 화면의 입력과 버튼이 화면 밖으로 나가�
   await seedTo('onboarding:active');
   await stubConnections(page, [connection(), connection({ connection_id: '55555555-5555-4555-8555-555555555555', provider: 'codef', status: 'revoked', revoked_at: AT, next_action: 'reconnect' })]);
   await page.goto('/settings/connections');
-  await expect(page.getByRole('heading', { name: '외부 서비스 연결' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '외부 서비스 연결', level: 1 })).toBeVisible();
 
   const outside = await page.evaluate(() => {
     const viewport = document.documentElement.clientWidth;

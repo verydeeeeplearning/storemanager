@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime
+from typing import Literal
 
 from langchain.tools import ToolRuntime
 from langchain_core.tools import BaseTool, StructuredTool
@@ -76,21 +77,52 @@ def build_manager_case_tools(
 
     def record_result(summary: str, runtime: ToolRuntime[StoreOsContext]) -> str:
         result = service.record_result(context, case_id, summary, call_id(runtime))
-        return json.dumps({"case_version": result.version, "lifecycle": result.lifecycle.value})
+        artifact = next(
+            (
+                ref
+                for ref in reversed(result.evidence_refs)
+                if ref.startswith("manager-agent-case-result:")
+            ),
+            None,
+        )
+        return json.dumps(
+            {
+                "case_version": result.version,
+                "lifecycle": result.lifecycle.value,
+                "artifact_ref": artifact,
+            }
+        )
 
     def complete_case(runtime: ToolRuntime[StoreOsContext]) -> str:
         result = service.complete_case(context, case_id, call_id(runtime))
         return json.dumps({"case_version": result.version, "lifecycle": result.lifecycle.value})
 
     def ask_owner(
-        question: str, runtime: ToolRuntime[StoreOsContext], conflicting_instructions: bool = False
+        question: str,
+        runtime: ToolRuntime[StoreOsContext],
+        conflicting_instructions: bool = False,
+        question_purpose: Literal["facts", "feedback"] = "facts",
+        artifact_ref: str = "",
+        expected_interaction_version: int = 0,
     ) -> str:
+        if question_purpose == "facts" and not artifact_ref and not expected_interaction_version:
+            result = service.ask_owner(
+                context,
+                case_id,
+                question,
+                call_id(runtime),
+                conflicting_instructions=conflicting_instructions,
+            )
+            return json.dumps({"case_version": result.version, "lifecycle": result.lifecycle.value})
         result = service.ask_owner(
             context,
             case_id,
             question,
             call_id(runtime),
             conflicting_instructions=conflicting_instructions,
+            question_purpose=question_purpose,
+            artifact_ref=artifact_ref or None,
+            expected_interaction_version=expected_interaction_version or None,
         )
         return json.dumps({"case_version": result.version, "lifecycle": result.lifecycle.value})
 
@@ -125,8 +157,16 @@ def build_manager_case_tools(
         (
             ask_owner,
             "ask_owner",
-            "현재 업무에서 필요한 판단을 사장님에게 비공개로 묻습니다. "
-            "지시가 충돌하면 conflicting_instructions=true로 판단 대기를 기록합니다.",
+            "매장 기록으로 확인할 수 없는 사실을 사장님께 비공개 질문으로 남깁니다. "
+            "답변 입력과 재개가 현재 업무로 이어집니다. 일반 답변으로 질문만 쓰면 "
+            "업무 질문과 답변 입력란이 만들어지지 않습니다. 이 호출은 현재 실행을 끝내므로 "
+            "필요한 결과 기록을 먼저 확인하고 다른 도구와 동시에 호출하지 않습니다. "
+            "지시가 충돌하면 conflicting_instructions=true로 확인을 요청합니다. "
+            "대화하며 진행인 업무에서 방금 record_result로 저장한 산출물에 의견을 받을 때만 "
+            "question_purpose='feedback', artifact_ref=그 결과 참조, "
+            "expected_interaction_version=현재 task_interaction 버전을 함께 보냅니다. "
+            "승인·발송·연결된 실행이 진행 중이면 선택적 의견 대기를 만들지 않습니다. "
+            "이 의견 대기는 사실 부족이나 실행 승인을 대신하지 않습니다.",
         ),
         (
             handover,

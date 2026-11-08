@@ -1,0 +1,31 @@
+{
+  "at": "2026-10-19T04:56:33.755004+00:00",
+  "settings": {
+    "mode": "live",
+    "trace_sink": "langfuse",
+    "langfuse_host": "http://localhost:3001",
+    "decision_mode": "off",
+    "max_turns": 12,
+    "business_day": "2026-10-18",
+    "model": "deepseek-v4-flash",
+    "max_output_tokens_per_call": 8192,
+    "max_output_tokens": 98304,
+    "max_cost_krw": 4000,
+    "provider_max_retries": 0,
+    "monthly_shared_cap_krw": 2422,
+    "private_port": 55572,
+    "actual_cost_before_krw": 7578.0
+  },
+  "app_role": [
+    "app",
+    false,
+    false
+  ],
+  "collector_health": 200,
+  "existing_exact_trace": "trace:b31ee17d-0218-565f-8f39-e2585cc30a6b",
+  "existing_receipt_http": 200,
+  "existing_received_observations": 34,
+  "model_calls": 0,
+  "worker_started": false,
+  "fixture_sha256": "7d1e10c0de6bc4942e8f1a30e18b864e5106d6ad23686d293d46c10521f5f2f1"
+}

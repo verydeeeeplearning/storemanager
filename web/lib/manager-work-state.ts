@@ -19,8 +19,10 @@ const DELIVERY_LABEL = {
 export function workStatus(detail: ManagerCaseDetail) {
   const stop = detail.stop_progress;
   const stopped = stop?.state && stop.state !== 'none' ? STOP_LABEL[stop.state] : null;
+  const waitingForFacts = detail.state === 'needs_takeover' && detail.waiting_for?.kind === 'PROVIDE_FACTS';
+  const waitingForFeedback = detail.state === 'needs_takeover' && detail.waiting_for?.kind === 'PROVIDE_FEEDBACK';
   return {
-    state: stopped ?? label(LIFECYCLE_LABEL, detail.state),
+    state: waitingForFeedback ? '산출물 의견 기다림' : waitingForFacts ? '점주 답변 기다림' : stopped ?? label(LIFECYCLE_LABEL, detail.state),
     execution: stopped ?? label(EXECUTION_LABEL, detail.execution_status),
     delivery: stop?.delivery ? DELIVERY_LABEL[stop.delivery] : null,
   };

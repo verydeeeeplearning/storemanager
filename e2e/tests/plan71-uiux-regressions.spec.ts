@@ -44,7 +44,7 @@ for (const width of [320, 375]) {
     const heading = page.getByRole('heading', { name: `합성 카드사 · ${ref}` });
     await expect(heading).toBeVisible();
     const card = page.locator('article').filter({ has: heading });
-    await card.locator('summary').click();
+    await card.locator('summary').filter({ hasText: '정산서와 입금 근거' }).click();
     const metrics = await card.evaluate((node) => [node, ...node.querySelectorAll('h3,p,details')].map((element) => {
       const r = element.getBoundingClientRect(); return { width: r.width, client: element.clientWidth, scroll: element.scrollWidth };
     }));

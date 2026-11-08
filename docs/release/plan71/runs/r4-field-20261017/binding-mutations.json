@@ -1,0 +1,124 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 34,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "bind_disabled",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": true,
+      "exit": 1,
+      "tests": 34,
+      "failed_tests": [
+        "test_a_photo_the_manager_already_passed_on_the_board_completes_the_item",
+        "test_a_photo_the_board_failed_cannot_be_passed_by_the_session",
+        "test_the_newest_board_judgment_is_the_one_a_decision_binds_to",
+        "test_a_newer_board_pass_moves_a_done_item_to_the_judgment_that_is_current"
+      ],
+      "first_failure": "AssertionError: {\"detail\":\"operation_session_conflict\"} assert 409 == 200  +  where 409 = <Response [409 Conflict]>.status_code",
+      "setup_errors": []
+    },
+    {
+      "mutation": "bind_ignores_verdict",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": true,
+      "exit": 1,
+      "tests": 34,
+      "failed_tests": [
+        "test_a_decision_is_replayed_by_its_key_and_a_final_photo_is_not_judged_again",
+        "test_a_photo_the_board_failed_cannot_be_passed_by_the_session",
+        "test_the_newest_board_judgment_is_the_one_a_decision_binds_to"
+      ],
+      "first_failure": "AssertionError: {\"data\":{\"sessionId\":\"e2f35636-3117-4400-8407-3b2c67bdde89\",\"storeId\":\"aaaaaaaa-1111-1111-1111-111111111111\",\"operationKind\":\"open\",\"businessDat",
+      "setup_errors": []
+    },
+    {
+      "mutation": "bind_ignores_judge_standing",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": true,
+      "exit": 1,
+      "tests": 34,
+      "failed_tests": [
+        "test_a_board_pass_by_someone_who_is_no_longer_a_manager_is_not_bound",
+        "test_a_board_pass_made_by_staff_is_not_a_manager_judgment"
+      ],
+      "first_failure": "psycopg.errors.InsufficientPrivilege: photo item completion requires a current manager PASS judgment of its photo CONTEXT:  PL/pgSQL function require_manager_ph",
+      "setup_errors": []
+    },
+    {
+      "mutation": "bind_takes_oldest_judgment",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": true,
+      "exit": 1,
+      "tests": 34,
+      "failed_tests": [
+        "test_the_newest_board_judgment_is_the_one_a_decision_binds_to",
+        "test_a_newer_board_pass_moves_a_done_item_to_the_judgment_that_is_current"
+      ],
+      "first_failure": "psycopg.errors.InsufficientPrivilege: photo item completion requires a current manager PASS judgment of its photo CONTEXT:  PL/pgSQL function require_manager_ph",
+      "setup_errors": []
+    },
+    {
+      "mutation": "bind_judge_role_unchecked",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": true,
+      "exit": 1,
+      "tests": 34,
+      "failed_tests": [
+        "test_a_board_pass_made_by_staff_is_not_a_manager_judgment"
+      ],
+      "first_failure": "psycopg.errors.InsufficientPrivilege: photo item completion requires a current manager PASS judgment of its photo CONTEXT:  PL/pgSQL function require_manager_ph",
+      "setup_errors": []
+    },
+    {
+      "mutation": "bind_already_bound_rewrites",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": true,
+      "exit": 1,
+      "tests": 34,
+      "failed_tests": [
+        "test_a_photo_the_manager_already_passed_on_the_board_completes_the_item"
+      ],
+      "first_failure": "AssertionError: binding an already-bound judgment changes nothing assert 6 == 5  +  where 6 = _version(<starlette.testclient.TestClient object at 0x0000019E54F6",
+      "setup_errors": []
+    },
+    {
+      "mutation": "bind_ref_match_dropped",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": true,
+      "exit": 1,
+      "tests": 34,
+      "failed_tests": [
+        "test_a_newer_board_pass_moves_a_done_item_to_the_judgment_that_is_current"
+      ],
+      "first_failure": "AssertionError: the item follows the judgment that replaced the old one assert 'manual-judgm...-cf46b577f459' == 'manual-judgm...-fe573aa8a34e'      - manual-ju",
+      "setup_errors": []
+    },
+    {
+      "mutation": "bind_skips_judge_transition",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": true,
+      "exit": 1,
+      "tests": 34,
+      "failed_tests": [
+        "test_a_decision_is_replayed_by_its_key_and_a_final_photo_is_not_judged_again",
+        "test_a_photo_the_board_failed_cannot_be_passed_by_the_session",
+        "test_a_board_pass_by_someone_who_is_no_longer_a_manager_is_not_bound",
+        "test_the_newest_board_judgment_is_the_one_a_decision_binds_to",
+        "test_a_board_pass_made_by_staff_is_not_a_manager_judgment"
+      ],
+      "first_failure": "AssertionError: {\"data\":{\"sessionId\":\"91fdc0d7-74ba-4539-97ea-8ba63dd6b946\",\"storeId\":\"aaaaaaaa-1111-1111-1111-111111111111\",\"operationKind\":\"open\",\"businessDat",
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/infrastructure/api/operation_sessions.py": "5ed666cac8424721378fc86e93bfd90d60d42128d36d2675b240e4410797e7b1",
+    "test/integration/test_operation_session_server_judgment_pg.py": "e5bfc32d22f484d9119706b8c3bdf5bfcd2239fca3f2166384bd83fc383c60d2"
+  },
+  "applied_migrations_touched": false
+}

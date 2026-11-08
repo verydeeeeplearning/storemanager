@@ -1,0 +1,493 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="4" failures="0" skipped="0" tests="58" time="7.830" timestamp="2026-11-03T10:58:56.219270+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_missing_or_malformed_token_table_is_closed[None]" time="0.003" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_missing_or_malformed_token_table_is_closed[]" time="0.002" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_missing_or_malformed_token_table_is_closed[{]" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_missing_or_malformed_token_table_is_closed[[]]" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_missing_or_malformed_token_table_is_closed[{}]" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_missing_or_malformed_token_table_is_closed[&quot;text&quot;]" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_missing_or_malformed_token_table_is_closed[null]" time="0.002" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_bad_credentials_have_same_rejection[None]" time="0.002" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_bad_credentials_have_same_rejection[]" time="0.002" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_bad_credentials_have_same_rejection[Basic value]" time="0.002" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_bad_credentials_have_same_rejection[Bearer]" time="0.002" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_bad_credentials_have_same_rejection[Bearer ]" time="0.002" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_bad_credentials_have_same_rejection[Bearer [redacted]]" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_valid_token_is_bound_to_its_tenant" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_invalid_tenant_is_rejected[]" time="0.002" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_invalid_tenant_is_rejected[ ]" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_invalid_tenant_is_rejected[None]" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_invalid_tenant_is_rejected[3]" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_invalid_tenant_is_rejected[tenant4]" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_invalid_tenant_is_rejected[tenant5]" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_scope_overrides_forged_metadata[None]" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_scope_overrides_forged_metadata[metadata1]" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_scope_overrides_forged_metadata[metadata2]" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_scope_adds_missing_metadata" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_threadless_run_is_not_exposed" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_auth" name="test_unregistered_operations_are_denied" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_local_server" name="test_missing_and_unknown_tokens_are_unauthorized" time="6.863"><error message="failed on setup with &quot;AssertionError: spec, spec)&#10;              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\utils\config.py&quot;, line 145, in run_in_executor&#10;      return await asyncio.get_running_loop().run_in_executor(&#10;             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;      ...&lt;2 lines&gt;...&#10;      )&#10;      ^&#10;    File &quot;C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\thread.py&quot;, line 59, in run&#10;      result = self.fn(*self.args, **self.kwargs)&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\utils\config.py&quot;, line 136, in wrapper&#10;      return func(*args, **kwargs)&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\timing\timer.py&quot;, line 101, in wrapper&#10;      return func(*args, **kwargs)&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\graph.py&quot;, line 744, in _graph_from_spec&#10;      module = importlib.import_module(spec.module)&#10;    File &quot;C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\importlib\__init__.py&quot;, line 88, in import_module&#10;      return _bootstrap._gcd_import(name[level:], package, level)&#10;             ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1387, in _gcd_import&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1360, in _find_and_load&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1310, in _find_and_load_unlocked&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 488, in _call_with_frames_removed&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1387, in _gcd_import&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1360, in _find_and_load&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1310, in _find_and_load_unlocked&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 488, in _call_with_frames_removed&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1387, in _gcd_import&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1360, in _find_and_load&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1324, in _find_and_load_unlocked&#10;  ModuleNotFoundError: No module named 'C:\\Users\\aquap\\'&#10;  &#10;  The above exception was the direct cause of the following exception:&#10;  &#10;  Traceback (most recent call last):&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\starlette\routing.py&quot;, line 638, in lifespan&#10;      async with self.lifespan_context(app) as maybe_state:&#10;                 ~~~~~~~~~~~~~~~~~~~~~^^^^^&#10;    File &quot;C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py&quot;, line 214, in __aenter__&#10;      return await anext(self.gen)&#10;             ^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\timing\timer.py&quot;, line 227, in combined_lifespan&#10;      await stack.enter_async_context(ls(app))&#10;    File &quot;C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py&quot;, line 668, in enter_async_context&#10;      result = await _enter(cm)&#10;               ^^^^^^^^^^^^^^^^&#10;    File &quot;C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py&quot;, line 214, in __aenter__&#10;      return await anext(self.gen)&#10;             ^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_runtime_inmem\lifespan.py&quot;, line 134, in lifespan&#10;      await graph.collect_graphs_from_env(True)&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\graph.py&quot;, line 657, in collect_graphs_from_env&#10;      raise GraphLoadError(spec, exc) from exc&#10;  langgraph_api.utils.errors.GraphLoadError: Failed to load graph 'probe' from C:\Users\aquap\.codex\worktrees\plan70-phase6\내 가게 매니저\deploy\langsmith\p0_probe\probe_graph.py: No module named 'C:\\Users\\aquap\\'&#10;   [uvicorn.error] api_variant=local_dev langgraph_api_version=0.13.3 thread_name=MainThread&#10;  2026-11-03T01:59:02.581750Z [error    ] Application startup failed. Exiting. [uvicorn.error] api_variant=local_dev langgraph_api_version=0.13.3 thread_name=MainThread&#10;  &#10;assert 3 is None&#10; +  where 3 = poll()&#10; +    where poll = &lt;Popen: returncode: 3 args: ['C:\\Users\\aquap\\Desktop\\내 가게 매니저\\.venv\\Sc...&gt;.poll&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x000002141A342520&gt;, _basetemp=WindowsPath('C:/Users/aquap/AppData/Local/Temp/pytest-of-aquap/pytest-7236'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def probe_server(tmp_path_factory):
+        folder = tmp_path_factory.mktemp("p0-agent-server")
+        first, second = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        config = json.loads((PROBE / "langgraph.json").read_text(encoding="utf-8"))
+        config["graphs"] = {"probe": str(PROBE / "probe_graph.py") + ":graph"}
+        config["auth"]["path"] = str(PROBE / "auth.py") + ":auth"
+        config["dependencies"] = [str(PROBE)]
+        config_path = folder / "langgraph.json"
+        config_path.write_text(json.dumps(config), encoding="utf-8")
+        variables = {**os.environ}
+        for name in tuple(variables):
+            if name.startswith(("LANGSMITH_", "LANGCHAIN_", "LANGGRAPH_", "OTEL_")):
+                variables.pop(name)
+        variables.update(
+            {
+                "PYTHONUTF8": "1",
+                "PYTHONPATH": str(PROBE),
+                "LANGGRAPH_CLI_NO_ANALYTICS": "1",
+                "LANGSMITH_TRACING": "false",
+                "LANGSMITH_TRACING_V2": "false",
+                "LANGCHAIN_TRACING_V2": "false",
+                "LANGCHAIN_TRACING": "false",
+                "LANGSMITH_API_KEY": "",
+                "LANGCHAIN_API_KEY": "",
+                "LANGGRAPH_HOST_API_KEY": "",
+                "P0_PROBE_TENANT_TOKENS": json.dumps({first: "synthetic-a", second: "synthetic-b"}),
+            }
+        )
+        log_path = folder / "server.log"
+        with log_path.open("w", encoding="utf-8") as output:
+            process = subprocess.Popen(
+                [
+                    sys.executable,
+                    "-c",
+                    "from langgraph_cli.cli import cli; cli()",
+                    "dev",
+                    "--config",
+                    str(config_path),
+                    "--no-reload",
+                    "--no-browser",
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    str(port),
+                ],
+                cwd=folder,
+                env=variables,
+                stdout=output,
+                stderr=subprocess.STDOUT,
+                creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+            )
+            try:
+                with httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=30) as client:
+                    deadline = time.monotonic() + 45
+                    while time.monotonic() &lt; deadline:
+&gt;                       assert process.poll() is None, log_path.read_text(encoding="utf-8")[-4000:]
+E                       AssertionError: spec, spec)
+E                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\utils\config.py", line 145, in run_in_executor
+E                             return await asyncio.get_running_loop().run_in_executor(
+E                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                             ...&lt;2 lines&gt;...
+E                             )
+E                             ^
+E                           File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\thread.py", line 59, in run
+E                             result = self.fn(*self.args, **self.kwargs)
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\utils\config.py", line 136, in wrapper
+E                             return func(*args, **kwargs)
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\timing\timer.py", line 101, in wrapper
+E                             return func(*args, **kwargs)
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\graph.py", line 744, in _graph_from_spec
+E                             module = importlib.import_module(spec.module)
+E                           File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\importlib\__init__.py", line 88, in import_module
+E                             return _bootstrap._gcd_import(name[level:], package, level)
+E                                    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1387, in _gcd_import
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1360, in _find_and_load
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1310, in _find_and_load_unlocked
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 488, in _call_with_frames_removed
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1387, in _gcd_import
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1360, in _find_and_load
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1310, in _find_and_load_unlocked
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 488, in _call_with_frames_removed
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1387, in _gcd_import
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1360, in _find_and_load
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1324, in _find_and_load_unlocked
+E                         ModuleNotFoundError: No module named 'C:\\Users\\aquap\\'
+E                         
+E                         The above exception was the direct cause of the following exception:
+E                         
+E                         Traceback (most recent call last):
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\starlette\routing.py", line 638, in lifespan
+E                             async with self.lifespan_context(app) as maybe_state:
+E                                        ~~~~~~~~~~~~~~~~~~~~~^^^^^
+E                           File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py", line 214, in __aenter__
+E                             return await anext(self.gen)
+E                                    ^^^^^^^^^^^^^^^^^^^^^
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\timing\timer.py", line 227, in combined_lifespan
+E                             await stack.enter_async_context(ls(app))
+E                           File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py", line 668, in enter_async_context
+E                             result = await _enter(cm)
+E                                      ^^^^^^^^^^^^^^^^
+E                           File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py", line 214, in __aenter__
+E                             return await anext(self.gen)
+E                                    ^^^^^^^^^^^^^^^^^^^^^
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_runtime_inmem\lifespan.py", line 134, in lifespan
+E                             await graph.collect_graphs_from_env(True)
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\graph.py", line 657, in collect_graphs_from_env
+E                             raise GraphLoadError(spec, exc) from exc
+E                         langgraph_api.utils.errors.GraphLoadError: Failed to load graph 'probe' from C:\Users\aquap\.codex\worktrees\plan70-phase6\내 가게 매니저\deploy\langsmith\p0_probe\probe_graph.py: No module named 'C:\\Users\\aquap\\'
+E                          [uvicorn.error] api_variant=local_dev langgraph_api_version=0.13.3 thread_name=MainThread
+E                         2026-11-03T01:59:02.581750Z [error    ] Application startup failed. Exiting. [uvicorn.error] api_variant=local_dev langgraph_api_version=0.13.3 thread_name=MainThread
+E                         
+E                       assert 3 is None
+E                        +  where 3 = poll()
+E                        +    where poll = &lt;Popen: returncode: 3 args: ['C:\\Users\\aquap\\Desktop\\내 가게 매니저\\.venv\\Sc...&gt;.poll
+
+deploy\langsmith\p0_probe\tests\test_local_server.py:78: AssertionError</error></testcase><testcase classname="deploy.langsmith.p0_probe.tests.test_local_server" name="test_real_server_scopes_all_thread_operations_with_positive_controls" time="0.001"><error message="failed on setup with &quot;AssertionError: spec, spec)&#10;              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\utils\config.py&quot;, line 145, in run_in_executor&#10;      return await asyncio.get_running_loop().run_in_executor(&#10;             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;      ...&lt;2 lines&gt;...&#10;      )&#10;      ^&#10;    File &quot;C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\thread.py&quot;, line 59, in run&#10;      result = self.fn(*self.args, **self.kwargs)&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\utils\config.py&quot;, line 136, in wrapper&#10;      return func(*args, **kwargs)&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\timing\timer.py&quot;, line 101, in wrapper&#10;      return func(*args, **kwargs)&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\graph.py&quot;, line 744, in _graph_from_spec&#10;      module = importlib.import_module(spec.module)&#10;    File &quot;C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\importlib\__init__.py&quot;, line 88, in import_module&#10;      return _bootstrap._gcd_import(name[level:], package, level)&#10;             ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1387, in _gcd_import&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1360, in _find_and_load&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1310, in _find_and_load_unlocked&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 488, in _call_with_frames_removed&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1387, in _gcd_import&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1360, in _find_and_load&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1310, in _find_and_load_unlocked&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 488, in _call_with_frames_removed&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1387, in _gcd_import&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1360, in _find_and_load&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1324, in _find_and_load_unlocked&#10;  ModuleNotFoundError: No module named 'C:\\Users\\aquap\\'&#10;  &#10;  The above exception was the direct cause of the following exception:&#10;  &#10;  Traceback (most recent call last):&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\starlette\routing.py&quot;, line 638, in lifespan&#10;      async with self.lifespan_context(app) as maybe_state:&#10;                 ~~~~~~~~~~~~~~~~~~~~~^^^^^&#10;    File &quot;C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py&quot;, line 214, in __aenter__&#10;      return await anext(self.gen)&#10;             ^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\timing\timer.py&quot;, line 227, in combined_lifespan&#10;      await stack.enter_async_context(ls(app))&#10;    File &quot;C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py&quot;, line 668, in enter_async_context&#10;      result = await _enter(cm)&#10;               ^^^^^^^^^^^^^^^^&#10;    File &quot;C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py&quot;, line 214, in __aenter__&#10;      return await anext(self.gen)&#10;             ^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_runtime_inmem\lifespan.py&quot;, line 134, in lifespan&#10;      await graph.collect_graphs_from_env(True)&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\graph.py&quot;, line 657, in collect_graphs_from_env&#10;      raise GraphLoadError(spec, exc) from exc&#10;  langgraph_api.utils.errors.GraphLoadError: Failed to load graph 'probe' from C:\Users\aquap\.codex\worktrees\plan70-phase6\내 가게 매니저\deploy\langsmith\p0_probe\probe_graph.py: No module named 'C:\\Users\\aquap\\'&#10;   [uvicorn.error] api_variant=local_dev langgraph_api_version=0.13.3 thread_name=MainThread&#10;  2026-11-03T01:59:02.581750Z [error    ] Application startup failed. Exiting. [uvicorn.error] api_variant=local_dev langgraph_api_version=0.13.3 thread_name=MainThread&#10;  &#10;assert 3 is None&#10; +  where 3 = poll()&#10; +    where poll = &lt;Popen: returncode: 3 args: ['C:\\Users\\aquap\\Desktop\\내 가게 매니저\\.venv\\Sc...&gt;.poll&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x000002141A342520&gt;, _basetemp=WindowsPath('C:/Users/aquap/AppData/Local/Temp/pytest-of-aquap/pytest-7236'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def probe_server(tmp_path_factory):
+        folder = tmp_path_factory.mktemp("p0-agent-server")
+        first, second = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        config = json.loads((PROBE / "langgraph.json").read_text(encoding="utf-8"))
+        config["graphs"] = {"probe": str(PROBE / "probe_graph.py") + ":graph"}
+        config["auth"]["path"] = str(PROBE / "auth.py") + ":auth"
+        config["dependencies"] = [str(PROBE)]
+        config_path = folder / "langgraph.json"
+        config_path.write_text(json.dumps(config), encoding="utf-8")
+        variables = {**os.environ}
+        for name in tuple(variables):
+            if name.startswith(("LANGSMITH_", "LANGCHAIN_", "LANGGRAPH_", "OTEL_")):
+                variables.pop(name)
+        variables.update(
+            {
+                "PYTHONUTF8": "1",
+                "PYTHONPATH": str(PROBE),
+                "LANGGRAPH_CLI_NO_ANALYTICS": "1",
+                "LANGSMITH_TRACING": "false",
+                "LANGSMITH_TRACING_V2": "false",
+                "LANGCHAIN_TRACING_V2": "false",
+                "LANGCHAIN_TRACING": "false",
+                "LANGSMITH_API_KEY": "",
+                "LANGCHAIN_API_KEY": "",
+                "LANGGRAPH_HOST_API_KEY": "",
+                "P0_PROBE_TENANT_TOKENS": json.dumps({first: "synthetic-a", second: "synthetic-b"}),
+            }
+        )
+        log_path = folder / "server.log"
+        with log_path.open("w", encoding="utf-8") as output:
+            process = subprocess.Popen(
+                [
+                    sys.executable,
+                    "-c",
+                    "from langgraph_cli.cli import cli; cli()",
+                    "dev",
+                    "--config",
+                    str(config_path),
+                    "--no-reload",
+                    "--no-browser",
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    str(port),
+                ],
+                cwd=folder,
+                env=variables,
+                stdout=output,
+                stderr=subprocess.STDOUT,
+                creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+            )
+            try:
+                with httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=30) as client:
+                    deadline = time.monotonic() + 45
+                    while time.monotonic() &lt; deadline:
+&gt;                       assert process.poll() is None, log_path.read_text(encoding="utf-8")[-4000:]
+E                       AssertionError: spec, spec)
+E                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\utils\config.py", line 145, in run_in_executor
+E                             return await asyncio.get_running_loop().run_in_executor(
+E                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                             ...&lt;2 lines&gt;...
+E                             )
+E                             ^
+E                           File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\thread.py", line 59, in run
+E                             result = self.fn(*self.args, **self.kwargs)
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\utils\config.py", line 136, in wrapper
+E                             return func(*args, **kwargs)
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\timing\timer.py", line 101, in wrapper
+E                             return func(*args, **kwargs)
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\graph.py", line 744, in _graph_from_spec
+E                             module = importlib.import_module(spec.module)
+E                           File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\importlib\__init__.py", line 88, in import_module
+E                             return _bootstrap._gcd_import(name[level:], package, level)
+E                                    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1387, in _gcd_import
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1360, in _find_and_load
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1310, in _find_and_load_unlocked
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 488, in _call_with_frames_removed
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1387, in _gcd_import
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1360, in _find_and_load
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1310, in _find_and_load_unlocked
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 488, in _call_with_frames_removed
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1387, in _gcd_import
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1360, in _find_and_load
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1324, in _find_and_load_unlocked
+E                         ModuleNotFoundError: No module named 'C:\\Users\\aquap\\'
+E                         
+E                         The above exception was the direct cause of the following exception:
+E                         
+E                         Traceback (most recent call last):
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\starlette\routing.py", line 638, in lifespan
+E                             async with self.lifespan_context(app) as maybe_state:
+E                                        ~~~~~~~~~~~~~~~~~~~~~^^^^^
+E                           File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py", line 214, in __aenter__
+E                             return await anext(self.gen)
+E                                    ^^^^^^^^^^^^^^^^^^^^^
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\timing\timer.py", line 227, in combined_lifespan
+E                             await stack.enter_async_context(ls(app))
+E                           File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py", line 668, in enter_async_context
+E                             result = await _enter(cm)
+E                                      ^^^^^^^^^^^^^^^^
+E                           File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py", line 214, in __aenter__
+E                             return await anext(self.gen)
+E                                    ^^^^^^^^^^^^^^^^^^^^^
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_runtime_inmem\lifespan.py", line 134, in lifespan
+E                             await graph.collect_graphs_from_env(True)
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\graph.py", line 657, in collect_graphs_from_env
+E                             raise GraphLoadError(spec, exc) from exc
+E                         langgraph_api.utils.errors.GraphLoadError: Failed to load graph 'probe' from C:\Users\aquap\.codex\worktrees\plan70-phase6\내 가게 매니저\deploy\langsmith\p0_probe\probe_graph.py: No module named 'C:\\Users\\aquap\\'
+E                          [uvicorn.error] api_variant=local_dev langgraph_api_version=0.13.3 thread_name=MainThread
+E                         2026-11-03T01:59:02.581750Z [error    ] Application startup failed. Exiting. [uvicorn.error] api_variant=local_dev langgraph_api_version=0.13.3 thread_name=MainThread
+E                         
+E                       assert 3 is None
+E                        +  where 3 = poll()
+E                        +    where poll = &lt;Popen: returncode: 3 args: ['C:\\Users\\aquap\\Desktop\\내 가게 매니저\\.venv\\Sc...&gt;.poll
+
+deploy\langsmith\p0_probe\tests\test_local_server.py:78: AssertionError</error></testcase><testcase classname="deploy.langsmith.p0_probe.tests.test_local_server" name="test_unexposed_resources_and_threadless_run_are_denied" time="0.001"><error message="failed on setup with &quot;AssertionError: spec, spec)&#10;              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\utils\config.py&quot;, line 145, in run_in_executor&#10;      return await asyncio.get_running_loop().run_in_executor(&#10;             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;      ...&lt;2 lines&gt;...&#10;      )&#10;      ^&#10;    File &quot;C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\thread.py&quot;, line 59, in run&#10;      result = self.fn(*self.args, **self.kwargs)&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\utils\config.py&quot;, line 136, in wrapper&#10;      return func(*args, **kwargs)&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\timing\timer.py&quot;, line 101, in wrapper&#10;      return func(*args, **kwargs)&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\graph.py&quot;, line 744, in _graph_from_spec&#10;      module = importlib.import_module(spec.module)&#10;    File &quot;C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\importlib\__init__.py&quot;, line 88, in import_module&#10;      return _bootstrap._gcd_import(name[level:], package, level)&#10;             ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1387, in _gcd_import&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1360, in _find_and_load&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1310, in _find_and_load_unlocked&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 488, in _call_with_frames_removed&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1387, in _gcd_import&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1360, in _find_and_load&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1310, in _find_and_load_unlocked&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 488, in _call_with_frames_removed&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1387, in _gcd_import&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1360, in _find_and_load&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1324, in _find_and_load_unlocked&#10;  ModuleNotFoundError: No module named 'C:\\Users\\aquap\\'&#10;  &#10;  The above exception was the direct cause of the following exception:&#10;  &#10;  Traceback (most recent call last):&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\starlette\routing.py&quot;, line 638, in lifespan&#10;      async with self.lifespan_context(app) as maybe_state:&#10;                 ~~~~~~~~~~~~~~~~~~~~~^^^^^&#10;    File &quot;C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py&quot;, line 214, in __aenter__&#10;      return await anext(self.gen)&#10;             ^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\timing\timer.py&quot;, line 227, in combined_lifespan&#10;      await stack.enter_async_context(ls(app))&#10;    File &quot;C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py&quot;, line 668, in enter_async_context&#10;      result = await _enter(cm)&#10;               ^^^^^^^^^^^^^^^^&#10;    File &quot;C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py&quot;, line 214, in __aenter__&#10;      return await anext(self.gen)&#10;             ^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_runtime_inmem\lifespan.py&quot;, line 134, in lifespan&#10;      await graph.collect_graphs_from_env(True)&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\graph.py&quot;, line 657, in collect_graphs_from_env&#10;      raise GraphLoadError(spec, exc) from exc&#10;  langgraph_api.utils.errors.GraphLoadError: Failed to load graph 'probe' from C:\Users\aquap\.codex\worktrees\plan70-phase6\내 가게 매니저\deploy\langsmith\p0_probe\probe_graph.py: No module named 'C:\\Users\\aquap\\'&#10;   [uvicorn.error] api_variant=local_dev langgraph_api_version=0.13.3 thread_name=MainThread&#10;  2026-11-03T01:59:02.581750Z [error    ] Application startup failed. Exiting. [uvicorn.error] api_variant=local_dev langgraph_api_version=0.13.3 thread_name=MainThread&#10;  &#10;assert 3 is None&#10; +  where 3 = poll()&#10; +    where poll = &lt;Popen: returncode: 3 args: ['C:\\Users\\aquap\\Desktop\\내 가게 매니저\\.venv\\Sc...&gt;.poll&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x000002141A342520&gt;, _basetemp=WindowsPath('C:/Users/aquap/AppData/Local/Temp/pytest-of-aquap/pytest-7236'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def probe_server(tmp_path_factory):
+        folder = tmp_path_factory.mktemp("p0-agent-server")
+        first, second = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        config = json.loads((PROBE / "langgraph.json").read_text(encoding="utf-8"))
+        config["graphs"] = {"probe": str(PROBE / "probe_graph.py") + ":graph"}
+        config["auth"]["path"] = str(PROBE / "auth.py") + ":auth"
+        config["dependencies"] = [str(PROBE)]
+        config_path = folder / "langgraph.json"
+        config_path.write_text(json.dumps(config), encoding="utf-8")
+        variables = {**os.environ}
+        for name in tuple(variables):
+            if name.startswith(("LANGSMITH_", "LANGCHAIN_", "LANGGRAPH_", "OTEL_")):
+                variables.pop(name)
+        variables.update(
+            {
+                "PYTHONUTF8": "1",
+                "PYTHONPATH": str(PROBE),
+                "LANGGRAPH_CLI_NO_ANALYTICS": "1",
+                "LANGSMITH_TRACING": "false",
+                "LANGSMITH_TRACING_V2": "false",
+                "LANGCHAIN_TRACING_V2": "false",
+                "LANGCHAIN_TRACING": "false",
+                "LANGSMITH_API_KEY": "",
+                "LANGCHAIN_API_KEY": "",
+                "LANGGRAPH_HOST_API_KEY": "",
+                "P0_PROBE_TENANT_TOKENS": json.dumps({first: "synthetic-a", second: "synthetic-b"}),
+            }
+        )
+        log_path = folder / "server.log"
+        with log_path.open("w", encoding="utf-8") as output:
+            process = subprocess.Popen(
+                [
+                    sys.executable,
+                    "-c",
+                    "from langgraph_cli.cli import cli; cli()",
+                    "dev",
+                    "--config",
+                    str(config_path),
+                    "--no-reload",
+                    "--no-browser",
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    str(port),
+                ],
+                cwd=folder,
+                env=variables,
+                stdout=output,
+                stderr=subprocess.STDOUT,
+                creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+            )
+            try:
+                with httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=30) as client:
+                    deadline = time.monotonic() + 45
+                    while time.monotonic() &lt; deadline:
+&gt;                       assert process.poll() is None, log_path.read_text(encoding="utf-8")[-4000:]
+E                       AssertionError: spec, spec)
+E                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\utils\config.py", line 145, in run_in_executor
+E                             return await asyncio.get_running_loop().run_in_executor(
+E                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                             ...&lt;2 lines&gt;...
+E                             )
+E                             ^
+E                           File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\thread.py", line 59, in run
+E                             result = self.fn(*self.args, **self.kwargs)
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\utils\config.py", line 136, in wrapper
+E                             return func(*args, **kwargs)
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\timing\timer.py", line 101, in wrapper
+E                             return func(*args, **kwargs)
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\graph.py", line 744, in _graph_from_spec
+E                             module = importlib.import_module(spec.module)
+E                           File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\importlib\__init__.py", line 88, in import_module
+E                             return _bootstrap._gcd_import(name[level:], package, level)
+E                                    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1387, in _gcd_import
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1360, in _find_and_load
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1310, in _find_and_load_unlocked
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 488, in _call_with_frames_removed
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1387, in _gcd_import
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1360, in _find_and_load
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1310, in _find_and_load_unlocked
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 488, in _call_with_frames_removed
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1387, in _gcd_import
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1360, in _find_and_load
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1324, in _find_and_load_unlocked
+E                         ModuleNotFoundError: No module named 'C:\\Users\\aquap\\'
+E                         
+E                         The above exception was the direct cause of the following exception:
+E                         
+E                         Traceback (most recent call last):
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\starlette\routing.py", line 638, in lifespan
+E                             async with self.lifespan_context(app) as maybe_state:
+E                                        ~~~~~~~~~~~~~~~~~~~~~^^^^^
+E                           File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py", line 214, in __aenter__
+E                             return await anext(self.gen)
+E                                    ^^^^^^^^^^^^^^^^^^^^^
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\timing\timer.py", line 227, in combined_lifespan
+E                             await stack.enter_async_context(ls(app))
+E                           File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py", line 668, in enter_async_context
+E                             result = await _enter(cm)
+E                                      ^^^^^^^^^^^^^^^^
+E                           File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py", line 214, in __aenter__
+E                             return await anext(self.gen)
+E                                    ^^^^^^^^^^^^^^^^^^^^^
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_runtime_inmem\lifespan.py", line 134, in lifespan
+E                             await graph.collect_graphs_from_env(True)
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\graph.py", line 657, in collect_graphs_from_env
+E                             raise GraphLoadError(spec, exc) from exc
+E                         langgraph_api.utils.errors.GraphLoadError: Failed to load graph 'probe' from C:\Users\aquap\.codex\worktrees\plan70-phase6\내 가게 매니저\deploy\langsmith\p0_probe\probe_graph.py: No module named 'C:\\Users\\aquap\\'
+E                          [uvicorn.error] api_variant=local_dev langgraph_api_version=0.13.3 thread_name=MainThread
+E                         2026-11-03T01:59:02.581750Z [error    ] Application startup failed. Exiting. [uvicorn.error] api_variant=local_dev langgraph_api_version=0.13.3 thread_name=MainThread
+E                         
+E                       assert 3 is None
+E                        +  where 3 = poll()
+E                        +    where poll = &lt;Popen: returncode: 3 args: ['C:\\Users\\aquap\\Desktop\\내 가게 매니저\\.venv\\Sc...&gt;.poll
+
+deploy\langsmith\p0_probe\tests\test_local_server.py:78: AssertionError</error></testcase><testcase classname="deploy.langsmith.p0_probe.tests.test_local_server" name="test_invalid_input_fails_and_next_explicit_run_recovers" time="0.000"><error message="failed on setup with &quot;AssertionError: spec, spec)&#10;              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\utils\config.py&quot;, line 145, in run_in_executor&#10;      return await asyncio.get_running_loop().run_in_executor(&#10;             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;      ...&lt;2 lines&gt;...&#10;      )&#10;      ^&#10;    File &quot;C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\thread.py&quot;, line 59, in run&#10;      result = self.fn(*self.args, **self.kwargs)&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\utils\config.py&quot;, line 136, in wrapper&#10;      return func(*args, **kwargs)&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\timing\timer.py&quot;, line 101, in wrapper&#10;      return func(*args, **kwargs)&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\graph.py&quot;, line 744, in _graph_from_spec&#10;      module = importlib.import_module(spec.module)&#10;    File &quot;C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\importlib\__init__.py&quot;, line 88, in import_module&#10;      return _bootstrap._gcd_import(name[level:], package, level)&#10;             ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1387, in _gcd_import&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1360, in _find_and_load&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1310, in _find_and_load_unlocked&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 488, in _call_with_frames_removed&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1387, in _gcd_import&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1360, in _find_and_load&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1310, in _find_and_load_unlocked&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 488, in _call_with_frames_removed&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1387, in _gcd_import&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1360, in _find_and_load&#10;    File &quot;&lt;frozen importlib._bootstrap&gt;&quot;, line 1324, in _find_and_load_unlocked&#10;  ModuleNotFoundError: No module named 'C:\\Users\\aquap\\'&#10;  &#10;  The above exception was the direct cause of the following exception:&#10;  &#10;  Traceback (most recent call last):&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\starlette\routing.py&quot;, line 638, in lifespan&#10;      async with self.lifespan_context(app) as maybe_state:&#10;                 ~~~~~~~~~~~~~~~~~~~~~^^^^^&#10;    File &quot;C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py&quot;, line 214, in __aenter__&#10;      return await anext(self.gen)&#10;             ^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\timing\timer.py&quot;, line 227, in combined_lifespan&#10;      await stack.enter_async_context(ls(app))&#10;    File &quot;C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py&quot;, line 668, in enter_async_context&#10;      result = await _enter(cm)&#10;               ^^^^^^^^^^^^^^^^&#10;    File &quot;C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py&quot;, line 214, in __aenter__&#10;      return await anext(self.gen)&#10;             ^^^^^^^^^^^^^^^^^^^^^&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_runtime_inmem\lifespan.py&quot;, line 134, in lifespan&#10;      await graph.collect_graphs_from_env(True)&#10;    File &quot;C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\graph.py&quot;, line 657, in collect_graphs_from_env&#10;      raise GraphLoadError(spec, exc) from exc&#10;  langgraph_api.utils.errors.GraphLoadError: Failed to load graph 'probe' from C:\Users\aquap\.codex\worktrees\plan70-phase6\내 가게 매니저\deploy\langsmith\p0_probe\probe_graph.py: No module named 'C:\\Users\\aquap\\'&#10;   [uvicorn.error] api_variant=local_dev langgraph_api_version=0.13.3 thread_name=MainThread&#10;  2026-11-03T01:59:02.581750Z [error    ] Application startup failed. Exiting. [uvicorn.error] api_variant=local_dev langgraph_api_version=0.13.3 thread_name=MainThread&#10;  &#10;assert 3 is None&#10; +  where 3 = poll()&#10; +    where poll = &lt;Popen: returncode: 3 args: ['C:\\Users\\aquap\\Desktop\\내 가게 매니저\\.venv\\Sc...&gt;.poll&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=&lt;pluggy._tracing.TagTracerSub object at 0x000002141A342520&gt;, _basetemp=WindowsPath('C:/Users/aquap/AppData/Local/Temp/pytest-of-aquap/pytest-7236'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def probe_server(tmp_path_factory):
+        folder = tmp_path_factory.mktemp("p0-agent-server")
+        first, second = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        config = json.loads((PROBE / "langgraph.json").read_text(encoding="utf-8"))
+        config["graphs"] = {"probe": str(PROBE / "probe_graph.py") + ":graph"}
+        config["auth"]["path"] = str(PROBE / "auth.py") + ":auth"
+        config["dependencies"] = [str(PROBE)]
+        config_path = folder / "langgraph.json"
+        config_path.write_text(json.dumps(config), encoding="utf-8")
+        variables = {**os.environ}
+        for name in tuple(variables):
+            if name.startswith(("LANGSMITH_", "LANGCHAIN_", "LANGGRAPH_", "OTEL_")):
+                variables.pop(name)
+        variables.update(
+            {
+                "PYTHONUTF8": "1",
+                "PYTHONPATH": str(PROBE),
+                "LANGGRAPH_CLI_NO_ANALYTICS": "1",
+                "LANGSMITH_TRACING": "false",
+                "LANGSMITH_TRACING_V2": "false",
+                "LANGCHAIN_TRACING_V2": "false",
+                "LANGCHAIN_TRACING": "false",
+                "LANGSMITH_API_KEY": "",
+                "LANGCHAIN_API_KEY": "",
+                "LANGGRAPH_HOST_API_KEY": "",
+                "P0_PROBE_TENANT_TOKENS": json.dumps({first: "synthetic-a", second: "synthetic-b"}),
+            }
+        )
+        log_path = folder / "server.log"
+        with log_path.open("w", encoding="utf-8") as output:
+            process = subprocess.Popen(
+                [
+                    sys.executable,
+                    "-c",
+                    "from langgraph_cli.cli import cli; cli()",
+                    "dev",
+                    "--config",
+                    str(config_path),
+                    "--no-reload",
+                    "--no-browser",
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    str(port),
+                ],
+                cwd=folder,
+                env=variables,
+                stdout=output,
+                stderr=subprocess.STDOUT,
+                creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+            )
+            try:
+                with httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=30) as client:
+                    deadline = time.monotonic() + 45
+                    while time.monotonic() &lt; deadline:
+&gt;                       assert process.poll() is None, log_path.read_text(encoding="utf-8")[-4000:]
+E                       AssertionError: spec, spec)
+E                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\utils\config.py", line 145, in run_in_executor
+E                             return await asyncio.get_running_loop().run_in_executor(
+E                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                             ...&lt;2 lines&gt;...
+E                             )
+E                             ^
+E                           File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\concurrent\futures\thread.py", line 59, in run
+E                             result = self.fn(*self.args, **self.kwargs)
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\utils\config.py", line 136, in wrapper
+E                             return func(*args, **kwargs)
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\timing\timer.py", line 101, in wrapper
+E                             return func(*args, **kwargs)
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\graph.py", line 744, in _graph_from_spec
+E                             module = importlib.import_module(spec.module)
+E                           File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\importlib\__init__.py", line 88, in import_module
+E                             return _bootstrap._gcd_import(name[level:], package, level)
+E                                    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1387, in _gcd_import
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1360, in _find_and_load
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1310, in _find_and_load_unlocked
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 488, in _call_with_frames_removed
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1387, in _gcd_import
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1360, in _find_and_load
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1310, in _find_and_load_unlocked
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 488, in _call_with_frames_removed
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1387, in _gcd_import
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1360, in _find_and_load
+E                           File "&lt;frozen importlib._bootstrap&gt;", line 1324, in _find_and_load_unlocked
+E                         ModuleNotFoundError: No module named 'C:\\Users\\aquap\\'
+E                         
+E                         The above exception was the direct cause of the following exception:
+E                         
+E                         Traceback (most recent call last):
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\starlette\routing.py", line 638, in lifespan
+E                             async with self.lifespan_context(app) as maybe_state:
+E                                        ~~~~~~~~~~~~~~~~~~~~~^^^^^
+E                           File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py", line 214, in __aenter__
+E                             return await anext(self.gen)
+E                                    ^^^^^^^^^^^^^^^^^^^^^
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\timing\timer.py", line 227, in combined_lifespan
+E                             await stack.enter_async_context(ls(app))
+E                           File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py", line 668, in enter_async_context
+E                             result = await _enter(cm)
+E                                      ^^^^^^^^^^^^^^^^
+E                           File "C:\Users\aquap\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\contextlib.py", line 214, in __aenter__
+E                             return await anext(self.gen)
+E                                    ^^^^^^^^^^^^^^^^^^^^^
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_runtime_inmem\lifespan.py", line 134, in lifespan
+E                             await graph.collect_graphs_from_env(True)
+E                           File "C:\Users\aquap\Desktop\내 가게 매니저\.venv\Lib\site-packages\langgraph_api\graph.py", line 657, in collect_graphs_from_env
+E                             raise GraphLoadError(spec, exc) from exc
+E                         langgraph_api.utils.errors.GraphLoadError: Failed to load graph 'probe' from C:\Users\aquap\.codex\worktrees\plan70-phase6\내 가게 매니저\deploy\langsmith\p0_probe\probe_graph.py: No module named 'C:\\Users\\aquap\\'
+E                          [uvicorn.error] api_variant=local_dev langgraph_api_version=0.13.3 thread_name=MainThread
+E                         2026-11-03T01:59:02.581750Z [error    ] Application startup failed. Exiting. [uvicorn.error] api_variant=local_dev langgraph_api_version=0.13.3 thread_name=MainThread
+E                         
+E                       assert 3 is None
+E                        +  where 3 = poll()
+E                        +    where poll = &lt;Popen: returncode: 3 args: ['C:\\Users\\aquap\\Desktop\\내 가게 매니저\\.venv\\Sc...&gt;.poll
+
+deploy\langsmith\p0_probe\tests\test_local_server.py:78: AssertionError</error></testcase><testcase classname="deploy.langsmith.p0_probe.tests.test_probe_graph" name="test_non_synthetic_input_is_rejected[None]" time="0.013" /><testcase classname="deploy.langsmith.p0_probe.tests.test_probe_graph" name="test_non_synthetic_input_is_rejected[False]" time="0.005" /><testcase classname="deploy.langsmith.p0_probe.tests.test_probe_graph" name="test_non_synthetic_input_is_rejected[1]" time="0.006" /><testcase classname="deploy.langsmith.p0_probe.tests.test_probe_graph" name="test_non_synthetic_input_is_rejected[true]" time="0.006" /><testcase classname="deploy.langsmith.p0_probe.tests.test_probe_graph" name="test_invalid_step_count_is_rejected[None]" time="0.005" /><testcase classname="deploy.langsmith.p0_probe.tests.test_probe_graph" name="test_invalid_step_count_is_rejected[0]" time="0.006" /><testcase classname="deploy.langsmith.p0_probe.tests.test_probe_graph" name="test_invalid_step_count_is_rejected[51]" time="0.005" /><testcase classname="deploy.langsmith.p0_probe.tests.test_probe_graph" name="test_invalid_step_count_is_rejected[-1]" time="0.005" /><testcase classname="deploy.langsmith.p0_probe.tests.test_probe_graph" name="test_invalid_step_count_is_rejected[True]" time="0.005" /><testcase classname="deploy.langsmith.p0_probe.tests.test_probe_graph" name="test_invalid_step_count_is_rejected[1.5]" time="0.006" /><testcase classname="deploy.langsmith.p0_probe.tests.test_probe_graph" name="test_invalid_step_count_is_rejected[5]" time="0.006" /><testcase classname="deploy.langsmith.p0_probe.tests.test_probe_graph" name="test_report_matches_actual_supersteps[1]" time="0.008" /><testcase classname="deploy.langsmith.p0_probe.tests.test_probe_graph" name="test_report_matches_actual_supersteps[5]" time="0.010" /><testcase classname="deploy.langsmith.p0_probe.tests.test_probe_graph" name="test_report_matches_actual_supersteps[50]" time="0.040" /><testcase classname="deploy.langsmith.p0_probe.tests.test_probe_graph" name="test_repeated_run_has_fresh_timing_and_requires_new_synthetic_flag" time="0.013" /><testcase classname="deploy.langsmith.p0_probe.tests.test_summarize" name="test_requires_at_least_twenty_samples[0]" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_summarize" name="test_requires_at_least_twenty_samples[1]" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_summarize" name="test_requires_at_least_twenty_samples[19]" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_summarize" name="test_rejects_invalid_measurements[-1]" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_summarize" name="test_rejects_invalid_measurements[nan]" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_summarize" name="test_rejects_invalid_measurements[inf]" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_summarize" name="test_rejects_invalid_measurements[-inf]" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_summarize" name="test_rejects_invalid_measurements[True]" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_summarize" name="test_rejects_invalid_measurements[1]" time="0.001" /><testcase classname="deploy.langsmith.p0_probe.tests.test_summarize" name="test_known_median_and_nearest_rank_p95" time="0.000" /><testcase classname="deploy.langsmith.p0_probe.tests.test_summarize" name="test_summary_does_not_reorder_input" time="0.000" /><testcase classname="deploy.langsmith.p0_probe.tests.test_summarize" name="test_cold_start_is_separate_from_warm_samples" time="0.000" /><testcase classname="deploy.langsmith.p0_probe.tests.test_summarize" name="test_empty_runs_are_rejected" time="0.001" /></testsuite></testsuites>

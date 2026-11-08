@@ -287,8 +287,9 @@ class _RoleResult:
 
 
 class _RoleConnection:
-    def __init__(self) -> None:
+    def __init__(self, existing=None) -> None:
         self.calls: list[tuple[str, object]] = []
+        self.existing = existing
 
     def __enter__(self):
         return self
@@ -299,7 +300,9 @@ class _RoleConnection:
     def execute(self, query: str, params=None):
         self.calls.append((query, params))
         if query.startswith("SELECT 1 FROM pg_roles"):
-            return _RoleResult(None)
+            return _RoleResult(None if self.existing is None else (1,))
+        if query.startswith("SELECT rolsuper") and "FROM pg_roles" in query:
+            return _RoleResult(self.existing)
         if query.startswith("SELECT rolsuper"):
             return _RoleResult(
                 (False, False, False, False, False, "SCRAM-SHA-256$4096:salt$stored:server")
@@ -321,6 +324,43 @@ def test_fresh_production_app_role_is_created_with_scram_and_no_bypass(monkeypat
     assert "NOSUPERUSER NOBYPASSRLS" in create[0]
     assert "NOCREATEDB NOCREATEROLE NOREPLICATION" in create[0]
     assert f"PASSWORD '{password}'" in create[0]
+
+
+def test_existing_app_password_can_rotate_under_a_managed_non_superuser(monkeypatch) -> None:
+    import psycopg
+
+    class ManagedConnection(_RoleConnection):
+        def execute(self, query: str, params=None):
+            if query.startswith("ALTER ROLE app") and any(
+                attribute in query for attribute in ("SUPERUSER", "BYPASSRLS", "REPLICATION")
+            ):
+                raise RuntimeError("managed administrator cannot change privileged attributes")
+            return super().execute(query, params)
+
+    conn = ManagedConnection(existing=(False, False, False, False, False))
+    monkeypatch.setattr(psycopg, "connect", lambda *_a, **_kw: conn)
+    migrations.provision_production_app_role("postgresql://admin/db", "StrongAppRuntime-2026!Key")
+    alter = next(query for query, _ in conn.calls if query.startswith("ALTER ROLE app"))
+    assert "LOGIN PASSWORD" in alter
+    assert any("FROM pg_roles" in query for query, _ in conn.calls)
+    assert any("FROM pg_authid" in query for query, _ in conn.calls)
+
+
+@pytest.mark.parametrize("privilege", range(5))
+def test_existing_privileged_app_is_rejected_before_password_rotation(
+    monkeypatch, privilege
+) -> None:
+    import psycopg
+
+    flags = [False] * 5
+    flags[privilege] = True
+    conn = _RoleConnection(existing=tuple(flags))
+    monkeypatch.setattr(psycopg, "connect", lambda *_a, **_kw: conn)
+    with pytest.raises(RuntimeError, match="app role privilege"):
+        migrations.provision_production_app_role(
+            "postgresql://admin/db", "StrongAppRuntime-2026!Key"
+        )
+    assert not any(query.startswith("ALTER ROLE") for query, _ in conn.calls)
 
 
 def test_production_migration_provisions_only_the_exact_reviewed_lab01_bundle(
@@ -345,6 +385,11 @@ def test_production_migration_provisions_only_the_exact_reviewed_lab01_bundle(
     )
     monkeypatch.setattr(
         migrations,
+        "provision_production_workspace_role",
+        lambda dsn, password: calls.append(("workspace-role", dsn, password)),
+    )
+    monkeypatch.setattr(
+        migrations,
         "provision_reviewed_lab01_rules",
         lambda dsn, loaded: calls.append(("rules", dsn, loaded)),
     )
@@ -353,6 +398,9 @@ def test_production_migration_provisions_only_the_exact_reviewed_lab01_bundle(
         "STOREOS_PRODUCTION_MIGRATIONS": "1",
         "STOREOS_MIGRATION_DSN": "postgresql://admin/db",
         "STOREOS_APP_DSN": "user=app password=StrongAppRuntime-2026!Key",
+        "STOREOS_WORKSPACE_PROVISIONING_DSN": (
+            "user=workspace_bootstrap password=StrongBootstrapRuntime-2026!Key"
+        ),
         "LAB01_TRUSTED_REVIEWER_KEYS_JSON": (
             '{"reviewer-key":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}'
         ),
@@ -362,6 +410,7 @@ def test_production_migration_provisions_only_the_exact_reviewed_lab01_bundle(
     assert calls == [
         ("role", "postgresql://admin/db", "StrongAppRuntime-2026!Key"),
         ("migrations", "postgresql://admin/db"),
+        ("workspace-role", "postgresql://admin/db", "StrongBootstrapRuntime-2026!Key"),
         (
             "load-review",
             {
@@ -372,6 +421,53 @@ def test_production_migration_provisions_only_the_exact_reviewed_lab01_bundle(
         ),
         ("rules", "postgresql://admin/db", bundle),
     ]
+
+
+@pytest.mark.parametrize(
+    "dsn",
+    [
+        None,
+        "user=app password=StrongBootstrapRuntime-2026!Key",
+        "user=workspace_bootstrap password=weak",
+    ],
+)
+def test_workspace_credential_is_validated_before_any_production_ddl(monkeypatch, dsn):
+    calls = []
+    monkeypatch.setattr(migrations, "provision_production_app_role", lambda *_: calls.append("app"))
+    monkeypatch.setattr(migrations, "apply_migrations", lambda *_: calls.append("sql"))
+    env = {
+        "APP_ENV": "prod",
+        "STOREOS_PRODUCTION_MIGRATIONS": "1",
+        "STOREOS_MIGRATION_DSN": "postgresql://admin/db",
+        "STOREOS_APP_DSN": "user=app password=StrongAppRuntime-2026!Key",
+    }
+    if dsn is not None:
+        env["STOREOS_WORKSPACE_PROVISIONING_DSN"] = dsn
+    with pytest.raises(RuntimeError, match="STOREOS_WORKSPACE_PROVISIONING_DSN"):
+        migrations.run_migrations(env)
+    assert calls == []
+
+
+@pytest.mark.parametrize("unsafe", [None, 0, 1, 2, 3, 4, "membership"])
+def test_workspace_login_does_not_activate_a_missing_or_privileged_role(monkeypatch, unsafe):
+    import psycopg
+
+    flags = [False] * 5
+    if isinstance(unsafe, int):
+        flags[unsafe] = True
+
+    class WorkspaceConnection(_RoleConnection):
+        def execute(self, query, params=None):
+            if query.startswith("SELECT EXISTS"):
+                self.calls.append((query, params))
+                return _RoleResult((unsafe == "membership",))
+            return super().execute(query, params)
+
+    conn = WorkspaceConnection(existing=None if unsafe is None else tuple(flags))
+    monkeypatch.setattr(psycopg, "connect", lambda *_args, **_kwargs: conn)
+    with pytest.raises(RuntimeError, match="privilege verification"):
+        migrations.provision_production_workspace_role("postgresql://admin/db", "synthetic")
+    assert not any(query.startswith("ALTER ROLE") for query, _ in conn.calls)
 
 
 def test_api_image_contains_only_the_lab01_release_evidence_from_docs() -> None:
@@ -388,11 +484,14 @@ def test_api_runtime_uses_pinned_minimal_wolfi_python_as_numeric_non_root() -> N
 
     assert (
         "FROM cgr.dev/chainguard/wolfi-base@sha256:"
-        "02dab76bd852a70556b5b2002195c8a5fdab77d323c433bf6642aab080489795 "
+        "771146c2dfc880902a185f060c3db5571473c46b267edd98c3119c83068dfb61 "
         "AS runtime"
     ) in dockerfile
     assert "python-3.12=3.12.13-r10" in dockerfile
     assert "tzdata=2026c-r0" in dockerfile
+    assert "sqlite-libs=3.54.1-r0" in dockerfile
+    assert "import sqlite3, ssl" in dockerfile
+    assert "sqlite3.connect(':memory:').execute('SELECT 1')" in dockerfile
     assert "USER 65532:65532" in dockerfile
     assert "RUN useradd" not in dockerfile
 

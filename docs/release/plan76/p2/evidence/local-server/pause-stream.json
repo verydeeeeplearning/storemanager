@@ -1,0 +1,206 @@
+[
+  {
+    "event": "metadata",
+    "data": {
+      "run_id": "01a1a084-666b-7f43-89bd-bbb0b71f8d41",
+      "attempt": 1
+    }
+  },
+  {
+    "event": "values",
+    "data": {
+      "messages": [
+        {
+          "content": "synthetic",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "b6370025-c810-4844-b674-cacec7615d95"
+        }
+      ],
+      "files": {}
+    }
+  },
+  {
+    "event": "updates",
+    "data": {
+      "PatchToolCallsMiddleware.before_agent": null
+    }
+  },
+  {
+    "event": "updates",
+    "data": {
+      "RunAuthorityMiddleware.before_model": null
+    }
+  },
+  {
+    "event": "updates",
+    "data": {
+      "ModelCallBudget.before_model": null
+    }
+  },
+  {
+    "event": "updates",
+    "data": {
+      "model": {
+        "messages": [
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-694b-7680-ab7a-2d5f847e65d7-0",
+            "tool_calls": [
+              {
+                "name": "agent_execute",
+                "args": {
+                  "action": "synthetic",
+                  "detail": "fake only"
+                },
+                "id": "call-1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "event": "values",
+    "data": {
+      "messages": [
+        {
+          "content": "synthetic",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "b6370025-c810-4844-b674-cacec7615d95"
+        },
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a084-694b-7680-ab7a-2d5f847e65d7-0",
+          "tool_calls": [
+            {
+              "name": "agent_execute",
+              "args": {
+                "action": "synthetic",
+                "detail": "fake only"
+              },
+              "id": "call-1",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        }
+      ],
+      "files": {}
+    }
+  },
+  {
+    "event": "updates",
+    "data": {
+      "__interrupt__": [
+        {
+          "value": {
+            "action_requests": [
+              {
+                "name": "agent_execute",
+                "args": {
+                  "action": "synthetic",
+                  "detail": "fake only"
+                },
+                "description": "Tool execution requires approval\n\nTool: agent_execute\nArgs: {'action': 'synthetic', 'detail': 'fake only'}"
+              }
+            ],
+            "review_configs": [
+              {
+                "action_name": "agent_execute",
+                "allowed_decisions": [
+                  "approve",
+                  "edit",
+                  "reject"
+                ]
+              }
+            ]
+          },
+          "id": "1ad19a3cb9ff53c1999d321627126bdd"
+        }
+      ]
+    }
+  },
+  {
+    "event": "values",
+    "data": {
+      "messages": [
+        {
+          "content": "synthetic",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "b6370025-c810-4844-b674-cacec7615d95"
+        },
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a084-694b-7680-ab7a-2d5f847e65d7-0",
+          "tool_calls": [
+            {
+              "name": "agent_execute",
+              "args": {
+                "action": "synthetic",
+                "detail": "fake only"
+              },
+              "id": "call-1",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        }
+      ],
+      "files": {},
+      "__interrupt__": [
+        {
+          "value": {
+            "action_requests": [
+              {
+                "name": "agent_execute",
+                "args": {
+                  "action": "synthetic",
+                  "detail": "fake only"
+                },
+                "description": "Tool execution requires approval\n\nTool: agent_execute\nArgs: {'action': 'synthetic', 'detail': 'fake only'}"
+              }
+            ],
+            "review_configs": [
+              {
+                "action_name": "agent_execute",
+                "allowed_decisions": [
+                  "approve",
+                  "edit",
+                  "reject"
+                ]
+              }
+            ]
+          },
+          "id": "1ad19a3cb9ff53c1999d321627126bdd"
+        }
+      ]
+    }
+  }
+]

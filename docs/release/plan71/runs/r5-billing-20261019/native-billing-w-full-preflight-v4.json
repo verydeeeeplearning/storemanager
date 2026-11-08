@@ -1,0 +1,76 @@
+{
+  "created_at": "2026-10-19T10:46:13.058320+00:00",
+  "connections": {
+    "STOREOS_TEST_ADMIN_DSN": {
+      "database": "storeos_plan71_eval_full_20261018",
+      "role": "postgres",
+      "server_version": "16.15 (Debian 16.15-1.pgdg13+2)",
+      "rolsuper": true,
+      "rolbypassrls": true,
+      "host": "127.0.0.1",
+      "port": 55570
+    },
+    "STOREOS_TEST_APP_DSN": {
+      "database": "storeos_plan71_eval_full_20261018",
+      "role": "app",
+      "server_version": "16.15 (Debian 16.15-1.pgdg13+2)",
+      "rolsuper": false,
+      "rolbypassrls": false,
+      "host": "127.0.0.1",
+      "port": 55570
+    },
+    "STOREOS_TEST_SANDBOX_CONTROL_DSN": {
+      "database": "storeos_plan71_eval_full_20261018",
+      "role": "sandbox_control",
+      "server_version": "16.15 (Debian 16.15-1.pgdg13+2)",
+      "rolsuper": false,
+      "rolbypassrls": false,
+      "host": "127.0.0.1",
+      "port": 55570
+    },
+    "KP_DATABASE_URL": {
+      "database": "kp",
+      "role": "kp",
+      "server_version": "16.14 (Debian 16.14-1.pgdg12+1)",
+      "rolsuper": true,
+      "rolbypassrls": true,
+      "host": "127.0.0.1",
+      "port": 55571,
+      "extensions": {
+        "age": "1.5.0",
+        "pgcrypto": "1.3",
+        "plpgsql": "1.0",
+        "vector": "0.8.5"
+      }
+    },
+    "KP_APP_DATABASE_URL": {
+      "database": "kp",
+      "role": "kp_app",
+      "server_version": "16.14 (Debian 16.14-1.pgdg12+1)",
+      "rolsuper": false,
+      "rolbypassrls": false,
+      "host": "127.0.0.1",
+      "port": 55571,
+      "extensions": {
+        "age": "1.5.0",
+        "pgcrypto": "1.3",
+        "plpgsql": "1.0",
+        "vector": "0.8.5"
+      }
+    }
+  },
+  "python": "3.13.12",
+  "packages": {
+    "langchain": "1.3.15",
+    "langchain-core": "1.5.4",
+    "langgraph": "1.2.11",
+    "deepagents": "0.7.5",
+    "fastapi": "0.138.0",
+    "psycopg": "3.3.4",
+    "pytest": "9.1.1"
+  },
+  "pytest_addopts": "--maxfail=1",
+  "trace_sink": "none",
+  "live_model_opt_in": false,
+  "boundary": "read-only local connection/version/role preflight; no schema change, worker/model/provider execution or Agent acceptance"
+}

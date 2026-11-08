@@ -55,6 +55,8 @@ class SettlementError(StrEnum):
     INVALID_REFERENCE = "invalid_reference"
     INCOMPLETE_SETTLEMENT_LINK = "incomplete_settlement_link"
     ENTRY_CONFLICT = "entry_conflict"
+    INVALID_CORRECTION = "invalid_correction"
+    READ_LIMIT_EXCEEDED = "read_limit_exceeded"
 
 
 class SettlementRejected(InvalidValue):
@@ -375,3 +377,26 @@ class StoredDeposit:
     deposited_on: date
     settles_label_key: str | None
     settles_ref: str | None
+
+
+def correction_reason(value: str | None) -> str:
+    text = value.strip() if isinstance(value, str) else ""
+    if not 1 <= len(text) <= 1000 or not text.isprintable():
+        raise SettlementRejected(SettlementError.INVALID_CORRECTION)
+    return text
+
+
+@dataclass(frozen=True)
+class StoredCorrection:
+    entry_id: str
+    replaces_entry_id: str
+    entry_kind: str
+    source_label: str
+    source_ref: str
+    currency: str
+    amount_minor: int
+    previous_amount_minor: int
+    reason: str
+    is_void: bool
+    created_by: str
+    created_at: datetime

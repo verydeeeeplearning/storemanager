@@ -1,0 +1,10 @@
+{
+  "run_id": "0baef065-7f29-5b6e-beb4-8b50b4c4b215",
+  "actor_id": "99999999-9999-9999-9999-999999999999",
+  "store_id": "aaaaaaaa-1111-1111-1111-111111111111",
+  "status": "completed",
+  "run_version": 2,
+  "result_ref": "3298f273-3a27-5090-8d30-efe4b00e4970",
+  "native_run_id": "01a1a55f-e301-7c52-a683-b2ec771cf9d2",
+  "source_kind": "actual AutomationScheduler"
+}

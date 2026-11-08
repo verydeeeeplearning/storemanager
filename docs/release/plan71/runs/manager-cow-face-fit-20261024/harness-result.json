@@ -1,0 +1,6 @@
+{
+  "exit_code": 0,
+  "passed": 1032,
+  "skipped": 2,
+  "counts_source": "pytest double-quiet progress markers; execution session 10363 returned exit 0"
+}

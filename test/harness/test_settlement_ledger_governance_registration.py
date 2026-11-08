@@ -52,6 +52,8 @@ def test_the_return_file_carries_the_amounts_and_references_the_owner_entered() 
     for needed in ("amount_minor", "currency", "source_ref", "deposited_on", "period_start_at"):
         assert needed in columns
     assert "content_hash" not in columns, "내부 비교용 해시는 점주 반환 자료가 아니다"
+    for needed in ("replaces_entry_id", "correction_reason", "is_void"):
+        assert needed in columns
 
 
 def test_the_table_has_store_write_and_restore_fences() -> None:

@@ -10,7 +10,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from psycopg import Error as DatabaseError
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from src.application.use_cases.product_actions import ProductIdentity
 from src.domain.entities.manager_conversation import (
@@ -18,8 +18,10 @@ from src.domain.entities.manager_conversation import (
     MessageAcceptedReceipt,
     MessageProcessingStatus,
 )
+from src.domain.entities.manager_conversation_activity import ConversationActivity
 from src.domain.entities.manager_responsibility import ManagerContractConflict
 from src.domain.entities.redacted_summary import MAX_SUMMARY_BYTES
+from src.domain.entities.store_workflow import validate_workflow_selection
 from src.domain.errors import (
     AgentRuntimeUnavailable,
     IllegalTransition,
@@ -41,6 +43,10 @@ class ManagerConversationService(Protocol):
 
     def get(self, identity: ProductIdentity, conversation_id: str) -> ManagerConversation: ...
 
+    def activities(
+        self, identity: ProductIdentity, conversation_id: str, *, cursor: str | None, limit: int
+    ) -> dict[str, Any]: ...
+
     def conversations(
         self, identity: ProductIdentity, *, cursor: str | None, limit: int
     ) -> dict[str, Any]: ...
@@ -55,6 +61,11 @@ class ManagerConversationService(Protocol):
         expected_version: int,
         idempotency_key: str,
         selected_store_id: str | None = None,
+        interaction_mode: str | None = None,
+        interaction_choice_required: bool = False,
+        target_case_id: str | None = None,
+        selected_workflow_id: str | None = None,
+        expected_workflow_revision: int | None = None,
     ) -> MessageAcceptedReceipt: ...
 
     def messages(
@@ -64,6 +75,9 @@ class ManagerConversationService(Protocol):
         *,
         cursor: str | None,
         limit: int,
+        latest: bool = False,
+        before_sequence: int | None = None,
+        anchor_message_id: str | None = None,
     ) -> dict[str, Any]: ...
 
 
@@ -83,10 +97,34 @@ class ManagerConversationCreateBody(BaseModel):
 class ManagerConversationMessageBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     selected_store_id: UUID | None = None
+    interaction_mode: Literal["autonomous", "collaborative"] | None = None
+    interaction_choice_required: bool = Field(default=False, strict=True)
+    target_case_id: UUID | None = None
+    selected_workflow_id: UUID | None = None
+    expected_workflow_revision: int | None = Field(default=None, gt=0, le=2147483647, strict=True)
 
     client_message_id: UUID
     message: str = Field(min_length=1, max_length=MAX_SUMMARY_BYTES)
     expected_version: int = Field(gt=0, strict=True)
+
+    @model_validator(mode="after")
+    def distinct_task_target(self) -> ManagerConversationMessageBody:
+        try:
+            validate_workflow_selection(
+                str(self.selected_workflow_id) if self.selected_workflow_id else None,
+                self.expected_workflow_revision,
+                selected_store_id=str(self.selected_store_id) if self.selected_store_id else None,
+                target_case_id=str(self.target_case_id) if self.target_case_id else None,
+                interaction_mode=self.interaction_mode,
+                interaction_choice_required=self.interaction_choice_required,
+            )
+        except InvalidValue as exc:
+            raise ValueError(str(exc)) from exc
+        if self.target_case_id is not None and (
+            self.interaction_mode is not None or self.interaction_choice_required
+        ):
+            raise ValueError("an existing Task message cannot declare a new Task choice")
+        return self
 
     @field_validator("message")
     @classmethod
@@ -134,6 +172,11 @@ class ManagerMessageAcceptedDTO(BaseModel):
 
 class ManagerConversationMessageDTO(BaseModel):
     message_id: str
+    client_message_id: str | None = None
+    target_case_id: str | None = None
+    selected_workflow_id: str | None = None
+    expected_workflow_revision: int | None = None
+    workflow_run_id: str | None = None
     sequence: int
     role: Literal["user", "assistant"]
     text: str
@@ -145,9 +188,16 @@ class ManagerConversationMessageDTO(BaseModel):
 class ManagerConversationMessagePageDTO(BaseModel):
     items: list[ManagerConversationMessageDTO]
     next_cursor: str | None
+    has_previous: bool = False
     # PLAN68 D68-17: true when a message here still waits and the tick has not succeeded
     # recently. It describes the worker, not the message, so it never marks a message failed.
     processing_delayed: bool = False
+
+
+class ManagerConversationActivityPageDTO(BaseModel):
+    items: list[ConversationActivity]
+    next_cursor: str | None
+    as_of: datetime
 
 
 def _idempotency_key(value: str) -> str:
@@ -322,6 +372,18 @@ def create_manager_conversations_router(
             key = _idempotency_key(idempotency_key)
             current_service = configured()
             require_processing()
+            options: dict[str, Any] = {}
+            if body.selected_store_id is not None:
+                options["selected_store_id"] = str(body.selected_store_id)
+            if body.interaction_mode is not None:
+                options["interaction_mode"] = body.interaction_mode
+            if body.interaction_choice_required:
+                options["interaction_choice_required"] = True
+            if body.target_case_id is not None:
+                options["target_case_id"] = str(body.target_case_id)
+            if body.selected_workflow_id is not None:
+                options["selected_workflow_id"] = str(body.selected_workflow_id)
+                options["expected_workflow_revision"] = body.expected_workflow_revision
             return _accepted(
                 current_service.append(
                     caller,
@@ -330,11 +392,7 @@ def create_manager_conversations_router(
                     message=body.message,
                     expected_version=body.expected_version,
                     idempotency_key=key,
-                    **(
-                        {"selected_store_id": str(body.selected_store_id)}
-                        if body.selected_store_id is not None
-                        else {}
-                    ),
+                    **options,
                 )
             )
         except Exception as exc:
@@ -349,10 +407,22 @@ def create_manager_conversations_router(
         request: Request,
         cursor: Annotated[str | None, Query(min_length=1, max_length=2048)] = None,
         limit: Annotated[int, Query(ge=1, le=100)] = 20,
+        latest: bool = False,
+        before_sequence: Annotated[int | None, Query(ge=1, le=2147483647)] = None,
+        anchor_message_id: UUID | None = None,
     ) -> ManagerConversationMessagePageDTO:
         try:
             caller = identity(request)
-            page = configured().messages(caller, str(conversation_id), cursor=cursor, limit=limit)
+            options: dict[str, Any] = {}
+            if latest:
+                options["latest"] = True
+            if before_sequence is not None:
+                options["before_sequence"] = before_sequence
+            if anchor_message_id is not None:
+                options["anchor_message_id"] = str(anchor_message_id)
+            page = configured().messages(
+                caller, str(conversation_id), cursor=cursor, limit=limit, **options
+            )
             dto = ManagerConversationMessagePageDTO.model_validate(page)
             waiting = any(
                 item.agent_running
@@ -363,6 +433,25 @@ def create_manager_conversations_router(
                 for item in dto.items
             )
             return dto.model_copy(update={"processing_delayed": waiting and worker_delayed()})
+        except Exception as exc:
+            translate(exc)
+
+    @router.get(
+        "/conversations/{conversation_id}/activity",
+        response_model=ManagerConversationActivityPageDTO,
+    )
+    def list_activity(
+        conversation_id: UUID,
+        request: Request,
+        response: Response,
+        cursor: Annotated[str | None, Query(min_length=1, max_length=2048)] = None,
+        limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    ) -> dict[str, Any]:
+        response.headers["Cache-Control"] = "private, no-store"
+        try:
+            return configured().activities(
+                identity(request), str(conversation_id), cursor=cursor, limit=limit
+            )
         except Exception as exc:
             translate(exc)
 

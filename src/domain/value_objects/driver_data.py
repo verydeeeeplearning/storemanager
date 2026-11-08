@@ -8,10 +8,14 @@ application/infra 경계를 넘는다. 모두 frozen, stdlib만 사용.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, Literal
 
-from src.domain.entities.grant import ELIGIBILITY_AXES
 from src.domain.errors import InvalidValue
+from src.domain.value_objects.delivery_stage import DeliveryEvidence
+
+ELIGIBILITY_AXES: tuple[str, ...] = ("biz_type", "region", "annual_revenue_krw", "employee_count")
+"""적격 판정이 보는 네 축. 순서는 판정 규칙 목록의 순서와 같다."""
 
 
 @dataclass(frozen=True)
@@ -191,7 +195,33 @@ class StoredFile:
 class DeliveryResult:
     """알림 전달 결과 (NotifyPort.send 반환)."""
 
-    status: Literal["delivered", "queued", "skipped_opt_out", "failed", "rejected_channel"]
+    status: Literal[
+        "delivered",
+        "queued",
+        "skipped_opt_out",
+        "failed",
+        "rejected_channel",
+        "unknown",
+        "skipped_frequency",
+    ]
     channel: str
     target_id: str
     detail: str | None = None
+    receipt_ref: str | None = None
+    evidence: DeliveryEvidence | None = None
+    retry_at: datetime | None = None
+
+    def __post_init__(self) -> None:
+        if self.receipt_ref is not None and (
+            not isinstance(self.receipt_ref, str)
+            or not self.receipt_ref.strip()
+            or len(self.receipt_ref) > 500
+            or not self.receipt_ref.isprintable()
+        ):
+            raise InvalidValue("delivery receipt reference must be bounded and printable")
+        if self.evidence is not None and not isinstance(self.evidence, DeliveryEvidence):
+            raise InvalidValue("delivery evidence must use the canonical evidence contract")
+        if self.retry_at is not None and (
+            self.retry_at.tzinfo is None or self.retry_at.utcoffset() is None
+        ):
+            raise InvalidValue("notification retry time must be timezone-aware")

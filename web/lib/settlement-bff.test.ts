@@ -6,6 +6,20 @@ vi.mock('./auth', () => ({ getVerifiedIdentity: mocks.identity }));
 vi.mock('./upstream', () => ({ proxyUpstream: mocks.proxy }));
 afterEach(() => { vi.resetAllMocks(); vi.unstubAllEnvs(); });
 const store = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
+it('forwards a scoped correction and refuses forged authority and cross-origin requests', async () => {
+  setup();
+  const body = { store_id: store, entry_id: store, reason: '원본 증빙 대조', replacement: null };
+  const request = (value: unknown, origin = 'http://localhost') => new Request('http://localhost/api', {
+    method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(value),
+  });
+  const input = { method: 'POST', path: '/v1/finance/settlement-corrections' } as const;
+  expect((await forwardSettlement(request(body), input)).status).toBe(200);
+  expect(JSON.parse(mocks.proxy.mock.calls[0][1].body)).toEqual(body);
+  expect((await forwardSettlement(request({ ...body, created_by: 'forged' }), input)).status).toBe(422);
+  expect((await forwardSettlement(request(body, 'https://other.test'), input)).status).toBe(403);
+  expect(mocks.proxy).toHaveBeenCalledTimes(1);
+});
 function setup() {
   vi.stubEnv('STOREOS_API_URL', 'http://127.0.0.1:8300');
   mocks.identity.mockResolvedValue({ accessToken: 'verified' });

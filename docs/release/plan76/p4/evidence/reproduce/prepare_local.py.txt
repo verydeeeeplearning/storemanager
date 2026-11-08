@@ -1,0 +1,11 @@
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[2]
+here = Path(__file__).resolve().parent
+text = (root / 'tmp/plan76-p3-20261103/launch_local.py').read_text(encoding='utf-8')
+text = text.replace('plan76_p3_seoul:app', 'plan76_p4_seoul:app').replace('plan76_p3_server:auth', 'plan76_p4_server:auth')
+text = text.replace('plan76/p3/evidence/local-server/trace.jsonl', 'plan76/p4/evidence/local-server/trace.jsonl')
+text = text.replace("'PYTHONUTF8': '1',", "'STOREOS_P4_SYNTHETIC_SERVER': '1', 'STOREOS_P4_SCRATCH': str(scratch), 'PYTHONUTF8': '1',")
+(here / 'launch_local.py').write_text(text, encoding='utf-8')
+(here / 'run_agent.py').write_bytes((root / 'tmp/plan76-p3-20261103/run_agent.py').read_bytes())
+(root / 'docs/release/plan76/p4/evidence/local-server').mkdir(parents=True, exist_ok=True)

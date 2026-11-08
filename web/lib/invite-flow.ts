@@ -58,6 +58,8 @@ export function planCallback(inviteCookie: string | null | undefined): CallbackP
   return { kind: 'join', landing: invitePath(inviteCookie) };
 }
 
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
 export type InvitePreview = {
   readonly storeName: string;
   readonly role: string;
@@ -65,6 +67,8 @@ export type InvitePreview = {
   readonly expiresAt: string | null;
   readonly acceptable: boolean;
   readonly rejection: string | null;
+  /** 점주가 확정한 입사일. 있으면 수락자는 입사일을 입력하지 않는다. */
+  readonly hireDate: string | null;
 };
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -89,6 +93,7 @@ export function parseInvitePreview(payload: unknown): InvitePreview | null {
     expiresAt: typeof body.expiresAt === 'string' ? body.expiresAt : null,
     acceptable: body.acceptable === true,
     rejection: typeof body.rejection === 'string' ? body.rejection : null,
+    hireDate: typeof body.hireDate === 'string' && DATE.test(body.hireDate) ? body.hireDate : null,
   };
 }
 
@@ -120,8 +125,6 @@ export type JoinDraft = {
   readonly consented: boolean;
 };
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-
 /**
  * 합류 폼이 제출 가능한가 — 아니면 **무엇 때문인지** (결정 D-G).
  *
@@ -132,13 +135,20 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
  * 🔒 **입사일은 미상으로 두지 않는다.** `None` 이면 LAB-01 계속근로기간 판정이 fail-closed
  *    하고, 그 직원은 연차·퇴직금 자격을 영영 못 받는다 — 오류 없이.
  */
-export function joinDraftIssues(draft: JoinDraft, today: string): readonly string[] {
+export function joinDraftIssues(
+  draft: JoinDraft,
+  today: string,
+  confirmedHireDate: string | null = null,
+): readonly string[] {
   const issues: string[] = [];
   if (!draft.name.trim()) issues.push('이름을 입력해 주세요.');
   if (!DATE.test(draft.birthDate)) issues.push('생년월일을 입력해 주세요.');
   else if (draft.birthDate > today) issues.push('생년월일이 오늘보다 뒤입니다.');
-  if (!DATE.test(draft.hireDate)) issues.push('입사일을 입력해 주세요.');
-  else if (draft.hireDate > today) issues.push('입사일이 오늘보다 뒤입니다.');
+  // 점주가 입사일을 확정한 초대에서는 수락자가 입사일을 정하지 않는다.
+  if (confirmedHireDate === null) {
+    if (!DATE.test(draft.hireDate)) issues.push('입사일을 입력해 주세요.');
+    else if (draft.hireDate > today) issues.push('입사일이 오늘보다 뒤입니다.');
+  }
   if (!draft.consented) issues.push('개인정보 수집·이용 동의가 필요합니다.');
   return issues;
 }

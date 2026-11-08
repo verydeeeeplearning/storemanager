@@ -1,0 +1,43 @@
+{
+  "status": "local_verification_passed",
+  "web": {
+    "passed": 4422,
+    "skipped": 6,
+    "mock_contracts": 6,
+    "frozen_mobile_tests": 61,
+    "lint_errors": 0,
+    "lint_warnings": 35,
+    "exit_code": 0,
+    "log": "checks/companion-free-verify-web.log"
+  },
+  "browser": {
+    "passed": 14,
+    "exit_code": 0,
+    "widths": [
+      375,
+      582,
+      900,
+      1280
+    ],
+    "log": "checks/companion-free-e2e-final.log"
+  },
+  "kernel_harness": {
+    "passed": 1032,
+    "skipped": 2,
+    "exit_code": 0,
+    "log": "checks/companion-free-harness.log"
+  },
+  "build": {
+    "exit_code": 0,
+    "log": "checks/companion-free-build.log"
+  },
+  "source_files_unchanged": 9,
+  "model": "manager-v7.glb unchanged",
+  "new_live_agent_run": false,
+  "physical_device_test": false,
+  "actual_app": {
+    "url": "http://127.0.0.1:33381/manager/work",
+    "screenshot": "app-interior.png",
+    "return_position": "manual-return.json"
+  }
+}

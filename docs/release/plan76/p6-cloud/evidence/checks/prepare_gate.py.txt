@@ -1,0 +1,103 @@
+import hashlib
+import json
+from pathlib import Path
+
+root=Path(__file__).resolve().parents[2]
+out=Path(__file__).resolve().parent
+folder=root/'docs/release/plan76/p6-cloud/evidence'
+folder.mkdir(exist_ok=True)
+
+# A delayed log read is evidence receipt, not an additional DB execution.
+second=json.loads((out/'db-result-2.json').read_text('utf-8'))
+for row in json.loads((out/'db-logs-2-received.json').read_text('utf-8')):
+    if row.get('textPayload','').startswith('STOREOS_DB_PROBE '):
+        second['observation']=json.loads(row['textPayload'].removeprefix('STOREOS_DB_PROBE '))
+second['receipt_boundary']='Read the same completed second execution after log delivery; no rerun.'
+(out/'db-result-2-reviewed.json').write_text(json.dumps(second,indent=2),'utf-8')
+
+report=root/'docs/release/plan76/p6-cloud/REPORT_trial_20261105.md'
+text=report.read_text('utf-8').replace('새 시험 기반 생성 중, 운영 API·Agent 업무 인수 미완료','실제 Cloud DB 부분 검증·수정, 시험 정리와 전체 검사 진행, 운영 인수 미완료',1)
+old='Cloud SQL 생성·연결 검증과 종료 결과는 실제 실행이 끝난 뒤 이 절에 반영합니다. DB의 관리 권한은 로컬 superuser와 다를 수 있습니다. [Cloud SQL 사용자 문서](https://docs.cloud.google.com/sql/docs/postgres/users)는 기본 관리자의 superuser 제한과 `pg_authid` 조회에 필요한 별도 flag를 설명합니다. 실제 권한 오류와 수정은 실행 로그로 구분합니다.'
+new='''실제 Cloud SQL 16.15와 private Direct VPC 경로를 사용했습니다. API와 Dedicated는 생성하지 않았으며 새 모델 요청은 0회입니다. 별도 Cloud Run Job은 마이그레이션 계정·Secret version 1 두 개, task 1·retry 0·timeout 600초로 제한했습니다. 인터넷 NAT 없이 ALL_TRAFFIC을 VPC로 보냈고 모델 key는 주지 않았습니다. API 이미지는 새 시험 프로젝트의 비공개 Artifact Registry에만 push했습니다.
+
+| 실제 실행 | 이미지·코드 | 결과와 처음 어긋난 지점 |
+|---|---|---|
+| `storeos-stg-db-qualification-qhr6p` | 이전 `18c645…` / `c53dc0…` | 종료 1. 관리자 카탈로그 조회 42501, migration 0개 |
+| `storeos-stg-db-qualification-pvf5g` | 이전 `18c645…` / `c53dc0…` | 카탈로그 설정 후 종료 1. 기존 app ALTER ROLE 거절, migration 0개. 같은 실행의 지연 도착 로그를 다시 읽었으며 새 실행으로 세지 않습니다. |
+| `storeos-stg-db-qualification-fh6cx` | 수정 `2c7d82…` / `fea02c…` | 계정 갱신 통과, migration 155개 뒤 `0156_manager_intent_families.sql`의 schema app 권한에서 중단. 합성 tenant 생성도 기존 soft-memory 초기화 trigger의 RLS에서 실패해 rollback됐습니다. |
+| `storeos-stg-db-qualification-6l99h` | 수정 `2c7d82…` / `fea02c…` | 읽기 전용 점검 종료 0. PG 16.15·TLS 1.3·SCRAM·app의 5개 관리자 권한 false·비밀번호 카탈로그 접근 false·매장 RLS/FORCE RLS true·미지정 scope 0행을 대조했습니다. 전체 migration은 미완료입니다. |
+
+마지막 0행은 빈 시험 DB의 조회 결과입니다. Cloud에서 두 tenant의 정상 저장·격리를 통과한 것으로 세지 않습니다. 앞 절의 로컬 superuser DB 324개·두 tenant 회귀와 구분합니다. 네 번 모두 모델·Agent 업무를 실행한 trace가 아니라 DB 배포·진단 실행입니다. 새 제품 Agent 판단·도구·사용자 결과의 인수는 하지 않았습니다.
+
+실제 관측으로 세 곳을 수정했습니다.
+
+1. Storage IAM이 계산한 이메일만 참조해 계정 생성보다 먼저 실행됐습니다. 실제 계정 리소스의 email을 참조해 생성 의존성을 연결했습니다. 실패 state에서 누락된 IAM 2개만 추가했고 SQL을 다시 만들지 않았습니다.
+2. Cloud SQL 기본 관리자는 superuser가 아니어서 SCRAM 검증용 pg_authid를 읽지 못했습니다. [공식 사용자 가이드](https://docs.cloud.google.com/sql/docs/postgres/users)에 따라 postgres 관리자에게만 조회 flag를 설정하고 password_encryption을 SCRAM으로 고정했습니다. 실제 app의 카탈로그 접근 거절을 대조했습니다.
+3. 기존 app 비밀번호 갱신에 NOSUPERUSER·NOBYPASSRLS 등의 변경을 함께 요청해 관리형 DB가 거절했습니다. 현재 5개 권한이 모두 꺼져 있는지 먼저 검사하고 LOGIN·비밀번호만 갱신합니다. 더 높은 권한이 발견되면 갱신 전에 중단하며, 변경 뒤 SCRAM과 권한을 다시 검증합니다. [PostgreSQL 16 ALTER ROLE 계약](https://www.postgresql.org/docs/16/sql-alterrole.html)을 대조했습니다.
+
+수정 후 API 이미지는 `sha256:2c7d821d03efbf07ea1b65f71d1ce8a0d4ad4d1d4e2bb1f2a54155f6547f322e`, 별도 인입 이미지는 `sha256:ee81f64cc3e2ff16e558a5f6fb264cc525165195eac646ab5ca60e07f61d5432`입니다. 두 이미지의 코드 해시는 **`sha256:fea02c49fba06a219677c6e6f4a76a5e4f0e5ec1d360b10d2f940478e9be6763`**입니다. migration script가 실행 bundle에 포함되므로 이전 c53dc0… manifest를 재사용하지 않습니다. 새 API의 Docker 검사 2개는 34.70초에 통과했고 인입 기본 진입점은 DSN 미설정으로 종료 2였습니다. 실제 인입/RAG·모델 업무와 의존성 동등성은 미인수입니다.
+
+새 Terraform mock 회귀는 최초 IAM 실패·카탈로그 실패를 각각 재현한 뒤 **18개 통과**였습니다. app 갱신/권한 상승 거절의 새 회귀 6개도 수정 전 실패를 확인했고, 수정 후 관련 단위 41개가 통과했습니다. 세 실패 원본·네 실행의 작업 정의·수신 로그·이미지·설정 버전을 보존합니다. Root lock·공유 가상 환경·Git HEAD는 바꾸지 않았습니다.'''
+assert old in text
+text=text.replace(old,new,1)
+old='서명된 노무 규칙 검토 자료, 현재 이미지·배포 버전과 맞는 운영 manifest, 실제 인증·운영 adapter와 API 시작이 남아 있습니다.'
+new='관리형 관리자에서 0156의 함수 소유권 이전과 신규 tenant의 soft-memory 초기화 RLS를 먼저 보완하고, 전체 migration·실제 두 tenant의 정상 저장·격리·재시작을 다시 확인해야 합니다. 기존 적용 파일의 checksum을 임의로 바꾸거나 RLS·서명 가드를 꺼서 통과시키지 않습니다. 이어서 서명된 노무 규칙 검토 자료, 현재 이미지·배포 버전과 맞는 운영 manifest, 실제 인증·운영 adapter와 API 시작이 남아 있습니다.'
+assert old in text
+text=text.replace(old,new,1)
+text+='''
+
+## 5. 정리와 묶음 검사
+
+시험 Job과 이번 DB의 자동 backup 1개를 정리하고, 별도 정리 승인 참조로 Terraform/API 삭제 보호를 해제한 뒤 새 시험 자원만 제거합니다. 실제 잔여 조회·결제 해제·프로젝트 삭제 요청과 영구 삭제를 구분합니다. 정리 결과는 종료 뒤 기록합니다. Docker 엔진·로컬 이미지는 유지합니다.
+
+최종 `pnpm run verify:full`은 이 소스와 문서를 고정해 실행합니다. 실행 중 소스·Markdown을 바꾸지 않고 종료 후 결과 문장만 갱신합니다. 실제 Cloud 실패를 일반 suite의 통과나 skip으로 지우지 않으며 Cloud Agent·운영 API 인수는 미완료로 유지합니다.
+'''
+report.write_text(text,'utf-8')
+
+handoff=root/'docs/release/plan76/HANDOFF_next_agent_20261101.md'
+text=handoff.read_text('utf-8').replace('승인된 서울 Cloud 시험 기반 생성 중, 운영/Cloud 인수 미완료','실제 Cloud DB 부분 검증·수정, 정리·전체 검사 진행, 운영 인수 미완료',1)
+text=text.replace('실제 Terraform 기반 apply가 진행 중입니다.','실제 기반 apply는 IAM 순서 오류를 수정한 뒤 완료했고 현재 시험 자원을 정리 중입니다. 로컬 소스·문서를 고정해 전체 검사를 진행하므로 p6-cloud/evidence/full-gate.json과 scratch 실행 로그를 먼저 확인하고 고정 소스를 바꾸지 않습니다.',1)
+text=text.replace('실제 자원 정리·과금 연결 해제·최종 재조회 결과는 종료 뒤 이 문단을 갱신합니다.','실제 자원 정리·과금 연결 해제·최종 재조회 결과는 종료 뒤 이 문단을 갱신합니다. 최신 코드 hash는 fea02c…이며 API/worker 이미지를 다시 빌드했습니다. Cloud Job 4회 중 마지막 읽기 전용 연결은 통과했으나 migration은 155개 뒤 0156 소유권 권한과 tenant 초기화 RLS에서 중단됐습니다. app 갱신의 superuser 의존과 IAM 순서·카탈로그 설정을 수정했고 Terraform mock 18개·관련 단위 41개·Docker 2개가 통과했습니다. Cloud 두 tenant 정상 저장·전체 migration·API·Dedicated·Agent 업무는 미인수입니다.',1)
+handoff.write_text(text,'utf-8')
+
+readme=root/'infra/terraform/envs/staging/README.md'
+text=readme.read_text('utf-8')
+marker='## 로컬 검증'
+assert marker in text
+text=text.replace(marker,'2026-11-05 실제 시험에서 Cloud SQL의 postgres가 superuser가 아님을 확인했습니다. 관리자에게만 `cloudsql.pg_authid_select_role=postgres`를 설정하고 비밀번호 형식을 SCRAM으로 고정했습니다. API/app에는 카탈로그 조회를 허용하지 않습니다. Storage IAM도 실제 계정 리소스를 참조해 생성 순서를 보장합니다. 현재 전체 migration은 0156의 함수 소유권 이전과 tenant 초기화 RLS에서 막혀 있으므로 이 root를 운영 인수 완료로 해석하지 않습니다. [실제 시험과 남은 조건](../../../../docs/release/plan76/p6-cloud/REPORT_trial_20261105.md)을 따릅니다.\n\n'+marker,1)
+readme.write_text(text,'utf-8')
+
+plan=root/'docs/plans/PLAN_76_langsmith_agent_platform_migration.md'
+text=plan.read_text('utf-8').replace('실제 image 빌드·격리 기동과 ABI 수정 전체 게이트 통과(2026-11-05)','실제 Cloud DB 부분 검증·관리형 계정/IAM 수정, 전체 게이트 준비(2026-11-05)',1)
+old='자원·비용·GCP 해제 승인, project/billing/API 대상과 실제 auth·migration/adapter·backup/복구 인수가 남으며 실제 배포는 하지 않았습니다.'
+new='2시간·$5의 새 서울 시험은 승인받아 생성·연결 진단을 진행했습니다. 실제 Cloud migration은 155개 뒤 중단됐고 현재 시험 정리와 수정 묶음 검사를 진행합니다. 전체 auth·migration/RLS·adapter·API/Dedicated·backup/복구 인수는 남습니다. 다른 환경의 GCP 제한은 유지합니다.'
+assert old in text
+text=text.replace(old,new,1)
+text=text.replace('## Risk Assessment','  - [x] 서울 실제 DB 연결·진단: Cloud Run/private SQL 16.15의 TLS·SCRAM·앱 제한 권한을 확인했고 IAM 순서·카탈로그 설정·app 비밀번호 재개 경로를 수정했습니다. [실제 시험](../release/plan76/p6-cloud/REPORT_trial_20261105.md)의 0156/초기화 RLS 실패와 전체 운영 인수 미완료를 유지합니다.\n\n## Risk Assessment',1)
+plan.write_text(text,'utf-8')
+
+index=root/'docs/plans/PLAN_00_index.md'
+lines=index.read_text('utf-8').splitlines()
+pos=next(i for i,line in enumerate(lines) if line.startswith('| PLAN_76 |'))
+lines[pos]='| PLAN_76 | Accepted | 2시간·$5 승인 서울 Cloud DB 연결·진단, IAM/관리형 계정 수정, mock 18·단위 41·Docker 2 통과, 정리·전체 검사 진행 · W 미커밋 | Blocking | 관리형 DB 0156 소유권·tenant 초기화 RLS·노무 검토 서명·운영 manifest/API·Dedicated/Agent/P7 인수 | [Cloud 시험](../release/plan76/p6-cloud/REPORT_trial_20261105.md), [PLAN_76](PLAN_76_langsmith_agent_platform_migration.md) | 새 시험만 생성·정리 승인. migration 155개 이후 중단. 새 모델 0회·기존 P0/다른 환경 제한 유지 | 2026-11-05 |'
+index.write_text('\n'.join(lines)+'\n','utf-8')
+
+gcp=root/'docs/operations/GCP_ENVIRONMENT_STATUS.md'
+text=gcp.read_text('utf-8')
+text=text.replace('기준일: 2026-10-29','기준일: 2026-11-05',1)
+text=text.replace('\n이전 고객 환경은','\n2026-11-05 사용자가 2시간·$5 새 서울 시험 생성·검증·정리를 승인했습니다. 새 프로젝트 `storeos-p76-stg-261105-7abde5`만 예외로 생성했고 현재 정리 중입니다. [실제 시험 기록](../release/plan76/p6-cloud/REPORT_trial_20261105.md)의 종료 상태를 먼저 확인합니다. 영구 운영 대상은 여전히 지정하지 않았습니다. 아래 이전 프로젝트 기록은 이번 시험과 별개이며 그 프로젝트를 다시 조회·복구하지 않았습니다.\n\n이전 고객 환경은',1)
+gcp.write_text(text,'utf-8')
+
+prior=root/'docs/release/plan76/p6-image/REPORT_images_20261105.md'
+text=prior.read_text('utf-8').replace('\n기준일:', '\n후속 [서울 Cloud 시험](../p6-cloud/REPORT_trial_20261105.md)에서 migration 계정 재개 경로를 수정해 새 이미지·코드 hash `fea02c…`를 검증했습니다. 이 문서의 `c53dc0…`·이미지·전체 검사 수치는 그 이전 ABI 수정 묶음의 이력입니다.\n\n기준일:',1)
+prior.write_text(text,'utf-8')
+
+template=(root/'tmp/plan76-image-live-20261105/run_full_gate.py').read_text('utf-8')
+(out/'run_full_gate.py').write_text(template.replace('p6-image/evidence','p6-cloud/evidence'),'utf-8')
+baseline=json.loads((root/'docs/release/plan76/p6-image/evidence/full-gate.json').read_text('utf-8'))
+changed=[name for name,sha in baseline['source_after'].items() if hashlib.sha256((root/name).read_bytes()).hexdigest()!=sha]
+expected={'infra/terraform/envs/staging/main.tf','infra/terraform/envs/staging/tests/staging.tftest.hcl','scripts/db/migrate_storeos.py','test/unit/deploy/test_storeos_migrations.py'}
+assert set(changed)==expected,changed
+(out/'changed-files.json').write_text(json.dumps(changed,indent=2),'utf-8')
+assert all(hashlib.sha256((root/name).read_bytes()).hexdigest()==baseline['source_after'][name] for name in ('uv.lock','pyproject.toml','pnpm-lock.yaml'))
+print(json.dumps({'changed_source_files':changed,'locks_unchanged':True,'full_gate_prepared':True}),flush=True)

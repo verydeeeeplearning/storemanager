@@ -1,0 +1,76 @@
+{
+  "client": "d0632dcd-4ff8-47b8-b92a-a2706bd4bb89",
+  "key": "f55e7f24-c0bc-42aa-8299-7d55a3369ef5",
+  "conversation": {
+    "conversation_id": "6997b80b-8f9b-46b5-aa65-cfc275b0acfd",
+    "version": 2,
+    "last_sequence": 1,
+    "store_ids": [
+      "22222222-2222-4222-8222-222222222222"
+    ],
+    "status": "active",
+    "created_at": "2026-10-24T15:28:14.714771Z",
+    "updated_at": "2026-10-24T15:28:14.784779Z",
+    "expires_at": "2026-10-31T15:28:14.714771Z"
+  },
+  "workflow": {
+    "workflow_id": "3a1ac417-a585-4a36-9247-a5ebb32bc6e6",
+    "store_id": "22222222-2222-4222-8222-222222222222",
+    "draft_revision": 1,
+    "active_revision": null,
+    "layout_revision": 1,
+    "state": "draft",
+    "title": "합성 마진 업무 · 작성 전",
+    "definition": {
+      "edges": [],
+      "nodes": [
+        {
+          "id": "n0",
+          "type": "start",
+          "label": "시작하기",
+          "parameters": {}
+        }
+      ],
+      "title": "합성 마진 업무 · 작성 전",
+      "trigger": {
+        "kind": "manual"
+      },
+      "schema_version": 1
+    },
+    "layout": {
+      "positions": []
+    },
+    "semantic_digest": "26e5899d54c117e4dd7e740b10a21edc4081af7f5e1e41135bef9460181b20af",
+    "validation": {
+      "valid": false,
+      "issues": [
+        {
+          "code": "branches",
+          "path": "nodes.n0",
+          "message": "다음 단계와 조건의 두 경로를 확인해 주세요."
+        },
+        {
+          "code": "missing_stage",
+          "path": "nodes",
+          "message": "자료 확인 단계를 추가해 주세요."
+        },
+        {
+          "code": "missing_stage",
+          "path": "nodes",
+          "message": "금액 계산 단계를 추가해 주세요."
+        },
+        {
+          "code": "missing_stage",
+          "path": "nodes",
+          "message": "결과 확인 단계를 추가해 주세요."
+        },
+        {
+          "code": "missing_stage",
+          "path": "nodes",
+          "message": "결과 알려 주기 단계를 추가해 주세요."
+        }
+      ]
+    },
+    "updated_at": "2026-10-24T15:28:14.667798+00:00"
+  }
+}

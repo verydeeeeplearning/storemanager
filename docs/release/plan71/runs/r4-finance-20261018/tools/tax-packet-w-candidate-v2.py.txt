@@ -1,0 +1,96 @@
+import hashlib
+import json
+import re
+import xml.etree.ElementTree as ET
+from datetime import UTC, datetime
+from pathlib import Path
+
+root = Path.cwd()
+folder = root / "docs/release/plan71/runs/r4-finance-20261018"
+output = folder / "tax-packet-w-candidate-v2.json"
+assert not output.exists()
+base = json.loads((folder / "tax-packet-w-candidate-v1.json").read_text(encoding="utf8"))
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+current = {name: sha(root / name) for name in base["source_sha256"]}
+changed = [name for name in current if current[name] != base["source_sha256"][name]]
+assert set(changed) == {
+    "src/infrastructure/composition/tax_handoff.py",
+    "web/test/tax-packet-fixture.ts",
+}, changed
+static = root / "tmp/tax-packet-wiring-static-v1.log"
+assert "Success: no issues found in 960 source files" in static.read_text(encoding="utf8")
+web = root / "tmp/tax-packet-w-web-v2.log"
+web_text = web.read_text(encoding="utf8")
+assert "tsc --noEmit -p ../e2e/tsconfig.json" in web_text
+assert "error TS" not in web_text
+assert "38 problems (0 errors, 38 warnings)" in web_text
+assert "ESLint found too many warnings (maximum: 35)." in web_text
+
+
+def junit(name):
+    path = root / name
+    suites = list(ET.parse(path).getroot().iter("testsuite"))
+    assert suites
+    assert all(int(item.attrib.get(key, "0")) == 0 for item in suites for key in ("failures", "errors", "skipped"))
+    return {"path": name, "sha256": sha(path), "tests_including_subtests": sum(int(item.attrib["tests"]) for item in suites)}
+
+
+unit = junit("tmp/tax-packet-full-v1-wiring-green.xml")
+assert unit["tests_including_subtests"] == 87
+pg = junit("tmp/tax-packet-wiring-pg-v1.xml")
+assert pg["tests_including_subtests"] == 30
+gate = json.loads((folder / "tax-packet-full-gate-v1.json").read_text(encoding="utf8"))
+assert gate["source_unchanged"] and not gate["passed"]
+
+tools = folder / "tools"
+tools.mkdir(exist_ok=True)
+for source_name, target_name in (
+    ("tmp/tax_packet_pg_mutations_v2.py", "tax-packet-pg-mutations-v2.py.txt"),
+    ("tmp/tax_packet_pg_mutations_v3.py", "tax-packet-pg-mutations-v3.py.txt"),
+    ("tmp/tax_packet_ui_mutations_v1.py", "tax-packet-ui-mutations-v1.py.txt"),
+    ("tmp/run_tax_packet_full_gate_v1.py", "tax-packet-full-gate-v1.py.txt"),
+    ("tmp/record_tax_packet_wiring_candidate_v2.py", "tax-packet-w-candidate-v2.py.txt"),
+):
+    source, target = root / source_name, tools / target_name
+    if target.exists():
+        assert target.read_bytes() == source.read_bytes(), target
+    else:
+        target.write_bytes(source.read_bytes())
+
+output.write_text(json.dumps({
+    "at": datetime.now(UTC).isoformat(),
+    "worktree": str(root),
+    "base_candidate": "tax-packet-w-candidate-v1.json",
+    "source_sha256": current,
+    "changed_since_base": {name: {"before": base["source_sha256"][name], "after": current[name]} for name in changed},
+    "changes": [
+        "Composition binds the existing PostgreSQL implementation to its public protocol before service construction; no sensor exemptions added.",
+        "The shared fixture uses a relative type-only import supported by both web and E2E TypeScript configurations.",
+    ],
+    "verification": {
+        "wiring_api_application": unit,
+        "regular_pytest_cases": 53,
+        "subtests": 34,
+        "actual_pg_repository": pg,
+        "static_log": {"path": str(static.relative_to(root)), "sha256": sha(static)},
+        "web_log": {"path": str(web.relative_to(root)), "sha256": sha(web),
+            "passed": False, "typecheck_passed": True,
+            "failure": "ESLint: 38 warnings exceed the unchanged limit of 35; web vitest, mobile tests, mock tests and OpenAPI check were not reached"},
+    },
+    "prior_mutations": {
+        "candidate": "tax-packet-w-candidate-v1.json",
+        "pg": "tax-packet-pg-mutations-v3.json",
+        "ui": "tax-packet-ui-mutations-v1.json",
+        "scope": "The prior mutation runs predate the two explicit changes above and are not new mutation results for this candidate.",
+    },
+    "full_gate": "v1 failed and was stopped after an actual failure; source remained unchanged; clean full run still required",
+    "boundary": "Synthetic local PostgreSQL; strict storage and identity fakes; no real model, external storage, deployment, commit, or DEV/E2E migration",
+    "next_work": "Resolve the three new R4 loading-state effect warnings in ScheduleObjectionsPanel, StaffingDemandEditor and VacancyRevisionPanel without raising the warning limit; verify scope changes and rerun web/full gates",
+    "status": "Local partial follow-up candidate; web and full gates have not passed; F027, R3-B, R4/R5 and whole PLAN71 acceptance remain incomplete",
+}, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+print(output.relative_to(root), len(current), changed)

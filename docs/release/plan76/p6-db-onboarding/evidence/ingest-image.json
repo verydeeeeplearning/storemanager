@@ -1,0 +1,10 @@
+{
+  "image": "codex/storeos-plan76-ingest:20261105-db-fix1",
+  "id": "sha256:44d09f783414dac2012b47a25c62bb3d1d43bbcccbeabf883887af8771142143",
+  "source_digest": "sha256:61b15cb032870bea1178097361a10d33ad8eb127c3e542663c634c6eac3ba642",
+  "matches_current_api_source": true,
+  "network": "none",
+  "unconfigured_entrypoint_exit": 2,
+  "expected_missing_dsn_refusal": true,
+  "model_inference_calls": 0
+}

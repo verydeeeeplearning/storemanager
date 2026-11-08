@@ -1,0 +1,254 @@
+{
+  "name": "projects/storeos-p76-stg-261105-7abde5/locations/asia-northeast3/operations/e60a4d0a-724e-4575-acfe-310bf53597f3",
+  "metadata": {
+    "@type": "type.googleapis.com/google.cloud.run.v2.Job",
+    "name": "projects/storeos-p76-stg-261105-7abde5/locations/asia-northeast3/jobs/storeos-stg-db-qualification",
+    "uid": "3f056f9e-6b8f-4c82-96aa-d5150085a9ad",
+    "generation": "1",
+    "labels": {
+      "environment": "staging",
+      "trial": "p76-261105"
+    },
+    "createTime": "2026-11-05T05:21:05.122151Z",
+    "updateTime": "2026-11-05T05:21:05.122151Z",
+    "creator": "[redacted-operator]",
+    "lastModifier": "[redacted-operator]",
+    "launchStage": "GA",
+    "template": {
+      "parallelism": 1,
+      "taskCount": 1,
+      "template": {
+        "containers": [
+          {
+            "image": "asia-northeast3-docker.pkg.dev/storeos-p76-stg-261105-7abde5/storeos-stg/api@sha256:18c6450dd4470289c049ea0b710e876acfd11610d02756a38f95d59540f232ac",
+            "command": [
+              "python"
+            ],
+            "args": [
+              "-c",
+              "\nimport json,os,sys,uuid\nimport psycopg\nfrom scripts.db.migrate_storeos import run_migrations,apply_migrations\nfrom src.infrastructure.runtime.executable_digest import compute_executable_digest\nout={'executable_digest':compute_executable_digest('/app'),'production_migration_complete':False}\nadmin=os.environ['STOREOS_MIGRATION_DSN']\nwith psycopg.connect(admin) as c:\n out['admin_role']=c.execute('SELECT current_user,rolsuper,rolbypassrls FROM pg_roles WHERE rolname=current_user').fetchone()\n out['admin_catalog_read']=c.execute(\"SELECT has_table_privilege(current_user,'pg_catalog.pg_authid','SELECT')\").fetchone()[0]\ntry:\n applied,skipped=run_migrations()\n out.update(production_migration_complete=True,applied=len(applied),skipped=len(skipped))\nexcept Exception as exc:\n out['migration_error']={'type':type(exc).__name__,'sqlstate':getattr(exc,'sqlstate',None),'message':str(exc).splitlines()[0][:160]}\nwith psycopg.connect(admin,autocommit=True) as c:\n tracker=c.execute(\"SELECT to_regclass('storeos_meta.schema_migrations')\").fetchone()[0]\n out['schema_migrations']=0 if tracker is None else c.execute('SELECT count(*) FROM storeos_meta.schema_migrations').fetchone()[0]\n if out['schema_migrations']:\n  ids=[str(uuid.uuid5(uuid.NAMESPACE_URL,'p76-261105-tenant-'+s)) for s in ('a','b')]\n  for i,tenant in enumerate(ids):\n   with c.transaction():\n    c.execute(\"SELECT set_config('app.tenant_id',%s,true)\",(tenant,))\n    c.execute(\"INSERT INTO tenants(id,name) VALUES (%s,%s) ON CONFLICT(id) DO NOTHING\",(tenant,'synthetic-'+str(i)))\n    c.execute(\"INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,%s) ON CONFLICT(id) DO NOTHING\",(str(uuid.uuid5(uuid.NAMESPACE_URL,'p76-261105-store-'+str(i))),tenant,'synthetic-'+str(i)))\n  with psycopg.connect(os.environ['STOREOS_APP_DSN']) as app:\n   role=app.execute('SELECT rolsuper,rolbypassrls,rolcreatedb,rolcreaterole,rolreplication FROM pg_roles WHERE rolname=current_user').fetchone()\n   assert role==(False,False,False,False,False)\n   tls=app.execute('SELECT ssl,version,cipher FROM pg_stat_ssl WHERE pid=pg_backend_pid()').fetchone()\n   assert tls[0]\n   assert app.execute('SELECT count(*) FROM stores').fetchone()[0]==0\n   app.execute(\"SELECT set_config('app.tenant_id',%s,true)\",(ids[0],))\n   assert app.execute('SELECT DISTINCT tenant_id::text FROM stores').fetchall()==[(ids[0],)]\n   assert app.execute('SELECT count(*) FROM stores WHERE tenant_id=%s',(ids[1],)).fetchone()[0]==0\n   out.update(app_nonprivileged=True,tls={'enabled':tls[0],'version':tls[1],'cipher':tls[2]},two_tenant_rls=True)\n  applied,skipped=apply_migrations(admin)\n  out['rerun']={'applied':len(applied),'skipped':len(skipped)}\nprint('STOREOS_DB_PROBE '+json.dumps(out),flush=True)\nsys.exit(0 if out['production_migration_complete'] else 1)\n"
+            ],
+            "env": [
+              {
+                "name": "STOREOS_MIGRATION_DSN",
+                "valueSource": {
+                  "secretKeyRef": {
+                    "secret": "storeos-stg-storeos-migration-dsn",
+                    "version": "1"
+                  }
+                }
+              },
+              {
+                "name": "STOREOS_APP_DSN",
+                "valueSource": {
+                  "secretKeyRef": {
+                    "secret": "storeos-stg-storeos-app-dsn",
+                    "version": "1"
+                  }
+                }
+              },
+              {
+                "name": "APP_ENV",
+                "value": "prod"
+              },
+              {
+                "name": "STOREOS_PRODUCTION_MIGRATIONS",
+                "value": "1"
+              },
+              {
+                "name": "STOREOS_TRACE_SINK",
+                "value": "none"
+              },
+              {
+                "name": "LANGSMITH_TRACING",
+                "value": "false"
+              },
+              {
+                "name": "LANGSMITH_TRACING_V2",
+                "value": "false"
+              },
+              {
+                "name": "LANGCHAIN_TRACING",
+                "value": "false"
+              },
+              {
+                "name": "LANGCHAIN_TRACING_V2",
+                "value": "false"
+              },
+              {
+                "name": "AGENT_REMOTE_EXECUTION",
+                "value": "false"
+              },
+              {
+                "name": "AGENT_REMOTE_PORTS",
+                "value": "false"
+              },
+              {
+                "name": "AGENT_REMOTE_STORE",
+                "value": "false"
+              },
+              {
+                "name": "AGENT_REMOTE_DISPATCH",
+                "value": "false"
+              }
+            ],
+            "resources": {
+              "limits": {
+                "cpu": "1",
+                "memory": "512Mi"
+              }
+            }
+          }
+        ],
+        "maxRetries": 0,
+        "timeout": "600s",
+        "serviceAccount": "storeos-stg-migrate@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+        "executionEnvironment": "EXECUTION_ENVIRONMENT_GEN2",
+        "vpcAccess": {
+          "egress": "ALL_TRAFFIC",
+          "networkInterfaces": [
+            {
+              "network": "storeos-stg",
+              "subnetwork": "storeos-stg"
+            }
+          ]
+        }
+      }
+    },
+    "observedGeneration": "1",
+    "terminalCondition": {
+      "type": "Ready",
+      "state": "CONDITION_SUCCEEDED",
+      "lastTransitionTime": "2026-11-05T05:21:10.953416Z"
+    },
+    "latestCreatedExecution": {},
+    "satisfiesPzs": true,
+    "etag": "\"CMGksNcGENjAnzo/cHJvamVjdHMvc3RvcmVvcy1wNzYtc3RnLTI2MTEwNS03YWJkZTUvbG9jYXRpb25zL2FzaWEtbm9ydGhlYXN0My9qb2JzL3N0b3Jlb3Mtc3RnLWRiLXF1YWxpZmljYXRpb24\""
+  },
+  "done": true,
+  "response": {
+    "@type": "type.googleapis.com/google.cloud.run.v2.Job",
+    "name": "projects/storeos-p76-stg-261105-7abde5/locations/asia-northeast3/jobs/storeos-stg-db-qualification",
+    "uid": "3f056f9e-6b8f-4c82-96aa-d5150085a9ad",
+    "generation": "1",
+    "labels": {
+      "environment": "staging",
+      "trial": "p76-261105"
+    },
+    "createTime": "2026-11-05T05:21:05.122151Z",
+    "updateTime": "2026-11-05T05:21:05.122151Z",
+    "creator": "[redacted-operator]",
+    "lastModifier": "[redacted-operator]",
+    "launchStage": "GA",
+    "template": {
+      "parallelism": 1,
+      "taskCount": 1,
+      "template": {
+        "containers": [
+          {
+            "image": "asia-northeast3-docker.pkg.dev/storeos-p76-stg-261105-7abde5/storeos-stg/api@sha256:18c6450dd4470289c049ea0b710e876acfd11610d02756a38f95d59540f232ac",
+            "command": [
+              "python"
+            ],
+            "args": [
+              "-c",
+              "\nimport json,os,sys,uuid\nimport psycopg\nfrom scripts.db.migrate_storeos import run_migrations,apply_migrations\nfrom src.infrastructure.runtime.executable_digest import compute_executable_digest\nout={'executable_digest':compute_executable_digest('/app'),'production_migration_complete':False}\nadmin=os.environ['STOREOS_MIGRATION_DSN']\nwith psycopg.connect(admin) as c:\n out['admin_role']=c.execute('SELECT current_user,rolsuper,rolbypassrls FROM pg_roles WHERE rolname=current_user').fetchone()\n out['admin_catalog_read']=c.execute(\"SELECT has_table_privilege(current_user,'pg_catalog.pg_authid','SELECT')\").fetchone()[0]\ntry:\n applied,skipped=run_migrations()\n out.update(production_migration_complete=True,applied=len(applied),skipped=len(skipped))\nexcept Exception as exc:\n out['migration_error']={'type':type(exc).__name__,'sqlstate':getattr(exc,'sqlstate',None),'message':str(exc).splitlines()[0][:160]}\nwith psycopg.connect(admin,autocommit=True) as c:\n tracker=c.execute(\"SELECT to_regclass('storeos_meta.schema_migrations')\").fetchone()[0]\n out['schema_migrations']=0 if tracker is None else c.execute('SELECT count(*) FROM storeos_meta.schema_migrations').fetchone()[0]\n if out['schema_migrations']:\n  ids=[str(uuid.uuid5(uuid.NAMESPACE_URL,'p76-261105-tenant-'+s)) for s in ('a','b')]\n  for i,tenant in enumerate(ids):\n   with c.transaction():\n    c.execute(\"SELECT set_config('app.tenant_id',%s,true)\",(tenant,))\n    c.execute(\"INSERT INTO tenants(id,name) VALUES (%s,%s) ON CONFLICT(id) DO NOTHING\",(tenant,'synthetic-'+str(i)))\n    c.execute(\"INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,%s) ON CONFLICT(id) DO NOTHING\",(str(uuid.uuid5(uuid.NAMESPACE_URL,'p76-261105-store-'+str(i))),tenant,'synthetic-'+str(i)))\n  with psycopg.connect(os.environ['STOREOS_APP_DSN']) as app:\n   role=app.execute('SELECT rolsuper,rolbypassrls,rolcreatedb,rolcreaterole,rolreplication FROM pg_roles WHERE rolname=current_user').fetchone()\n   assert role==(False,False,False,False,False)\n   tls=app.execute('SELECT ssl,version,cipher FROM pg_stat_ssl WHERE pid=pg_backend_pid()').fetchone()\n   assert tls[0]\n   assert app.execute('SELECT count(*) FROM stores').fetchone()[0]==0\n   app.execute(\"SELECT set_config('app.tenant_id',%s,true)\",(ids[0],))\n   assert app.execute('SELECT DISTINCT tenant_id::text FROM stores').fetchall()==[(ids[0],)]\n   assert app.execute('SELECT count(*) FROM stores WHERE tenant_id=%s',(ids[1],)).fetchone()[0]==0\n   out.update(app_nonprivileged=True,tls={'enabled':tls[0],'version':tls[1],'cipher':tls[2]},two_tenant_rls=True)\n  applied,skipped=apply_migrations(admin)\n  out['rerun']={'applied':len(applied),'skipped':len(skipped)}\nprint('STOREOS_DB_PROBE '+json.dumps(out),flush=True)\nsys.exit(0 if out['production_migration_complete'] else 1)\n"
+            ],
+            "env": [
+              {
+                "name": "STOREOS_MIGRATION_DSN",
+                "valueSource": {
+                  "secretKeyRef": {
+                    "secret": "storeos-stg-storeos-migration-dsn",
+                    "version": "1"
+                  }
+                }
+              },
+              {
+                "name": "STOREOS_APP_DSN",
+                "valueSource": {
+                  "secretKeyRef": {
+                    "secret": "storeos-stg-storeos-app-dsn",
+                    "version": "1"
+                  }
+                }
+              },
+              {
+                "name": "APP_ENV",
+                "value": "prod"
+              },
+              {
+                "name": "STOREOS_PRODUCTION_MIGRATIONS",
+                "value": "1"
+              },
+              {
+                "name": "STOREOS_TRACE_SINK",
+                "value": "none"
+              },
+              {
+                "name": "LANGSMITH_TRACING",
+                "value": "false"
+              },
+              {
+                "name": "LANGSMITH_TRACING_V2",
+                "value": "false"
+              },
+              {
+                "name": "LANGCHAIN_TRACING",
+                "value": "false"
+              },
+              {
+                "name": "LANGCHAIN_TRACING_V2",
+                "value": "false"
+              },
+              {
+                "name": "AGENT_REMOTE_EXECUTION",
+                "value": "false"
+              },
+              {
+                "name": "AGENT_REMOTE_PORTS",
+                "value": "false"
+              },
+              {
+                "name": "AGENT_REMOTE_STORE",
+                "value": "false"
+              },
+              {
+                "name": "AGENT_REMOTE_DISPATCH",
+                "value": "false"
+              }
+            ],
+            "resources": {
+              "limits": {
+                "cpu": "1",
+                "memory": "512Mi"
+              }
+            }
+          }
+        ],
+        "maxRetries": 0,
+        "timeout": "600s",
+        "serviceAccount": "storeos-stg-migrate@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+        "executionEnvironment": "EXECUTION_ENVIRONMENT_GEN2",
+        "vpcAccess": {
+          "egress": "ALL_TRAFFIC",
+          "networkInterfaces": [
+            {
+              "network": "storeos-stg",
+              "subnetwork": "storeos-stg"
+            }
+          ]
+        }
+      }
+    },
+    "observedGeneration": "1",
+    "terminalCondition": {
+      "type": "Ready",
+      "state": "CONDITION_SUCCEEDED",
+      "lastTransitionTime": "2026-11-05T05:21:10.953416Z"
+    },
+    "latestCreatedExecution": {},
+    "satisfiesPzs": true,
+    "etag": "\"CMGksNcGENjAnzo/cHJvamVjdHMvc3RvcmVvcy1wNzYtc3RnLTI2MTEwNS03YWJkZTUvbG9jYXRpb25zL2FzaWEtbm9ydGhlYXN0My9qb2JzL3N0b3Jlb3Mtc3RnLWRiLXF1YWxpZmljYXRpb24\""
+  }
+}

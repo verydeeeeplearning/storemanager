@@ -85,6 +85,7 @@ def test_bootstrap_creates_seoul_only_empty_secrets_with_scoped_access() -> None
     source = _source()
     expected_runtime_keys = [
         "STOREOS_APP_DSN",
+        "STOREOS_WORKSPACE_PROVISIONING_DSN",
         "DEEPSEEK_API_KEY",
         "OPENAI_API_KEY",
         "KP_APP_DATABASE_URL",

@@ -1,0 +1,60 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 7,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "revokes_the_new_key_too",
+      "file": "src/infrastructure/api/onboarding.py",
+      "detected": true,
+      "tests": 7,
+      "failed_tests": [
+        "test_registering_the_same_card_again_never_revokes_the_live_key"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "never_revokes",
+      "file": "src/infrastructure/api/onboarding.py",
+      "detected": true,
+      "tests": 7,
+      "failed_tests": [
+        "test_replacing_the_card_revokes_the_previous_key_once",
+        "test_an_unconfirmed_revoke_keeps_the_replacement_and_records_the_unconfirmed_key[false]",
+        "test_an_unconfirmed_revoke_keeps_the_replacement_and_records_the_unconfirmed_key[raises]",
+        "test_joining_with_a_new_card_revokes_the_card_it_replaces"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "unconfirmed_not_recorded",
+      "file": "src/infrastructure/api/onboarding.py",
+      "detected": true,
+      "tests": 7,
+      "failed_tests": [
+        "test_an_unconfirmed_revoke_keeps_the_replacement_and_records_the_unconfirmed_key[false]",
+        "test_an_unconfirmed_revoke_keeps_the_replacement_and_records_the_unconfirmed_key[raises]"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "revoke_failure_rolls_back_card",
+      "file": "src/infrastructure/api/onboarding.py",
+      "detected": true,
+      "tests": 7,
+      "failed_tests": [
+        "test_an_unconfirmed_revoke_keeps_the_replacement_and_records_the_unconfirmed_key[raises]"
+      ],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/infrastructure/api/onboarding.py": "94068c1d5fa16a2ed34da0ca177c729fe1a1afaa3c3d16d7c8a4268e36b847d7",
+    "test/integration/test_billing_replaced_key_revoke_pg.py": "750ad1b8e4e6bd9b50c267939a2fbbe4b79b6c2b09c7ca62696db01505d8614f"
+  }
+}

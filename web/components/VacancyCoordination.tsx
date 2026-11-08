@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { displayDateTime } from '@/lib/display-date';
+import { VacancyRevisionPanel } from '@/components/VacancyRevisionPanel';
 import { coordinationStateLabel, parseVacancyCoordination, type VacancyCoordinationRead } from '@/lib/vacancy-coordination';
 type Load = { kind: 'loading' | 'failed' | 'denied' } | { kind: 'ok'; value: VacancyCoordinationRead };
 async function read(vacancyId: string, storeId: string, signal?: AbortSignal): Promise<Load | null> {
@@ -42,6 +43,12 @@ export function VacancyCoordination({ vacancyId, storeId }: { vacancyId: string;
             {item.windows.map((window, index) => <p key={index}>가능 시간: {displayDateTime(window.startAt)} – {displayDateTime(window.endAt)}</p>)}
           </li>)}</ul>}
           <button className="button secondary" onClick={reload}>응답 다시 확인</button>
+          <VacancyRevisionPanel
+            vacancyId={vacancyId}
+            candidates={value.responses
+              .filter((item) => item.state === 'available')
+              .map((item) => ({ staffId: item.staffId, name: item.name }))}
+          />
         </>}
   </section>;
 }

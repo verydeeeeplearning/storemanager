@@ -1,0 +1,5777 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.15.8",
+  "variables": {
+    "allow_cleanup": {
+      "value": false
+    },
+    "approval": {
+      "value": {
+        "budget_ref": "user-20261105-two-hour-five-dollar-trial",
+        "cleanup_ref": "user-20261105-two-hour-five-dollar-trial",
+        "expires_at": "2026-11-05T07:04:52.826348+00:00",
+        "gcp_contact": true,
+        "resource_create": true,
+        "trial_ref": "p76-261105"
+      }
+    },
+    "project_id": {
+      "value": "storeos-p76-stg-261105-7abde5"
+    },
+    "project_number": {
+      "value": "286512413338"
+    },
+    "provision": {
+      "value": true
+    },
+    "runtime": {
+      "value": {
+        "enabled": false,
+        "execution_enabled": false,
+        "migration_enabled": false
+      }
+    },
+    "subnet_cidr": {
+      "value": "10.46.0.0/24"
+    }
+  },
+  "planned_values": {
+    "outputs": {
+      "api_origin": {
+        "sensitive": false,
+        "type": "dynamic",
+        "value": null
+      },
+      "object_bucket": {
+        "sensitive": false,
+        "type": "string",
+        "value": "storeos-p76-stg-261105-7abde5-storeos-stg-objects"
+      },
+      "sql_private_ip": {
+        "sensitive": false
+      },
+      "trial_contract": {
+        "sensitive": false,
+        "type": [
+          "object",
+          {
+            "api_secret_names": [
+              "set",
+              "string"
+            ],
+            "boundary": "string",
+            "dispatcher_secret_names": [
+              "set",
+              "string"
+            ],
+            "environment": "string",
+            "execution_enabled": "bool",
+            "expires_at": "string",
+            "graph_scope": [
+              "tuple",
+              [
+                "string",
+                "string",
+                "string",
+                "string",
+                "string"
+              ]
+            ],
+            "manual_jobs": [
+              "tuple",
+              []
+            ],
+            "project_id": "string",
+            "provisioning_enabled": "bool",
+            "region": "string",
+            "runtime_enabled": "bool"
+          }
+        ],
+        "value": {
+          "api_secret_names": [
+            "DATABASE_URL",
+            "DEEPSEEK_API_KEY",
+            "RUNTIME_ARTIFACT_MANIFEST_JSON",
+            "STOREOS_AGENT_EXECUTION_SIGNING_KEY",
+            "STOREOS_AGENT_INTERNAL_TOKEN"
+          ],
+          "boundary": "Terraform definition/mock qualification only. No Cloud acceptance, automatic expiry deletion, or hard billing cap.",
+          "dispatcher_secret_names": [
+            "DATABASE_URL",
+            "RUNTIME_ARTIFACT_MANIFEST_JSON",
+            "STOREOS_AGENT_EXECUTION_SIGNING_KEY",
+            "STOREOS_AGENT_INTERNAL_TOKEN",
+            "STOREOS_SERVICE_DSN"
+          ],
+          "environment": "staging",
+          "execution_enabled": false,
+          "expires_at": "2026-11-05T07:04:52.826348+00:00",
+          "graph_scope": [
+            "manager",
+            "patrol",
+            "concierge",
+            "dossier",
+            "replay"
+          ],
+          "manual_jobs": [],
+          "project_id": "storeos-p76-stg-261105-7abde5",
+          "provisioning_enabled": true,
+          "region": "asia-northeast3",
+          "runtime_enabled": false
+        }
+      }
+    },
+    "root_module": {
+      "resources": [
+        {
+          "address": "google_artifact_registry_repository.images[\"trial\"]",
+          "mode": "managed",
+          "type": "google_artifact_registry_repository",
+          "name": "images",
+          "index": "trial",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "cleanup_policies": [],
+            "cleanup_policy_dry_run": null,
+            "description": null,
+            "docker_config": [],
+            "effective_labels": {
+              "environment": "staging",
+              "goog-terraform-provisioned": "true",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "format": "DOCKER",
+            "kms_key_name": null,
+            "labels": {
+              "environment": "staging",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "location": "asia-northeast3",
+            "maven_config": [],
+            "mode": "STANDARD_REPOSITORY",
+            "project": "storeos-p76-stg-261105-7abde5",
+            "remote_repository_config": [],
+            "repository_id": "storeos-stg",
+            "terraform_labels": {
+              "environment": "staging",
+              "goog-terraform-provisioned": "true",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "timeouts": null,
+            "virtual_repository_config": []
+          },
+          "sensitive_values": {
+            "cleanup_policies": [],
+            "docker_config": [],
+            "effective_labels": {},
+            "labels": {},
+            "maven_config": [],
+            "remote_repository_config": [],
+            "terraform_labels": {},
+            "virtual_repository_config": [],
+            "vulnerability_scanning_config": []
+          }
+        },
+        {
+          "address": "google_compute_global_address.sql_range[\"trial\"]",
+          "mode": "managed",
+          "type": "google_compute_global_address",
+          "name": "sql_range",
+          "index": "trial",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "address_type": "INTERNAL",
+            "description": null,
+            "effective_labels": {
+              "goog-terraform-provisioned": "true"
+            },
+            "ip_version": null,
+            "labels": null,
+            "name": "storeos-stg-sql",
+            "prefix_length": 16,
+            "project": "storeos-p76-stg-261105-7abde5",
+            "purpose": "VPC_PEERING",
+            "terraform_labels": {
+              "goog-terraform-provisioned": "true"
+            },
+            "timeouts": null
+          },
+          "sensitive_values": {
+            "effective_labels": {},
+            "terraform_labels": {}
+          }
+        },
+        {
+          "address": "google_compute_network.trial[\"trial\"]",
+          "mode": "managed",
+          "type": "google_compute_network",
+          "name": "trial",
+          "index": "trial",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "auto_create_subnetworks": false,
+            "delete_default_routes_on_create": false,
+            "description": null,
+            "enable_ula_internal_ipv6": null,
+            "name": "storeos-stg",
+            "network_firewall_policy_enforcement_order": "AFTER_CLASSIC_FIREWALL",
+            "network_profile": null,
+            "params": [],
+            "project": "storeos-p76-stg-261105-7abde5",
+            "routing_mode": "REGIONAL",
+            "timeouts": null
+          },
+          "sensitive_values": {
+            "params": []
+          }
+        },
+        {
+          "address": "google_compute_subnetwork.trial[\"trial\"]",
+          "mode": "managed",
+          "type": "google_compute_subnetwork",
+          "name": "trial",
+          "index": "trial",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "description": null,
+            "ip_cidr_range": "10.46.0.0/24",
+            "ip_collection": null,
+            "ipv6_access_type": null,
+            "log_config": [],
+            "name": "storeos-stg",
+            "params": [],
+            "private_ip_google_access": true,
+            "project": "storeos-p76-stg-261105-7abde5",
+            "region": "asia-northeast3",
+            "reserved_internal_range": null,
+            "role": null,
+            "send_secondary_ip_range_if_empty": null,
+            "timeouts": null
+          },
+          "sensitive_values": {
+            "log_config": [],
+            "params": [],
+            "secondary_ip_range": []
+          }
+        },
+        {
+          "address": "google_project_service.enabled[\"artifactregistry.googleapis.com\"]",
+          "mode": "managed",
+          "type": "google_project_service",
+          "name": "enabled",
+          "index": "artifactregistry.googleapis.com",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "disable_dependent_services": false,
+            "disable_on_destroy": false,
+            "project": "storeos-p76-stg-261105-7abde5",
+            "service": "artifactregistry.googleapis.com",
+            "timeouts": null
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "google_project_service.enabled[\"compute.googleapis.com\"]",
+          "mode": "managed",
+          "type": "google_project_service",
+          "name": "enabled",
+          "index": "compute.googleapis.com",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "disable_dependent_services": false,
+            "disable_on_destroy": false,
+            "project": "storeos-p76-stg-261105-7abde5",
+            "service": "compute.googleapis.com",
+            "timeouts": null
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "google_project_service.enabled[\"iam.googleapis.com\"]",
+          "mode": "managed",
+          "type": "google_project_service",
+          "name": "enabled",
+          "index": "iam.googleapis.com",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "disable_dependent_services": false,
+            "disable_on_destroy": false,
+            "project": "storeos-p76-stg-261105-7abde5",
+            "service": "iam.googleapis.com",
+            "timeouts": null
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "google_project_service.enabled[\"iamcredentials.googleapis.com\"]",
+          "mode": "managed",
+          "type": "google_project_service",
+          "name": "enabled",
+          "index": "iamcredentials.googleapis.com",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "disable_dependent_services": false,
+            "disable_on_destroy": false,
+            "project": "storeos-p76-stg-261105-7abde5",
+            "service": "iamcredentials.googleapis.com",
+            "timeouts": null
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "google_project_service.enabled[\"run.googleapis.com\"]",
+          "mode": "managed",
+          "type": "google_project_service",
+          "name": "enabled",
+          "index": "run.googleapis.com",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "disable_dependent_services": false,
+            "disable_on_destroy": false,
+            "project": "storeos-p76-stg-261105-7abde5",
+            "service": "run.googleapis.com",
+            "timeouts": null
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "google_project_service.enabled[\"secretmanager.googleapis.com\"]",
+          "mode": "managed",
+          "type": "google_project_service",
+          "name": "enabled",
+          "index": "secretmanager.googleapis.com",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "disable_dependent_services": false,
+            "disable_on_destroy": false,
+            "project": "storeos-p76-stg-261105-7abde5",
+            "service": "secretmanager.googleapis.com",
+            "timeouts": null
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "google_project_service.enabled[\"servicenetworking.googleapis.com\"]",
+          "mode": "managed",
+          "type": "google_project_service",
+          "name": "enabled",
+          "index": "servicenetworking.googleapis.com",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "disable_dependent_services": false,
+            "disable_on_destroy": false,
+            "project": "storeos-p76-stg-261105-7abde5",
+            "service": "servicenetworking.googleapis.com",
+            "timeouts": null
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "google_project_service.enabled[\"sqladmin.googleapis.com\"]",
+          "mode": "managed",
+          "type": "google_project_service",
+          "name": "enabled",
+          "index": "sqladmin.googleapis.com",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "disable_dependent_services": false,
+            "disable_on_destroy": false,
+            "project": "storeos-p76-stg-261105-7abde5",
+            "service": "sqladmin.googleapis.com",
+            "timeouts": null
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "google_project_service.enabled[\"storage.googleapis.com\"]",
+          "mode": "managed",
+          "type": "google_project_service",
+          "name": "enabled",
+          "index": "storage.googleapis.com",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "disable_dependent_services": false,
+            "disable_on_destroy": false,
+            "project": "storeos-p76-stg-261105-7abde5",
+            "service": "storage.googleapis.com",
+            "timeouts": null
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "google_secret_manager_secret.runtime[\"DATABASE_URL\"]",
+          "mode": "managed",
+          "type": "google_secret_manager_secret",
+          "name": "runtime",
+          "index": "DATABASE_URL",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "annotations": null,
+            "deletion_protection": false,
+            "effective_labels": {
+              "environment": "staging",
+              "goog-terraform-provisioned": "true",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "labels": {
+              "environment": "staging",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "project": "storeos-p76-stg-261105-7abde5",
+            "replication": [
+              {
+                "auto": [],
+                "user_managed": [
+                  {
+                    "replicas": [
+                      {
+                        "customer_managed_encryption": [],
+                        "location": "asia-northeast3"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "rotation": [],
+            "secret_id": "storeos-stg-database-url",
+            "tags": null,
+            "terraform_labels": {
+              "environment": "staging",
+              "goog-terraform-provisioned": "true",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "timeouts": null,
+            "topics": [],
+            "ttl": null,
+            "version_aliases": null,
+            "version_destroy_ttl": null
+          },
+          "sensitive_values": {
+            "effective_annotations": {},
+            "effective_labels": {},
+            "labels": {},
+            "replication": [
+              {
+                "auto": [],
+                "user_managed": [
+                  {
+                    "replicas": [
+                      {
+                        "customer_managed_encryption": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "rotation": [],
+            "terraform_labels": {},
+            "topics": []
+          }
+        },
+        {
+          "address": "google_secret_manager_secret.runtime[\"DEEPSEEK_API_KEY\"]",
+          "mode": "managed",
+          "type": "google_secret_manager_secret",
+          "name": "runtime",
+          "index": "DEEPSEEK_API_KEY",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "annotations": null,
+            "deletion_protection": false,
+            "effective_labels": {
+              "environment": "staging",
+              "goog-terraform-provisioned": "true",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "labels": {
+              "environment": "staging",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "project": "storeos-p76-stg-261105-7abde5",
+            "replication": [
+              {
+                "auto": [],
+                "user_managed": [
+                  {
+                    "replicas": [
+                      {
+                        "customer_managed_encryption": [],
+                        "location": "asia-northeast3"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "rotation": [],
+            "secret_id": "storeos-stg-deepseek-api-key",
+            "tags": null,
+            "terraform_labels": {
+              "environment": "staging",
+              "goog-terraform-provisioned": "true",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "timeouts": null,
+            "topics": [],
+            "ttl": null,
+            "version_aliases": null,
+            "version_destroy_ttl": null
+          },
+          "sensitive_values": {
+            "effective_annotations": {},
+            "effective_labels": {},
+            "labels": {},
+            "replication": [
+              {
+                "auto": [],
+                "user_managed": [
+                  {
+                    "replicas": [
+                      {
+                        "customer_managed_encryption": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "rotation": [],
+            "terraform_labels": {},
+            "topics": []
+          }
+        },
+        {
+          "address": "google_secret_manager_secret.runtime[\"LAB01_TRUSTED_REVIEWER_KEYS_JSON\"]",
+          "mode": "managed",
+          "type": "google_secret_manager_secret",
+          "name": "runtime",
+          "index": "LAB01_TRUSTED_REVIEWER_KEYS_JSON",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "annotations": null,
+            "deletion_protection": false,
+            "effective_labels": {
+              "environment": "staging",
+              "goog-terraform-provisioned": "true",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "labels": {
+              "environment": "staging",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "project": "storeos-p76-stg-261105-7abde5",
+            "replication": [
+              {
+                "auto": [],
+                "user_managed": [
+                  {
+                    "replicas": [
+                      {
+                        "customer_managed_encryption": [],
+                        "location": "asia-northeast3"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "rotation": [],
+            "secret_id": "storeos-stg-lab01-trusted-reviewer-keys-json",
+            "tags": null,
+            "terraform_labels": {
+              "environment": "staging",
+              "goog-terraform-provisioned": "true",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "timeouts": null,
+            "topics": [],
+            "ttl": null,
+            "version_aliases": null,
+            "version_destroy_ttl": null
+          },
+          "sensitive_values": {
+            "effective_annotations": {},
+            "effective_labels": {},
+            "labels": {},
+            "replication": [
+              {
+                "auto": [],
+                "user_managed": [
+                  {
+                    "replicas": [
+                      {
+                        "customer_managed_encryption": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "rotation": [],
+            "terraform_labels": {},
+            "topics": []
+          }
+        },
+        {
+          "address": "google_secret_manager_secret.runtime[\"MODEL_SCHEMAS_JSON\"]",
+          "mode": "managed",
+          "type": "google_secret_manager_secret",
+          "name": "runtime",
+          "index": "MODEL_SCHEMAS_JSON",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "annotations": null,
+            "deletion_protection": false,
+            "effective_labels": {
+              "environment": "staging",
+              "goog-terraform-provisioned": "true",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "labels": {
+              "environment": "staging",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "project": "storeos-p76-stg-261105-7abde5",
+            "replication": [
+              {
+                "auto": [],
+                "user_managed": [
+                  {
+                    "replicas": [
+                      {
+                        "customer_managed_encryption": [],
+                        "location": "asia-northeast3"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "rotation": [],
+            "secret_id": "storeos-stg-model-schemas-json",
+            "tags": null,
+            "terraform_labels": {
+              "environment": "staging",
+              "goog-terraform-provisioned": "true",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "timeouts": null,
+            "topics": [],
+            "ttl": null,
+            "version_aliases": null,
+            "version_destroy_ttl": null
+          },
+          "sensitive_values": {
+            "effective_annotations": {},
+            "effective_labels": {},
+            "labels": {},
+            "replication": [
+              {
+                "auto": [],
+                "user_managed": [
+                  {
+                    "replicas": [
+                      {
+                        "customer_managed_encryption": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "rotation": [],
+            "terraform_labels": {},
+            "topics": []
+          }
+        },
+        {
+          "address": "google_secret_manager_secret.runtime[\"RUNTIME_ARTIFACT_MANIFEST_JSON\"]",
+          "mode": "managed",
+          "type": "google_secret_manager_secret",
+          "name": "runtime",
+          "index": "RUNTIME_ARTIFACT_MANIFEST_JSON",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "annotations": null,
+            "deletion_protection": false,
+            "effective_labels": {
+              "environment": "staging",
+              "goog-terraform-provisioned": "true",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "labels": {
+              "environment": "staging",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "project": "storeos-p76-stg-261105-7abde5",
+            "replication": [
+              {
+                "auto": [],
+                "user_managed": [
+                  {
+                    "replicas": [
+                      {
+                        "customer_managed_encryption": [],
+                        "location": "asia-northeast3"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "rotation": [],
+            "secret_id": "storeos-stg-runtime-artifact-manifest-json",
+            "tags": null,
+            "terraform_labels": {
+              "environment": "staging",
+              "goog-terraform-provisioned": "true",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "timeouts": null,
+            "topics": [],
+            "ttl": null,
+            "version_aliases": null,
+            "version_destroy_ttl": null
+          },
+          "sensitive_values": {
+            "effective_annotations": {},
+            "effective_labels": {},
+            "labels": {},
+            "replication": [
+              {
+                "auto": [],
+                "user_managed": [
+                  {
+                    "replicas": [
+                      {
+                        "customer_managed_encryption": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "rotation": [],
+            "terraform_labels": {},
+            "topics": []
+          }
+        },
+        {
+          "address": "google_secret_manager_secret.runtime[\"STOREOS_AGENT_EXECUTION_SIGNING_KEY\"]",
+          "mode": "managed",
+          "type": "google_secret_manager_secret",
+          "name": "runtime",
+          "index": "STOREOS_AGENT_EXECUTION_SIGNING_KEY",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "annotations": null,
+            "deletion_protection": false,
+            "effective_labels": {
+              "environment": "staging",
+              "goog-terraform-provisioned": "true",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "labels": {
+              "environment": "staging",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "project": "storeos-p76-stg-261105-7abde5",
+            "replication": [
+              {
+                "auto": [],
+                "user_managed": [
+                  {
+                    "replicas": [
+                      {
+                        "customer_managed_encryption": [],
+                        "location": "asia-northeast3"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "rotation": [],
+            "secret_id": "storeos-stg-storeos-agent-execution-signing-key",
+            "tags": null,
+            "terraform_labels": {
+              "environment": "staging",
+              "goog-terraform-provisioned": "true",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "timeouts": null,
+            "topics": [],
+            "ttl": null,
+            "version_aliases": null,
+            "version_destroy_ttl": null
+          },
+          "sensitive_values": {
+            "effective_annotations": {},
+            "effective_labels": {},
+            "labels": {},
+            "replication": [
+              {
+                "auto": [],
+                "user_managed": [
+                  {
+                    "replicas": [
+                      {
+                        "customer_managed_encryption": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "rotation": [],
+            "terraform_labels": {},
+            "topics": []
+          }
+        },
+        {
+          "address": "google_secret_manager_secret.runtime[\"STOREOS_AGENT_INTERNAL_TOKEN\"]",
+          "mode": "managed",
+          "type": "google_secret_manager_secret",
+          "name": "runtime",
+          "index": "STOREOS_AGENT_INTERNAL_TOKEN",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "annotations": null,
+            "deletion_protection": false,
+            "effective_labels": {
+              "environment": "staging",
+              "goog-terraform-provisioned": "true",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "labels": {
+              "environment": "staging",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "project": "storeos-p76-stg-261105-7abde5",
+            "replication": [
+              {
+                "auto": [],
+                "user_managed": [
+                  {
+                    "replicas": [
+                      {
+                        "customer_managed_encryption": [],
+                        "location": "asia-northeast3"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "rotation": [],
+            "secret_id": "storeos-stg-storeos-agent-internal-token",
+            "tags": null,
+            "terraform_labels": {
+              "environment": "staging",
+              "goog-terraform-provisioned": "true",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "timeouts": null,
+            "topics": [],
+            "ttl": null,
+            "version_aliases": null,
+            "version_destroy_ttl": null
+          },
+          "sensitive_values": {
+            "effective_annotations": {},
+            "effective_labels": {},
+            "labels": {},
+            "replication": [
+              {
+                "auto": [],
+                "user_managed": [
+                  {
+                    "replicas": [
+                      {
+                        "customer_managed_encryption": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "rotation": [],
+            "terraform_labels": {},
+            "topics": []
+          }
+        },
+        {
+          "address": "google_secret_manager_secret.runtime[\"STOREOS_APP_DSN\"]",
+          "mode": "managed",
+          "type": "google_secret_manager_secret",
+          "name": "runtime",
+          "index": "STOREOS_APP_DSN",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "annotations": null,
+            "deletion_protection": false,
+            "effective_labels": {
+              "environment": "staging",
+              "goog-terraform-provisioned": "true",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "labels": {
+              "environment": "staging",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "project": "storeos-p76-stg-261105-7abde5",
+            "replication": [
+              {
+                "auto": [],
+                "user_managed": [
+                  {
+                    "replicas": [
+                      {
+                        "customer_managed_encryption": [],
+                        "location": "asia-northeast3"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "rotation": [],
+            "secret_id": "storeos-stg-storeos-app-dsn",
+            "tags": null,
+            "terraform_labels": {
+              "environment": "staging",
+              "goog-terraform-provisioned": "true",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "timeouts": null,
+            "topics": [],
+            "ttl": null,
+            "version_aliases": null,
+            "version_destroy_ttl": null
+          },
+          "sensitive_values": {
+            "effective_annotations": {},
+            "effective_labels": {},
+            "labels": {},
+            "replication": [
+              {
+                "auto": [],
+                "user_managed": [
+                  {
+                    "replicas": [
+                      {
+                        "customer_managed_encryption": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "rotation": [],
+            "terraform_labels": {},
+            "topics": []
+          }
+        },
+        {
+          "address": "google_secret_manager_secret.runtime[\"STOREOS_MIGRATION_DSN\"]",
+          "mode": "managed",
+          "type": "google_secret_manager_secret",
+          "name": "runtime",
+          "index": "STOREOS_MIGRATION_DSN",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "annotations": null,
+            "deletion_protection": false,
+            "effective_labels": {
+              "environment": "staging",
+              "goog-terraform-provisioned": "true",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "labels": {
+              "environment": "staging",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "project": "storeos-p76-stg-261105-7abde5",
+            "replication": [
+              {
+                "auto": [],
+                "user_managed": [
+                  {
+                    "replicas": [
+                      {
+                        "customer_managed_encryption": [],
+                        "location": "asia-northeast3"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "rotation": [],
+            "secret_id": "storeos-stg-storeos-migration-dsn",
+            "tags": null,
+            "terraform_labels": {
+              "environment": "staging",
+              "goog-terraform-provisioned": "true",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "timeouts": null,
+            "topics": [],
+            "ttl": null,
+            "version_aliases": null,
+            "version_destroy_ttl": null
+          },
+          "sensitive_values": {
+            "effective_annotations": {},
+            "effective_labels": {},
+            "labels": {},
+            "replication": [
+              {
+                "auto": [],
+                "user_managed": [
+                  {
+                    "replicas": [
+                      {
+                        "customer_managed_encryption": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "rotation": [],
+            "terraform_labels": {},
+            "topics": []
+          }
+        },
+        {
+          "address": "google_secret_manager_secret.runtime[\"STOREOS_SERVICE_DSN\"]",
+          "mode": "managed",
+          "type": "google_secret_manager_secret",
+          "name": "runtime",
+          "index": "STOREOS_SERVICE_DSN",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "annotations": null,
+            "deletion_protection": false,
+            "effective_labels": {
+              "environment": "staging",
+              "goog-terraform-provisioned": "true",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "labels": {
+              "environment": "staging",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "project": "storeos-p76-stg-261105-7abde5",
+            "replication": [
+              {
+                "auto": [],
+                "user_managed": [
+                  {
+                    "replicas": [
+                      {
+                        "customer_managed_encryption": [],
+                        "location": "asia-northeast3"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "rotation": [],
+            "secret_id": "storeos-stg-storeos-service-dsn",
+            "tags": null,
+            "terraform_labels": {
+              "environment": "staging",
+              "goog-terraform-provisioned": "true",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "timeouts": null,
+            "topics": [],
+            "ttl": null,
+            "version_aliases": null,
+            "version_destroy_ttl": null
+          },
+          "sensitive_values": {
+            "effective_annotations": {},
+            "effective_labels": {},
+            "labels": {},
+            "replication": [
+              {
+                "auto": [],
+                "user_managed": [
+                  {
+                    "replicas": [
+                      {
+                        "customer_managed_encryption": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "rotation": [],
+            "terraform_labels": {},
+            "topics": []
+          }
+        },
+        {
+          "address": "google_secret_manager_secret_iam_member.runtime[\"api:DATABASE_URL\"]",
+          "mode": "managed",
+          "type": "google_secret_manager_secret_iam_member",
+          "name": "runtime",
+          "index": "api:DATABASE_URL",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "condition": [],
+            "member": "serviceAccount:storeos-stg-api@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+            "project": "storeos-p76-stg-261105-7abde5",
+            "role": "roles/secretmanager.secretAccessor",
+            "secret_id": "storeos-stg-database-url"
+          },
+          "sensitive_values": {
+            "condition": []
+          }
+        },
+        {
+          "address": "google_secret_manager_secret_iam_member.runtime[\"api:DEEPSEEK_API_KEY\"]",
+          "mode": "managed",
+          "type": "google_secret_manager_secret_iam_member",
+          "name": "runtime",
+          "index": "api:DEEPSEEK_API_KEY",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "condition": [],
+            "member": "serviceAccount:storeos-stg-api@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+            "project": "storeos-p76-stg-261105-7abde5",
+            "role": "roles/secretmanager.secretAccessor",
+            "secret_id": "storeos-stg-deepseek-api-key"
+          },
+          "sensitive_values": {
+            "condition": []
+          }
+        },
+        {
+          "address": "google_secret_manager_secret_iam_member.runtime[\"api:MODEL_SCHEMAS_JSON\"]",
+          "mode": "managed",
+          "type": "google_secret_manager_secret_iam_member",
+          "name": "runtime",
+          "index": "api:MODEL_SCHEMAS_JSON",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "condition": [],
+            "member": "serviceAccount:storeos-stg-api@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+            "project": "storeos-p76-stg-261105-7abde5",
+            "role": "roles/secretmanager.secretAccessor",
+            "secret_id": "storeos-stg-model-schemas-json"
+          },
+          "sensitive_values": {
+            "condition": []
+          }
+        },
+        {
+          "address": "google_secret_manager_secret_iam_member.runtime[\"api:RUNTIME_ARTIFACT_MANIFEST_JSON\"]",
+          "mode": "managed",
+          "type": "google_secret_manager_secret_iam_member",
+          "name": "runtime",
+          "index": "api:RUNTIME_ARTIFACT_MANIFEST_JSON",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "condition": [],
+            "member": "serviceAccount:storeos-stg-api@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+            "project": "storeos-p76-stg-261105-7abde5",
+            "role": "roles/secretmanager.secretAccessor",
+            "secret_id": "storeos-stg-runtime-artifact-manifest-json"
+          },
+          "sensitive_values": {
+            "condition": []
+          }
+        },
+        {
+          "address": "google_secret_manager_secret_iam_member.runtime[\"api:STOREOS_AGENT_EXECUTION_SIGNING_KEY\"]",
+          "mode": "managed",
+          "type": "google_secret_manager_secret_iam_member",
+          "name": "runtime",
+          "index": "api:STOREOS_AGENT_EXECUTION_SIGNING_KEY",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "condition": [],
+            "member": "serviceAccount:storeos-stg-api@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+            "project": "storeos-p76-stg-261105-7abde5",
+            "role": "roles/secretmanager.secretAccessor",
+            "secret_id": "storeos-stg-storeos-agent-execution-signing-key"
+          },
+          "sensitive_values": {
+            "condition": []
+          }
+        },
+        {
+          "address": "google_secret_manager_secret_iam_member.runtime[\"api:STOREOS_AGENT_INTERNAL_TOKEN\"]",
+          "mode": "managed",
+          "type": "google_secret_manager_secret_iam_member",
+          "name": "runtime",
+          "index": "api:STOREOS_AGENT_INTERNAL_TOKEN",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "condition": [],
+            "member": "serviceAccount:storeos-stg-api@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+            "project": "storeos-p76-stg-261105-7abde5",
+            "role": "roles/secretmanager.secretAccessor",
+            "secret_id": "storeos-stg-storeos-agent-internal-token"
+          },
+          "sensitive_values": {
+            "condition": []
+          }
+        },
+        {
+          "address": "google_secret_manager_secret_iam_member.runtime[\"dispatcher:DATABASE_URL\"]",
+          "mode": "managed",
+          "type": "google_secret_manager_secret_iam_member",
+          "name": "runtime",
+          "index": "dispatcher:DATABASE_URL",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "condition": [],
+            "member": "serviceAccount:storeos-stg-dispatcher@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+            "project": "storeos-p76-stg-261105-7abde5",
+            "role": "roles/secretmanager.secretAccessor",
+            "secret_id": "storeos-stg-database-url"
+          },
+          "sensitive_values": {
+            "condition": []
+          }
+        },
+        {
+          "address": "google_secret_manager_secret_iam_member.runtime[\"dispatcher:RUNTIME_ARTIFACT_MANIFEST_JSON\"]",
+          "mode": "managed",
+          "type": "google_secret_manager_secret_iam_member",
+          "name": "runtime",
+          "index": "dispatcher:RUNTIME_ARTIFACT_MANIFEST_JSON",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "condition": [],
+            "member": "serviceAccount:storeos-stg-dispatcher@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+            "project": "storeos-p76-stg-261105-7abde5",
+            "role": "roles/secretmanager.secretAccessor",
+            "secret_id": "storeos-stg-runtime-artifact-manifest-json"
+          },
+          "sensitive_values": {
+            "condition": []
+          }
+        },
+        {
+          "address": "google_secret_manager_secret_iam_member.runtime[\"dispatcher:STOREOS_AGENT_EXECUTION_SIGNING_KEY\"]",
+          "mode": "managed",
+          "type": "google_secret_manager_secret_iam_member",
+          "name": "runtime",
+          "index": "dispatcher:STOREOS_AGENT_EXECUTION_SIGNING_KEY",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "condition": [],
+            "member": "serviceAccount:storeos-stg-dispatcher@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+            "project": "storeos-p76-stg-261105-7abde5",
+            "role": "roles/secretmanager.secretAccessor",
+            "secret_id": "storeos-stg-storeos-agent-execution-signing-key"
+          },
+          "sensitive_values": {
+            "condition": []
+          }
+        },
+        {
+          "address": "google_secret_manager_secret_iam_member.runtime[\"dispatcher:STOREOS_AGENT_INTERNAL_TOKEN\"]",
+          "mode": "managed",
+          "type": "google_secret_manager_secret_iam_member",
+          "name": "runtime",
+          "index": "dispatcher:STOREOS_AGENT_INTERNAL_TOKEN",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "condition": [],
+            "member": "serviceAccount:storeos-stg-dispatcher@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+            "project": "storeos-p76-stg-261105-7abde5",
+            "role": "roles/secretmanager.secretAccessor",
+            "secret_id": "storeos-stg-storeos-agent-internal-token"
+          },
+          "sensitive_values": {
+            "condition": []
+          }
+        },
+        {
+          "address": "google_secret_manager_secret_iam_member.runtime[\"dispatcher:STOREOS_SERVICE_DSN\"]",
+          "mode": "managed",
+          "type": "google_secret_manager_secret_iam_member",
+          "name": "runtime",
+          "index": "dispatcher:STOREOS_SERVICE_DSN",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "condition": [],
+            "member": "serviceAccount:storeos-stg-dispatcher@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+            "project": "storeos-p76-stg-261105-7abde5",
+            "role": "roles/secretmanager.secretAccessor",
+            "secret_id": "storeos-stg-storeos-service-dsn"
+          },
+          "sensitive_values": {
+            "condition": []
+          }
+        },
+        {
+          "address": "google_secret_manager_secret_iam_member.runtime[\"migrate:LAB01_TRUSTED_REVIEWER_KEYS_JSON\"]",
+          "mode": "managed",
+          "type": "google_secret_manager_secret_iam_member",
+          "name": "runtime",
+          "index": "migrate:LAB01_TRUSTED_REVIEWER_KEYS_JSON",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "condition": [],
+            "member": "serviceAccount:storeos-stg-migrate@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+            "project": "storeos-p76-stg-261105-7abde5",
+            "role": "roles/secretmanager.secretAccessor",
+            "secret_id": "storeos-stg-lab01-trusted-reviewer-keys-json"
+          },
+          "sensitive_values": {
+            "condition": []
+          }
+        },
+        {
+          "address": "google_secret_manager_secret_iam_member.runtime[\"migrate:STOREOS_APP_DSN\"]",
+          "mode": "managed",
+          "type": "google_secret_manager_secret_iam_member",
+          "name": "runtime",
+          "index": "migrate:STOREOS_APP_DSN",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "condition": [],
+            "member": "serviceAccount:storeos-stg-migrate@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+            "project": "storeos-p76-stg-261105-7abde5",
+            "role": "roles/secretmanager.secretAccessor",
+            "secret_id": "storeos-stg-storeos-app-dsn"
+          },
+          "sensitive_values": {
+            "condition": []
+          }
+        },
+        {
+          "address": "google_secret_manager_secret_iam_member.runtime[\"migrate:STOREOS_MIGRATION_DSN\"]",
+          "mode": "managed",
+          "type": "google_secret_manager_secret_iam_member",
+          "name": "runtime",
+          "index": "migrate:STOREOS_MIGRATION_DSN",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "condition": [],
+            "member": "serviceAccount:storeos-stg-migrate@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+            "project": "storeos-p76-stg-261105-7abde5",
+            "role": "roles/secretmanager.secretAccessor",
+            "secret_id": "storeos-stg-storeos-migration-dsn"
+          },
+          "sensitive_values": {
+            "condition": []
+          }
+        },
+        {
+          "address": "google_service_account.runtime[\"api\"]",
+          "mode": "managed",
+          "type": "google_service_account",
+          "name": "runtime",
+          "index": "api",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "account_id": "storeos-stg-api",
+            "create_ignore_already_exists": null,
+            "description": null,
+            "disabled": false,
+            "display_name": "Store OS staging api",
+            "email": "storeos-stg-api@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+            "member": "serviceAccount:storeos-stg-api@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+            "project": "storeos-p76-stg-261105-7abde5",
+            "timeouts": null
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "google_service_account.runtime[\"dispatcher\"]",
+          "mode": "managed",
+          "type": "google_service_account",
+          "name": "runtime",
+          "index": "dispatcher",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "account_id": "storeos-stg-dispatcher",
+            "create_ignore_already_exists": null,
+            "description": null,
+            "disabled": false,
+            "display_name": "Store OS staging dispatcher",
+            "email": "storeos-stg-dispatcher@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+            "member": "serviceAccount:storeos-stg-dispatcher@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+            "project": "storeos-p76-stg-261105-7abde5",
+            "timeouts": null
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "google_service_account.runtime[\"migrate\"]",
+          "mode": "managed",
+          "type": "google_service_account",
+          "name": "runtime",
+          "index": "migrate",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "account_id": "storeos-stg-migrate",
+            "create_ignore_already_exists": null,
+            "description": null,
+            "disabled": false,
+            "display_name": "Store OS staging migrate",
+            "email": "storeos-stg-migrate@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+            "member": "serviceAccount:storeos-stg-migrate@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+            "project": "storeos-p76-stg-261105-7abde5",
+            "timeouts": null
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "google_service_account_iam_member.api_signer[\"trial\"]",
+          "mode": "managed",
+          "type": "google_service_account_iam_member",
+          "name": "api_signer",
+          "index": "trial",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "condition": [],
+            "member": "serviceAccount:storeos-stg-api@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+            "role": "roles/iam.serviceAccountTokenCreator"
+          },
+          "sensitive_values": {
+            "condition": []
+          }
+        },
+        {
+          "address": "google_service_networking_connection.sql[\"trial\"]",
+          "mode": "managed",
+          "type": "google_service_networking_connection",
+          "name": "sql",
+          "index": "trial",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "deletion_policy": null,
+            "reserved_peering_ranges": [
+              "storeos-stg-sql"
+            ],
+            "service": "servicenetworking.googleapis.com",
+            "timeouts": null,
+            "update_on_creation_fail": null
+          },
+          "sensitive_values": {
+            "reserved_peering_ranges": [
+              false
+            ]
+          }
+        },
+        {
+          "address": "google_sql_database.trial[\"trial\"]",
+          "mode": "managed",
+          "type": "google_sql_database",
+          "name": "trial",
+          "index": "trial",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "deletion_policy": "DELETE",
+            "instance": "storeos-stg-state",
+            "name": "storeos",
+            "project": "storeos-p76-stg-261105-7abde5",
+            "timeouts": null
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "google_sql_database_instance.trial[\"trial\"]",
+          "mode": "managed",
+          "type": "google_sql_database_instance",
+          "name": "trial",
+          "index": "trial",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "clone": [],
+            "database_version": "POSTGRES_16",
+            "deletion_protection": true,
+            "name": "storeos-stg-state",
+            "project": "storeos-p76-stg-261105-7abde5",
+            "region": "asia-northeast3",
+            "restore_backup_context": [],
+            "root_password": null,
+            "settings": [
+              {
+                "activation_policy": "ALWAYS",
+                "active_directory_config": [],
+                "advanced_machine_features": [],
+                "availability_type": "ZONAL",
+                "backup_configuration": [
+                  {
+                    "backup_retention_settings": [
+                      {
+                        "retained_backups": 1,
+                        "retention_unit": "COUNT"
+                      }
+                    ],
+                    "binary_log_enabled": null,
+                    "enabled": true,
+                    "location": null,
+                    "point_in_time_recovery_enabled": true,
+                    "start_time": "17:00",
+                    "transaction_log_retention_days": 1
+                  }
+                ],
+                "collation": null,
+                "database_flags": [],
+                "deletion_protection_enabled": true,
+                "deny_maintenance_period": [],
+                "disk_autoresize": false,
+                "disk_autoresize_limit": 0,
+                "disk_size": 20,
+                "disk_type": "PD_SSD",
+                "edition": "ENTERPRISE",
+                "enable_dataplex_integration": null,
+                "enable_google_ml_integration": null,
+                "ip_configuration": [
+                  {
+                    "allocated_ip_range": null,
+                    "authorized_networks": [],
+                    "custom_subject_alternative_names": null,
+                    "enable_private_path_for_google_cloud_services": null,
+                    "ipv4_enabled": false,
+                    "psc_config": [],
+                    "server_ca_pool": null,
+                    "ssl_mode": "ENCRYPTED_ONLY"
+                  }
+                ],
+                "maintenance_window": [],
+                "password_validation_policy": [],
+                "pricing_plan": "PER_USE",
+                "retain_backups_on_delete": null,
+                "sql_server_audit_config": [],
+                "tier": "db-custom-1-3840",
+                "time_zone": null,
+                "user_labels": {
+                  "environment": "staging",
+                  "managed-by": "terraform",
+                  "trial": "p76-261105"
+                }
+              }
+            ],
+            "timeouts": null
+          },
+          "sensitive_values": {
+            "available_maintenance_versions": [],
+            "clone": [],
+            "dns_names": [],
+            "ip_address": [],
+            "replica_configuration": [],
+            "replica_names": [],
+            "replication_cluster": [],
+            "restore_backup_context": [],
+            "root_password": true,
+            "server_ca_cert": true,
+            "settings": [
+              {
+                "active_directory_config": [],
+                "advanced_machine_features": [],
+                "backup_configuration": [
+                  {
+                    "backup_retention_settings": [
+                      {}
+                    ]
+                  }
+                ],
+                "connection_pool_config": [],
+                "data_cache_config": [],
+                "database_flags": [],
+                "deny_maintenance_period": [],
+                "insights_config": [],
+                "ip_configuration": [
+                  {
+                    "authorized_networks": [],
+                    "psc_config": []
+                  }
+                ],
+                "location_preference": [],
+                "maintenance_window": [],
+                "password_validation_policy": [],
+                "sql_server_audit_config": [],
+                "user_labels": {}
+              }
+            ]
+          }
+        },
+        {
+          "address": "google_storage_bucket.objects[\"trial\"]",
+          "mode": "managed",
+          "type": "google_storage_bucket",
+          "name": "objects",
+          "index": "trial",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 3,
+          "values": {
+            "autoclass": [],
+            "cors": [],
+            "custom_placement_config": [],
+            "default_event_based_hold": null,
+            "effective_labels": {
+              "environment": "staging",
+              "goog-terraform-provisioned": "true",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "enable_object_retention": null,
+            "encryption": [],
+            "force_destroy": false,
+            "hierarchical_namespace": [],
+            "ip_filter": [],
+            "labels": {
+              "environment": "staging",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "lifecycle_rule": [],
+            "location": "ASIA-NORTHEAST3",
+            "logging": [],
+            "name": "storeos-p76-stg-261105-7abde5-storeos-stg-objects",
+            "project": "storeos-p76-stg-261105-7abde5",
+            "public_access_prevention": "enforced",
+            "requester_pays": null,
+            "retention_policy": [],
+            "storage_class": "STANDARD",
+            "terraform_labels": {
+              "environment": "staging",
+              "goog-terraform-provisioned": "true",
+              "managed-by": "terraform",
+              "trial": "p76-261105"
+            },
+            "timeouts": null,
+            "uniform_bucket_level_access": true,
+            "versioning": [
+              {
+                "enabled": true
+              }
+            ]
+          },
+          "sensitive_values": {
+            "autoclass": [],
+            "cors": [],
+            "custom_placement_config": [],
+            "effective_labels": {},
+            "encryption": [],
+            "hierarchical_namespace": [],
+            "ip_filter": [],
+            "labels": {},
+            "lifecycle_rule": [],
+            "logging": [],
+            "retention_policy": [],
+            "soft_delete_policy": [],
+            "terraform_labels": {},
+            "versioning": [
+              {}
+            ],
+            "website": []
+          }
+        },
+        {
+          "address": "google_storage_bucket_iam_member.objects[\"api\"]",
+          "mode": "managed",
+          "type": "google_storage_bucket_iam_member",
+          "name": "objects",
+          "index": "api",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "bucket": "storeos-p76-stg-261105-7abde5-storeos-stg-objects",
+            "condition": [],
+            "member": "serviceAccount:storeos-stg-api@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+            "role": "roles/storage.objectAdmin"
+          },
+          "sensitive_values": {
+            "condition": []
+          }
+        },
+        {
+          "address": "google_storage_bucket_iam_member.objects[\"dispatcher\"]",
+          "mode": "managed",
+          "type": "google_storage_bucket_iam_member",
+          "name": "objects",
+          "index": "dispatcher",
+          "provider_name": "registry.terraform.io/hashicorp/google",
+          "schema_version": 0,
+          "values": {
+            "bucket": "storeos-p76-stg-261105-7abde5-storeos-stg-objects",
+            "condition": [],
+            "member": "serviceAccount:storeos-stg-dispatcher@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+            "role": "roles/storage.objectAdmin"
+          },
+          "sensitive_values": {
+            "condition": []
+          }
+        },
+        {
+          "address": "terraform_data.review",
+          "mode": "managed",
+          "type": "terraform_data",
+          "name": "review",
+          "provider_name": "terraform.io/builtin/terraform",
+          "schema_version": 0,
+          "values": {
+            "input": {
+              "expires_at": "2026-11-05T07:04:52.826348+00:00",
+              "project": "storeos-p76-stg-261105-7abde5",
+              "project_number": "286512413338",
+              "trial": "p76-261105"
+            },
+            "triggers_replace": null
+          },
+          "sensitive_values": {
+            "input": {},
+            "output": {}
+          }
+        }
+      ]
+    }
+  },
+  "resource_changes": [
+    {
+      "address": "google_artifact_registry_repository.images[\"trial\"]",
+      "mode": "managed",
+      "type": "google_artifact_registry_repository",
+      "name": "images",
+      "index": "trial",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "cleanup_policies": [],
+          "cleanup_policy_dry_run": null,
+          "description": null,
+          "docker_config": [],
+          "effective_labels": {
+            "environment": "staging",
+            "goog-terraform-provisioned": "true",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "format": "DOCKER",
+          "kms_key_name": null,
+          "labels": {
+            "environment": "staging",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "location": "asia-northeast3",
+          "maven_config": [],
+          "mode": "STANDARD_REPOSITORY",
+          "project": "storeos-p76-stg-261105-7abde5",
+          "remote_repository_config": [],
+          "repository_id": "storeos-stg",
+          "terraform_labels": {
+            "environment": "staging",
+            "goog-terraform-provisioned": "true",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "timeouts": null,
+          "virtual_repository_config": []
+        },
+        "after_unknown": {
+          "cleanup_policies": [],
+          "create_time": true,
+          "docker_config": [],
+          "effective_labels": {},
+          "id": true,
+          "labels": {},
+          "maven_config": [],
+          "name": true,
+          "remote_repository_config": [],
+          "terraform_labels": {},
+          "update_time": true,
+          "virtual_repository_config": [],
+          "vulnerability_scanning_config": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "cleanup_policies": [],
+          "docker_config": [],
+          "effective_labels": {},
+          "labels": {},
+          "maven_config": [],
+          "remote_repository_config": [],
+          "terraform_labels": {},
+          "virtual_repository_config": [],
+          "vulnerability_scanning_config": []
+        }
+      }
+    },
+    {
+      "address": "google_compute_global_address.sql_range[\"trial\"]",
+      "mode": "managed",
+      "type": "google_compute_global_address",
+      "name": "sql_range",
+      "index": "trial",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "address_type": "INTERNAL",
+          "description": null,
+          "effective_labels": {
+            "goog-terraform-provisioned": "true"
+          },
+          "ip_version": null,
+          "labels": null,
+          "name": "storeos-stg-sql",
+          "prefix_length": 16,
+          "project": "storeos-p76-stg-261105-7abde5",
+          "purpose": "VPC_PEERING",
+          "terraform_labels": {
+            "goog-terraform-provisioned": "true"
+          },
+          "timeouts": null
+        },
+        "after_unknown": {
+          "address": true,
+          "creation_timestamp": true,
+          "effective_labels": {},
+          "id": true,
+          "label_fingerprint": true,
+          "network": true,
+          "self_link": true,
+          "terraform_labels": {}
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "effective_labels": {},
+          "terraform_labels": {}
+        }
+      }
+    },
+    {
+      "address": "google_compute_network.trial[\"trial\"]",
+      "mode": "managed",
+      "type": "google_compute_network",
+      "name": "trial",
+      "index": "trial",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "auto_create_subnetworks": false,
+          "delete_default_routes_on_create": false,
+          "description": null,
+          "enable_ula_internal_ipv6": null,
+          "name": "storeos-stg",
+          "network_firewall_policy_enforcement_order": "AFTER_CLASSIC_FIREWALL",
+          "network_profile": null,
+          "params": [],
+          "project": "storeos-p76-stg-261105-7abde5",
+          "routing_mode": "REGIONAL",
+          "timeouts": null
+        },
+        "after_unknown": {
+          "bgp_always_compare_med": true,
+          "bgp_best_path_selection_mode": true,
+          "bgp_inter_region_cost": true,
+          "gateway_ipv4": true,
+          "id": true,
+          "internal_ipv6_range": true,
+          "mtu": true,
+          "network_id": true,
+          "numeric_id": true,
+          "params": [],
+          "self_link": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "params": []
+        }
+      }
+    },
+    {
+      "address": "google_compute_subnetwork.trial[\"trial\"]",
+      "mode": "managed",
+      "type": "google_compute_subnetwork",
+      "name": "trial",
+      "index": "trial",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "description": null,
+          "ip_cidr_range": "10.46.0.0/24",
+          "ip_collection": null,
+          "ipv6_access_type": null,
+          "log_config": [],
+          "name": "storeos-stg",
+          "params": [],
+          "private_ip_google_access": true,
+          "project": "storeos-p76-stg-261105-7abde5",
+          "region": "asia-northeast3",
+          "reserved_internal_range": null,
+          "role": null,
+          "send_secondary_ip_range_if_empty": null,
+          "timeouts": null
+        },
+        "after_unknown": {
+          "creation_timestamp": true,
+          "enable_flow_logs": true,
+          "external_ipv6_prefix": true,
+          "fingerprint": true,
+          "gateway_address": true,
+          "id": true,
+          "internal_ipv6_prefix": true,
+          "ipv6_cidr_range": true,
+          "ipv6_gce_endpoint": true,
+          "log_config": [],
+          "network": true,
+          "params": [],
+          "private_ipv6_google_access": true,
+          "purpose": true,
+          "secondary_ip_range": true,
+          "self_link": true,
+          "stack_type": true,
+          "state": true,
+          "subnetwork_id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "log_config": [],
+          "params": [],
+          "secondary_ip_range": []
+        }
+      }
+    },
+    {
+      "address": "google_project_service.enabled[\"artifactregistry.googleapis.com\"]",
+      "mode": "managed",
+      "type": "google_project_service",
+      "name": "enabled",
+      "index": "artifactregistry.googleapis.com",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "disable_dependent_services": false,
+          "disable_on_destroy": false,
+          "project": "storeos-p76-stg-261105-7abde5",
+          "service": "artifactregistry.googleapis.com",
+          "timeouts": null
+        },
+        "after_unknown": {
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_project_service.enabled[\"compute.googleapis.com\"]",
+      "mode": "managed",
+      "type": "google_project_service",
+      "name": "enabled",
+      "index": "compute.googleapis.com",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "disable_dependent_services": false,
+          "disable_on_destroy": false,
+          "project": "storeos-p76-stg-261105-7abde5",
+          "service": "compute.googleapis.com",
+          "timeouts": null
+        },
+        "after_unknown": {
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_project_service.enabled[\"iam.googleapis.com\"]",
+      "mode": "managed",
+      "type": "google_project_service",
+      "name": "enabled",
+      "index": "iam.googleapis.com",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "disable_dependent_services": false,
+          "disable_on_destroy": false,
+          "project": "storeos-p76-stg-261105-7abde5",
+          "service": "iam.googleapis.com",
+          "timeouts": null
+        },
+        "after_unknown": {
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_project_service.enabled[\"iamcredentials.googleapis.com\"]",
+      "mode": "managed",
+      "type": "google_project_service",
+      "name": "enabled",
+      "index": "iamcredentials.googleapis.com",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "disable_dependent_services": false,
+          "disable_on_destroy": false,
+          "project": "storeos-p76-stg-261105-7abde5",
+          "service": "iamcredentials.googleapis.com",
+          "timeouts": null
+        },
+        "after_unknown": {
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_project_service.enabled[\"run.googleapis.com\"]",
+      "mode": "managed",
+      "type": "google_project_service",
+      "name": "enabled",
+      "index": "run.googleapis.com",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "disable_dependent_services": false,
+          "disable_on_destroy": false,
+          "project": "storeos-p76-stg-261105-7abde5",
+          "service": "run.googleapis.com",
+          "timeouts": null
+        },
+        "after_unknown": {
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_project_service.enabled[\"secretmanager.googleapis.com\"]",
+      "mode": "managed",
+      "type": "google_project_service",
+      "name": "enabled",
+      "index": "secretmanager.googleapis.com",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "disable_dependent_services": false,
+          "disable_on_destroy": false,
+          "project": "storeos-p76-stg-261105-7abde5",
+          "service": "secretmanager.googleapis.com",
+          "timeouts": null
+        },
+        "after_unknown": {
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_project_service.enabled[\"servicenetworking.googleapis.com\"]",
+      "mode": "managed",
+      "type": "google_project_service",
+      "name": "enabled",
+      "index": "servicenetworking.googleapis.com",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "disable_dependent_services": false,
+          "disable_on_destroy": false,
+          "project": "storeos-p76-stg-261105-7abde5",
+          "service": "servicenetworking.googleapis.com",
+          "timeouts": null
+        },
+        "after_unknown": {
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_project_service.enabled[\"sqladmin.googleapis.com\"]",
+      "mode": "managed",
+      "type": "google_project_service",
+      "name": "enabled",
+      "index": "sqladmin.googleapis.com",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "disable_dependent_services": false,
+          "disable_on_destroy": false,
+          "project": "storeos-p76-stg-261105-7abde5",
+          "service": "sqladmin.googleapis.com",
+          "timeouts": null
+        },
+        "after_unknown": {
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_project_service.enabled[\"storage.googleapis.com\"]",
+      "mode": "managed",
+      "type": "google_project_service",
+      "name": "enabled",
+      "index": "storage.googleapis.com",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "disable_dependent_services": false,
+          "disable_on_destroy": false,
+          "project": "storeos-p76-stg-261105-7abde5",
+          "service": "storage.googleapis.com",
+          "timeouts": null
+        },
+        "after_unknown": {
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_secret_manager_secret.runtime[\"DATABASE_URL\"]",
+      "mode": "managed",
+      "type": "google_secret_manager_secret",
+      "name": "runtime",
+      "index": "DATABASE_URL",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "annotations": null,
+          "deletion_protection": false,
+          "effective_labels": {
+            "environment": "staging",
+            "goog-terraform-provisioned": "true",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "labels": {
+            "environment": "staging",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "project": "storeos-p76-stg-261105-7abde5",
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": [],
+                      "location": "asia-northeast3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "secret_id": "storeos-stg-database-url",
+          "tags": null,
+          "terraform_labels": {
+            "environment": "staging",
+            "goog-terraform-provisioned": "true",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "timeouts": null,
+          "topics": [],
+          "ttl": null,
+          "version_aliases": null,
+          "version_destroy_ttl": null
+        },
+        "after_unknown": {
+          "create_time": true,
+          "effective_annotations": true,
+          "effective_labels": {},
+          "expire_time": true,
+          "id": true,
+          "labels": {},
+          "name": true,
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "terraform_labels": {},
+          "topics": []
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "effective_annotations": {},
+          "effective_labels": {},
+          "labels": {},
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "terraform_labels": {},
+          "topics": []
+        }
+      }
+    },
+    {
+      "address": "google_secret_manager_secret.runtime[\"DEEPSEEK_API_KEY\"]",
+      "mode": "managed",
+      "type": "google_secret_manager_secret",
+      "name": "runtime",
+      "index": "DEEPSEEK_API_KEY",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "annotations": null,
+          "deletion_protection": false,
+          "effective_labels": {
+            "environment": "staging",
+            "goog-terraform-provisioned": "true",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "labels": {
+            "environment": "staging",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "project": "storeos-p76-stg-261105-7abde5",
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": [],
+                      "location": "asia-northeast3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "secret_id": "storeos-stg-deepseek-api-key",
+          "tags": null,
+          "terraform_labels": {
+            "environment": "staging",
+            "goog-terraform-provisioned": "true",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "timeouts": null,
+          "topics": [],
+          "ttl": null,
+          "version_aliases": null,
+          "version_destroy_ttl": null
+        },
+        "after_unknown": {
+          "create_time": true,
+          "effective_annotations": true,
+          "effective_labels": {},
+          "expire_time": true,
+          "id": true,
+          "labels": {},
+          "name": true,
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "terraform_labels": {},
+          "topics": []
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "effective_annotations": {},
+          "effective_labels": {},
+          "labels": {},
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "terraform_labels": {},
+          "topics": []
+        }
+      }
+    },
+    {
+      "address": "google_secret_manager_secret.runtime[\"LAB01_TRUSTED_REVIEWER_KEYS_JSON\"]",
+      "mode": "managed",
+      "type": "google_secret_manager_secret",
+      "name": "runtime",
+      "index": "LAB01_TRUSTED_REVIEWER_KEYS_JSON",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "annotations": null,
+          "deletion_protection": false,
+          "effective_labels": {
+            "environment": "staging",
+            "goog-terraform-provisioned": "true",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "labels": {
+            "environment": "staging",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "project": "storeos-p76-stg-261105-7abde5",
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": [],
+                      "location": "asia-northeast3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "secret_id": "storeos-stg-lab01-trusted-reviewer-keys-json",
+          "tags": null,
+          "terraform_labels": {
+            "environment": "staging",
+            "goog-terraform-provisioned": "true",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "timeouts": null,
+          "topics": [],
+          "ttl": null,
+          "version_aliases": null,
+          "version_destroy_ttl": null
+        },
+        "after_unknown": {
+          "create_time": true,
+          "effective_annotations": true,
+          "effective_labels": {},
+          "expire_time": true,
+          "id": true,
+          "labels": {},
+          "name": true,
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "terraform_labels": {},
+          "topics": []
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "effective_annotations": {},
+          "effective_labels": {},
+          "labels": {},
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "terraform_labels": {},
+          "topics": []
+        }
+      }
+    },
+    {
+      "address": "google_secret_manager_secret.runtime[\"MODEL_SCHEMAS_JSON\"]",
+      "mode": "managed",
+      "type": "google_secret_manager_secret",
+      "name": "runtime",
+      "index": "MODEL_SCHEMAS_JSON",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "annotations": null,
+          "deletion_protection": false,
+          "effective_labels": {
+            "environment": "staging",
+            "goog-terraform-provisioned": "true",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "labels": {
+            "environment": "staging",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "project": "storeos-p76-stg-261105-7abde5",
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": [],
+                      "location": "asia-northeast3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "secret_id": "storeos-stg-model-schemas-json",
+          "tags": null,
+          "terraform_labels": {
+            "environment": "staging",
+            "goog-terraform-provisioned": "true",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "timeouts": null,
+          "topics": [],
+          "ttl": null,
+          "version_aliases": null,
+          "version_destroy_ttl": null
+        },
+        "after_unknown": {
+          "create_time": true,
+          "effective_annotations": true,
+          "effective_labels": {},
+          "expire_time": true,
+          "id": true,
+          "labels": {},
+          "name": true,
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "terraform_labels": {},
+          "topics": []
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "effective_annotations": {},
+          "effective_labels": {},
+          "labels": {},
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "terraform_labels": {},
+          "topics": []
+        }
+      }
+    },
+    {
+      "address": "google_secret_manager_secret.runtime[\"RUNTIME_ARTIFACT_MANIFEST_JSON\"]",
+      "mode": "managed",
+      "type": "google_secret_manager_secret",
+      "name": "runtime",
+      "index": "RUNTIME_ARTIFACT_MANIFEST_JSON",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "annotations": null,
+          "deletion_protection": false,
+          "effective_labels": {
+            "environment": "staging",
+            "goog-terraform-provisioned": "true",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "labels": {
+            "environment": "staging",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "project": "storeos-p76-stg-261105-7abde5",
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": [],
+                      "location": "asia-northeast3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "secret_id": "storeos-stg-runtime-artifact-manifest-json",
+          "tags": null,
+          "terraform_labels": {
+            "environment": "staging",
+            "goog-terraform-provisioned": "true",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "timeouts": null,
+          "topics": [],
+          "ttl": null,
+          "version_aliases": null,
+          "version_destroy_ttl": null
+        },
+        "after_unknown": {
+          "create_time": true,
+          "effective_annotations": true,
+          "effective_labels": {},
+          "expire_time": true,
+          "id": true,
+          "labels": {},
+          "name": true,
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "terraform_labels": {},
+          "topics": []
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "effective_annotations": {},
+          "effective_labels": {},
+          "labels": {},
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "terraform_labels": {},
+          "topics": []
+        }
+      }
+    },
+    {
+      "address": "google_secret_manager_secret.runtime[\"STOREOS_AGENT_EXECUTION_SIGNING_KEY\"]",
+      "mode": "managed",
+      "type": "google_secret_manager_secret",
+      "name": "runtime",
+      "index": "STOREOS_AGENT_EXECUTION_SIGNING_KEY",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "annotations": null,
+          "deletion_protection": false,
+          "effective_labels": {
+            "environment": "staging",
+            "goog-terraform-provisioned": "true",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "labels": {
+            "environment": "staging",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "project": "storeos-p76-stg-261105-7abde5",
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": [],
+                      "location": "asia-northeast3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "secret_id": "storeos-stg-storeos-agent-execution-signing-key",
+          "tags": null,
+          "terraform_labels": {
+            "environment": "staging",
+            "goog-terraform-provisioned": "true",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "timeouts": null,
+          "topics": [],
+          "ttl": null,
+          "version_aliases": null,
+          "version_destroy_ttl": null
+        },
+        "after_unknown": {
+          "create_time": true,
+          "effective_annotations": true,
+          "effective_labels": {},
+          "expire_time": true,
+          "id": true,
+          "labels": {},
+          "name": true,
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "terraform_labels": {},
+          "topics": []
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "effective_annotations": {},
+          "effective_labels": {},
+          "labels": {},
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "terraform_labels": {},
+          "topics": []
+        }
+      }
+    },
+    {
+      "address": "google_secret_manager_secret.runtime[\"STOREOS_AGENT_INTERNAL_TOKEN\"]",
+      "mode": "managed",
+      "type": "google_secret_manager_secret",
+      "name": "runtime",
+      "index": "STOREOS_AGENT_INTERNAL_TOKEN",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "annotations": null,
+          "deletion_protection": false,
+          "effective_labels": {
+            "environment": "staging",
+            "goog-terraform-provisioned": "true",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "labels": {
+            "environment": "staging",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "project": "storeos-p76-stg-261105-7abde5",
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": [],
+                      "location": "asia-northeast3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "secret_id": "storeos-stg-storeos-agent-internal-token",
+          "tags": null,
+          "terraform_labels": {
+            "environment": "staging",
+            "goog-terraform-provisioned": "true",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "timeouts": null,
+          "topics": [],
+          "ttl": null,
+          "version_aliases": null,
+          "version_destroy_ttl": null
+        },
+        "after_unknown": {
+          "create_time": true,
+          "effective_annotations": true,
+          "effective_labels": {},
+          "expire_time": true,
+          "id": true,
+          "labels": {},
+          "name": true,
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "terraform_labels": {},
+          "topics": []
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "effective_annotations": {},
+          "effective_labels": {},
+          "labels": {},
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "terraform_labels": {},
+          "topics": []
+        }
+      }
+    },
+    {
+      "address": "google_secret_manager_secret.runtime[\"STOREOS_APP_DSN\"]",
+      "mode": "managed",
+      "type": "google_secret_manager_secret",
+      "name": "runtime",
+      "index": "STOREOS_APP_DSN",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "annotations": null,
+          "deletion_protection": false,
+          "effective_labels": {
+            "environment": "staging",
+            "goog-terraform-provisioned": "true",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "labels": {
+            "environment": "staging",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "project": "storeos-p76-stg-261105-7abde5",
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": [],
+                      "location": "asia-northeast3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "secret_id": "storeos-stg-storeos-app-dsn",
+          "tags": null,
+          "terraform_labels": {
+            "environment": "staging",
+            "goog-terraform-provisioned": "true",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "timeouts": null,
+          "topics": [],
+          "ttl": null,
+          "version_aliases": null,
+          "version_destroy_ttl": null
+        },
+        "after_unknown": {
+          "create_time": true,
+          "effective_annotations": true,
+          "effective_labels": {},
+          "expire_time": true,
+          "id": true,
+          "labels": {},
+          "name": true,
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "terraform_labels": {},
+          "topics": []
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "effective_annotations": {},
+          "effective_labels": {},
+          "labels": {},
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "terraform_labels": {},
+          "topics": []
+        }
+      }
+    },
+    {
+      "address": "google_secret_manager_secret.runtime[\"STOREOS_MIGRATION_DSN\"]",
+      "mode": "managed",
+      "type": "google_secret_manager_secret",
+      "name": "runtime",
+      "index": "STOREOS_MIGRATION_DSN",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "annotations": null,
+          "deletion_protection": false,
+          "effective_labels": {
+            "environment": "staging",
+            "goog-terraform-provisioned": "true",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "labels": {
+            "environment": "staging",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "project": "storeos-p76-stg-261105-7abde5",
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": [],
+                      "location": "asia-northeast3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "secret_id": "storeos-stg-storeos-migration-dsn",
+          "tags": null,
+          "terraform_labels": {
+            "environment": "staging",
+            "goog-terraform-provisioned": "true",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "timeouts": null,
+          "topics": [],
+          "ttl": null,
+          "version_aliases": null,
+          "version_destroy_ttl": null
+        },
+        "after_unknown": {
+          "create_time": true,
+          "effective_annotations": true,
+          "effective_labels": {},
+          "expire_time": true,
+          "id": true,
+          "labels": {},
+          "name": true,
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "terraform_labels": {},
+          "topics": []
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "effective_annotations": {},
+          "effective_labels": {},
+          "labels": {},
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "terraform_labels": {},
+          "topics": []
+        }
+      }
+    },
+    {
+      "address": "google_secret_manager_secret.runtime[\"STOREOS_SERVICE_DSN\"]",
+      "mode": "managed",
+      "type": "google_secret_manager_secret",
+      "name": "runtime",
+      "index": "STOREOS_SERVICE_DSN",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "annotations": null,
+          "deletion_protection": false,
+          "effective_labels": {
+            "environment": "staging",
+            "goog-terraform-provisioned": "true",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "labels": {
+            "environment": "staging",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "project": "storeos-p76-stg-261105-7abde5",
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": [],
+                      "location": "asia-northeast3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "secret_id": "storeos-stg-storeos-service-dsn",
+          "tags": null,
+          "terraform_labels": {
+            "environment": "staging",
+            "goog-terraform-provisioned": "true",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "timeouts": null,
+          "topics": [],
+          "ttl": null,
+          "version_aliases": null,
+          "version_destroy_ttl": null
+        },
+        "after_unknown": {
+          "create_time": true,
+          "effective_annotations": true,
+          "effective_labels": {},
+          "expire_time": true,
+          "id": true,
+          "labels": {},
+          "name": true,
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "terraform_labels": {},
+          "topics": []
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "effective_annotations": {},
+          "effective_labels": {},
+          "labels": {},
+          "replication": [
+            {
+              "auto": [],
+              "user_managed": [
+                {
+                  "replicas": [
+                    {
+                      "customer_managed_encryption": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "rotation": [],
+          "terraform_labels": {},
+          "topics": []
+        }
+      }
+    },
+    {
+      "address": "google_secret_manager_secret_iam_member.runtime[\"api:DATABASE_URL\"]",
+      "mode": "managed",
+      "type": "google_secret_manager_secret_iam_member",
+      "name": "runtime",
+      "index": "api:DATABASE_URL",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "condition": [],
+          "member": "serviceAccount:storeos-stg-api@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+          "project": "storeos-p76-stg-261105-7abde5",
+          "role": "roles/secretmanager.secretAccessor",
+          "secret_id": "storeos-stg-database-url"
+        },
+        "after_unknown": {
+          "condition": [],
+          "etag": true,
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "condition": []
+        }
+      }
+    },
+    {
+      "address": "google_secret_manager_secret_iam_member.runtime[\"api:DEEPSEEK_API_KEY\"]",
+      "mode": "managed",
+      "type": "google_secret_manager_secret_iam_member",
+      "name": "runtime",
+      "index": "api:DEEPSEEK_API_KEY",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "condition": [],
+          "member": "serviceAccount:storeos-stg-api@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+          "project": "storeos-p76-stg-261105-7abde5",
+          "role": "roles/secretmanager.secretAccessor",
+          "secret_id": "storeos-stg-deepseek-api-key"
+        },
+        "after_unknown": {
+          "condition": [],
+          "etag": true,
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "condition": []
+        }
+      }
+    },
+    {
+      "address": "google_secret_manager_secret_iam_member.runtime[\"api:MODEL_SCHEMAS_JSON\"]",
+      "mode": "managed",
+      "type": "google_secret_manager_secret_iam_member",
+      "name": "runtime",
+      "index": "api:MODEL_SCHEMAS_JSON",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "condition": [],
+          "member": "serviceAccount:storeos-stg-api@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+          "project": "storeos-p76-stg-261105-7abde5",
+          "role": "roles/secretmanager.secretAccessor",
+          "secret_id": "storeos-stg-model-schemas-json"
+        },
+        "after_unknown": {
+          "condition": [],
+          "etag": true,
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "condition": []
+        }
+      }
+    },
+    {
+      "address": "google_secret_manager_secret_iam_member.runtime[\"api:RUNTIME_ARTIFACT_MANIFEST_JSON\"]",
+      "mode": "managed",
+      "type": "google_secret_manager_secret_iam_member",
+      "name": "runtime",
+      "index": "api:RUNTIME_ARTIFACT_MANIFEST_JSON",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "condition": [],
+          "member": "serviceAccount:storeos-stg-api@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+          "project": "storeos-p76-stg-261105-7abde5",
+          "role": "roles/secretmanager.secretAccessor",
+          "secret_id": "storeos-stg-runtime-artifact-manifest-json"
+        },
+        "after_unknown": {
+          "condition": [],
+          "etag": true,
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "condition": []
+        }
+      }
+    },
+    {
+      "address": "google_secret_manager_secret_iam_member.runtime[\"api:STOREOS_AGENT_EXECUTION_SIGNING_KEY\"]",
+      "mode": "managed",
+      "type": "google_secret_manager_secret_iam_member",
+      "name": "runtime",
+      "index": "api:STOREOS_AGENT_EXECUTION_SIGNING_KEY",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "condition": [],
+          "member": "serviceAccount:storeos-stg-api@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+          "project": "storeos-p76-stg-261105-7abde5",
+          "role": "roles/secretmanager.secretAccessor",
+          "secret_id": "storeos-stg-storeos-agent-execution-signing-key"
+        },
+        "after_unknown": {
+          "condition": [],
+          "etag": true,
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "condition": []
+        }
+      }
+    },
+    {
+      "address": "google_secret_manager_secret_iam_member.runtime[\"api:STOREOS_AGENT_INTERNAL_TOKEN\"]",
+      "mode": "managed",
+      "type": "google_secret_manager_secret_iam_member",
+      "name": "runtime",
+      "index": "api:STOREOS_AGENT_INTERNAL_TOKEN",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "condition": [],
+          "member": "serviceAccount:storeos-stg-api@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+          "project": "storeos-p76-stg-261105-7abde5",
+          "role": "roles/secretmanager.secretAccessor",
+          "secret_id": "storeos-stg-storeos-agent-internal-token"
+        },
+        "after_unknown": {
+          "condition": [],
+          "etag": true,
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "condition": []
+        }
+      }
+    },
+    {
+      "address": "google_secret_manager_secret_iam_member.runtime[\"dispatcher:DATABASE_URL\"]",
+      "mode": "managed",
+      "type": "google_secret_manager_secret_iam_member",
+      "name": "runtime",
+      "index": "dispatcher:DATABASE_URL",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "condition": [],
+          "member": "serviceAccount:storeos-stg-dispatcher@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+          "project": "storeos-p76-stg-261105-7abde5",
+          "role": "roles/secretmanager.secretAccessor",
+          "secret_id": "storeos-stg-database-url"
+        },
+        "after_unknown": {
+          "condition": [],
+          "etag": true,
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "condition": []
+        }
+      }
+    },
+    {
+      "address": "google_secret_manager_secret_iam_member.runtime[\"dispatcher:RUNTIME_ARTIFACT_MANIFEST_JSON\"]",
+      "mode": "managed",
+      "type": "google_secret_manager_secret_iam_member",
+      "name": "runtime",
+      "index": "dispatcher:RUNTIME_ARTIFACT_MANIFEST_JSON",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "condition": [],
+          "member": "serviceAccount:storeos-stg-dispatcher@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+          "project": "storeos-p76-stg-261105-7abde5",
+          "role": "roles/secretmanager.secretAccessor",
+          "secret_id": "storeos-stg-runtime-artifact-manifest-json"
+        },
+        "after_unknown": {
+          "condition": [],
+          "etag": true,
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "condition": []
+        }
+      }
+    },
+    {
+      "address": "google_secret_manager_secret_iam_member.runtime[\"dispatcher:STOREOS_AGENT_EXECUTION_SIGNING_KEY\"]",
+      "mode": "managed",
+      "type": "google_secret_manager_secret_iam_member",
+      "name": "runtime",
+      "index": "dispatcher:STOREOS_AGENT_EXECUTION_SIGNING_KEY",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "condition": [],
+          "member": "serviceAccount:storeos-stg-dispatcher@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+          "project": "storeos-p76-stg-261105-7abde5",
+          "role": "roles/secretmanager.secretAccessor",
+          "secret_id": "storeos-stg-storeos-agent-execution-signing-key"
+        },
+        "after_unknown": {
+          "condition": [],
+          "etag": true,
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "condition": []
+        }
+      }
+    },
+    {
+      "address": "google_secret_manager_secret_iam_member.runtime[\"dispatcher:STOREOS_AGENT_INTERNAL_TOKEN\"]",
+      "mode": "managed",
+      "type": "google_secret_manager_secret_iam_member",
+      "name": "runtime",
+      "index": "dispatcher:STOREOS_AGENT_INTERNAL_TOKEN",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "condition": [],
+          "member": "serviceAccount:storeos-stg-dispatcher@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+          "project": "storeos-p76-stg-261105-7abde5",
+          "role": "roles/secretmanager.secretAccessor",
+          "secret_id": "storeos-stg-storeos-agent-internal-token"
+        },
+        "after_unknown": {
+          "condition": [],
+          "etag": true,
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "condition": []
+        }
+      }
+    },
+    {
+      "address": "google_secret_manager_secret_iam_member.runtime[\"dispatcher:STOREOS_SERVICE_DSN\"]",
+      "mode": "managed",
+      "type": "google_secret_manager_secret_iam_member",
+      "name": "runtime",
+      "index": "dispatcher:STOREOS_SERVICE_DSN",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "condition": [],
+          "member": "serviceAccount:storeos-stg-dispatcher@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+          "project": "storeos-p76-stg-261105-7abde5",
+          "role": "roles/secretmanager.secretAccessor",
+          "secret_id": "storeos-stg-storeos-service-dsn"
+        },
+        "after_unknown": {
+          "condition": [],
+          "etag": true,
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "condition": []
+        }
+      }
+    },
+    {
+      "address": "google_secret_manager_secret_iam_member.runtime[\"migrate:LAB01_TRUSTED_REVIEWER_KEYS_JSON\"]",
+      "mode": "managed",
+      "type": "google_secret_manager_secret_iam_member",
+      "name": "runtime",
+      "index": "migrate:LAB01_TRUSTED_REVIEWER_KEYS_JSON",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "condition": [],
+          "member": "serviceAccount:storeos-stg-migrate@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+          "project": "storeos-p76-stg-261105-7abde5",
+          "role": "roles/secretmanager.secretAccessor",
+          "secret_id": "storeos-stg-lab01-trusted-reviewer-keys-json"
+        },
+        "after_unknown": {
+          "condition": [],
+          "etag": true,
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "condition": []
+        }
+      }
+    },
+    {
+      "address": "google_secret_manager_secret_iam_member.runtime[\"migrate:STOREOS_APP_DSN\"]",
+      "mode": "managed",
+      "type": "google_secret_manager_secret_iam_member",
+      "name": "runtime",
+      "index": "migrate:STOREOS_APP_DSN",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "condition": [],
+          "member": "serviceAccount:storeos-stg-migrate@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+          "project": "storeos-p76-stg-261105-7abde5",
+          "role": "roles/secretmanager.secretAccessor",
+          "secret_id": "storeos-stg-storeos-app-dsn"
+        },
+        "after_unknown": {
+          "condition": [],
+          "etag": true,
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "condition": []
+        }
+      }
+    },
+    {
+      "address": "google_secret_manager_secret_iam_member.runtime[\"migrate:STOREOS_MIGRATION_DSN\"]",
+      "mode": "managed",
+      "type": "google_secret_manager_secret_iam_member",
+      "name": "runtime",
+      "index": "migrate:STOREOS_MIGRATION_DSN",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "condition": [],
+          "member": "serviceAccount:storeos-stg-migrate@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+          "project": "storeos-p76-stg-261105-7abde5",
+          "role": "roles/secretmanager.secretAccessor",
+          "secret_id": "storeos-stg-storeos-migration-dsn"
+        },
+        "after_unknown": {
+          "condition": [],
+          "etag": true,
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "condition": []
+        }
+      }
+    },
+    {
+      "address": "google_service_account.runtime[\"api\"]",
+      "mode": "managed",
+      "type": "google_service_account",
+      "name": "runtime",
+      "index": "api",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "account_id": "storeos-stg-api",
+          "create_ignore_already_exists": null,
+          "description": null,
+          "disabled": false,
+          "display_name": "Store OS staging api",
+          "email": "storeos-stg-api@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+          "member": "serviceAccount:storeos-stg-api@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+          "project": "storeos-p76-stg-261105-7abde5",
+          "timeouts": null
+        },
+        "after_unknown": {
+          "id": true,
+          "name": true,
+          "unique_id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_service_account.runtime[\"dispatcher\"]",
+      "mode": "managed",
+      "type": "google_service_account",
+      "name": "runtime",
+      "index": "dispatcher",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "account_id": "storeos-stg-dispatcher",
+          "create_ignore_already_exists": null,
+          "description": null,
+          "disabled": false,
+          "display_name": "Store OS staging dispatcher",
+          "email": "storeos-stg-dispatcher@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+          "member": "serviceAccount:storeos-stg-dispatcher@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+          "project": "storeos-p76-stg-261105-7abde5",
+          "timeouts": null
+        },
+        "after_unknown": {
+          "id": true,
+          "name": true,
+          "unique_id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_service_account.runtime[\"migrate\"]",
+      "mode": "managed",
+      "type": "google_service_account",
+      "name": "runtime",
+      "index": "migrate",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "account_id": "storeos-stg-migrate",
+          "create_ignore_already_exists": null,
+          "description": null,
+          "disabled": false,
+          "display_name": "Store OS staging migrate",
+          "email": "storeos-stg-migrate@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+          "member": "serviceAccount:storeos-stg-migrate@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+          "project": "storeos-p76-stg-261105-7abde5",
+          "timeouts": null
+        },
+        "after_unknown": {
+          "id": true,
+          "name": true,
+          "unique_id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_service_account_iam_member.api_signer[\"trial\"]",
+      "mode": "managed",
+      "type": "google_service_account_iam_member",
+      "name": "api_signer",
+      "index": "trial",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "condition": [],
+          "member": "serviceAccount:storeos-stg-api@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+          "role": "roles/iam.serviceAccountTokenCreator"
+        },
+        "after_unknown": {
+          "condition": [],
+          "etag": true,
+          "id": true,
+          "service_account_id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "condition": []
+        }
+      }
+    },
+    {
+      "address": "google_service_networking_connection.sql[\"trial\"]",
+      "mode": "managed",
+      "type": "google_service_networking_connection",
+      "name": "sql",
+      "index": "trial",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "deletion_policy": null,
+          "reserved_peering_ranges": [
+            "storeos-stg-sql"
+          ],
+          "service": "servicenetworking.googleapis.com",
+          "timeouts": null,
+          "update_on_creation_fail": null
+        },
+        "after_unknown": {
+          "id": true,
+          "network": true,
+          "peering": true,
+          "reserved_peering_ranges": [
+            false
+          ]
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "reserved_peering_ranges": [
+            false
+          ]
+        }
+      }
+    },
+    {
+      "address": "google_sql_database.trial[\"trial\"]",
+      "mode": "managed",
+      "type": "google_sql_database",
+      "name": "trial",
+      "index": "trial",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "deletion_policy": "DELETE",
+          "instance": "storeos-stg-state",
+          "name": "storeos",
+          "project": "storeos-p76-stg-261105-7abde5",
+          "timeouts": null
+        },
+        "after_unknown": {
+          "charset": true,
+          "collation": true,
+          "id": true,
+          "self_link": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "google_sql_database_instance.trial[\"trial\"]",
+      "mode": "managed",
+      "type": "google_sql_database_instance",
+      "name": "trial",
+      "index": "trial",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "clone": [],
+          "database_version": "POSTGRES_16",
+          "deletion_protection": true,
+          "name": "storeos-stg-state",
+          "project": "storeos-p76-stg-261105-7abde5",
+          "region": "asia-northeast3",
+          "restore_backup_context": [],
+          "root_password": null,
+          "settings": [
+            {
+              "activation_policy": "ALWAYS",
+              "active_directory_config": [],
+              "advanced_machine_features": [],
+              "availability_type": "ZONAL",
+              "backup_configuration": [
+                {
+                  "backup_retention_settings": [
+                    {
+                      "retained_backups": 1,
+                      "retention_unit": "COUNT"
+                    }
+                  ],
+                  "binary_log_enabled": null,
+                  "enabled": true,
+                  "location": null,
+                  "point_in_time_recovery_enabled": true,
+                  "start_time": "17:00",
+                  "transaction_log_retention_days": 1
+                }
+              ],
+              "collation": null,
+              "database_flags": [],
+              "deletion_protection_enabled": true,
+              "deny_maintenance_period": [],
+              "disk_autoresize": false,
+              "disk_autoresize_limit": 0,
+              "disk_size": 20,
+              "disk_type": "PD_SSD",
+              "edition": "ENTERPRISE",
+              "enable_dataplex_integration": null,
+              "enable_google_ml_integration": null,
+              "ip_configuration": [
+                {
+                  "allocated_ip_range": null,
+                  "authorized_networks": [],
+                  "custom_subject_alternative_names": null,
+                  "enable_private_path_for_google_cloud_services": null,
+                  "ipv4_enabled": false,
+                  "psc_config": [],
+                  "server_ca_pool": null,
+                  "ssl_mode": "ENCRYPTED_ONLY"
+                }
+              ],
+              "maintenance_window": [],
+              "password_validation_policy": [],
+              "pricing_plan": "PER_USE",
+              "retain_backups_on_delete": null,
+              "sql_server_audit_config": [],
+              "tier": "db-custom-1-3840",
+              "time_zone": null,
+              "user_labels": {
+                "environment": "staging",
+                "managed-by": "terraform",
+                "trial": "p76-261105"
+              }
+            }
+          ],
+          "timeouts": null
+        },
+        "after_unknown": {
+          "available_maintenance_versions": true,
+          "clone": [],
+          "connection_name": true,
+          "dns_name": true,
+          "dns_names": true,
+          "encryption_key_name": true,
+          "first_ip_address": true,
+          "id": true,
+          "instance_type": true,
+          "ip_address": true,
+          "maintenance_version": true,
+          "master_instance_name": true,
+          "node_count": true,
+          "private_ip_address": true,
+          "psc_service_attachment_link": true,
+          "public_ip_address": true,
+          "replica_configuration": true,
+          "replica_names": true,
+          "replication_cluster": true,
+          "restore_backup_context": [],
+          "self_link": true,
+          "server_ca_cert": true,
+          "service_account_email_address": true,
+          "settings": [
+            {
+              "active_directory_config": [],
+              "advanced_machine_features": [],
+              "backup_configuration": [
+                {
+                  "backup_retention_settings": [
+                    {}
+                  ]
+                }
+              ],
+              "connection_pool_config": true,
+              "connector_enforcement": true,
+              "data_cache_config": true,
+              "database_flags": [],
+              "deny_maintenance_period": [],
+              "effective_availability_type": true,
+              "insights_config": true,
+              "ip_configuration": [
+                {
+                  "authorized_networks": [],
+                  "private_network": true,
+                  "psc_config": [],
+                  "server_ca_mode": true
+                }
+              ],
+              "location_preference": true,
+              "maintenance_window": [],
+              "password_validation_policy": [],
+              "sql_server_audit_config": [],
+              "user_labels": {},
+              "version": true
+            }
+          ]
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "available_maintenance_versions": [],
+          "clone": [],
+          "dns_names": [],
+          "ip_address": [],
+          "replica_configuration": [],
+          "replica_names": [],
+          "replication_cluster": [],
+          "restore_backup_context": [],
+          "root_password": true,
+          "server_ca_cert": true,
+          "settings": [
+            {
+              "active_directory_config": [],
+              "advanced_machine_features": [],
+              "backup_configuration": [
+                {
+                  "backup_retention_settings": [
+                    {}
+                  ]
+                }
+              ],
+              "connection_pool_config": [],
+              "data_cache_config": [],
+              "database_flags": [],
+              "deny_maintenance_period": [],
+              "insights_config": [],
+              "ip_configuration": [
+                {
+                  "authorized_networks": [],
+                  "psc_config": []
+                }
+              ],
+              "location_preference": [],
+              "maintenance_window": [],
+              "password_validation_policy": [],
+              "sql_server_audit_config": [],
+              "user_labels": {}
+            }
+          ]
+        }
+      }
+    },
+    {
+      "address": "google_storage_bucket.objects[\"trial\"]",
+      "mode": "managed",
+      "type": "google_storage_bucket",
+      "name": "objects",
+      "index": "trial",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "autoclass": [],
+          "cors": [],
+          "custom_placement_config": [],
+          "default_event_based_hold": null,
+          "effective_labels": {
+            "environment": "staging",
+            "goog-terraform-provisioned": "true",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "enable_object_retention": null,
+          "encryption": [],
+          "force_destroy": false,
+          "hierarchical_namespace": [],
+          "ip_filter": [],
+          "labels": {
+            "environment": "staging",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "lifecycle_rule": [],
+          "location": "ASIA-NORTHEAST3",
+          "logging": [],
+          "name": "storeos-p76-stg-261105-7abde5-storeos-stg-objects",
+          "project": "storeos-p76-stg-261105-7abde5",
+          "public_access_prevention": "enforced",
+          "requester_pays": null,
+          "retention_policy": [],
+          "storage_class": "STANDARD",
+          "terraform_labels": {
+            "environment": "staging",
+            "goog-terraform-provisioned": "true",
+            "managed-by": "terraform",
+            "trial": "p76-261105"
+          },
+          "timeouts": null,
+          "uniform_bucket_level_access": true,
+          "versioning": [
+            {
+              "enabled": true
+            }
+          ]
+        },
+        "after_unknown": {
+          "autoclass": [],
+          "cors": [],
+          "custom_placement_config": [],
+          "effective_labels": {},
+          "encryption": [],
+          "hierarchical_namespace": [],
+          "id": true,
+          "ip_filter": [],
+          "labels": {},
+          "lifecycle_rule": [],
+          "logging": [],
+          "project_number": true,
+          "retention_policy": [],
+          "rpo": true,
+          "self_link": true,
+          "soft_delete_policy": true,
+          "terraform_labels": {},
+          "time_created": true,
+          "updated": true,
+          "url": true,
+          "versioning": [
+            {}
+          ],
+          "website": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "autoclass": [],
+          "cors": [],
+          "custom_placement_config": [],
+          "effective_labels": {},
+          "encryption": [],
+          "hierarchical_namespace": [],
+          "ip_filter": [],
+          "labels": {},
+          "lifecycle_rule": [],
+          "logging": [],
+          "retention_policy": [],
+          "soft_delete_policy": [],
+          "terraform_labels": {},
+          "versioning": [
+            {}
+          ],
+          "website": []
+        }
+      }
+    },
+    {
+      "address": "google_storage_bucket_iam_member.objects[\"api\"]",
+      "mode": "managed",
+      "type": "google_storage_bucket_iam_member",
+      "name": "objects",
+      "index": "api",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "bucket": "storeos-p76-stg-261105-7abde5-storeos-stg-objects",
+          "condition": [],
+          "member": "serviceAccount:storeos-stg-api@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+          "role": "roles/storage.objectAdmin"
+        },
+        "after_unknown": {
+          "condition": [],
+          "etag": true,
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "condition": []
+        }
+      }
+    },
+    {
+      "address": "google_storage_bucket_iam_member.objects[\"dispatcher\"]",
+      "mode": "managed",
+      "type": "google_storage_bucket_iam_member",
+      "name": "objects",
+      "index": "dispatcher",
+      "provider_name": "registry.terraform.io/hashicorp/google",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "bucket": "storeos-p76-stg-261105-7abde5-storeos-stg-objects",
+          "condition": [],
+          "member": "serviceAccount:storeos-stg-dispatcher@storeos-p76-stg-261105-7abde5.iam.gserviceaccount.com",
+          "role": "roles/storage.objectAdmin"
+        },
+        "after_unknown": {
+          "condition": [],
+          "etag": true,
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "condition": []
+        }
+      }
+    },
+    {
+      "address": "terraform_data.review",
+      "mode": "managed",
+      "type": "terraform_data",
+      "name": "review",
+      "provider_name": "terraform.io/builtin/terraform",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "input": {
+            "expires_at": "2026-11-05T07:04:52.826348+00:00",
+            "project": "storeos-p76-stg-261105-7abde5",
+            "project_number": "286512413338",
+            "trial": "p76-261105"
+          },
+          "triggers_replace": null
+        },
+        "after_unknown": {
+          "id": true,
+          "input": {},
+          "output": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "input": {},
+          "output": {}
+        }
+      }
+    }
+  ],
+  "output_changes": {
+    "api_origin": {
+      "actions": [
+        "no-op"
+      ],
+      "before": null,
+      "after": null,
+      "after_unknown": false,
+      "before_sensitive": false,
+      "after_sensitive": false
+    },
+    "object_bucket": {
+      "actions": [
+        "create"
+      ],
+      "before": null,
+      "after": "storeos-p76-stg-261105-7abde5-storeos-stg-objects",
+      "after_unknown": false,
+      "before_sensitive": false,
+      "after_sensitive": false
+    },
+    "sql_private_ip": {
+      "actions": [
+        "create"
+      ],
+      "before": null,
+      "after_unknown": true,
+      "before_sensitive": false,
+      "after_sensitive": false
+    },
+    "trial_contract": {
+      "actions": [
+        "create"
+      ],
+      "before": null,
+      "after": {
+        "api_secret_names": [
+          "DATABASE_URL",
+          "DEEPSEEK_API_KEY",
+          "RUNTIME_ARTIFACT_MANIFEST_JSON",
+          "STOREOS_AGENT_EXECUTION_SIGNING_KEY",
+          "STOREOS_AGENT_INTERNAL_TOKEN"
+        ],
+        "boundary": "Terraform definition/mock qualification only. No Cloud acceptance, automatic expiry deletion, or hard billing cap.",
+        "dispatcher_secret_names": [
+          "DATABASE_URL",
+          "RUNTIME_ARTIFACT_MANIFEST_JSON",
+          "STOREOS_AGENT_EXECUTION_SIGNING_KEY",
+          "STOREOS_AGENT_INTERNAL_TOKEN",
+          "STOREOS_SERVICE_DSN"
+        ],
+        "environment": "staging",
+        "execution_enabled": false,
+        "expires_at": "2026-11-05T07:04:52.826348+00:00",
+        "graph_scope": [
+          "manager",
+          "patrol",
+          "concierge",
+          "dossier",
+          "replay"
+        ],
+        "manual_jobs": [],
+        "project_id": "storeos-p76-stg-261105-7abde5",
+        "provisioning_enabled": true,
+        "region": "asia-northeast3",
+        "runtime_enabled": false
+      },
+      "after_unknown": false,
+      "before_sensitive": false,
+      "after_sensitive": false
+    }
+  },
+  "prior_state": {
+    "format_version": "1.0",
+    "terraform_version": "1.15.8",
+    "values": {
+      "outputs": {
+        "object_bucket": {
+          "sensitive": false,
+          "value": "storeos-p76-stg-261105-7abde5-storeos-stg-objects",
+          "type": "string"
+        },
+        "trial_contract": {
+          "sensitive": false,
+          "value": {
+            "api_secret_names": [
+              "DATABASE_URL",
+              "DEEPSEEK_API_KEY",
+              "RUNTIME_ARTIFACT_MANIFEST_JSON",
+              "STOREOS_AGENT_EXECUTION_SIGNING_KEY",
+              "STOREOS_AGENT_INTERNAL_TOKEN"
+            ],
+            "boundary": "Terraform definition/mock qualification only. No Cloud acceptance, automatic expiry deletion, or hard billing cap.",
+            "dispatcher_secret_names": [
+              "DATABASE_URL",
+              "RUNTIME_ARTIFACT_MANIFEST_JSON",
+              "STOREOS_AGENT_EXECUTION_SIGNING_KEY",
+              "STOREOS_AGENT_INTERNAL_TOKEN",
+              "STOREOS_SERVICE_DSN"
+            ],
+            "environment": "staging",
+            "execution_enabled": false,
+            "expires_at": "2026-11-05T07:04:52.826348+00:00",
+            "graph_scope": [
+              "manager",
+              "patrol",
+              "concierge",
+              "dossier",
+              "replay"
+            ],
+            "manual_jobs": [],
+            "project_id": "storeos-p76-stg-261105-7abde5",
+            "provisioning_enabled": true,
+            "region": "asia-northeast3",
+            "runtime_enabled": false
+          },
+          "type": [
+            "object",
+            {
+              "api_secret_names": [
+                "set",
+                "string"
+              ],
+              "boundary": "string",
+              "dispatcher_secret_names": [
+                "set",
+                "string"
+              ],
+              "environment": "string",
+              "execution_enabled": "bool",
+              "expires_at": "string",
+              "graph_scope": [
+                "tuple",
+                [
+                  "string",
+                  "string",
+                  "string",
+                  "string",
+                  "string"
+                ]
+              ],
+              "manual_jobs": [
+                "tuple",
+                []
+              ],
+              "project_id": "string",
+              "provisioning_enabled": "bool",
+              "region": "string",
+              "runtime_enabled": "bool"
+            }
+          ]
+        }
+      },
+      "root_module": {}
+    }
+  },
+  "configuration": {
+    "provider_config": {
+      "google": {
+        "name": "google",
+        "full_name": "registry.terraform.io/hashicorp/google",
+        "version_constraint": "6.50.0",
+        "expressions": {
+          "billing_project": {
+            "references": [
+              "var.project_id"
+            ]
+          },
+          "project": {
+            "references": [
+              "var.project_id"
+            ]
+          },
+          "region": {
+            "references": [
+              "local.plan.gcp.region",
+              "local.plan.gcp",
+              "local.plan"
+            ]
+          },
+          "user_project_override": {
+            "constant_value": true
+          }
+        }
+      },
+      "terraform": {
+        "name": "terraform",
+        "full_name": "terraform.io/builtin/terraform"
+      }
+    },
+    "root_module": {
+      "outputs": {
+        "api_origin": {
+          "expression": {
+            "references": [
+              "google_cloud_run_v2_service.api[0].uri",
+              "google_cloud_run_v2_service.api[0]",
+              "google_cloud_run_v2_service.api"
+            ]
+          }
+        },
+        "object_bucket": {
+          "expression": {
+            "references": [
+              "google_storage_bucket.objects[\"trial\"].name",
+              "google_storage_bucket.objects[\"trial\"]",
+              "google_storage_bucket.objects"
+            ]
+          }
+        },
+        "sql_private_ip": {
+          "expression": {
+            "references": [
+              "google_sql_database_instance.trial[\"trial\"].private_ip_address",
+              "google_sql_database_instance.trial[\"trial\"]",
+              "google_sql_database_instance.trial"
+            ]
+          }
+        },
+        "trial_contract": {
+          "expression": {
+            "references": [
+              "var.project_id",
+              "local.plan.gcp.region",
+              "local.plan.gcp",
+              "local.plan",
+              "var.approval.expires_at",
+              "var.approval",
+              "var.provision",
+              "local.runtime_enabled",
+              "local.execution_enabled",
+              "local.api_secret_names",
+              "local.dispatcher_secret_names",
+              "local.jobs",
+              "local.plan.langsmith.graphs_declared",
+              "local.plan.langsmith",
+              "local.plan"
+            ]
+          }
+        }
+      },
+      "resources": [
+        {
+          "address": "google_artifact_registry_repository.images",
+          "mode": "managed",
+          "type": "google_artifact_registry_repository",
+          "name": "images",
+          "provider_config_key": "google",
+          "expressions": {
+            "format": {
+              "constant_value": "DOCKER"
+            },
+            "labels": {
+              "references": [
+                "local.labels"
+              ]
+            },
+            "location": {
+              "references": [
+                "local.plan.gcp.region",
+                "local.plan.gcp",
+                "local.plan"
+              ]
+            },
+            "project": {
+              "references": [
+                "var.project_id"
+              ]
+            },
+            "repository_id": {
+              "references": [
+                "local.prefix"
+              ]
+            }
+          },
+          "schema_version": 0,
+          "for_each_expression": {
+            "references": [
+              "local.enabled"
+            ]
+          },
+          "depends_on": [
+            "google_project_service.enabled"
+          ]
+        },
+        {
+          "address": "google_cloud_run_v2_job.trial",
+          "mode": "managed",
+          "type": "google_cloud_run_v2_job",
+          "name": "trial",
+          "provider_config_key": "google",
+          "expressions": {
+            "deletion_protection": {
+              "references": [
+                "var.allow_cleanup"
+              ]
+            },
+            "labels": {
+              "references": [
+                "local.labels"
+              ]
+            },
+            "location": {
+              "references": [
+                "local.plan.gcp.region",
+                "local.plan.gcp",
+                "local.plan"
+              ]
+            },
+            "name": {
+              "references": [
+                "local.prefix",
+                "each.key"
+              ]
+            },
+            "project": {
+              "references": [
+                "var.project_id"
+              ]
+            },
+            "template": [
+              {
+                "parallelism": {
+                  "constant_value": 1
+                },
+                "task_count": {
+                  "constant_value": 1
+                },
+                "template": [
+                  {
+                    "containers": [
+                      {
+                        "args": {
+                          "references": [
+                            "each.value.args",
+                            "each.value"
+                          ]
+                        },
+                        "command": {
+                          "constant_value": [
+                            "python"
+                          ]
+                        },
+                        "image": {
+                          "references": [
+                            "var.runtime.image",
+                            "var.runtime"
+                          ]
+                        },
+                        "resources": [
+                          {
+                            "limits": {
+                              "references": [
+                                "each.value.cpu",
+                                "each.value",
+                                "each.value.memory",
+                                "each.value"
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "max_retries": {
+                      "constant_value": 0
+                    },
+                    "service_account": {
+                      "references": [
+                        "local.account_emails",
+                        "each.value.account",
+                        "each.value"
+                      ]
+                    },
+                    "timeout": {
+                      "references": [
+                        "each.value.timeout",
+                        "each.value"
+                      ]
+                    },
+                    "vpc_access": [
+                      {
+                        "egress": {
+                          "constant_value": "PRIVATE_RANGES_ONLY"
+                        },
+                        "network_interfaces": [
+                          {
+                            "network": {
+                              "references": [
+                                "google_compute_network.trial[\"trial\"].name",
+                                "google_compute_network.trial[\"trial\"]",
+                                "google_compute_network.trial"
+                              ]
+                            },
+                            "subnetwork": {
+                              "references": [
+                                "google_compute_subnetwork.trial[\"trial\"].name",
+                                "google_compute_subnetwork.trial[\"trial\"]",
+                                "google_compute_subnetwork.trial"
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "schema_version": 0,
+          "for_each_expression": {
+            "references": [
+              "local.jobs"
+            ]
+          },
+          "depends_on": [
+            "google_secret_manager_secret_iam_member.runtime",
+            "google_sql_database.trial"
+          ]
+        },
+        {
+          "address": "google_cloud_run_v2_service.api",
+          "mode": "managed",
+          "type": "google_cloud_run_v2_service",
+          "name": "api",
+          "provider_config_key": "google",
+          "expressions": {
+            "deletion_protection": {
+              "references": [
+                "var.allow_cleanup"
+              ]
+            },
+            "ingress": {
+              "constant_value": "INGRESS_TRAFFIC_ALL"
+            },
+            "labels": {
+              "references": [
+                "local.labels"
+              ]
+            },
+            "location": {
+              "references": [
+                "local.plan.gcp.region",
+                "local.plan.gcp",
+                "local.plan"
+              ]
+            },
+            "name": {
+              "references": [
+                "local.prefix"
+              ]
+            },
+            "project": {
+              "references": [
+                "var.project_id"
+              ]
+            },
+            "template": [
+              {
+                "containers": [
+                  {
+                    "image": {
+                      "references": [
+                        "var.runtime.image",
+                        "var.runtime"
+                      ]
+                    },
+                    "resources": [
+                      {
+                        "cpu_idle": {
+                          "constant_value": true
+                        },
+                        "limits": {
+                          "references": [
+                            "local.plan.gcp.api_cpu",
+                            "local.plan.gcp",
+                            "local.plan",
+                            "local.plan.gcp.api_memory_gib",
+                            "local.plan.gcp",
+                            "local.plan"
+                          ]
+                        }
+                      }
+                    ],
+                    "startup_probe": [
+                      {
+                        "failure_threshold": {
+                          "constant_value": 12
+                        },
+                        "http_get": [
+                          {
+                            "path": {
+                              "constant_value": "/healthz"
+                            },
+                            "port": {
+                              "constant_value": 8080
+                            }
+                          }
+                        ],
+                        "initial_delay_seconds": {
+                          "constant_value": 5
+                        },
+                        "period_seconds": {
+                          "constant_value": 10
+                        },
+                        "timeout_seconds": {
+                          "constant_value": 5
+                        }
+                      }
+                    ],
+                    "volume_mounts": [
+                      {
+                        "mount_path": {
+                          "constant_value": "/var/run/storeos"
+                        },
+                        "name": {
+                          "constant_value": "model-schemas"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "max_instance_request_concurrency": {
+                  "constant_value": 20
+                },
+                "scaling": [
+                  {
+                    "max_instance_count": {
+                      "references": [
+                        "local.plan.gcp.api_max_instances",
+                        "local.plan.gcp",
+                        "local.plan"
+                      ]
+                    },
+                    "min_instance_count": {
+                      "references": [
+                        "local.plan.gcp.api_min_instances",
+                        "local.plan.gcp",
+                        "local.plan"
+                      ]
+                    }
+                  }
+                ],
+                "service_account": {
+                  "references": [
+                    "local.account_emails.api",
+                    "local.account_emails"
+                  ]
+                },
+                "timeout": {
+                  "constant_value": "900s"
+                },
+                "volumes": [
+                  {
+                    "name": {
+                      "constant_value": "model-schemas"
+                    },
+                    "secret": [
+                      {
+                        "items": [
+                          {
+                            "path": {
+                              "constant_value": "model-schemas.json"
+                            },
+                            "version": {
+                              "references": [
+                                "var.runtime.secret_versions",
+                                "var.runtime"
+                              ]
+                            }
+                          }
+                        ],
+                        "secret": {
+                          "references": [
+                            "google_secret_manager_secret.runtime[\"MODEL_SCHEMAS_JSON\"].secret_id",
+                            "google_secret_manager_secret.runtime[\"MODEL_SCHEMAS_JSON\"]",
+                            "google_secret_manager_secret.runtime"
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "vpc_access": [
+                  {
+                    "egress": {
+                      "constant_value": "PRIVATE_RANGES_ONLY"
+                    },
+                    "network_interfaces": [
+                      {
+                        "network": {
+                          "references": [
+                            "google_compute_network.trial[\"trial\"].name",
+                            "google_compute_network.trial[\"trial\"]",
+                            "google_compute_network.trial"
+                          ]
+                        },
+                        "subnetwork": {
+                          "references": [
+                            "google_compute_subnetwork.trial[\"trial\"].name",
+                            "google_compute_subnetwork.trial[\"trial\"]",
+                            "google_compute_subnetwork.trial"
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "schema_version": 0,
+          "count_expression": {
+            "references": [
+              "local.runtime_enabled"
+            ]
+          },
+          "depends_on": [
+            "google_secret_manager_secret_iam_member.runtime",
+            "google_sql_database.trial"
+          ]
+        },
+        {
+          "address": "google_cloud_run_v2_service_iam_member.api_transport",
+          "mode": "managed",
+          "type": "google_cloud_run_v2_service_iam_member",
+          "name": "api_transport",
+          "provider_config_key": "google",
+          "expressions": {
+            "location": {
+              "references": [
+                "local.plan.gcp.region",
+                "local.plan.gcp",
+                "local.plan"
+              ]
+            },
+            "member": {
+              "constant_value": "allUsers"
+            },
+            "name": {
+              "references": [
+                "google_cloud_run_v2_service.api[0].name",
+                "google_cloud_run_v2_service.api[0]",
+                "google_cloud_run_v2_service.api"
+              ]
+            },
+            "project": {
+              "references": [
+                "var.project_id"
+              ]
+            },
+            "role": {
+              "constant_value": "roles/run.invoker"
+            }
+          },
+          "schema_version": 0,
+          "count_expression": {
+            "references": [
+              "local.runtime_enabled"
+            ]
+          }
+        },
+        {
+          "address": "google_compute_global_address.sql_range",
+          "mode": "managed",
+          "type": "google_compute_global_address",
+          "name": "sql_range",
+          "provider_config_key": "google",
+          "expressions": {
+            "address_type": {
+              "constant_value": "INTERNAL"
+            },
+            "name": {
+              "references": [
+                "local.prefix"
+              ]
+            },
+            "network": {
+              "references": [
+                "google_compute_network.trial",
+                "each.key"
+              ]
+            },
+            "prefix_length": {
+              "constant_value": 16
+            },
+            "project": {
+              "references": [
+                "var.project_id"
+              ]
+            },
+            "purpose": {
+              "constant_value": "VPC_PEERING"
+            }
+          },
+          "schema_version": 0,
+          "for_each_expression": {
+            "references": [
+              "local.enabled"
+            ]
+          }
+        },
+        {
+          "address": "google_compute_network.trial",
+          "mode": "managed",
+          "type": "google_compute_network",
+          "name": "trial",
+          "provider_config_key": "google",
+          "expressions": {
+            "auto_create_subnetworks": {
+              "constant_value": false
+            },
+            "name": {
+              "references": [
+                "local.prefix"
+              ]
+            },
+            "project": {
+              "references": [
+                "var.project_id"
+              ]
+            },
+            "routing_mode": {
+              "constant_value": "REGIONAL"
+            }
+          },
+          "schema_version": 0,
+          "for_each_expression": {
+            "references": [
+              "local.enabled"
+            ]
+          },
+          "depends_on": [
+            "google_project_service.enabled"
+          ]
+        },
+        {
+          "address": "google_compute_subnetwork.trial",
+          "mode": "managed",
+          "type": "google_compute_subnetwork",
+          "name": "trial",
+          "provider_config_key": "google",
+          "expressions": {
+            "ip_cidr_range": {
+              "references": [
+                "var.subnet_cidr"
+              ]
+            },
+            "name": {
+              "references": [
+                "local.prefix"
+              ]
+            },
+            "network": {
+              "references": [
+                "google_compute_network.trial",
+                "each.key"
+              ]
+            },
+            "private_ip_google_access": {
+              "constant_value": true
+            },
+            "project": {
+              "references": [
+                "var.project_id"
+              ]
+            },
+            "region": {
+              "references": [
+                "local.plan.gcp.region",
+                "local.plan.gcp",
+                "local.plan"
+              ]
+            }
+          },
+          "schema_version": 0,
+          "for_each_expression": {
+            "references": [
+              "local.enabled"
+            ]
+          }
+        },
+        {
+          "address": "google_project_service.enabled",
+          "mode": "managed",
+          "type": "google_project_service",
+          "name": "enabled",
+          "provider_config_key": "google",
+          "expressions": {
+            "disable_dependent_services": {
+              "constant_value": false
+            },
+            "disable_on_destroy": {
+              "constant_value": false
+            },
+            "project": {
+              "references": [
+                "var.project_id"
+              ]
+            },
+            "service": {
+              "references": [
+                "each.key"
+              ]
+            }
+          },
+          "schema_version": 0,
+          "for_each_expression": {
+            "references": [
+              "local.services"
+            ]
+          },
+          "depends_on": [
+            "terraform_data.review"
+          ]
+        },
+        {
+          "address": "google_secret_manager_secret.runtime",
+          "mode": "managed",
+          "type": "google_secret_manager_secret",
+          "name": "runtime",
+          "provider_config_key": "google",
+          "expressions": {
+            "labels": {
+              "references": [
+                "local.labels"
+              ]
+            },
+            "project": {
+              "references": [
+                "var.project_id"
+              ]
+            },
+            "replication": [
+              {
+                "user_managed": [
+                  {
+                    "replicas": [
+                      {
+                        "location": {
+                          "references": [
+                            "local.plan.gcp.region",
+                            "local.plan.gcp",
+                            "local.plan"
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "secret_id": {
+              "references": [
+                "local.prefix",
+                "each.key"
+              ]
+            }
+          },
+          "schema_version": 0,
+          "for_each_expression": {
+            "references": [
+              "var.provision",
+              "local.secret_names"
+            ]
+          },
+          "depends_on": [
+            "google_project_service.enabled"
+          ]
+        },
+        {
+          "address": "google_secret_manager_secret_iam_member.runtime",
+          "mode": "managed",
+          "type": "google_secret_manager_secret_iam_member",
+          "name": "runtime",
+          "provider_config_key": "google",
+          "expressions": {
+            "member": {
+              "references": [
+                "local.account_emails",
+                "each.value.role",
+                "each.value"
+              ]
+            },
+            "project": {
+              "references": [
+                "var.project_id"
+              ]
+            },
+            "role": {
+              "constant_value": "roles/secretmanager.secretAccessor"
+            },
+            "secret_id": {
+              "references": [
+                "google_secret_manager_secret.runtime",
+                "each.value.secret",
+                "each.value"
+              ]
+            }
+          },
+          "schema_version": 0,
+          "for_each_expression": {
+            "references": [
+              "var.provision",
+              "local.secret_access"
+            ]
+          },
+          "depends_on": [
+            "google_service_account.runtime"
+          ]
+        },
+        {
+          "address": "google_service_account.runtime",
+          "mode": "managed",
+          "type": "google_service_account",
+          "name": "runtime",
+          "provider_config_key": "google",
+          "expressions": {
+            "account_id": {
+              "references": [
+                "local.prefix",
+                "each.key"
+              ]
+            },
+            "display_name": {
+              "references": [
+                "each.key"
+              ]
+            },
+            "project": {
+              "references": [
+                "var.project_id"
+              ]
+            }
+          },
+          "schema_version": 0,
+          "for_each_expression": {
+            "references": [
+              "local.accounts"
+            ]
+          },
+          "depends_on": [
+            "google_project_service.enabled"
+          ]
+        },
+        {
+          "address": "google_service_account_iam_member.api_signer",
+          "mode": "managed",
+          "type": "google_service_account_iam_member",
+          "name": "api_signer",
+          "provider_config_key": "google",
+          "expressions": {
+            "member": {
+              "references": [
+                "local.account_emails.api",
+                "local.account_emails"
+              ]
+            },
+            "role": {
+              "constant_value": "roles/iam.serviceAccountTokenCreator"
+            },
+            "service_account_id": {
+              "references": [
+                "google_service_account.runtime[\"api\"].name",
+                "google_service_account.runtime[\"api\"]",
+                "google_service_account.runtime"
+              ]
+            }
+          },
+          "schema_version": 0,
+          "for_each_expression": {
+            "references": [
+              "local.enabled"
+            ]
+          }
+        },
+        {
+          "address": "google_service_networking_connection.sql",
+          "mode": "managed",
+          "type": "google_service_networking_connection",
+          "name": "sql",
+          "provider_config_key": "google",
+          "expressions": {
+            "network": {
+              "references": [
+                "google_compute_network.trial",
+                "each.key"
+              ]
+            },
+            "reserved_peering_ranges": {
+              "references": [
+                "google_compute_global_address.sql_range",
+                "each.key"
+              ]
+            },
+            "service": {
+              "constant_value": "servicenetworking.googleapis.com"
+            }
+          },
+          "schema_version": 0,
+          "for_each_expression": {
+            "references": [
+              "local.enabled"
+            ]
+          }
+        },
+        {
+          "address": "google_sql_database.trial",
+          "mode": "managed",
+          "type": "google_sql_database",
+          "name": "trial",
+          "provider_config_key": "google",
+          "expressions": {
+            "instance": {
+              "references": [
+                "google_sql_database_instance.trial",
+                "each.key"
+              ]
+            },
+            "name": {
+              "constant_value": "storeos"
+            },
+            "project": {
+              "references": [
+                "var.project_id"
+              ]
+            }
+          },
+          "schema_version": 0,
+          "for_each_expression": {
+            "references": [
+              "local.enabled"
+            ]
+          }
+        },
+        {
+          "address": "google_sql_database_instance.trial",
+          "mode": "managed",
+          "type": "google_sql_database_instance",
+          "name": "trial",
+          "provider_config_key": "google",
+          "expressions": {
+            "database_version": {
+              "constant_value": "POSTGRES_16"
+            },
+            "deletion_protection": {
+              "references": [
+                "var.allow_cleanup"
+              ]
+            },
+            "name": {
+              "references": [
+                "local.prefix"
+              ]
+            },
+            "project": {
+              "references": [
+                "var.project_id"
+              ]
+            },
+            "region": {
+              "references": [
+                "local.plan.gcp.region",
+                "local.plan.gcp",
+                "local.plan"
+              ]
+            },
+            "settings": [
+              {
+                "availability_type": {
+                  "constant_value": "ZONAL"
+                },
+                "backup_configuration": [
+                  {
+                    "backup_retention_settings": [
+                      {
+                        "retained_backups": {
+                          "constant_value": 1
+                        }
+                      }
+                    ],
+                    "enabled": {
+                      "constant_value": true
+                    },
+                    "point_in_time_recovery_enabled": {
+                      "constant_value": true
+                    },
+                    "start_time": {
+                      "constant_value": "17:00"
+                    },
+                    "transaction_log_retention_days": {
+                      "constant_value": 1
+                    }
+                  }
+                ],
+                "deletion_protection_enabled": {
+                  "references": [
+                    "var.allow_cleanup"
+                  ]
+                },
+                "disk_autoresize": {
+                  "constant_value": false
+                },
+                "disk_size": {
+                  "references": [
+                    "local.plan.gcp.sql_disk_gib",
+                    "local.plan.gcp",
+                    "local.plan"
+                  ]
+                },
+                "disk_type": {
+                  "constant_value": "PD_SSD"
+                },
+                "edition": {
+                  "constant_value": "ENTERPRISE"
+                },
+                "ip_configuration": [
+                  {
+                    "ipv4_enabled": {
+                      "constant_value": false
+                    },
+                    "private_network": {
+                      "references": [
+                        "google_compute_network.trial",
+                        "each.key"
+                      ]
+                    },
+                    "ssl_mode": {
+                      "constant_value": "ENCRYPTED_ONLY"
+                    }
+                  }
+                ],
+                "tier": {
+                  "references": [
+                    "local.plan.gcp.sql_tier",
+                    "local.plan.gcp",
+                    "local.plan"
+                  ]
+                },
+                "user_labels": {
+                  "references": [
+                    "local.labels"
+                  ]
+                }
+              }
+            ]
+          },
+          "schema_version": 0,
+          "for_each_expression": {
+            "references": [
+              "local.enabled"
+            ]
+          },
+          "depends_on": [
+            "google_service_networking_connection.sql"
+          ]
+        },
+        {
+          "address": "google_storage_bucket.objects",
+          "mode": "managed",
+          "type": "google_storage_bucket",
+          "name": "objects",
+          "provider_config_key": "google",
+          "expressions": {
+            "force_destroy": {
+              "constant_value": false
+            },
+            "labels": {
+              "references": [
+                "local.labels"
+              ]
+            },
+            "location": {
+              "references": [
+                "local.plan.gcp.region",
+                "local.plan.gcp",
+                "local.plan"
+              ]
+            },
+            "name": {
+              "references": [
+                "var.project_id",
+                "local.prefix"
+              ]
+            },
+            "project": {
+              "references": [
+                "var.project_id"
+              ]
+            },
+            "public_access_prevention": {
+              "constant_value": "enforced"
+            },
+            "uniform_bucket_level_access": {
+              "constant_value": true
+            },
+            "versioning": [
+              {
+                "enabled": {
+                  "constant_value": true
+                }
+              }
+            ]
+          },
+          "schema_version": 3,
+          "for_each_expression": {
+            "references": [
+              "local.enabled"
+            ]
+          }
+        },
+        {
+          "address": "google_storage_bucket_iam_member.objects",
+          "mode": "managed",
+          "type": "google_storage_bucket_iam_member",
+          "name": "objects",
+          "provider_config_key": "google",
+          "expressions": {
+            "bucket": {
+              "references": [
+                "google_storage_bucket.objects[\"trial\"].name",
+                "google_storage_bucket.objects[\"trial\"]",
+                "google_storage_bucket.objects"
+              ]
+            },
+            "member": {
+              "references": [
+                "local.account_emails",
+                "each.key"
+              ]
+            },
+            "role": {
+              "constant_value": "roles/storage.objectAdmin"
+            }
+          },
+          "schema_version": 0,
+          "for_each_expression": {
+            "references": [
+              "var.provision"
+            ]
+          }
+        },
+        {
+          "address": "terraform_data.review",
+          "mode": "managed",
+          "type": "terraform_data",
+          "name": "review",
+          "provider_config_key": "terraform",
+          "expressions": {
+            "input": {
+              "references": [
+                "var.project_id",
+                "var.project_number",
+                "var.approval.trial_ref",
+                "var.approval",
+                "var.approval.expires_at",
+                "var.approval"
+              ]
+            }
+          },
+          "schema_version": 0
+        }
+      ],
+      "variables": {
+        "allow_cleanup": {
+          "default": false,
+          "description": "Explicitly unlock only this new trial's deletion protections. No destroy is executed here."
+        },
+        "approval": {
+          "default": {
+            "budget_ref": "",
+            "cleanup_ref": "",
+            "expires_at": "",
+            "gcp_contact": false,
+            "resource_create": false,
+            "trial_ref": ""
+          }
+        },
+        "project_id": {
+          "default": ""
+        },
+        "project_number": {
+          "default": ""
+        },
+        "provision": {
+          "default": false,
+          "description": "Opt in to new trial resources only after the separate Cloud approvals."
+        },
+        "runtime": {
+          "default": {
+            "adapters_review_ref": "",
+            "agent_server_url": "",
+            "auth_review_ref": "",
+            "enabled": false,
+            "env": {},
+            "execution_enabled": false,
+            "execution_review_ref": "",
+            "image": "",
+            "migration_enabled": false,
+            "migration_review_ref": "",
+            "model_budget_review_ref": "",
+            "secret_versions": {},
+            "service_version": ""
+          }
+        },
+        "subnet_cidr": {
+          "default": "10.46.0.0/24"
+        }
+      }
+    }
+  },
+  "relevant_attributes": [
+    {
+      "resource": "google_compute_network.trial",
+      "attribute": []
+    },
+    {
+      "resource": "google_compute_global_address.sql_range",
+      "attribute": []
+    },
+    {
+      "resource": "google_secret_manager_secret.runtime",
+      "attribute": []
+    },
+    {
+      "resource": "google_sql_database_instance.trial[\"trial\"]",
+      "attribute": [
+        "private_ip_address"
+      ]
+    },
+    {
+      "resource": "google_sql_database_instance.trial",
+      "attribute": []
+    },
+    {
+      "resource": "google_service_account.runtime[\"api\"]",
+      "attribute": [
+        "name"
+      ]
+    },
+    {
+      "resource": "google_storage_bucket.objects[\"trial\"]",
+      "attribute": [
+        "name"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "address": {
+        "kind": "resource",
+        "mode": "managed",
+        "name": "review",
+        "to_display": "terraform_data.review",
+        "type": "terraform_data"
+      },
+      "status": "pass",
+      "instances": [
+        {
+          "address": {
+            "to_display": "terraform_data.review"
+          },
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "address": {
+        "kind": "var",
+        "name": "project_id",
+        "to_display": "var.project_id"
+      },
+      "status": "pass",
+      "instances": [
+        {
+          "address": {
+            "to_display": "var.project_id"
+          },
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "address": {
+        "kind": "var",
+        "name": "project_number",
+        "to_display": "var.project_number"
+      },
+      "status": "pass",
+      "instances": [
+        {
+          "address": {
+            "to_display": "var.project_number"
+          },
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "address": {
+        "kind": "var",
+        "name": "runtime",
+        "to_display": "var.runtime"
+      },
+      "status": "pass",
+      "instances": [
+        {
+          "address": {
+            "to_display": "var.runtime"
+          },
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "address": {
+        "kind": "var",
+        "name": "subnet_cidr",
+        "to_display": "var.subnet_cidr"
+      },
+      "status": "pass",
+      "instances": [
+        {
+          "address": {
+            "to_display": "var.subnet_cidr"
+          },
+          "status": "pass"
+        }
+      ]
+    }
+  ],
+  "timestamp": "2026-11-05T05:06:42Z",
+  "applyable": true,
+  "complete": true,
+  "errored": false
+}

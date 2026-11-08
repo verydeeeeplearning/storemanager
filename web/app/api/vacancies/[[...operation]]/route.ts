@@ -48,6 +48,20 @@ export async function POST(request: Request, { params }: Context) {
     if (new URL(request.url).searchParams.size > 0) return managerError(400, 'invalid_vacancy_review_query', '검토 요청은 다른 직원이나 조회 범위를 지정할 수 없습니다.', false, '업무에서 다시 확인해 주세요.');
     return proxyFeaturePostAt({ request, path: `/v1/vacancies/${vacancyId}/fairness-reviews`, kind: 'vacancy-fairness-review' });
   }
+  if (parts.length === 2 && (parts[1] === 'selection-proposals' || parts[1] === 'revision-drafts')) {
+    const targetId = managerCaseId(parts[0]);
+    if (!targetId) return managerError(404, 'vacancy_route_not_found', '지원하지 않는 대체근무 요청입니다.', false, '업무에서 다시 선택해 주세요.');
+    if (new URL(request.url).searchParams.size > 0) return managerError(400, 'invalid_vacancy_query', '요청은 다른 조회 범위를 지정할 수 없습니다.', false, '업무에서 다시 확인해 주세요.');
+    // 경로는 글자 그대로 적는다. 변수로 합치면 백엔드 경로 대조 센서가 읽지 못한다.
+    if (parts[1] === 'selection-proposals') {
+      return proxyFeaturePostAt({
+        request, path: `/v1/vacancies/${targetId}/selection-proposals`, kind: 'vacancy-selection',
+      });
+    }
+    return proxyFeaturePostAt({
+      request, path: `/v1/vacancies/${targetId}/revision-drafts`, kind: 'vacancy-revision-draft',
+    });
+  }
   const vacancyId = parts.length === 3 && parts[2] === 'me' ? managerCaseId(parts[0]) : null;
   if (vacancyId && ['responses', 'withdrawals', 'objections'].includes(parts[1])) {
     if (new URL(request.url).searchParams.size > 0) return managerError(400, 'invalid_vacancy_self_query', '본인 요청은 다른 직원이나 조회 범위를 지정할 수 없습니다.', false, '받은 요청 링크에서 다시 확인해 주세요.');

@@ -1,0 +1,10 @@
+{
+  "at": "2026-10-19T05:06:22.4627562+00:00",
+  "root_pid": 39320,
+  "wrapper_pid": 60344,
+  "reason": "Actual N2 Agent trace and deterministic RED reproduce a committed ask_owner followed by denied same-batch tool that leaves no durable graph END",
+  "regression": "tmp/native-terminal-batch-N2-red-v2.log",
+  "trace": "docs/release/plan71/runs/r5-reminders-20261019/native-notify-content-N2-v1.json",
+  "requested_stop": true,
+  "whole_acceptance": false
+}

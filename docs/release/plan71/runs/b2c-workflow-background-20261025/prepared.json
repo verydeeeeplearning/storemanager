@@ -1,0 +1,130 @@
+{
+  "at": "2026-10-25 00:33:43.674501+00:00",
+  "workflow": {
+    "workflow_id": "d7cdee0d-2c2a-43f7-8843-0509c01436a4",
+    "store_id": "22222222-2222-4222-8222-222222222222",
+    "draft_revision": 1,
+    "active_revision": null,
+    "layout_revision": 1,
+    "state": "draft",
+    "title": "자동 예약 검증 · 합성 매장",
+    "definition": {
+      "edges": [],
+      "nodes": [
+        {
+          "id": "start",
+          "type": "start",
+          "label": "시작",
+          "parameters": {}
+        }
+      ],
+      "title": "자동 예약 검증 · 합성 매장",
+      "trigger": {
+        "kind": "manual"
+      },
+      "schema_version": 1
+    },
+    "layout": {
+      "positions": []
+    },
+    "semantic_digest": "9742e96bf2588106cee2d428b7f15dbe98b5efd721fc59ef4373fd4ab4249ba9",
+    "validation": {
+      "valid": false,
+      "issues": [
+        {
+          "code": "branches",
+          "path": "nodes.start",
+          "message": "다음 단계와 조건의 두 경로를 확인해 주세요."
+        },
+        {
+          "code": "missing_stage",
+          "path": "nodes",
+          "message": "자료 확인 단계를 추가해 주세요."
+        },
+        {
+          "code": "missing_stage",
+          "path": "nodes",
+          "message": "금액 계산 단계를 추가해 주세요."
+        },
+        {
+          "code": "missing_stage",
+          "path": "nodes",
+          "message": "결과 확인 단계를 추가해 주세요."
+        },
+        {
+          "code": "missing_stage",
+          "path": "nodes",
+          "message": "결과 알려 주기 단계를 추가해 주세요."
+        }
+      ]
+    },
+    "updated_at": "2026-10-25T00:33:43.564177+00:00",
+    "control_version": 0,
+    "cancellation_epoch": 0,
+    "schedule": {
+      "next_due_at": null,
+      "timezone": null,
+      "activation_command_id": null,
+      "last_error": null,
+      "last_checked_at": null
+    }
+  },
+  "conversation": {
+    "conversation_id": "8b829057-1721-4356-828c-150df4155d44",
+    "version": 1,
+    "last_sequence": 0
+  },
+  "digest": "sha256:2ed80060081ee807813ebd40729c091d0003d0d6a7e751018cfec8097819f845",
+  "financial": {
+    "cap": 1300,
+    "reserved": 987,
+    "actual": 217
+  },
+  "old_runs": [
+    {
+      "run_id": "f2f0f5ff-060d-5996-b72f-df8602c086da",
+      "status": "completed"
+    },
+    {
+      "run_id": "641d765f-2bc2-51cd-8b71-9ca67a0acb64",
+      "status": "failed"
+    },
+    {
+      "run_id": "c78568a6-5226-5b0d-9c52-4651b1d1ae1a",
+      "status": "policy_denied"
+    },
+    {
+      "run_id": "3bac4c6c-d03b-5ca8-aaf6-e290d1b748e8",
+      "status": "completed"
+    },
+    {
+      "run_id": "234beb81-f28f-5a74-a66a-787ba9a3ab3b",
+      "status": "completed"
+    },
+    {
+      "run_id": "f6e765fc-f86a-5316-a3a4-6a8ac16b568d",
+      "status": "failed"
+    },
+    {
+      "run_id": "4f5f46f8-5727-5214-badb-a17e6f7d1340",
+      "status": "budget_exhausted"
+    },
+    {
+      "run_id": "f45c30a4-c2f4-5ad0-8cad-c6d596a6caca",
+      "status": "completed"
+    },
+    {
+      "run_id": "5985f1dd-4f0f-53de-9217-e190fa9c3310",
+      "status": "completed"
+    }
+  ],
+  "old_cases": [
+    {
+      "case_id": "e3c8a911-5048-56a1-a96c-8d43fabe997c",
+      "version": 7,
+      "lifecycle": "resolved"
+    }
+  ],
+  "old_outbox": [],
+  "boundary": "Actual API/PG/RLS, detached product controller/worker, DeepSeek and explicit existing Langfuse; synthetic identity/facts, transparent local recorder."
+}

@@ -1,0 +1,9 @@
+{
+  "results": [
+    "New block uses vacant position",
+    "Missing numeric threshold reported",
+    "Numeric threshold editable and reflected on card",
+    "Mobile remains without page overflow"
+  ],
+  "scope": "review findings only"
+}

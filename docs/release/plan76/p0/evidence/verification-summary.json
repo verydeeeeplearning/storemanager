@@ -1,0 +1,69 @@
+{
+  "checked_at_utc": "2026-11-03T11:18:44.87117+09:00",
+  "python": "3.13.12 (main, Feb  3 2026, 22:53:26) [MSC v.1944 64 bit (AMD64)]",
+  "baseline_files_checked": 1261,
+  "src_lock_pyproject_unchanged": true,
+  "forbidden_imports": 0,
+  "credential_pattern_hits": 0,
+  "tests": {
+    "passed": 80,
+    "failed": 0,
+    "errors": 0
+  },
+  "coverage_branch_included_percent": 93.43,
+  "measurement_environment": "Windows loopback, actual Agent Server, no model or external exporter",
+  "measurements": [
+    {
+      "mode": "same-thread",
+      "verified_runs": 21,
+      "warm_round_trip_ms": {
+        "count": 20,
+        "median": 1030.059299999266,
+        "p95": 1036.408100000699
+      },
+      "warm_superstep_ms": {
+        "count": 100,
+        "median": 1.2420999992173165,
+        "p95": 2.5253000058000907
+      },
+      "first_run_id": "01a19f2b-8716-7a30-8b0a-2d5693a45d2c"
+    },
+    {
+      "mode": "new-thread",
+      "verified_runs": 21,
+      "warm_round_trip_ms": {
+        "count": 20,
+        "median": 1028.2183500021347,
+        "p95": 1036.59429999243
+      },
+      "warm_superstep_ms": {
+        "count": 100,
+        "median": 1.2038999993819743,
+        "p95": 2.534900006139651
+      },
+      "first_run_id": "01a19f2b-dc35-7ae2-9ed9-187b7c0423e5"
+    }
+  ],
+  "packages": {
+    "langgraph": "1.2.11",
+    "langgraph-api": "0.13.3",
+    "langgraph-sdk": "0.4.2",
+    "langgraph-runtime-inmem": "0.33.6",
+    "langgraph-cli": "0.4.33",
+    "langsmith": "0.10.18"
+  },
+  "bundle_sha256": "dd437dde97fdc2a0bfd17e2ef60f2b7490777daa5ba64ffb6795c5ab0b73510e",
+  "cloud_created": false,
+  "external_trace_received": false,
+  "paid_model_calls": 0,
+  "related_harness_passed": 62,
+  "static_checks": {
+    "lock_check": "pass",
+    "ruff_all": "pass",
+    "format_files": 2725,
+    "mypy_src_files": 1016,
+    "mypy_probe_modules": 4,
+    "langgraph_validate": "pass",
+    "dockerfile_generation": "pass"
+  }
+}

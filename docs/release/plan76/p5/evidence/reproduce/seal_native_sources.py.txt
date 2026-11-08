@@ -1,0 +1,27 @@
+import hashlib
+import json
+import subprocess
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+
+root=Path(__file__).resolve().parents[2]
+out=root/'docs/release/plan76/p5/evidence'
+path=out/'native-source-seal.json'
+if sys.argv[1]=='before':
+    raw=subprocess.check_output(['git','ls-files','-z','--cached','--others','--exclude-standard','--',
+        'src','agents','test','scripts','web','e2e','archive/mobile','package.json','pyproject.toml',
+        'uv.lock','pnpm-lock.yaml','AGENTS.md','TESTING.md','.env.example','deploy/gcp/production.env.example'],cwd=root)
+    paths=sorted({p.decode('utf-8') for p in raw.split(b'\0') if p and (root/p.decode('utf-8')).is_file()
+        and (not Path(p.decode('utf-8')).name.startswith('.env') or p==b'.env.example')})
+    data={'started_at':datetime.now(UTC).isoformat(),'source_before':{
+        name:hashlib.sha256((root/name).read_bytes()).hexdigest() for name in paths}}
+else:
+    data=json.loads(path.read_text(encoding='utf-8'))
+    data['changed']=[name for name,digest in data['source_before'].items()
+        if hashlib.sha256((root/name).read_bytes()).hexdigest()!=digest]
+    data['finished_at']=datetime.now(UTC).isoformat()
+    data['source_unchanged']=not data['changed']
+    assert data['source_unchanged'],data['changed']
+path.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf-8')
+print(json.dumps({'source_count':len(data['source_before']),'unchanged':data.get('source_unchanged')}))

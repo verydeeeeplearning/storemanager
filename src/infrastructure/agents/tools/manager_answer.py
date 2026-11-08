@@ -6,6 +6,7 @@ from langchain.tools import ToolRuntime
 from langchain_core.tools import BaseTool, StructuredTool
 
 from src.domain.entities.redacted_summary import MAX_SUMMARY_BYTES
+from src.domain.entities.store_workflow import WorkflowConflict
 from src.domain.errors import InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import ManagerAgentMessagesPort, RunContext
 from src.domain.services.checkpoint_safety import mask_identity_in_model_text
@@ -47,10 +48,20 @@ def build_manager_answer_tool(
         too_long = withheld_answer_length_response(text)
         if too_long is not None:
             return too_long
-        withheld = withheld_margin_response(runtime.state, text, margin_claims)
+        withheld = withheld_margin_response(runtime.state, text, margin_claims, context=context)
         if withheld is not None:
             return withheld
-        result_id = messages.publish_answer(context, text, call_id)
+        try:
+            result_id = messages.publish_answer(context, text, call_id)
+        except WorkflowConflict:
+            return json.dumps(
+                {
+                    "status": "workflow_not_executed",
+                    "next_step": "manager_workflow의 execute를 먼저 호출하고 "
+                    "저장된 결과로 답하세요.",
+                },
+                ensure_ascii=False,
+            )
         return json.dumps({"status": "published", "result_message_id": result_id})
 
     return StructuredTool.from_function(

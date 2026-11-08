@@ -1,0 +1,21 @@
+{
+  "port": 55575,
+  "only_owned_test_databases": [
+    {
+      "name": "storeos_workflow_fastcheck_20261025",
+      "status": "dropped_owned_interrupted_test_database",
+      "bytes": 33274903
+    },
+    {
+      "name": "storeos_plan71_workflow_full_20261025_v8",
+      "status": "dropped_owned_interrupted_test_database",
+      "bytes": 58989591
+    },
+    {
+      "name": "storeos_plan71_workflow_full_20261025_v9",
+      "status": "dropped_owned_interrupted_test_database",
+      "bytes": 50256919
+    }
+  ],
+  "original55574_untouched": true
+}

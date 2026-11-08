@@ -130,8 +130,8 @@ def _contributors() -> dict[str, int]:
 # (`security/test_tool_deny_reason_code.py` 신설)와 다른 흐름의 추가분으로 실측이
 # 266파일/1174함수가 되어 허용폭(10%)을 넘었다.
 # 줄어든 시험은 없다. 두 상수를 실측으로 다시 얼렸다.
-_BASELINE_FILE_COUNT: Final = 266
-_BASELINE_TEST_COUNT: Final = 1174
+_BASELINE_FILE_COUNT: Final = 280
+_BASELINE_TEST_COUNT: Final = 1295
 
 #: 기준선이 실측보다 이 비율 이상 뒤처지면 다시 얼리라고 요구한다.
 #: 🔒 등식을 요구하지 않는 이유는 위 `test_no_file_silently_stops_contributing...` 의

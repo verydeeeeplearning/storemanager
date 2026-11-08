@@ -1,0 +1,13 @@
+import json
+import re
+from pathlib import Path
+
+root=Path(__file__).resolve().parents[2]
+out=root/'docs/release/plan76/p4'
+report=out/'REPORT_p4_20261103.md'
+text=report.read_text(encoding='utf-8')
+ids={mode:json.loads((out/'evidence/local-server'/(mode+'.json')).read_text(encoding='utf-8'))['final']['native_run_id'] for mode in ('normal','lost_ack','budget','tool_denied','stop_after_model')}
+line=f"정상 Native run은 `{ids['normal']}`, 응답 유실은 `{ids['lost_ack']}`, 예산 차단은 `{ids['budget']}`, 도구 거절은 `{ids['tool_denied']}`, 중지는 `{ids['stop_after_model']}`입니다. 각 run의 모델 입력, 응답, 도구 인자/결과, RPC operation/call 참조, 영수증과 저장된 행은 trace 검토 JSON에서 잇습니다."
+text=re.sub(r'정상 Native run은 .*?JSON에서 잇습니다\.',line,text)
+report.write_text(text,encoding='utf-8')
+print(json.dumps(ids))

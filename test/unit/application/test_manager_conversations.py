@@ -71,6 +71,9 @@ class Store:
         assert conversation_id == CONVERSATION
         return self.item
 
+    def message_sequence(self, conversation_id, message_id, granted, **kwargs):
+        return next((row.sequence for row in self.rows if row.message_id == message_id), None)
+
     def owned_conversations(self, granted, **kwargs):
         self.calls.append(kwargs)
         return self.listed[: kwargs["limit"]]
@@ -107,6 +110,24 @@ def service(*, ready=None, run_read=None):
         run_read=run_read,
     )
     return value, store, resolver
+
+
+def test_latest_previous_and_exact_anchor_read_bounded_windows():
+    value, store, _ = service()
+    latest = value.messages(IDENTITY, CONVERSATION, cursor=None, limit=2, latest=True)
+    assert [row["sequence"] for row in latest["items"]] == [2, 3] and latest["has_previous"]
+    older = value.messages(IDENTITY, CONVERSATION, cursor=None, limit=2, before_sequence=2)
+    assert [row["sequence"] for row in older["items"]] == [1] and not older["has_previous"]
+    anchored = value.messages(
+        IDENTITY, CONVERSATION, cursor=None, limit=1, anchor_message_id=store.rows[1].message_id
+    )
+    assert [row["sequence"] for row in anchored["items"]] == [2]
+    with pytest.raises(PermissionDenied):
+        value.messages(
+            IDENTITY, CONVERSATION, cursor=None, limit=2, anchor_message_id=str(UUID(int=999))
+        )
+    with pytest.raises(InvalidValue):
+        value.messages(IDENTITY, CONVERSATION, cursor="earlier-cursor", limit=2, latest=True)
 
 
 def test_messages_include_actual_running_state_without_changing_completed_receipts():

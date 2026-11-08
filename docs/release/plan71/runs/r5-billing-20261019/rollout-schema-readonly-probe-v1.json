@@ -1,0 +1,52 @@
+{
+  "created_at": "2026-10-19T04:08:17.354359+00:00",
+  "host": "127.0.0.1",
+  "port": 55570,
+  "rows": [
+    {
+      "database": "storeos_dev",
+      "read_only": true,
+      "tracker_present": true,
+      "tracker_rows": 283,
+      "tracker_latest": "0343_p71_retarget_pending_inventory.sql",
+      "tracker_checksum_mismatches": [],
+      "billing_recovery_schema_ready": false,
+      "native_opt_out_schema_ready": false
+    },
+    {
+      "database": "storeos_dev_plan70_e2e",
+      "read_only": true,
+      "tracker_present": true,
+      "tracker_rows": 283,
+      "tracker_latest": "0343_p71_retarget_pending_inventory.sql",
+      "tracker_checksum_mismatches": [],
+      "billing_recovery_schema_ready": false,
+      "native_opt_out_schema_ready": false
+    },
+    {
+      "database": "storeos",
+      "read_only": true,
+      "tracker_present": false,
+      "tracker_rows": 0,
+      "tracker_latest": null,
+      "tracker_checksum_mismatches": [],
+      "billing_recovery_schema_ready": true,
+      "native_opt_out_schema_ready": true
+    },
+    {
+      "database": "storeos_plan71_eval_full_20261018",
+      "read_only": true,
+      "tracker_present": false,
+      "tracker_rows": 0,
+      "tracker_latest": null,
+      "tracker_checksum_mismatches": [],
+      "billing_recovery_schema_ready": true,
+      "native_opt_out_schema_ready": false
+    }
+  ],
+  "writes": 0,
+  "provider_calls": 0,
+  "model_calls": 0,
+  "initial_probe_error": "An owned test DB had no migration tracker; the read-only probe now checks tracker presence first.",
+  "boundary": "Actual catalog/recorded checksum read-only probe. Test fixtures apply SQL directly after public-schema reset, so a test DB tracker alone is not a schema-version assertion. No DEV/E2E update or rollout acceptance."
+}

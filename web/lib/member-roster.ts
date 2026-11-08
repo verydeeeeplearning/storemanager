@@ -34,6 +34,10 @@ export type Member = {
   readonly storeName: string | null;
   readonly joinedAt: string | null;
   readonly isSelf: boolean;
+  /** 같은 사람이 다른 매장에도 가진 활성 멤버십 수. 서버가 없으면 0. */
+  readonly otherActiveStoreCount: number;
+  /** 다른 매장 이름. 전 매장을 보는 역할에게만 채워진다. */
+  readonly otherActiveStoreNames: readonly string[];
 };
 
 /**
@@ -86,6 +90,13 @@ export function parseRoster(payload: unknown): Member[] | null {
       storeName: text(item.store_name),
       joinedAt: text(item.joined_at),
       isSelf: item.is_self === true,
+      otherActiveStoreCount:
+        typeof item.other_active_store_count === 'number' && Number.isInteger(item.other_active_store_count)
+          ? Math.max(0, item.other_active_store_count)
+          : 0,
+      otherActiveStoreNames: Array.isArray(item.other_active_store_names)
+        ? item.other_active_store_names.filter((name): name is string => typeof name === 'string')
+        : [],
     });
   }
   return members;

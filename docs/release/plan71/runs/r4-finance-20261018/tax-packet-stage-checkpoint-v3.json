@@ -1,0 +1,88 @@
+{
+  "at": "2026-10-18T07:37:40.103122+00:00",
+  "worktree": "C:\\Users\\aquap\\.codex\\worktrees\\plan71-finance-stage\\내 가게 매니저",
+  "head": "c87dc5a99ac2b3d7e78eb6ff5e8bd5374ffac0c5",
+  "source_sha256": {
+    "TESTING.md": "484121b144670b7a9b1220cae09f697d4be73787cc6c0af8cc43bb6fada75e86",
+    "src/application/use_cases/tax_handoff.py": "08577b26eb1a80f7d581b9135da094bba5cfe5e85f2f198cc1f2af76151623d4",
+    "src/application/use_cases/tax_handoff_packets.py": "acb5ba4be882910dea02580583be9a7bca79895d0899dbfce155562a973e5406",
+    "src/domain/interfaces/ports/__init__.py": "eb31929eeea1781d362fef41a812391bb5d236123900ca2dee4b64be8179130f",
+    "src/domain/interfaces/ports/tax_handoff.py": "a99f3c402ed0faa3c71f365fdc359d39b42fdc5d03bf70e4cdff780f53800e8b",
+    "src/domain/services/governance.py": "1e85d5aefd5a31cefa7e974cd23bce22936aae0fc8c02c7d8558820280974097",
+    "src/domain/services/tax_handoff_packet.py": "a6d5d65f30d80d88b12c93c67e40f7fd83ef927691202f56c191ee2f9c987061",
+    "src/domain/value_objects/tax_handoff_packet.py": "043c19f71764468b75728fe6d08e79df7c6a1b52ab6ff45a6241f3dbb6e86863",
+    "src/infrastructure/api/main.py": "d8c22b5a4973621fa0fbfe6b0eb5bbbfc1e961a7b6d4c259089b62ec3213baaa",
+    "src/infrastructure/api/tax_handoff.py": "ce75ddc8e374830e62538e18ec931d3232421b6c8c87d237fb959f68bfe7139f",
+    "src/infrastructure/api/tax_handoff_packets.py": "8de385760e67b183e9aaa00dabff13603e6c9ac9fdac95ef867349897495fe75",
+    "src/infrastructure/composition/tax_handoff.py": "d818b0672fd6f34f6158e565d6993328d325b7e7cc64e8c0b285687d12a2576f",
+    "src/infrastructure/governance/return_artifact.py": "e171f93d419464892588b4c23de7331ddd339eab97bb258b700f6af6900e6fdb",
+    "src/infrastructure/governance/store.py": "da062795603c720ad862447be83a4bede2c43f3d7f3e5f499325137758c642af",
+    "src/infrastructure/persistence/migrations/0354_p71_tax_handoff_packets.sql": "453dd5e99d3bb3f68b2c605f64236ae71c86e297c12d96148bf729b9ad555274",
+    "src/infrastructure/persistence/tax_handoff_packets.py": "99f92af17793fe2895ede2d56da9a9fd12fc3ce2c382b0d81a57fff9a4981f01",
+    "src/infrastructure/persistence/tax_handoff_repository.py": "561cbf800f4fd3b33bd5d328961bcc16de393737ce98b6e508f2eaf269fb75e9",
+    "test/conftest.py": "09a4dd71c197a63b8182808b8d78f7a5a6aa47244c1556a2625d3561a5537236",
+    "test/integration/test_agent_store_pg.py": "d815d76461d806c924baa9b843305d6d6f1dcee4cec8d2cda3b96ba96e0447bf",
+    "test/integration/test_tax_handoff_packets_pg.py": "663113bd0c04c82a3c2d2b21291aba5aae3221ab105bb0d09e253b2b52b03182",
+    "test/unit/api/test_tax_handoff_packets_contract.py": "8b176242e1afd655dd1c6d2a9cf28f55f1248366e1abfbf44e2427e635ea82e4",
+    "test/unit/application/test_tax_handoff_packets.py": "942ed2502030f0b10519cb56237484893f82b1e0cb2032b8aacb8c6d1e9fc7da",
+    "test/unit/application/test_tax_handoff_service.py": "9239004acccca0597fbd9cd54fa7e5e9eaca0baf5cef60e0dbc23b6c5c5045b0",
+    "test/unit/domain/test_runtime_contracts.py": "6b9a37ee74b9232380a314e928c7defcff14f7ef337806fa1b2d8bd3516ed59a",
+    "test/unit/domain/test_tax_handoff_packet.py": "56595f18bef0d2c0f161b0385fdd9a6933936c1a7bf1fcfea6bb49e5803b746b",
+    "test/unit/domain/test_tax_handoff_packet_bundle.py": "174d1ff8ca47dac3b1e0c9f4cc5aaeb8f4c606af4192dda647abbd2171b0c5ac"
+  },
+  "new_migration": "0354_p71_tax_handoff_packets.sql",
+  "new_tables": 7,
+  "verified": {
+    "related_pytest_passed": 218,
+    "subtests_passed": 60,
+    "junit_suites": [
+      {
+        "name": "pytest",
+        "errors": "0",
+        "failures": "0",
+        "skipped": "0",
+        "tests": "278",
+        "time": "165.408",
+        "timestamp": "2026-10-18T16:29:24.778167+09:00",
+        "hostname": "WIN-LD9DCRP3E9N"
+      }
+    ],
+    "related_log": "tmp/tax-packet-pg-related-v1.log",
+    "related_junit": "tmp/tax-packet-pg-related-v1.xml",
+    "mutation_tests": 8,
+    "detected_mutations": 8,
+    "mutation_setup_errors": 0,
+    "restored_tests": 8,
+    "mutation_proof": "tax-packet-pg-mutations-v1.json",
+    "protected_files_restored": 26,
+    "static_log": "tmp/tax-packet-stage-static-v6.log",
+    "formatted_python_files": 2572,
+    "mypy_source_files": 960,
+    "mutation_tool_snapshot": "docs\\release\\plan71\\runs\\r4-finance-20261018\\tools\\tax_packet_pg_mutations_v1.py.txt",
+    "mutation_tool_sha256": "f3e4b0a4b681bfa3fc98f0dc252f3f3300ffca10457eee9f51d5351329551321"
+  },
+  "w_merge": {
+    "integrated": false,
+    "prior_protected_sources_checked": 154,
+    "all_unchanged": true
+  },
+  "boundary": {
+    "database": "actual loopback PostgreSQL 127.0.0.1:55570/storeos",
+    "identity": "synthetic resolver; actual memberships checked",
+    "object_storage": "strict in-memory fake",
+    "real_model_called": false,
+    "real_agent_trace_verified": false,
+    "dev_e2e_migrated": false,
+    "committed": false
+  },
+  "remaining": [
+    "list APIs and BFF/UI, persisted reference recovery after reload",
+    "normal correction and justified absence of financial input",
+    "recipient acknowledgement and expert review evidence",
+    "large packet splitting and resume",
+    "retention and physical object purge, document derived copies",
+    "database temporal/period boundary audit and additional concurrency quota tests",
+    "W merge preserving F024; same-candidate full gate and browser",
+    "real object storage and permitted real Agent trace acceptance"
+  ]
+}

@@ -1,0 +1,20 @@
+[
+  ".dockerignore",
+  ".github/workflows/plan76-staging.yml",
+  "deploy/api/Dockerfile",
+  "deploy/langsmith/staging-plan.json",
+  "deploy/local/ingest-worker/Dockerfile",
+  "infra/terraform/envs/staging/.terraform.lock.hcl",
+  "infra/terraform/envs/staging/README.md",
+  "infra/terraform/envs/staging/backend.tf",
+  "infra/terraform/envs/staging/main.tf",
+  "infra/terraform/envs/staging/outputs.tf",
+  "infra/terraform/envs/staging/runtime.tf",
+  "infra/terraform/envs/staging/terraform.tfvars.example",
+  "infra/terraform/envs/staging/tests/staging.tftest.hcl",
+  "infra/terraform/envs/staging/variables.tf",
+  "infra/terraform/envs/staging/versions.tf",
+  "src/infrastructure/runtime/executable_digest.py",
+  "test/unit/deploy/test_plan76_staging_layout.py",
+  "test/unit/deploy/test_terraform_layout.py"
+]

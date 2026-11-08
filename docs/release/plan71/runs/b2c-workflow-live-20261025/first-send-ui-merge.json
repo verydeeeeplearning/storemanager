@@ -1,0 +1,42 @@
+[
+  {
+    "path": "web/components/ManagerConversationPanel.tsx",
+    "byte_identical": true,
+    "normalized_text_identical": true
+  },
+  {
+    "path": "web/components/ManagerConversationSurface.tsx",
+    "byte_identical": true,
+    "normalized_text_identical": true
+  },
+  {
+    "path": "web/components/StoreWorkflowStudio.tsx",
+    "byte_identical": false,
+    "normalized_text_identical": true
+  },
+  {
+    "path": "web/components/ManagerConversationSurface.workflow-failure.test.tsx",
+    "byte_identical": false,
+    "normalized_text_identical": true
+  },
+  {
+    "path": "web/components/ManagerConversationSurface.workflow-prepare.test.tsx",
+    "byte_identical": false,
+    "normalized_text_identical": true
+  },
+  {
+    "path": "web/app/manager/page.tsx",
+    "byte_identical": false,
+    "normalized_text_identical": true
+  },
+  {
+    "path": "web/app/manager/page.test.tsx",
+    "byte_identical": false,
+    "normalized_text_identical": true
+  },
+  {
+    "path": "web/app/work/page.tsx",
+    "byte_identical": true,
+    "normalized_text_identical": true
+  }
+]

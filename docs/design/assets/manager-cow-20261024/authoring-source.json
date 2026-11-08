@@ -1,0 +1,20 @@
+{
+  "created": "2026-10-24",
+  "device": "NVIDIA GeForce RTX 4070 Laptop GPU 8GB",
+  "code_revision": "442aa1e1afb9014e80681d3bf604e8d728a86ee7",
+  "model": "microsoft/TRELLIS-image-large",
+  "model_revision": "25e0d31ffbebe4b5a97464dd851910efc3002d96",
+  "artifact": "cow-authoring-source.zip",
+  "sha256": "1cc934106f11856647a48c745be6bf0a7dfce403833b1b8a5adfb065221a2813",
+  "source": [
+    "local_trellis.py",
+    "simplify_trellis.py",
+    "bake_reference.py",
+    "trellis1-pipeline.json",
+    "trellis-generated.npz",
+    "trellis-result.json",
+    "trellis-windows.patch",
+    "authoring-environment.txt"
+  ],
+  "status": "Local generation and web packaging; not production visual or physical-device acceptance"
+}

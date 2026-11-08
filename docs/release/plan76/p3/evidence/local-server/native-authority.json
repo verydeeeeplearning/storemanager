@@ -1,0 +1,67 @@
+{
+  "run_id": "835f7f7a-9ac3-40e2-9ba2-1a4f551d82b0",
+  "delivery": "submitted",
+  "thread_id": "3b8fb583-8bda-5ac3-9d85-01af3459222b",
+  "stopped": false,
+  "native_run_id": "01a1a129-5f9b-7cb3-b3ac-f32d228783a1",
+  "native_status": "success",
+  "next": [],
+  "tasks": [],
+  "messages": [
+    {
+      "content": "synthetic",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "human",
+      "name": null,
+      "id": "ef52c246-c8a4-4735-9c31-708babad745f"
+    },
+    {
+      "content": "",
+      "additional_kwargs": {
+        "invalid_tool_calls": [],
+        "usage_metadata": null
+      },
+      "response_metadata": {},
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a1a129-65c0-7761-af0a-f27b7f0900b1-0",
+      "tool_calls": [
+        {
+          "name": "retrieve_criteria",
+          "args": {},
+          "id": "call-1",
+          "type": "tool_call"
+        }
+      ],
+      "invalid_tool_calls": [],
+      "usage_metadata": null
+    },
+    {
+      "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "tool",
+      "name": "retrieve_criteria",
+      "id": "778385bd-341c-466d-ace5-880cf3db1cbc",
+      "tool_call_id": "call-1",
+      "artifact": null,
+      "status": "success"
+    },
+    {
+      "content": "synthetic complete",
+      "additional_kwargs": {
+        "invalid_tool_calls": [],
+        "usage_metadata": null
+      },
+      "response_metadata": {},
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a1a129-668e-7dd0-b121-2fa6de63bdc5-0",
+      "tool_calls": [],
+      "invalid_tool_calls": [],
+      "usage_metadata": null
+    }
+  ],
+  "structured_response": null
+}

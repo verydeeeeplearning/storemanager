@@ -1,0 +1,18 @@
+{
+  "checked_at": "2026-10-22T00:44:50Z",
+  "boundary": "Chromium + Next/BFF + synthetic API; selected Task metadata intercepted; no actual PostgreSQL or model in this browser flow",
+  "restored_text_and_task": true,
+  "cancel_preserved_text": true,
+  "cancel_returned_input_focus": true,
+  "received_targeted_message_checks": { "width": 375, "original_task_links": 2, "new_intake_review_buttons": 0, "violations": [], "incomplete": [], "horizontal_overflow": false },
+  "selected_task_checks": [
+    { "width": 320, "height": 900, "wcag_tags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"], "violations": [], "incomplete": [], "horizontal_overflow": false },
+    { "width": 375, "height": 900, "wcag_tags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"], "violations": [], "incomplete": [], "horizontal_overflow": false },
+    { "width": 1440, "height": 900, "wcag_tags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"], "violations": [], "incomplete": [], "horizontal_overflow": false }
+  ],
+  "earlier_attempts": [
+    "Initial reload assertion read the text before the server draft had finished restoring. After waiting for the enabled composer, the same saved text and target were present; no product change was made for this assertion.",
+    "First accessibility pass reported no violations and one incomplete rule per width. After waiting for the selected Task and fonts, the bounded selected-state checks above reported no incomplete rules. This is not full accessibility certification.",
+    "The browser tool VM does not expose require or dynamic imports. Evidence is written through the normal file tool; screenshots use the supported page screenshot API."
+  ]
+}

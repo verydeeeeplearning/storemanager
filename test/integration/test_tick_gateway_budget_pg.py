@@ -26,6 +26,7 @@ from typing import Any
 import psycopg
 import pytest
 from src.domain.agents.value_objects.ids import StoreId
+from src.domain.errors import BudgetExhausted
 from src.domain.interfaces.ports import ModelToolCall, TokenBudget
 from src.infrastructure.agents.apps import build_patrol_agent
 from src.infrastructure.agents.config.container import build_container
@@ -33,7 +34,9 @@ from src.infrastructure.agents.context import StoreOsContext
 from src.infrastructure.agents.middleware.run_authority import RunAuthorityMiddleware
 from src.infrastructure.agents.model_seam import GatewayBoundModelFactory, ModelCallBlocked
 from src.infrastructure.agents.store_seam import PostgresTenantStore
+from src.infrastructure.kernel.run_queue import PostgresRunQueue
 from src.infrastructure.kernel.run_state_store import PostgresRunStateStore
+from src.infrastructure.runtime.tick import classify_run_failure
 
 from test.builders import make_identity, make_model_usage, make_policy, make_run_context
 from test.conftest import DB_TENANT_A
@@ -204,8 +207,25 @@ def test_tick_model_call_counts_against_the_tenant_month(
     ).fetchone()
     assert rows == {"n": 1, "runs": 1}, f"월 예산 예약이 run 원천으로 남지 않았다: {rows}"
 
-    with pytest.raises(ModelCallBlocked, match="tenant monthly model budget exhausted"):
+    with pytest.raises(BudgetExhausted, match="tenant monthly model budget exhausted") as blocked:
         _call(ctx, gateway)
+    assert _providers == [_MODEL]
+    failure = classify_run_failure(blocked.value)
+    assert failure.failure_class == "budget_exhausted" and not failure.retryable
+    disposition = PostgresRunQueue(app_conn_factory).record_failure(
+        ctx.identity.run_id,
+        scope_a,
+        worker_id=_LEASE_OWNER,
+        run_version=ctx.run_version,
+        failure=failure,
+    )
+    assert disposition is not None and disposition.terminal
+    row = pg_admin.execute(
+        "SELECT status,termination_reason,last_failure FROM graph_runs WHERE run_id=%s",
+        (ctx.identity.run_id,),
+    ).fetchone()
+    assert row["status"] == row["termination_reason"] == "budget_exhausted"
+    assert row["last_failure"]["failure_class"] == "budget_exhausted"
     assert _providers == [_MODEL]
 
 

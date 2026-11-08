@@ -1,0 +1,36 @@
+import hashlib
+import json
+import zipfile
+from pathlib import Path
+
+root = Path.cwd()
+folder = root / "docs/release/plan71/runs/r4-finance-20261018"
+archive = folder / "r4-scope-harness-evidence-v1.zip"
+manifest = folder / "r4-scope-harness-evidence-v1.json"
+assert not archive.exists() and not manifest.exists()
+proof = json.loads((folder / "r4-scope-harness-v1.json").read_text(encoding="utf8"))
+assert proof["passed"] and proof["source_unchanged"] and proof["exit"] == 0
+files = [
+    "docs/agents/e2e-control.md", str(folder.relative_to(root) / "r4-scope-harness-v1.json"),
+    "tmp/r4-scope-harness-v1.log", "tmp/r4-scope-harness-v1.xml",
+    "tmp/r4-scope-suite-registry-red.log", "tmp/r4-scope-suite-registry-red.xml",
+    "tmp/r4-scope-suite-registry-green.log", "tmp/r4-scope-suite-registry-green.xml",
+    "tmp/tax-packet-full-gate-v2.log", "tmp/tax-packet-full-v2-after-stop-collection.txt",
+    "tmp/run_r4_scope_harness_v1.ps1", "tmp/run_tax_packet_full_gate_v3.py",
+]
+entries = {}
+with zipfile.ZipFile(archive, "x", zipfile.ZIP_DEFLATED) as bundle:
+    for name in files:
+        path = root / name
+        body = path.read_bytes()
+        bundle.writestr(path.relative_to(root).as_posix(), body)
+        entries[path.relative_to(root).as_posix()] = hashlib.sha256(body).hexdigest()
+for name in ("run_tax_packet_full_gate_v3.py", "archive_r4_harness_v1.py"):
+    body = (root / "tmp" / name).read_bytes()
+    target = folder / "tools" / (name + ".txt")
+    assert not target.exists()
+    target.write_bytes(body)
+manifest.write_text(json.dumps({"archive": archive.name, "sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
+    "entries": entries, "source_base": "r4-scope-checkpoint-v1.zip contains the unchanged 191 source files; this archive adds the pinned execution guidance document",
+    "scope": "Harness 1019 passed and 2 documented migration skips; whole verification and Agent acceptance remain separate"}, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+print(archive.name, archive.stat().st_size, "bytes;", len(entries), "entries")

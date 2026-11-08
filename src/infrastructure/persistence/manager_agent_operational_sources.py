@@ -416,9 +416,13 @@ class PostgresManagerAgentOperationalSources:
         ref = refs[-1]
         cur.execute(
             "SELECT q.body,q.content_sha256,n.body AS question,n.content_sha256 AS question_hash,"
-            "n.note_id::text FROM agent_manager_question_replies q JOIN agent_manager_case_notes n "
+            "n.note_id::text,n.question_purpose,f.value AS feedback "
+            "FROM agent_manager_question_replies q JOIN agent_manager_case_notes n "
             "ON n.tenant_id=q.tenant_id AND n.note_id=q.note_id AND n.case_id=q.case_id "
             "AND n.store_id=q.store_id AND n.owner_actor_id=q.owner_actor_id AND n.kind='question' "
+            "LEFT JOIN agent_store f ON f.tenant_id=n.tenant_id "
+            "AND f.namespace=ARRAY['manager_task_feedback',n.owner_actor_id::text] "
+            "AND f.key=n.note_id::text "
             "WHERE q.tenant_id=%s AND q.case_id=%s AND q.store_id=%s "
             "AND q.owner_actor_id=%s AND q.owner_role=%s "
             "AND 'manager-owner-reply:'||q.reply_id::text=%s AND q.expires_at>clock_timestamp() "
@@ -437,6 +441,7 @@ class PostgresManagerAgentOperationalSources:
             row is None
             or sha256(row["body"].encode()).hexdigest() != row["content_sha256"]
             or sha256(row["question"].encode()).hexdigest() != row["question_hash"]
+            or (row["question_purpose"] == "feedback" and row["feedback"] is None)
         ):
             raise PermissionDenied("current owner answer is unavailable or changed")
         return {
@@ -444,6 +449,15 @@ class PostgresManagerAgentOperationalSources:
             "body": row["body"],
             "question_ref": f"manager-agent-case-question:{row['note_id']}",
             "question": row["question"],
+            **(
+                {
+                    "purpose": "feedback",
+                    "artifact_ref": row["feedback"]["artifact_ref"],
+                    "interaction_version": str(row["feedback"]["interaction_version"]),
+                }
+                if row["feedback"] is not None
+                else {}
+            ),
         }
 
     @staticmethod
@@ -796,6 +810,13 @@ class PostgresManagerAgentOperationalSources:
             )
             if proof is not None:
                 view["source_event"] = MANAGER_COMPLETION_CONFIRMATION_SOURCE
+                view["instruction"] = (
+                    "점주가 이미 기록된 결과와 완료 조건을 확인해 재개한 업무입니다. "
+                    "확인받은 업무 버전을 보존한 채 필요한 원천만 조회하고 complete_case로 "
+                    "완료 조건을 재검증합니다. record_result로 같은 결과를 다시 기록하면 "
+                    "업무 버전이 바뀌어 점주의 확인이 무효가 되므로 중복 기록하지 않습니다. "
+                    "새 사실이 기존 결과와 다르면 완료를 주장하지 말고 차이를 알립니다."
+                )
                 view["completion_confirmation"] = {
                     "attestation_id": proof.attestation_id,
                     "contract_hash": proof.contract_hash,

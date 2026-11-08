@@ -16,6 +16,7 @@ from src.domain.services.delegation_policy import DelegationScope
 from src.domain.services.manager_case_stop_progress import StopDelivery, StopProgressState
 from src.domain.services.manager_next_check_display import NextCheckDisplay
 from src.domain.value_objects.approval import ApprovalContract
+from src.domain.value_objects.case_notification import CaseNotification, CaseNotificationReason
 from src.domain.value_objects.delivery_stage import DeliveryStage
 from src.domain.value_objects.manager import (
     CancelOutcome,
@@ -142,6 +143,18 @@ class StoreRefDTO(_ContractModel):
     name: str = Field(min_length=1, max_length=200)
 
 
+class CaseNotificationDTO(_ContractModel):
+    status: DeliveryStage | Literal["suppressed"]
+    delivery_stage: DeliveryStage | None = None
+    reason: CaseNotificationReason | None = None
+    retry_at: datetime | None = None
+
+    @model_validator(mode="after")
+    def actual_notification_evidence(self) -> CaseNotificationDTO:
+        CaseNotification(self.status, self.delivery_stage, self.reason, self.retry_at)
+        return self
+
+
 class BriefingItemDTO(_ContractModel):
     id: str
     case_id: str
@@ -156,6 +169,7 @@ class BriefingItemDTO(_ContractModel):
     one_line_impact: str
     agent_work_summary: str
     agent_note_delivery_stage: DeliveryStage | None = None
+    notification: CaseNotificationDTO | None = None
     """에이전트가 한 말(카드 문구)의 전달 단계. 문구가 없으면 None 이다.
 
     app_published 는 앱 저장소에 게시되었다는 뜻이며 점주가 보았다는 뜻이 아니다.
@@ -428,12 +442,21 @@ class OperationalResultDTO(_ContractModel):
         return _aware(value, "created_at")
 
 
+class CaseConversationContextDTO(_ContractModel):
+    conversation_id: UUID
+    message_id: UUID
+    store_id: UUID
+
+
 class CaseDetailDTO(_ContractModel):
     case: ManagerCaseSummaryDTO
     summary: str
     goal: str
     reviewed_goal: str | None = Field(default=None, max_length=2000)
+    conversation_context: CaseConversationContextDTO | None = None
+    task_interaction_available: bool = False
     operational_result: OperationalResultDTO | None = None
+    notification: CaseNotificationDTO | None = None
     state: str
     state_reason: str
     plan_steps: tuple[dict[str, Any], ...]

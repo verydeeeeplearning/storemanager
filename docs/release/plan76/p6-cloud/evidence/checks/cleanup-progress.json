@@ -1,0 +1,21 @@
+{
+  "project_id": "storeos-p76-stg-261105-7abde5",
+  "started_at": "2026-11-05T05:41:46.685341+00:00",
+  "errors": [
+    "terraform-cleanup-destroy.log exit 1"
+  ],
+  "backup_ids_before_cleanup": [
+    "1793855742240"
+  ],
+  "backups_after_removal": [],
+  "terraform_destroy_passed": false,
+  "remaining_before_project_delete": {
+    "sql": 0,
+    "cloud_run_services": 0,
+    "cloud_run_jobs": 0,
+    "artifact_repositories": 0,
+    "secrets": 0
+  },
+  "state_bucket_remove_exit": 0,
+  "buckets_remaining": []
+}

@@ -633,6 +633,45 @@ def _reset_hq04_staff_b(cur: Any, prefix: str) -> int:
     return 3
 
 
+def _reset_return_evidence(cur: Any, prefix: str) -> None:
+    """Remove only this browser suite's synthetic return requests, including replacements."""
+    prefix = guard_prefix(prefix)
+    with cur.connection.transaction():
+        cur.execute(
+            "SELECT request_id FROM store_offboarding_requests WHERE tenant_id=%s "
+            "AND requested_by=%s AND authority_ref IN (%s,%s) AND store_id IN "
+            "(SELECT id FROM stores WHERE tenant_id=%s AND (id=%s OR name LIKE %s)) "
+            "FOR UPDATE",
+            (
+                DEV_TENANT_ID,
+                DEV_ACTOR_ID,
+                "synthetic://local-return-acceptance",
+                "synthetic://return-before-policy-source",
+                DEV_TENANT_ID,
+                DEV_STORE_ID,
+                f"{prefix}%",
+            ),
+        )
+        request_ids = [row[0] for row in cur.fetchall()]
+        if not request_ids:
+            return
+        # Append-only exceptions stay inside this guarded fixture transaction.
+        for table in ("store_offboarding_events", "store_offboarding_manifest_items"):
+            cur.execute(f"ALTER TABLE {table} DISABLE TRIGGER {table}_append_only")
+        for table in (
+            "store_return_artifacts",
+            "store_offboarding_events",
+            "store_offboarding_manifest_items",
+            "store_offboarding_requests",
+        ):
+            cur.execute(
+                f"DELETE FROM {table} WHERE tenant_id=%s AND request_id=ANY(%s::uuid[])",
+                (DEV_TENANT_ID, request_ids),
+            )
+        for table in ("store_offboarding_events", "store_offboarding_manifest_items"):
+            cur.execute(f"ALTER TABLE {table} ENABLE TRIGGER {table}_append_only")
+
+
 def reset(dsn: str, prefix: str) -> tuple[int, int, int, int, int, int, int, int, int, int]:
     """(매장, 구독, 스탬프 교정, F05 근거, 초대 흔적, 시드매장 활성화, F02 흔적, F03 흔적,
     라우트 갱신, F07 흔적) 각 건수."""
@@ -653,6 +692,7 @@ def reset(dsn: str, prefix: str) -> tuple[int, int, int, int, int, int, int, int
             allow=os.environ.get(FOREIGN_DATA_OVERRIDE_ENV, "") == "1",
         )
         _hq04_staff_b_cleanup_ready(cur, prefix)
+        _reset_return_evidence(cur, prefix)
         # 🔒 매장보다 **먼저** 지운다 — 관찰 기록은 `stores` 를 참조하므로 순서가 뒤집히면
         #    FK 위반으로 리셋 자체가 죽는다(그리고 그 실패는 "기능이 깨졌다"처럼 보인다).
         evidence = _reset_margin_evidence(cur)

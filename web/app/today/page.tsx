@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
+import { ManagerPanelLink } from '@/components/ManagerConversationPanel';
 import { BriefingBoard } from '@/components/BriefingBoard';
 import { GraceBanner } from '@/components/GraceBanner';
 import { managerAvailability, showManagerEntry } from '@/lib/agent-entry-routing';
@@ -46,14 +47,14 @@ export default async function TodayPage() {
       identity={shellIdentity}
       banner={<GraceBanner status={status} />}
     >
+      <BriefingBoard briefing={briefing} />
       {managerEntry ? (
         <p className="manager-entry">
-          <Link className="button" href="/manager">
+          <ManagerPanelLink className="button" href="/manager">
             매니저에게 일 맡기기
-          </Link>
+          </ManagerPanelLink>
         </p>
       ) : null}
-      <BriefingBoard briefing={briefing} />
       <section className="auto-closed" aria-labelledby="auto-closed-title">
         <h2 id="auto-closed-title">
           자동 종결{autoClosed === null ? '' : ` ${autoClosed}건`}

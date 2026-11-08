@@ -232,10 +232,18 @@ test.describe('전 화면 스모크 (실 백엔드)', () => {
             .toBeDefined();
           expect(target.url(), `${url}: 분기 목적지가 기대와 다르다`).toMatch(screen.redirectTo!);
         } else {
-          // 루트 레이아웃 템플릿이 `'%s · 마이파이소'` 이므로 제목 조각으로 대조한다.
-          await expect(target, `${url}: 다른 화면이 렌더됐다(제목 불일치)`).toHaveTitle(
-            new RegExp(screen.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
-          );
+          if (screen.titleSource === 'layout') {
+            await expect(target).toHaveTitle(screen.title);
+          } else {
+            // 루트 레이아웃 템플릿이 `'%s · 마이파이소'` 이므로 제목 조각으로 대조한다.
+            await expect(target, `${url}: 다른 화면이 렌더됐다(제목 불일치)`).toHaveTitle(
+              new RegExp(screen.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
+            );
+          }
+        }
+        if (screen.heading) {
+          await expect(target.getByRole('heading', { level: 1, name: screen.heading, exact: true }))
+            .toBeVisible();
         }
 
         // 클라이언트 fetch 가 해소될 시간을 준다. `networkidle` 은 폴링 화면에서는

@@ -1,25 +1,4 @@
-/**
- * **매니저 입구가 어디에 뜨는가** (PLAN70 Phase 8 8.7 2단계 · 구 PLAN_55 Phase 5.C).
- *
- * 질문 패널(`AssistantPanel`, `/v1/assistant/*`)을 지우고 그 자리에 매니저 대화(`/manager`)로
- * 가는 '매니저에게 물어보기' 링크를 두었다. 파일 이름은 이력을 위해 그대로 둔다.
- *
- * 🔴 왜 센서로 두나. v1 은 셸 분류 목록을 **손으로 세서 적었고 틀렸다**(36/29/11 → 실제
- *    47/34/6). `/onboarding` 을 "셸 없음" 으로 분류했는데 그 화면은 `AppShell` 을 쓴다.
- *    숫자가 틀리면 *"의도된 부재"* 목록도 함께 틀리고, 그러면 **빠진 화면과 뺀 화면이
- *    구별되지 않는다.**
- *
- * 🔒 **전수 목록을 적지 않는다.** 34개를 나열하면 라우트 하나 추가할 때마다 이 파일이
- *    바뀌어 머지 소음이 되고, 소음이 되면 목록이 죽는다(`register-gaps-as-sensors`).
- *    대신 ① 셸 없는 소수를 **이름으로** 고정하고 ② 분류가 전부를 덮는지를 잰다.
- *
- * 🔒 **입구는 `AppShell` 이 소유한다** — 화면마다 붙이면 34개 중 하나는 반드시 잊는다.
- *    그래서 이 파일은 "입구가 34곳에 있는가" 가 아니라 **"셸이 입구를 렌더하는가"** 를
- *    잰다. 그것이 실제 불변식이고, 화면이 늘어도 저절로 따라온다.
- *
- * 🔒 **질문 패널을 되살리지 않는다.** 웹 어디에도 `AssistantPanel`, 질문 전송 모듈,
- *    `/api/assistant` 라우트가 없어야 한다. 대화 입구는 매니저 대화 하나다.
- */
+/** 모든 화면은 공통 운영 셸·직원 셸·로그인 전 화면 중 하나로 분류합니다. */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
@@ -33,8 +12,7 @@ const INTENTIONALLY_SHELL_LESS = [
   'consent-terms/page.tsx', // 동의 전문. 레일을 두면 "이미 들어온 것"처럼 읽힌다
   'invite/[token]/page.tsx', // 초대 수락은 로그인 이전이다
   'login/page.tsx',
-  'onboarding/dday/page.tsx', // 등록 여정 전용 셸을 따로 쓴다
-  'onboarding/intro/page.tsx',
+  'dev/manager-motion/page.tsx', // 개발용 제작 검사. 운영에서는 notFound로 차단합니다.
 ].sort();
 
 /** `AppShell` 을 직접 쓰거나, 그것을 감싼 셸 컴포넌트를 쓰는 화면. */
@@ -56,13 +34,9 @@ function pages(dir: string, found: string[] = []): string[] {
 
 const ALL = pages(APP_DIR).sort();
 const source = (page: string) => readFileSync(join(APP_DIR, page), 'utf8');
-const usesAppShell = (page: string) => APP_SHELL_MARKERS.some((m) => source(page).includes(m));
+const usesAppShell = (page: string) => APP_SHELL_MARKERS.some((m) => source(page).includes(m))
+  || page === 'manager/context/page.tsx' && source(page).includes("from '../../store/page'");
 const usesStaffShell = (page: string) => source(page).includes('StaffShell');
-/**
- * PLAN68 U02 점주 Agent-first 셸. 매니저 대화가 곧 대화 입구이므로 입구를 따로 올리지 않는다.
- * 🔒 닫힌 기능 안내는 `AppShell` 로 그리므로, 이 분류는 셸이 열린 화면에만 해당한다.
- */
-const usesAgentOwnerShell = (page: string) => source(page).includes('AgentOwnerShell');
 
 describe('매니저 입구가 뜨는 자리', () => {
   it('모든 화면이 셋 중 하나로 분류된다 — 미분류가 0이다', () => {
@@ -72,7 +46,6 @@ describe('매니저 입구가 뜨는 자리', () => {
       (page) =>
         !usesAppShell(page)
         && !usesStaffShell(page)
-        && !usesAgentOwnerShell(page)
         && !INTENTIONALLY_SHELL_LESS.includes(page),
     );
     expect(
@@ -91,7 +64,7 @@ describe('매니저 입구가 뜨는 자리', () => {
   it('의도된 부재 화면은 실제로 셸을 쓰지 않는다', () => {
     // 🔴 v1 이 여기서 틀렸다 — `/onboarding` 을 부재로 적었는데 `AppShell` 을 쓴다.
     const actuallyShelled = INTENTIONALLY_SHELL_LESS.filter(
-      (page) => usesAppShell(page) || usesStaffShell(page) || usesAgentOwnerShell(page),
+      (page) => usesAppShell(page) || usesStaffShell(page),
     );
     expect(
       actuallyShelled,
@@ -102,26 +75,21 @@ describe('매니저 입구가 뜨는 자리', () => {
   it('셸이 매니저 입구를 렌더한다 — 화면마다 붙이지 않는다', () => {
     // 🔒 34개에 각각 붙이면 하나는 반드시 잊는다. 불변식은 "셸이 소유한다" 다.
     const shell = readFileSync(join(process.cwd(), 'components', 'AppShell.tsx'), 'utf8');
-    expect(shell).toMatch(/<ManagerAskEntry\s*\/>/);
+    expect(shell).toContain('<WorkspaceNavigation');
+    expect(shell).toContain('<ManagerPanelScope');
     // 🔒 입구는 매니저 대화를 쓸 수 있는 역할(owner, hq_admin, store_manager)에게만 보인다.
-    //    그 판정은 `agent-entry-routing.ts` 의 `showManagerAskEntry` 하나다.
-    expect(shell).toContain('showManagerAskEntry(');
+    //    그 판정은 `agent-entry-routing.ts` 의 `showManagerNavigation` 하나다.
+    expect(shell).toContain('showManagerNavigation(');
   });
 
-  it('매니저 입구는 /manager 링크 하나이고 문구는 매니저에게 물어보기다', () => {
-    const entry = readFileSync(join(process.cwd(), 'components', 'ManagerAskEntry.tsx'), 'utf8');
-    expect(entry).toContain('href="/manager"');
-    expect(entry).toContain('매니저에게 물어보기');
-    // 입력창이나 질문 전송은 이 입구의 일이 아니다.
-    expect(entry).not.toMatch(/<(input|textarea|form)|fetch\(|askAssistant/);
-  });
-
-  it('매니저가 닫혀 있다는 안내 화면은 입구를 숨긴다 — 입구가 자기 자신으로 돌아오지 않는다', () => {
+  it('매니저 이용 불가 안내는 공통 메뉴를 유지하고 대화 패널을 열지 않는다', () => {
     const gate = readFileSync(join(process.cwd(), 'app', 'manager', 'shell-gate.tsx'), 'utf8');
-    expect(gate).toMatch(/<AppShell[^>]*hideManagerEntry/);
+    expect(gate).toMatch(/<AppShell[^>]*disableManagerPanel/);
     const shell = readFileSync(join(process.cwd(), 'components', 'AppShell.tsx'), 'utf8');
-    // 🔒 이 값은 입구를 더 숨길 뿐이다. 역할 판정(`showManagerAskEntry`)을 대신하지 않는다.
-    expect(shell).toMatch(/!hideManagerEntry\s*&&\s*showManagerAskEntry\(/);
+    // 패널 중지는 역할에 따른 메뉴 표시 판정을 대신하지 않습니다.
+    expect(shell).toContain('managerEnabled && !disableManagerPanel');
+    expect(shell).toContain('managerEnabled={showManagerNavigation(session?.role)}');
+    expect(shell).toContain('<WorkspaceNavigation active={active} managerEnabled={managerEnabled}');
   });
 
   it('질문 패널이 웹에서 사라졌다 — 되살아나지 않는다', () => {
@@ -137,21 +105,6 @@ describe('매니저 입구가 뜨는 자리', () => {
 
     const shell = readFileSync(join(process.cwd(), 'components', 'AppShell.tsx'), 'utf8');
     expect(shell).not.toMatch(/AssistantPanel|assistant-suggestions|assistant-transport/);
-  });
-
-  it('매니저 셸은 입구를 따로 올리지 않는다', () => {
-    // 🔒 같은 화면에 대화 버튼이 2개 생기면 어느 쪽이 업무를 맡기는지 알 수 없다.
-    const shell = readFileSync(join(process.cwd(), 'components', 'AgentOwnerShell.tsx'), 'utf8');
-    expect(shell).not.toMatch(/<(AssistantPanel|ManagerAskEntry)/);
-    expect(ALL.filter(usesAgentOwnerShell)).toEqual([
-      // PLAN_70 6.8 활동 기록. 매니저 화면이므로 매니저 셸을 쓴다(D-27).
-      'manager/activity/page.tsx',
-      'manager/context/page.tsx',
-      'manager/page.tsx',
-      // PLAN_70 7.6 반복 책임 조회·중지. 매니저 화면이므로 매니저 셸을 쓴다.
-      'manager/responsibilities/page.tsx',
-      'manager/work/page.tsx',
-    ]);
   });
 
   it('분류가 실제로 나뉜다 — 양성 대조', () => {

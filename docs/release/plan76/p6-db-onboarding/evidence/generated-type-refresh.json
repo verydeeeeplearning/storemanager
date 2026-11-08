@@ -1,0 +1,21 @@
+{
+  "observed_at": "2026-11-05T09:22:28.747299+00:00",
+  "standard_command_exit": 0,
+  "strict_snapshot_status": "failed",
+  "strict_snapshot_retained_without_override": true,
+  "generated_file": "web/next-env.d.ts",
+  "sole_delta": "import .next/dev/types/routes.d.ts -> .next/types/routes.d.ts",
+  "before_sha256": "083e23c4c5e7761db151134ea1ef7896120c86c5888cdc8a861f534f7e86d6fd",
+  "after_sha256": "4e4da12aa061aac172fb1bcb48e9b6e4b293080d2f494327925fdba8f39632ac",
+  "before_reconstructed_exactly": true,
+  "installed_next_version": "16.2.10",
+  "official_reference": "https://nextjs.org/docs/app/api-reference/config/typescript#next-envdts",
+  "postbuild_pnpm_typecheck_exit_observed": 0,
+  "postcheck_source_matches_entire_build_snapshot": true,
+  "source_count": 10337,
+  "other_unchanged_sources": 10336,
+  "docs_unchanged_during_gate": true,
+  "executable_digest": "sha256:61b15cb032870bea1178097361a10d33ad8eb127c3e542663c634c6eac3ba642",
+  "runtime_bundle_and_both_images_match": true,
+  "scope": "No handwritten source drift. Framework-generated declaration was rechecked after build; strict snapshot failure remains recorded."
+}

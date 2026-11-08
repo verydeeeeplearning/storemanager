@@ -1,0 +1,18 @@
+{
+  "cost_plan": {
+    "model": "deepseek-flash",
+    "max_requests": 8,
+    "max_body_bytes": 65536,
+    "max_output_tokens": 2048,
+    "protocol_token_allowance": 4096,
+    "input_usd_per_million": "0.30",
+    "output_usd_per_million": "1.20",
+    "price_checked_on": "2026-11-04",
+    "price_source": "https://api-docs.deepseek.com/quick_start/pricing/",
+    "estimated_upper_usd": "0.1867776",
+    "requested_approval_usd": "0.20",
+    "boundary": "Peak/cache-miss estimate; FX and tax excluded. No provider retries."
+  },
+  "artifact_count": 1,
+  "executable_digest": "sha256:23ae705ebda73ddb9ccf87bd275f1b3fae819dfb4d3dbb5865094c189dd4ce03"
+}

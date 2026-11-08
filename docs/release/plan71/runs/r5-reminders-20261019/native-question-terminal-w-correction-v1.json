@@ -1,0 +1,72 @@
+{
+  "at": "2026-10-19T05:59:24.295274+00:00",
+  "owned_sources": [
+    "src/infrastructure/agents/middleware/manager_operational_terminal.py",
+    "src/infrastructure/agents/tools/manager_case_followups.py",
+    "src/domain/value_objects/manager.py",
+    "src/domain/services/manager_case_decisions.py",
+    "test/unit/agents/test_manager_operational_runner.py",
+    "test/unit/agents/test_manager_terminal_batch.py",
+    "test/unit/domain/test_manager_case_decisions.py",
+    "test/integration/test_manager_native_execution_read_model_pg.py",
+    "test/harness/test_contract_enum_label_parity.py",
+    "web/lib/case-labels.ts",
+    "web/lib/api/generated.ts"
+  ],
+  "source_sha256": {
+    "src/infrastructure/agents/middleware/manager_operational_terminal.py": "647be911a2e976e322fbad1628b81d593aa4a2808893d6c885a3e876b6ca69d2",
+    "src/infrastructure/agents/tools/manager_case_followups.py": "b1af39180db4074e137fac8061ce37939d1e3614cf61e5fad0075a2b096c4c0e",
+    "src/domain/value_objects/manager.py": "4c03da4c50bb7c03746669af872bfb7bb6c920fef5969da16464b1b8be30973a",
+    "src/domain/services/manager_case_decisions.py": "93223fa7e60ef3979244c3e1dfbec47b6e924895a5beebeac8ae923eb7796981",
+    "test/unit/agents/test_manager_operational_runner.py": "621e710677a030db0ac211cddad91257afba090c1cb41c96ffe84f1d34bc0247",
+    "test/unit/agents/test_manager_terminal_batch.py": "60a32b5e7b3fabc3484eba54b5db82d7b3818270452346ab12df34eb5e7ef5e7",
+    "test/unit/domain/test_manager_case_decisions.py": "1b76bc7625c8f88f070b21f54cf268fe46fd58764c0b4172989830834f9f437f",
+    "test/integration/test_manager_native_execution_read_model_pg.py": "6e4ef03359a21fd3f233d0bd3cb9797b9386ddbc286cf5c109a749a56bbc22a5",
+    "test/harness/test_contract_enum_label_parity.py": "7c98b83fce5461fdadbcc2dcd842936bb87d617a296ffc6a0cd021b7bfe085c3",
+    "web/lib/case-labels.ts": "2d7b1e2b2fe1c9d814c67e85a4d09c58cebc25c7e457573691125acc81faef0f",
+    "web/lib/api/generated.ts": "260d3ceefbcf8adf39971b560ca3eaed1625e978c8d741865c3fbb5f704d6989"
+  },
+  "previous_candidate": "../r5-billing-20261019/native-billing-w-candidate-v2.json",
+  "declared_drift": [
+    "TESTING.md",
+    "docs/release/plan71/runs/r4-finance-20261018/progress.md",
+    "src/domain/services/manager_case_decisions.py",
+    "src/domain/value_objects/manager.py",
+    "src/infrastructure/agents/middleware/manager_operational_terminal.py",
+    "test/harness/test_contract_enum_label_parity.py",
+    "test/integration/test_manager_native_execution_read_model_pg.py",
+    "test/unit/domain/test_manager_case_decisions.py",
+    "web/lib/api/generated.ts",
+    "web/lib/case-labels.ts"
+  ],
+  "outside_declared_delta_preserved": true,
+  "checks": {
+    "unit": {
+      "tests": "108",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "43.319"
+    },
+    "pg": {
+      "tests": "51",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "445.101"
+    }
+  },
+  "mutation_detected": 9,
+  "restored_selected_tests": 15,
+  "web": {
+    "passed": 4282,
+    "existing_skips": 6,
+    "mobile": 61
+  },
+  "static": "tmp/native-question-terminal-static-v3.log",
+  "actual_flow": "native-notify-flow-review-v1.json",
+  "cumulative_model_cost_krw": 7990,
+  "whole_gate": "pending fresh candidate",
+  "acceptance_ledger_changed": false,
+  "scope": "Complete R3-B/R4/R5 and earlier actual acceptance remain open."
+}

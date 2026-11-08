@@ -211,7 +211,7 @@ def test_the_summary_says_the_same_thing_as_the_detail(f02_list):
     assert summary["briefingProjection"] == detail["briefingProjection"]
 
 
-def test_the_summary_and_detail_agree_when_something_actually_went_wrong(f02_list):
+def test_the_summary_and_detail_agree_when_something_actually_went_wrong(f02_list, pg_admin):
     """🔒 위 대조의 **양성 대조**.
 
     정상 세션끼리는 둘 다 `False` 라 우연히 같을 수 있다. 예외가 실제로 있는 세션에서도
@@ -227,16 +227,29 @@ def test_the_summary_and_detail_agree_when_something_actually_went_wrong(f02_lis
     # 🔒 **상태를 손으로 심지 않는다.** `operation_sessions` 는 CAS 트리거가 지키고 있어
     #    직접 UPDATE 가 거부된다(실측) — 그리고 그게 옳다. 예외는 제품이 실제로 만드는
     #    방식으로 만든다: 판정이 불확실한 증빙.
+    check_id = str(uuid4())
+    pg_admin.execute(
+        "INSERT INTO manual_checks(id,tenant_id,store_id,manual_id,submitted_by,"
+        "photo_object_path,captured_at,content_sha256,status) "
+        "VALUES (%s,%s,%s,'fridge-manual',%s,%s,%s,%s,'received')",
+        (
+            check_id,
+            DB_TENANT_A,
+            DB_STORE_A,
+            STAFF,
+            f"{DB_TENANT_A}/{check_id}.jpg",
+            NOW - timedelta(minutes=2),
+            "a" * 64,
+        ),
+    )
     graded = f02_list.post(
         f"/v1/operations/sessions/{session_id}/items/fridge-temperature/evidence"
         f"?storeId={DB_STORE_A}",
         headers=_auth("staff"),
         json={
             "expectedVersion": 2,
-            "evidenceRef": "object:operation-photo-1",
+            "evidenceRef": f"manual-check:{check_id}",
             "kind": "photo",
-            "observedAt": (NOW - timedelta(minutes=2)).isoformat(),
-            "contentSha256": "a" * 64,
             "targetStatus": "uncertain",
             "deterministicCheckRefs": ["check:file-integrity:ok"],
             "retentionUntil": (NOW + timedelta(days=30)).isoformat(),

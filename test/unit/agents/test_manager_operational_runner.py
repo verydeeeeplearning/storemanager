@@ -4,6 +4,7 @@ import hashlib
 import json
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from threading import Event
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -29,7 +30,14 @@ from test.support.models import ScriptedChatModel, final_message, tool_call_mess
 
 
 def fixture(
-    *, terminal=False, handover=False, forged=False, deep=False, ask_owner=False, own_stop=False
+    *,
+    terminal=False,
+    handover=False,
+    forged=False,
+    deep=False,
+    ask_owner=False,
+    own_stop=False,
+    terminal_batch=False,
 ):
     tenant, run_id, store, case_id = (str(uuid4()) for _ in range(4))
     context = make_run_context(
@@ -49,6 +57,7 @@ def fixture(
     )
     receipt, model_calls, tools, published, graphs, payloads = [None], [], [], [], [], []
     stopped = [False]
+    committed = Event()
     clock, deadline = [0.0], [900.0]
     responses = [
         tool_call_message("finish_work", {}, "finish-one"),
@@ -56,6 +65,10 @@ def fixture(
     ]
     if not terminal:
         responses = [final_message("현재 자료를 확인했습니다.")]
+    if terminal_batch:
+        responses[0].tool_calls.append(
+            {"name": "record_result", "args": {}, "id": "after-terminal", "type": "tool_call"}
+        )
     model = ScriptedChatModel(responses=responses, calls=model_calls)
     saver = InMemorySaver()
 
@@ -86,9 +99,18 @@ def fixture(
             own_run_stop=handover or own_stop,
         )
         stopped[0] = handover or own_stop
+        committed.set()
         return "처리 기록을 남겼습니다."
 
     def graph_factory(_ctx, guard, probe):
+        @tool
+        def record_result() -> str:
+            """Revalidate the current Case before writing, as the repository does."""
+            assert committed.wait(2)
+            guard()
+            tools.append("unexpected write")
+            return "must not be written"
+
         builder = create_agent
         options = {}
         if deep:
@@ -99,7 +121,7 @@ def fixture(
             options["backend"] = StateBackend()
         graph = builder(
             model=model,
-            tools=[finish_work],
+            tools=[finish_work, record_result] if terminal_batch else [finish_work],
             middleware=[
                 OperationalTerminalMiddleware(probe),
                 RunAuthorityMiddleware(assert_runnable=guard),

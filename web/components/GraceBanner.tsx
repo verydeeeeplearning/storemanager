@@ -23,7 +23,18 @@ const BILLING_ALERTS: Record<string, string> = {
   PAST_DUE: '결제가 연체됐습니다.',
 };
 
-export function GraceBanner({ status }: { status: OnboardingStatus | null }) {
+/**
+ * `startCta` 는 체험 배너의 '매장 등록 시작' 버튼만 끈다. 등록 진행과 업장 상세는 이미 등록
+ * 화면이라, 같은 곳으로 가는 버튼이 그 화면의 주요 버튼과 겨루지 않게 한다. 잠금·결제 배너의
+ * 버튼은 해결 방법이라 그대로 둔다.
+ */
+export function GraceBanner({
+  status,
+  startCta = true,
+}: {
+  status: OnboardingStatus | null;
+  startCta?: boolean;
+}) {
   if (!status) return null;
   const billingAlert = BILLING_ALERTS[status.billingState];
   if (billingAlert) {
@@ -62,15 +73,17 @@ export function GraceBanner({ status }: { status: OnboardingStatus | null }) {
       <span aria-hidden="true">🎁</span>
       <p>
         <b>매장을 등록하고 결제를 시작하면 마진·재고·지원사업 기능이 열려요.</b>
-        {/* 서버가 준 값만 쓴다 — 남은 일수도 D-day 도 여기서 세지 않는다. */}
-        <span>
-          {' '}
+        {/* 서버가 준 값만 쓴다 — 남은 일수도 D-day 도 여기서 세지 않는다.
+            체험 기간은 한 묶음이라 날짜가 줄 중간에서 갈리지 않게 둔다. */}{' '}
+        <span className="grace-banner-term">
           체험 D-{status.daysRemaining} · {formatDday(status.ddayAt)}까지
         </span>
       </p>
-      <Link className="grace-banner-cta" href="/onboarding">
-        매장 등록 시작
-      </Link>
+      {startCta ? (
+        <Link className="grace-banner-cta" href="/onboarding">
+          매장 등록 시작
+        </Link>
+      ) : null}
     </div>
   );
 }

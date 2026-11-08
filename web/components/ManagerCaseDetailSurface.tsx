@@ -3,6 +3,7 @@
 
 import { displayDateTime } from '@/lib/display-date';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { type FormEvent, useMemo, useState } from 'react';
 
 import {
@@ -18,11 +19,16 @@ import { goalLabel } from '@/lib/goal-labels';
 import { refDisplay } from '@/lib/ref-display';
 import { summaryIdOf } from '@/lib/redacted-summary';
 import { RedactedSummaryPanel } from '@/components/RedactedSummaryPanel';
+import { CaseNotificationNotice } from '@/components/CaseNotificationNotice';
+import { ManagerQuestionsPanel } from '@/components/ManagerQuestionsPanel';
 import { ManagerCompletionPanel } from '@/components/ManagerCompletionPanel';
+import { ManagerTaskInteraction } from '@/components/ManagerTaskInteraction';
+import { ManagerTaskFeedbackPanel } from '@/components/ManagerTaskFeedbackPanel';
 import type { ManagerCaseBundle } from '@/lib/manager-types';
 import { nextCheckDisplay, workStatus } from '@/lib/manager-work-state';
 import { ROLE_LABEL } from '@/lib/role-label';
 import { vacancyReviewHref } from '@/lib/vacancy-review';
+import { managerConversationLocation, managerReturnHref } from '@/lib/manager-return-context';
 
 type Props = {
   bundle: ManagerCaseBundle;
@@ -86,6 +92,7 @@ function parseRefs(value: string): string[] {
 
 /** 감사 이벤트 종류 → 사람 말. 매핑에 없으면 원문이 그대로 나온다. */
 const EVENT_LABEL: Record<string, string> = {
+  'case.feedback_requested': '산출물 의견 요청',
   'case.opened': '사안 등록',
   'case.lifecycle_transitioned': '상태 변경',
   'case.plan_revised': '계획 수정',
@@ -147,16 +154,20 @@ function isRefOnly(items: Record<string, unknown>[]): boolean {
  */
 function FactRows({ title, items }: { title: string; items: Record<string, unknown>[] }) {
   if (items.length === 0) return null;
+  const linkedRuns = items.every((item) => Object.keys(item).sort().join(',') === 'run_ref,status'
+    && typeof item.run_ref === 'string' && item.run_ref.startsWith('manager-run:') && item.status === 'linked_not_inferred');
+  const refs = linkedRuns ? items.map((item) => String(item.run_ref))
+    : isRefOnly(items) ? items.map((item) => String(item.ref)) : null;
+  const heading = linkedRuns ? '연결된 처리 기록' : title;
   return (
-    <section className="case-card" aria-label={title}>
-      <h2>{title}</h2>
-      {isRefOnly(items) ? (
+    <section className="case-card" aria-label={heading}>
+      <h2>{heading}</h2>
+      {refs ? (
         // 🔒 ref 문자열은 **일부러 남긴다**. 추적 가능하다는 증거이기 때문이다.
         //    다만 통째로 두면 `evidence:franchise-demo:…` 같은 원문이 그대로 뜬다. 종류만
         //    사람 말로 앞세우고 식별자는 그대로 둔다 — 읽을 문장과 추적할 토큰을 둘 다.
         <ul className="case-refs">
-          {items.map((item) => {
-            const ref = String(item.ref);
+          {refs.map((ref) => {
             const shown = refDisplay(ref);
             return (
               <li key={ref}>
@@ -231,6 +242,7 @@ function NextCheck({ detail }: { detail: ManagerCaseBundle['detail'] }) {
 export function ManagerCaseDetailSurface({ bundle, storeName, shellStoreId }: Props) {
   const router = useRouter();
   const { detail, events } = bundle;
+  const interactionAvailable = detail.case.kind === 'task' && (detail.task_interaction_available === true || Boolean(detail.reviewed_goal));
   const vacancyTargets = new Set(detail.case.feature_id === 'F03'
     ? detail.canonical_facts.map((item) => vacancyReviewHref(item.ref)).filter((href): href is string => href !== null) : []);
   const vacancyReviewTarget = vacancyTargets.size === 1 ? [...vacancyTargets][0] : null;
@@ -493,10 +505,16 @@ export function ManagerCaseDetailSurface({ bundle, storeName, shellStoreId }: Pr
             </dl>
             {detail.case.freshness?.is_stale && <p className="case-notice">자료가 오래되어 최신 확인이 필요합니다.</p>}
             {status.delivery && <p className="case-notice">{status.delivery}</p>}
+            <CaseNotificationNotice notification={detail.notification} />
             {detail.reassessment_pending && <p className="case-notice" role="status">새 자료로 다시 판단할 준비를 하고 있습니다.</p>}
             {detail.privacy_notice && <p className="case-notice">{detail.privacy_notice}</p>}
           </section>
           <FactRows title="계획" items={detail.plan_steps} />
+          {detail.state === 'needs_takeover' && detail.waiting_for?.kind === 'PROVIDE_FACTS' && detail.case.store_id && <ManagerQuestionsPanel
+            store={{ id: detail.case.store_id, name: storeName ?? '이 매장' }}
+            caseId={detail.case.case_id}
+            onAnswered={() => router.refresh()}
+          />}
           {detail.operational_result && <section className="case-card" aria-label="기록된 확인 결과">
             <h2>기록된 확인 결과</h2>
             <p className="reg-hint">기록 시각 · {displayTime(detail.operational_result.created_at)}</p>
@@ -505,7 +523,18 @@ export function ManagerCaseDetailSurface({ bundle, storeName, shellStoreId }: Pr
           </section>}
           <FactRows title="확정 사실" items={detail.canonical_facts} />
           <FactRows title="근거" items={sourceEvidence} />
-          {detail.goal.startsWith('accepted-intent:') && detail.case.store_id && <ManagerCompletionPanel
+          {interactionAvailable && detail.case.store_id && <ManagerTaskInteraction
+            key={detail.case.case_id} caseId={detail.case.case_id} storeId={detail.case.store_id} />}
+          {interactionAvailable && detail.case.kind === 'task' && detail.conversation_context
+            && detail.conversation_context.store_id === detail.case.store_id && <p>
+            <Link className="manager-context-link" href={managerReturnHref(managerConversationLocation({
+              ...detail.conversation_context, target_case_id: detail.case.case_id,
+            }))}>진행 방식을 대화로 변경</Link>
+          </p>}
+          {interactionAvailable && detail.case.store_id && <ManagerTaskFeedbackPanel
+            caseId={detail.case.case_id} store={{ id: detail.case.store_id, name: storeName ?? '' }} />}
+          {(detail.goal.startsWith('accepted-intent:') || detail.canonical_facts.some(item => typeof item.ref === 'string' && item.ref.startsWith('accepted-intent:')))
+            && detail.case.store_id && <ManagerCompletionPanel
             key={`${detail.case.case_id}:${detail.case.version}`}
             caseId={detail.case.case_id} storeId={detail.case.store_id}
           />}

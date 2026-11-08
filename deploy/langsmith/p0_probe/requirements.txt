@@ -1,0 +1,4 @@
+langgraph==1.2.11
+langgraph-sdk==0.4.2
+pycryptodome==3.23.0
+

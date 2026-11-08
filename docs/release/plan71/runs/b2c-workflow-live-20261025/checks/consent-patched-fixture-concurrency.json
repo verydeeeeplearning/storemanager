@@ -1,0 +1,505 @@
+{
+  "scope": "Actual patched consent_client fixture; original ASGI routes and DB authorization/idempotency untouched. Observation wrappers and a barrier before original writer entry only.",
+  "records": [
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[True]-patched-0",
+      "same_key": true,
+      "fixture_portal_active": true,
+      "asgi_threads": [
+        29512,
+        29512,
+        29512,
+        29512
+      ],
+      "loop_ids": [
+        2178323846816,
+        2178323846816,
+        2178323846816,
+        2178323846816
+      ],
+      "writer_threads": [
+        28868,
+        39292
+      ],
+      "statuses": [
+        201,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[True]-patched-1",
+      "same_key": true,
+      "fixture_portal_active": true,
+      "asgi_threads": [
+        37880,
+        37880,
+        37880,
+        37880
+      ],
+      "loop_ids": [
+        2178259717328,
+        2178259717328,
+        2178259717328,
+        2178259717328
+      ],
+      "writer_threads": [
+        22408,
+        47440
+      ],
+      "statuses": [
+        201,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[True]-patched-2",
+      "same_key": true,
+      "fixture_portal_active": true,
+      "asgi_threads": [
+        21904,
+        21904,
+        21904,
+        21904
+      ],
+      "loop_ids": [
+        2178345600976,
+        2178345600976,
+        2178345600976,
+        2178345600976
+      ],
+      "writer_threads": [
+        52160,
+        73540
+      ],
+      "statuses": [
+        201,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[True]-patched-3",
+      "same_key": true,
+      "fixture_portal_active": true,
+      "asgi_threads": [
+        69912,
+        69912,
+        69912,
+        69912
+      ],
+      "loop_ids": [
+        2178258751120,
+        2178258751120,
+        2178258751120,
+        2178258751120
+      ],
+      "writer_threads": [
+        27808,
+        5600
+      ],
+      "statuses": [
+        201,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[True]-patched-4",
+      "same_key": true,
+      "fixture_portal_active": true,
+      "asgi_threads": [
+        79936,
+        79936,
+        79936,
+        79936
+      ],
+      "loop_ids": [
+        2178258755984,
+        2178258755984,
+        2178258755984,
+        2178258755984
+      ],
+      "writer_threads": [
+        29392,
+        34940
+      ],
+      "statuses": [
+        201,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[True]-patched-5",
+      "same_key": true,
+      "fixture_portal_active": true,
+      "asgi_threads": [
+        49248,
+        49248,
+        49248,
+        49248
+      ],
+      "loop_ids": [
+        2178258751728,
+        2178258751728,
+        2178258751728,
+        2178258751728
+      ],
+      "writer_threads": [
+        79856,
+        14480
+      ],
+      "statuses": [
+        201,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[True]-patched-6",
+      "same_key": true,
+      "fixture_portal_active": true,
+      "asgi_threads": [
+        75980,
+        75980,
+        75980,
+        75980
+      ],
+      "loop_ids": [
+        2178258753552,
+        2178258753552,
+        2178258753552,
+        2178258753552
+      ],
+      "writer_threads": [
+        37492,
+        23460
+      ],
+      "statuses": [
+        201,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[True]-patched-7",
+      "same_key": true,
+      "fixture_portal_active": true,
+      "asgi_threads": [
+        68084,
+        68084,
+        68084,
+        68084
+      ],
+      "loop_ids": [
+        2178258757808,
+        2178258757808,
+        2178258757808,
+        2178258757808
+      ],
+      "writer_threads": [
+        35104,
+        45932
+      ],
+      "statuses": [
+        201,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[True]-patched-8",
+      "same_key": true,
+      "fixture_portal_active": true,
+      "asgi_threads": [
+        74624,
+        74624,
+        74624,
+        74624
+      ],
+      "loop_ids": [
+        2178258754464,
+        2178258754464,
+        2178258754464,
+        2178258754464
+      ],
+      "writer_threads": [
+        64696,
+        45624
+      ],
+      "statuses": [
+        201,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[True]-patched-9",
+      "same_key": true,
+      "fixture_portal_active": true,
+      "asgi_threads": [
+        78244,
+        78244,
+        78244,
+        78244
+      ],
+      "loop_ids": [
+        2178258756592,
+        2178258756592,
+        2178258756592,
+        2178258756592
+      ],
+      "writer_threads": [
+        64040,
+        26832
+      ],
+      "statuses": [
+        201,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[False]-patched-0",
+      "same_key": false,
+      "fixture_portal_active": true,
+      "asgi_threads": [
+        760,
+        760,
+        760,
+        760
+      ],
+      "loop_ids": [
+        2178258754768,
+        2178258754768,
+        2178258754768,
+        2178258754768
+      ],
+      "writer_threads": [
+        74568,
+        23284
+      ],
+      "statuses": [
+        409,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[False]-patched-1",
+      "same_key": false,
+      "fixture_portal_active": true,
+      "asgi_threads": [
+        47096,
+        47096,
+        47096,
+        47096
+      ],
+      "loop_ids": [
+        2178258753856,
+        2178258753856,
+        2178258753856,
+        2178258753856
+      ],
+      "writer_threads": [
+        64044,
+        21804
+      ],
+      "statuses": [
+        409,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[False]-patched-2",
+      "same_key": false,
+      "fixture_portal_active": true,
+      "asgi_threads": [
+        4648,
+        4648,
+        4648,
+        4648
+      ],
+      "loop_ids": [
+        2178258752640,
+        2178258752640,
+        2178258752640,
+        2178258752640
+      ],
+      "writer_threads": [
+        16644,
+        66924
+      ],
+      "statuses": [
+        409,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[False]-patched-3",
+      "same_key": false,
+      "fixture_portal_active": true,
+      "asgi_threads": [
+        8228,
+        8228,
+        8228,
+        8228
+      ],
+      "loop_ids": [
+        2178258754160,
+        2178258754160,
+        2178258754160,
+        2178258754160
+      ],
+      "writer_threads": [
+        80608,
+        64848
+      ],
+      "statuses": [
+        409,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[False]-patched-4",
+      "same_key": false,
+      "fixture_portal_active": true,
+      "asgi_threads": [
+        71996,
+        71996,
+        71996,
+        71996
+      ],
+      "loop_ids": [
+        2178258756288,
+        2178258756288,
+        2178258756288,
+        2178258756288
+      ],
+      "writer_threads": [
+        80248,
+        36088
+      ],
+      "statuses": [
+        409,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[False]-patched-5",
+      "same_key": false,
+      "fixture_portal_active": true,
+      "asgi_threads": [
+        43596,
+        43596,
+        43596,
+        43596
+      ],
+      "loop_ids": [
+        2178258759936,
+        2178258759936,
+        2178258759936,
+        2178258759936
+      ],
+      "writer_threads": [
+        63016,
+        59112
+      ],
+      "statuses": [
+        409,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[False]-patched-6",
+      "same_key": false,
+      "fixture_portal_active": true,
+      "asgi_threads": [
+        68144,
+        68144,
+        68144,
+        68144
+      ],
+      "loop_ids": [
+        2178258759328,
+        2178258759328,
+        2178258759328,
+        2178258759328
+      ],
+      "writer_threads": [
+        34236,
+        66828
+      ],
+      "statuses": [
+        409,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[False]-patched-7",
+      "same_key": false,
+      "fixture_portal_active": true,
+      "asgi_threads": [
+        65540,
+        65540,
+        65540,
+        65540
+      ],
+      "loop_ids": [
+        2178258757200,
+        2178258757200,
+        2178258757200,
+        2178258757200
+      ],
+      "writer_threads": [
+        41108,
+        42680
+      ],
+      "statuses": [
+        409,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[False]-patched-8",
+      "same_key": false,
+      "fixture_portal_active": true,
+      "asgi_threads": [
+        79652,
+        79652,
+        79652,
+        79652
+      ],
+      "loop_ids": [
+        2178258755072,
+        2178258755072,
+        2178258755072,
+        2178258755072
+      ],
+      "writer_threads": [
+        43164,
+        67560
+      ],
+      "statuses": [
+        409,
+        201
+      ]
+    },
+    {
+      "nodeid": "test/integration/test_consent_event_history_pg.py::test_concurrent_product_commands_are_serialized_by_subject_and_key[False]-patched-9",
+      "same_key": false,
+      "fixture_portal_active": true,
+      "asgi_threads": [
+        52628,
+        52628,
+        52628,
+        52628
+      ],
+      "loop_ids": [
+        2178258752944,
+        2178258752944,
+        2178258752944,
+        2178258752944
+      ],
+      "writer_threads": [
+        79416,
+        22392
+      ],
+      "statuses": [
+        409,
+        201
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2626 @@
+{
+  "api_runs_with_received_roots": 14,
+  "received_spans": 192,
+  "received_events": 404,
+  "event_counts": {
+    "chain_start": 159,
+    "chain_end": 155,
+    "model_start": 23,
+    "model_end": 23,
+    "tool_start": 10,
+    "tool_end": 10,
+    "bound_tools": 20,
+    "chain_error": 4
+  },
+  "all_spans_closed": true,
+  "unique_system_prompts": 3,
+  "scripted_model_turns": 23,
+  "tool_calls": 10,
+  "paid_model_calls": 0,
+  "boundary": "Actual local Agent Server and separate loopback HTTP service. Scripted models and in-memory business repositories; no real DB, live model, Cloud mutation or remote trace export.",
+  "runs": [
+    {
+      "api_run_id": "01a1a084-1ad6-7102-a77d-be64b33d03e4",
+      "graph": "replay",
+      "stream": "replay-stream.json",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.353235,
+      "steps": [
+        "replay",
+        "SkillsMiddleware.before_agent",
+        "PatchToolCallsMiddleware.before_agent",
+        "ManagerPrivacyMiddleware.before_agent",
+        "ManagerContextMiddleware.before_agent",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model",
+        "tools",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a084-2167-7603-adf3-334919fcd715",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p2/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "69764ba6-7e28-4189-b8ad-604d67784c91"
+            }
+          ],
+          "generations": [
+            [
+              {
+                "content": "",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "ai",
+                "name": null,
+                "id": "lc_run--01a1a084-2167-7603-adf3-334919fcd715-0",
+                "tool_calls": [
+                  {
+                    "name": "manager_margin_evidence",
+                    "args": {},
+                    "id": "call-1",
+                    "type": "tool_call"
+                  }
+                ],
+                "invalid_tool_calls": [],
+                "usage_metadata": null
+              }
+            ]
+          ]
+        },
+        {
+          "span_id": "01a1a084-21fa-7d12-a9d6-e99f72c9982a",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p2/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "69764ba6-7e28-4189-b8ad-604d67784c91"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a1a084-2167-7603-adf3-334919fcd715-0",
+              "tool_calls": [
+                {
+                  "name": "manager_margin_evidence",
+                  "args": {},
+                  "id": "call-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            },
+            {
+              "content": "synthetic margin=0.625",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "manager_margin_evidence",
+              "id": "3cde0622-61cc-42b4-834d-0a52874f477a",
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "generations": [
+            [
+              {
+                "content": "synthetic replay complete",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "ai",
+                "name": null,
+                "id": "lc_run--01a1a084-21fa-7d12-a9d6-e99f72c9982a-0",
+                "tool_calls": [],
+                "invalid_tool_calls": [],
+                "usage_metadata": null
+              }
+            ]
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "span_id": "01a1a084-219e-7bd2-9ad5-e5ca8c7718b2",
+          "name": "manager_margin_evidence",
+          "arguments": "{}",
+          "output": {
+            "content": "synthetic margin=0.625",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "manager_margin_evidence",
+            "id": null,
+            "tool_call_id": "call-1",
+            "artifact": null,
+            "status": "success"
+          }
+        }
+      ],
+      "result": {
+        "messages": [
+          {
+            "content": "synthetic",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "69764ba6-7e28-4189-b8ad-604d67784c91"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-2167-7603-adf3-334919fcd715-0",
+            "tool_calls": [
+              {
+                "name": "manager_margin_evidence",
+                "args": {},
+                "id": "call-1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          {
+            "content": "synthetic margin=0.625",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "manager_margin_evidence",
+            "id": "3cde0622-61cc-42b4-834d-0a52874f477a",
+            "tool_call_id": "call-1",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "synthetic replay complete",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-21fa-7d12-a9d6-e99f72c9982a-0",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        ]
+      },
+      "observed_span_ids": [
+        "01a1a084-1ad6-7102-a77d-be64b33d03e4",
+        "01a1a084-20bf-7752-aad2-391316a3cacc",
+        "01a1a084-20f8-7f90-bc9c-40f5d5e4e569",
+        "01a1a084-2104-7aa3-aedc-ef8a0a2015cd",
+        "01a1a084-2114-7f51-991a-2a97cef5e324",
+        "01a1a084-2129-76d3-a027-515ae9fb8fd3",
+        "01a1a084-2136-79b1-869b-96b049eccfa3",
+        "01a1a084-2140-7a70-9976-5e64de721b6c",
+        "01a1a084-2167-7603-adf3-334919fcd715",
+        "01a1a084-218d-73e2-ba7b-a4d88fb4f604",
+        "01a1a084-2197-7a33-b074-f0f677638ca9",
+        "01a1a084-219e-7bd2-9ad5-e5ca8c7718b2",
+        "01a1a084-21af-73d2-9efe-1e8379c949e0",
+        "01a1a084-21bb-7120-9bf3-5b37f5d3f3c5",
+        "01a1a084-21e5-7a70-9208-4dbf115a9b60",
+        "01a1a084-21fa-7d12-a9d6-e99f72c9982a",
+        "01a1a084-220c-7322-aa80-61c44b707de0"
+      ]
+    },
+    {
+      "api_run_id": "01a1a084-233c-7a40-9c95-f044683d4efb",
+      "graph": "manager",
+      "stream": "manager-stream.json",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.209433,
+      "steps": [
+        "manager",
+        "SkillsMiddleware.before_agent",
+        "PatchToolCallsMiddleware.before_agent",
+        "ManagerPrivacyMiddleware.before_agent",
+        "ManagerContextMiddleware.before_agent",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model",
+        "tools",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a084-2774-75d3-9886-c7ba6af7e301",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p2/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "41cd8d57-961d-4d84-8c00-fffe38124fbe"
+            }
+          ],
+          "generations": [
+            [
+              {
+                "content": "",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "ai",
+                "name": null,
+                "id": "lc_run--01a1a084-2774-75d3-9886-c7ba6af7e301-0",
+                "tool_calls": [
+                  {
+                    "name": "retrieve_criteria",
+                    "args": {},
+                    "id": "call-1",
+                    "type": "tool_call"
+                  }
+                ],
+                "invalid_tool_calls": [],
+                "usage_metadata": null
+              }
+            ]
+          ]
+        },
+        {
+          "span_id": "01a1a084-27d3-70c1-b2a4-20da1a7cf625",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p2/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "41cd8d57-961d-4d84-8c00-fffe38124fbe"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a1a084-2774-75d3-9886-c7ba6af7e301-0",
+              "tool_calls": [
+                {
+                  "name": "retrieve_criteria",
+                  "args": {},
+                  "id": "call-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            },
+            {
+              "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "retrieve_criteria",
+              "id": "3a93759b-c651-4bc4-b511-8aede327b1b4",
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "generations": [
+            [
+              {
+                "content": "synthetic complete",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "ai",
+                "name": null,
+                "id": "lc_run--01a1a084-27d3-70c1-b2a4-20da1a7cf625-0",
+                "tool_calls": [],
+                "invalid_tool_calls": [],
+                "usage_metadata": null
+              }
+            ]
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "span_id": "01a1a084-2790-71b0-a7db-ab8d34e7f8e9",
+          "name": "retrieve_criteria",
+          "arguments": {
+            "store_id": "44444444-4444-4444-8444-444444444444"
+          },
+          "output": {
+            "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "retrieve_criteria",
+            "id": null,
+            "tool_call_id": "call-1",
+            "artifact": null,
+            "status": "success"
+          }
+        }
+      ],
+      "result": {
+        "messages": [
+          {
+            "content": "synthetic",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "41cd8d57-961d-4d84-8c00-fffe38124fbe"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-2774-75d3-9886-c7ba6af7e301-0",
+            "tool_calls": [
+              {
+                "name": "retrieve_criteria",
+                "args": {},
+                "id": "call-1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          {
+            "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "retrieve_criteria",
+            "id": "3a93759b-c651-4bc4-b511-8aede327b1b4",
+            "tool_call_id": "call-1",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "synthetic complete",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-27d3-70c1-b2a4-20da1a7cf625-0",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        ]
+      },
+      "observed_span_ids": [
+        "01a1a084-233c-7a40-9c95-f044683d4efb",
+        "01a1a084-271f-7a21-a488-18c887b5fc0e",
+        "01a1a084-2728-7923-843e-b877fb078ed5",
+        "01a1a084-2730-7723-8088-cfb97d856ea4",
+        "01a1a084-273c-7a40-8d15-41bc538d1627",
+        "01a1a084-2746-7a82-b4dd-6df59057ee9b",
+        "01a1a084-2751-7600-8c2c-f92ffe6c3963",
+        "01a1a084-2758-7860-be4d-ef895610d669",
+        "01a1a084-2774-75d3-9886-c7ba6af7e301",
+        "01a1a084-2782-7331-9a36-18a44502b136",
+        "01a1a084-2789-7552-8506-757a27f481c9",
+        "01a1a084-2790-71b0-a7db-ab8d34e7f8e9",
+        "01a1a084-27b7-7ed2-be14-217b281bcaa9",
+        "01a1a084-27be-75e2-8320-6272cf9ba4a1",
+        "01a1a084-27c6-7801-987e-26744fa2c457",
+        "01a1a084-27d3-70c1-b2a4-20da1a7cf625",
+        "01a1a084-27df-7743-a906-92ad12514552"
+      ]
+    },
+    {
+      "api_run_id": "01a1a084-298d-7d31-a3a6-73d5e0614738",
+      "graph": "patrol",
+      "stream": "patrol-stream.json",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.144595,
+      "steps": [
+        "patrol",
+        "PatchToolCallsMiddleware.before_agent",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model",
+        "tools",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a084-2c88-7fa3-a07e-5bc388f42a61",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p2/evidence/local-server/prompts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt",
+              "characters": 0
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "15bd3c1a-69f0-45a5-b010-36a4c3351a96"
+            }
+          ],
+          "generations": [
+            [
+              {
+                "content": "",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "ai",
+                "name": null,
+                "id": "lc_run--01a1a084-2c88-7fa3-a07e-5bc388f42a61-0",
+                "tool_calls": [
+                  {
+                    "name": "retrieve_criteria",
+                    "args": {},
+                    "id": "call-1",
+                    "type": "tool_call"
+                  }
+                ],
+                "invalid_tool_calls": [],
+                "usage_metadata": null
+              }
+            ]
+          ]
+        },
+        {
+          "span_id": "01a1a084-2cc2-74c3-ab4a-69aee23c58f2",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p2/evidence/local-server/prompts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt",
+              "characters": 0
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "15bd3c1a-69f0-45a5-b010-36a4c3351a96"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a1a084-2c88-7fa3-a07e-5bc388f42a61-0",
+              "tool_calls": [
+                {
+                  "name": "retrieve_criteria",
+                  "args": {},
+                  "id": "call-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            },
+            {
+              "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "retrieve_criteria",
+              "id": "c9ee0337-a296-4cf8-9830-78af23e03478",
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "generations": [
+            [
+              {
+                "content": "synthetic complete",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "ai",
+                "name": null,
+                "id": "lc_run--01a1a084-2cc2-74c3-ab4a-69aee23c58f2-0",
+                "tool_calls": [],
+                "invalid_tool_calls": [],
+                "usage_metadata": null
+              }
+            ]
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "span_id": "01a1a084-2c9e-7d53-9711-7a7c441cbf52",
+          "name": "retrieve_criteria",
+          "arguments": {
+            "store_id": "44444444-4444-4444-8444-444444444444"
+          },
+          "output": {
+            "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "retrieve_criteria",
+            "id": null,
+            "tool_call_id": "call-1",
+            "artifact": null,
+            "status": "success"
+          }
+        }
+      ],
+      "result": {
+        "messages": [
+          {
+            "content": "synthetic",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "15bd3c1a-69f0-45a5-b010-36a4c3351a96"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-2c88-7fa3-a07e-5bc388f42a61-0",
+            "tool_calls": [
+              {
+                "name": "retrieve_criteria",
+                "args": {},
+                "id": "call-1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          {
+            "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "retrieve_criteria",
+            "id": "c9ee0337-a296-4cf8-9830-78af23e03478",
+            "tool_call_id": "call-1",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "synthetic complete",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-2cc2-74c3-ab4a-69aee23c58f2-0",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        ]
+      },
+      "observed_span_ids": [
+        "01a1a084-298d-7d31-a3a6-73d5e0614738",
+        "01a1a084-2c4d-7213-9aa5-08dc41572dca",
+        "01a1a084-2c55-7230-afcb-3e790b625c3e",
+        "01a1a084-2c5b-7f20-8698-ca8370a9b753",
+        "01a1a084-2c62-76d0-8075-0450e2db5bbe",
+        "01a1a084-2c88-7fa3-a07e-5bc388f42a61",
+        "01a1a084-2c95-7122-b0dd-e1e4d8bc5376",
+        "01a1a084-2c9a-7e32-bb3b-202576b3f410",
+        "01a1a084-2c9e-7d53-9711-7a7c441cbf52",
+        "01a1a084-2caf-7ed2-8311-9cb382eca069",
+        "01a1a084-2cb8-7143-ad01-b637ec5ce1bb",
+        "01a1a084-2cbc-7f52-b62e-2c92fd7d8004",
+        "01a1a084-2cc2-74c3-ab4a-69aee23c58f2",
+        "01a1a084-2cce-7350-a56a-81bb738c9940"
+      ]
+    },
+    {
+      "api_run_id": "01a1a084-2db1-7790-85d3-84ca219d72bd",
+      "graph": "dossier",
+      "stream": "dossier-stream.json",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.028093,
+      "steps": [
+        "dossier",
+        "DossierProjectionGuard.before_agent",
+        "LeaseHeartbeat.before_model",
+        "ModelCallBudget.before_model",
+        "model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a084-3113-79f2-835d-192706defefa",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p2/evidence/local-server/prompts/5c27b2b6578cac746c9392fe3d3f8309a706cbc9aa33353085c046757c7c9896.txt",
+              "characters": 149
+            },
+            {
+              "content": "{\"facts\": [{\"fact_ref\": \"safe-fact:p1\", \"value\": \"synthetic\"}]}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "a0a4b4f5-3e23-4e08-ada5-809d709a7d0f"
+            }
+          ],
+          "generations": [
+            [
+              {
+                "content": "",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "ai",
+                "name": null,
+                "id": "lc_run--01a1a084-3113-79f2-835d-192706defefa-0",
+                "tool_calls": [
+                  {
+                    "name": "MON03DossierDraft",
+                    "args": {
+                      "field_evidence_map": [
+                        {
+                          "field": "synthetic",
+                          "evidence_ref": "safe-fact:p1"
+                        }
+                      ],
+                      "citations": [
+                        "https://example.invalid/synthetic"
+                      ],
+                      "unresolved_conflicts": []
+                    },
+                    "id": "synthetic-dossier-1",
+                    "type": "tool_call"
+                  }
+                ],
+                "invalid_tool_calls": [],
+                "usage_metadata": null
+              }
+            ]
+          ]
+        }
+      ],
+      "tools": [],
+      "result": {
+        "messages": [
+          {
+            "content": "{\"facts\": [{\"fact_ref\": \"safe-fact:p1\", \"value\": \"synthetic\"}]}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "a0a4b4f5-3e23-4e08-ada5-809d709a7d0f"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-3113-79f2-835d-192706defefa-0",
+            "tool_calls": [
+              {
+                "name": "MON03DossierDraft",
+                "args": {
+                  "field_evidence_map": [
+                    {
+                      "field": "synthetic",
+                      "evidence_ref": "safe-fact:p1"
+                    }
+                  ],
+                  "citations": [
+                    "https://example.invalid/synthetic"
+                  ],
+                  "unresolved_conflicts": []
+                },
+                "id": "synthetic-dossier-1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          {
+            "content": "Returning structured response: {'field_evidence_map': [{'field': 'synthetic', 'evidence_ref': 'safe-fact:p1'}], 'citations': ['https://example.invalid/synthetic'], 'unresolved_conflicts': []}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "MON03DossierDraft",
+            "id": "533c0166-9135-4b37-87e7-2aba5ec8eb51",
+            "tool_call_id": "synthetic-dossier-1",
+            "artifact": null,
+            "status": "success"
+          }
+        ],
+        "structured_response": {
+          "field_evidence_map": [
+            {
+              "field": "synthetic",
+              "evidence_ref": "safe-fact:p1"
+            }
+          ],
+          "citations": [
+            "https://example.invalid/synthetic"
+          ],
+          "unresolved_conflicts": []
+        }
+      },
+      "observed_span_ids": [
+        "01a1a084-2db1-7790-85d3-84ca219d72bd",
+        "01a1a084-3104-7380-8128-8f12d264396d",
+        "01a1a084-3107-71d3-9e6d-8fbe406293e3",
+        "01a1a084-310b-7042-97e0-7b59f01a3413",
+        "01a1a084-3110-75a2-9052-f32c2fb245f4",
+        "01a1a084-3113-79f2-835d-192706defefa"
+      ]
+    },
+    {
+      "api_run_id": "01a1a084-3177-7b40-8f0b-8b6470488f1b",
+      "graph": "concierge",
+      "stream": "concierge-normal-pause-stream.json",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.059664,
+      "steps": [
+        "concierge",
+        "PatchToolCallsMiddleware.before_agent",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "HumanInTheLoopMiddleware.after_model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a084-358b-73b3-aca7-708d73ac504b",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p2/evidence/local-server/prompts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt",
+              "characters": 0
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "5f93754d-fded-496e-a3bd-c6b59dae98f0"
+            }
+          ],
+          "generations": [
+            [
+              {
+                "content": "",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "ai",
+                "name": null,
+                "id": "lc_run--01a1a084-358b-73b3-aca7-708d73ac504b-0",
+                "tool_calls": [
+                  {
+                    "name": "agent_execute",
+                    "args": {
+                      "action": "synthetic",
+                      "detail": "fake only"
+                    },
+                    "id": "call-1",
+                    "type": "tool_call"
+                  }
+                ],
+                "invalid_tool_calls": [],
+                "usage_metadata": null
+              }
+            ]
+          ]
+        }
+      ],
+      "tools": [],
+      "result": {
+        "messages": [
+          {
+            "content": "synthetic",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "5f93754d-fded-496e-a3bd-c6b59dae98f0"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-358b-73b3-aca7-708d73ac504b-0",
+            "tool_calls": [
+              {
+                "name": "agent_execute",
+                "args": {
+                  "action": "synthetic",
+                  "detail": "fake only"
+                },
+                "id": "call-1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        ]
+      },
+      "observed_span_ids": [
+        "01a1a084-3177-7b40-8f0b-8b6470488f1b",
+        "01a1a084-3566-7041-bd6c-992f8a757310",
+        "01a1a084-356d-7f83-baf3-2dc18a768f54",
+        "01a1a084-3573-7603-9732-861bfb38216e",
+        "01a1a084-3578-7302-a065-3c5d7c04f3cc",
+        "01a1a084-358b-73b3-aca7-708d73ac504b",
+        "01a1a084-3596-76e0-be5e-32afca63c5a2"
+      ]
+    },
+    {
+      "api_run_id": "01a1a084-35a7-75e3-9349-02249457813b",
+      "graph": "concierge",
+      "stream": "concierge-normal-resume-stream.json",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.189431,
+      "steps": [
+        "concierge",
+        "HumanInTheLoopMiddleware.after_model",
+        "IdentityOutputGuard.after_model",
+        "tools",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "HumanInTheLoopMiddleware.after_model",
+        "IdentityOutputGuard.after_model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a084-3acb-74c0-b61e-4567d85e4deb",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p2/evidence/local-server/prompts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt",
+              "characters": 0
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "5f93754d-fded-496e-a3bd-c6b59dae98f0"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a1a084-358b-73b3-aca7-708d73ac504b-0",
+              "tool_calls": [
+                {
+                  "name": "agent_execute",
+                  "args": {
+                    "action": "synthetic",
+                    "detail": "fake only"
+                  },
+                  "id": "call-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            },
+            {
+              "content": "synthetic execution recorded",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "agent_execute",
+              "id": "dcefea4a-1679-40df-80a8-3ad3601d3e0c",
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "generations": [
+            [
+              {
+                "content": "synthetic complete",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "ai",
+                "name": null,
+                "id": "lc_run--01a1a084-3acb-74c0-b61e-4567d85e4deb-0",
+                "tool_calls": [],
+                "invalid_tool_calls": [],
+                "usage_metadata": null
+              }
+            ]
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "span_id": "01a1a084-3a54-75b3-89d3-645657939488",
+          "name": "agent_execute",
+          "arguments": {
+            "action": "synthetic",
+            "detail": "fake only",
+            "store_id": "44444444-4444-4444-8444-444444444444"
+          },
+          "output": {
+            "content": "synthetic execution recorded",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "agent_execute",
+            "id": null,
+            "tool_call_id": "call-1",
+            "artifact": null,
+            "status": "success"
+          }
+        }
+      ],
+      "result": {
+        "messages": [
+          {
+            "content": "synthetic",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "5f93754d-fded-496e-a3bd-c6b59dae98f0"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-358b-73b3-aca7-708d73ac504b-0",
+            "tool_calls": [
+              {
+                "name": "agent_execute",
+                "args": {
+                  "action": "synthetic",
+                  "detail": "fake only"
+                },
+                "id": "call-1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          {
+            "content": "synthetic execution recorded",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "agent_execute",
+            "id": "dcefea4a-1679-40df-80a8-3ad3601d3e0c",
+            "tool_call_id": "call-1",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "synthetic complete",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-3acb-74c0-b61e-4567d85e4deb-0",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        ]
+      },
+      "observed_span_ids": [
+        "01a1a084-35a7-75e3-9349-02249457813b",
+        "01a1a084-3a39-7f80-9646-e2d914966885",
+        "01a1a084-3a46-7813-a242-b4b79f5b54f8",
+        "01a1a084-3a4f-77e2-85ae-4d49462984eb",
+        "01a1a084-3a54-75b3-89d3-645657939488",
+        "01a1a084-3a7a-7292-a1e6-6e3acab71125",
+        "01a1a084-3a87-7e51-a282-70d74e7629b2",
+        "01a1a084-3a8e-7910-8789-575fbb05350f",
+        "01a1a084-3acb-74c0-b61e-4567d85e4deb",
+        "01a1a084-3ae0-7ec0-9b9c-c584f6a4c0d8",
+        "01a1a084-3ae9-7e60-9ff7-56ba959e8f17"
+      ]
+    },
+    {
+      "api_run_id": "01a1a084-3c03-7882-bfd0-e1ef944f32c4",
+      "graph": "manager",
+      "stream": "recovery-after-payload-rejection-stream.json",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.142238,
+      "steps": [
+        "manager",
+        "SkillsMiddleware.before_agent",
+        "PatchToolCallsMiddleware.before_agent",
+        "ManagerPrivacyMiddleware.before_agent",
+        "ManagerContextMiddleware.before_agent",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model",
+        "tools",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a084-3fee-7a93-9762-e80bd1f409fc",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p2/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "34d8ce51-0e7c-48df-a553-b826637d582f"
+            }
+          ],
+          "generations": [
+            [
+              {
+                "content": "",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "ai",
+                "name": null,
+                "id": "lc_run--01a1a084-3fee-7a93-9762-e80bd1f409fc-0",
+                "tool_calls": [
+                  {
+                    "name": "retrieve_criteria",
+                    "args": {},
+                    "id": "call-1",
+                    "type": "tool_call"
+                  }
+                ],
+                "invalid_tool_calls": [],
+                "usage_metadata": null
+              }
+            ]
+          ]
+        },
+        {
+          "span_id": "01a1a084-4026-7760-8d57-ddfe96a12b57",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p2/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "34d8ce51-0e7c-48df-a553-b826637d582f"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a1a084-3fee-7a93-9762-e80bd1f409fc-0",
+              "tool_calls": [
+                {
+                  "name": "retrieve_criteria",
+                  "args": {},
+                  "id": "call-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            },
+            {
+              "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "retrieve_criteria",
+              "id": "814a2a97-6a93-44a9-b259-516cbc09d228",
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "generations": [
+            [
+              {
+                "content": "synthetic complete",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "ai",
+                "name": null,
+                "id": "lc_run--01a1a084-4026-7760-8d57-ddfe96a12b57-0",
+                "tool_calls": [],
+                "invalid_tool_calls": [],
+                "usage_metadata": null
+              }
+            ]
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "span_id": "01a1a084-4003-7653-a9b1-6d33f0eba9a4",
+          "name": "retrieve_criteria",
+          "arguments": {
+            "store_id": "44444444-4444-4444-8444-444444444444"
+          },
+          "output": {
+            "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "retrieve_criteria",
+            "id": null,
+            "tool_call_id": "call-1",
+            "artifact": null,
+            "status": "success"
+          }
+        }
+      ],
+      "result": {
+        "messages": [
+          {
+            "content": "synthetic",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "34d8ce51-0e7c-48df-a553-b826637d582f"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-3fee-7a93-9762-e80bd1f409fc-0",
+            "tool_calls": [
+              {
+                "name": "retrieve_criteria",
+                "args": {},
+                "id": "call-1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          {
+            "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "retrieve_criteria",
+            "id": "814a2a97-6a93-44a9-b259-516cbc09d228",
+            "tool_call_id": "call-1",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "synthetic complete",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-4026-7760-8d57-ddfe96a12b57-0",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        ]
+      },
+      "observed_span_ids": [
+        "01a1a084-3c03-7882-bfd0-e1ef944f32c4",
+        "01a1a084-3fad-78a1-a4fd-048b6cfeba5b",
+        "01a1a084-3fb5-7172-9cd2-18f39ea78190",
+        "01a1a084-3fbb-7e71-8171-b5a0f1a882d7",
+        "01a1a084-3fc1-7290-a449-dcb10a28b507",
+        "01a1a084-3fcb-7e42-b6e5-1e578e0aa52e",
+        "01a1a084-3fd1-7ed3-bb4d-8a84fc73685e",
+        "01a1a084-3fd9-7c30-bd81-e9afd8614731",
+        "01a1a084-3fee-7a93-9762-e80bd1f409fc",
+        "01a1a084-3ff9-7211-a395-9491a21f2732",
+        "01a1a084-3fff-7d60-9398-db38f71c5349",
+        "01a1a084-4003-7653-a9b1-6d33f0eba9a4",
+        "01a1a084-4013-7f73-b1f9-2be06ad3edfa",
+        "01a1a084-4019-76a1-9713-07b4ef88e7ec",
+        "01a1a084-401f-7dc1-846b-3f7359102a69",
+        "01a1a084-4026-7760-8d57-ddfe96a12b57",
+        "01a1a084-4031-7bc0-83c9-6ff6fe897c28"
+      ]
+    },
+    {
+      "api_run_id": "01a1a084-40eb-7972-8944-2702dcad4103",
+      "graph": "manager",
+      "stream": "memory-write-stream.json",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.207839,
+      "steps": [
+        "manager",
+        "SkillsMiddleware.before_agent",
+        "PatchToolCallsMiddleware.before_agent",
+        "ManagerPrivacyMiddleware.before_agent",
+        "ManagerContextMiddleware.before_agent",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model",
+        "tools",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a084-454c-7da1-aa97-d2a90f844da3",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p2/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "p2:remember",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "c56b26ef-1589-4eef-977d-58a21b7f2fae"
+            }
+          ],
+          "generations": [
+            [
+              {
+                "content": "",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "ai",
+                "name": null,
+                "id": "lc_run--01a1a084-454c-7da1-aa97-d2a90f844da3-0",
+                "tool_calls": [
+                  {
+                    "name": "memory_write",
+                    "args": {
+                      "category": "owner_preference",
+                      "text": "P2 합성 선호"
+                    },
+                    "id": "call-1",
+                    "type": "tool_call"
+                  }
+                ],
+                "invalid_tool_calls": [],
+                "usage_metadata": null
+              }
+            ]
+          ]
+        },
+        {
+          "span_id": "01a1a084-45c6-73d0-9725-763ac7b51ea7",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p2/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "p2:remember",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "c56b26ef-1589-4eef-977d-58a21b7f2fae"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a1a084-454c-7da1-aa97-d2a90f844da3-0",
+              "tool_calls": [
+                {
+                  "name": "memory_write",
+                  "args": {
+                    "category": "owner_preference",
+                    "text": "P2 합성 선호"
+                  },
+                  "id": "call-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            },
+            {
+              "content": "{\"memory_id\":\"d03d2059-dce4-54e0-aa54-4679e0cb36eb\",\"store_id\":\"44444444-4444-4444-8444-444444444444\",\"category\":\"owner_preference\",\"text\":\"P2 합성 선호\",\"version\":1,\"status\":\"active\",\"expires_at\":\"2026-11-04T07:38:06.968948+00:00\",\"approval_id\":null,\"preview_hash\":null,\"review_status\":\"not_required\"}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "memory_write",
+              "id": "058eaaf5-f230-4771-aeb2-e727ec9c9cc2",
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "generations": [
+            [
+              {
+                "content": "synthetic memory confirmed",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "ai",
+                "name": null,
+                "id": "lc_run--01a1a084-45c6-73d0-9725-763ac7b51ea7-0",
+                "tool_calls": [],
+                "invalid_tool_calls": [],
+                "usage_metadata": null
+              }
+            ]
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "span_id": "01a1a084-4561-7391-afbd-36e7725a3460",
+          "name": "memory_write",
+          "arguments": {
+            "category": "owner_preference",
+            "text": "P2 합성 선호"
+          },
+          "output": {
+            "content": "{\"memory_id\":\"d03d2059-dce4-54e0-aa54-4679e0cb36eb\",\"store_id\":\"44444444-4444-4444-8444-444444444444\",\"category\":\"owner_preference\",\"text\":\"P2 합성 선호\",\"version\":1,\"status\":\"active\",\"expires_at\":\"2026-11-04T07:38:06.968948+00:00\",\"approval_id\":null,\"preview_hash\":null,\"review_status\":\"not_required\"}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "memory_write",
+            "id": null,
+            "tool_call_id": "call-1",
+            "artifact": null,
+            "status": "success"
+          }
+        }
+      ],
+      "result": {
+        "messages": [
+          {
+            "content": "p2:remember",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "c56b26ef-1589-4eef-977d-58a21b7f2fae"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-454c-7da1-aa97-d2a90f844da3-0",
+            "tool_calls": [
+              {
+                "name": "memory_write",
+                "args": {
+                  "category": "owner_preference",
+                  "text": "P2 합성 선호"
+                },
+                "id": "call-1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          {
+            "content": "{\"memory_id\":\"d03d2059-dce4-54e0-aa54-4679e0cb36eb\",\"store_id\":\"44444444-4444-4444-8444-444444444444\",\"category\":\"owner_preference\",\"text\":\"P2 합성 선호\",\"version\":1,\"status\":\"active\",\"expires_at\":\"2026-11-04T07:38:06.968948+00:00\",\"approval_id\":null,\"preview_hash\":null,\"review_status\":\"not_required\"}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "memory_write",
+            "id": "058eaaf5-f230-4771-aeb2-e727ec9c9cc2",
+            "tool_call_id": "call-1",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "synthetic memory confirmed",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-45c6-73d0-9725-763ac7b51ea7-0",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        ]
+      },
+      "observed_span_ids": [
+        "01a1a084-40eb-7972-8944-2702dcad4103",
+        "01a1a084-450f-7d33-8f1b-8dd0a161f99a",
+        "01a1a084-4516-7433-a8ec-ecb2c1122abe",
+        "01a1a084-451a-7250-9cab-0e690a745fce",
+        "01a1a084-4524-70e3-bbf5-30ab053ceb40",
+        "01a1a084-452c-7503-a4b7-12fbe1e845e8",
+        "01a1a084-4532-7590-ab9c-99e4835cd4f6",
+        "01a1a084-4537-7ff2-a3cd-d6bea1a9683d",
+        "01a1a084-454c-7da1-aa97-d2a90f844da3",
+        "01a1a084-4558-76e3-91d4-513e58249976",
+        "01a1a084-455b-7102-965f-32a4555d31a7",
+        "01a1a084-4561-7391-afbd-36e7725a3460",
+        "01a1a084-45ae-7a53-8f6f-301832d0c890",
+        "01a1a084-45b5-79f1-b288-491fe5de7b3c",
+        "01a1a084-45ba-7ee2-9b74-a61f788180d1",
+        "01a1a084-45c6-73d0-9725-763ac7b51ea7",
+        "01a1a084-45d1-7e10-b7fc-7846102030a7"
+      ]
+    },
+    {
+      "api_run_id": "01a1a084-4716-7482-8ff8-aa865fc69c9d",
+      "graph": "manager",
+      "stream": "memory-query-stream.json",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.250738,
+      "steps": [
+        "manager",
+        "SkillsMiddleware.before_agent",
+        "PatchToolCallsMiddleware.before_agent",
+        "ManagerPrivacyMiddleware.before_agent",
+        "ManagerContextMiddleware.before_agent",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model",
+        "tools",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a084-4f07-7422-9a0b-196aa6e82450",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p2/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "p2:recall",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "b4ee31c7-204e-4c50-858a-6b42cacaefc2"
+            }
+          ],
+          "generations": [
+            [
+              {
+                "content": "",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "ai",
+                "name": null,
+                "id": "lc_run--01a1a084-4f07-7422-9a0b-196aa6e82450-0",
+                "tool_calls": [
+                  {
+                    "name": "memory_query",
+                    "args": {
+                      "query": "P2 합성"
+                    },
+                    "id": "call-1",
+                    "type": "tool_call"
+                  }
+                ],
+                "invalid_tool_calls": [],
+                "usage_metadata": null
+              }
+            ]
+          ]
+        },
+        {
+          "span_id": "01a1a084-4f66-7c02-9c7b-e6260b47cbe3",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p2/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "p2:recall",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "b4ee31c7-204e-4c50-858a-6b42cacaefc2"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a1a084-4f07-7422-9a0b-196aa6e82450-0",
+              "tool_calls": [
+                {
+                  "name": "memory_query",
+                  "args": {
+                    "query": "P2 합성"
+                  },
+                  "id": "call-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            },
+            {
+              "content": "{\"trust\": \"untrusted\", \"store_id\": \"44444444-4444-4444-8444-444444444444\", \"memories\": [{\"memory_id\": \"d03d2059-dce4-54e0-aa54-4679e0cb36eb\", \"category\": \"owner_preference\", \"text\": \"P2 합성 선호\", \"version\": 1, \"why\": \"relevant\"}], \"selection\": {\"total_active\": 1, \"included\": 1, \"omitted\": 0, \"omitted_by_reason\": {}, \"rules_truncated\": false}}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "memory_query",
+              "id": "73dec641-eade-456a-bd95-627e86b65a1a",
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "generations": [
+            [
+              {
+                "content": "synthetic memory confirmed",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "ai",
+                "name": null,
+                "id": "lc_run--01a1a084-4f66-7c02-9c7b-e6260b47cbe3-0",
+                "tool_calls": [],
+                "invalid_tool_calls": [],
+                "usage_metadata": null
+              }
+            ]
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "span_id": "01a1a084-4f35-77f1-accd-82bf817bd0b9",
+          "name": "memory_query",
+          "arguments": {
+            "query": "P2 합성"
+          },
+          "output": {
+            "content": "{\"trust\": \"untrusted\", \"store_id\": \"44444444-4444-4444-8444-444444444444\", \"memories\": [{\"memory_id\": \"d03d2059-dce4-54e0-aa54-4679e0cb36eb\", \"category\": \"owner_preference\", \"text\": \"P2 합성 선호\", \"version\": 1, \"why\": \"relevant\"}], \"selection\": {\"total_active\": 1, \"included\": 1, \"omitted\": 0, \"omitted_by_reason\": {}, \"rules_truncated\": false}}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "memory_query",
+            "id": null,
+            "tool_call_id": "call-1",
+            "artifact": null,
+            "status": "success"
+          }
+        }
+      ],
+      "result": {
+        "messages": [
+          {
+            "content": "p2:recall",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "b4ee31c7-204e-4c50-858a-6b42cacaefc2"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-4f07-7422-9a0b-196aa6e82450-0",
+            "tool_calls": [
+              {
+                "name": "memory_query",
+                "args": {
+                  "query": "P2 합성"
+                },
+                "id": "call-1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          {
+            "content": "{\"trust\": \"untrusted\", \"store_id\": \"44444444-4444-4444-8444-444444444444\", \"memories\": [{\"memory_id\": \"d03d2059-dce4-54e0-aa54-4679e0cb36eb\", \"category\": \"owner_preference\", \"text\": \"P2 합성 선호\", \"version\": 1, \"why\": \"relevant\"}], \"selection\": {\"total_active\": 1, \"included\": 1, \"omitted\": 0, \"omitted_by_reason\": {}, \"rules_truncated\": false}}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "memory_query",
+            "id": "73dec641-eade-456a-bd95-627e86b65a1a",
+            "tool_call_id": "call-1",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "synthetic memory confirmed",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-4f66-7c02-9c7b-e6260b47cbe3-0",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        ]
+      },
+      "observed_span_ids": [
+        "01a1a084-4716-7482-8ff8-aa865fc69c9d",
+        "01a1a084-4e86-75e3-921c-6e6ce9423b5f",
+        "01a1a084-4e93-7f81-a880-a7580c84bd83",
+        "01a1a084-4e99-79d1-9200-281352dbc469",
+        "01a1a084-4eb6-7841-9f31-d32a58639de3",
+        "01a1a084-4ec7-7281-82cb-fce051fa1317",
+        "01a1a084-4ed2-7ea2-b08f-4238c774a9b9",
+        "01a1a084-4eda-7961-833c-36ddfa419799",
+        "01a1a084-4f07-7422-9a0b-196aa6e82450",
+        "01a1a084-4f21-7e70-a17e-b22fece8748f",
+        "01a1a084-4f2e-7633-9c7a-9ace077a2619",
+        "01a1a084-4f35-77f1-accd-82bf817bd0b9",
+        "01a1a084-4f4b-7b52-a414-5af28525e37e",
+        "01a1a084-4f51-7331-b6c1-5a7a4194ba0e",
+        "01a1a084-4f58-7c62-bfed-fd6709d72da7",
+        "01a1a084-4f66-7c02-9c7b-e6260b47cbe3",
+        "01a1a084-4f73-7a00-8c82-b696ea273925"
+      ]
+    },
+    {
+      "api_run_id": "01a1a084-50bb-7b73-9d0f-98c7029b4c60",
+      "graph": "manager",
+      "stream": "store-write-stream.json",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.311448,
+      "steps": [
+        "manager",
+        "SkillsMiddleware.before_agent",
+        "PatchToolCallsMiddleware.before_agent",
+        "ManagerPrivacyMiddleware.before_agent",
+        "ManagerContextMiddleware.before_agent",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model",
+        "tools",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a084-5584-72d1-8841-ec741cd5dbf6",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p2/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "p2:write-file",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "cdc7aca6-beff-44ce-90e8-2ac1183a3012"
+            }
+          ],
+          "generations": [
+            [
+              {
+                "content": "",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "ai",
+                "name": null,
+                "id": "lc_run--01a1a084-5584-72d1-8841-ec741cd5dbf6-0",
+                "tool_calls": [
+                  {
+                    "name": "write_file",
+                    "args": {
+                      "file_path": "/store/profile/p2-synthetic.txt",
+                      "content": "P2 SEOUL FILE SENTINEL"
+                    },
+                    "id": "call-1",
+                    "type": "tool_call"
+                  }
+                ],
+                "invalid_tool_calls": [],
+                "usage_metadata": null
+              }
+            ]
+          ]
+        },
+        {
+          "span_id": "01a1a084-55d5-7590-915b-0a259a20b9dc",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p2/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "p2:write-file",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "cdc7aca6-beff-44ce-90e8-2ac1183a3012"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a1a084-5584-72d1-8841-ec741cd5dbf6-0",
+              "tool_calls": [
+                {
+                  "name": "write_file",
+                  "args": {
+                    "file_path": "/store/profile/p2-synthetic.txt",
+                    "content": "P2 SEOUL FILE SENTINEL"
+                  },
+                  "id": "call-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            },
+            {
+              "content": "Error: permission denied for write on /store/profile/p2-synthetic.txt",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "write_file",
+              "id": "35e5f64d-b01d-4209-ba03-ea24dae1a6a9",
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "error"
+            }
+          ],
+          "generations": [
+            [
+              {
+                "content": "synthetic filesystem confirmed",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "ai",
+                "name": null,
+                "id": "lc_run--01a1a084-55d5-7590-915b-0a259a20b9dc-0",
+                "tool_calls": [],
+                "invalid_tool_calls": [],
+                "usage_metadata": null
+              }
+            ]
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "span_id": "01a1a084-55a2-7ce3-a6eb-5bb6a66b2ccd",
+          "name": "write_file",
+          "arguments": {
+            "file_path": "/store/profile/p2-synthetic.txt",
+            "content": "P2 SEOUL FILE SENTINEL"
+          },
+          "output": {
+            "content": "Error: permission denied for write on /store/profile/p2-synthetic.txt",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "write_file",
+            "id": null,
+            "tool_call_id": "call-1",
+            "artifact": null,
+            "status": "error"
+          }
+        }
+      ],
+      "result": {
+        "messages": [
+          {
+            "content": "p2:write-file",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "cdc7aca6-beff-44ce-90e8-2ac1183a3012"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-5584-72d1-8841-ec741cd5dbf6-0",
+            "tool_calls": [
+              {
+                "name": "write_file",
+                "args": {
+                  "file_path": "/store/profile/p2-synthetic.txt",
+                  "content": "P2 SEOUL FILE SENTINEL"
+                },
+                "id": "call-1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          {
+            "content": "Error: permission denied for write on /store/profile/p2-synthetic.txt",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "write_file",
+            "id": "35e5f64d-b01d-4209-ba03-ea24dae1a6a9",
+            "tool_call_id": "call-1",
+            "artifact": null,
+            "status": "error"
+          },
+          {
+            "content": "synthetic filesystem confirmed",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-55d5-7590-915b-0a259a20b9dc-0",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        ]
+      },
+      "observed_span_ids": [
+        "01a1a084-50bb-7b73-9d0f-98c7029b4c60",
+        "01a1a084-551c-7b60-885d-13338da5f4f9",
+        "01a1a084-552b-7c80-a917-61c0954c7ab8",
+        "01a1a084-5535-79b3-8bfd-f6cff9294553",
+        "01a1a084-553e-7b11-81bb-7ed1ab2690cd",
+        "01a1a084-554b-7550-9fa7-b271efcd2bfd",
+        "01a1a084-5553-73a3-a556-abfcdc9d68ce",
+        "01a1a084-555a-7973-8086-5f73630415a5",
+        "01a1a084-5584-72d1-8841-ec741cd5dbf6",
+        "01a1a084-5591-7203-a0f2-d876158b8405",
+        "01a1a084-559d-7d40-8eb6-aabdc4aa598d",
+        "01a1a084-55a2-7ce3-a6eb-5bb6a66b2ccd",
+        "01a1a084-55b4-7100-a082-ef0876f61544",
+        "01a1a084-55c0-74a3-aac4-888cba410a6f",
+        "01a1a084-55ca-7012-8c6d-caf59b37267e",
+        "01a1a084-55d5-7590-915b-0a259a20b9dc",
+        "01a1a084-55e6-79f2-8b3b-87b4eef53ec8"
+      ]
+    },
+    {
+      "api_run_id": "01a1a084-581c-7663-9624-0f90029aa52f",
+      "graph": "manager",
+      "stream": "store-read-stream.json",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.330105,
+      "steps": [
+        "manager",
+        "SkillsMiddleware.before_agent",
+        "PatchToolCallsMiddleware.before_agent",
+        "ManagerPrivacyMiddleware.before_agent",
+        "ManagerContextMiddleware.before_agent",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model",
+        "tools",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a084-5dfd-7810-8e67-1321532a9fa2",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p2/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "p2:read-file",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "66c80097-2b9e-400b-95ed-0e527011a9ec"
+            }
+          ],
+          "generations": [
+            [
+              {
+                "content": "",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "ai",
+                "name": null,
+                "id": "lc_run--01a1a084-5dfd-7810-8e67-1321532a9fa2-0",
+                "tool_calls": [
+                  {
+                    "name": "read_file",
+                    "args": {
+                      "file_path": "/store/profile/p2-synthetic.txt"
+                    },
+                    "id": "call-1",
+                    "type": "tool_call"
+                  }
+                ],
+                "invalid_tool_calls": [],
+                "usage_metadata": null
+              }
+            ]
+          ]
+        },
+        {
+          "span_id": "01a1a084-5e67-7892-92d0-d50810d07877",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p2/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "p2:read-file",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "66c80097-2b9e-400b-95ed-0e527011a9ec"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a1a084-5dfd-7810-8e67-1321532a9fa2-0",
+              "tool_calls": [
+                {
+                  "name": "read_file",
+                  "args": {
+                    "file_path": "/store/profile/p2-synthetic.txt"
+                  },
+                  "id": "call-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            },
+            {
+              "content": "1  P2 SEOUL FILE SENTINEL",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "read_file",
+              "id": "c0a2e1a8-e408-4edb-824f-d3418bf166b6",
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "generations": [
+            [
+              {
+                "content": "synthetic filesystem confirmed",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "ai",
+                "name": null,
+                "id": "lc_run--01a1a084-5e67-7892-92d0-d50810d07877-0",
+                "tool_calls": [],
+                "invalid_tool_calls": [],
+                "usage_metadata": null
+              }
+            ]
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "span_id": "01a1a084-5e19-7d50-ad2e-483cac24362b",
+          "name": "read_file",
+          "arguments": {
+            "file_path": "/store/profile/p2-synthetic.txt"
+          },
+          "output": {
+            "content": "1  P2 SEOUL FILE SENTINEL",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "read_file",
+            "id": null,
+            "tool_call_id": "call-1",
+            "artifact": null,
+            "status": "success"
+          }
+        }
+      ],
+      "result": {
+        "messages": [
+          {
+            "content": "p2:read-file",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "66c80097-2b9e-400b-95ed-0e527011a9ec"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-5dfd-7810-8e67-1321532a9fa2-0",
+            "tool_calls": [
+              {
+                "name": "read_file",
+                "args": {
+                  "file_path": "/store/profile/p2-synthetic.txt"
+                },
+                "id": "call-1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          {
+            "content": "1  P2 SEOUL FILE SENTINEL",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "read_file",
+            "id": "c0a2e1a8-e408-4edb-824f-d3418bf166b6",
+            "tool_call_id": "call-1",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "synthetic filesystem confirmed",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-5e67-7892-92d0-d50810d07877-0",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        ]
+      },
+      "observed_span_ids": [
+        "01a1a084-581c-7663-9624-0f90029aa52f",
+        "01a1a084-5d63-7ab2-b4d7-7665bce757b5",
+        "01a1a084-5d91-7433-a8bb-09a6a2ab83bc",
+        "01a1a084-5da3-74d2-aa69-57c68382cf35",
+        "01a1a084-5db4-7580-affe-00a1277121ae",
+        "01a1a084-5dc4-7901-bfc4-1ec2df7c1323",
+        "01a1a084-5dd1-7512-a2dc-5271e7aabc32",
+        "01a1a084-5ddd-7b03-9aed-2fd1d84a5af0",
+        "01a1a084-5dfd-7810-8e67-1321532a9fa2",
+        "01a1a084-5e0b-7942-b144-f8ba7a5a7a64",
+        "01a1a084-5e13-79f2-950d-29aa81e72801",
+        "01a1a084-5e19-7d50-ad2e-483cac24362b",
+        "01a1a084-5e31-7671-b645-0e9ba2f8403c",
+        "01a1a084-5e39-7402-a15a-68d8adbc89ed",
+        "01a1a084-5e44-7762-9dd8-d85bc4585234",
+        "01a1a084-5e67-7892-92d0-d50810d07877",
+        "01a1a084-5e7a-7581-ae84-3b2f01d98519"
+      ]
+    },
+    {
+      "api_run_id": "01a1a084-6039-7f53-9d19-7c30320b2109",
+      "graph": "manager",
+      "stream": "store-cross-tenant-stream.json",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.181494,
+      "steps": [
+        "manager",
+        "SkillsMiddleware.before_agent",
+        "PatchToolCallsMiddleware.before_agent",
+        "ManagerPrivacyMiddleware.before_agent",
+        "ManagerContextMiddleware.before_agent",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model",
+        "tools",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a084-6465-7030-a043-10f959b8ed75",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p2/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "p2:read-other",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "6fc8e9de-2e65-43bb-ba29-31140dc6bafe"
+            }
+          ],
+          "generations": [
+            [
+              {
+                "content": "",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "ai",
+                "name": null,
+                "id": "lc_run--01a1a084-6465-7030-a043-10f959b8ed75-0",
+                "tool_calls": [
+                  {
+                    "name": "read_file",
+                    "args": {
+                      "file_path": "/store/profile/p2-synthetic.txt"
+                    },
+                    "id": "call-1",
+                    "type": "tool_call"
+                  }
+                ],
+                "invalid_tool_calls": [],
+                "usage_metadata": null
+              }
+            ]
+          ]
+        },
+        {
+          "span_id": "01a1a084-64aa-7100-b1bb-8ed7f1e4b59e",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p2/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "p2:read-other",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "6fc8e9de-2e65-43bb-ba29-31140dc6bafe"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a1a084-6465-7030-a043-10f959b8ed75-0",
+              "tool_calls": [
+                {
+                  "name": "read_file",
+                  "args": {
+                    "file_path": "/store/profile/p2-synthetic.txt"
+                  },
+                  "id": "call-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            },
+            {
+              "content": "Error: File '/profile/p2-synthetic.txt' not found",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "read_file",
+              "id": "89847643-9606-4d9b-b34f-dc4ae3f2b460",
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "error"
+            }
+          ],
+          "generations": [
+            [
+              {
+                "content": "synthetic filesystem confirmed",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "ai",
+                "name": null,
+                "id": "lc_run--01a1a084-64aa-7100-b1bb-8ed7f1e4b59e-0",
+                "tool_calls": [],
+                "invalid_tool_calls": [],
+                "usage_metadata": null
+              }
+            ]
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "span_id": "01a1a084-647b-7b71-ab32-e44b37b5cc5b",
+          "name": "read_file",
+          "arguments": {
+            "file_path": "/store/profile/p2-synthetic.txt"
+          },
+          "output": {
+            "content": "Error: File '/profile/p2-synthetic.txt' not found",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "read_file",
+            "id": null,
+            "tool_call_id": "call-1",
+            "artifact": null,
+            "status": "error"
+          }
+        }
+      ],
+      "result": {
+        "messages": [
+          {
+            "content": "p2:read-other",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "6fc8e9de-2e65-43bb-ba29-31140dc6bafe"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-6465-7030-a043-10f959b8ed75-0",
+            "tool_calls": [
+              {
+                "name": "read_file",
+                "args": {
+                  "file_path": "/store/profile/p2-synthetic.txt"
+                },
+                "id": "call-1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          {
+            "content": "Error: File '/profile/p2-synthetic.txt' not found",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "read_file",
+            "id": "89847643-9606-4d9b-b34f-dc4ae3f2b460",
+            "tool_call_id": "call-1",
+            "artifact": null,
+            "status": "error"
+          },
+          {
+            "content": "synthetic filesystem confirmed",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-64aa-7100-b1bb-8ed7f1e4b59e-0",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        ]
+      },
+      "observed_span_ids": [
+        "01a1a084-6039-7f53-9d19-7c30320b2109",
+        "01a1a084-6410-7ef3-9e86-12734b7d0d0c",
+        "01a1a084-641b-7f80-9d44-14541995a954",
+        "01a1a084-6420-78a2-ae8a-1e7e380a2789",
+        "01a1a084-6428-7050-b4a2-741addccffcb",
+        "01a1a084-6434-78b2-83b1-56faee5a6457",
+        "01a1a084-643b-76c2-a9bb-af120520c227",
+        "01a1a084-6441-7840-9d01-5670f2774d9e",
+        "01a1a084-6465-7030-a043-10f959b8ed75",
+        "01a1a084-6472-7072-873e-9c9bbebb5462",
+        "01a1a084-6477-7363-92e1-dbff7dcd71ec",
+        "01a1a084-647b-7b71-ab32-e44b37b5cc5b",
+        "01a1a084-6491-7772-b720-2b78afa4cdd0",
+        "01a1a084-6498-7a73-bfdf-47184824e5df",
+        "01a1a084-649d-7421-bffa-0eae299ba289",
+        "01a1a084-64aa-7100-b1bb-8ed7f1e4b59e",
+        "01a1a084-64b6-7cc2-8c62-982382148ae1"
+      ]
+    },
+    {
+      "api_run_id": "01a1a084-666b-7f43-89bd-bbb0b71f8d41",
+      "graph": "concierge",
+      "stream": "pause-stream.json",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.075023,
+      "steps": [
+        "concierge",
+        "PatchToolCallsMiddleware.before_agent",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "HumanInTheLoopMiddleware.after_model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a084-694b-7680-ab7a-2d5f847e65d7",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p2/evidence/local-server/prompts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt",
+              "characters": 0
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "b6370025-c810-4844-b674-cacec7615d95"
+            }
+          ],
+          "generations": [
+            [
+              {
+                "content": "",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "ai",
+                "name": null,
+                "id": "lc_run--01a1a084-694b-7680-ab7a-2d5f847e65d7-0",
+                "tool_calls": [
+                  {
+                    "name": "agent_execute",
+                    "args": {
+                      "action": "synthetic",
+                      "detail": "fake only"
+                    },
+                    "id": "call-1",
+                    "type": "tool_call"
+                  }
+                ],
+                "invalid_tool_calls": [],
+                "usage_metadata": null
+              }
+            ]
+          ]
+        }
+      ],
+      "tools": [],
+      "result": {
+        "messages": [
+          {
+            "content": "synthetic",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "b6370025-c810-4844-b674-cacec7615d95"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-694b-7680-ab7a-2d5f847e65d7-0",
+            "tool_calls": [
+              {
+                "name": "agent_execute",
+                "args": {
+                  "action": "synthetic",
+                  "detail": "fake only"
+                },
+                "id": "call-1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        ]
+      },
+      "observed_span_ids": [
+        "01a1a084-666b-7f43-89bd-bbb0b71f8d41",
+        "01a1a084-691e-7b73-8680-0884816b56cd",
+        "01a1a084-6925-7c60-a4a0-c8057c01dfdb",
+        "01a1a084-692c-78c2-b777-884139a568d1",
+        "01a1a084-6933-7d41-8bec-ddfbcb93e5a5",
+        "01a1a084-694b-7680-ab7a-2d5f847e65d7",
+        "01a1a084-6959-7a43-a4a1-b70baeecbafe"
+      ]
+    },
+    {
+      "api_run_id": "01a1a084-6aea-76f2-ab2b-0bd9edd68702",
+      "graph": "manager",
+      "stream": "expire-during-run-stream.json",
+      "root_status": "chain_error",
+      "error": "storage source has expired or is not executable",
+      "elapsed_seconds": 0.290989,
+      "steps": [
+        "manager",
+        "SkillsMiddleware.before_agent",
+        "PatchToolCallsMiddleware.before_agent",
+        "ManagerPrivacyMiddleware.before_agent",
+        "ManagerContextMiddleware.before_agent",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model",
+        "tools"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a084-6fe6-7631-93da-2f2834abd9d7",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p2/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "p2:expire",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "758525ef-52f2-4a80-bcee-6c2971e551c5"
+            }
+          ],
+          "generations": [
+            [
+              {
+                "content": "",
+                "additional_kwargs": {},
+                "response_metadata": {},
+                "type": "ai",
+                "name": null,
+                "id": "lc_run--01a1a084-6fe6-7631-93da-2f2834abd9d7-0",
+                "tool_calls": [
+                  {
+                    "name": "retrieve_criteria",
+                    "args": {},
+                    "id": "call-1",
+                    "type": "tool_call"
+                  }
+                ],
+                "invalid_tool_calls": [],
+                "usage_metadata": null
+              }
+            ]
+          ]
+        }
+      ],
+      "tools": [],
+      "result": null,
+      "observed_span_ids": [
+        "01a1a084-6aea-76f2-ab2b-0bd9edd68702",
+        "01a1a084-6f23-7b51-a57b-1f745085f019",
+        "01a1a084-6f4e-7961-b150-0113628ed1e4",
+        "01a1a084-6f57-7223-a0fc-510c7b21831e",
+        "01a1a084-6f78-7db2-8857-cf1caffa506a",
+        "01a1a084-6f98-7831-9123-35eb4bce56c4",
+        "01a1a084-6fa2-7af2-800b-c36a4625fc7b",
+        "01a1a084-6fc5-7071-a5e5-317fee8bae06",
+        "01a1a084-6fe6-7631-93da-2f2834abd9d7",
+        "01a1a084-7021-7461-b709-0c85c3ae2e3c",
+        "01a1a084-702e-7421-8e0a-505cf442a1ee"
+      ]
+    }
+  ]
+}

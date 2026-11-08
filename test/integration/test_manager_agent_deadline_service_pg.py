@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 from psycopg.rows import dict_row
 from src.application.use_cases.notify_deadline import DeadlineAlert
-from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.errors import FollowupScheduleRejected, IllegalTransition, PermissionDenied
 from src.domain.value_objects.manager import CaseLifecycle, EffectCapability
 from src.infrastructure.persistence.manager_agent_deadline_sources import (
     PostgresManagerAgentDeadlineSources,
@@ -151,13 +151,24 @@ def test_verified_source_only_case_records_readonly_result_without_fake_signed_c
     sources.assert_current(ctx)
     with pytest.raises(PermissionDenied, match="signed accepted completion contract"):
         tools.complete_case(ctx, result.subject_id, "forbidden-source-only-complete")
-    with pytest.raises(InvalidValue, match="retention"):
+    within_retention = datetime.now(UTC) + timedelta(hours=1)
+    assert within_retention < source.operational_expires_at
+    with pytest.raises(IllegalTransition, match="only a monitoring case"):
         tools.schedule_check(
             ctx,
             result.subject_id,
-            datetime.now(UTC) + timedelta(hours=1),
+            within_retention,
             "forbidden-source-only-schedule",
         )
+    with pytest.raises(FollowupScheduleRejected, match="retention") as rejected:
+        tools.schedule_check(
+            ctx,
+            result.subject_id,
+            source.operational_expires_at + timedelta(seconds=1),
+            "forbidden-source-only-schedule-past-retention",
+        )
+    assert rejected.value.reason_code == "outside_operational_retention"
+    assert rejected.value.retention_expires_at == source.operational_expires_at
     rows = (
         env["admin"]
         .execute(

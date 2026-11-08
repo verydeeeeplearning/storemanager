@@ -1,3 +1,5 @@
+> 2026-10-29 정리: 종료 고객과 폐쇄 환경의 식별정보를 제거했습니다. 아래 내용은 작성 당시의 기록입니다.
+
 # 죽은·공허한 테스트 실측 (2026-08-27)
 
 STATUS: 완료.
@@ -219,17 +221,17 @@ T-2 표본에서 이 레포의 harness/security 센서는 **전반적으로 이�
 
 | 파일 | 무엇을 지키나 | 시연이 끝나면 무의미해지는가 |
 |---|---|---|
-| `test_demo_capture_freshness.py` | `docs/biz/청솔로9_미팅_20260822/` PNG가 현재 UI 셸보다 새로운가 + 중복 스크린샷 탐지 | **부분적**. 대상 디렉터리가 없으면 `pytest.skip`(스스로 은퇴하도록 설계됨, 97-98행) — 다음 데모가 새 날짜 폴더를 쓰면 이 파일은 조용히 무해해진다(영구 실패가 아니라 skip으로 수렴) |
+| `test_demo_capture_freshness.py` | `제거된 고객 자료` PNG가 현재 UI 셸보다 새로운가 + 중복 스크린샷 탐지 | **부분적**. 대상 디렉터리가 없으면 `pytest.skip`(스스로 은퇴하도록 설계됨, 97-98행) — 다음 데모가 새 날짜 폴더를 쓰면 이 파일은 조용히 무해해진다(영구 실패가 아니라 skip으로 수렴) |
 | `test_demo_env_contract.py` | ①`enable_local_run_producer`(공유 로컬-dev 스크립트, 데모 전용 아님) ②`playwright.demo.config.ts`가 `.env` 오염 키를 못박는지 ③DEEPSEEK 모델 별칭 검사 | **혼재**. ①은 제품/로컬-dev 공유 코드라 진짜 회귀도 막음. ②③은 `playwright.demo.config.ts` 파일이 존재하는 한 유효(이 설정 파일 자체가 일회성이 아니라 재사용되는 하네스로 보임 — §D/E에 준하는 위치) |
-| `test_demo_seed_business_date.py` | `scripts/seed/seed_cheongsolro9_demo.py`의 `seoul_date()` — UTC/KST 타임존 버그 재발 방지 | **예 — 순수 시연 전용**. 파일명 자체가 `cheongsolro9` 스크립트에 고정. 단, 인코딩된 교훈(타임존 버그가 낮에는 안 보인다)은 일반적이라 재사용 가치 있음 |
+| `test_demo_seed_business_date.py` | `scripts/seed/seed_franchise_demo.py`의 `seoul_date()` — UTC/KST 타임존 버그 재발 방지 | **예 — 순수 시연 전용**. 파일명 자체가 `retired-customer` 스크립트에 고정. 단, 인코딩된 교훈(타임존 버그가 낮에는 안 보인다)은 일반적이라 재사용 가치 있음 |
 | `test_demo_seed_failure_is_loud.py` | 시드 스크립트가 실패를 exit code까지 전파하는가 | **예 — 순수 시연 전용**(같은 스크립트 대상) |
 | `test_demo_seed_uses_the_product_path.py` | 시드가 raw INSERT 대신 제품 use case(`submit_manual_check` 등)를 호출하는가 | **예 — 시연 전용이지만 검사 대상(제품 use case 존재 여부)은 실재 제품 코드** — 시드가 삭제돼도 여기서 참조하는 `PostgresOperationsService` 메서드가 존재하는 한 회귀 없음 |
 | `test_demo_menu_cleanup.py` | e2e spec들이 심는 메뉴 코드가 리셋 접두사로 전부 걷히는가 | **아니오 — 실질적으로 제품/하네스 회귀 방지**. 대상이 `e2e/**/*.spec.ts` 전체(라이브 제외)라 새 spec이 추가될 때마다 유효하게 재평가됨 |
 
 **결론**: 6개 중 순수하게 "시연이 끝나면 무의미"한 것은 3개(`seed_business_date`,
-`seed_failure_is_loud`, 부분적으로 `capture_freshness`) — 전부 `scripts/seed/seed_cheongsolro9_demo.py`
+`seed_failure_is_loud`, 부분적으로 `capture_freshness`) — 전부 `scripts/seed/seed_franchise_demo.py`
 1개 파일에 묶여 있다. 이 스크립트가 다음 데모를 위해 새 이름으로 복제되면(예:
-`seed_cheongsolro10_demo.py`) 이 3개 테스트는 옛 파일을 계속 가리키며 **점점 무관해지는데
+`seed_retired-customerro10_demo.py`) 이 3개 테스트는 옛 파일을 계속 가리키며 **점점 무관해지는데
 계속 초록**일 것이다(파일이 여전히 존재하므로 skip도 안 됨) — 이것이 유일하게 실질적인
 정리 후보다. 나머지 3개는 공유 인프라(`enable_local_run_producer`)나 일반화된 검사
 로직(전 e2e spec 스캔)이라 회귀 방지 가치가 지속된다.
@@ -272,7 +274,7 @@ e2e/qa/frontend/smoke.spec.ts   ← 프론트 스모크
 
 ### 4.4 결론
 
-정리 후보로 제안할 만한 것은 `scripts/seed/seed_cheongsolro9_demo.py`에 결속된 3개 pytest
+정리 후보로 제안할 만한 것은 `scripts/seed/seed_franchise_demo.py`에 결속된 3개 pytest
 파일뿐이다(§4.1). 나머지는 디렉터리 이름("demo"·"qa")이 시사하는 것과 달리 대부분
 **제품 회귀 방지 가치가 있는 일반 테스트**였다 — "demo/qa 디렉터리에 있다"와 "시연이
 끝나면 쓸모없다"는 이 레포에서 거의 상관관계가 없었다.
@@ -351,7 +353,7 @@ e2e/qa/frontend/smoke.spec.ts   ← 프론트 스모크
 | 파일 | skip 조건 | 이 기계에서 | 평가 |
 |---|---|---|---|
 | `test/unit/runtime/test_executable_digest.py::test_allowlist_rejects_symlinked_source_entries` | `os.symlink()`가 `OSError`를 던지면 skip | **실측: 1개 skip 발생**(증거: `pytest test/unit/runtime/test_executable_digest.py -v` → `2 passed, 1 skipped`) — Windows에서 symlink 생성은 관리자 권한/개발자 모드 필요 | CI(`.github/workflows/backend-tests.yml` 등 전부 `runs-on: ubuntu-latest`, 증거: grep 확인)에서는 symlink가 정상 동작해 이 테스트가 **실제로 실행된다**. 즉 "영원히 skip"이 아니라 "이 플랫폼(Windows 로컬)에서만 skip" — 이 레포 전체가 Windows에서 개발되는 점을 고려하면, **로컬에서는 개발자 전원이 이 보안 관련 검사(심볼릭링크 통한 번들 탈출 차단)의 통과/실패를 한 번도 직접 못 본다**는 것은 사실이나, CI가 유일한 검증 창구로서 실제로 작동한다 |
-| `test/unit/test_demo_capture_freshness.py` (전체) | `docs/biz/청솔로9_미팅_20260822/21_화면캡처` 디렉터리 없으면 module-scope skip | 이 세션에선 실행 안 함(§4.1에서 정적으로만 확인) | 의도된 자기-은퇴 설계(§4.1) |
+| `test/unit/test_demo_capture_freshness.py` (전체) | `제거된 고객 자료` 디렉터리 없으면 module-scope skip | 이 세션에선 실행 안 함(§4.1에서 정적으로만 확인) | 의도된 자기-은퇴 설계(§4.1) |
 | `test/harness/test_workflow_env_parity.py::test_run_blocks_only_reference_defined_env` | YAML이 dict로 안 읽히면 skip | **실측: 0개 skip**(9 passed, 0 skipped) — 현재 모든 대상 워크플로 YAML이 정상 파싱됨 | 방어적 skip, 현재 미발동 — 문제 없음 |
 
 ### 6.2 웹(vitest) 쪽 — CI에서 항상 skip되는 2개 발견
@@ -418,7 +420,7 @@ opt-in 게이트 2종류**(Python `live` 14건 — 문서화됨, 웹 `pg.integra
 | `test/unit/api/test_app_hardening.py::test_no_debug_or_test_routes_mounted` | **고쳐야 함(실명한 센서) — 최우선** | `app.routes`가 `_IncludedRouter`(21개, 앱 라우트의 대다수)를 못 읽는다. `path := getattr(r, "path", "")`를 `create_app(...).openapi()["paths"]` 순회로 교체하면 즉시 해결된다 — 같은 레포의 `test_plan40_route_gate_coverage.py`가 이미 정확한 패턴(`assert len(ops) >= 150` 양성 대조 포함)을 갖고 있으니 그대로 참고 가능 |
 | `test/security/test_mcp_sandbox_production_boundary.py::test_api_and_runtime_do_not_import_host_execution_backends` | **고치면 좋음(예방적 하드닝)** | 스캔 파일 수(`src/infrastructure/api`·`src/infrastructure/runtime`)에 대한 `scanned > 0`류 양성 대조가 없다. 지금은 안 죽어 있으나(§3.3), 이웃 파일(`test_connection_factory_contract.py`)의 `assert scanned > 100` 패턴을 그대로 복사해 넣는 것으로 5분 내 해소 가능 |
 | `test/harness/test_clean_arch_boundaries.py` | **고치면 좋음(예방적 하드닝)** | 뮤테이션으로 CAUGHT 확인했으나(§7 #1) 반-공허 가드가 없다. `assert len(list((_SRC/layer).rglob("*.py"))) > 50` 류 한 줄 추가 제안 |
-| `scripts/seed/seed_cheongsolro9_demo.py`에 결속된 3개 테스트(`test_demo_seed_business_date.py`·`test_demo_seed_failure_is_loud.py`·`test_demo_capture_freshness.py`의 캡처 대상 디렉터리) | **시연 후 정리 검토** | 다음 데모가 새 스크립트/디렉터리 이름을 쓰면 이 파일들은 "실패하며 정리를 요구"하는 대신 "조용히 무관해지며 계속 초록"일 수 있다(스크립트 파일 자체가 존재하는 한 skip되지 않음). 다음 데모 착수 시 이 3개 파일이 여전히 `cheongsolro9`를 가리키는지 재확인 제안. **단, 삭제 시점은 사용자/PM 판단**(청춘로 커피 등 파일럿이 진행 중이면 이 스크립트가 계속 쓰일 수도 있음 — `docs/plans/PLAN_25` W8/W13 파일럿 현장 확인과 연동) |
+| `scripts/seed/seed_franchise_demo.py`에 결속된 3개 테스트(`test_demo_seed_business_date.py`·`test_demo_seed_failure_is_loud.py`·`test_demo_capture_freshness.py`의 캡처 대상 디렉터리) | **시연 후 정리 검토** | 다음 데모가 새 스크립트/디렉터리 이름을 쓰면 이 파일들은 "실패하며 정리를 요구"하는 대신 "조용히 무관해지며 계속 초록"일 수 있다(스크립트 파일 자체가 존재하는 한 skip되지 않음). 다음 데모 착수 시 이 3개 파일이 여전히 `retired-customer`를 가리키는지 재확인 제안. **단, 삭제 시점은 사용자/PM 판단**(청춘로 커피 등 파일럿이 진행 중이면 이 스크립트가 계속 쓰일 수도 있음 — `docs/plans/PLAN_25` W8/W13 파일럿 현장 확인과 연동) |
 | `test/unit/deploy/test_grants_ingest_entrypoint.py` / `test_source_watch_entrypoint.py`의 "service DSN 필수 + app DSN 폴백 금지" 계약 | **리팩터 검토(중복 제거)** | 거의 동일한 안전 계약이 손 복붙돼 있다. 공유 `pytest.fixture`나 파라미터화된 공통 테스트로 뽑아 `run_law_ingest.py`·`run_okf_ingest_worker.py`까지 같은 계약으로 확장하는 것을 제안 — 단, 두 스크립트가 이미 다른 이름으로 커버돼 있을 수 있어(§5.2 미확인) **먼저 확인 필요** |
 | `web/test-support/manager-briefing.pg.integration.test.ts` / `manager-degraded.pg.integration.test.ts` | **유지 + 문서 갱신** | 삭제 대상 아님 — BFF 관통 검증의 유일한 자동화 형태다. `AGENTS.md` §C(수동 스모크 절차) 근처에 "이 두 vitest 파일로도 같은 것을 자동화된 형태로 opt-in 가능하다"는 한 줄 추가를 제안(현재는 코드에만 있고 산문 문서에 없음) |
 | `test/unit/runtime/test_executable_digest.py::test_allowlist_rejects_symlinked_source_entries` | **유지** | CI(ubuntu-latest)에서 정상 실행·통과함을 확인. 로컬 Windows에서만 skip — 플랫폼 한계이지 결함이 아님. 조치 불필요(선택: WSL/개발자모드 안내를 skip 메시지에 추가하면 친절하지만 필수는 아님) |

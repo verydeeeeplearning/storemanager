@@ -1,0 +1,8 @@
+{
+  "model": "microsoft/TRELLIS-image-large",
+  "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU",
+  "seconds": 111.48,
+  "peak_gpu_mb": 6282.8,
+  "triangles": 387836,
+  "bytes": 7757572
+}

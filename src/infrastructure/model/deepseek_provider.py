@@ -11,6 +11,8 @@ import time
 from collections.abc import Mapping
 from typing import Any, Literal
 
+from openai import APIConnectionError, APIStatusError
+
 from src.domain.interfaces.ports import ModelToolCall, ModelUsage
 from src.domain.services.model_pricing import estimate_cost_krw
 from src.domain.services.model_token_estimator import (
@@ -165,6 +167,10 @@ def _tool_calls(response: Any) -> tuple[ModelToolCall, ...]:
 
 
 def _is_transient(exc: Exception) -> bool:
+    if isinstance(exc, APIConnectionError):
+        return True
+    if isinstance(exc, APIStatusError):
+        return exc.status_code == 429 or exc.status_code >= 500
     if isinstance(exc, (TimeoutError, ConnectionError)):
         return True
     if exc.__class__.__module__.startswith("requests") and exc.__class__.__name__ in {
@@ -211,6 +217,9 @@ def make_deepseek_provider(
                 temperature=temperature,
                 top_p=top_p,
                 max_tokens=max_completion_tokens,
+                # The explicit resilient adapter owns retry policy and budget.
+                # SDK retries here would multiply its attempts invisibly.
+                max_retries=0,
                 timeout=(
                     float(timeout_s)
                     if timeout_s is not None

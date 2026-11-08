@@ -8,6 +8,7 @@ Clean Arch: 포트(StateRepository)·도메인(labor_payroll)에만 의존. 법�
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from datetime import date
 from uuid import uuid4
 
@@ -132,12 +133,17 @@ def run_payroll(
     repo: StateRepository,
     scope: TenantScope,
     store_id: str | None = None,
+    extra_columns: Mapping[str, object] | None = None,
 ) -> Payslip:
-    """법정값·휴일 캘린더 로드 → 결정론 급여 계산 → 명세서(초안) 영속. 제출/판단은 위임(R4 금지)."""
+    """법정값·휴일 캘린더 로드 → 결정론 급여 계산 → 명세서(초안) 영속. 제출/판단은 위임(R4 금지).
+
+    `extra_columns` 는 명세서 revision 근거(입력 해시, 반영한 정정)를 같은 행에 함께 저장한다.
+    """
     rate_set = load_rate_set(effective_from=inp.rate_set_ref, repo=repo, scope=scope)
     public_holidays, laborers_days = load_holiday_dates(repo=repo, scope=scope)
     slip = compute_payslip(
         inp, rate_set, holiday_dates=public_holidays, laborers_day_dates=laborers_days
     )
-    repo.insert("payslips", _payslip_row(slip, scope.tenant_id, store_id), scope)
+    row = {**_payslip_row(slip, scope.tenant_id, store_id), **(extra_columns or {})}
+    repo.insert("payslips", row, scope)
     return slip

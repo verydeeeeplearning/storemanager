@@ -1,0 +1,53 @@
+{
+  "environment": "Actual Next/BFF and synthetic loopback API; no model calls or received Agent trace",
+  "desktop": {
+    "canvases": 1,
+    "input": true,
+    "overflow": false,
+    "renderer": "3d",
+    "store": "성수점 · 디자인 검증용",
+    "url": "/store",
+    "width": 1208
+  },
+  "reduced": {
+    "canvases": 0,
+    "renderer": "poster",
+    "url": "/store"
+  },
+  "summary": {
+    "avatar": {
+      "bottom": 160.90802764892578,
+      "height": 63.988800048828125,
+      "left": 789.7700805664062,
+      "right": 1191.5537109375,
+      "top": 96.91922760009766,
+      "width": 401.78363037109375,
+      "x": 789.7700805664062,
+      "y": 96.91922760009766
+    },
+    "composerHidden": true,
+    "composerMounted": true,
+    "panel": {
+      "bottom": 679.2453002929688,
+      "height": 679.2453002929688,
+      "left": 772.8331909179688,
+      "right": 1207.5472412109375,
+      "top": 0,
+      "width": 434.7140502929687,
+      "x": 772.8331909179688,
+      "y": 0
+    },
+    "summary": {
+      "bottom": 650.3095855712891,
+      "height": 453.9062805175781,
+      "left": 789.7700805664062,
+      "right": 1191.5537109375,
+      "top": 196.40330505371097,
+      "width": 401.78363037109375,
+      "x": 789.7700805664062,
+      "y": 196.40330505371097
+    },
+    "url": "/store"
+  },
+  "consoleErrors": []
+}

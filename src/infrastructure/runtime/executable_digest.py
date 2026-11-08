@@ -25,8 +25,10 @@ EXECUTABLE_BUNDLE_FILES: tuple[str, ...] = (
     "scripts/db/bootstrap_storeos_runtime.py",
     "scripts/db/contract_runtime_executable_digest.py",
     "scripts/db/migrate_storeos.py",
+    "scripts/db/migration_compatibility.py",
     "scripts/db/setup_storeos_checkpointer.py",
     "scripts/checks/smoke_model_providers.py",
+    "scripts/workers/run_agent_dispatcher.py",
     "docs/release/lab01/2026-review-package.json",
 )
 EXECUTABLE_BUNDLE_OPTIONAL_FILES: tuple[str, ...] = ("docs/release/lab01/2026-approval.json",)

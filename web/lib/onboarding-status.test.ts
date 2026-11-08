@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   MAP_POLL_MAX_ATTEMPTS,
+  STORE_STATE_LABEL,
   graceState,
   isMapConfirmed,
   mapSearchInProgress,
@@ -10,6 +11,7 @@ import {
   shouldPollMapSearch,
   type OnboardingStore,
 } from '@/lib/onboarding-status';
+import { onboardingStage } from '@/lib/store-detail';
 
 /**
  * 유예·잠금 판정 (PLAN_49 M1.3 · `23` §2.1 · `31` §1).
@@ -233,5 +235,14 @@ describe('지도 확정 판정 — 이 질문의 유일한 답', () => {
   it('🔒 모르는 상태는 확정으로 떨어지지 않는다', () => {
     // 확정 쪽으로 떨어뜨리면 새 상태가 생길 때마다 게이트가 조용히 열린다.
     expect(isMapConfirmed(store({ mapState: 'MATCH_SOMETHING_NEW' }))).toBe(false);
+  });
+});
+
+describe('STORE_STATE_LABEL — 업장 관리 배지 (webapp-upgrade F13)', () => {
+  it('🔒 확정 실패·검토 필요는 등록 진행·화면 머리와 같은 이름으로 시작한다', () => {
+    // 같은 상태가 머리에서는 '확정 실패', 업장 관리 본문에서는 '등록 실패'로 갈렸다(R20).
+    for (const state of ['STORE_FAILED_RETRYABLE', 'REVIEW_REQUIRED']) {
+      expect(STORE_STATE_LABEL[state].startsWith(onboardingStage(state).label), state).toBe(true);
+    }
   });
 });

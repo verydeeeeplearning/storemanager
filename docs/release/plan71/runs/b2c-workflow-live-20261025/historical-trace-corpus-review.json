@@ -1,0 +1,52 @@
+{
+  "at": "2026-10-24T20:23:46.8026306Z",
+  "files": [
+    {
+      "source": "docs\\release\\plan71\\runs\\r5-reminders-20261019\\native-notify-traces\\candidate-N-1.json",
+      "sha256": "8a93401242e1a54c90272c577b6190e593d4a5d680e7c7304e2adae80fc84073",
+      "receipts": {
+        "trace:466da231-dd4f-5597-b465-fe34b6e96c8d": {
+          "found": false,
+          "error": "HTTPError:404"
+        }
+      },
+      "expected_integrity_codes": [
+        "trace_not_received"
+      ]
+    },
+    {
+      "source": "docs\\release\\plan71\\runs\\r5-reminders-20261019\\native-notify-traces\\candidate-N-5.json",
+      "sha256": "1980846b4f75ce8e4f68cbef2786e9ec4dcf2763b60e8255b5afee24107b7ada",
+      "receipts": {
+        "trace:1a8c91dc-50cd-5aff-abfc-140f38ae4d3f": {
+          "found": false,
+          "error": "TimeoutError:"
+        },
+        "trace:b2f54bf8-869d-5187-b641-7ca96518c1b3": {
+          "found": false,
+          "error": "TimeoutError:"
+        }
+      },
+      "expected_integrity_codes": [
+        "trace_not_received"
+      ]
+    }
+  ],
+  "boundary": "Original captures preserved byte-for-byte. Negative corpus regression asserts the exact recorded 404/timeouts and trace_not_received finding; no skip, changed exporter, successful-receipt rewrite, or old model rerun. Collector receipt has not been re-queried for these historical runs; the old acceptance gap remains.",
+  "supplemental_n5_receipt": {
+    "source": "docs/release/plan71/runs/manager-avatar-live-20261023/collector-preflight.json",
+    "observations": [
+      {
+        "trace": "trace:1a8c91dc-50cd-5aff-abfc-140f38ae4d3f",
+        "found": true,
+        "count": 39
+      },
+      {
+        "trace": "trace:b2f54bf8-869d-5187-b641-7ca96518c1b3",
+        "found": true,
+        "count": 31
+      }
+    ],
+    "boundary": "This later saved receipt records successful receipt for N5. It does not rewrite the original timeout snapshot or establish full R5 acceptance. No new collector query or full historical trace content review was performed here."
+  }
+}

@@ -210,10 +210,10 @@ function SupportInquirySession({
     }
   }
 
-  async function mutateDetail(action: 'assign' | 'reply' | 'confirm' | 'close') {
+  async function mutateDetail(action: 'assign' | 'reply' | 'confirm' | 'close' | 'reopen') {
     if (!storeId || !detail || detail.thread.version === null || actionBusy) return;
     const message = reply.trim();
-    if (action === 'reply' && !message) return;
+    if ((action === 'reply' || action === 'reopen') && !message) return;
     setActionBusy(true);
     try {
       const reference = detail.thread.caseNumber ?? detail.thread.id;
@@ -223,7 +223,7 @@ function SupportInquirySession({
       const body = {
         expectedVersion: detail.thread.version,
         idempotencyKey: commandKey,
-        ...(action === 'reply' ? { message } : {}),
+        ...(action === 'reply' || action === 'reopen' ? { message } : {}),
       };
       const response = await fetch(
         `/api/inquiries/${encodeURIComponent(reference)}/${action}?storeId=${encodeURIComponent(storeId)}`,
@@ -526,6 +526,22 @@ function SupportInquirySession({
               <button className="button" type="button" disabled={actionBusy} onClick={() => void mutateDetail('confirm')}>
                 {actionBusy ? '처리 중…' : '답변 확인'}
               </button>
+            ) : null}
+            {detail.thread.mine && detail.thread.status === 'closed' ? (
+              <div className="support-form">
+                <label htmlFor="inquiry-reopen">다시 여는 이유</label>
+                <textarea
+                  id="inquiry-reopen"
+                  rows={3}
+                  value={reply}
+                  maxLength={MESSAGE_MAX}
+                  onChange={(event) => setReply(event.target.value)}
+                  placeholder="아직 해결되지 않은 내용을 적어 주세요. 담당자가 다시 배정됩니다."
+                />
+                <button className="button secondary" type="button" disabled={actionBusy || !reply.trim()} onClick={() => void mutateDetail('reopen')}>
+                  {actionBusy ? '처리 중…' : '다시 열기'}
+                </button>
+              </div>
             ) : null}
             {detail.thread.status === 'customer_confirmed' && detail.thread.assignedActorId === actorId ? (
               <button className="button" type="button" disabled={actionBusy} onClick={() => void mutateDetail('close')}>

@@ -1,0 +1,14 @@
+{
+  "image_baseline": {
+    "pool_stop_messages": 16,
+    "closed_logging_stream_messages": 32,
+    "jsdom_navigation_messages": 12
+  },
+  "cloud_final": {
+    "pool_stop_messages": 16,
+    "closed_logging_stream_messages": 32,
+    "jsdom_navigation_messages": 12
+  },
+  "same_patterns": true,
+  "boundary": "Existing test warning comparison, not repaired or interpreted as an Agent execution failure."
+}

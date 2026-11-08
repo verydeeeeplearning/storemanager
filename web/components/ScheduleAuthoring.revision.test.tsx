@@ -46,8 +46,14 @@ describe('U08 revise published schedule without replacing it by an empty editor'
   });
   it('cannot submit an empty revision after the existing assignment read fails, and offers an explicit retry',async()=>{
     let attempts=0;
-    vi.stubGlobal('fetch',vi.fn(async(input:RequestInfo|URL)=>String(input).startsWith('/api/assignable-members')
-      ?response(members):++attempts===1?response({},502):response(detail())));
+    vi.stubGlobal('fetch',vi.fn(async(input:RequestInfo|URL)=>{
+      const url=String(input);
+      if(url.startsWith('/api/assignable-members'))return response(members);
+      // 확인 현황과 이견 목록은 이 시험의 대상이 아니므로 시도 횟수에 세지 않는다.
+      if(url.endsWith('/acknowledgements')||url.endsWith('/objections'))return response({items:[]});
+      if(url.startsWith('/api/schedules/staffing-demand'))return response({store_id:storeId,version:0,slots:[]});
+      return ++attempts===1?response({},502):response(detail());
+    }));
     const {container}=render(<ScheduleAuthoring storeId={storeId} cycles={[cycle]}/>);
     await screen.findByText(/기존 배정을 불러오지 못했습니다/);
     expect((screen.getByRole('button',{name:'초안 만들기'}) as HTMLButtonElement).disabled).toBe(true);

@@ -1,0 +1,150 @@
+import base64
+import json
+import os
+import re
+import secrets
+import shutil
+import subprocess
+import time
+import urllib.error
+import urllib.request
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from urllib.parse import quote
+
+root=Path(__file__).resolve().parents[2]
+out=Path(__file__).resolve().parent
+trial_path=out/'approved-trial.json'
+trial=json.loads(trial_path.read_text('utf-8'))
+assert trial.get('base_apply_exit')==0
+assert datetime.fromisoformat(trial['expires_at'])-datetime.now(UTC)>timedelta(minutes=45)
+project=trial['project_id']
+gc=shutil.which('gcloud.cmd')
+
+def gcloud(*args,input=None,check=True):
+    proc=subprocess.run([gc,*args,'--quiet'],input=input,capture_output=True,text=True,encoding='utf-8',timeout=900)
+    if check and proc.returncode: raise RuntimeError(proc.stderr[-3000:])
+    return proc
+
+def api(url,body=None,method=None):
+    token=gcloud('auth','print-access-token').stdout.strip()
+    req=urllib.request.Request(url,data=None if body is None else json.dumps(body).encode(),
+        method=method,headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'})
+    try:
+        with urllib.request.urlopen(req,timeout=60) as response: return json.load(response)
+    except urllib.error.HTTPError as exc:
+        # Never echo a request body, credentials, or token.
+        error=json.loads(exc.read()).get('error',{})
+        raise RuntimeError('Google API '+str(exc.code)+' '+str(error.get('status',''))+' '+str(error.get('message',''))[:300]) from None
+
+actual=json.loads(gcloud('projects','describe',project,'--format=json').stdout)
+assert actual['projectNumber']==trial['project_number'] and actual['labels']['trial']==trial['trial_id']
+sql=json.loads(gcloud('sql','instances','describe','storeos-stg-state','--project='+project,'--format=json').stdout)
+assert sql['region']=='asia-northeast3' and sql['settings']['ipConfiguration']['ipv4Enabled'] is False
+assert sql['settings']['ipConfiguration']['sslMode']=='ENCRYPTED_ONLY'
+private=[row['ipAddress'] for row in sql['ipAddresses'] if row['type']=='PRIVATE']
+assert len(private)==1 and not any(row['type']=='PRIMARY' for row in sql['ipAddresses'])
+(out/'cloud-sql-instance.json').write_text(json.dumps(sql,indent=2),'utf-8')
+report={'project_id':project,'started_at':datetime.now(UTC).isoformat(),'model_requests':0,'api_publicly_deployed':False}
+
+registry='asia-northeast3-docker.pkg.dev/'+project+'/storeos-stg/api'
+docker_dir=out/'docker-push-config'
+docker_dir.mkdir(exist_ok=True)
+(docker_dir/'config.json').write_text(json.dumps({'credHelpers':{'asia-northeast3-docker.pkg.dev':'gcloud'}}),'utf-8')
+context=json.loads(subprocess.check_output(['docker','context','inspect'],text=True,encoding='utf-8'))[0]
+docker_env=os.environ|{'DOCKER_CONFIG':str(docker_dir),'DOCKER_HOST':context['Endpoints']['docker']['Host']}
+print('Pushing the qualified API image to the new trial registry.',flush=True)
+subprocess.run(['docker','tag',trial['api_image_id'],registry+':trial'],env=docker_env,check=True)
+with (out/'registry-push.log').open('w',encoding='utf-8') as stream:
+    result=subprocess.run(['docker','push',registry+':trial'],env=docker_env,stdout=stream,stderr=subprocess.STDOUT,timeout=900)
+assert result.returncode==0,'inspect registry-push.log'
+match=re.search(r'digest:\s*(sha256:[a-f0-9]{64})',(out/'registry-push.log').read_text('utf-8'))
+assert match
+image=registry+'@'+match[1]
+trial['registry_image']=image
+trial_path.write_text(json.dumps(trial,indent=2),'utf-8')
+
+print('Preparing fresh trial-only database credentials through Secret Manager.',flush=True)
+admin_password='Aa9!'+secrets.token_urlsafe(36)
+app_password='Aa9!'+secrets.token_urlsafe(36)
+operation=api('https://sqladmin.googleapis.com/sql/v1beta4/projects/'+project+'/instances/storeos-stg-state/users?name=postgres',
+              {'name':'postgres','password':admin_password},'PUT')
+assert operation['targetProject']==project
+gcloud('sql','operations','wait',operation['name'],'--project='+project,'--timeout=600')
+dsns={
+ 'STOREOS_MIGRATION_DSN':'postgresql://postgres:'+quote(admin_password,safe='')+'@'+private[0]+':5432/storeos?sslmode=require&connect_timeout=10',
+ 'STOREOS_APP_DSN':'postgresql://app:'+quote(app_password,safe='')+'@'+private[0]+':5432/storeos?sslmode=require&connect_timeout=10',
+}
+versions={}
+for key,value in dsns.items():
+    secret='storeos-stg-'+key.lower().replace('_','-')
+    result=gcloud('secrets','versions','add',secret,'--project='+project,'--data-file=-','--format=json',input=value)
+    version=json.loads(result.stdout)['name'].rsplit('/',1)[1]
+    assert version.isdecimal()
+    versions[key]={'secret':secret,'version':version}
+report['secret_versions']=versions
+report['registry_image']=image
+
+code='''
+import json,os,sys,uuid
+import psycopg
+from scripts.db.migrate_storeos import run_migrations,apply_migrations
+from src.infrastructure.runtime.executable_digest import compute_executable_digest
+out={'executable_digest':compute_executable_digest('/app'),'production_migration_complete':False}
+admin=os.environ['STOREOS_MIGRATION_DSN']
+with psycopg.connect(admin) as c:
+ out['admin_role']=c.execute('SELECT current_user,rolsuper,rolbypassrls FROM pg_roles WHERE rolname=current_user').fetchone()
+ out['admin_catalog_read']=c.execute("SELECT has_table_privilege(current_user,'pg_catalog.pg_authid','SELECT')").fetchone()[0]
+try:
+ applied,skipped=run_migrations()
+ out.update(production_migration_complete=True,applied=len(applied),skipped=len(skipped))
+except Exception as exc:
+ out['migration_error']={'type':type(exc).__name__,'sqlstate':getattr(exc,'sqlstate',None),'message':str(exc).splitlines()[0][:160]}
+with psycopg.connect(admin,autocommit=True) as c:
+ tracker=c.execute("SELECT to_regclass('storeos_meta.schema_migrations')").fetchone()[0]
+ out['schema_migrations']=0 if tracker is None else c.execute('SELECT count(*) FROM storeos_meta.schema_migrations').fetchone()[0]
+ if out['schema_migrations']:
+  ids=[str(uuid.uuid5(uuid.NAMESPACE_URL,'p76-261105-tenant-'+s)) for s in ('a','b')]
+  for i,tenant in enumerate(ids):
+   with c.transaction():
+    c.execute("SELECT set_config('app.tenant_id',%s,true)",(tenant,))
+    c.execute("INSERT INTO tenants(id,name) VALUES (%s,%s) ON CONFLICT(id) DO NOTHING",(tenant,'synthetic-'+str(i)))
+    c.execute("INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,%s) ON CONFLICT(id) DO NOTHING",(str(uuid.uuid5(uuid.NAMESPACE_URL,'p76-261105-store-'+str(i))),tenant,'synthetic-'+str(i)))
+  with psycopg.connect(os.environ['STOREOS_APP_DSN']) as app:
+   role=app.execute('SELECT rolsuper,rolbypassrls,rolcreatedb,rolcreaterole,rolreplication FROM pg_roles WHERE rolname=current_user').fetchone()
+   assert role==(False,False,False,False,False)
+   tls=app.execute('SELECT ssl,version,cipher FROM pg_stat_ssl WHERE pid=pg_backend_pid()').fetchone()
+   assert tls[0]
+   assert app.execute('SELECT count(*) FROM stores').fetchone()[0]==0
+   app.execute("SELECT set_config('app.tenant_id',%s,true)",(ids[0],))
+   assert app.execute('SELECT DISTINCT tenant_id::text FROM stores').fetchall()==[(ids[0],)]
+   assert app.execute('SELECT count(*) FROM stores WHERE tenant_id=%s',(ids[1],)).fetchone()[0]==0
+   out.update(app_nonprivileged=True,tls={'enabled':tls[0],'version':tls[1],'cipher':tls[2]},two_tenant_rls=True)
+  applied,skipped=apply_migrations(admin)
+  out['rerun']={'applied':len(applied),'skipped':len(skipped)}
+print('STOREOS_DB_PROBE '+json.dumps(out),flush=True)
+sys.exit(0 if out['production_migration_complete'] else 1)
+'''
+job='storeos-stg-db-qualification'
+env=[{'name':key,'valueSource':{'secretKeyRef':ref}} for key,ref in versions.items()]
+env += [{'name':key,'value':value} for key,value in {
+ 'APP_ENV':'prod','STOREOS_PRODUCTION_MIGRATIONS':'1','STOREOS_TRACE_SINK':'none',
+ 'LANGSMITH_TRACING':'false','LANGSMITH_TRACING_V2':'false','LANGCHAIN_TRACING':'false','LANGCHAIN_TRACING_V2':'false',
+ 'AGENT_REMOTE_EXECUTION':'false','AGENT_REMOTE_PORTS':'false','AGENT_REMOTE_STORE':'false','AGENT_REMOTE_DISPATCH':'false'}.items()]
+body={'labels':{'environment':'staging','trial':trial['trial_id']},'template':{'taskCount':1,'parallelism':1,'template':{
+ 'serviceAccount':'storeos-stg-migrate@'+project+'.iam.gserviceaccount.com','timeout':'600s','maxRetries':0,
+ 'containers':[{'image':image,'command':['python'],'args':['-c',code],'env':env,'resources':{'limits':{'cpu':'1','memory':'512Mi'}}}],
+ 'vpcAccess':{'egress':'ALL_TRAFFIC','networkInterfaces':[{'network':'storeos-stg','subnetwork':'storeos-stg'}]}}}}
+(out/'db-job-definition.json').write_text(json.dumps(body,indent=2),'utf-8')
+print('Creating an isolated Cloud Run DB qualification job (one task, zero retries).',flush=True)
+operation=api('https://run.googleapis.com/v2/projects/'+project+'/locations/asia-northeast3/jobs?jobId='+job,body,'POST')
+deadline=time.monotonic()+300
+while not operation.get('done'):
+    assert time.monotonic()<deadline
+    time.sleep(3)
+    operation=api('https://run.googleapis.com/v2/'+operation['name'])
+(out/'db-job-create.json').write_text(json.dumps(operation,indent=2),'utf-8')
+assert 'error' not in operation,operation.get('error')
+report['job']=job
+(out/'cloud-db-probe-prepared.json').write_text(json.dumps(report,indent=2),'utf-8')
+print(json.dumps({'job':job,'image':image,'prepared':True}),flush=True)

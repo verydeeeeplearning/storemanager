@@ -107,9 +107,12 @@ const BILLING_VIEW: Record<string, BillingVocabulary> = {
     canRegister: false,
   },
   PAYMENT_PENDING: {
-    label: '결제 확인 중',
+    // 🔒 이 상태는 처음 등록 전에도, 카드 등록 요청을 처리하거나 결제사 응답을 받지 못한 동안에도 유지된다
+    //    (백엔드 onboarding.py). 그래서 등록 여부를 단정하지 않고, 진행 중이라고도 말하지 않는다(F14, R7, R10).
+    //    카드 등록 결과를 확인하는 중이면 BillingPanel이 따로 알린다.
+    label: '결제 대기',
     tone: 'sys',
-    what: '결제를 확인하고 있습니다. 잠시 뒤 이 화면이 바뀝니다.',
+    what: '결제 등록이 아직 확인되지 않았습니다. 확인되면 이 화면에 반영됩니다.',
     // ⚠️ 기다리면 되는 상태에 버튼을 주면, 누른 사람은 두 번 낸 줄 안다.
     canRegister: false,
   },

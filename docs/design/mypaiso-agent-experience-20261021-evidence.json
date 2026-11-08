@@ -1,0 +1,146 @@
+{
+  "date": "2026-10-21",
+  "recorded_at": "2026-10-20T15:57:47.473361+00:00",
+  "kind": "design proposal, not implementation acceptance",
+  "plan": "docs\\design\\mypaiso-agent-experience-20261021.md",
+  "plan_sha256": "19cd80c95f4a385c9565503432402011f4bd5752e4b9a8bfda664961e05c7fe2",
+  "sources": {
+    "MEMORY.md": "a81de37891c3b8a2c00103efc21d90279167ea944f0826e29eb28d3e040c7620",
+    "docs/release/plan71/HANDOFF_next_agent_20261019.md": "195f9409b0e96295e6cdbe258a33ac1d3ccc1f810b063cb8eba9300fa64ea361",
+    "web/components/ManagerConversationSurface.tsx": "1960b644bb4d0424ed6f945478d39203335162519e41e5494216fd48426afbcb",
+    "web/components/ManagerQuestionsPanel.tsx": "ac597358b82fbee8b0e3d1caf2c3aa89621740fdfdd9e7a112f4b79c67b62276",
+    "web/components/ManagerMemoryPanel.tsx": "be706d1da44c36c79f429d0b23585fcb8bd1f4be12f4b2858cf89beaf1344a0e",
+    "web/components/ManagerGoalProgressPanel.tsx": "9c905521c18327c9f49ee78bdb56a390d4ea00c96960c4cfc02680dd3effc042",
+    "web/app/manager/work/page.tsx": "97b58cb5316186132ccb1995e758c18fc51a525b0f0eb0a46025ae0aa9cd2cdc",
+    "web/app/cases/[caseId]/page.tsx": "ca705cfbbc8f70c16e7919ba078c8dfb3a8ea318e75d2d115924e68f68b0bfc5",
+    "web/lib/manager-questions.ts": "e634640b52e20579408b9118e18b1e837da59bdf6403e0f136f28ccc9499cc3e",
+    "web/lib/api/generated.ts": "b45d167a6c8cecd72f6c9a6580b06780ffc4c5378db136686d3e700974914b39",
+    "src/infrastructure/api/manager_agent_questions.py": "f18243fefd4f3d5b51a211a9e7b2f0ae3c85fccf8a71fc9f8ef16ab6ebd6153c"
+  },
+  "trace_review_scope": "Selected saved model/tool output, receipt, note, termination and follow-up records; no new trace reception or full candidate validation",
+  "traces": {
+    "N4": {
+      "path": "docs\\release\\plan71\\runs\\r5-reminders-20261019\\native-notify-content-N4-v1.json",
+      "sha256": "ce5591377eec9db4f1e0824939c6d6cef62877b17007715598a66d2f8331f5ed",
+      "received_trace_ids": [
+        "a08b59341a0eaf6bcd184b896dea7e8f",
+        "6cf2af132561abc2747432bbf2c613c2"
+      ],
+      "case_ids": [
+        "520cc235-3583-53a1-aa03-3989307219b4"
+      ],
+      "receipt_actions": [
+        "record_result",
+        "ask_owner"
+      ],
+      "question_notes": 1,
+      "notification_attempts": 1,
+      "notification_deliveries": 1,
+      "boundary": "Real model/runtime/RLS; synthetic input/activation and local dev auth. No worker or provider effect."
+    },
+    "NR": {
+      "path": "docs\\release\\plan71\\runs\\r5-reminders-20261019\\native-notify-content-NR-v1.json",
+      "sha256": "45e1f621efa329a02bc49f708bc59312071e48135478af40e31a2bd7ae274d18",
+      "received_trace_ids": [
+        "dd5aa9c089eb36d4ad5c8ba0494e93d4"
+      ],
+      "case_ids": [
+        "520cc235-3583-53a1-aa03-3989307219b4"
+      ],
+      "receipt_actions": [
+        "record_result",
+        "schedule_check"
+      ],
+      "question_notes": 1,
+      "notification_attempts": 0,
+      "notification_deliveries": 0,
+      "boundary": "Real model/runtime/RLS; synthetic input/activation and local dev auth. No worker or provider effect."
+    },
+    "N5": {
+      "path": "docs\\release\\plan71\\runs\\r5-reminders-20261019\\native-notify-content-N5-v1.json",
+      "sha256": "57a41f55ab37a6ef7a8ab06e0f50e8f53beec59c1da79d115c58b7334c81fddb",
+      "received_trace_ids": [
+        "fa75fdcec18a71a619a78701cd59c9dd",
+        "e9e76cdde3180b8d5f961f90e0516f98"
+      ],
+      "case_ids": [
+        "c603706b-be1c-5c44-9c1a-88020fa6dd22"
+      ],
+      "receipt_actions": [
+        "record_result"
+      ],
+      "question_notes": 0,
+      "notification_attempts": 0,
+      "notification_deliveries": 0,
+      "boundary": "Real model/runtime/RLS; synthetic input/activation and local dev auth. No worker or provider effect."
+    }
+  },
+  "installed_versions": {
+    "langchain": "1.3.15",
+    "langgraph": "1.2.11",
+    "deepagents": "0.7.5"
+  },
+  "interrupt_signature": "(value: Any) -> Any",
+  "official_docs": [
+    "https://docs.langchain.com/oss/python/langgraph/persistence",
+    "https://docs.langchain.com/oss/python/langgraph/interrupts",
+    "https://docs.langchain.com/oss/python/deepagents/memory"
+  ],
+  "document_checks": {
+    "missing_local_links": [],
+    "acceptance_ids": [
+      "MX-01",
+      "MX-02",
+      "MX-03",
+      "MX-04",
+      "MX-05",
+      "MX-06",
+      "MX-07",
+      "MX-08",
+      "MX-09",
+      "MX-10",
+      "MX-11",
+      "MX-12",
+      "MX-13",
+      "MX-14"
+    ],
+    "readability_review": "roles, action, condition, evidence and proposal status reviewed",
+    "meaning_review": "scope, permissions, facts, uncertainty and completion distinctions retained",
+    "source_code_unchanged_in_design_revision": true
+  },
+  "prior_implementation_files_unchanged": {
+    "web/app/globals.css": true,
+    "web/app/manager/page.tsx": true,
+    "web/components/AgentOwnerShell.tsx": true,
+    "web/components/ManagerConversationSurface.tsx": true,
+    "web/components/ManagerQuestionsPanel.tsx": true,
+    "web/components/ManagerConversationSurface.test.tsx": true
+  },
+  "executed": {
+    "new_agent_run": false,
+    "model_call": false,
+    "worker": false,
+    "database_mutation": false,
+    "external_effect": false,
+    "deployment": false,
+    "new_browser_test": false
+  },
+  "revisions": [
+    {
+      "date": "2026-10-21",
+      "previous_plan_sha256": "14945de22b5885c9658b98e179636d35c717fba4a37b984dee707feaf2c55ac5",
+      "reason": "User chooses interaction approach per Task",
+      "source_question_id": "call_d29fabb56d76464d885a4f9a23640e69",
+      "question_options": [
+        "맡긴 뒤 알아서 진행하고 끝내는 경험",
+        "자연스러운 대화와 결과를 보여주는 방식",
+        "나를 기억하고 먼저 챙겨주는 경험"
+      ],
+      "user_answer": "1,2 두가지 모두 일 것 같아 Task에 따라 달라질 것 같아 이건 사용자가 정하는 형태로 가자",
+      "confirmed": "Both first two experiences; user chooses per Task",
+      "proposed_not_confirmed": "Mode names, first-use default selection and transition details"
+    }
+  ],
+  "updated_at": "2026-10-20T23:57:12.803283+00:00",
+  "product_context_sha256": "0ee9fcc252cb705670996734fecc4fedf273d04d9b5d15242939e8065097fc63"
+}

@@ -1,0 +1,21 @@
+{
+  "stopped_at_utc": "2026-10-25T04:46:58.7435471Z",
+  "process_ids": [
+    37436,
+    72012,
+    55936,
+    77200,
+    74808,
+    65236,
+    2560,
+    67876,
+    64400,
+    74240,
+    37428,
+    11584,
+    20544
+  ],
+  "stopped_at_kernel_progress_percent": 23,
+  "full_gate_passed": false,
+  "reason": "User explicitly requested stopping work and recording progress"
+}

@@ -145,6 +145,14 @@ export function displayTime(value: string | Date | number | null | undefined): s
   return date ? CLOCK.format(date) : null;
 }
 
+/** A saved schedule keeps its own IANA time zone instead of the viewer's machine zone. */
+export function displayZonedDateTime(value: string | null | undefined, timeZone: string): string | null {
+  const date = parse(value);
+  if (!date) return null;
+  try { return new Intl.DateTimeFormat('ko-KR', { timeZone, dateStyle: 'medium', timeStyle: 'short' }).format(date); }
+  catch { return null; }
+}
+
 /** `수` — 요일만. 표 열 머리처럼 날짜가 이미 옆에 있는 자리. */
 export function displayWeekday(value: string | Date | number | null | undefined): string | null {
   const date = parse(value);

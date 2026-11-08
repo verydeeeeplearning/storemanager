@@ -15,6 +15,7 @@ import {
 } from '@/lib/tax-handoff';
 import { NEEDED } from '@/lib/hint-glyph';
 import styles from './TaxHandoffWorkspace.module.css';
+import { TaxHandoffPacketsPanel } from './TaxHandoffPacketsPanel';
 
 const API = '/api/finance/tax-handoff';
 const ROW_LIMIT = 30;
@@ -37,15 +38,17 @@ async function loadPreview(storeId: string, start: string, end: string): Promise
 
 /**
  * 세무 담당자 전달 파일 (P71-F027). 연동 없이 기간의 매출·매입·비용 자료를 CSV로 만든다.
- * 읽기 전용이며 Store OS는 파일을 어디에도 보내지 않는다. 전달은 점주가 직접 한다.
+ * CSV 조회와 별도로 준비본·승인·점주 전달 기록을 보관한다. 전달은 점주가 직접 한다.
  */
 export function TaxHandoffWorkspace({
   stores,
   today,
+  canPrepare = true,
 }: {
   stores: readonly { id: string; name: string }[];
   /** 서울 기준 오늘(`YYYY-MM-DD`). 서버에서 만들어 넘긴다. */
   today: string;
+  canPrepare?: boolean;
 }) {
   const ids = useId();
   const initial = useMemo(() => previousMonthPeriod(today), [today]);
@@ -249,6 +252,7 @@ export function TaxHandoffWorkspace({
           </section>
         </>
       )}
+      {canPrepare && <TaxHandoffPacketsPanel key={`${storeId}:${start}:${end}`} storeId={storeId} start={start} end={end} blocked={blocked} />}
     </div>
   );
 }

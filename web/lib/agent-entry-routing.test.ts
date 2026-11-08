@@ -2,11 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
   MANAGER_CLOSED_MESSAGES,
-  MANAGER_DESTINATIONS,
   managerScopeLabel,
   managerAvailability,
   managerShellDecision,
-  showManagerAskEntry,
+  showManagerNavigation,
   showManagerEntry,
 } from '@/lib/agent-entry-routing';
 
@@ -72,31 +71,21 @@ describe('showManagerEntry', () => {
   });
 });
 
-describe('showManagerAskEntry', () => {
+describe('showManagerNavigation', () => {
   it('shows the ask-the-manager entry to the roles that can use the manager conversation', () => {
-    expect(showManagerAskEntry('owner')).toBe(true);
-    expect(showManagerAskEntry('hq_admin')).toBe(true);
-    expect(showManagerAskEntry('store_manager')).toBe(true);
+    expect(showManagerNavigation('owner')).toBe(true);
+    expect(showManagerNavigation('hq_admin')).toBe(true);
+    expect(showManagerNavigation('store_manager')).toBe(true);
   });
 
   it('hides it from staff, auditor, unknown roles and anonymous sessions', () => {
     // staff 의 매장 조회는 없앴고 대체 경로도 만들지 않는다(사용자 결정 2026-10-12).
-    expect(showManagerAskEntry('staff')).toBe(false);
-    expect(showManagerAskEntry('auditor')).toBe(false);
-    expect(showManagerAskEntry('platform_admin')).toBe(false);
-    expect(showManagerAskEntry('')).toBe(false);
-    expect(showManagerAskEntry(null)).toBe(false);
-    expect(showManagerAskEntry(undefined)).toBe(false);
-  });
-});
-
-describe('manager destinations', () => {
-  it('has exactly the three design destinations in order', () => {
-    expect(MANAGER_DESTINATIONS.map((d) => [d.label, d.href])).toEqual([
-      ['매니저', '/manager'],
-      ['맡긴 일', '/manager/work'],
-      ['우리 가게', '/manager/context'],
-    ]);
+    expect(showManagerNavigation('staff')).toBe(false);
+    expect(showManagerNavigation('auditor')).toBe(false);
+    expect(showManagerNavigation('platform_admin')).toBe(false);
+    expect(showManagerNavigation('')).toBe(false);
+    expect(showManagerNavigation(null)).toBe(false);
+    expect(showManagerNavigation(undefined)).toBe(false);
   });
 });
 

@@ -1,0 +1,22 @@
+[
+  ".env.example",
+  "scripts/checks/check_plan76_cloud_plan.py",
+  "scripts/dev/plan76_live_budget.py",
+  "scripts/workers/run_agent_dispatcher.py",
+  "src/infrastructure/agents/dossier_producer.py",
+  "src/infrastructure/agents/dossier_schema.py",
+  "src/infrastructure/composition/remote_execution_runtime.py",
+  "src/infrastructure/model/deepseek_provider.py",
+  "test/harness/test_no_gateway_bypass.py",
+  "test/integration/agents/test_plan76_global_native_pg.py",
+  "test/integration/agents/test_plan76_live_native_pg.py",
+  "test/support/plan76_p6c_artifacts.py",
+  "test/support/plan76_p6c_pass.py",
+  "test/support/plan76_p6c_seoul.py",
+  "test/unit/deploy/test_plan76_cloud_plan.py",
+  "test/unit/deploy/test_remote_runtime_assembly.py",
+  "test/unit/model/test_deepseek_provider.py",
+  "test/unit/model/test_deepseek_retry_owner.py",
+  "test/unit/model/test_plan76_live_budget.py",
+  "deploy/langsmith/staging-plan.json"
+]

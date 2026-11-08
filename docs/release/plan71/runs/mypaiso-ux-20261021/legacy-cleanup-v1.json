@@ -1,0 +1,174 @@
+{
+  "baseline": "source-checkpoint-v6.json",
+  "scope": "Shared MyPAISO workspace UI only; no Agent, DB, auth policy or archived business functions changed.",
+  "changes": [
+    {
+      "path": "DESIGN.md",
+      "before_sha256": "ac92f4b193d5e9c3711db30a31201ba2cb104a57308523c97f1d8dede6cbda68",
+      "after_sha256": "a905c85dc4c2db69268d6dc2c0b6862721d04603f354c852038c45b8c203bffb",
+      "added_lines": 1,
+      "removed_lines": 1
+    },
+    {
+      "path": "web/app/cases/[caseId]/page.tsx",
+      "before_sha256": "52448f2a845d47f1e52a7bd397cff2f423f84d3b625b46258dfed7b51eaf2716",
+      "after_sha256": "cd87b13f1660fe1add73559ed8fc01458b8b5c5b25e8c466f47105bbe3aacc59",
+      "added_lines": 92,
+      "removed_lines": 92
+    },
+    {
+      "path": "web/app/globals.css",
+      "before_sha256": "91d52c35eaf9b9f529b1e8ba7c81cbf67f45e960fc34e6585e4d42d7854f6f73",
+      "after_sha256": "87da9a7765012de7d163c87968623203972fada6b0b134510104b39b3a83abd2",
+      "added_lines": 107,
+      "removed_lines": 180
+    },
+    {
+      "path": "web/app/manager/activity/page.tsx",
+      "before_sha256": "58d13765efbed866ad96e1ccd6a93ea480e14b5b02bd6bc8377bd728b7383890",
+      "after_sha256": "8f76ef418ad9434ce4c2ed2d96085f697e88c101cfcf9afdcb87401a44d6ba96",
+      "added_lines": 6,
+      "removed_lines": 4
+    },
+    {
+      "path": "web/app/manager/page.test.tsx",
+      "before_sha256": "a90b0815c359132624006051c8382dd1405b36dc13f8b0883b3456dea5879245",
+      "after_sha256": "1d8d55d92a45f6d85ddcf0ad1ad7ab5fafb3665c279b4bebf312dd495427b6cf",
+      "added_lines": 33,
+      "removed_lines": 34
+    },
+    {
+      "path": "web/app/manager/page.tsx",
+      "before_sha256": "ae979c3c5c4f5f8cbc9aa84a1e373bcb9c31aca3b8b7b180fe3b1585ddf0f7f2",
+      "after_sha256": "4e58ee1c6cfcf0b9c9cdbd49d87f2fc6af4dc318e5980fade850b719ce4ca0de",
+      "added_lines": 82,
+      "removed_lines": 82
+    },
+    {
+      "path": "web/app/manager/responsibilities/page.tsx",
+      "before_sha256": "15c3343cd8af10a51d7d93c8ae8d6a664578933831ec61893c244b248a39d193",
+      "after_sha256": "5d7130528f0a479eb5f13579c7eefebd19b24e26ebd40ede7e564fd5836a486c",
+      "added_lines": 6,
+      "removed_lines": 4
+    },
+    {
+      "path": "web/app/manager/shell-gate.tsx",
+      "before_sha256": "9d15e9d5a20d88741019b34be9a59b28e3d09c76defffb548d603a2abf480222",
+      "after_sha256": "d345a4300ff0a0db595334f4f59d3db30d5c876da3ab00e1b217e1280866fd5c",
+      "added_lines": 1,
+      "removed_lines": 1
+    },
+    {
+      "path": "web/app/manager/work/page.tsx",
+      "before_sha256": "8001d68ae96dc8b72e5026851c5e8ba7f920206405402e2d120ca606654312e8",
+      "after_sha256": "bd0c99a9c7b797619bfa308e3480eec1e4ff2dd96f2794356c542ef142bc137d",
+      "added_lines": 4,
+      "removed_lines": 4
+    },
+    {
+      "path": "web/components/AgentOwnerShell.test.tsx",
+      "before_sha256": "90d1288d1993d8312435f0392372cb7d39ec2b9299beda23a1ebf245f500c7d9",
+      "after_sha256": null,
+      "added_lines": 0,
+      "removed_lines": 100
+    },
+    {
+      "path": "web/components/AgentOwnerShell.tsx",
+      "before_sha256": "669478e67215ab747c81930cd2b4dccb785dedeaec7f4585ef4a5546520325a2",
+      "after_sha256": null,
+      "added_lines": 0,
+      "removed_lines": 24
+    },
+    {
+      "path": "web/components/AppShell.test.tsx",
+      "before_sha256": null,
+      "after_sha256": "151e5e7c9ac76f6f87fb9f1ab33355017e1232d56c456b0f15ff1070c43b778c",
+      "added_lines": 95,
+      "removed_lines": 0
+    },
+    {
+      "path": "web/components/AppShell.tsx",
+      "before_sha256": "ad15d2c71777e0e36f2228b6f68e09d1c8626aa4798a20a0ef2344d2f6751a6d",
+      "after_sha256": "d861eaaa329c4a6acfba6521d5d5713227e243def00fa8271c6de214dcc8d3b5",
+      "added_lines": 8,
+      "removed_lines": 8
+    },
+    {
+      "path": "web/components/ManagerAskEntry.test.tsx",
+      "before_sha256": "8901fd4bd6748ceb7a9dc82dd464d359c7ad468bdfed990ce0f420799488ed17",
+      "after_sha256": null,
+      "added_lines": 0,
+      "removed_lines": 64
+    },
+    {
+      "path": "web/components/ManagerAskEntry.tsx",
+      "before_sha256": "169175e19ce3a275fe3c780fb0e44db811ef112cbc8943fcb1cb306913a8bfb2",
+      "after_sha256": null,
+      "added_lines": 0,
+      "removed_lines": 96
+    },
+    {
+      "path": "web/components/ManagerConversationPanel.tsx",
+      "before_sha256": "d1627741a257c41e256918c8d846bb51175ab761b64e4eca0c7a6f13d5222a1a",
+      "after_sha256": "d6908d17202ad7d66629260766e1e39e2a03cdad4280e5b8903f364607e22874",
+      "added_lines": 1,
+      "removed_lines": 1
+    },
+    {
+      "path": "web/components/WorkspaceNavigation.tsx",
+      "before_sha256": "aa91c892c951f6427c15d4ef8a6c0a675c0d8990c168b16a07b9595f22077211",
+      "after_sha256": "5c0c0d12fa891f869043f891e5c7e8a832ffb3ee7a8fbeeafd73fc2ebc1e2ccc",
+      "added_lines": 3,
+      "removed_lines": 6
+    },
+    {
+      "path": "web/lib/agent-entry-routing.test.ts",
+      "before_sha256": "c21b13c8871d89d9d406ff670d0547e779da31a13bdacdb4cbff38d88414e494",
+      "after_sha256": "450055efb031a9b0e2624e5878b63fcbac7381820c4ed136168722c55c9f2766",
+      "added_lines": 11,
+      "removed_lines": 11
+    },
+    {
+      "path": "web/lib/agent-entry-routing.ts",
+      "before_sha256": "6c020a5f0a04f0ca2716e28e182eba3767af0eb9f69c67d892cc9e3eace5dd6c",
+      "after_sha256": "59de4d7cae1d0723baee1d0ce7e511083a4f1032825fa28453fb129ed959737b",
+      "added_lines": 2,
+      "removed_lines": 11
+    },
+    {
+      "path": "web/lib/assistant-surfaces.test.ts",
+      "before_sha256": "8dcaeeeaf3bd896d691977523d424a898e2bdd54195c7fb691517018d24e4fd2",
+      "after_sha256": "cc82b86ed19852fe40c409194f6967b9fad655f913228bffc3f94b7d3beb9461",
+      "added_lines": 10,
+      "removed_lines": 59
+    },
+    {
+      "path": "web/lib/back-link.test.ts",
+      "before_sha256": "8ecc6b44a95dc4fefa9ce876911f40c8a0dd9e0115b30b78b24db8d4f714197b",
+      "after_sha256": "afd9900bfc07fb27efec114b9b4c5628e9362450408c45cd09141cf6861ef045",
+      "added_lines": 5,
+      "removed_lines": 5
+    },
+    {
+      "path": "web/lib/design-tokens.test.ts",
+      "before_sha256": "2a2bd1dd835d71329422dce4d74183fe6d076607f1cc7fb967c935cb2debb9aa",
+      "after_sha256": "98aac608df9cc9d2011b1c39aedaf22b78772c370985480ffbae80aba5421ad7",
+      "added_lines": 0,
+      "removed_lines": 36
+    },
+    {
+      "path": "web/lib/nav.ts",
+      "before_sha256": "f2b69ee022c722daf8d5c3ca3362300c5cd8e1c7a6e7c02a36986ba0a2ca72bc",
+      "after_sha256": "d32e49a336ad51eb06c93c086f976e27a5f60ece46fd63594252515674cfa54f",
+      "added_lines": 6,
+      "removed_lines": 0
+    }
+  ],
+  "added_lines": 473,
+  "removed_lines": 823,
+  "preserved_compatibility": [
+    "/manager/context uses the same /store implementation; protected by unit and browser regression tests.",
+    "ManagerPanelLink retains normal navigation for modifier/new-tab clicks and outside the enabled workspace."
+  ],
+  "fallback_review": "Deleted the unnecessary owner-shell shim. Kept explicit conversation load errors, retry, unavailable gates and authorization boundaries. No ambiguous architectural fallback changes; no escalation needed."
+}

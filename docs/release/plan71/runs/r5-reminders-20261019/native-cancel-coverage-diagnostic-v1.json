@@ -1,0 +1,14 @@
+{
+  "run_id": "9804f347-8b40-574a-a05f-2233fcf1841f",
+  "automatic_path": "tool_failure",
+  "automatic_missing": [
+    "guardrail.block"
+  ],
+  "received_event_count": 33,
+  "manual_reference_path_complete": true,
+  "cause": "trajectory_coverage treats cancelled as a failure status, even when ask_owner committed and the installed explicit END hook ended the graph.",
+  "not_repaired": true,
+  "baseline_or_events_weakened_or_fabricated": false,
+  "evidence": "Actual N4 local/remote IDs/parents/refs match. Last PG checkpoint metadata step 40 updated jump_to after OperationalTerminalMiddleware; producer returned manager.operational_terminal without a failed-tick warning.",
+  "scope": "Automatic coverage/canary cancellation classification and operational monitoring remain unaccepted. No guardrail.block was manufactured; no model or business operation was replayed."
+}

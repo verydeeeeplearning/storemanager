@@ -1,0 +1,5 @@
+{
+  "projectId": null,
+  "preview": { "apiOrigin": null, "supabaseOrigin": null },
+  "production": { "apiOrigin": null, "supabaseOrigin": null }
+}

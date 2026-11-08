@@ -1,0 +1,19 @@
+{
+  "at": "2026-10-24 16:35:59.320927+00:00",
+  "message_id": "71250e4d-ea4d-4c3c-bd75-d49511ab6880",
+  "conversation_id": "6997b80b-8f9b-46b5-aa65-cfc275b0acfd",
+  "receipt": {
+    "message_id": "71250e4d-ea4d-4c3c-bd75-d49511ab6880",
+    "client_message_id": "1b606aae-6c67-4c36-974a-baed296ce521",
+    "conversation_id": "6997b80b-8f9b-46b5-aa65-cfc275b0acfd",
+    "sequence": 3,
+    "conversation_version": 4,
+    "accepted_at": "2026-10-24T16:35:59.252639Z",
+    "processing": {
+      "status": "pending",
+      "result_message_id": null,
+      "error_code": null
+    }
+  },
+  "prompt": "추가 조회나 수정, 업무 실행은 하지 마. 지금 화면 문맥에 있는 저장된 업무가 어떤 순서로 동작하는지 한 문장으로만 설명해 줘."
+}

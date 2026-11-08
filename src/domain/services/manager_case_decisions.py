@@ -24,6 +24,7 @@ from src.domain.value_objects.manager import (
     CaseLifecycle,
     EffectCapability,
     ExecutionStatus,
+    NextActionKind,
     RetryState,
     StatusBasis,
 )
@@ -85,8 +86,12 @@ def is_manual_attestation_ref(ref: str) -> bool:
     return ref.startswith(ATTESTATION_REF_PREFIX)
 
 
-def project_case_execution(case: ManagerCase) -> ExecutionProjection:
+def project_case_execution(
+    case: ManagerCase, *, internal_effect_recorded: bool = False
+) -> ExecutionProjection:
     """durable한 케이스/링크 증거만으로 실행 상태를 주장한다 — 배달은 추론하지 않는다."""
+    if internal_effect_recorded and case.effect_capability is not EffectCapability.INTERNAL_WRITE:
+        raise InvalidValue("internal effect evidence requires an internal-write Case")
     if case.lifecycle is CaseLifecycle.RESOLVED:
         return ExecutionProjection(
             ExecutionStatus.BUSINESS_COMPLETED,
@@ -98,6 +103,18 @@ def project_case_execution(case: ManagerCase) -> ExecutionProjection:
             StatusBasis.INTERNAL_STATE,
             cancel_outcome=CancelOutcome.CONFIRMED,
         )
+    if (
+        case.lifecycle is CaseLifecycle.NEEDS_TAKEOVER
+        and case.next_user_action is not None
+        and case.next_user_action.kind is NextActionKind.PROVIDE_FEEDBACK
+    ):
+        return ExecutionProjection(ExecutionStatus.WAITING_FOR_FEEDBACK, StatusBasis.INTERNAL_STATE)
+    if (
+        case.lifecycle is CaseLifecycle.NEEDS_TAKEOVER
+        and case.next_user_action is not None
+        and case.next_user_action.kind is NextActionKind.PROVIDE_FACTS
+    ):
+        return ExecutionProjection(ExecutionStatus.WAITING_FOR_FACTS, StatusBasis.INTERNAL_STATE)
     if case.lifecycle in {CaseLifecycle.FAILED, CaseLifecycle.NEEDS_TAKEOVER}:
         return ExecutionProjection(
             ExecutionStatus.FAILED_TAKEOVER,
@@ -123,6 +140,8 @@ def project_case_execution(case: ManagerCase) -> ExecutionProjection:
         return project_execution(
             ExecutionEvidence(approval_state=ApprovalProjectionState.AWAITING_APPROVAL)
         )
+    if internal_effect_recorded:
+        return ExecutionProjection(ExecutionStatus.INTERNAL_APPLIED, StatusBasis.INTERNAL_STATE)
     return ExecutionProjection(ExecutionStatus.NOT_EXECUTED, StatusBasis.INTERNAL_STATE)
 
 

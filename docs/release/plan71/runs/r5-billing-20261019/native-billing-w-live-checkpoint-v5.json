@@ -1,0 +1,33 @@
+{
+  "at": "2026-10-19T11:01:42.676562+00:00",
+  "phase": "verify:full",
+  "state": {
+    "phase": "verify:full",
+    "started_at": "2026-10-19T10:57:42.579202+00:00",
+    "updated_at": "2026-10-19T10:58:00.619515+00:00",
+    "pid": 43556,
+    "collected": 17192
+  },
+  "exec_session": 29846,
+  "candidate_manifest": "docs/release/plan71/runs/r5-billing-20261019/native-billing-w-candidate-v5.json",
+  "protected_sources": 1497,
+  "all_hashes_unchanged": true,
+  "collected": 17192,
+  "last_percent": 3,
+  "failure_observer_bytes": 0,
+  "final_result_present": false,
+  "state_path": "tmp/native-billing-w-full-state-v5.json",
+  "log_path": "tmp/native-billing-w-full-v5.log",
+  "preflight_connections": 5,
+  "previous_full_result": "docs/release/plan71/runs/r5-billing-20261019/native-billing-w-full-v4.json",
+  "documentation_repair": "docs/release/plan71/runs/r5-integrated-candidate-20261019/agent-doc-newline-repair-v1.json",
+  "documentation_repair_harness": 58,
+  "auto_loaded_bytes": 19874,
+  "context_limit_bytes": 20000,
+  "compatibility": "docs/release/plan71/runs/r5-integrated-candidate-20261019/candidate-compatibility-v2.json",
+  "desktop_router_update": "docs/release/plan71/runs/r5-integrated-candidate-20261019/desktop-router-update-v1.json",
+  "actual_model_cost_krw": 8109,
+  "native_additional_reservation_krw": 55,
+  "whole_accepted": false,
+  "next": "Wait for v5 terminal result while preserving1497 source inputs. Inspect the first failure from observer/log if it fails. Actual normal case-terminal and postpatch budget Agent trace, original DEV/E2E rollout, remaining R3-B/R4/R5/earlier acceptance and deployment stay open."
+}

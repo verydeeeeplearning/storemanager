@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { displayMoment } from '@/components/BriefingBoard';
+import { CaseNotificationNotice } from '@/components/CaseNotificationNotice';
 import { caseAccessibleName, type InboxItemView } from '@/lib/inbox-item';
 
 /**
@@ -54,6 +55,7 @@ export function InboxItemCard({ view }: { view: InboxItemView }) {
 
       {view.impact ? <p className="inbox-card-impact">{view.impact}</p> : null}
       {view.work ? <p className="reg-hint">{view.work}</p> : null}
+      <CaseNotificationNotice notification={view.notification} />
 
       <dl className="inbox-card-meta">
         <div>

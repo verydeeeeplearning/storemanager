@@ -81,7 +81,10 @@ from src.infrastructure.persistence.wakeup_repository import PostgresWakeupLedge
 from src.infrastructure.runtime.automation_worker import (
     resolve_platform_service_principal_from_cursor,
 )
-from src.infrastructure.runtime.manager_case_control import PostgresManagerCaseControlCoordinator
+from src.infrastructure.runtime.manager_case_control import (
+    PostgresManagerCaseControlCoordinator,
+    _ref_ids,
+)
 
 _HANDOVER_REASONS = frozenset({"needs_human", "instruction_conflict", "source_stale"}) | (
     FRAMEWORK_LIMIT_KINDS
@@ -172,6 +175,11 @@ class PostgresManagerAgentFollowups(PostgresManagerAgentCaseNotes):
         self._retention_ref, self._retention_seconds = retention_policy_ref, retention_seconds
         self._attestations = attestations
         self._control = PostgresManagerCaseControlCoordinator(conn_factory, cases=cases)
+        from src.infrastructure.persistence.manager_case_notifications import (
+            PostgresManagerCaseNotifications,
+        )
+
+        self._notifications = PostgresManagerCaseNotifications(conn_factory)
 
     @contextmanager
     def _command(self, context: RunContext, case_id: str) -> Iterator[tuple[Any, Any, Any]]:
@@ -300,6 +308,7 @@ class PostgresManagerAgentFollowups(PostgresManagerAgentCaseNotes):
         now: datetime,
         *,
         conflicting_instructions: bool = False,
+        question_purpose: str = "facts",
     ) -> str:
         note_id = str(uuid5(UUID(receipt_id), kind))
         expiry = min(
@@ -309,7 +318,8 @@ class PostgresManagerAgentFollowups(PostgresManagerAgentCaseNotes):
         cur.execute(
             "INSERT INTO agent_manager_case_notes(tenant_id,note_id,receipt_id,case_id,store_id,"
             "owner_actor_id,kind,body,content_sha256,created_at,expires_at,retention_policy_ref,"
-            "conflicting_instructions) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            "conflicting_instructions,question_purpose) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
             (
                 access.tenant_id,
                 note_id,
@@ -324,6 +334,7 @@ class PostgresManagerAgentFollowups(PostgresManagerAgentCaseNotes):
                 expiry,
                 self._retention_ref,
                 conflicting_instructions,
+                question_purpose,
             ),
         )
         return f"manager-agent-case-{kind}:{note_id}"
@@ -892,15 +903,41 @@ class PostgresManagerAgentFollowups(PostgresManagerAgentCaseNotes):
         tool_call_id: str,
         *,
         conflicting_instructions: bool = False,
+        question_purpose: str = "facts",
+        artifact_ref: str | None = None,
+        expected_interaction_version: int | None = None,
     ) -> ManagerCase:
+        if (
+            question_purpose not in {"facts", "feedback"}
+            or (
+                question_purpose == "facts"
+                and (artifact_ref is not None or expected_interaction_version is not None)
+            )
+            or (question_purpose == "feedback" and conflicting_instructions)
+        ):
+            raise InvalidValue("facts, conflicting instructions and optional feedback are distinct")
         return self._hold(
             context,
             case_id,
             tool_call_id,
             action="ask_owner",
-            arguments={"question": question, "conflicting_instructions": conflicting_instructions},
+            arguments={
+                "question": question,
+                "conflicting_instructions": conflicting_instructions,
+                **(
+                    {
+                        "question_purpose": "feedback",
+                        "artifact_ref": artifact_ref,
+                        "expected_interaction_version": expected_interaction_version,
+                    }
+                    if question_purpose == "feedback"
+                    else {}
+                ),
+            },
             text=normalize_summary_body(mask_identity_in_model_text(question)),
             conflicting_instructions=conflicting_instructions,
+            feedback_artifact_ref=artifact_ref if question_purpose == "feedback" else None,
+            expected_interaction_version=expected_interaction_version,
         )
 
     def handover(
@@ -916,6 +953,45 @@ class PostgresManagerAgentFollowups(PostgresManagerAgentCaseNotes):
             arguments={"reason_code": reason_code},
         )
 
+    @staticmethod
+    def _feedback_has_pending_effects(cur: Any, case: ManagerCase, current_run_id: str) -> bool:
+        contacts = read_contact_authorities(cur, case)
+        approvals = sorted(
+            set(_ref_ids(case.approval_refs, "approval")) | set(contacts.approval_ids)
+        )
+        if approvals:
+            cur.execute(
+                "SELECT status FROM approval_requests WHERE tenant_id=%s AND id=ANY(%s::uuid[])",
+                (case.tenant_id, approvals),
+            )
+            rows = cur.fetchall()
+            if len(rows) != len(approvals) or any(row["status"] == "pending" for row in rows):
+                return True
+        outbox = sorted(set(_ref_ids(case.outbox_refs, "outbox")) | set(contacts.outbox_ids))
+        if outbox:
+            cur.execute(
+                "SELECT status FROM outbox WHERE tenant_id=%s AND id=ANY(%s::uuid[])",
+                (case.tenant_id, outbox),
+            )
+            rows = cur.fetchall()
+            terminal = {"dispatched", "cancelled", "dead_letter", "expired_unexecuted"}
+            if len(rows) != len(outbox) or any(row["status"] not in terminal for row in rows):
+                return True
+        runs = sorted(
+            (set(_ref_ids(case.run_refs, "run")) | set(contacts.run_ids)) - {current_run_id}
+        )
+        if runs:
+            cur.execute(
+                "SELECT status FROM graph_runs WHERE tenant_id=%s AND run_id=ANY(%s::uuid[])",
+                (case.tenant_id, runs),
+            )
+            rows = cur.fetchall()
+            if len(rows) != len(runs) or any(
+                row["status"] not in {state.value for state in TERMINAL_STATES} for row in rows
+            ):
+                return True
+        return False
+
     def _hold(
         self,
         context: RunContext,
@@ -926,13 +1002,64 @@ class PostgresManagerAgentFollowups(PostgresManagerAgentCaseNotes):
         arguments: dict[str, Any],
         text: str | None = None,
         conflicting_instructions: bool = False,
+        feedback_artifact_ref: str | None = None,
+        expected_interaction_version: int | None = None,
     ) -> ManagerCase:
         receipt_id, digest = self._key(context, action, case_id, call_id, arguments)
         with self._command(context, case_id) as (cur, access, source):
             replay = self._existing(cur, context, call_id, digest)
             if replay:
                 return _result_case(replay)
-            return self._hold_in_transaction(
+            interaction = None
+            artifact_expiry = None
+            if arguments.get("question_purpose") == "feedback":
+                if self._feedback_has_pending_effects(
+                    cur, source.current_case, context.identity.run_id
+                ):
+                    raise InvalidValue("optional feedback cannot interrupt pending approved work")
+                from src.infrastructure.persistence.manager_interaction import (
+                    PostgresManagerInteraction,
+                )
+
+                cur.execute(
+                    "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+                    (f"manager-interaction:{access.tenant_id}:{case_id}",),
+                )
+                interaction = PostgresManagerInteraction._get(
+                    cur, access, source.current_case.store_id, case_id
+                )
+                if (
+                    interaction is None
+                    or not feedback_artifact_ref
+                    or expected_interaction_version is None
+                ):
+                    raise InvalidValue(
+                        "feedback requires this Task's selected mode and current artifact"
+                    )
+                cur.execute(
+                    "SELECT LEAST(n.expires_at,t.expires_at) AS expires_at "
+                    "FROM agent_manager_case_notes n JOIN agent_manager_case_tool_receipts t "
+                    "ON t.tenant_id=n.tenant_id AND t.receipt_id=n.receipt_id "
+                    "WHERE n.tenant_id=%s AND n.case_id=%s AND n.store_id=%s "
+                    "AND n.owner_actor_id=%s AND n.kind='result' "
+                    "AND t.result_ref=%s AND t.after_version=%s AND n.expires_at>clock_timestamp()",
+                    (
+                        access.tenant_id,
+                        case_id,
+                        source.current_case.store_id,
+                        access.actor_id,
+                        feedback_artifact_ref,
+                        source.current_case.version,
+                    ),
+                )
+                artifact = cur.fetchone()
+                if (
+                    artifact is None
+                    or feedback_artifact_ref not in source.current_case.evidence_refs
+                ):
+                    raise InvalidValue("feedback artifact is not the current retained Case result")
+                artifact_expiry = artifact["expires_at"]
+            result = self._hold_in_transaction(
                 cur,
                 context,
                 access,
@@ -943,7 +1070,63 @@ class PostgresManagerAgentFollowups(PostgresManagerAgentCaseNotes):
                 action=action,
                 text=text,
                 conflicting_instructions=conflicting_instructions,
+                question_purpose=arguments.get("question_purpose", "facts"),
+                feedback_artifact_ref=feedback_artifact_ref if interaction is not None else None,
+                feedback_interaction_version=interaction.version + 1
+                if interaction is not None
+                else None,
             )
+            if interaction is not None:
+                from src.domain.entities.manager_task_feedback import TaskFeedbackBinding
+                from src.infrastructure.persistence.manager_interaction import (
+                    INTERACTION_NAMESPACE,
+                    _put,
+                    interaction_payload,
+                )
+                from src.infrastructure.persistence.manager_task_feedback import (
+                    save_feedback_binding,
+                )
+
+                note_id = str(uuid5(UUID(receipt_id), "question"))
+                interaction = interaction.request_feedback(
+                    cast(str, feedback_artifact_ref),
+                    note_id=note_id,
+                    case_version=result.version,
+                    expected_version=cast(int, expected_interaction_version),
+                    now=result.updated_at,
+                )
+                cur.execute(
+                    "SELECT expires_at FROM agent_manager_case_notes "
+                    "WHERE tenant_id=%s AND note_id=%s",
+                    (access.tenant_id, note_id),
+                )
+                note_expiry = cur.fetchone()["expires_at"]
+                _put(
+                    cur,
+                    access.tenant_id,
+                    [INTERACTION_NAMESPACE, access.actor_id],
+                    case_id,
+                    interaction_payload(interaction),
+                )
+                save_feedback_binding(
+                    cur,
+                    TaskFeedbackBinding(
+                        access.tenant_id,
+                        access.actor_id,
+                        source.current_case.store_id,
+                        case_id,
+                        note_id,
+                        cast(str, interaction.feedback_artifact_ref),
+                        interaction.version,
+                        min(
+                            interaction.expires_at,
+                            source.operational_expires_at,
+                            note_expiry,
+                            cast(datetime, artifact_expiry),
+                        ),
+                    ),
+                )
+            return result
 
     def _hold_in_transaction(
         self,
@@ -959,6 +1142,9 @@ class PostgresManagerAgentFollowups(PostgresManagerAgentCaseNotes):
         text: str | None = None,
         conflicting_instructions: bool = False,
         reason_code: str | None = None,
+        question_purpose: str = "facts",
+        feedback_artifact_ref: str | None = None,
+        feedback_interaction_version: int | None = None,
     ) -> ManagerCase:
         before, case, now = source.current_case, source.current_case, db_now(cur)
         intermediate = None
@@ -991,6 +1177,8 @@ class PostgresManagerAgentFollowups(PostgresManagerAgentCaseNotes):
             run_ref=f"manager-run:{context.identity.run_id}",
             now=now,
             question=text is not None,
+            feedback_artifact_ref=feedback_artifact_ref,
+            feedback_interaction_version=feedback_interaction_version,
         )
         self._stage(
             cur,
@@ -1017,7 +1205,11 @@ class PostgresManagerAgentFollowups(PostgresManagerAgentCaseNotes):
                 text,
                 now,
                 conflicting_instructions=conflicting_instructions,
+                question_purpose=question_purpose,
             )
+        self._notifications.publish_in_transaction(
+            cur, context, access, source, receipt_id=receipt_id
+        )
         contact = read_contact_authorities(cur, before)
         self._control._cancel_pending_approvals(
             cur, before, GucTenantScope(access.tenant_id), now, linked_ids=contact.approval_ids
@@ -1472,9 +1664,9 @@ class PostgresManagerAgentFollowups(PostgresManagerAgentCaseNotes):
         declaration = (snapshot.reviewed_payload.tool_arguments or {}).get(
             "autonomous_declaration", {}
         )
-        immediate_task = (
-            declaration.get("kind") == "task" and snapshot.reviewed_payload.feature_id == "F07"
-        )
+        immediate_task = declaration.get(
+            "kind"
+        ) == "task" and snapshot.reviewed_payload.feature_id in {"F05", "F07"}
         if declaration.get("kind") != "check" and not immediate_task:
             return None
         store_id, case_id = str(row["store_id"]), str(row["case_id"])
@@ -1493,7 +1685,11 @@ class PostgresManagerAgentFollowups(PostgresManagerAgentCaseNotes):
         ):
             raise PermissionDenied("accepted check differs from its exact current Case")
         now = db_now(cur)  # Caller clocks never create scheduling authority.
-        if immediate_task and case.lifecycle is CaseLifecycle.MONITORING:
+        if (
+            immediate_task
+            and case.feature_id == "F07"
+            and case.lifecycle is CaseLifecycle.MONITORING
+        ):
             recovery_ref = f"manager-inventory-completion-recovery:{snapshot_id}"
             cur.execute(
                 "SELECT app.inventory_completion_recovery_ready(%s,%s,%s,%s) AS ready",
@@ -1553,7 +1749,7 @@ class PostgresManagerAgentFollowups(PostgresManagerAgentCaseNotes):
             evidence_ref=f"accepted-intent:{snapshot_id}",
             event_id=str(uuid5(UUID(snapshot_id), f"{start_kind}-activated")),
             idempotency_key=source_ref,
-            immediate_inventory_task=immediate_task,
+            immediate_task=immediate_task,
         )
         result = self._cases.compare_and_set_in_transaction(
             cur, change, case.version, GucTenantScope(access.tenant_id), store_id=store_id

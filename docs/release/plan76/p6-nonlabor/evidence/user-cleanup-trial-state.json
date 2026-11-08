@@ -1,0 +1,31 @@
+{
+  "project": {
+    "exit": 0,
+    "data": {
+      "labels": {
+        "environment": "staging",
+        "managed-by": "codex",
+        "trial": "p76n-261105-70fc55"
+      },
+      "lifecycleState": "DELETE_REQUESTED",
+      "projectId": "storeos-p76n-261105-70fc55",
+      "projectNumber": "132294896472"
+    },
+    "error": null
+  },
+  "billing": {
+    "exit": 0,
+    "data": {
+      "billingEnabled": false,
+      "projectId": "storeos-p76n-261105-70fc55"
+    },
+    "error": null
+  },
+  "emergency-cleanup.json": {
+    "project_id": "storeos-p76n-261105-70fc55",
+    "reason": "twenty-minute cleanup reserve reached",
+    "at": "2026-11-05T15:45:28.529997+00:00",
+    "billing_unlink_exit": 0,
+    "project_delete_exit": 0
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "parent": "authoring-source-v6.json",
+  "surface": "cow-web-surface-v7.glb",
+  "arm_weights": "cow-arm-weights-v7.json",
+  "source_archive": "cow-authoring-source-v7.zip",
+  "archive_sha256": "9972e4f9ccd9e1fb452299f7082662b72ae6898e6e6bb29122d047a169c2c4ca",
+  "model_sha256": "40f8d9502523b8a0eac24c5ae07aac01dc5af36fe7e0964ce589b8d8611cb835",
+  "tools": {
+    "blender": "4.5.4",
+    "numpy": "1.26.4",
+    "three": "0.186.1"
+  },
+  "files": {
+    "trellis-motion-v7-web.npz": "4c55b31ecfc34348eaa9a1d3e39a2db23ca724b6d6822d46cf5f825b4e0e20d5",
+    "cow-motion-v7-surface.npz": "a68312a2c5fce3513b4b2aa0860aea68b3d0457154886310cf7698d647650247",
+    "cow-motion-v7-atlas.jpg": "3807f527feff7f5d498aa5f2bf2428f6b65fc5247e860c8c24c7643e02567091"
+  }
+}

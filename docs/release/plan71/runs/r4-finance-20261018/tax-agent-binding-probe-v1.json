@@ -1,0 +1,33 @@
+{
+  "created_at": "2026-10-18T17:36:28.778358+00:00",
+  "supported_kernel_features": [
+    "F03",
+    "F05",
+    "F06",
+    "F07"
+  ],
+  "current_f05_binding": {
+    "kernel_feature_id": "F05",
+    "product_feature_ids": [
+      "P71-F024",
+      "P71-F025"
+    ],
+    "capability_ref": "mon02",
+    "reader_tools": [
+      "manager_margin_evidence",
+      "manager_margin_compute"
+    ],
+    "accept_action": "accept_margin_work",
+    "result_fact": "result:margin_assessment",
+    "effect": "read_only"
+  },
+  "tax_product_feature": "P71-F027",
+  "tax_kernel_binding": null,
+  "source_sha256": {
+    "src/domain/services/manager_capability_bindings.py": "eb66e1799c6fa7c0c52fcff9dc69c562d4227f935751e6e2383fc6000923f511",
+    "src/domain/services/manager_workload_catalog.py": "13bbb9209a8e0af8b7260db7265d83ab03380e46d07a503f2e0c4ca7b72f1330",
+    "src/domain/services/standing_acceptance.py": "4ba9f7a20ce107c6ab8587b1dcb4a36b4a8f7577ef34d99f8f25c486fe786ad4",
+    "src/domain/entities/autonomous_manager_intents.py": "ecbb1f30419710866f9fe3eb10128c1d33a1057492ba10dce39406cfb8b0a4e4"
+  },
+  "boundary": "pure current domain lookups only; no intake, Case creation, authority change, Agent, model, PG or external execution"
+}

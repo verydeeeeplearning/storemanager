@@ -1,0 +1,36 @@
+{
+  "at": "2026-11-04T06:43:34.662746+00:00",
+  "method_policy": "GET only; no inference or deployment mutation",
+  "deployment": {
+    "http_status": 200,
+    "id": "30397c7a-433a-4300-be7a-6627f2859672",
+    "name": "storeos-plan76-p0-probe",
+    "status": "READY",
+    "url": "https://storeos-plan76-p0-probe-a7ad08cee0f75338809c9d17f27633e7.apac.langgraph.app",
+    "deployment_tier": "SERVERLESS_S",
+    "compute_tier": "SERVERLESS_S",
+    "database_tier": "SERVERLESS_S",
+    "active_revision_id": "cd6d1b08-a003-49dd-833f-f029949fbe0a",
+    "latest_revision_id": "cd6d1b08-a003-49dd-833f-f029949fbe0a",
+    "tracer_session_id": "01a19f75-3801-7abd-90b1-2d75971e2fb1",
+    "deployment_type": "dev_free_zero"
+  },
+  "free_count": {
+    "http_status": 200,
+    "count": 1
+  },
+  "billing": {
+    "http_status": 200,
+    "tier": "plus_10_2026",
+    "free_limit": 1,
+    "zero_enabled": true
+  },
+  "models": {
+    "http_status": 200,
+    "ids": [
+      "deepseek-flash",
+      "deepseek-v4-pro"
+    ]
+  },
+  "configured_model": "deepseek-v4-flash"
+}

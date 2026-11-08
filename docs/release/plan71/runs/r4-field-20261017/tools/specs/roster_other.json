@@ -1,0 +1,20 @@
+{
+ "out": "docs/release/plan71/runs/r4-field-20261017/roster-other-store-mutations.json",
+ "tests": ["test/integration/test_member_roster_other_store_pg.py"],
+ "mutations": [
+  {"name": "ended_other_grant_counted", "file": "src/infrastructure/api/control_plane.py",
+   "old": "\"AND other.user_id=membership.user_id AND other.status='active' \"",
+   "new": "\"AND other.user_id=membership.user_id \""},
+  {"name": "ended_own_row_gets_notice", "file": "src/infrastructure/api/control_plane.py",
+   "old": "\"AND membership.status='active'\"", "new": "\"AND TRUE\""},
+  {"name": "own_store_counted_as_other", "file": "src/infrastructure/api/control_plane.py",
+   "old": "\"AND other.store_id IS DISTINCT FROM membership.store_id \"", "new": "\"AND TRUE \""},
+  {"name": "manager_gets_store_names", "file": "src/infrastructure/api/control_plane.py",
+   "old": "[] if scoped else [str(name) for name in (row[\"other_names\"] or [])]",
+   "new": "[str(name) for name in (row[\"other_names\"] or [])]"},
+  {"name": "duplicate_grants_double_counted", "file": "src/infrastructure/api/control_plane.py",
+   "old": "count(DISTINCT other.store_id)", "new": "count(other.store_id)"},
+  {"name": "duplicate_names_repeated", "file": "src/infrastructure/api/control_plane.py",
+   "old": "array_agg(DISTINCT other_store.name)", "new": "array_agg(other_store.name)"}
+ ]
+}

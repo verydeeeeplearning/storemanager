@@ -1,0 +1,115 @@
+{
+  "baseline": "docs/release/plan76/p4/evidence/full-gate.json:source_after",
+  "files": {
+    ".env.example": {
+      "before": "9637ebd29add2a40009d99fbbdd5913b270163e7c28a74f517593cc257c40f80",
+      "after": "43e16651fe9f2e7876d344277dee23ed065298be73378880c5db2141cf71129a"
+    },
+    "deploy/gcp/production.env.example": {
+      "before": "a35c6f5903fa75319325d49e8252962d8d45daf98cc7143a3d6e9fd16b8ec82e",
+      "after": "bff18dde157b49230e25748be787f784d3b4ffac5f9ac4ff9fa8ceb89994966d"
+    },
+    "scripts/workers/run_agent_dispatcher.py": {
+      "before": null,
+      "after": "6f5e2c3676b93e8bbc8716bf97dc433e9a35e8afd743a5ed6bb2d9f33d5a82da"
+    },
+    "src/infrastructure/agent_execution/authority.py": {
+      "before": "c334f8e2f3472abe7370155990079d1ba7eac99deba1456c242ed47c9a6941db",
+      "after": "c9bba8ac5e79f63dd64b24836919344c26255490f4a912b2225724b08e3282db"
+    },
+    "src/infrastructure/agent_execution/dispatch.py": {
+      "before": null,
+      "after": "13977050ef683e527cc216da91fce5be31104d31f586a98ef52c562308d1d3c5"
+    },
+    "src/infrastructure/agent_execution/postgres_dispatch.py": {
+      "before": null,
+      "after": "189159b2b74075ea3aa3edf86c3a031492dddca88cb571ba21c02ce419d936c6"
+    },
+    "src/infrastructure/agent_execution/service.py": {
+      "before": "4961076e6480fba0777d37beb791107d0ae6905f82cc5338ce161f37df09d02d",
+      "after": "748c0db3afefdaf519d36cd494e54568628d056b1d25e25c9af10a5bcdaec528"
+    },
+    "src/infrastructure/agents/dossier_draft_seam.py": {
+      "before": "5c33e9cb6c5276f675b77ec21daec14135e65324fb69e9dc0c32be6949386595",
+      "after": "0e3270495462dc3346f7830485759cdd2697c3517b0cbf5272752035df3e4c40"
+    },
+    "src/infrastructure/api/feature_flags.py": {
+      "before": "72bfc7a456c32f5582b9831b03be06051f29bb67f1b45dbc4d7bcff732c13818",
+      "after": "934a6b5b01ce03a226a210ba16969ddb12a4600841978012a6c2f21b4a67fa6a"
+    },
+    "src/infrastructure/composition/agent_dispatch.py": {
+      "before": null,
+      "after": "d92f188a522e5b00d7a3e3e274f4e48e2e5452acd6db9d538ce859afed8ccda5"
+    },
+    "src/infrastructure/composition/remote_agent_projection.py": {
+      "before": null,
+      "after": "29f25089089bea213223b01447208d811652fa55fd243a41faf4f39f8656509f"
+    },
+    "src/infrastructure/governance/return_artifact.py": {
+      "before": "357eb4b218954b5317f91a38cc074e9e0a8f244b04fad0746ad3c7b49b6e15be",
+      "after": "c2a7a462bd7040a97742e50da8f78c2d7dc7c7a81afc3de2701c80284ebeb1fe"
+    },
+    "src/infrastructure/persistence/migrations/0382_agent_dispatch_poll.sql": {
+      "before": null,
+      "after": "3e6b6c994210a6b87737ac8256481604c507d1c01e9d7a11251218a07a6831ca"
+    },
+    "src/infrastructure/runtime/automation_scheduler.py": {
+      "before": "da81fda9e7088514120547900ca11640d99eaab78d76790ee67182ad9a09c8cd",
+      "after": "58cf130d7a47b122408c1212f1dcdd8aa07fd9963097e1ba461ca8991f4c577c"
+    },
+    "test/integration/agents/test_plan76_background_server.py": {
+      "before": null,
+      "after": "a1b13a3e622ec3aa66f095543089c6c27f43e94b3af128e1702bd99b2cf7cba2"
+    },
+    "test/support/plan76_p5_pass.py": {
+      "before": null,
+      "after": "dbc419100ca40e42612e7fc649e9c4232cfeaba346d2a3158550682e9e04b3c2"
+    },
+    "test/support/plan76_p5_seoul.py": {
+      "before": null,
+      "after": "ea555a11e2087bee8cb6b655c57e4dd4ec820f00b8d3be4cdbccdcc9a82106d7"
+    },
+    "test/support/plan76_p5_server.py": {
+      "before": null,
+      "after": "d9c3e71af32f7f29c91209b4d3cf075106b116b77a6f2ed87225e499d14177cf"
+    },
+    "test/unit/agents/test_agent_dispatch.py": {
+      "before": null,
+      "after": "03fdc1bebde55992d54d921b1f297c2462bb3cd98c7438a370310703375bc9e9"
+    },
+    "test/unit/agents/test_background_execution.py": {
+      "before": null,
+      "after": "243d3acb64a947f854b8802aa41d7d4c0f9aad73d03c263853af2c82024384b8"
+    },
+    "test/unit/agents/test_dispatch_queue.py": {
+      "before": null,
+      "after": "228370e285bc23a78312d16a475adca0f1509ce09fe7cfb91a0def9aa5f335bb"
+    },
+    "test/unit/agents/test_dossier_draft_seam.py": {
+      "before": "aabbb74ca7db5a74e18093a1b54bb5f243fba708b27524c6d93d487e50e075b1",
+      "after": "aa474c2e0d1e3129afd6b98c8454fa9e2e1297d4a07ea0ced8f420477b391118"
+    },
+    "test/unit/agents/test_remote_result_projection.py": {
+      "before": null,
+      "after": "487d63097151105e491c290e8e60445375f9e17a78bc3980f86bf3be5d2a0a6c"
+    },
+    "test/unit/deploy/test_agent_dispatch_worker.py": {
+      "before": null,
+      "after": "c23b01ddd9a5980b21afa93ca40c712e12d09f886b6be3994cac539d4d963294"
+    },
+    "test/unit/deploy/test_plan40_flag_deploy_wiring.py": {
+      "before": "a546cf5a2148d07cefe1d0668fab89c9c6779a5164f6b4a7b1ee4d6647914818",
+      "after": "92a5a492b5128e2202e7c970e5b6b9be6223d190be8a4a0b945f1134eb802e56"
+    },
+    "test/unit/runtime/test_automation_scheduler.py": {
+      "before": "f0ede26550af5c4f05dd7efcfe6efcc3c2cdbe2cf9108e9cea8a49799dd4c805",
+      "after": "dffc6a5e5f107a8f65e5be4038e2f9ad414018e0bff535289e1eb1ee9e5e1d38"
+    },
+    "web/lib/feature-flags.ts": {
+      "before": "418f9c728a6d359eee3f49209be2698765b2e77065db798d24b0847a289fa653",
+      "after": "0a8a8d0a9a7df4f511867e10bccbed06431fe86628ad91f853b1954800d10642"
+    }
+  },
+  "deleted": [],
+  "source_count": 10217
+}

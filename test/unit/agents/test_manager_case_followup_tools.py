@@ -1,3 +1,4 @@
+import json
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from uuid import uuid4
@@ -30,6 +31,7 @@ def setup():
                 lifecycle=SimpleNamespace(value="monitoring"),
                 commitment_id="server-commitment",
                 due_at=datetime(2026, 10, 10, tzinfo=UTC),
+                evidence_refs=("source:original", f"manager-agent-case-result:{case_id}"),
             )
 
         return perform
@@ -54,7 +56,7 @@ def test_framework_injects_the_call_identity_and_all_mutations_use_the_server_ca
         )
     ]
     model = ScriptedChatModel(responses=[*responses, final_message("기록했습니다")], calls=[])
-    create_agent(model=model, tools=list(tools), context_schema=StoreOsContext).invoke(
+    result = create_agent(model=model, tools=list(tools), context_schema=StoreOsContext).invoke(
         {"messages": [{"role": "system", "content": "실제 접수 업무를 확인합니다."}]},
         context=StoreOsContext(StoreId("store-001")),
     )
@@ -63,6 +65,12 @@ def test_framework_injects_the_call_identity_and_all_mutations_use_the_server_ca
         assert args[:2] == (context, case_id)
         assert args[-1] == f"actual-call-{index}"
     assert calls[3][2] == {"conflicting_instructions": True}
+    recorded = [message for message in result["messages"] if message.type == "tool"]
+    assert json.loads(recorded[1].content) == {
+        "case_version": 2,
+        "lifecycle": "monitoring",
+        "artifact_ref": f"manager-agent-case-result:{case_id}",
+    }
     for tool in tools:
         properties = tool.tool_call_schema.model_json_schema()["properties"]
         assert not {

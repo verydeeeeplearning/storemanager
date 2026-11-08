@@ -6,9 +6,10 @@ import json
 from dataclasses import replace
 from datetime import UTC, datetime
 from hashlib import sha256
-from typing import Any
+from typing import Any, cast
 from uuid import NAMESPACE_URL, uuid5
 
+from src.application.use_cases.product_actions import ProductIdentity, ProductRole
 from src.domain.entities.manager_conversation import (
     ConversationAccess,
     ConversationMessage,
@@ -17,8 +18,9 @@ from src.domain.entities.manager_conversation import (
     claim_message_processing,
     fail_message_processing,
 )
-from src.domain.entities.manager_responsibility import ManagerContractConflict
+from src.domain.entities.manager_responsibility import ManagerContractConflict, ManagerWorkScope
 from src.domain.entities.redacted_summary import normalize_summary_body
+from src.domain.entities.store_workflow import WorkflowConflict
 from src.domain.errors import InvalidValue, PermissionDenied, RunStopRequested
 from src.domain.interfaces.ports import ManagerAgentMessagesPort, RunContext
 from src.domain.services.async_handoff import VersionUnavailable
@@ -26,6 +28,7 @@ from src.domain.services.checkpoint_safety import mask_identity_in_model_text
 from src.domain.value_objects.run_state import TERMINAL_STATES
 from src.infrastructure.kernel.run_state_store import _to_state
 from src.infrastructure.persistence.manager_agent_wakeups import PostgresManagerAgentWakeups
+from src.infrastructure.persistence.manager_repository_access import PostgresManagerRepositoryAccess
 from src.infrastructure.persistence.wakeup_claim_repository import db_now
 
 _STORE_QUESTION = "어느 매장을 확인할까요? 매장을 선택한 뒤 다시 말씀해 주세요."
@@ -64,8 +67,10 @@ class PostgresManagerAgentMessages(ManagerAgentMessagesPort):
         return row
 
     @staticmethod
-    def _require_lease(cur: Any, row: Any, context: RunContext) -> None:
-        if row["stop_requested_at"] is not None:
+    def _require_lease(
+        cur: Any, row: Any, context: RunContext, *, allow_stopped: bool = False
+    ) -> None:
+        if row["stop_requested_at"] is not None and not allow_stopped:
             raise RunStopRequested("manager run was stopped before publication")
         if (
             type(context.run_version) is not int
@@ -144,105 +149,137 @@ class PostgresManagerAgentMessages(ManagerAgentMessagesPort):
         )
         return self._processing._persist_processing(cur, claimed)
 
+    def _require_workflow_result(
+        self, cur: Any, access: ConversationAccess, context: RunContext, message_id: str
+    ) -> None:
+        cur.execute(
+            "SELECT selected_store_id,workflow_run_id FROM agent_conversation_messages "
+            "WHERE tenant_id=%s AND message_id=%s",
+            (access.tenant_id, message_id),
+        )
+        source = cur.fetchone()
+        if source is None or source["workflow_run_id"] is None:
+            return
+        store_id = str(source["selected_store_id"])
+        scope = ManagerWorkScope(access.tenant_id, store_id)
+        identity = ProductIdentity(
+            access.tenant_id, access.actor_id, cast(ProductRole, access.role), store_id
+        )
+        metadata = PostgresManagerRepositoryAccess(self._processing._connect)
+        actor = metadata.resolve_human(identity, scope=scope)
+        metadata.bind_in_transaction(cur, scope, actor)
+        cur.execute(
+            "SELECT status,agent_run_id FROM store_workflow_runs WHERE tenant_id=%s "
+            "AND store_id=%s AND run_id=%s AND requested_by=%s FOR SHARE",
+            (access.tenant_id, store_id, source["workflow_run_id"], access.actor_id),
+        )
+        workflow = cur.fetchone()
+        if (
+            workflow is None
+            or workflow["status"] not in {"completed", "withheld", "cancelled", "failed"}
+            or str(workflow["agent_run_id"]) != context.identity.run_id
+        ):
+            raise WorkflowConflict("저장된 업무를 먼저 실행한 뒤 확인한 결과를 알려 주세요.")
+
     def publish_answer(self, context: RunContext, text: str, tool_call_id: str) -> str:
+        access = self._wakeups.resolve_access(context)
+        with self._processing._session(access) as cur:
+            return self.publish_answer_in_transaction(cur, context, text, tool_call_id)
+
+    def publish_answer_in_transaction(
+        self, cur: Any, context: RunContext, text: str, tool_call_id: str
+    ) -> str:
         if not isinstance(tool_call_id, str) or not 0 < len(tool_call_id) <= 200:
             raise InvalidValue("manager answer requires its bounded tool call identity")
         text = normalize_summary_body(mask_identity_in_model_text(text))
         digest = sha256(text.encode()).hexdigest()
         access = self._wakeups.resolve_access(context)
         message_id = str(context.identity.authority_context["manager_message_id"])
-        with self._processing._session(access) as cur:
-            self._wakeups.validate_in_transaction(cur, access, context, lock=True)
-            item, receipt = self._processing._locked_processing(
-                cur, message_id, access, db_now(cur)
+        self._wakeups.validate_in_transaction(cur, access, context, lock=True)
+        item, receipt = self._processing._locked_processing(cur, message_id, access, db_now(cur))
+        row = self._run(cur, context.identity.run_id, access.tenant_id, lock=True)
+        self._require_lease(cur, row, context)
+        self._require_workflow_result(cur, access, context, message_id)
+        published = self._published(cur, access.tenant_id, message_id)
+        if published is not None:
+            if str(published["run_id"]) != context.identity.run_id:
+                raise ManagerContractConflict("answer belongs to another manager run")
+            if published["tool_call_id"] == tool_call_id and published["content_sha256"] != digest:
+                raise ManagerContractConflict("same manager answer call changed its body")
+            return str(published["result_message_id"])
+        if receipt.status is MessageProcessingStatus.COMPLETED:
+            raise PermissionDenied("manager source completed outside its publication ledger")
+        if receipt.status is MessageProcessingStatus.FAILED:
+            raise PermissionDenied("failed manager source cannot publish an answer")
+        receipt = self._settlement_claim(
+            cur, receipt, owner=f"manager-run:{context.identity.run_id}"
+        )
+        result_id = str(
+            uuid5(
+                NAMESPACE_URL,
+                f"manager-answer:{access.tenant_id}:{context.identity.run_id}:{tool_call_id}",
             )
-            row = self._run(cur, context.identity.run_id, access.tenant_id, lock=True)
-            self._require_lease(cur, row, context)
-            published = self._published(cur, access.tenant_id, message_id)
-            if published is not None:
-                if str(published["run_id"]) != context.identity.run_id:
-                    raise ManagerContractConflict("answer belongs to another manager run")
-                if (
-                    published["tool_call_id"] == tool_call_id
-                    and published["content_sha256"] != digest
-                ):
-                    raise ManagerContractConflict("same manager answer call changed its body")
-                return str(published["result_message_id"])
-            if receipt.status is MessageProcessingStatus.COMPLETED:
-                raise PermissionDenied("manager source completed outside its publication ledger")
-            if receipt.status is MessageProcessingStatus.FAILED:
-                raise PermissionDenied("failed manager source cannot publish an answer")
-            receipt = self._settlement_claim(
-                cur, receipt, owner=f"manager-run:{context.identity.run_id}"
-            )
-            result_id = str(
-                uuid5(
-                    NAMESPACE_URL,
-                    f"manager-answer:{access.tenant_id}:{context.identity.run_id}:{tool_call_id}",
-                )
-            )
-            now = db_now(cur)
-            content = self._processing._prepare(
-                cur,
-                replace(
-                    item,
-                    expires_at=min(
-                        item.expires_at,
-                        datetime.fromisoformat(
-                            str(context.identity.authority_context["manager_input_expires_at"])
-                        ),
+        )
+        now = db_now(cur)
+        content = self._processing._prepare(
+            cur,
+            replace(
+                item,
+                expires_at=min(
+                    item.expires_at,
+                    datetime.fromisoformat(
+                        str(context.identity.authority_context["manager_input_expires_at"])
                     ),
                 ),
-                text,
-                now,
-            )
-            result = ConversationMessage(
+            ),
+            text,
+            now,
+        )
+        result = ConversationMessage(
+            access.tenant_id,
+            item.conversation_id,
+            result_id,
+            result_id,
+            item.last_sequence + 1,
+            "assistant",
+            content,
+            now,
+        )
+        assert receipt.lease_owner is not None
+        self._processing.complete_in_transaction(
+            cur,
+            message_id,
+            access,
+            result,
+            owner=receipt.lease_owner,
+            expected_generation=receipt.claim_generation,
+            now=now,
+        )
+        self._wakeups.validate_in_transaction(cur, access, context)
+        self._require_lease(cur, self._run(cur, context.identity.run_id, access.tenant_id), context)
+        cur.execute(
+            "INSERT INTO agent_manager_message_publications(tenant_id,source_message_id,"
+            "conversation_id,acting_for_actor_id,run_id,tool_call_id,content_sha256,"
+            "result_message_id,kind,producer_run_version,producer_lease_owner,created_at) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,'answer',%s,%s,%s)",
+            (
                 access.tenant_id,
-                item.conversation_id,
-                result_id,
-                result_id,
-                item.last_sequence + 1,
-                "assistant",
-                content,
-                now,
-            )
-            assert receipt.lease_owner is not None
-            self._processing.complete_in_transaction(
-                cur,
                 message_id,
-                access,
-                result,
-                owner=receipt.lease_owner,
-                expected_generation=receipt.claim_generation,
-                now=now,
-            )
-            self._wakeups.validate_in_transaction(cur, access, context)
-            self._require_lease(
-                cur, self._run(cur, context.identity.run_id, access.tenant_id), context
-            )
-            cur.execute(
-                "INSERT INTO agent_manager_message_publications(tenant_id,source_message_id,"
-                "conversation_id,acting_for_actor_id,run_id,tool_call_id,content_sha256,"
-                "result_message_id,kind,producer_run_version,producer_lease_owner,created_at) "
-                "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,'answer',%s,%s,%s)",
-                (
-                    access.tenant_id,
-                    message_id,
-                    item.conversation_id,
-                    access.actor_id,
-                    context.identity.run_id,
-                    tool_call_id,
-                    digest,
-                    result_id,
-                    context.run_version,
-                    context.lease_owner,
-                    db_now(cur),
-                ),
-            )
-            self._audit(
-                cur, access, message_id, result_id, context.identity.run_id, "manager_agent_answer"
-            )
-            return result_id
+                item.conversation_id,
+                access.actor_id,
+                context.identity.run_id,
+                tool_call_id,
+                digest,
+                result_id,
+                context.run_version,
+                context.lease_owner,
+                db_now(cur),
+            ),
+        )
+        self._audit(
+            cur, access, message_id, result_id, context.identity.run_id, "manager_agent_answer"
+        )
+        return result_id
 
     @staticmethod
     def _audit(

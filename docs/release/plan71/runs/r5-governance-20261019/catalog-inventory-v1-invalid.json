@@ -1,0 +1,8 @@
+{
+  "invalid_inventory": "catalog-inventory-v1.json",
+  "artifact_sha256": "805fd166a0747b0a93c48bf4fb41b3ef4d3b9db9e0ef4dc1b123811303cde55f",
+  "valid": false,
+  "do_not_use_counts": true,
+  "reason": "Driver returned sql_identifier array as str; zero scoped table count is an audit tool error, not real catalog state.",
+  "follow_up": "catalog-inventory-v2.json"
+}

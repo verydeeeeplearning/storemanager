@@ -1,0 +1,18 @@
+{
+  "at": "2026-10-24T23:30:46.763293+00:00",
+  "removed_owned_container": "storeos-workflow-gate-20261025",
+  "id": "02d0320c00077be99a41adc40b290d8d7682ccf1f46b12906f11fc5041a73749",
+  "test_databases": [
+    "storeos_plan71_eval_workflow_full_20261025_v11",
+    "storeos_plan71_eval_workflow_full_20261025_v12",
+    "storeos_plan71_eval_workflow_full_20261025_v13",
+    "storeos_plan71_eval_workflow_harness_20261025",
+    "storeos_plan71_eval_workflow_profile_20261025",
+    "storeos_plan71_eval_workflow_wage_20261025",
+    "storeos_plan71_workflow_full_20261025_v10",
+    "storeos_workflow_consent_diag_20261025",
+    "storeos_workflow_storage_v11fix_20261025"
+  ],
+  "remaining_clients_before_stop": 0,
+  "preserved": "Actual55574/storeos_dev, existing collector, preview33381/API33384/auth33382 and all source/evidence files. No other container/image/volume removed."
+}

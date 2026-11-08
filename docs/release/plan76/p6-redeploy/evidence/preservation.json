@@ -1,0 +1,12 @@
+{
+  "prior_sql_files": 327,
+  "prior_sql_changed": [],
+  "new_sql": [
+    "src/infrastructure/persistence/migrations/0388_workspace_bootstrap_login.sql"
+  ],
+  "root_dependencies_match_prior_gate": {
+    "uv.lock": true,
+    "pnpm-lock.yaml": true,
+    "pyproject.toml": true
+  }
+}

@@ -1,0 +1,7 @@
+[
+  "infra/terraform/envs/staging/README.md",
+  "infra/terraform/envs/staging/main.tf",
+  "infra/terraform/envs/staging/tests/staging.tftest.hcl",
+  "scripts/db/migrate_storeos.py",
+  "test/unit/deploy/test_storeos_migrations.py"
+]

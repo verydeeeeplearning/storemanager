@@ -593,42 +593,6 @@ describe('본문 그리드', () => {
   });
 });
 
-describe('떠 있는 진입점과 본문 여백', () => {
-  /*
-    🔴 우하단 진입점(`.mgr-ask-entry`)이 표의 **조작요소를 덮었다** (리뷰 C-11 · 1024×768 에서
-       `자세히 보기`·`자세히` 버튼). 처방은 *"본문 아래 여백을 진입점 높이만큼"* 이고 그것은
-       들어와 있다 — 그런데 **두 값의 관계가 어디에도 적혀 있지 않았다.**
-
-    🔒 진입점의 크기를 바꾸면 여백은 그대로 남고 그때부터 다시 덮는다. 그 실패는 **스크롤을
-       끝까지 내렸을 때만** 보이므로 화면을 열어 보는 것으로는 안 잡힌다. 그래서 둘이
-       **같은 토큰에서 나온다**를 못박는다.
-
-    ⚠️ 스크롤 *중간*의 덮음은 이 여백으로 못 막는다(`position: fixed`). 키보드 사용자에게는
-       D-02 의 비켜서기(`data-yield`)가 답한다 — `ManagerAskEntry.test.tsx`.
-  */
-  it('🔴 본문 아래 여백이 진입점 크기에서 나온다', () => {
-    const entry = ruleBody(css, '.mgr-ask-entry') ?? '';
-    const content = ruleBody(css, '.pos-content') ?? '';
-    expect(entry, '.mgr-ask-entry 규칙이 없다').not.toBe('');
-    expect(content, '.pos-content 규칙이 없다').not.toBe('');
-
-    // 진입점이 쓰는 두 토큰(높이 · 바닥 여백)이 본문 여백 식에도 있어야 한다.
-    for (const token of ['--touch-min', '--s-5']) {
-      expect(entry, `진입점이 ${token} 을 안 쓴다 — 이 검사의 전제가 깨졌다`).toContain(token);
-      expect(
-        content,
-        `본문 아래 여백이 ${token} 과 무관하다 — 진입점이 커지면 마지막 줄을 덮는다`,
-      ).toContain(token);
-    }
-    expect(content, '아래 여백이 계산식이 아니다').toMatch(/padding:[^;]*calc\(/);
-  });
-
-  it('🔒 위 검사가 공허하지 않다 — 규칙 조회가 아무거나 돌려주지 않는다 (대조)', () => {
-    expect(ruleBody(css, '.no-such-floating-entry')).toBeNull();
-    expect(ruleBody(css, '.mgr-ask-entry')).toBeTruthy();
-  });
-});
-
 /* ─────────────────────────────────────────────────────────────────────────────
    점선 테두리 (PLAN_55 Phase C10)
 

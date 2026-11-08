@@ -109,3 +109,30 @@ test('매장이 하나뿐이면 그 이름만 보여준다 [E0]', async ({ page,
 
   await expect(storeTrigger(page, '성수점')).toBeVisible();
 });
+
+for (const width of [320, 1440]) {
+  test(`🔒 ${width}px 에서 상호 앞부분은 조각으로 남지 않고, 지점 이름은 늘 보인다 [E0 · break-ui]`, async ({ page, seedTo }) => {
+    // 앞부분이 남은 폭 2px 을 받아 '빵굽는언니 성수점'이 'ı 성수점'으로 보였다.
+    await page.setViewportSize({ width, height: 844 });
+    await seedTo('onboarding:worst-many');
+    await page.goto('/onboarding');
+    const names = await page.locator('.pos-storepick-current .pos-storepick-name--split').evaluateAll((elements) =>
+      elements
+        .filter((element) => element.checkVisibility())
+        .map((element) => {
+          const box = element.getBoundingClientRect();
+          const head = element.querySelector('.pos-storepick-name-head')!.getBoundingClientRect();
+          const tail = element.querySelector('.pos-storepick-name-tail')!.getBoundingClientRect();
+          const headShown = head.top < box.bottom - 1 ? head.width : 0;
+          return { headShown, tailShown: tail.top < box.bottom - 1 ? tail.width : 0, label: element.closest('button')!.textContent };
+        }),
+    );
+    expect(names.length, '매장 선택 버튼을 못 찾았다').toBeGreaterThan(0);
+    for (const name of names) {
+      expect(name.headShown === 0 || name.headShown >= 20, `앞부분 조각 ${name.headShown}px`).toBe(true);
+      expect(name.tailShown).toBeGreaterThan(0);
+      // 숨긴 앞부분도 접근성 이름에는 남는다.
+      expect(name.label).toContain('빵굽는언니');
+    }
+  });
+}

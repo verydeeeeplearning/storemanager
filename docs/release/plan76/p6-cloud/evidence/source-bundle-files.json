@@ -1,0 +1,13 @@
+{
+  "docs/operations/GCP_ENVIRONMENT_STATUS.md": "ca4f7cf4e0ca72f0468fb6fc23ff42d64197cee06434a0b7d892faa2ff88237e",
+  "docs/plans/PLAN_00_index.md": "8be1c18bc6172906250dea8fa55ab97ad6cfacb4607e5866b694faad42577313",
+  "docs/plans/PLAN_76_langsmith_agent_platform_migration.md": "4925dee75a523cbff79919e08231fe89a443a95bf77dd4011dd13e721d276d46",
+  "docs/release/plan76/HANDOFF_next_agent_20261101.md": "86ddee456ef556c796b7d989f86842f016c29f976f0b6f49338833dc5fecc102",
+  "docs/release/plan76/p6-cloud/REPORT_trial_20261105.md": "b15e9c928e134d5e913dcedc2899835e21e631844799bdcf3278ee7e08e2249f",
+  "docs/release/plan76/p6-image/REPORT_images_20261105.md": "f2a4f65658d4dee770c9067f2616ab491110b16407524d0b509ea682a98fc706",
+  "infra/terraform/envs/staging/README.md": "6670afe4a4fe80fc08d2c8de58301214130e8936c4146a9b3a1eb46907079288",
+  "infra/terraform/envs/staging/main.tf": "11fd83447b5cd0f3f65d798c85c9121ec3c9a5056d0a9ae7ddeca4ca8883efea",
+  "infra/terraform/envs/staging/tests/staging.tftest.hcl": "c4b2dc249baebdfcb65772d45f994f764e0a66b00bdddacb5fb398777337926f",
+  "scripts/db/migrate_storeos.py": "204488a52ef2e8aa3aa66b510fd3e3c83caa6672632c5e8a972f60600f61f69f",
+  "test/unit/deploy/test_storeos_migrations.py": "8fd27cc0829c8beaa9671193f60cc3ca1bac46f7a097d756368b1634a0a84c4e"
+}

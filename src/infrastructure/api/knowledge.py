@@ -27,7 +27,9 @@ from __future__ import annotations
 import base64
 import binascii
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from dataclasses import fields
 from typing import Any, NoReturn
 from uuid import UUID
 
@@ -54,12 +56,14 @@ from src.domain.services.knowledge_quota import (
 )
 from src.domain.services.knowledge_upload_policy import (
     DEFAULT_MAX_UPLOAD_BYTES,
+    AcceptedDocument,
     accept_document,
+    document_identity_for,
     storage_key_for,
 )
-from src.domain.value_objects.knowledge import DocumentRef
+from src.domain.value_objects.knowledge import DocumentRef, IngestStatus
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
-from src.infrastructure.api.authz import require_store_in_scope
+from src.infrastructure.api.authz import active_membership_store_ids, require_store_in_scope
 from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _log = logging.getLogger("storeos.api.knowledge")
@@ -153,15 +157,63 @@ class PostgresKnowledgeUploadService:
             identity.tenant_id, actor_id=identity.actor_id, actor_role=identity.role
         )
 
-    def _require_store(self, identity: ProductIdentity, store_id: str) -> None:
-        """매장 범위 확인 — store_mgr 는 자기 매장 한정(§3 step1 · Q3).
+    def _require_store(self, identity: ProductIdentity, store_id: str | None) -> None:
+        """전역 업로드도 현재 멤버십을 확인하고 매장 지정 시 범위를 검사합니다.
 
         🔒 JWT 의 `store_id` 를 믿는 것이 아니라 **멤버십**을 다시 본다.
         """
         with self._connect() as conn, conn.transaction():
             self._scope(identity).apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
-                require_store_in_scope(cur, identity, store_id, store_lock=None)
+                if store_id is None:
+                    active_membership_store_ids(cur, identity)
+                else:
+                    require_store_in_scope(cur, identity, store_id, store_lock=None)
+
+    @contextmanager
+    def _upload_admission(self, identity: ProductIdentity) -> Iterator[None]:
+        """동일 테넌트의 사용량 검사·원본 선택·저장·큐 입력을 직렬화합니다."""
+        key = f"knowledge-upload:{UUID(identity.tenant_id)}"
+        with self._connect() as conn:
+            conn.autocommit = True
+            conn.execute("SELECT pg_advisory_lock(hashtextextended(%s,0))", (key,))
+            try:
+                yield
+            finally:
+                conn.execute("SELECT pg_advisory_unlock(hashtextextended(%s,0))", (key,))
+
+    def _existing_upload(
+        self, identity: ProductIdentity, store_id: str | None, content_hash: str
+    ) -> tuple[DocumentRef, str, IngestStatus] | None:
+        scoped_id = document_identity_for(
+            tenant_id=identity.tenant_id, store_id=store_id, content_hash=content_hash
+        )
+        with self._connect() as conn, conn.transaction():
+            self._scope(identity).apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT tenant_id,scope,doc_id,storage_key,content_type,content_hash,"
+                    "source_type,trust_level,review_status,sensitivity,uploader_actor_id,"
+                    "uploader_role,store_id,uploader_context,size_bytes,idempotency_key,status "
+                    "FROM okf_ingest_jobs WHERE tenant_id=%s AND scope='tenant' "
+                    "AND store_id IS NOT DISTINCT FROM %s AND content_hash=%s "
+                    "AND doc_id IN (%s,%s) "
+                    "ORDER BY (doc_id=%s) DESC,created_at,track_id LIMIT 1",
+                    (
+                        identity.tenant_id,
+                        store_id,
+                        content_hash,
+                        content_hash,
+                        scoped_id,
+                        content_hash,
+                    ),
+                )
+                row = cur.fetchone()
+        if row is None:
+            return None
+        values = {field.name: row[field.name] for field in fields(DocumentRef)}
+        values["tenant_id"] = str(values["tenant_id"])
+        return DocumentRef(**values), str(row["idempotency_key"]), IngestStatus(row["status"])
 
     def _recent_upload_count(self, identity: ProductIdentity) -> int:
         """최근 1시간 업로드 수 — **append-only 카운터**를 센다.
@@ -239,8 +291,27 @@ class PostgresKnowledgeUploadService:
                 raise PermissionDenied(
                     "매장 매니저는 테넌트 전역 지식 문서를 올릴 수 없다 — storeId 를 지정하라"
                 )
-        else:
+
+        # 대기 중 권한이 바뀌었을 수 있으므로 잠금을 얻은 뒤 현재 멤버십을 확인합니다.
+        with self._upload_admission(identity):
             self._require_store(identity, store_id)
+            return self._upload_locked(identity, body, store_id, accepted, data)
+
+    def _upload_locked(
+        self,
+        identity: ProductIdentity,
+        body: KnowledgeUploadBody,
+        store_id: str | None,
+        accepted: AcceptedDocument,
+        data: bytes,
+    ) -> dict[str, Any]:
+        existing = self._existing_upload(identity, store_id, accepted.content_hash)
+        doc_id = document_identity_for(
+            tenant_id=identity.tenant_id, store_id=store_id, content_hash=accepted.content_hash
+        )
+        idempotency_key = doc_id if existing is None else existing[1]
+        if existing is not None and existing[2] == IngestStatus.PURGING:
+            raise IllegalTransition("이 문서는 파기 처리 중이다 — 완료 후 다시 업로드하라")
 
         # 🔒 상한은 **저장 전에** 본다. 뒤에 두면 거부된 요청도 객체를 남긴다.
         #
@@ -250,7 +321,7 @@ class PostgresKnowledgeUploadService:
             self._recent_upload_count(identity), max_per_window=self._max_uploads_per_hour
         )
         check_within_quota(
-            self._usage_excluding(identity, accepted.content_hash),
+            self._usage_excluding(identity, idempotency_key),
             incoming_bytes=accepted.size,
             max_documents=self._max_documents,
             max_total_bytes=self._max_total_bytes,
@@ -259,23 +330,26 @@ class PostgresKnowledgeUploadService:
         #    실패한 시도가 카운터에 안 남아, 실패를 반복하는 스크립트가 상한을 우회한다.
         #    반대 오차(안 올라간 건이 세지는 것)는 상한을 **조이는** 쪽이라 안전하다.
         self._record_upload_event(identity)
-        key = storage_key_for(
-            tenant_id=identity.tenant_id,
-            store_id=store_id,
-            content_hash=accepted.content_hash,
-            extension=accepted.extension,
+        key = (
+            storage_key_for(
+                tenant_id=identity.tenant_id,
+                store_id=store_id,
+                content_hash=accepted.content_hash,
+                extension=accepted.extension,
+            )
+            if existing is None
+            else existing[0].storage_key
         )
         # append-only — 같은 내용이면 덮어쓰지 않는다(내용 주소라 키가 같다).
         if not self._storage.exists(key):
-            self._storage.put(key, data, content_type=accepted.content_type)
+            content_type = accepted.content_type if existing is None else existing[0].content_type
+            self._storage.put(key, data, content_type=content_type)
 
         ref = DocumentRef(
             tenant_id=identity.tenant_id,
             scope="tenant",
-            # 🔒 문서 신원 = 내용. 이것이 계획서가 말한 *"`content_hash` 중복차단"* 이다 —
-            #    같은 테넌트에 같은 바이트를 다시 올려도 문서는 하나다. 워크스페이스가
-            #    테넌트 단위라 매장이 달라도 같은 문서로 보는 것이 맞다(매장은 provenance).
-            doc_id=accepted.content_hash,
+            # 새 원본은 매장·전역 범위별로 분리하고 기존 신원은 재사용합니다.
+            doc_id=doc_id,
             storage_key=key,
             content_type=accepted.content_type,
             content_hash=accepted.content_hash,
@@ -289,16 +363,17 @@ class PostgresKnowledgeUploadService:
             uploader_context=body.uploader_context,
             size_bytes=accepted.size,
         )
-        # 멱등키 = content_hash. 큐의 UNIQUE(tenant_id, idempotency_key) 가 그대로 중복차단이
-        # 되고, 재업로드는 새 잡이 아니라 **기존 track_id** 를 돌려받는다.
-        track_id = self._ingestion.enqueue(ref, idempotency_key=accepted.content_hash)
+        if existing is not None:
+            ref = existing[0]
+        track_id = self._ingestion.enqueue(ref, idempotency_key=idempotency_key)
         return {
             "trackId": track_id,
+            "storeId": ref.store_id,
             "docId": ref.doc_id,
             "storageKey": key,
             "contentHash": accepted.content_hash,
             "size": accepted.size,
-            "ingestStatus": "pending",
+            "ingestStatus": str(self._ingestion.status(track_id, self._scope(identity))),
         }
 
     def request_purge(self, identity: ProductIdentity, doc_id: str) -> dict[str, Any]:
@@ -324,8 +399,32 @@ class PostgresKnowledgeUploadService:
         except ValueError as exc:
             # 형식이 아닌 값은 조회하지 않는다 — 존재 여부를 되묻게 하지 않는다.
             raise LookupError("unknown track id") from exc
-        state = self._ingestion.status(normalized, self._scope(identity))
-        return {"trackId": normalized, "ingestStatus": str(state)}
+        with self._connect() as conn, conn.transaction():
+            self._scope(identity).apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                cur.execute(
+                    "SELECT track_id::text,store_id,status FROM okf_ingest_jobs "
+                    "WHERE tenant_id=%s AND track_id=%s FOR SHARE",
+                    (identity.tenant_id, normalized),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    raise LookupError("unknown track id")
+                store_id = row["store_id"]
+                try:
+                    if store_id is None:
+                        if identity.role not in _TENANT_WIDE_UPLOAD_ROLES:
+                            raise PermissionDenied("tenant-wide job requires a tenant owner")
+                        active_membership_store_ids(cur, identity)
+                    else:
+                        require_store_in_scope(cur, identity, store_id, store_lock=None)
+                except PermissionDenied as exc:
+                    raise LookupError("unknown track id") from exc
+        return {
+            "trackId": normalized,
+            "storeId": store_id,
+            "ingestStatus": str(IngestStatus(row["status"])),
+        }
 
 
 def create_knowledge_router(
@@ -372,7 +471,7 @@ def create_knowledge_router(
         return {"status": "created", **created}
 
     # 🔒 **문서와 잡을 다른 경로에 둔다.** 둘은 다른 식별자다 — 잡은 `trackId`(업로드 1회),
-    #    문서는 `docId`(내용 해시). 같은 URL 모양에 두면 동사에 따라 뜻이 달라져, 클라이언트가
+    #    문서는 `docId`(원본 신원). URL이 같으면 동사에 따라 뜻이 바뀌고 클라이언트가
     #    한쪽 id 를 다른 쪽에 넣어도 **경로는 맞고 결과만 틀린다**(가장 찾기 어려운 종류다).
     @router.get("/v1/knowledge/ingest-jobs/{track_id}")
     def read_status(track_id: str, request: Request) -> dict[str, object]:

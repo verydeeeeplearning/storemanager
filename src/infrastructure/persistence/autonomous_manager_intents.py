@@ -190,6 +190,13 @@ class PostgresAutonomousManagerIntents:
             PostgresManagerAgentMessages._require_lease(cur, row, context)
         if context.policy.delegation_policy_ref != "manager-internal-v1":
             raise PermissionDenied("autonomous proposals require their actual internal policy")
+        target = cur.execute(
+            "SELECT target_case_id FROM agent_conversation_messages WHERE tenant_id=%s "
+            "AND message_id=%s",
+            (access.tenant_id, context.identity.authority_context["manager_message_id"]),
+        ).fetchone()
+        if target is not None and target["target_case_id"] is not None:
+            raise InvalidValue("a targeted Task instruction cannot open new work")
         return row
 
     def _source(self, cur: Any, context: RunContext) -> Any:
@@ -528,6 +535,21 @@ class PostgresAutonomousManagerIntents:
 
         if self._standing_delegation is None:
             return None, None
+        cur.execute(
+            "SELECT value FROM agent_store WHERE tenant_id=%s AND namespace=%s AND key=%s",
+            (
+                access.tenant_id,
+                ["manager_message_interaction", access.actor_id],
+                drafts[0].source_message_id,
+            ),
+        )
+        selection = cur.fetchone()
+        if (
+            selection is not None
+            and selection["value"].get("choice_required")
+            and not selection["value"].get("mode")
+        ):
+            return None, "interaction_choice_required"
         store_id = drafts[0].payload.scope.store_id
         if store_id is None:
             raise PermissionDenied("proposal has no bound store")
@@ -560,7 +582,16 @@ class PostgresAutonomousManagerIntents:
             saved,
             reviews,
             idempotency_key=self._standing_key(context, tool_call_id),
-            request_hash=_hash([asdict(value) for value in reviews]),
+            request_hash=_hash(
+                [
+                    {
+                        k: v
+                        for k, v in asdict(value).items()
+                        if k != "interaction_mode" or v is not None
+                    }
+                    for value in reviews
+                ]
+            ),
             delegation=readings,
         )
         return receipt, None
@@ -825,7 +856,12 @@ class PostgresAutonomousManagerIntents:
             or len({r.intent_id for r in reviews}) != len(reviews)
         ):
             raise InvalidValue("acceptance requires one to twenty unique exact reviews")
-        request_hash = _hash([asdict(value) for value in reviews])
+        request_hash = _hash(
+            [
+                {k: v for k, v in asdict(value).items() if k != "interaction_mode" or v is not None}
+                for value in reviews
+            ]
+        )
         with self._processing._session(access) as cur:
             self._fence(cur, access)
             cur.execute(
@@ -1097,6 +1133,25 @@ class PostgresAutonomousManagerIntents:
                     if snapshot.delegation_policy_refs is not None
                     else None,
                     snapshot.delegation_compiled_digest,
+                ),
+            )
+            from src.infrastructure.persistence.manager_interaction import (
+                initialize_task_interaction,
+            )
+
+            initialize_task_interaction(
+                cur,
+                tenant_id=access.tenant_id,
+                store_id=store_id,
+                case_id=case_id,
+                actor_id=access.actor_id,
+                source_message_id=draft.source_message_id,
+                now=now,
+                expires_at=expiry,
+                selected_mode=next(
+                    review.interaction_mode
+                    for review in reviews
+                    if review.intent_id == draft.intent_id
                 ),
             )
             outcomes.append(

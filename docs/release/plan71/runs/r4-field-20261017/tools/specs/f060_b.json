@@ -1,0 +1,9 @@
+{
+ "out": "docs/release/plan71/runs/r4-field-20261017/labor-records-governance-mutations-c.json",
+ "tests": ["test/integration/test_labor_records_governance_pg.py"],
+ "mutations": [
+  {"name": "manifest_counts_wrong_table", "file": "src/infrastructure/governance/store.py",
+   "old": "\"SELECT count(*) AS count FROM attendance_manual_entries WHERE tenant_id=%s AND store_id=%s\",",
+   "new": "\"SELECT count(*) AS count FROM attendance_records WHERE tenant_id=%s AND store_id=%s\","}
+ ]
+}

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ICON_NAMES, type IconName } from './icons';
 import { primaryNav } from './nav';
+import { withSpriteCopy } from '@/test/sprite-sandbox';
 
 /**
  * UI 아이콘 스프라이트가 설계 정본과 어긋나지 않는가 (PLAN_55 Phase A).
@@ -28,24 +29,23 @@ function sprite(): string {
   return readFileSync(SPRITE, 'utf8');
 }
 
-function check(): void {
+function check(webRoot = process.cwd()): void {
   execFileSync('node', ['scripts/build-icon-sprite.mjs', '--check'], {
-    cwd: process.cwd(),
+    cwd: webRoot,
+    windowsHide: true,
     stdio: 'pipe',
   });
 }
 
 /** 파일을 고쳐 센서를 흔들어 본 뒤 반드시 되돌린다. */
-function withMutated(mutate: (text: string) => string, assert: () => void): void {
-  const original = readFileSync(SPRITE, 'utf8');
-  try {
+function withMutated(mutate: (text: string) => string, assert: (webRoot: string) => void): void {
+  withSpriteCopy('icon', (copy, webRoot) => {
+    const original = readFileSync(copy, 'utf8');
     const mutated = mutate(original);
     expect(mutated, '뮤테이션이 아무것도 안 바꿨다 — 대조가 공허하다').not.toBe(original);
-    writeFileSync(SPRITE, mutated, 'utf8');
-    assert();
-  } finally {
-    writeFileSync(SPRITE, original, 'utf8');
-  }
+    writeFileSync(copy, mutated, 'utf8');
+    assert(webRoot);
+  });
 }
 
 describe('UI 아이콘 스프라이트', () => {
@@ -110,9 +110,13 @@ describe('UI 아이콘 스프라이트', () => {
   });
 
   it('🔒 공허한 통과 방지 — 심볼을 지우면 drift 검사가 실제로 실패한다', () => {
+    const published = sprite();
     withMutated(
       (text) => text.replace('id="ic-bell"', 'id="ic-bell-x"'),
-      () => expect(() => check()).toThrow(),
+      (webRoot) => {
+        expect(sprite()).toBe(published);
+        expect(() => check(webRoot)).toThrow();
+      },
     );
   });
 

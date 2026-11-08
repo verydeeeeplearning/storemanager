@@ -1,0 +1,26 @@
+{
+  "checked_at": "2026-11-03T03:43:04.356082+00:00",
+  "tenant_b_thread": "01a19f80-d7ee-7713-ab42-aa9e0bdd2bbf",
+  "stored_tenant": "synthetic-b",
+  "b_own_read": 200,
+  "a_cross_read": 404,
+  "workspace_key_without_custom_token": 401,
+  "server_info_status": 200,
+  "server_info_keys": [
+    "version",
+    "langgraph_py_version",
+    "flags",
+    "host"
+  ],
+  "server_versions": {
+    "version": "0.13.3",
+    "langgraph_py_version": "1.2.11"
+  },
+  "secret_names": [
+    "LANGGRAPH_AES_KEY",
+    "P0_PROBE_TENANT_TOKENS"
+  ],
+  "deployment_type": "dev_free_zero",
+  "deployment_tier": "SERVERLESS_S",
+  "revision_id": "cd6d1b08-a003-49dd-833f-f029949fbe0a"
+}

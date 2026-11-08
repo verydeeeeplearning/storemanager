@@ -17,6 +17,10 @@ from src.domain.entities.manager_conversation import ConversationAccess
 from src.domain.entities.manager_memory import MAX_MEMORY_BYTES, ManagerMemory
 from src.domain.entities.manager_responsibility import ManagerContractConflict
 from src.domain.errors import InvalidValue, PermissionDenied
+from src.domain.services.memory_selection import (
+    MEMORY_CONTEXT_BUDGET_BYTES,
+    MEMORY_QUERY_BUDGET_BYTES,
+)
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
 
 _log = logging.getLogger("storeos.api.manager_memory")
@@ -58,7 +62,13 @@ class ManagerMemoryPageDTO(BaseModel):
     items: list[ManagerMemoryDTO]
 
 
-def memory_dto(memory: ManagerMemory) -> ManagerMemoryDTO:
+class ManagerMemoryContextDTO(BaseModel):
+    context: str
+
+
+def memory_dto(memory: ManagerMemory | ManagerMemoryDTO) -> ManagerMemoryDTO:
+    if isinstance(memory, ManagerMemoryDTO):
+        return memory
     payload = asdict(memory)
     payload["expires_at"] = memory.expires_at.isoformat()
     return ManagerMemoryDTO.model_validate(payload)
@@ -107,6 +117,28 @@ def create_manager_memory_router(
         return ConversationAccess(
             value.tenant_id, value.actor_id, frozenset({store_id}), value.role
         )
+
+    @router.get("/context", response_model=ManagerMemoryContextDTO)
+    def memory_context(
+        store_id: Annotated[UUID, Query()],
+        request: Request,
+        query: Annotated[str | None, Query(max_length=200)] = None,
+        budget_bytes: Annotated[
+            int, Query(ge=1, le=MEMORY_QUERY_BUDGET_BYTES)
+        ] = MEMORY_CONTEXT_BUDGET_BYTES,
+    ) -> ManagerMemoryContextDTO:
+        try:
+            owner = identity(request)
+            return ManagerMemoryContextDTO(
+                context=configured().context(
+                    access(owner, str(store_id)),
+                    store_id=str(store_id),
+                    query=query,
+                    budget_bytes=budget_bytes,
+                )
+            )
+        except (PermissionDenied, InvalidValue, ManagerContractConflict, DatabaseError) as exc:
+            _fail(exc)
 
     @router.get("", response_model=ManagerMemoryPageDTO)
     def list_memories(

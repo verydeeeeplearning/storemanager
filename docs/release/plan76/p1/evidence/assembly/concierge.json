@@ -1,0 +1,562 @@
+{
+  "original": {
+    "tools": [
+      {
+        "name": "retrieve_store_profile",
+        "description": "매장 정합정보 — 업종·면적·인허가·영업시간. 적격 판정의 입력.\n\n반환: status(found/absent/unknown/stale) + triggers_search + items[].\nstore_id는 시스템이 자동으로 채웁니다. 값을 지어내지 마세요 — 무시되고 덮어써집니다.",
+        "schema": {
+          "properties": {
+            "store_id": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "store_id"
+          ],
+          "title": "retrieve_store_profile",
+          "type": "object"
+        }
+      },
+      {
+        "name": "retrieve_criteria",
+        "description": "이 매장에 적용되는 기준집합. 법정·계약·사용자 명시·벤치마크.\n\n반환: status(found/absent/unknown/stale) + triggers_search + items[].\nstore_id는 시스템이 자동으로 채웁니다. 값을 지어내지 마세요 — 무시되고 덮어써집니다.",
+        "schema": {
+          "properties": {
+            "store_id": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "store_id"
+          ],
+          "title": "retrieve_criteria",
+          "type": "object"
+        }
+      },
+      {
+        "name": "retrieve_owner_operations",
+        "description": "사장님 운영 기록 — 발주·정산·인사 등 사장님이 실제로 한 일.\n\n반환: status(found/absent/unknown/stale) + triggers_search + items[].\nstore_id는 시스템이 자동으로 채웁니다. 값을 지어내지 마세요 — 무시되고 덮어써집니다.",
+        "schema": {
+          "properties": {
+            "store_id": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "store_id"
+          ],
+          "title": "retrieve_owner_operations",
+          "type": "object"
+        }
+      },
+      {
+        "name": "retrieve_case_history",
+        "description": "케이스 원장 — 에이전트가 내린 처분 이력. 읽기 전용.\n\n반환: status(found/absent/unknown/stale) + triggers_search + items[].\nstore_id는 시스템이 자동으로 채웁니다. 값을 지어내지 마세요 — 무시되고 덮어써집니다.",
+        "schema": {
+          "properties": {
+            "store_id": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "store_id"
+          ],
+          "title": "retrieve_case_history",
+          "type": "object"
+        }
+      },
+      {
+        "name": "retrieve_external_notice",
+        "description": "수집된 공고·법령 문서 검색. 비어도 없다고 단정하지 않는다.\n\n반환: status(found/absent/unknown/stale) + triggers_search + items[].\nstore_id는 시스템이 자동으로 채웁니다. 값을 지어내지 마세요 — 무시되고 덮어써집니다.",
+        "schema": {
+          "properties": {
+            "store_id": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "store_id"
+          ],
+          "title": "retrieve_external_notice",
+          "type": "object"
+        }
+      },
+      {
+        "name": "emit_signal",
+        "description": "검토를 거쳐 사장님에게 알림을 보냅니다.\n\n호출하면 검토 게이트가 먼저 돕니다. 근거가 없거나, 이 매장에 해당하지 않거나,\n이미 열린 케이스와 같거나, 아직 알릴 때가 아니면 알림은 나가지 않고 그 사유가\n돌아옵니다. 사유를 받으면 우회하려 하지 말고 그대로 받아들이십시오 —\n모든 처분은 원장에 남습니다.\n\nevidence는 앵커 3종(source_uri/anchor/quote)을 모두 갖춰야 합니다.\n근거가 없으면 빈 배열로 두십시오. 지어낸 근거는 검토에서 걸립니다.\n\nstore_id와 case_id는 시스템이 채웁니다. 값을 지어내지 마십시오.\nqueued·app_published는 수신자 도달이 아닙니다. suppressed이면 detail과 retry_at을 읽고\n같은 알림을 즉시 반복하지 마십시오. pending_outcome은 기존 발송의 결과 확인이 필요합니다.",
+        "schema": {
+          "properties": {
+            "judgment_type": {
+              "title": "Judgment Type",
+              "type": "string"
+            },
+            "criterion_source": {
+              "title": "Criterion Source",
+              "type": "string"
+            },
+            "claim": {
+              "title": "Claim",
+              "type": "string"
+            },
+            "evidence": {
+              "items": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "title": "Evidence",
+              "type": "array"
+            },
+            "impact_score": {
+              "title": "Impact Score",
+              "type": "number"
+            },
+            "deadline": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Deadline"
+            },
+            "proposed_action": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Proposed Action"
+            },
+            "case_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Case Id"
+            },
+            "store_id": {
+              "default": "",
+              "title": "Store Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "judgment_type",
+            "criterion_source",
+            "claim",
+            "evidence",
+            "impact_score"
+          ],
+          "title": "emit_signal",
+          "type": "object"
+        }
+      },
+      {
+        "name": "draft",
+        "description": "안내문·메시지 초안을 만듭니다. 초안은 바깥으로 나가지 않으니 자유롭게 쓰십시오.\n실제 게시·전달은 execute로 사장님 승인을 거쳐야 합니다.",
+        "schema": {
+          "properties": {
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "body": {
+              "title": "Body",
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "body"
+          ],
+          "title": "draft",
+          "type": "object"
+        }
+      },
+      {
+        "name": "agent_execute",
+        "description": "매장을 대신해 실제 행동을 집행합니다(게시·직원 전달 등).\n\n이 툴은 사람 승인을 거칩니다 — 호출하면 사장님이 승인/편집/거부합니다. 거부되면\n그대로 받아들이십시오. action은 무엇을 하는지, detail은 그 내용입니다.\n\nstore_id는 시스템이 채웁니다. 값을 지어내지 마십시오.",
+        "schema": {
+          "properties": {
+            "action": {
+              "title": "Action",
+              "type": "string"
+            },
+            "detail": {
+              "title": "Detail",
+              "type": "string"
+            },
+            "store_id": {
+              "default": "",
+              "title": "Store Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "detail"
+          ],
+          "title": "agent_execute",
+          "type": "object"
+        }
+      }
+    ],
+    "middleware": [
+      {
+        "type": "TenantScopeMiddleware"
+      },
+      {
+        "type": "RunAuthorityMiddleware"
+      },
+      {
+        "type": "ReviewGate"
+      },
+      {
+        "type": "ModelCallBudget",
+        "max_model_calls": 400
+      },
+      {
+        "type": "IdentityOutputGuard"
+      },
+      {
+        "type": "HumanInTheLoopMiddleware",
+        "interrupt_on": {
+          "agent_execute": {
+            "allowed_decisions": [
+              "approve",
+              "edit",
+              "reject"
+            ]
+          }
+        }
+      }
+    ],
+    "system_prompt": null,
+    "skills": null,
+    "permissions": [
+      {
+        "operations": [
+          "write"
+        ],
+        "paths": [
+          "/ledger/**"
+        ],
+        "mode": "deny"
+      },
+      {
+        "operations": [
+          "write"
+        ],
+        "paths": [
+          "/shared/**"
+        ],
+        "mode": "deny"
+      }
+    ],
+    "context_schema": "<class 'src.infrastructure.agents.context.StoreOsContext'>",
+    "store_type": "InMemoryStore",
+    "backend_type": "CompositeBackend",
+    "model_type": "ScriptedChatModel",
+    "checkpointer": "NoneType",
+    "subagents": []
+  },
+  "factory": {
+    "tools": [
+      {
+        "name": "retrieve_store_profile",
+        "description": "매장 정합정보 — 업종·면적·인허가·영업시간. 적격 판정의 입력.\n\n반환: status(found/absent/unknown/stale) + triggers_search + items[].\nstore_id는 시스템이 자동으로 채웁니다. 값을 지어내지 마세요 — 무시되고 덮어써집니다.",
+        "schema": {
+          "properties": {
+            "store_id": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "store_id"
+          ],
+          "title": "retrieve_store_profile",
+          "type": "object"
+        }
+      },
+      {
+        "name": "retrieve_criteria",
+        "description": "이 매장에 적용되는 기준집합. 법정·계약·사용자 명시·벤치마크.\n\n반환: status(found/absent/unknown/stale) + triggers_search + items[].\nstore_id는 시스템이 자동으로 채웁니다. 값을 지어내지 마세요 — 무시되고 덮어써집니다.",
+        "schema": {
+          "properties": {
+            "store_id": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "store_id"
+          ],
+          "title": "retrieve_criteria",
+          "type": "object"
+        }
+      },
+      {
+        "name": "retrieve_owner_operations",
+        "description": "사장님 운영 기록 — 발주·정산·인사 등 사장님이 실제로 한 일.\n\n반환: status(found/absent/unknown/stale) + triggers_search + items[].\nstore_id는 시스템이 자동으로 채웁니다. 값을 지어내지 마세요 — 무시되고 덮어써집니다.",
+        "schema": {
+          "properties": {
+            "store_id": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "store_id"
+          ],
+          "title": "retrieve_owner_operations",
+          "type": "object"
+        }
+      },
+      {
+        "name": "retrieve_case_history",
+        "description": "케이스 원장 — 에이전트가 내린 처분 이력. 읽기 전용.\n\n반환: status(found/absent/unknown/stale) + triggers_search + items[].\nstore_id는 시스템이 자동으로 채웁니다. 값을 지어내지 마세요 — 무시되고 덮어써집니다.",
+        "schema": {
+          "properties": {
+            "store_id": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "store_id"
+          ],
+          "title": "retrieve_case_history",
+          "type": "object"
+        }
+      },
+      {
+        "name": "retrieve_external_notice",
+        "description": "수집된 공고·법령 문서 검색. 비어도 없다고 단정하지 않는다.\n\n반환: status(found/absent/unknown/stale) + triggers_search + items[].\nstore_id는 시스템이 자동으로 채웁니다. 값을 지어내지 마세요 — 무시되고 덮어써집니다.",
+        "schema": {
+          "properties": {
+            "store_id": {
+              "title": "Store Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "store_id"
+          ],
+          "title": "retrieve_external_notice",
+          "type": "object"
+        }
+      },
+      {
+        "name": "emit_signal",
+        "description": "검토를 거쳐 사장님에게 알림을 보냅니다.\n\n호출하면 검토 게이트가 먼저 돕니다. 근거가 없거나, 이 매장에 해당하지 않거나,\n이미 열린 케이스와 같거나, 아직 알릴 때가 아니면 알림은 나가지 않고 그 사유가\n돌아옵니다. 사유를 받으면 우회하려 하지 말고 그대로 받아들이십시오 —\n모든 처분은 원장에 남습니다.\n\nevidence는 앵커 3종(source_uri/anchor/quote)을 모두 갖춰야 합니다.\n근거가 없으면 빈 배열로 두십시오. 지어낸 근거는 검토에서 걸립니다.\n\nstore_id와 case_id는 시스템이 채웁니다. 값을 지어내지 마십시오.\nqueued·app_published는 수신자 도달이 아닙니다. suppressed이면 detail과 retry_at을 읽고\n같은 알림을 즉시 반복하지 마십시오. pending_outcome은 기존 발송의 결과 확인이 필요합니다.",
+        "schema": {
+          "properties": {
+            "judgment_type": {
+              "title": "Judgment Type",
+              "type": "string"
+            },
+            "criterion_source": {
+              "title": "Criterion Source",
+              "type": "string"
+            },
+            "claim": {
+              "title": "Claim",
+              "type": "string"
+            },
+            "evidence": {
+              "items": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "title": "Evidence",
+              "type": "array"
+            },
+            "impact_score": {
+              "title": "Impact Score",
+              "type": "number"
+            },
+            "deadline": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Deadline"
+            },
+            "proposed_action": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Proposed Action"
+            },
+            "case_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Case Id"
+            },
+            "store_id": {
+              "default": "",
+              "title": "Store Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "judgment_type",
+            "criterion_source",
+            "claim",
+            "evidence",
+            "impact_score"
+          ],
+          "title": "emit_signal",
+          "type": "object"
+        }
+      },
+      {
+        "name": "draft",
+        "description": "안내문·메시지 초안을 만듭니다. 초안은 바깥으로 나가지 않으니 자유롭게 쓰십시오.\n실제 게시·전달은 execute로 사장님 승인을 거쳐야 합니다.",
+        "schema": {
+          "properties": {
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "body": {
+              "title": "Body",
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "body"
+          ],
+          "title": "draft",
+          "type": "object"
+        }
+      },
+      {
+        "name": "agent_execute",
+        "description": "매장을 대신해 실제 행동을 집행합니다(게시·직원 전달 등).\n\n이 툴은 사람 승인을 거칩니다 — 호출하면 사장님이 승인/편집/거부합니다. 거부되면\n그대로 받아들이십시오. action은 무엇을 하는지, detail은 그 내용입니다.\n\nstore_id는 시스템이 채웁니다. 값을 지어내지 마십시오.",
+        "schema": {
+          "properties": {
+            "action": {
+              "title": "Action",
+              "type": "string"
+            },
+            "detail": {
+              "title": "Detail",
+              "type": "string"
+            },
+            "store_id": {
+              "default": "",
+              "title": "Store Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "detail"
+          ],
+          "title": "agent_execute",
+          "type": "object"
+        }
+      }
+    ],
+    "middleware": [
+      {
+        "type": "TenantScopeMiddleware"
+      },
+      {
+        "type": "RunAuthorityMiddleware"
+      },
+      {
+        "type": "ReviewGate"
+      },
+      {
+        "type": "ModelCallBudget",
+        "max_model_calls": 400
+      },
+      {
+        "type": "IdentityOutputGuard"
+      },
+      {
+        "type": "HumanInTheLoopMiddleware",
+        "interrupt_on": {
+          "agent_execute": {
+            "allowed_decisions": [
+              "approve",
+              "edit",
+              "reject"
+            ]
+          }
+        }
+      }
+    ],
+    "system_prompt": null,
+    "skills": null,
+    "permissions": [
+      {
+        "operations": [
+          "write"
+        ],
+        "paths": [
+          "/ledger/**"
+        ],
+        "mode": "deny"
+      },
+      {
+        "operations": [
+          "write"
+        ],
+        "paths": [
+          "/shared/**"
+        ],
+        "mode": "deny"
+      }
+    ],
+    "context_schema": "<class 'src.infrastructure.agents.context.StoreOsContext'>",
+    "store_type": "InMemoryStore",
+    "backend_type": "CompositeBackend",
+    "model_type": "ScriptedChatModel",
+    "checkpointer": "NoneType",
+    "subagents": []
+  }
+}

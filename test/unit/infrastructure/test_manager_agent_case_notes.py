@@ -11,7 +11,7 @@ from src.domain.entities.manager_agent_followup import hold_manager_agent_case
 from src.domain.entities.manager_case import transition_manager_case
 from src.domain.entities.manager_conversation import ConversationAccess
 from src.domain.errors import InvalidValue, PermissionDenied
-from src.domain.value_objects.manager import CaseLifecycle
+from src.domain.value_objects.manager import CaseLifecycle, NextActionKind
 from src.infrastructure.persistence.manager_agent_case_notes import PostgresManagerAgentCaseNotes
 from src.infrastructure.persistence.manager_case_repository import _action_json
 from test.unit.domain.test_manager_agent_operational_input import NOW, source
@@ -37,8 +37,15 @@ class Cursor:
         elif "c.next_user_action->>'kind'" in sql:
             self.reader.order.append("metadata")
             wire = _action_json(self.reader.case.next_user_action)
-            expected = params[-2] if "c.next_user_action->>'kind'=%s" in sql else "provide_facts"
-            self.rows = [self.reader.row] if wire and wire.obj["kind"] == expected else []
+            expected, purpose, case_id = params[5:8]
+            self.rows = (
+                [self.reader.row]
+                if wire
+                and wire.obj["kind"] == expected
+                and self.reader.row["question_purpose"] == purpose
+                and (case_id is None or self.reader.row["case_id"] == case_id)
+                else []
+            )
         else:
             self.reader.order.append("metadata")
             self.rows = [self.reader.row]
@@ -109,6 +116,7 @@ class Reader(PostgresManagerAgentCaseNotes):
             store_id=self.case.store_id,
             tenant_id=self.case.tenant_id,
             kind="question",
+            question_purpose="facts",
             body="어느 지시를 먼저 적용할까요?",
             # Mirrors the 0230 column: this question asks which instruction wins.
             conflicting_instructions=True,
@@ -210,6 +218,31 @@ def test_pending_questions_are_bounded_and_require_current_decision_head(reader)
     assert reader.pending_questions(reader.access, store_id=reader.case.store_id) == ()
     with pytest.raises(InvalidValue):
         reader.pending_questions(reader.access, store_id=reader.case.store_id, limit=101)
+
+
+def test_pending_questions_keep_facts_and_feedback_queues_separate(reader):
+    reader.row["question_purpose"] = "feedback"
+    reader.case = replace(
+        reader.case,
+        next_user_action=replace(
+            reader.case.next_user_action, kind=NextActionKind.PROVIDE_FEEDBACK
+        ),
+    )
+    assert reader.pending_questions(reader.access, store_id=reader.case.store_id) == ()
+    notes = reader.pending_questions(reader.access, store_id=reader.case.store_id, _feedback=True)
+    assert len(notes) == 1 and notes[0].note_id == reader.note_id
+
+
+def test_pending_questions_filter_the_requested_case_before_locking(reader):
+    assert (
+        reader.pending_questions(reader.access, store_id=reader.case.store_id, case_id=str(uuid4()))
+        == ()
+    )
+    assert "case" not in reader.order
+    notes = reader.pending_questions(
+        reader.access, store_id=reader.case.store_id, case_id=reader.case.case_id
+    )
+    assert len(notes) == 1 and notes[0].note_id == reader.note_id
 
 
 @pytest.mark.parametrize("change", ["case_version", "owner", "role", "store", "reference"])

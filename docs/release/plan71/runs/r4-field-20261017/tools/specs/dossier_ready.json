@@ -1,0 +1,18 @@
+{
+ "out": "docs/release/plan71/runs/r4-field-20261017/dossier-ready-mutations.json",
+ "tests": ["test/integration/test_dossier_ready_guard_pg.py"],
+ "mutations": [
+  {"name": "any_review_passes",
+   "file": "src/infrastructure/persistence/migrations/0346_p71_dossier_ready_latest_artifact.sql",
+   "old": "      AND r.artifact_version=(\n        SELECT max(a.artifact_version) FROM grant_dossier_artifacts a\n        WHERE a.tenant_id=NEW.tenant_id AND a.case_id=NEW.case_id\n      )\n",
+   "new": ""},
+  {"name": "oldest_artifact_review_passes",
+   "file": "src/infrastructure/persistence/migrations/0346_p71_dossier_ready_latest_artifact.sql",
+   "old": "SELECT max(a.artifact_version)",
+   "new": "SELECT min(a.artifact_version)"},
+  {"name": "decision_unchecked",
+   "file": "src/infrastructure/persistence/migrations/0346_p71_dossier_ready_latest_artifact.sql",
+   "old": "      AND r.decision='approved_for_manual_submission'\n",
+   "new": ""}
+ ]
+}

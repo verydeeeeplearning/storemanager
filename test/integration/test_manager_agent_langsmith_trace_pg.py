@@ -93,7 +93,6 @@ def script():
         ),
         ("조사할 근거가 없습니다.", ()),
         ("", (ModelToolCall("manager_answer", {"text": "확인했습니다."}, "answer-one"),)),
-        ("확인 결과를 대화에 저장했습니다.", ()),
     ]
 
 
@@ -116,7 +115,7 @@ def test_a_native_run_reaches_langsmith_as_one_trace_with_ledger_usage(productio
 
     paid = ledger(env, claimed.run_id)
     turns = [b for b in bodies if b["name"] == "model.turn"]
-    assert len(turns) == len(paid) == len(calls) == 4
+    assert len(turns) == len(paid) == len(calls) == len(script()) == 3
     assert sorted(t["extra"]["metadata"]["cost_ref"] for t in turns) == sorted(
         f"model-budget:{request_id}" for request_id in paid
     )

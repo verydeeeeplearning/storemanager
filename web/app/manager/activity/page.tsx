@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { AgentOwnerShell } from '@/components/AgentOwnerShell';
+import { BackLink } from '@/components/BackLink';
+import { AppShell } from '@/components/AppShell';
 import { ManagerActivitySurface } from '@/components/ManagerActivitySurface';
 import { probeManagerConversations } from '@/lib/manager-server';
 import { loadStoreContext } from '@/lib/store-context-server';
@@ -12,8 +13,9 @@ export default async function ManagerActivityPage() {
   const [probe, { selected }] = await Promise.all([probeManagerConversations(), loadStoreContext()]);
   const gate = await managerShellGate(probe);
   if (gate.kind === 'closed') return gate.page;
-  return <AgentOwnerShell active="work" title="활동 기록" subtitle="진행 중인 일과 다음 확인을 살펴봐요"
-    role={gate.role} degraded={gate.degraded}>
+  return <AppShell active="work" title="활동 기록" subtitle="진행 중인 일과 다음 확인을 살펴봐요"
+    identity={{ initial: '', role: gate.role }} degraded={gate.degraded}>
+    <BackLink href="/manager/work" label="맡긴 일" />
     <ManagerActivitySurface key={selected?.id ?? 'no-store'} store={selected} />
-  </AgentOwnerShell>;
+  </AppShell>;
 }

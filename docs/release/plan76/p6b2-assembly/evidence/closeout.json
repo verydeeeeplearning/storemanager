@@ -1,0 +1,40 @@
+{
+  "at": "2026-11-04T06:32:48.647879+00:00",
+  "gate_status": "passed",
+  "source_count": 10303,
+  "gate_markdown_count": 727,
+  "source_still_unchanged": true,
+  "source_path_set_unchanged": true,
+  "locks_unchanged": {
+    "uv.lock": true,
+    "pnpm-lock.yaml": true,
+    "pyproject.toml": true
+  },
+  "evaluation_ports_closed": {
+    "20290": true,
+    "20390": true,
+    "20489": true
+  },
+  "head": "c87dc5a99ac2b3d7e78eb6ff5e8bd5374ffac0c5",
+  "branch": "codex/plan71-handoff-20261017",
+  "bundle_files": 48,
+  "source_bundle_sha256": "c75373bfd80aef8b5e41eca2cb93961dd95ea58e9dd8d1ad976aea8d6fd1c7fb",
+  "versions": {
+    "langgraph": "1.2.11",
+    "langgraph-api": "0.13.3",
+    "langgraph-sdk": "0.4.2",
+    "langgraph-cli": "0.4.33",
+    "langchain": "1.3.15",
+    "langchain-core": "1.5.4",
+    "deepagents": "0.7.5",
+    "psycopg": "3.3.4"
+  },
+  "final_document_sha256": {
+    "docs/release/plan76/p6b2-assembly/REPORT_assembly_20261104.md": "6685e3937de9c490eb7f9ada7c182030a3471b84b55869f74f0d29ca4daa1eb7",
+    "docs/release/plan76/p6b2-assembly/ASSEMBLY_global_20261104.md": "ffcffb0110a522301b68a44f95dd8560763d0e543b840f1f25fafba587cc2494",
+    "docs/release/plan76/HANDOFF_next_agent_20261101.md": "fe947e73e38f58cb853fb70eaa014acb25518021ab05e2a978ce471c849d4341",
+    "docs/plans/PLAN_76_langsmith_agent_platform_migration.md": "dc17db74034fc0f2510758189a1923df7f4f5297abe9fe7cfc9152c948cf0335",
+    "docs/plans/PLAN_00_index.md": "91bd71926e6ae4a6274f9dd4f16a910dbcb51fe13d0b8104ade36ca45e378154"
+  },
+  "boundary": "Final documentation updated only after the successful gate; production source unchanged. No commit/push/deploy/paid inference."
+}

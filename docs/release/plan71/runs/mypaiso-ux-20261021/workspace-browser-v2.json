@@ -1,0 +1,48 @@
+{
+  "environment": "Actual Next/BFF with loopback synthetic API; no actual Agent/model/PG run",
+  "checks": {
+    "desktop": {
+      "conversation": "성수점 · 디자인 검증용 매니저 대화",
+      "menu": [
+        "매니저",
+        "맡긴 일",
+        "오늘",
+        "알림함",
+        "운영",
+        "우리 가게",
+        "등록 진행",
+        "설정"
+      ],
+      "modal": null,
+      "overflow": false,
+      "path": "/store",
+      "store": "성수점 · 디자인 검증용",
+      "width": 1208
+    },
+    "mobile": {
+      "focusInside": true,
+      "modal": "true",
+      "overflow": false,
+      "path": "/store",
+      "width": 302
+    },
+    "close": {
+      "closed": true,
+      "focusReturned": true
+    }
+  },
+  "priorChecks": [
+    "store → today → ops preserved draft and store",
+    "store switch cleared prior conversation and draft",
+    "mobile More → Settings → panel opened without route replacement"
+  ],
+  "screenshots": [
+    "tmp/mypaiso-workspace-desktop-final-20261022.png",
+    "tmp/mypaiso-workspace-mobile-final-20261022.png"
+  ],
+  "limits": [
+    "synthetic API responses",
+    "no physical phone or virtual keyboard test",
+    "no new received Agent trace"
+  ]
+}

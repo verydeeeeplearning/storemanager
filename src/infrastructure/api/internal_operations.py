@@ -631,6 +631,16 @@ class InquiryReplyBody(BaseModel):
     idempotency_key: str = Field(alias="idempotencyKey", min_length=1, max_length=200)
 
 
+class InquiryReopenBody(BaseModel):
+    """다시 열기는 이유를 메시지로 남긴다. 담당자는 서버가 정한다."""
+
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    expected_version: int = Field(alias="expectedVersion", ge=1)
+    message: str = Field(min_length=1, max_length=2000)
+    idempotency_key: str = Field(alias="idempotencyKey", min_length=1, max_length=200)
+
+
 class InquiryTransitionBody(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
@@ -3714,6 +3724,77 @@ class PostgresInternalOperationsService:
                 )
                 return self._inquiry_detail(cur, updated)
 
+    def reopen_inquiry(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        case_id: str,
+        expected_version: int,
+        message: str,
+        idempotency_key: str,
+    ) -> dict[str, Any]:
+        """Let the submitting customer reopen a closed case with the reason in a message.
+
+        The assignee is not carried over: the case returns to the recipient role and is
+        assigned again. Only the sender may reopen, so the recipient cannot reopen a case
+        on the sender's behalf to reset its history.
+        """
+
+        self._require_role(identity, _INQUIRY_CREATE_ROLES)
+        body = message.strip()
+        if not body:
+            raise InvalidValue("inquiry reopen reason is required")
+        if len(body) > 2000:
+            raise InvalidValue("inquiry reopen reason exceeds its bounded length")
+        key = require_idempotency_key(idempotency_key)
+        scope = GucTenantScope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._store_access(cur, identity, store_id)
+                row = self._load_inquiry(cur, identity, store_id, case_id, lock=True)
+                if row["actor_id"] != identity.actor_id:
+                    raise PermissionDenied("only the inquiry sender may reopen the case")
+                command_hash = _support_request_hash(
+                    {
+                        "action": "reopen",
+                        "case_id": str(row["id"]),
+                        "expected_version": expected_version,
+                        "message": body,
+                    }
+                )
+                replay = self._replayed_inquiry_event(cur, row, identity, key, command_hash)
+                if replay is not None:
+                    return self._inquiry_detail(cur, replay)
+                require_inquiry_transition(row["status"], InquiryState.REOPENED)
+                if int(row["version"]) != expected_version:
+                    raise InternalOperationsConflict("inquiry version conflict")
+                updated = self._update_inquiry_projection(
+                    cur,
+                    row=row,
+                    expected_version=expected_version,
+                    status=InquiryState.REOPENED,
+                    now=self._now(),
+                    clear_resolution=True,
+                )
+                self._insert_inquiry_event(
+                    cur,
+                    row=updated,
+                    identity=identity,
+                    kind=InquiryEventKind.REOPENED,
+                    idempotency_key=key,
+                    payload={"command_hash": command_hash},
+                )
+                self._insert_inquiry_message(
+                    cur,
+                    row=updated,
+                    identity=identity,
+                    body=body,
+                    idempotency_key=key,
+                )
+                return self._inquiry_detail(cur, updated)
+
     def close_inquiry(
         self,
         identity: ProductIdentity,
@@ -3851,15 +3932,18 @@ class PostgresInternalOperationsService:
         answered_at: datetime | None = None,
         customer_confirmed_at: datetime | None = None,
         closed_at: datetime | None = None,
+        clear_resolution: bool = False,
     ) -> dict[str, Any]:
+        # 다시 열면 이전 해결 시각을 비운다. 이력은 사건 기록에 남아 있다.
         cur.execute(
             "UPDATE inquiry_threads SET status=%s, version=version+1, updated_at=%s, "
             "assigned_actor_id=COALESCE(%s, assigned_actor_id), "
             "assigned_role=COALESCE(%s, assigned_role), "
             "assigned_at=COALESCE(%s, assigned_at), "
-            "answered_at=COALESCE(%s, answered_at), "
-            "customer_confirmed_at=COALESCE(%s, customer_confirmed_at), "
-            "closed_at=COALESCE(%s, closed_at) "
+            "answered_at=CASE WHEN %s THEN NULL ELSE COALESCE(%s, answered_at) END, "
+            "customer_confirmed_at=CASE WHEN %s THEN NULL "
+            "ELSE COALESCE(%s, customer_confirmed_at) END, "
+            "closed_at=CASE WHEN %s THEN NULL ELSE COALESCE(%s, closed_at) END "
             "WHERE tenant_id=%s AND store_id=%s AND id=%s AND version=%s RETURNING *",
             (
                 status.value,
@@ -3867,8 +3951,11 @@ class PostgresInternalOperationsService:
                 assigned_actor_id,
                 assigned_role,
                 assigned_at,
+                clear_resolution,
                 answered_at,
+                clear_resolution,
                 customer_confirmed_at,
+                clear_resolution,
                 closed_at,
                 row["tenant_id"],
                 row["store_id"],
@@ -4790,6 +4877,26 @@ def create_internal_operations_router(
                 store_id=str(store_id),
                 case_id=case_id,
                 expected_version=body.expected_version,
+                idempotency_key=body.idempotency_key,
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "updated", "item": item}
+
+    @router.post("/v1/inquiries/{case_id}/reopen")
+    def reopen_inquiry(
+        case_id: str,
+        body: InquiryReopenBody,
+        request: Request,
+        store_id: Annotated[UUID, Query(alias="storeId")],
+    ) -> dict[str, Any]:
+        try:
+            item = _configured().reopen_inquiry(
+                _identity(request),
+                store_id=str(store_id),
+                case_id=case_id,
+                expected_version=body.expected_version,
+                message=body.message,
                 idempotency_key=body.idempotency_key,
             )
         except Exception as exc:

@@ -20,7 +20,7 @@ from datetime import date, datetime
 from enum import StrEnum
 from typing import Final
 
-from src.domain.value_objects.settlement import StoredDeposit, StoredExpectation
+from src.domain.value_objects.settlement import StoredCorrection, StoredDeposit, StoredExpectation
 
 CLAIM_CASH_RECONCILED: Final = "cash_reconciled"
 CLAIM_OPERATING_PROFIT: Final = "operating_profit"
@@ -69,7 +69,10 @@ class UnlinkedDeposit:
     source_ref: str
     amount_minor: int
     currency: str
+    deposited_at: datetime
     deposited_on: date
+    settles_label: str | None
+    settles_ref: str | None
     reason: str
 
 
@@ -112,6 +115,7 @@ class SettlementReport:
     totals: tuple[CurrencyTotals, ...]
     warnings: tuple[SettlementWarning, ...]
     forbidden_claims: tuple[str, ...]
+    corrections: tuple[StoredCorrection, ...] = ()
 
 
 def _unique_deposits(deposits: Iterable[StoredDeposit]) -> list[StoredDeposit]:
@@ -231,7 +235,10 @@ def reconcile_settlements(
                 source_ref=deposit.source_ref,
                 amount_minor=deposit.amount_minor,
                 currency=deposit.currency,
+                deposited_at=deposit.deposited_at,
                 deposited_on=deposit.deposited_on,
+                settles_label=deposit.settles_label_key,
+                settles_ref=deposit.settles_ref,
                 reason=REASON_NO_REFERENCE if deposit.settles_ref is None else REASON_NOT_FOUND,
             )
         )

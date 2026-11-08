@@ -25,6 +25,8 @@ describe('owner coordination read', () => {
     const fetch = vi.fn().mockResolvedValueOnce(new Response('{}', { status: 503 })).mockResolvedValueOnce(new Response(JSON.stringify(projection()))); vi.stubGlobal('fetch', fetch);
     render(<VacancyCoordination vacancyId={id} storeId={store} />);
     fireEvent.click(await screen.findByRole('button', { name: '응답 다시 확인' }));
-    await screen.findByText('합성 직원'); expect(fetch).toHaveBeenCalledTimes(2);
+    await screen.findByText('합성 직원');
+    // 대체 근무자 선택 패널의 상세 조회는 세지 않는다.
+    expect(fetch.mock.calls.filter(([url]) => String(url).endsWith('/coordination'))).toHaveLength(2);
   });
 });

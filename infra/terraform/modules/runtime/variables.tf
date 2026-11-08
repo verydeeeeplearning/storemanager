@@ -98,7 +98,7 @@ variable "named_secret_ids" {
   description = <<-EOT
     Job 이 개별로 요구하는 Secret Manager 항목 ID.
 
-    키: migration_dsn · app_dsn · lab_review_keys · mcp_manifest · bizinfo_key · kp_ingest ·
+    키: migration_dsn · app_dsn · workspace_dsn · lab_review_keys · mcp_manifest · bizinfo_key · kp_ingest ·
     sandbox_control_secret · sandbox_control_dsn
 
     🔒 뒤의 둘은 **샌드박스 제어 서비스만** 읽는다. 런타임 목록에 얹으면 공개 API 서비스가
@@ -109,12 +109,12 @@ variable "named_secret_ids" {
   validation {
     condition = alltrue([
       for key in [
-        "migration_dsn", "app_dsn", "lab_review_keys",
+        "migration_dsn", "app_dsn", "workspace_dsn", "lab_review_keys",
         "mcp_manifest", "bizinfo_key", "kp_ingest",
         "sandbox_control_secret", "sandbox_control_dsn",
       ] : contains(keys(var.named_secret_ids), key)
     ])
-    error_message = "Job·서비스가 요구하는 시크릿 항목 8종이 모두 필요하다."
+    error_message = "Job·서비스가 요구하는 시크릿 항목 9종이 모두 필요하다."
   }
 }
 

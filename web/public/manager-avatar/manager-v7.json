@@ -1,0 +1,356 @@
+{
+  "version": 7,
+  "rigVersion": 2,
+  "character": "MyPAISO cow manager",
+  "source": "web/scripts/build-manager-avatar.mjs",
+  "geometry": "microsoft/TRELLIS-image-large generated locally on RTX 4070 Laptop 8GB; simplified and bound to joints",
+  "appearance": "Approved Imagegen design; front/back material painting; face-bound eye deformation and surface-fitted 3D glasses",
+  "license": "TRELLIS model/code MIT; project-generated character art and authored rig",
+  "source_sha256": "093ec946ad929c7620c0f7f80963b6634a9c61e091973375ac6b1059d40f0c39",
+  "bytes": 1701596,
+  "triangles": 25059,
+  "sha256": "40f8d9502523b8a0eac24c5ae07aac01dc5af36fe7e0964ce589b8d8611cb835",
+  "texture": {
+    "width": 1024,
+    "height": 1024,
+    "format": "JPEG"
+  },
+  "weighted_vertices": {
+    "Manager": 0,
+    "Pelvis": 1379,
+    "Spine": 2245,
+    "Chest": 1942,
+    "Neck": 1098,
+    "Head": 5546,
+    "Smile": 117,
+    "Tail": 429,
+    "LeftShoulder": 0,
+    "LeftArm": 1022,
+    "LeftElbow": 1229,
+    "LeftWrist": 710,
+    "LeftUpperLeg": 1107,
+    "LeftLowerLeg": 433,
+    "LeftFoot": 529,
+    "LeftToe": 268,
+    "LeftEar": 108,
+    "LeftBrow": 56,
+    "LeftEye": 284,
+    "RightShoulder": 0,
+    "RightArm": 996,
+    "RightElbow": 1221,
+    "RightWrist": 787,
+    "RightUpperLeg": 1108,
+    "RightLowerLeg": 471,
+    "RightFoot": 615,
+    "RightToe": 307,
+    "RightEar": 109,
+    "RightBrow": 68,
+    "RightEye": 280
+  },
+  "clips": [
+    {
+      "name": "idle",
+      "duration": 1.2,
+      "loop": false
+    },
+    {
+      "name": "acknowledge",
+      "duration": 0.8,
+      "loop": false
+    },
+    {
+      "name": "working",
+      "duration": 2.4,
+      "loop": false
+    },
+    {
+      "name": "attention",
+      "duration": 1.1,
+      "loop": false
+    },
+    {
+      "name": "completed",
+      "duration": 1,
+      "loop": false
+    },
+    {
+      "name": "interrupted",
+      "duration": 0.85,
+      "loop": false
+    },
+    {
+      "name": "ID01",
+      "duration": 1.8,
+      "loop": false
+    },
+    {
+      "name": "ID02",
+      "duration": 1.5,
+      "loop": false
+    },
+    {
+      "name": "ID03",
+      "duration": 1.5,
+      "loop": false
+    },
+    {
+      "name": "ID04",
+      "duration": 0.5,
+      "loop": false
+    },
+    {
+      "name": "IN01",
+      "duration": 0.9,
+      "loop": false
+    },
+    {
+      "name": "IN02",
+      "duration": 0.9,
+      "loop": false
+    },
+    {
+      "name": "IN03",
+      "duration": 0.75,
+      "loop": false
+    },
+    {
+      "name": "IN04",
+      "duration": 0.575,
+      "loop": false
+    },
+    {
+      "name": "AC01",
+      "duration": 0.7,
+      "loop": false
+    },
+    {
+      "name": "AC02",
+      "duration": 1.5,
+      "loop": false
+    },
+    {
+      "name": "AC03",
+      "duration": 1.15,
+      "loop": false
+    },
+    {
+      "name": "AC04",
+      "duration": 1.15,
+      "loop": false
+    },
+    {
+      "name": "PR01",
+      "duration": 1.5,
+      "loop": false
+    },
+    {
+      "name": "PR02",
+      "duration": 0.9,
+      "loop": false
+    },
+    {
+      "name": "PR03",
+      "duration": 1.5,
+      "loop": false
+    },
+    {
+      "name": "PR04",
+      "duration": 2,
+      "loop": false
+    },
+    {
+      "name": "RV01",
+      "duration": 1.3,
+      "loop": false
+    },
+    {
+      "name": "RV02",
+      "duration": 1.15,
+      "loop": false
+    },
+    {
+      "name": "RV03",
+      "duration": 1.6,
+      "loop": false
+    },
+    {
+      "name": "RV04",
+      "duration": 1.45,
+      "loop": false
+    },
+    {
+      "name": "EX01",
+      "duration": 1,
+      "loop": false
+    },
+    {
+      "name": "EX02",
+      "duration": 0.725,
+      "loop": false
+    },
+    {
+      "name": "EX03",
+      "duration": 1.15,
+      "loop": false
+    },
+    {
+      "name": "EX04",
+      "duration": 1,
+      "loop": false
+    },
+    {
+      "name": "CO01",
+      "duration": 1.15,
+      "loop": false
+    },
+    {
+      "name": "CO02",
+      "duration": 1.05,
+      "loop": false
+    },
+    {
+      "name": "CO03",
+      "duration": 1.25,
+      "loop": false
+    },
+    {
+      "name": "CO04",
+      "duration": 0.8,
+      "loop": false
+    },
+    {
+      "name": "AT01",
+      "duration": 0.225,
+      "loop": false
+    },
+    {
+      "name": "AT02",
+      "duration": 0.8,
+      "loop": false
+    },
+    {
+      "name": "AT03",
+      "duration": 1,
+      "loop": false
+    },
+    {
+      "name": "AT04",
+      "duration": 0.75,
+      "loop": false
+    },
+    {
+      "name": "MV01",
+      "duration": 0.2,
+      "loop": false
+    },
+    {
+      "name": "MV02",
+      "duration": 0.5,
+      "loop": false
+    },
+    {
+      "name": "MV03",
+      "duration": 1,
+      "loop": true
+    },
+    {
+      "name": "MV04",
+      "duration": 0.3,
+      "loop": false
+    },
+    {
+      "name": "DR01",
+      "duration": 0.15,
+      "loop": false
+    },
+    {
+      "name": "DR02",
+      "duration": 0.275,
+      "loop": false
+    },
+    {
+      "name": "DR03",
+      "duration": 0.55,
+      "loop": false
+    },
+    {
+      "name": "DR04",
+      "duration": 0.55,
+      "loop": false
+    },
+    {
+      "name": "PN01",
+      "duration": 0.2,
+      "loop": false
+    },
+    {
+      "name": "PN02",
+      "duration": 0.475,
+      "loop": false
+    },
+    {
+      "name": "PN03",
+      "duration": 0.4,
+      "loop": false
+    },
+    {
+      "name": "PN04",
+      "duration": 0.25,
+      "loop": false
+    },
+    {
+      "name": "RE01",
+      "duration": 2.3,
+      "loop": false
+    },
+    {
+      "name": "RE02",
+      "duration": 1.5,
+      "loop": false
+    },
+    {
+      "name": "RE03",
+      "duration": 3,
+      "loop": false
+    },
+    {
+      "name": "RE04",
+      "duration": 1.3,
+      "loop": false
+    },
+    {
+      "name": "greet_nod",
+      "duration": 1,
+      "loop": false
+    },
+    {
+      "name": "greet_wave",
+      "duration": 1,
+      "loop": false
+    },
+    {
+      "name": "greet_smile",
+      "duration": 1,
+      "loop": false
+    },
+    {
+      "name": "notebook_hold",
+      "duration": 1,
+      "loop": false
+    }
+  ],
+  "camera": {
+    "position": [
+      0,
+      0.35,
+      6
+    ],
+    "target": [
+      0,
+      0.25,
+      0
+    ],
+    "orthographicHeight": 3.3
+  },
+  "posters": "Rendered from the shipped GLB and renderer with render-manager-avatar.mjs"
+}

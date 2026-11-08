@@ -1,0 +1,59 @@
+{
+  "run_id": "1f793172-673d-44d0-a79e-4bb8ef53bdbf",
+  "delivery": "submitted",
+  "thread_id": "d7bfed6e-cf62-5bec-925b-b6ea12b50e03",
+  "stopped": true,
+  "native_run_id": "01a1a128-c282-7fd1-b2aa-fe642e48bbab",
+  "native_status": "error",
+  "next": [
+    "tools"
+  ],
+  "tasks": [
+    {
+      "id": "685994ef-c2da-86ac-a2af-9f19615d5b7c",
+      "name": "tools",
+      "path": [
+        "__pregel_push",
+        0,
+        false
+      ],
+      "error": "PermissionDenied('execution authority unavailable')",
+      "interrupts": [],
+      "checkpoint": null,
+      "state": null,
+      "result": null
+    }
+  ],
+  "messages": [
+    {
+      "content": "p3:stop",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "human",
+      "name": null,
+      "id": "dd8d9c04-f9dd-4de5-8e2b-6c6069167e2b"
+    },
+    {
+      "content": "",
+      "additional_kwargs": {
+        "invalid_tool_calls": [],
+        "usage_metadata": null
+      },
+      "response_metadata": {},
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a1a128-c8ee-7c62-a509-0b23244d79f6-0",
+      "tool_calls": [
+        {
+          "name": "retrieve_criteria",
+          "args": {},
+          "id": "call-1",
+          "type": "tool_call"
+        }
+      ],
+      "invalid_tool_calls": [],
+      "usage_metadata": null
+    }
+  ],
+  "structured_response": null
+}

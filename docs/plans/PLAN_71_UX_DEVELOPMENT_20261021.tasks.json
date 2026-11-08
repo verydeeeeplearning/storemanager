@@ -1,0 +1,1428 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-21",
+  "status": "proposed",
+  "plan_file": "PLAN_71_UX_DEVELOPMENT_20261021.md",
+  "parent_plan": "PLAN_71",
+  "not_execution_status_registry": true,
+  "scope": "Task-level user-selected interaction and continuous manager UX; existing 64 features and 7 foundations preserved",
+  "group_estimates_person_days": {
+    "G0": [
+      4,
+      6
+    ],
+    "G1": [
+      8,
+      12
+    ],
+    "G2": [
+      7,
+      10
+    ],
+    "G3": [
+      4,
+      6
+    ],
+    "G4": [
+      7,
+      11
+    ],
+    "G5": [
+      5,
+      8
+    ],
+    "G6": [
+      3,
+      5
+    ]
+  },
+  "estimate_total_person_days": [
+    38,
+    58
+  ],
+  "estimate_basis": "Initial unmeasured range, two developers plus UX/QA support; excludes external waiting and unrelated prior defects",
+  "decision_ids": [
+    "D-01",
+    "D-02",
+    "D-03",
+    "D-04",
+    "D-05",
+    "D-06"
+  ],
+  "tasks": [
+    {
+      "id": "MUX-00",
+      "group": "G0",
+      "title": "W 변경 manifest, 현재 gate·DB·모델 예산·관측 경로와 기존 실패 구분",
+      "status": "planned",
+      "owners": [
+        "INT",
+        "QA"
+      ],
+      "size": "M",
+      "depends_on": [],
+      "existing_files": [],
+      "existing_tests": [
+        "web/components/AgentOwnerShell.test.tsx",
+        "web/lib/entry-routing.test.ts",
+        "web/lib/surfaces.test.ts"
+      ],
+      "acceptance_ids": [],
+      "done_when": "동작을 바꿀 소스·기존 dirty 파일·실행 허용 경계를 기록",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-01",
+      "group": "G0",
+      "title": "§4 전체 화면의 상태표, 실제 문구, focus·복귀·반응형 상세",
+      "status": "planned",
+      "owners": [
+        "UX",
+        "UI"
+      ],
+      "size": "M",
+      "depends_on": [
+        "MUX-00"
+      ],
+      "existing_files": [
+        "web/components/AgentOwnerShell.tsx",
+        "web/components/ManagerConversationSurface.tsx",
+        "web/components/ManagerQuestionsPanel.tsx",
+        "web/components/ManagerCaseDetailSurface.tsx",
+        "web/components/ManagerGoalProgressPanel.tsx",
+        "web/components/ManagerMemoryPanel.tsx",
+        "web/app/globals.css"
+      ],
+      "existing_tests": [
+        "web/components/AgentOwnerShell.test.tsx",
+        "web/lib/entry-routing.test.ts",
+        "web/lib/surfaces.test.ts"
+      ],
+      "acceptance_ids": [
+        "MX-11"
+      ],
+      "done_when": "정상·실패·권한·빈 상태의 조작과 근거가 대응",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-02",
+      "group": "G0",
+      "title": "자동/대화 진행 두 여정의 클릭 가능한 프로토타입",
+      "status": "planned",
+      "owners": [
+        "UX",
+        "UI",
+        "QA"
+      ],
+      "size": "M",
+      "depends_on": [
+        "MUX-01"
+      ],
+      "existing_files": [
+        "web/components/AgentOwnerShell.tsx",
+        "web/components/ManagerConversationSurface.tsx",
+        "web/components/ManagerQuestionsPanel.tsx",
+        "web/components/ManagerCaseDetailSurface.tsx",
+        "web/app/globals.css"
+      ],
+      "existing_tests": [
+        "web/components/AgentOwnerShell.test.tsx",
+        "web/lib/entry-routing.test.ts",
+        "web/lib/surfaces.test.ts"
+      ],
+      "acceptance_ids": [
+        "MX-11"
+      ],
+      "done_when": "선택 대상·입력·상세 복귀를 설명 없이 따라갈 수 있고 겹침이 없음",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-03",
+      "group": "G0",
+      "title": "Task 설정·feedback·초안·타임라인 계약 ADR, 접근권·보존 결정",
+      "status": "planned",
+      "owners": [
+        "BE",
+        "RT",
+        "UX"
+      ],
+      "size": "L",
+      "depends_on": [
+        "MUX-00",
+        "MUX-01"
+      ],
+      "existing_files": [
+        "src/domain/entities/manager_case.py",
+        "src/domain/entities/manager_agent_followup.py",
+        "src/domain/interfaces/ports/manager_conversations.py",
+        "src/domain/interfaces/ports/manager_agent_followup.py",
+        "src/infrastructure/api/manager_conversations.py",
+        "src/infrastructure/api/manager_agent_questions.py",
+        "src/infrastructure/persistence/manager_agent_case_notes.py"
+      ],
+      "existing_tests": [
+        "web/components/AgentOwnerShell.test.tsx",
+        "web/lib/entry-routing.test.ts",
+        "web/lib/surfaces.test.ts"
+      ],
+      "acceptance_ids": [],
+      "done_when": "새 계약과 기존 계약, 미결·차단 범위를 분리하고 정상 소비자까지 정의",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-04",
+      "group": "G1",
+      "title": "mode·선택 출처·version·유효 전환 domain/port, feedback 목적 계약",
+      "status": "planned",
+      "owners": [
+        "BE",
+        "RT"
+      ],
+      "size": "M",
+      "depends_on": [
+        "MUX-03"
+      ],
+      "existing_files": [
+        "src/domain/entities/manager_case.py",
+        "src/domain/entities/manager_agent_followup.py",
+        "src/domain/interfaces/ports/manager_conversations.py",
+        "src/domain/interfaces/ports/manager_agent_followup.py"
+      ],
+      "existing_tests": [
+        "e2e/manager/tests/agent-conversation.spec.ts",
+        "e2e/manager/tests/agent-intake.spec.ts",
+        "test/security/test_manager_case_control_authority.py",
+        "test/security/test_manager_conversation_rls_pg.py",
+        "test/unit/application/test_autonomous_manager_intents.py",
+        "test/unit/application/test_manager_conversations.py",
+        "test/unit/infrastructure/test_manager_agent_wakeup_authority.py",
+        "test/unit/observability/test_runtime_trace_publisher.py",
+        "test/unit/runtime/test_manager_case_control_agent_runs.py",
+        "web/components/ManagerConversationSurface.restore.test.tsx",
+        "web/components/ManagerConversationSurface.review.test.tsx",
+        "web/components/ManagerConversationSurface.test.tsx"
+      ],
+      "acceptance_ids": [
+        "MX-13",
+        "MX-14"
+      ],
+      "done_when": "다른 Task·권한·목표를 바꾸는 입력 거절, 전환 반례 시험",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-05",
+      "group": "G1",
+      "title": "Case 부속 설정·개인 기본값·감사·feedback의 저장/RLS·migration·반환/파기 등재",
+      "status": "planned",
+      "owners": [
+        "BE"
+      ],
+      "size": "L",
+      "depends_on": [
+        "MUX-04"
+      ],
+      "existing_files": [
+        "src/domain/entities/manager_case.py",
+        "src/infrastructure/persistence/autonomous_manager_intents.py",
+        "src/infrastructure/persistence/conversation_repository.py",
+        "src/infrastructure/persistence/manager_agent_case_notes.py",
+        "src/infrastructure/governance/return_artifact.py"
+      ],
+      "existing_tests": [
+        "e2e/manager/tests/agent-conversation.spec.ts",
+        "e2e/manager/tests/agent-intake.spec.ts",
+        "test/security/test_manager_case_control_authority.py",
+        "test/security/test_manager_conversation_rls_pg.py",
+        "test/unit/application/test_autonomous_manager_intents.py",
+        "test/unit/application/test_manager_conversations.py",
+        "test/unit/infrastructure/test_manager_agent_wakeup_authority.py",
+        "test/unit/observability/test_runtime_trace_publisher.py",
+        "test/unit/runtime/test_manager_case_control_agent_runs.py",
+        "web/components/ManagerConversationSurface.restore.test.tsx",
+        "web/components/ManagerConversationSurface.review.test.tsx",
+        "web/components/ManagerConversationSurface.test.tsx"
+      ],
+      "acceptance_ids": [
+        "MX-10",
+        "MX-13"
+      ],
+      "done_when": "현재 권한·복합 관계·CAS·멱등·실패 rollback·보존을 실제 PG에서 검증",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-06",
+      "group": "G1",
+      "title": "설정 API·BFF·접수 snapshot 연결·대화로 설정 변경",
+      "status": "planned",
+      "owners": [
+        "BE",
+        "UI"
+      ],
+      "size": "L",
+      "depends_on": [
+        "MUX-05"
+      ],
+      "existing_files": [
+        "src/infrastructure/api/manager_conversations.py",
+        "src/infrastructure/persistence/conversation_repository.py",
+        "src/application/use_cases/autonomous_manager_intents.py",
+        "src/infrastructure/persistence/autonomous_manager_intents.py",
+        "web/lib/manager-conversation-bff.ts",
+        "web/lib/api/generated.ts",
+        "src/infrastructure/composition/parts.py"
+      ],
+      "existing_tests": [
+        "e2e/manager/tests/agent-conversation.spec.ts",
+        "e2e/manager/tests/agent-intake.spec.ts",
+        "test/security/test_manager_case_control_authority.py",
+        "test/security/test_manager_conversation_rls_pg.py",
+        "test/unit/application/test_autonomous_manager_intents.py",
+        "test/unit/application/test_manager_conversations.py",
+        "test/unit/infrastructure/test_manager_agent_wakeup_authority.py",
+        "test/unit/observability/test_runtime_trace_publisher.py",
+        "test/unit/runtime/test_manager_case_control_agent_runs.py",
+        "web/components/ManagerConversationSurface.restore.test.tsx",
+        "web/components/ManagerConversationSurface.review.test.tsx",
+        "web/components/ManagerConversationSurface.test.tsx"
+      ],
+      "acceptance_ids": [
+        "MX-01",
+        "MX-13"
+      ],
+      "done_when": "응답 유실 재시도와 옛 클라이언트 호환, 실제 저장 후 응답",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-07",
+      "group": "G1",
+      "title": "runtime의 mode 읽기·피드백 생성/대기/재개·변경 시 소비",
+      "status": "planned",
+      "owners": [
+        "RT",
+        "BE"
+      ],
+      "size": "XL",
+      "depends_on": [
+        "MUX-05",
+        "MUX-06"
+      ],
+      "existing_files": [
+        "src/infrastructure/agents/manager_runner.py",
+        "src/infrastructure/agents/middleware/manager_context.py",
+        "src/infrastructure/agents/middleware/manager_operational_terminal.py",
+        "src/infrastructure/runtime/manager_case_control.py",
+        "src/infrastructure/persistence/manager_agent_case_wakeups.py",
+        "src/domain/interfaces/ports/manager_agent_followup.py",
+        "src/infrastructure/observability/runtime_trace.py",
+        "src/infrastructure/composition/parts.py"
+      ],
+      "existing_tests": [
+        "e2e/manager/tests/agent-conversation.spec.ts",
+        "e2e/manager/tests/agent-intake.spec.ts",
+        "test/security/test_manager_case_control_authority.py",
+        "test/security/test_manager_conversation_rls_pg.py",
+        "test/unit/application/test_autonomous_manager_intents.py",
+        "test/unit/application/test_manager_conversations.py",
+        "test/unit/infrastructure/test_manager_agent_wakeup_authority.py",
+        "test/unit/observability/test_runtime_trace_publisher.py",
+        "test/unit/runtime/test_manager_case_control_agent_runs.py",
+        "web/components/ManagerConversationSurface.restore.test.tsx",
+        "web/components/ManagerConversationSurface.review.test.tsx",
+        "web/components/ManagerConversationSurface.test.tsx"
+      ],
+      "acceptance_ids": [
+        "MX-06",
+        "MX-07",
+        "MX-14"
+      ],
+      "done_when": "같은 설정 버전으로 실제 실행, 선택적 대기만 해소, 효과 중복 없음",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations",
+        "received trace content and DB/UI comparison"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-08",
+      "group": "G1",
+      "title": "입력창·Task 카드의 선택기·변경 상태·개인 기본값 UI",
+      "status": "planned",
+      "owners": [
+        "UI",
+        "UX",
+        "QA"
+      ],
+      "size": "M",
+      "depends_on": [
+        "MUX-02",
+        "MUX-06",
+        "MUX-07"
+      ],
+      "existing_files": [
+        "web/components/ManagerConversationSurface.tsx",
+        "web/components/ManagerCaseDetailSurface.tsx",
+        "web/lib/manager-conversation-view.ts",
+        "web/lib/manager-conversation-bff.ts"
+      ],
+      "existing_tests": [
+        "e2e/manager/tests/agent-conversation.spec.ts",
+        "e2e/manager/tests/agent-intake.spec.ts",
+        "test/security/test_manager_case_control_authority.py",
+        "test/security/test_manager_conversation_rls_pg.py",
+        "test/unit/application/test_autonomous_manager_intents.py",
+        "test/unit/application/test_manager_conversations.py",
+        "test/unit/infrastructure/test_manager_agent_wakeup_authority.py",
+        "test/unit/observability/test_runtime_trace_publisher.py",
+        "test/unit/runtime/test_manager_case_control_agent_runs.py",
+        "web/components/ManagerConversationSurface.restore.test.tsx",
+        "web/components/ManagerConversationSurface.review.test.tsx",
+        "web/components/ManagerConversationSurface.test.tsx"
+      ],
+      "acceptance_ids": [
+        "MX-11",
+        "MX-13",
+        "MX-14"
+      ],
+      "done_when": "두 Task의 서로 다른 모드 저장·재방문·중간 변경을 실제 API와 대조",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-09",
+      "group": "G2",
+      "title": "접수·질문·답변·Case 결과의 읽기 projection, 커서·권한·현재성",
+      "status": "planned",
+      "owners": [
+        "BE",
+        "UI"
+      ],
+      "size": "L",
+      "depends_on": [
+        "MUX-03"
+      ],
+      "existing_files": [
+        "src/infrastructure/api/manager_conversations.py",
+        "src/infrastructure/persistence/conversation_repository.py",
+        "src/infrastructure/persistence/autonomous_manager_intents.py",
+        "src/infrastructure/persistence/manager_agent_case_notes.py",
+        "src/application/use_cases/manager_activity.py",
+        "web/lib/manager-conversation-view.ts"
+      ],
+      "existing_tests": [
+        "e2e/manager/tests/agent-conversation.spec.ts",
+        "e2e/manager/tests/agent-intake.spec.ts",
+        "e2e/manager/tests/agent-owner-question.spec.ts",
+        "test/unit/api/test_manager_agent_questions_api.py",
+        "test/unit/application/test_autonomous_manager_intents.py",
+        "test/unit/application/test_manager_conversations.py",
+        "web/components/AgentOwnerShell.test.tsx",
+        "web/components/ManagerConversationSurface.restore.test.tsx",
+        "web/components/ManagerConversationSurface.review.test.tsx",
+        "web/components/ManagerConversationSurface.test.tsx",
+        "web/components/ManagerQuestionsPanel.test.tsx",
+        "web/lib/entry-routing.test.ts",
+        "web/lib/manager-questions.test.ts",
+        "web/lib/surfaces.test.ts"
+      ],
+      "acceptance_ids": [
+        "MX-01"
+      ],
+      "done_when": "다른 매장·오래된 source 연결 차단, 중복·역순 이벤트를 안정적으로 표시",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-10",
+      "group": "G2",
+      "title": "접수/실행/결과/예외 카드와 접수 영수증 즉시 노출",
+      "status": "planned",
+      "owners": [
+        "UI",
+        "UX"
+      ],
+      "size": "M",
+      "depends_on": [
+        "MUX-02",
+        "MUX-09"
+      ],
+      "existing_files": [
+        "web/components/ManagerConversationSurface.tsx",
+        "web/lib/manager-conversation-view.ts",
+        "web/app/manager/page.tsx",
+        "web/app/globals.css"
+      ],
+      "existing_tests": [
+        "e2e/manager/tests/agent-conversation.spec.ts",
+        "e2e/manager/tests/agent-intake.spec.ts",
+        "e2e/manager/tests/agent-owner-question.spec.ts",
+        "test/unit/api/test_manager_agent_questions_api.py",
+        "test/unit/application/test_autonomous_manager_intents.py",
+        "test/unit/application/test_manager_conversations.py",
+        "web/components/AgentOwnerShell.test.tsx",
+        "web/components/ManagerConversationSurface.restore.test.tsx",
+        "web/components/ManagerConversationSurface.review.test.tsx",
+        "web/components/ManagerConversationSurface.test.tsx",
+        "web/components/ManagerQuestionsPanel.test.tsx",
+        "web/lib/entry-routing.test.ts",
+        "web/lib/manager-questions.test.ts",
+        "web/lib/surfaces.test.ts"
+      ],
+      "acceptance_ids": [
+        "MX-01"
+      ],
+      "done_when": "자동 접수는 추가 확정 없이 보이고 초안·실패·미확인은 구분",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-11",
+      "group": "G2",
+      "title": "공통 입력창의 새 요청·사실 답변·피드백·조건 변경 대상 상태",
+      "status": "planned",
+      "owners": [
+        "UI",
+        "BE"
+      ],
+      "size": "L",
+      "depends_on": [
+        "MUX-08",
+        "MUX-09"
+      ],
+      "existing_files": [
+        "web/components/ManagerConversationSurface.tsx",
+        "web/components/ManagerQuestionsPanel.tsx",
+        "web/lib/manager-questions.ts",
+        "web/lib/leave-guard.ts",
+        "web/lib/use-unsaved-guard.ts"
+      ],
+      "existing_tests": [
+        "e2e/manager/tests/agent-conversation.spec.ts",
+        "e2e/manager/tests/agent-intake.spec.ts",
+        "e2e/manager/tests/agent-owner-question.spec.ts",
+        "test/unit/api/test_manager_agent_questions_api.py",
+        "test/unit/application/test_autonomous_manager_intents.py",
+        "test/unit/application/test_manager_conversations.py",
+        "web/components/AgentOwnerShell.test.tsx",
+        "web/components/ManagerConversationSurface.restore.test.tsx",
+        "web/components/ManagerConversationSurface.review.test.tsx",
+        "web/components/ManagerConversationSurface.test.tsx",
+        "web/components/ManagerQuestionsPanel.test.tsx",
+        "web/lib/entry-routing.test.ts",
+        "web/lib/manager-questions.test.ts",
+        "web/lib/surfaces.test.ts"
+      ],
+      "acceptance_ids": [
+        "MX-03",
+        "MX-04",
+        "MX-11"
+      ],
+      "done_when": "타깃 전환·새 질문 도착·동시 작성에 입력이 다른 업무로 이동하지 않음",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-12",
+      "group": "G2",
+      "title": "기존 reply·새 feedback의 저장 결과와 타임라인 복원",
+      "status": "planned",
+      "owners": [
+        "BE",
+        "UI",
+        "QA"
+      ],
+      "size": "M",
+      "depends_on": [
+        "MUX-07",
+        "MUX-11"
+      ],
+      "existing_files": [
+        "src/infrastructure/api/manager_agent_questions.py",
+        "src/application/use_cases/manager_agent_questions.py",
+        "src/infrastructure/persistence/manager_agent_case_notes.py",
+        "web/lib/manager-conversation-view.ts",
+        "web/components/ManagerConversationSurface.tsx"
+      ],
+      "existing_tests": [
+        "e2e/manager/tests/agent-conversation.spec.ts",
+        "e2e/manager/tests/agent-intake.spec.ts",
+        "e2e/manager/tests/agent-owner-question.spec.ts",
+        "test/unit/api/test_manager_agent_questions_api.py",
+        "test/unit/application/test_autonomous_manager_intents.py",
+        "test/unit/application/test_manager_conversations.py",
+        "web/components/AgentOwnerShell.test.tsx",
+        "web/components/ManagerConversationSurface.restore.test.tsx",
+        "web/components/ManagerConversationSurface.review.test.tsx",
+        "web/components/ManagerConversationSurface.test.tsx",
+        "web/components/ManagerQuestionsPanel.test.tsx",
+        "web/lib/entry-routing.test.ts",
+        "web/lib/manager-questions.test.ts",
+        "web/lib/surfaces.test.ts"
+      ],
+      "acceptance_ids": [
+        "MX-03",
+        "MX-04",
+        "MX-07"
+      ],
+      "done_when": "한 답변 한 번 저장, 원본 영수증 참조, 같은 Task 재개 표시",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-13",
+      "group": "G2",
+      "title": "매니저 문맥의 PC 상세·모바일 상세·직접 진입·복귀",
+      "status": "planned",
+      "owners": [
+        "UI",
+        "BE"
+      ],
+      "size": "L",
+      "depends_on": [
+        "MUX-02",
+        "MUX-09"
+      ],
+      "existing_files": [
+        "web/app/cases/[caseId]/page.tsx",
+        "web/components/ManagerCaseDetailSurface.tsx",
+        "web/components/AgentOwnerShell.tsx",
+        "web/components/ScrollMemory.tsx",
+        "web/lib/manager-conversation-view.ts"
+      ],
+      "existing_tests": [
+        "e2e/manager/tests/agent-conversation.spec.ts",
+        "e2e/manager/tests/agent-intake.spec.ts",
+        "e2e/manager/tests/agent-owner-question.spec.ts",
+        "test/unit/api/test_manager_agent_questions_api.py",
+        "test/unit/application/test_autonomous_manager_intents.py",
+        "test/unit/application/test_manager_conversations.py",
+        "web/components/AgentOwnerShell.test.tsx",
+        "web/components/ManagerConversationSurface.restore.test.tsx",
+        "web/components/ManagerConversationSurface.review.test.tsx",
+        "web/components/ManagerConversationSurface.test.tsx",
+        "web/components/ManagerQuestionsPanel.test.tsx",
+        "web/lib/entry-routing.test.ts",
+        "web/lib/manager-questions.test.ts",
+        "web/lib/surfaces.test.ts"
+      ],
+      "acceptance_ids": [
+        "MX-05",
+        "MX-11"
+      ],
+      "done_when": "동일 업무·매장·초안·읽던 위치 복원, 임의 URL·다른 매장 차단",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-14",
+      "group": "G2",
+      "title": "업무 카드에서 기존 표·파일·결과 산출물 열기와 수정 연결",
+      "status": "planned",
+      "owners": [
+        "UI",
+        "BE"
+      ],
+      "size": "M",
+      "depends_on": [
+        "MUX-10",
+        "MUX-13"
+      ],
+      "existing_files": [
+        "web/components/ManagerCaseDetailSurface.tsx",
+        "web/components/ManagerConversationSurface.tsx",
+        "web/lib/manager-conversation-view.ts"
+      ],
+      "existing_tests": [
+        "e2e/manager/tests/agent-conversation.spec.ts",
+        "e2e/manager/tests/agent-intake.spec.ts",
+        "e2e/manager/tests/agent-owner-question.spec.ts",
+        "test/unit/api/test_manager_agent_questions_api.py",
+        "test/unit/application/test_autonomous_manager_intents.py",
+        "test/unit/application/test_manager_conversations.py",
+        "web/components/AgentOwnerShell.test.tsx",
+        "web/components/ManagerConversationSurface.restore.test.tsx",
+        "web/components/ManagerConversationSurface.review.test.tsx",
+        "web/components/ManagerConversationSurface.test.tsx",
+        "web/components/ManagerQuestionsPanel.test.tsx",
+        "web/lib/entry-routing.test.ts",
+        "web/lib/manager-questions.test.ts",
+        "web/lib/surfaces.test.ts"
+      ],
+      "acceptance_ids": [
+        "MX-08"
+      ],
+      "done_when": "현재 산출물 version·접근권 표시, 오래된 파일을 현재 결과로 사용하지 않음",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-15",
+      "group": "G3",
+      "title": "대상별 초안의 서버 보존·조회·삭제·정책과 권한 회수",
+      "status": "planned",
+      "owners": [
+        "BE",
+        "UI"
+      ],
+      "size": "L",
+      "depends_on": [
+        "MUX-03",
+        "MUX-11"
+      ],
+      "existing_files": [
+        "src/domain/interfaces/ports/manager_conversations.py",
+        "src/infrastructure/persistence/conversation_repository.py",
+        "web/components/ManagerConversationSurface.tsx",
+        "web/lib/leave-guard.ts",
+        "web/lib/use-unsaved-guard.ts",
+        "src/infrastructure/governance/return_artifact.py"
+      ],
+      "existing_tests": [
+        "e2e/manager/tests/agent-conversation.spec.ts",
+        "e2e/manager/tests/agent-intake.spec.ts",
+        "e2e/manager/tests/agent-owner-question.spec.ts",
+        "test/security/test_manager_case_control_authority.py",
+        "test/security/test_manager_conversation_rls_pg.py",
+        "test/unit/api/test_manager_agent_questions_api.py",
+        "test/unit/application/test_autonomous_manager_intents.py",
+        "test/unit/application/test_manager_conversations.py",
+        "web/components/ManagerConversationSurface.restore.test.tsx",
+        "web/components/ManagerConversationSurface.review.test.tsx",
+        "web/components/ManagerConversationSurface.test.tsx",
+        "web/components/ManagerQuestionsPanel.test.tsx",
+        "web/lib/manager-questions.test.ts"
+      ],
+      "acceptance_ids": [
+        "MX-02",
+        "MX-10"
+      ],
+      "done_when": "다른 매장·사용자 노출 0, 만료·로그아웃·회수 후 재노출 차단",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-16",
+      "group": "G3",
+      "title": "전송 snapshot 보존·같은 요청 대사·불명/미접수 복구",
+      "status": "planned",
+      "owners": [
+        "BE",
+        "UI"
+      ],
+      "size": "L",
+      "depends_on": [
+        "MUX-06",
+        "MUX-12",
+        "MUX-15"
+      ],
+      "existing_files": [
+        "src/infrastructure/persistence/conversation_repository.py",
+        "src/infrastructure/persistence/manager_agent_case_notes.py",
+        "web/components/ManagerConversationSurface.tsx",
+        "web/lib/manager-conversation-view.ts",
+        "web/lib/manager-conversation-bff.ts"
+      ],
+      "existing_tests": [
+        "e2e/manager/tests/agent-conversation.spec.ts",
+        "e2e/manager/tests/agent-intake.spec.ts",
+        "e2e/manager/tests/agent-owner-question.spec.ts",
+        "test/security/test_manager_case_control_authority.py",
+        "test/security/test_manager_conversation_rls_pg.py",
+        "test/unit/api/test_manager_agent_questions_api.py",
+        "test/unit/application/test_autonomous_manager_intents.py",
+        "test/unit/application/test_manager_conversations.py",
+        "web/components/ManagerConversationSurface.restore.test.tsx",
+        "web/components/ManagerConversationSurface.review.test.tsx",
+        "web/components/ManagerConversationSurface.test.tsx",
+        "web/components/ManagerQuestionsPanel.test.tsx",
+        "web/lib/manager-questions.test.ts"
+      ],
+      "acceptance_ids": [
+        "MX-02",
+        "MX-10",
+        "MX-14"
+      ],
+      "done_when": "재접속·재시도 중 업무·답변·외부 효과 중복 0",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-17",
+      "group": "G3",
+      "title": "focus/온라인 복귀 조회·읽던 위치·미전송 변경 경고 조정",
+      "status": "planned",
+      "owners": [
+        "UI",
+        "QA"
+      ],
+      "size": "M",
+      "depends_on": [
+        "MUX-13",
+        "MUX-16"
+      ],
+      "existing_files": [
+        "web/components/ManagerConversationSurface.tsx",
+        "web/components/ScrollMemory.tsx",
+        "web/lib/leave-guard.ts",
+        "web/lib/use-unsaved-guard.ts"
+      ],
+      "existing_tests": [
+        "e2e/manager/tests/agent-conversation.spec.ts",
+        "e2e/manager/tests/agent-intake.spec.ts",
+        "e2e/manager/tests/agent-owner-question.spec.ts",
+        "test/security/test_manager_case_control_authority.py",
+        "test/security/test_manager_conversation_rls_pg.py",
+        "test/unit/api/test_manager_agent_questions_api.py",
+        "test/unit/application/test_autonomous_manager_intents.py",
+        "test/unit/application/test_manager_conversations.py",
+        "web/components/ManagerConversationSurface.restore.test.tsx",
+        "web/components/ManagerConversationSurface.review.test.tsx",
+        "web/components/ManagerConversationSurface.test.tsx",
+        "web/components/ManagerQuestionsPanel.test.tsx",
+        "web/lib/manager-questions.test.ts"
+      ],
+      "acceptance_ids": [
+        "MX-05"
+      ],
+      "done_when": "재촉 없이 현재 상태 복구, 유실 위험이 있는 경고는 유지",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-18",
+      "group": "G4",
+      "title": "목표 결과 중심 맡긴 일·매니저 요약, 기준/version·원천 현재성",
+      "status": "planned",
+      "owners": [
+        "UI",
+        "BE"
+      ],
+      "size": "L",
+      "depends_on": [
+        "MUX-09",
+        "MUX-14"
+      ],
+      "existing_files": [
+        "web/components/ManagerGoalProgressPanel.tsx",
+        "src/application/use_cases/manager_goal_progress.py",
+        "web/app/manager/work/page.tsx",
+        "web/app/manager/page.tsx"
+      ],
+      "existing_tests": [
+        "e2e/manager/tests/agent-goal-progress.spec.ts",
+        "e2e/manager/tests/agent-memory.spec.ts",
+        "test/unit/application/test_manager_goal_progress.py",
+        "test/unit/application/test_manager_memory.py",
+        "test/unit/infrastructure/test_manager_agent_wakeup_authority.py",
+        "test/unit/observability/test_runtime_trace_publisher.py",
+        "test/unit/runtime/test_manager_case_control_agent_runs.py",
+        "web/components/ManagerGoalProgressPanel.test.tsx",
+        "web/components/ManagerMemoryPanel.test.tsx"
+      ],
+      "acceptance_ids": [
+        "MX-08",
+        "MX-12"
+      ],
+      "done_when": "업무 개수 비율로 사업 달성률을 만들지 않음, 부분/불명/오래된 결과 표시",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-19",
+      "group": "G4",
+      "title": "중요한 변화의 인앱 보고·중복 묶기·다음 확인 가용성",
+      "status": "planned",
+      "owners": [
+        "BE",
+        "RT",
+        "UI"
+      ],
+      "size": "L",
+      "depends_on": [
+        "MUX-07",
+        "MUX-17",
+        "MUX-18"
+      ],
+      "existing_files": [
+        "src/application/use_cases/manager_activity.py",
+        "src/infrastructure/persistence/manager_agent_case_wakeups.py",
+        "src/infrastructure/observability/runtime_trace.py",
+        "web/app/manager/page.tsx",
+        "web/lib/manager-conversation-view.ts"
+      ],
+      "existing_tests": [
+        "e2e/manager/tests/agent-goal-progress.spec.ts",
+        "e2e/manager/tests/agent-memory.spec.ts",
+        "test/unit/application/test_manager_goal_progress.py",
+        "test/unit/application/test_manager_memory.py",
+        "test/unit/infrastructure/test_manager_agent_wakeup_authority.py",
+        "test/unit/observability/test_runtime_trace_publisher.py",
+        "test/unit/runtime/test_manager_case_control_agent_runs.py",
+        "web/components/ManagerGoalProgressPanel.test.tsx",
+        "web/components/ManagerMemoryPanel.test.tsx"
+      ],
+      "acceptance_ids": [
+        "MX-06",
+        "MX-07"
+      ],
+      "done_when": "저장된 변화만 보고, 같은 원인 반복 억제, worker·예산 차단 범위 정확",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations",
+        "received trace content and DB/UI comparison"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-20",
+      "group": "G4",
+      "title": "결과에 실제 적용한 기억·위임·버전의 provenance 연결",
+      "status": "planned",
+      "owners": [
+        "BE",
+        "RT",
+        "UI"
+      ],
+      "size": "L",
+      "depends_on": [
+        "MUX-09",
+        "MUX-18"
+      ],
+      "existing_files": [
+        "src/application/use_cases/manager_memory.py",
+        "src/infrastructure/persistence/manager_memory.py",
+        "src/infrastructure/persistence/standing_delegation.py",
+        "src/infrastructure/agents/middleware/manager_context.py",
+        "web/components/ManagerMemoryPanel.tsx",
+        "web/components/ManagerCaseDetailSurface.tsx"
+      ],
+      "existing_tests": [
+        "e2e/manager/tests/agent-goal-progress.spec.ts",
+        "e2e/manager/tests/agent-memory.spec.ts",
+        "test/unit/application/test_manager_goal_progress.py",
+        "test/unit/application/test_manager_memory.py",
+        "test/unit/infrastructure/test_manager_agent_wakeup_authority.py",
+        "test/unit/observability/test_runtime_trace_publisher.py",
+        "test/unit/runtime/test_manager_case_control_agent_runs.py",
+        "web/components/ManagerGoalProgressPanel.test.tsx",
+        "web/components/ManagerMemoryPanel.test.tsx"
+      ],
+      "acceptance_ids": [
+        "MX-09"
+      ],
+      "done_when": "검색 후보와 실제 적용을 구분, 출처 ACL·현재 위임 version 대조",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations",
+        "received trace content and DB/UI comparison"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-21",
+      "group": "G4",
+      "title": "이번만 예외/앞으로 변경/철회의 UI·저장·실행 반영",
+      "status": "planned",
+      "owners": [
+        "BE",
+        "RT",
+        "UI"
+      ],
+      "size": "L",
+      "depends_on": [
+        "MUX-07",
+        "MUX-20"
+      ],
+      "existing_files": [
+        "src/application/use_cases/manager_memory.py",
+        "src/infrastructure/persistence/manager_memory.py",
+        "src/infrastructure/persistence/standing_delegation.py",
+        "src/infrastructure/runtime/manager_case_control.py",
+        "web/components/ManagerMemoryPanel.tsx",
+        "web/components/ManagerCaseDetailSurface.tsx"
+      ],
+      "existing_tests": [
+        "e2e/manager/tests/agent-goal-progress.spec.ts",
+        "e2e/manager/tests/agent-memory.spec.ts",
+        "test/unit/application/test_manager_goal_progress.py",
+        "test/unit/application/test_manager_memory.py",
+        "test/unit/infrastructure/test_manager_agent_wakeup_authority.py",
+        "test/unit/observability/test_runtime_trace_publisher.py",
+        "test/unit/runtime/test_manager_case_control_agent_runs.py",
+        "web/components/ManagerGoalProgressPanel.test.tsx",
+        "web/components/ManagerMemoryPanel.test.tsx"
+      ],
+      "acceptance_ids": [
+        "MX-09",
+        "MX-12"
+      ],
+      "done_when": "새 버전의 적용 시점, 실행 중 효과·철회 선후관계, 관련 없는 업무 보존",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations",
+        "received trace content and DB/UI comparison"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-22",
+      "group": "G5",
+      "title": "첫 기본값 선택·사용 가능한 첫 업무·점주 진입 전환",
+      "status": "planned",
+      "owners": [
+        "UX",
+        "UI",
+        "BE"
+      ],
+      "size": "M",
+      "depends_on": [
+        "MUX-08",
+        "MUX-17",
+        "MUX-19"
+      ],
+      "existing_files": [
+        "web/lib/entry-routing.ts",
+        "web/app/manager/page.tsx",
+        "web/components/AgentOwnerShell.tsx",
+        "web/components/ManagerConversationSurface.tsx"
+      ],
+      "existing_tests": [
+        "e2e/manager/tests/agent-conversation.spec.ts",
+        "e2e/manager/tests/agent-goal-progress.spec.ts",
+        "e2e/manager/tests/agent-intake.spec.ts",
+        "e2e/manager/tests/agent-memory.spec.ts",
+        "e2e/manager/tests/agent-owner-question.spec.ts",
+        "test/security/test_manager_case_control_authority.py",
+        "test/security/test_manager_conversation_rls_pg.py",
+        "test/unit/api/test_manager_agent_questions_api.py",
+        "test/unit/application/test_autonomous_manager_intents.py",
+        "test/unit/application/test_manager_conversations.py",
+        "test/unit/application/test_manager_goal_progress.py",
+        "test/unit/application/test_manager_memory.py",
+        "test/unit/infrastructure/test_manager_agent_wakeup_authority.py",
+        "test/unit/observability/test_runtime_trace_publisher.py",
+        "test/unit/runtime/test_manager_case_control_agent_runs.py",
+        "web/components/AgentOwnerShell.test.tsx",
+        "web/components/ManagerConversationSurface.restore.test.tsx",
+        "web/components/ManagerConversationSurface.review.test.tsx",
+        "web/components/ManagerConversationSurface.test.tsx",
+        "web/components/ManagerGoalProgressPanel.test.tsx",
+        "web/components/ManagerMemoryPanel.test.tsx",
+        "web/components/ManagerQuestionsPanel.test.tsx",
+        "web/lib/entry-routing.test.ts",
+        "web/lib/manager-questions.test.ts",
+        "web/lib/surfaces.test.ts"
+      ],
+      "acceptance_ids": [],
+      "done_when": "기능 가용성·온보딩·역할 fallback 정상, 직원 진입 회귀 없음",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-23",
+      "group": "G5",
+      "title": "모바일/PC/다매장/HQ/직원 전체 흐름·접근성·실기기 확인",
+      "status": "planned",
+      "owners": [
+        "UI",
+        "QA"
+      ],
+      "size": "L",
+      "depends_on": [
+        "MUX-14",
+        "MUX-17",
+        "MUX-21",
+        "MUX-22"
+      ],
+      "existing_files": [
+        "web/components/AgentOwnerShell.tsx",
+        "web/components/ManagerConversationSurface.tsx",
+        "web/components/ManagerQuestionsPanel.tsx",
+        "web/components/ManagerCaseDetailSurface.tsx",
+        "web/components/ManagerGoalProgressPanel.tsx",
+        "web/components/ManagerMemoryPanel.tsx",
+        "web/app/globals.css"
+      ],
+      "existing_tests": [
+        "e2e/manager/tests/agent-conversation.spec.ts",
+        "e2e/manager/tests/agent-goal-progress.spec.ts",
+        "e2e/manager/tests/agent-intake.spec.ts",
+        "e2e/manager/tests/agent-memory.spec.ts",
+        "e2e/manager/tests/agent-owner-question.spec.ts",
+        "test/security/test_manager_case_control_authority.py",
+        "test/security/test_manager_conversation_rls_pg.py",
+        "test/unit/api/test_manager_agent_questions_api.py",
+        "test/unit/application/test_autonomous_manager_intents.py",
+        "test/unit/application/test_manager_conversations.py",
+        "test/unit/application/test_manager_goal_progress.py",
+        "test/unit/application/test_manager_memory.py",
+        "test/unit/infrastructure/test_manager_agent_wakeup_authority.py",
+        "test/unit/observability/test_runtime_trace_publisher.py",
+        "test/unit/runtime/test_manager_case_control_agent_runs.py",
+        "web/components/AgentOwnerShell.test.tsx",
+        "web/components/ManagerConversationSurface.restore.test.tsx",
+        "web/components/ManagerConversationSurface.review.test.tsx",
+        "web/components/ManagerConversationSurface.test.tsx",
+        "web/components/ManagerGoalProgressPanel.test.tsx",
+        "web/components/ManagerMemoryPanel.test.tsx",
+        "web/components/ManagerQuestionsPanel.test.tsx",
+        "web/lib/entry-routing.test.ts",
+        "web/lib/manager-questions.test.ts",
+        "web/lib/surfaces.test.ts"
+      ],
+      "acceptance_ids": [
+        "MX-04",
+        "MX-05",
+        "MX-10",
+        "MX-11"
+      ],
+      "done_when": "320·375·1024·1440, 확대·키보드·긴 문구·권한 상태를 실제 조작",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-24",
+      "group": "G5",
+      "title": "두 진행 방식·전환·재고/근무/마진의 실제 Agent 평가",
+      "status": "planned",
+      "owners": [
+        "RT",
+        "QA",
+        "INT"
+      ],
+      "size": "XL",
+      "depends_on": [
+        "MUX-07",
+        "MUX-12",
+        "MUX-16",
+        "MUX-19",
+        "MUX-21",
+        "MUX-23"
+      ],
+      "existing_files": [
+        "src/infrastructure/agents/manager_runner.py",
+        "src/infrastructure/agents/middleware/manager_context.py",
+        "src/infrastructure/agents/middleware/manager_operational_terminal.py",
+        "src/infrastructure/observability/runtime_trace.py",
+        "src/infrastructure/composition/parts.py"
+      ],
+      "existing_tests": [
+        "e2e/manager/tests/agent-conversation.spec.ts",
+        "e2e/manager/tests/agent-goal-progress.spec.ts",
+        "e2e/manager/tests/agent-intake.spec.ts",
+        "e2e/manager/tests/agent-memory.spec.ts",
+        "e2e/manager/tests/agent-owner-question.spec.ts",
+        "test/security/test_manager_case_control_authority.py",
+        "test/security/test_manager_conversation_rls_pg.py",
+        "test/unit/api/test_manager_agent_questions_api.py",
+        "test/unit/application/test_autonomous_manager_intents.py",
+        "test/unit/application/test_manager_conversations.py",
+        "test/unit/application/test_manager_goal_progress.py",
+        "test/unit/application/test_manager_memory.py",
+        "test/unit/infrastructure/test_manager_agent_wakeup_authority.py",
+        "test/unit/observability/test_runtime_trace_publisher.py",
+        "test/unit/runtime/test_manager_case_control_agent_runs.py",
+        "web/components/AgentOwnerShell.test.tsx",
+        "web/components/ManagerConversationSurface.restore.test.tsx",
+        "web/components/ManagerConversationSurface.review.test.tsx",
+        "web/components/ManagerConversationSurface.test.tsx",
+        "web/components/ManagerGoalProgressPanel.test.tsx",
+        "web/components/ManagerMemoryPanel.test.tsx",
+        "web/components/ManagerQuestionsPanel.test.tsx",
+        "web/lib/entry-routing.test.ts",
+        "web/lib/manager-questions.test.ts",
+        "web/lib/surfaces.test.ts"
+      ],
+      "acceptance_ids": [
+        "MX-01",
+        "MX-02",
+        "MX-03",
+        "MX-06",
+        "MX-07",
+        "MX-08",
+        "MX-09",
+        "MX-12",
+        "MX-13",
+        "MX-14"
+      ],
+      "done_when": "같은 후보의 수신 trace·DB·화면·비용 대조, MX-01~14의 해당 실제 경로 증거",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations",
+        "received trace content and DB/UI comparison"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-25",
+      "group": "G6",
+      "title": "소스 봉인·표준 전체 검사·보안·생성 계약·회귀 통합",
+      "status": "planned",
+      "owners": [
+        "INT",
+        "QA"
+      ],
+      "size": "L",
+      "depends_on": [
+        "MUX-24"
+      ],
+      "existing_files": [
+        "web/lib/api/generated.ts",
+        "src/infrastructure/composition/parts.py"
+      ],
+      "existing_tests": [
+        "test/security/test_manager_case_control_authority.py",
+        "test/security/test_manager_conversation_rls_pg.py",
+        "test/unit/infrastructure/test_manager_agent_wakeup_authority.py",
+        "test/unit/observability/test_runtime_trace_publisher.py",
+        "test/unit/runtime/test_manager_case_control_agent_runs.py"
+      ],
+      "acceptance_ids": [],
+      "done_when": "같은 후보 verify:full 및 관련 E2E, 기존 실패·skip·실제/대역 경계 명시",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    },
+    {
+      "id": "MUX-26",
+      "group": "G6",
+      "title": "허용된 범위의 rollout·관측·rollback 리허설과 인계",
+      "status": "planned",
+      "owners": [
+        "INT",
+        "RT",
+        "QA"
+      ],
+      "size": "M",
+      "depends_on": [
+        "MUX-25"
+      ],
+      "existing_files": [
+        "src/infrastructure/composition/parts.py",
+        "src/infrastructure/runtime/manager_case_control.py",
+        "src/infrastructure/persistence/manager_agent_case_wakeups.py",
+        "src/infrastructure/observability/runtime_trace.py"
+      ],
+      "existing_tests": [
+        "test/security/test_manager_case_control_authority.py",
+        "test/security/test_manager_conversation_rls_pg.py",
+        "test/unit/infrastructure/test_manager_agent_wakeup_authority.py",
+        "test/unit/observability/test_runtime_trace_publisher.py",
+        "test/unit/runtime/test_manager_case_control_agent_runs.py"
+      ],
+      "acceptance_ids": [],
+      "done_when": "신규 접수 차단·기존 업무 배출·복구·경보 수신까지 확인한 범위만 적용",
+      "evidence_required": [
+        "candidate source manifest",
+        "relevant test command and exit",
+        "actual/mock boundary",
+        "remaining limitations",
+        "received trace content and DB/UI comparison"
+      ],
+      "notes": "Referenced existing files are integration points, not a requirement to edit every file; new file names and migrations are fixed at contract handoff."
+    }
+  ],
+  "acceptance_map": {
+    "MX-01": [
+      "MUX-06",
+      "MUX-09",
+      "MUX-10",
+      "MUX-24"
+    ],
+    "MX-02": [
+      "MUX-15",
+      "MUX-16",
+      "MUX-24"
+    ],
+    "MX-03": [
+      "MUX-11",
+      "MUX-12",
+      "MUX-24"
+    ],
+    "MX-04": [
+      "MUX-11",
+      "MUX-12",
+      "MUX-23"
+    ],
+    "MX-05": [
+      "MUX-13",
+      "MUX-17",
+      "MUX-23"
+    ],
+    "MX-06": [
+      "MUX-07",
+      "MUX-19",
+      "MUX-24"
+    ],
+    "MX-07": [
+      "MUX-07",
+      "MUX-12",
+      "MUX-19",
+      "MUX-24"
+    ],
+    "MX-08": [
+      "MUX-14",
+      "MUX-18",
+      "MUX-24"
+    ],
+    "MX-09": [
+      "MUX-20",
+      "MUX-21",
+      "MUX-24"
+    ],
+    "MX-10": [
+      "MUX-05",
+      "MUX-15",
+      "MUX-16",
+      "MUX-23"
+    ],
+    "MX-11": [
+      "MUX-01",
+      "MUX-02",
+      "MUX-08",
+      "MUX-11",
+      "MUX-13",
+      "MUX-23"
+    ],
+    "MX-12": [
+      "MUX-18",
+      "MUX-21",
+      "MUX-24"
+    ],
+    "MX-13": [
+      "MUX-04",
+      "MUX-05",
+      "MUX-06",
+      "MUX-08",
+      "MUX-24"
+    ],
+    "MX-14": [
+      "MUX-04",
+      "MUX-07",
+      "MUX-08",
+      "MUX-16",
+      "MUX-24"
+    ]
+  }
+}

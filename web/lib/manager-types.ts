@@ -1,8 +1,10 @@
 import type { components } from './api/generated';
+import { managerReturnContext } from './manager-return-context';
 
 // enum 필드는 생성 계약(components)을 직접 참조한다 — 백엔드 enum 변경 시 tsc가 즉시
 // 표류를 드러낸다(contract-parity.test.ts의 양방향 할당 호환 단언과 한 쌍).
 export type ManagerFreshness = components['schemas']['FreshnessDTO'];
+export type ManagerCaseNotification = components['schemas']['CaseNotificationDTO'];
 
 export type ManagerBriefingItem = {
   id: string;
@@ -50,6 +52,7 @@ export type ManagerBriefingItem = {
   due_at?: string | null;
   /** P71-F014: 카드에 오른 에이전트 알림의 전달 단계. 알림이 없으면 `null`. */
   agent_note_delivery_stage?: components['schemas']['DeliveryStage'] | null;
+  notification?: ManagerCaseNotification | null;
   updated_at: string;
 };
 
@@ -105,7 +108,10 @@ export type ManagerCaseDetail = {
   summary: string;
   goal: string;
   reviewed_goal?: components['schemas']['CaseDetailDTO']['reviewed_goal'];
+  conversation_context?: components['schemas']['CaseDetailDTO']['conversation_context'];
+  task_interaction_available?: components['schemas']['CaseDetailDTO']['task_interaction_available'];
   operational_result?: components['schemas']['CaseDetailDTO']['operational_result'];
+  notification?: ManagerCaseNotification | null;
   state: string;
   state_reason: string;
   plan_steps: Record<string, unknown>[];
@@ -176,7 +182,8 @@ function item(value: unknown): value is ManagerBriefingItem {
     && typeof value.primary_capability_id === 'string'
     && typeof value.title === 'string'
     && typeof value.execution_status === 'string'
-    && sourceModes.includes(String(value.data_source_mode));
+    && sourceModes.includes(String(value.data_source_mode))
+    && (value.notification == null || isCaseNotification(value.notification));
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -242,6 +249,18 @@ export function isManagerCaseSummary(value: unknown): value is ManagerCaseSummar
     && typeof value.updated_at === 'string';
 }
 
+function isCaseNotification(value: unknown): value is ManagerCaseNotification {
+  if (!record(value) || Object.keys(value).sort().join(',') !== 'delivery_stage,reason,retry_at,status') return false;
+  if (value.status === 'suppressed') {
+    return value.delivery_stage === null
+      && ['cooldown', 'repeat_limit', 'pending_outcome', 'legacy_outcome', 'publication_failed', 'opt_out'].includes(String(value.reason))
+      && (value.retry_at === null || (typeof value.retry_at === 'string'
+        && /(?:Z|[+-]\d{2}:\d{2})$/.test(value.retry_at) && Number.isFinite(Date.parse(value.retry_at))));
+  }
+  return ['prepared', 'app_published', 'provider_accepted', 'reached', 'read', 'unknown'].includes(String(value.status))
+    && value.delivery_stage === value.status && value.reason === null && value.retry_at === null;
+}
+
 function isOperationalResult(value: unknown): boolean {
   return record(value)
     && Object.keys(value).sort().join(',') === 'body,created_at,result_ref'
@@ -258,7 +277,10 @@ export function isManagerCaseDetail(value: unknown): value is ManagerCaseDetail 
     && isManagerCaseSummary(value.case)
     && typeof value.summary === 'string'
     && typeof value.goal === 'string'
+    && (value.conversation_context == null || managerReturnContext(value.conversation_context) !== null)
+    && (value.task_interaction_available === undefined || typeof value.task_interaction_available === 'boolean')
     && (value.operational_result === undefined || value.operational_result === null || isOperationalResult(value.operational_result))
+    && (value.notification == null || isCaseNotification(value.notification))
     && typeof value.state === 'string'
     && typeof value.state_reason === 'string'
     && recordList(value.plan_steps)

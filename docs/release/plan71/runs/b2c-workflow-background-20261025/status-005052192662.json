@@ -1,0 +1,177 @@
+{
+  "at": "2026-10-25 00:50:51.933577+00:00",
+  "financial": {
+    "cap": 1300,
+    "reserved": 1070,
+    "actual": 237
+  },
+  "workflow": {
+    "workflow_id": "d7cdee0d-2c2a-43f7-8843-0509c01436a4",
+    "store_id": "22222222-2222-4222-8222-222222222222",
+    "draft_revision": 2,
+    "active_revision": null,
+    "layout_revision": 1,
+    "state": "draft",
+    "title": "일일 매출·직접원가 마진 점검",
+    "definition": {
+      "edges": [
+        {
+          "id": "e_start_read",
+          "branch": "next",
+          "source": "start",
+          "target": "read_margin"
+        },
+        {
+          "id": "e_read_calc",
+          "branch": "next",
+          "source": "read_margin",
+          "target": "calc_margin"
+        },
+        {
+          "id": "e_calc_verify",
+          "branch": "next",
+          "source": "calc_margin",
+          "target": "verify_source"
+        },
+        {
+          "id": "e_verify_notify",
+          "branch": "next",
+          "source": "verify_source",
+          "target": "notify_app"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "start",
+          "type": "start",
+          "label": "시작",
+          "parameters": {}
+        },
+        {
+          "id": "read_margin",
+          "type": "read",
+          "label": "어제 매출·직접 원재료비 확인",
+          "parameters": {
+            "source": "store_margin"
+          }
+        },
+        {
+          "id": "calc_margin",
+          "type": "calculate",
+          "label": "직접원가 마진 계산",
+          "parameters": {
+            "operation": "direct_cost_margin"
+          }
+        },
+        {
+          "id": "verify_source",
+          "type": "verify",
+          "label": "원천 대조",
+          "parameters": {
+            "check": "source_reconciliation"
+          }
+        },
+        {
+          "id": "notify_app",
+          "type": "notify",
+          "label": "앱 결과 알림",
+          "parameters": {
+            "channel": "in_app"
+          }
+        }
+      ],
+      "title": "일일 매출·직접원가 마진 점검",
+      "trigger": {
+        "kind": "daily",
+        "time": "09:55",
+        "timezone": "Asia/Seoul",
+        "weekdays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "schema_version": 1
+    },
+    "layout": {
+      "positions": []
+    },
+    "semantic_digest": "b87651589cc92ab3e641da5f932477c641dc76fd4082da3d0bcf1d35c6743d62",
+    "validation": {
+      "valid": true,
+      "issues": []
+    },
+    "updated_at": "2026-10-25T00:50:51.386943+00:00",
+    "control_version": 0,
+    "cancellation_epoch": 0,
+    "schedule": {
+      "next_due_at": null,
+      "timezone": "Asia/Seoul",
+      "activation_command_id": null,
+      "last_error": null,
+      "last_checked_at": null
+    }
+  },
+  "trials": {
+    "trials": []
+  },
+  "runs": {
+    "runs": []
+  },
+  "messages": {
+    "items": [
+      {
+        "message_id": "e3ef9e98-29e4-402a-b7d0-adb61b74b5b6",
+        "client_message_id": "1458d087-d996-482a-9ac8-3173da20459e",
+        "target_case_id": null,
+        "selected_workflow_id": "d7cdee0d-2c2a-43f7-8843-0509c01436a4",
+        "expected_workflow_revision": 1,
+        "workflow_run_id": null,
+        "sequence": 1,
+        "role": "user",
+        "text": "이 빈 업무 흐름을 어제 매출·직접 원재료비 확인, 직접원가 마진 계산, 원천 대조, 앱 결과 알림의 순서로 만들어 줘. 매일 한국 시간 09:49에 자동으로 하도록 설정해 줘. 저장한 흐름에 가정 매출 100000원과 직접원가 30000원, 영업일 2026-10-24로 먼저 모의 실행해 보고, 문제가 없으면 바로 이 방식으로 맡길게. 지금 실제 업무를 수동 실행하지는 마. 저장과 시험 결과, 다음 예약을 알려 줘.",
+        "created_at": "2026-10-25T00:45:20.210666Z",
+        "processing": {
+          "status": "failed",
+          "result_message_id": null,
+          "error_code": "agent_failed"
+        },
+        "agent_running": false
+      },
+      {
+        "message_id": "43301f16-c8a7-4dc4-aaab-5c3df31b4fd8",
+        "client_message_id": "6a03c103-04b6-4902-bf60-b1e1601fadbf",
+        "target_case_id": null,
+        "selected_workflow_id": "d7cdee0d-2c2a-43f7-8843-0509c01436a4",
+        "expected_workflow_revision": 1,
+        "workflow_run_id": null,
+        "sequence": 2,
+        "role": "user",
+        "text": "이 빈 업무 흐름을 어제 매출·직접 원재료비 확인, 직접원가 마진 계산, 원천 대조, 앱 결과 알림의 순서로 만들어 줘. 매일 한국 시간 09:55에 자동으로 하도록 설정해 줘. 저장한 흐름에 가정 매출 100000원과 직접원가 30000원, 영업일 2026-10-24로 먼저 모의 실행해 보고, 문제가 없으면 바로 이 방식으로 맡길게. 지금 실제 업무를 수동 실행하지는 마. 저장과 시험 결과, 다음 예약을 알려 줘.",
+        "created_at": "2026-10-25T00:50:31.239385Z",
+        "processing": {
+          "status": "processing",
+          "result_message_id": null,
+          "error_code": null
+        },
+        "agent_running": true
+      }
+    ],
+    "next_cursor": null,
+    "has_previous": false,
+    "processing_delayed": true
+  },
+  "worker": {
+    "status": "busy",
+    "workflow_ids": [
+      "d7cdee0d-2c2a-43f7-8843-0509c01436a4"
+    ],
+    "last_poll_at": "2026-10-25T00:50:34.250097+00:00",
+    "last_success_at": "2026-10-25T00:50:31.238768+00:00",
+    "last_error": null
+  }
+}

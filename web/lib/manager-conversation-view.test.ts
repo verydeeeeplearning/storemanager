@@ -120,6 +120,13 @@ describe('conversationTimeline', () => {
     expect(rows[1]).toMatchObject({ role: 'assistant', reviewMessageId: 'm1' });
   });
 
+  it('keeps existing Task targets in history and pending rows without offering a new intake review', () => {
+    const targetCaseId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    const pending = newPendingMessage('이 업무는 알아서 진행해 주세요.', 3, undefined, undefined, false, targetCaseId);
+    const rows = conversationTimeline([{ ...accepted, target_case_id: targetCaseId }, answer], [pending]);
+    expect(rows.every((row) => row.targetCaseId === targetCaseId && row.reviewMessageId === null)).toBe(true);
+  });
+
   it('keeps an unreceived local message with its original ids until the server has it', () => {
     const pending: PendingMessage = {
       clientMessageId: 'c1',

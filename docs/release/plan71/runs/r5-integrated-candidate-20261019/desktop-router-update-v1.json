@@ -1,0 +1,20 @@
+{
+  "at": "2026-10-19T10:51:05.993814+00:00",
+  "root": "C:\\Users\\aquap\\Desktop\\내 가게 매니저",
+  "files": [
+    "AGENTS.md",
+    "HANDOFF.md"
+  ],
+  "change": "Update only obsolete handoff routing/status to the canonical W19 handoff; preserve philosophy, stop history, old default-folder code and operational authority boundaries.",
+  "before_sha256": {
+    "AGENTS.md": "3223482091e65de83f9fc859109e6cd7fe90ab3e4a30e8a6dca70502d0e73b36",
+    "HANDOFF.md": "61a0aa6be089465a9997fdc2d03a9863011384732721f754c9f28ad935fbcd50"
+  },
+  "after_sha256": {
+    "AGENTS.md": "c624b35075b72c0c34c760ecdd2058461bbb0cb604c5aabf49194ad555b0ba4e",
+    "HANDOFF.md": "a956fff9c3e862875b5c4bc59f7128887cb1327392da18a25fd7e96c6ce7cc57"
+  },
+  "canonical_w_frozen_1492_unchanged": true,
+  "archive": "desktop-router-update-v1.zip",
+  "archive_sha256": "bdfa0020fc3d4da77397f515438b402d9f06229587916623a74483f574198e7e"
+}

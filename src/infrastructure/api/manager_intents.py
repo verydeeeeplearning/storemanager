@@ -83,6 +83,7 @@ class IntentReviewBody(BaseModel):
     expected_version: int = Field(gt=0, strict=True)
     preview_hash: str = Field(pattern="^[0-9a-f]{64}$")
     resolved_target_refs: list[str] = Field(max_length=100)
+    interaction_mode: Literal["autonomous", "collaborative"] | None = None
 
     def review(self, intent_id: str) -> ManagerIntentReview:
         return ManagerIntentReview(
@@ -91,6 +92,7 @@ class IntentReviewBody(BaseModel):
             self.expected_version,
             self.preview_hash,
             tuple(self.resolved_target_refs),
+            self.interaction_mode,
         )
 
 

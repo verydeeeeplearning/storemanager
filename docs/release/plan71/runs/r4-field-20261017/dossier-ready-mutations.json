@@ -1,0 +1,44 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 2,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "any_review_passes",
+      "file": "src/infrastructure/persistence/migrations/0346_p71_dossier_ready_latest_artifact.sql",
+      "detected": true,
+      "tests": 2,
+      "failed_tests": [
+        "test_a_review_of_an_older_artifact_cannot_make_the_dossier_ready"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "oldest_artifact_review_passes",
+      "file": "src/infrastructure/persistence/migrations/0346_p71_dossier_ready_latest_artifact.sql",
+      "detected": true,
+      "tests": 2,
+      "failed_tests": [
+        "test_a_review_of_an_older_artifact_cannot_make_the_dossier_ready"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "decision_unchecked",
+      "file": "src/infrastructure/persistence/migrations/0346_p71_dossier_ready_latest_artifact.sql",
+      "detected": false,
+      "tests": 2,
+      "failed_tests": [],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/infrastructure/persistence/migrations/0346_p71_dossier_ready_latest_artifact.sql": "2a30f2a23933fa05d43ccb460eaf717437c43a19abf380841a64e2bfc0cfb832",
+    "test/integration/test_dossier_ready_guard_pg.py": "b35674d3849a9ef65c4349446d803f1b6a44661d4abbc1e79128036b32a445d7"
+  }
+}

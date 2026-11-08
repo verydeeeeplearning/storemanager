@@ -1,0 +1,67 @@
+import hashlib
+import json
+import re
+import shutil
+import socket
+import sqlite3
+import subprocess
+import zipfile
+from contextlib import closing
+from datetime import UTC, datetime
+from importlib.metadata import version
+from pathlib import Path
+
+root=Path(__file__).resolve().parents[2]
+scratch=Path(__file__).parent
+out=root/'docs/release/plan76/p5/evidence'
+gate=json.loads((out/'full-gate.json').read_text(encoding='utf-8'))
+assert gate['exit']==0 and gate['source_unchanged']
+drift=[p for p,digest in gate['source_after'].items()
+       if hashlib.sha256((root/p).read_bytes()).hexdigest()!=digest]
+assert not drift,drift
+changes=json.loads((out/'source-changes.json').read_text(encoding='utf-8'))
+assert changes['source_count']==len(gate['source_after']) and not changes['deleted']
+for p,values in changes['files'].items(): assert values['after']==gate['source_after'][p]
+baseline=json.loads((root/'docs/release/plan76/p4/evidence/full-gate.json').read_text(encoding='utf-8'))['source_after']
+for name in ('uv.lock','pyproject.toml','pnpm-lock.yaml','agents/langgraph.json'):
+    assert baseline[name]==gate['source_after'][name]
+ports={}
+for port in (20288,20389):
+    with socket.socket() as client:
+        client.settimeout(1)
+        ports[str(port)]=client.connect_ex(('127.0.0.1',port))==0
+assert not any(ports.values())
+for name in ('business.sqlite','calls.sqlite','receipts.sqlite','work.sqlite'):
+    assert (scratch/name).is_file()
+    with closing(sqlite3.connect(scratch/name)) as source,closing(sqlite3.connect(out/'local-server'/name)) as target:
+        source.backup(target)
+storage=out/'local-storage.zip'
+with zipfile.ZipFile(storage,'w',compression=zipfile.ZIP_DEFLATED) as archive:
+    for file in (scratch/'objects').rglob('*.json'):
+        archive.write(file,file.relative_to(scratch/'objects').as_posix())
+for name in ('sources.json','client-auth.jsonl','rpc-trace.jsonl'):
+    shutil.copyfile(scratch/name,out/'local-server'/('synthetic-sources.json' if name=='sources.json' else name))
+broken=[]
+for path in (root/'docs/release/plan76/p5').glob('*.md'):
+    for match in re.finditer(r'\]\(([^)]+)\)',path.read_text(encoding='utf-8')):
+        link=match[1].strip('<>').split('#')[0]
+        if link and '://' not in link and not (path.parent/link).exists(): broken.append((str(path),link))
+assert not broken,broken
+for path in scratch.glob('*.py'): shutil.copyfile(path,out/'reproduce'/(path.name+'.txt'))
+trace=json.loads((out/'trace-review.json').read_text(encoding='utf-8'))
+result={'at':datetime.now(UTC).isoformat(),
+    'head':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),
+    'branch':subprocess.check_output(['git','branch','--show-current'],cwd=root,text=True).strip(),
+    'full_exit':gate['exit'],'full_source_count':len(gate['source_after']),
+    'full_source_unchanged':gate['source_unchanged'],'source_drift_after_doc_updates':drift,
+    'changed_source_files':len(changes['files']),'locks_unchanged_from_p4':True,
+    'owned_eval_ports_listening':ports,'broken_p5_document_links':broken,
+    'native_runs':trace['native_runs'],'trace_spans':trace['received_spans'],
+    'trace_events':trace['received_events'],'all_spans_closed':trace['all_spans_closed'],
+    'storage_archive':storage.relative_to(root).as_posix(),
+    'versions':{n:version(n) for n in ('langchain','langchain-core','deepagents','langgraph','langgraph-api','langgraph-sdk')},
+    'paid_provider_calls':0,'pg_migrations':'not applied; real PG/RLS not qualified',
+    'operational_bindings':'not connected; AGENT_REMOTE_DISPATCH remains default OFF',
+    'external_effects':'no deployment/commit/push/GCP/Engine or real payment/submission/messaging'}
+(out/'final-readback.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
+print(json.dumps(result,ensure_ascii=False,indent=2))

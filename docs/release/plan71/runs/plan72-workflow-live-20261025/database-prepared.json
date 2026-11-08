@@ -1,0 +1,23 @@
+{
+  "at": "2026-10-25T12:10:40.246267+00:00",
+  "database": "127.0.0.1:55578/storeos_dev (container storeos-plan72-live-20261025)",
+  "source": "pg_dump of 127.0.0.1:55574/storeos_dev; source table hashes unchanged",
+  "applied": [
+    "0377_store_workflow_change_sets.sql",
+    "0378_store_workflow_step_timeline.sql",
+    "0379_store_workflow_decision_steps.sql"
+  ],
+  "financial_before": {
+    "cap": 1400,
+    "reserved": 1321,
+    "actual": 313
+  },
+  "financial_after": {
+    "cap": 1700,
+    "reserved": 1321,
+    "actual": 313
+  },
+  "approval": "2026-10-25 user: 지금 300원 추가 (1,400원 -> 1,700원)",
+  "prior_reservations_preserved": true,
+  "boundary": "Copy only. 55574 receives no migration, reset, reseed or provider call."
+}

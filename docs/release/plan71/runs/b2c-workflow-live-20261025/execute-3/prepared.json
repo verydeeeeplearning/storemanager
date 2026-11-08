@@ -1,0 +1,75 @@
+{
+  "at": "2026-10-24 15:28:14.747004+00:00",
+  "workflow": {
+    "workflow_id": "3a1ac417-a585-4a36-9247-a5ebb32bc6e6",
+    "store_id": "22222222-2222-4222-8222-222222222222",
+    "draft_revision": 1,
+    "active_revision": null,
+    "layout_revision": 1,
+    "state": "draft",
+    "title": "합성 마진 업무 · 작성 전",
+    "definition": {
+      "edges": [],
+      "nodes": [
+        {
+          "id": "n0",
+          "type": "start",
+          "label": "시작하기",
+          "parameters": {}
+        }
+      ],
+      "title": "합성 마진 업무 · 작성 전",
+      "trigger": {
+        "kind": "manual"
+      },
+      "schema_version": 1
+    },
+    "layout": {
+      "positions": []
+    },
+    "semantic_digest": "26e5899d54c117e4dd7e740b10a21edc4081af7f5e1e41135bef9460181b20af",
+    "validation": {
+      "valid": false,
+      "issues": [
+        {
+          "code": "branches",
+          "path": "nodes.n0",
+          "message": "다음 단계와 조건의 두 경로를 확인해 주세요."
+        },
+        {
+          "code": "missing_stage",
+          "path": "nodes",
+          "message": "자료 확인 단계를 추가해 주세요."
+        },
+        {
+          "code": "missing_stage",
+          "path": "nodes",
+          "message": "금액 계산 단계를 추가해 주세요."
+        },
+        {
+          "code": "missing_stage",
+          "path": "nodes",
+          "message": "결과 확인 단계를 추가해 주세요."
+        },
+        {
+          "code": "missing_stage",
+          "path": "nodes",
+          "message": "결과 알려 주기 단계를 추가해 주세요."
+        }
+      ]
+    },
+    "updated_at": "2026-10-24T15:28:14.667798+00:00"
+  },
+  "conversation": {
+    "conversation_id": "6997b80b-8f9b-46b5-aa65-cfc275b0acfd",
+    "version": 1,
+    "last_sequence": 0
+  },
+  "intent": {
+    "create": "0d388c15-e270-4922-a159-a7f6374539a4",
+    "conversation": "df4bdc23-1dd5-464a-a9e3-0a3b5f9f2ce1",
+    "client": "048cdccc-6d41-4276-9776-54d9968b3ac5",
+    "message": "8c52109d-9ea0-47fe-a6cc-1d7615b6ac1b"
+  },
+  "prompt": "이 빈 업무에 어제 매출·직접 원재료비 확인 → 직접 원가 마진 계산 → 원천 결과 확인 → 앱 결과 알림 순서로 구성해 줘. 수동 실행으로 두고 아직 실행하지 마."
+}

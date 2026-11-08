@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getVerifiedIdentity } from './auth';
 import { hasSameOrigin, isUuid } from './bff-input';
-import { settlementCommand, settlementDate, settlementSettingsCommand } from './settlement';
+import { settlementCommand, settlementCorrectionCommand, settlementDate, settlementSettingsCommand } from './settlement';
 import { proxyUpstream } from './upstream';
 
 export async function forwardSettlement(request: Request, input: {
@@ -27,7 +27,9 @@ export async function forwardSettlement(request: Request, input: {
     if (Number(request.headers.get('content-length') ?? 0) > 4096) return NextResponse.json({ detail: 'request_too_large' }, { status: 413 });
     const raw = await request.text().catch(() => null);
     if (raw === null || Buffer.byteLength(raw, 'utf8') > 4096) return NextResponse.json({ detail: 'request_too_large' }, { status: 413 });
-    try { body = input.method === 'PATCH' ? settlementSettingsCommand(JSON.parse(raw)) : settlementCommand(JSON.parse(raw)); }
+    try { body = input.method === 'PATCH' ? settlementSettingsCommand(JSON.parse(raw))
+      : input.path === '/v1/finance/settlement-corrections' ? settlementCorrectionCommand(JSON.parse(raw))
+        : settlementCommand(JSON.parse(raw)); }
     catch { body = null; }
     if (!body) return NextResponse.json({ detail: 'invalid_settlement' }, { status: 422 });
   }

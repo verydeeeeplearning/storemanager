@@ -1,0 +1,2752 @@
+{
+  "api_runs_with_received_roots": 13,
+  "received_spans": 175,
+  "received_events": 368,
+  "event_counts": {
+    "chain_start": 145,
+    "chain_end": 141,
+    "bound_tools": 18,
+    "model_start": 21,
+    "model_end": 21,
+    "tool_start": 9,
+    "tool_end": 9,
+    "chain_error": 4
+  },
+  "all_spans_closed": true,
+  "native_results_match": true,
+  "unique_system_prompts": 4,
+  "scripted_model_turns": 21,
+  "tool_calls": 9,
+  "paid_model_calls": 0,
+  "token_usage": "not reported by scripted models",
+  "boundary": "Actual local Native Agent Server + separate Seoul-role HTTP API + Next BFF. Scripted models, synthetic source, SQLite evaluation receipts and business fakes. No real PG, Cloud or provider call.",
+  "runs": [
+    {
+      "api_run_id": "01a1a128-8594-7301-a079-a237af1b0326",
+      "local_run_id": "d544665c-3dc0-4560-b3ee-c6a7e500c304",
+      "graph": "manager",
+      "result_ref": "normal.json",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.542871,
+      "steps": [
+        "manager",
+        "SkillsMiddleware.before_agent",
+        "PatchToolCallsMiddleware.before_agent",
+        "ManagerPrivacyMiddleware.before_agent",
+        "ManagerContextMiddleware.before_agent",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model",
+        "tools",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a128-906a-7710-9cf1-64626983597c",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p3/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "36dd8ced-f631-41a5-a683-e0448e7f4655"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T11:25:52.620338+00:00",
+            "run_id": "01a1a128-906a-7710-9cf1-64626983597c",
+            "generations": [
+              [
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a128-906a-7710-9cf1-64626983597c-0",
+                  "tool_calls": [
+                    {
+                      "name": "retrieve_criteria",
+                      "args": {},
+                      "id": "call-1",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "span_id": "01a1a128-9199-75b0-8700-3a5d7f3d7e4f",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p3/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "36dd8ced-f631-41a5-a683-e0448e7f4655"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a1a128-906a-7710-9cf1-64626983597c-0",
+              "tool_calls": [
+                {
+                  "name": "retrieve_criteria",
+                  "args": {},
+                  "id": "call-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            },
+            {
+              "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "retrieve_criteria",
+              "id": "7c68cff8-1522-4273-8b6f-133efc748750",
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T11:25:52.922447+00:00",
+            "run_id": "01a1a128-9199-75b0-8700-3a5d7f3d7e4f",
+            "generations": [
+              [
+                {
+                  "content": "synthetic complete",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a128-9199-75b0-8700-3a5d7f3d7e4f-0",
+                  "tool_calls": [],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        }
+      ],
+      "tools": [
+        {
+          "span_id": "01a1a128-90d5-7ac3-ab62-d63a0806c713",
+          "name": "retrieve_criteria",
+          "arguments": {
+            "store_id": "44444444-4444-4444-8444-444444444444"
+          },
+          "result": {
+            "event": "tool_end",
+            "at": "2026-11-03T11:25:52.777711+00:00",
+            "run_id": "01a1a128-90d5-7ac3-ab62-d63a0806c713",
+            "output": {
+              "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "retrieve_criteria",
+              "id": null,
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          }
+        }
+      ],
+      "native_status": "success",
+      "native_next": [],
+      "native_tasks": [],
+      "native_final_messages": [
+        {
+          "content": "synthetic",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "36dd8ced-f631-41a5-a683-e0448e7f4655"
+        },
+        {
+          "content": "",
+          "additional_kwargs": {
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a128-906a-7710-9cf1-64626983597c-0",
+          "tool_calls": [
+            {
+              "name": "retrieve_criteria",
+              "args": {},
+              "id": "call-1",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        },
+        {
+          "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "tool",
+          "name": "retrieve_criteria",
+          "id": "7c68cff8-1522-4273-8b6f-133efc748750",
+          "tool_call_id": "call-1",
+          "artifact": null,
+          "status": "success"
+        },
+        {
+          "content": "synthetic complete",
+          "additional_kwargs": {
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a128-9199-75b0-8700-3a5d7f3d7e4f-0",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        }
+      ],
+      "structured_response": null,
+      "observed_span_ids": [
+        "01a1a128-8594-7301-a079-a237af1b0326",
+        "01a1a128-8f84-7e32-97c2-bf0282102690",
+        "01a1a128-8f89-7dc3-90e0-e2bc8cd37960",
+        "01a1a128-8f8b-7893-94a0-062a3c4d3c5b",
+        "01a1a128-8f8d-76b0-bf17-f02a2a2a8412",
+        "01a1a128-8fe0-78c0-9492-50c291fa873d",
+        "01a1a128-9057-7f13-972b-683b32c0ff71",
+        "01a1a128-905a-7733-b638-954b0feb6ef7",
+        "01a1a128-906a-7710-9cf1-64626983597c",
+        "01a1a128-9071-7980-9aac-18dc8b603d49",
+        "01a1a128-9074-7211-85a2-fd56fab271ea",
+        "01a1a128-90d5-7ac3-ab62-d63a0806c713",
+        "01a1a128-910d-7d92-bc32-788d8e24f8de",
+        "01a1a128-9191-7111-993a-d47f070594d5",
+        "01a1a128-9193-7222-97b1-b9cacfdc2f95",
+        "01a1a128-9199-75b0-8700-3a5d7f3d7e4f",
+        "01a1a128-919d-7440-9daa-c9858dc5bb0b"
+      ]
+    },
+    {
+      "api_run_id": "01a1a128-a23d-7600-8466-3d65b25a4343",
+      "local_run_id": "6d69e928-9628-4815-a65c-d7c2430c66fd",
+      "graph": "concierge",
+      "result_ref": "approval.json:paused",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.132736,
+      "steps": [
+        "concierge",
+        "PatchToolCallsMiddleware.before_agent",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "HumanInTheLoopMiddleware.after_model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a128-a6d0-7700-9300-67cd90e05cba",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p3/evidence/local-server/prompts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt",
+              "characters": 0
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "7a71f1b9-e89a-4ab2-b3c5-2b28d0a85100"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T11:25:58.353767+00:00",
+            "run_id": "01a1a128-a6d0-7700-9300-67cd90e05cba",
+            "generations": [
+              [
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a128-a6d0-7700-9300-67cd90e05cba-0",
+                  "tool_calls": [
+                    {
+                      "name": "agent_execute",
+                      "args": {
+                        "action": "synthetic",
+                        "detail": "fake only"
+                      },
+                      "id": "call-1",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        }
+      ],
+      "tools": [],
+      "native_status": "success",
+      "native_next": [
+        "HumanInTheLoopMiddleware.after_model"
+      ],
+      "native_tasks": [
+        {
+          "id": "08004801-f336-fc58-3a9f-d9b028063aae",
+          "name": "HumanInTheLoopMiddleware.after_model",
+          "path": [
+            "__pregel_pull",
+            "HumanInTheLoopMiddleware.after_model"
+          ],
+          "error": null,
+          "interrupts": [
+            {
+              "id": "2501c5507dc622efbf4498bef08f32b7",
+              "value": {
+                "action_requests": [
+                  {
+                    "name": "agent_execute",
+                    "args": {
+                      "action": "synthetic",
+                      "detail": "fake only"
+                    },
+                    "description": "Tool execution requires approval\n\nTool: agent_execute\nArgs: {'action': 'synthetic', 'detail': 'fake only'}"
+                  }
+                ],
+                "review_configs": [
+                  {
+                    "action_name": "agent_execute",
+                    "allowed_decisions": [
+                      "approve",
+                      "edit",
+                      "reject"
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "checkpoint": null,
+          "state": null,
+          "result": null
+        }
+      ],
+      "native_final_messages": [
+        {
+          "content": "synthetic",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "7a71f1b9-e89a-4ab2-b3c5-2b28d0a85100"
+        },
+        {
+          "content": "",
+          "additional_kwargs": {
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a128-a6d0-7700-9300-67cd90e05cba-0",
+          "tool_calls": [
+            {
+              "name": "agent_execute",
+              "args": {
+                "action": "synthetic",
+                "detail": "fake only"
+              },
+              "id": "call-1",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        }
+      ],
+      "structured_response": null,
+      "observed_span_ids": [
+        "01a1a128-a23d-7600-8466-3d65b25a4343",
+        "01a1a128-a66f-77d0-94da-e930539091bb",
+        "01a1a128-a671-7910-b522-adbad2865ec8",
+        "01a1a128-a6ba-7323-a12d-df304ab79269",
+        "01a1a128-a6bc-7fa1-8d5a-3c7ed93cff46",
+        "01a1a128-a6d0-7700-9300-67cd90e05cba",
+        "01a1a128-a6e4-7010-8f1a-e466235c077a"
+      ]
+    },
+    {
+      "api_run_id": "01a1a128-b32f-7d51-937b-1bfabb3b0639",
+      "local_run_id": "6d69e928-9628-4815-a65c-d7c2430c66fd",
+      "graph": "concierge",
+      "result_ref": "approval.json:final",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.259267,
+      "steps": [
+        "concierge",
+        "HumanInTheLoopMiddleware.after_model",
+        "IdentityOutputGuard.after_model",
+        "tools",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "HumanInTheLoopMiddleware.after_model",
+        "IdentityOutputGuard.after_model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a128-b8b8-7923-b203-130cf1aa0099",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p3/evidence/local-server/prompts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt",
+              "characters": 0
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "7a71f1b9-e89a-4ab2-b3c5-2b28d0a85100"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a1a128-a6d0-7700-9300-67cd90e05cba-0",
+              "tool_calls": [
+                {
+                  "name": "agent_execute",
+                  "args": {
+                    "action": "synthetic",
+                    "detail": "fake only"
+                  },
+                  "id": "call-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            },
+            {
+              "content": "synthetic execution recorded",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "agent_execute",
+              "id": "dc619621-7841-4363-9d4b-e99c7b3622a8",
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T11:26:02.938132+00:00",
+            "run_id": "01a1a128-b8b8-7923-b203-130cf1aa0099",
+            "generations": [
+              [
+                {
+                  "content": "synthetic complete",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a128-b8b8-7923-b203-130cf1aa0099-0",
+                  "tool_calls": [],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        }
+      ],
+      "tools": [
+        {
+          "span_id": "01a1a128-b81a-71b2-aecd-04e6b146e584",
+          "name": "agent_execute",
+          "arguments": {
+            "action": "synthetic",
+            "detail": "fake only",
+            "store_id": "44444444-4444-4444-8444-444444444444"
+          },
+          "result": {
+            "event": "tool_end",
+            "at": "2026-11-03T11:26:02.787874+00:00",
+            "run_id": "01a1a128-b81a-71b2-aecd-04e6b146e584",
+            "output": {
+              "content": "synthetic execution recorded",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "agent_execute",
+              "id": null,
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          }
+        }
+      ],
+      "native_status": "success",
+      "native_next": [],
+      "native_tasks": [],
+      "native_final_messages": [
+        {
+          "content": "synthetic",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "7a71f1b9-e89a-4ab2-b3c5-2b28d0a85100"
+        },
+        {
+          "content": "",
+          "additional_kwargs": {
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a128-a6d0-7700-9300-67cd90e05cba-0",
+          "tool_calls": [
+            {
+              "name": "agent_execute",
+              "args": {
+                "action": "synthetic",
+                "detail": "fake only"
+              },
+              "id": "call-1",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        },
+        {
+          "content": "synthetic execution recorded",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "tool",
+          "name": "agent_execute",
+          "id": "dc619621-7841-4363-9d4b-e99c7b3622a8",
+          "tool_call_id": "call-1",
+          "artifact": null,
+          "status": "success"
+        },
+        {
+          "content": "synthetic complete",
+          "additional_kwargs": {
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a128-b8b8-7923-b203-130cf1aa0099-0",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        }
+      ],
+      "structured_response": null,
+      "observed_span_ids": [
+        "01a1a128-b32f-7d51-937b-1bfabb3b0639",
+        "01a1a128-b7bf-7021-a9ce-2a7e0b079fce",
+        "01a1a128-b7c2-7b32-afaf-888502bfde1c",
+        "01a1a128-b7c4-79a3-b7c2-0260892e4162",
+        "01a1a128-b81a-71b2-aecd-04e6b146e584",
+        "01a1a128-b827-76a0-a1f4-b980d9348e3e",
+        "01a1a128-b8a7-7531-92fe-4c89c44e469c",
+        "01a1a128-b8a9-7e81-83ef-4d3fd8b1deec",
+        "01a1a128-b8b8-7923-b203-130cf1aa0099",
+        "01a1a128-b8bc-7171-afbd-f47e377f07c2",
+        "01a1a128-b8be-7ce2-8b7c-673f5c77de20"
+      ]
+    },
+    {
+      "api_run_id": "01a1a128-c282-7fd1-b2aa-fe642e48bbab",
+      "local_run_id": "1f793172-673d-44d0-a79e-4bb8ef53bdbf",
+      "graph": "manager",
+      "result_ref": "stop.json",
+      "root_status": "chain_error",
+      "error": "execution authority unavailable",
+      "elapsed_seconds": 0.34827,
+      "steps": [
+        "manager",
+        "SkillsMiddleware.before_agent",
+        "PatchToolCallsMiddleware.before_agent",
+        "ManagerPrivacyMiddleware.before_agent",
+        "ManagerContextMiddleware.before_agent",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model",
+        "tools"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a128-c8ee-7c62-a509-0b23244d79f6",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p3/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "p3:stop",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "dd8d9c04-f9dd-4de5-8e2b-6c6069167e2b"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T11:26:07.140306+00:00",
+            "run_id": "01a1a128-c8ee-7c62-a509-0b23244d79f6",
+            "generations": [
+              [
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a128-c8ee-7c62-a509-0b23244d79f6-0",
+                  "tool_calls": [
+                    {
+                      "name": "retrieve_criteria",
+                      "args": {},
+                      "id": "call-1",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        }
+      ],
+      "tools": [],
+      "native_status": "error",
+      "native_next": [
+        "tools"
+      ],
+      "native_tasks": [
+        {
+          "id": "685994ef-c2da-86ac-a2af-9f19615d5b7c",
+          "name": "tools",
+          "path": [
+            "__pregel_push",
+            0,
+            false
+          ],
+          "error": "PermissionDenied('execution authority unavailable')",
+          "interrupts": [],
+          "checkpoint": null,
+          "state": null,
+          "result": null
+        }
+      ],
+      "native_final_messages": [
+        {
+          "content": "p3:stop",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "dd8d9c04-f9dd-4de5-8e2b-6c6069167e2b"
+        },
+        {
+          "content": "",
+          "additional_kwargs": {
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a128-c8ee-7c62-a509-0b23244d79f6-0",
+          "tool_calls": [
+            {
+              "name": "retrieve_criteria",
+              "args": {},
+              "id": "call-1",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        }
+      ],
+      "structured_response": null,
+      "observed_span_ids": [
+        "01a1a128-c282-7fd1-b2aa-fe642e48bbab",
+        "01a1a128-c837-7de3-944a-c4115c5c47f3",
+        "01a1a128-c83b-7702-8dba-3adee197cb7e",
+        "01a1a128-c83e-7841-bcb4-eeee16c4c059",
+        "01a1a128-c840-7ae0-89e0-adb0c1f92de5",
+        "01a1a128-c88a-7b91-9b41-d3b76f8a3a95",
+        "01a1a128-c8e2-7951-ad37-6c178f59ea02",
+        "01a1a128-c8e4-73a3-a4ee-955caa49c19f",
+        "01a1a128-c8ee-7c62-a509-0b23244d79f6",
+        "01a1a128-c928-7ce3-8157-b99a924f7b4f",
+        "01a1a128-c92a-7e93-ab2a-c7d07957cc30"
+      ]
+    },
+    {
+      "api_run_id": "01a1a128-d5fa-7690-b1ba-74f9b893134e",
+      "local_run_id": "1c584f0f-49bf-4a21-8a0e-0cc00064f25f",
+      "graph": "manager",
+      "result_ref": "isolation.json",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.442156,
+      "steps": [
+        "manager",
+        "SkillsMiddleware.before_agent",
+        "PatchToolCallsMiddleware.before_agent",
+        "ManagerPrivacyMiddleware.before_agent",
+        "ManagerContextMiddleware.before_agent",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model",
+        "tools",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a128-dca9-7310-afed-7b570915a75c",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p3/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "db369263-7b34-4367-a203-682195c9bea1"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T11:26:12.138495+00:00",
+            "run_id": "01a1a128-dca9-7310-afed-7b570915a75c",
+            "generations": [
+              [
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a128-dca9-7310-afed-7b570915a75c-0",
+                  "tool_calls": [
+                    {
+                      "name": "retrieve_criteria",
+                      "args": {},
+                      "id": "call-1",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "span_id": "01a1a128-dd7f-7a63-8571-9ccc4ddae53a",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p3/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "db369263-7b34-4367-a203-682195c9bea1"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a1a128-dca9-7310-afed-7b570915a75c-0",
+              "tool_calls": [
+                {
+                  "name": "retrieve_criteria",
+                  "args": {},
+                  "id": "call-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            },
+            {
+              "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "retrieve_criteria",
+              "id": "62d8d83e-247f-4655-808e-658cf96a856a",
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T11:26:12.352307+00:00",
+            "run_id": "01a1a128-dd7f-7a63-8571-9ccc4ddae53a",
+            "generations": [
+              [
+                {
+                  "content": "synthetic complete",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a128-dd7f-7a63-8571-9ccc4ddae53a-0",
+                  "tool_calls": [],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        }
+      ],
+      "tools": [
+        {
+          "span_id": "01a1a128-dd0f-7b80-b011-2d279d3701e6",
+          "name": "retrieve_criteria",
+          "arguments": {
+            "store_id": "44444444-4444-4444-8444-444444444444"
+          },
+          "result": {
+            "event": "tool_end",
+            "at": "2026-11-03T11:26:12.273160+00:00",
+            "run_id": "01a1a128-dd0f-7b80-b011-2d279d3701e6",
+            "output": {
+              "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "retrieve_criteria",
+              "id": null,
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          }
+        }
+      ],
+      "native_status": "success",
+      "native_next": [],
+      "native_tasks": [],
+      "native_final_messages": [
+        {
+          "content": "synthetic",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "db369263-7b34-4367-a203-682195c9bea1"
+        },
+        {
+          "content": "",
+          "additional_kwargs": {
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a128-dca9-7310-afed-7b570915a75c-0",
+          "tool_calls": [
+            {
+              "name": "retrieve_criteria",
+              "args": {},
+              "id": "call-1",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        },
+        {
+          "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "tool",
+          "name": "retrieve_criteria",
+          "id": "62d8d83e-247f-4655-808e-658cf96a856a",
+          "tool_call_id": "call-1",
+          "artifact": null,
+          "status": "success"
+        },
+        {
+          "content": "synthetic complete",
+          "additional_kwargs": {
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a128-dd7f-7a63-8571-9ccc4ddae53a-0",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        }
+      ],
+      "structured_response": null,
+      "observed_span_ids": [
+        "01a1a128-d5fa-7690-b1ba-74f9b893134e",
+        "01a1a128-dbcd-75a1-811d-a570bf9dcf70",
+        "01a1a128-dbd1-71c0-bd0c-80abedb296d3",
+        "01a1a128-dbd3-7f12-b97a-b3a8dfdeef6d",
+        "01a1a128-dbd6-7270-bb01-aac2d449e2cd",
+        "01a1a128-dc31-7b21-a230-605ba8b55be8",
+        "01a1a128-dc9d-7c72-badc-753d3cd1f0ed",
+        "01a1a128-dc9f-7033-8507-d8786c4d94cd",
+        "01a1a128-dca9-7310-afed-7b570915a75c",
+        "01a1a128-dcad-70d0-be95-35445127c831",
+        "01a1a128-dcb0-7153-a6c0-232466c607ce",
+        "01a1a128-dd0f-7b80-b011-2d279d3701e6",
+        "01a1a128-dd34-7a03-815f-9015dffe2bd8",
+        "01a1a128-dd78-77d1-926f-81bbf6ac07ed",
+        "01a1a128-dd7a-7b40-9cfa-eeeb0d645fec",
+        "01a1a128-dd7f-7a63-8571-9ccc4ddae53a",
+        "01a1a128-dd82-7ed1-9ddd-7cb04fe91ec7"
+      ]
+    },
+    {
+      "api_run_id": "01a1a128-e8e4-77d1-aaf9-178b90b8b14f",
+      "local_run_id": "e938ea74-8aac-4056-81e0-3d214d68f1bb",
+      "graph": "patrol",
+      "result_ref": "patrol.json",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.410952,
+      "steps": [
+        "patrol",
+        "PatchToolCallsMiddleware.before_agent",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model",
+        "tools",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a128-eedf-7cd3-9efa-e1e548dac55c",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p3/evidence/local-server/prompts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt",
+              "characters": 0
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "060820ca-3faf-40dd-a83c-101857638852"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T11:26:16.800930+00:00",
+            "run_id": "01a1a128-eedf-7cd3-9efa-e1e548dac55c",
+            "generations": [
+              [
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a128-eedf-7cd3-9efa-e1e548dac55c-0",
+                  "tool_calls": [
+                    {
+                      "name": "retrieve_criteria",
+                      "args": {},
+                      "id": "call-1",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "span_id": "01a1a128-efc9-7851-9b8d-cfb12f441f0f",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p3/evidence/local-server/prompts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt",
+              "characters": 0
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "060820ca-3faf-40dd-a83c-101857638852"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a1a128-eedf-7cd3-9efa-e1e548dac55c-0",
+              "tool_calls": [
+                {
+                  "name": "retrieve_criteria",
+                  "args": {},
+                  "id": "call-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            },
+            {
+              "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "retrieve_criteria",
+              "id": "68f6b427-0fe2-4156-b6e6-f4484c82d5d5",
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T11:26:17.035916+00:00",
+            "run_id": "01a1a128-efc9-7851-9b8d-cfb12f441f0f",
+            "generations": [
+              [
+                {
+                  "content": "synthetic complete",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a128-efc9-7851-9b8d-cfb12f441f0f-0",
+                  "tool_calls": [],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        }
+      ],
+      "tools": [
+        {
+          "span_id": "01a1a128-ef2c-7602-89be-d124d0bbfe29",
+          "name": "retrieve_criteria",
+          "arguments": {
+            "store_id": "44444444-4444-4444-8444-444444444444"
+          },
+          "result": {
+            "event": "tool_end",
+            "at": "2026-11-03T11:26:16.927935+00:00",
+            "run_id": "01a1a128-ef2c-7602-89be-d124d0bbfe29",
+            "output": {
+              "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "retrieve_criteria",
+              "id": null,
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          }
+        }
+      ],
+      "native_status": "success",
+      "native_next": [],
+      "native_tasks": [],
+      "native_final_messages": [
+        {
+          "content": "synthetic",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "060820ca-3faf-40dd-a83c-101857638852"
+        },
+        {
+          "content": "",
+          "additional_kwargs": {
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a128-eedf-7cd3-9efa-e1e548dac55c-0",
+          "tool_calls": [
+            {
+              "name": "retrieve_criteria",
+              "args": {},
+              "id": "call-1",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        },
+        {
+          "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "tool",
+          "name": "retrieve_criteria",
+          "id": "68f6b427-0fe2-4156-b6e6-f4484c82d5d5",
+          "tool_call_id": "call-1",
+          "artifact": null,
+          "status": "success"
+        },
+        {
+          "content": "synthetic complete",
+          "additional_kwargs": {
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a128-efc9-7851-9b8d-cfb12f441f0f-0",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        }
+      ],
+      "structured_response": null,
+      "observed_span_ids": [
+        "01a1a128-e8e4-77d1-aaf9-178b90b8b14f",
+        "01a1a128-ee3b-7420-a396-5deefea04f83",
+        "01a1a128-ee3e-7303-b09f-9c9bf5c5e09b",
+        "01a1a128-eed4-7931-9644-06e1d28cc45f",
+        "01a1a128-eed6-74b2-ba63-fe376fed96a1",
+        "01a1a128-eedf-7cd3-9efa-e1e548dac55c",
+        "01a1a128-eee3-7423-a5c2-d5ff7f8a9d9b",
+        "01a1a128-eee4-7790-a59f-8eca2f706d03",
+        "01a1a128-ef2c-7602-89be-d124d0bbfe29",
+        "01a1a128-ef62-72a0-968d-b4c6d2cdb404",
+        "01a1a128-efbb-78b1-892f-fe9fd2d09653",
+        "01a1a128-efc5-7663-b136-4c7b822ba63d",
+        "01a1a128-efc9-7851-9b8d-cfb12f441f0f",
+        "01a1a128-efd1-75a2-b277-2cbd84d9fe32"
+      ]
+    },
+    {
+      "api_run_id": "01a1a128-f91a-7ae0-99ff-4ed4e5533b31",
+      "local_run_id": "c304d5f3-6e4a-46e3-bea9-9f16b050b340",
+      "graph": "dossier",
+      "result_ref": "dossier.json",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.149899,
+      "steps": [
+        "dossier",
+        "DossierProjectionGuard.before_agent",
+        "LeaseHeartbeat.before_model",
+        "ModelCallBudget.before_model",
+        "model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a128-fe7d-7f50-8cf0-0b298295172d",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p3/evidence/local-server/prompts/5c27b2b6578cac746c9392fe3d3f8309a706cbc9aa33353085c046757c7c9896.txt",
+              "characters": 149
+            },
+            {
+              "content": "{\"facts\": [{\"fact_ref\": \"safe-fact:p1\", \"value\": \"synthetic\"}]}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "0840d3d5-351c-47c7-b791-1b63fb61f6a7"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T11:26:20.935098+00:00",
+            "run_id": "01a1a128-fe7d-7f50-8cf0-0b298295172d",
+            "generations": [
+              [
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a128-fe7d-7f50-8cf0-0b298295172d-0",
+                  "tool_calls": [
+                    {
+                      "name": "MON03DossierDraft",
+                      "args": {
+                        "field_evidence_map": [
+                          {
+                            "field": "synthetic",
+                            "evidence_ref": "safe-fact:p1"
+                          }
+                        ],
+                        "citations": [
+                          "https://example.invalid/synthetic"
+                        ],
+                        "unresolved_conflicts": []
+                      },
+                      "id": "synthetic-dossier-1",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        }
+      ],
+      "tools": [],
+      "native_status": "success",
+      "native_next": [],
+      "native_tasks": [],
+      "native_final_messages": [
+        {
+          "content": "{\"facts\": [{\"fact_ref\": \"safe-fact:p1\", \"value\": \"synthetic\"}]}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "0840d3d5-351c-47c7-b791-1b63fb61f6a7"
+        },
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a128-fe7d-7f50-8cf0-0b298295172d-0",
+          "tool_calls": [
+            {
+              "name": "MON03DossierDraft",
+              "args": {
+                "field_evidence_map": [
+                  {
+                    "field": "synthetic",
+                    "evidence_ref": "safe-fact:p1"
+                  }
+                ],
+                "citations": [
+                  "https://example.invalid/synthetic"
+                ],
+                "unresolved_conflicts": []
+              },
+              "id": "synthetic-dossier-1",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        },
+        {
+          "content": "Returning structured response: {'field_evidence_map': [{'field': 'synthetic', 'evidence_ref': 'safe-fact:p1'}], 'citations': ['https://example.invalid/synthetic'], 'unresolved_conflicts': []}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "tool",
+          "name": "MON03DossierDraft",
+          "id": "d0af045d-fdd2-4f98-ac41-71ed594aae2a",
+          "tool_call_id": "synthetic-dossier-1",
+          "artifact": null,
+          "status": "success"
+        }
+      ],
+      "structured_response": {
+        "field_evidence_map": [
+          {
+            "field": "synthetic",
+            "evidence_ref": "safe-fact:p1"
+          }
+        ],
+        "citations": [
+          "https://example.invalid/synthetic"
+        ],
+        "unresolved_conflicts": []
+      },
+      "observed_span_ids": [
+        "01a1a128-f91a-7ae0-99ff-4ed4e5533b31",
+        "01a1a128-fe76-7a12-8ed6-72ecf755e972",
+        "01a1a128-fe78-7aa3-84f7-436993601c1d",
+        "01a1a128-fe7b-7f73-8916-1af9f807119a",
+        "01a1a128-fe7d-7f50-8cf0-0b1080ebe0b5",
+        "01a1a128-fe7d-7f50-8cf0-0b298295172d"
+      ]
+    },
+    {
+      "api_run_id": "01a1a129-0702-7880-a36b-efa361de8bda",
+      "local_run_id": "e22e7332-baae-481e-8230-cd00d5b4c09f",
+      "graph": "replay",
+      "result_ref": "replay.json",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.830745,
+      "steps": [
+        "replay",
+        "SkillsMiddleware.before_agent",
+        "PatchToolCallsMiddleware.before_agent",
+        "ManagerPrivacyMiddleware.before_agent",
+        "ManagerContextMiddleware.before_agent",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model",
+        "tools",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a129-0e59-7d01-a059-aa7ab4c979ff",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p3/evidence/local-server/prompts/c9c9f3ca23ad1e882f339a27d9932d7c4600d8ab3acde09e89669ffdb605588e.txt",
+              "characters": 3037
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "03c3dcef-b6ee-4dcf-b41c-eba82eadff6e"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T11:26:24.859205+00:00",
+            "run_id": "01a1a129-0e59-7d01-a059-aa7ab4c979ff",
+            "generations": [
+              [
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a129-0e59-7d01-a059-aa7ab4c979ff-0",
+                  "tool_calls": [
+                    {
+                      "name": "manager_margin_evidence",
+                      "args": {},
+                      "id": "call-1",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "span_id": "01a1a129-0ffe-7d92-b3e7-0cad4d943fb3",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p3/evidence/local-server/prompts/c9c9f3ca23ad1e882f339a27d9932d7c4600d8ab3acde09e89669ffdb605588e.txt",
+              "characters": 3037
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "03c3dcef-b6ee-4dcf-b41c-eba82eadff6e"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a1a129-0e59-7d01-a059-aa7ab4c979ff-0",
+              "tool_calls": [
+                {
+                  "name": "manager_margin_evidence",
+                  "args": {},
+                  "id": "call-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            },
+            {
+              "content": "synthetic margin=0.625",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "manager_margin_evidence",
+              "id": "b8171b24-dddc-4397-b91b-f29a240f48b1",
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T11:26:25.279943+00:00",
+            "run_id": "01a1a129-0ffe-7d92-b3e7-0cad4d943fb3",
+            "generations": [
+              [
+                {
+                  "content": "synthetic replay complete",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a129-0ffe-7d92-b3e7-0cad4d943fb3-0",
+                  "tool_calls": [],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        }
+      ],
+      "tools": [
+        {
+          "span_id": "01a1a129-0efe-77f2-b070-240e574a1921",
+          "name": "manager_margin_evidence",
+          "arguments": "{}",
+          "result": {
+            "event": "tool_end",
+            "at": "2026-11-03T11:26:25.022842+00:00",
+            "run_id": "01a1a129-0efe-77f2-b070-240e574a1921",
+            "output": {
+              "content": "synthetic margin=0.625",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "manager_margin_evidence",
+              "id": null,
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          }
+        }
+      ],
+      "native_status": "success",
+      "native_next": [],
+      "native_tasks": [],
+      "native_final_messages": [
+        {
+          "content": "synthetic",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "03c3dcef-b6ee-4dcf-b41c-eba82eadff6e"
+        },
+        {
+          "content": "",
+          "additional_kwargs": {
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a129-0e59-7d01-a059-aa7ab4c979ff-0",
+          "tool_calls": [
+            {
+              "name": "manager_margin_evidence",
+              "args": {},
+              "id": "call-1",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        },
+        {
+          "content": "synthetic margin=0.625",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "tool",
+          "name": "manager_margin_evidence",
+          "id": "b8171b24-dddc-4397-b91b-f29a240f48b1",
+          "tool_call_id": "call-1",
+          "artifact": null,
+          "status": "success"
+        },
+        {
+          "content": "synthetic replay complete",
+          "additional_kwargs": {
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a129-0ffe-7d92-b3e7-0cad4d943fb3-0",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        }
+      ],
+      "structured_response": null,
+      "observed_span_ids": [
+        "01a1a129-0702-7880-a36b-efa361de8bda",
+        "01a1a129-0cc8-7fd2-b06e-9ada095761cb",
+        "01a1a129-0ccb-7070-ae5e-b75f803e4ae1",
+        "01a1a129-0ccc-7063-bed2-ca1260804b73",
+        "01a1a129-0cce-7cf1-aede-8b0230c9750b",
+        "01a1a129-0d87-7ff1-b7fd-89c9d8872640",
+        "01a1a129-0e4f-7983-8eae-8b048a5bcc79",
+        "01a1a129-0e52-7930-82a8-4aafa4e318c4",
+        "01a1a129-0e59-7d01-a059-aa7ab4c979ff",
+        "01a1a129-0e5e-75c3-a5b4-e98c0bc44e00",
+        "01a1a129-0e60-7811-a086-ae33117e0520",
+        "01a1a129-0efe-77f2-b070-240e574a1921",
+        "01a1a129-0f01-7f30-a139-39c2353b053a",
+        "01a1a129-0ff8-7493-b8a1-8e2cd6affc6e",
+        "01a1a129-0ffb-7f42-8481-fdba9e617caa",
+        "01a1a129-0ffe-7d92-b3e7-0cad4d943fb3",
+        "01a1a129-1002-7b83-b079-7e14f21969bb"
+      ]
+    },
+    {
+      "api_run_id": "01a1a129-1c94-7722-a035-2649e9d6a70e",
+      "local_run_id": "5c00ce31-3f4e-4118-89d4-ce82c840bf4c",
+      "graph": "manager",
+      "result_ref": "stream.json:final",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.554129,
+      "steps": [
+        "manager",
+        "SkillsMiddleware.before_agent",
+        "PatchToolCallsMiddleware.before_agent",
+        "ManagerPrivacyMiddleware.before_agent",
+        "ManagerContextMiddleware.before_agent",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model",
+        "tools",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a129-22cc-73c1-a40e-f5a5a3e944ff",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p3/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "ad137c96-88af-4528-890e-4b826491c80c"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T11:26:30.093316+00:00",
+            "run_id": "01a1a129-22cc-73c1-a40e-f5a5a3e944ff",
+            "generations": [
+              [
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a129-22cc-73c1-a40e-f5a5a3e944ff-0",
+                  "tool_calls": [
+                    {
+                      "name": "retrieve_criteria",
+                      "args": {},
+                      "id": "call-1",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "span_id": "01a1a129-23d7-7c10-99a6-7648f47dd448",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p3/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "ad137c96-88af-4528-890e-4b826491c80c"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a1a129-22cc-73c1-a40e-f5a5a3e944ff-0",
+              "tool_calls": [
+                {
+                  "name": "retrieve_criteria",
+                  "args": {},
+                  "id": "call-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            },
+            {
+              "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "retrieve_criteria",
+              "id": "1a2e726b-1ce1-4736-ab92-acc5c7f5bfb9",
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T11:26:30.361159+00:00",
+            "run_id": "01a1a129-23d7-7c10-99a6-7648f47dd448",
+            "generations": [
+              [
+                {
+                  "content": "synthetic complete",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a129-23d7-7c10-99a6-7648f47dd448-0",
+                  "tool_calls": [],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        }
+      ],
+      "tools": [
+        {
+          "span_id": "01a1a129-2320-7851-b277-b399f306d1d6",
+          "name": "retrieve_criteria",
+          "arguments": {
+            "store_id": "44444444-4444-4444-8444-444444444444"
+          },
+          "result": {
+            "event": "tool_end",
+            "at": "2026-11-03T11:26:30.219527+00:00",
+            "run_id": "01a1a129-2320-7851-b277-b399f306d1d6",
+            "output": {
+              "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "retrieve_criteria",
+              "id": null,
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          }
+        }
+      ],
+      "native_status": "success",
+      "native_next": [],
+      "native_tasks": [],
+      "native_final_messages": [
+        {
+          "content": "synthetic",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "ad137c96-88af-4528-890e-4b826491c80c"
+        },
+        {
+          "content": "",
+          "additional_kwargs": {
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a129-22cc-73c1-a40e-f5a5a3e944ff-0",
+          "tool_calls": [
+            {
+              "name": "retrieve_criteria",
+              "args": {},
+              "id": "call-1",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        },
+        {
+          "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "tool",
+          "name": "retrieve_criteria",
+          "id": "1a2e726b-1ce1-4736-ab92-acc5c7f5bfb9",
+          "tool_call_id": "call-1",
+          "artifact": null,
+          "status": "success"
+        },
+        {
+          "content": "synthetic complete",
+          "additional_kwargs": {
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a129-23d7-7c10-99a6-7648f47dd448-0",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        }
+      ],
+      "structured_response": null,
+      "observed_span_ids": [
+        "01a1a129-1c94-7722-a035-2649e9d6a70e",
+        "01a1a129-21c2-7c42-9694-8bb2f13a09b8",
+        "01a1a129-21d0-77b0-adc6-d8b50c8de1c8",
+        "01a1a129-21e8-71f0-b4bf-14788a95bf4d",
+        "01a1a129-21f6-7670-9306-9c9a4f47325a",
+        "01a1a129-2262-7a51-8760-f00db03a3f30",
+        "01a1a129-22be-7eb1-9756-a70cb3566624",
+        "01a1a129-22c0-7891-8b94-31d0d3d80a21",
+        "01a1a129-22cc-73c1-a40e-f5a5a3e944ff",
+        "01a1a129-22d0-7310-b270-ec7b5e333c08",
+        "01a1a129-22d2-7de1-bff6-e2ef28aa996b",
+        "01a1a129-2320-7851-b277-b399f306d1d6",
+        "01a1a129-235a-7882-9bfa-977966db2543",
+        "01a1a129-23d0-7210-aab3-6ea7206ba7e0",
+        "01a1a129-23d2-77e2-a9d4-a27cc0938870",
+        "01a1a129-23d7-7c10-99a6-7648f47dd448",
+        "01a1a129-23dd-7760-8e59-554a49b6133a"
+      ]
+    },
+    {
+      "api_run_id": "01a1a129-386e-7ef2-aa09-1e3f78610fdb",
+      "local_run_id": "5b7eec76-ee12-4b7f-86d1-0693563581aa",
+      "graph": "manager",
+      "result_ref": "bff.json:final",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.451511,
+      "steps": [
+        "manager",
+        "SkillsMiddleware.before_agent",
+        "PatchToolCallsMiddleware.before_agent",
+        "ManagerPrivacyMiddleware.before_agent",
+        "ManagerContextMiddleware.before_agent",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model",
+        "tools",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a129-3f27-7dd2-b4e3-f4e92afda5dd",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p3/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "de6c9a04-2bb8-4e29-a9a3-706854d00751"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T11:26:37.352328+00:00",
+            "run_id": "01a1a129-3f27-7dd2-b4e3-f4e92afda5dd",
+            "generations": [
+              [
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a129-3f27-7dd2-b4e3-f4e92afda5dd-0",
+                  "tool_calls": [
+                    {
+                      "name": "retrieve_criteria",
+                      "args": {},
+                      "id": "call-1",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "span_id": "01a1a129-3feb-7891-9a39-fa7c22d18b57",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p3/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "de6c9a04-2bb8-4e29-a9a3-706854d00751"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a1a129-3f27-7dd2-b4e3-f4e92afda5dd-0",
+              "tool_calls": [
+                {
+                  "name": "retrieve_criteria",
+                  "args": {},
+                  "id": "call-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            },
+            {
+              "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "retrieve_criteria",
+              "id": "072325b0-c967-48ba-afa0-47c4de589303",
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T11:26:37.548682+00:00",
+            "run_id": "01a1a129-3feb-7891-9a39-fa7c22d18b57",
+            "generations": [
+              [
+                {
+                  "content": "synthetic complete",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a129-3feb-7891-9a39-fa7c22d18b57-0",
+                  "tool_calls": [],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        }
+      ],
+      "tools": [
+        {
+          "span_id": "01a1a129-3f6f-7bc0-b5d2-697968375678",
+          "name": "retrieve_criteria",
+          "arguments": {
+            "store_id": "44444444-4444-4444-8444-444444444444"
+          },
+          "result": {
+            "event": "tool_end",
+            "at": "2026-11-03T11:26:37.462994+00:00",
+            "run_id": "01a1a129-3f6f-7bc0-b5d2-697968375678",
+            "output": {
+              "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "retrieve_criteria",
+              "id": null,
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          }
+        }
+      ],
+      "native_status": "success",
+      "native_next": [],
+      "native_tasks": [],
+      "native_final_messages": [
+        {
+          "content": "synthetic",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "de6c9a04-2bb8-4e29-a9a3-706854d00751"
+        },
+        {
+          "content": "",
+          "additional_kwargs": {
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a129-3f27-7dd2-b4e3-f4e92afda5dd-0",
+          "tool_calls": [
+            {
+              "name": "retrieve_criteria",
+              "args": {},
+              "id": "call-1",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        },
+        {
+          "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "tool",
+          "name": "retrieve_criteria",
+          "id": "072325b0-c967-48ba-afa0-47c4de589303",
+          "tool_call_id": "call-1",
+          "artifact": null,
+          "status": "success"
+        },
+        {
+          "content": "synthetic complete",
+          "additional_kwargs": {
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a129-3feb-7891-9a39-fa7c22d18b57-0",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        }
+      ],
+      "structured_response": null,
+      "observed_span_ids": [
+        "01a1a129-386e-7ef2-aa09-1e3f78610fdb",
+        "01a1a129-3e30-7282-9516-acbe56d75cbe",
+        "01a1a129-3e34-7f13-8eae-e8b5f3290a7e",
+        "01a1a129-3e37-7a91-89fb-2fb08950639d",
+        "01a1a129-3e39-7a43-a5ad-77a14f9d7e44",
+        "01a1a129-3ea0-7fd2-9f3a-8df4f9c1da24",
+        "01a1a129-3f1a-7303-b826-91b91c0ea3a0",
+        "01a1a129-3f1c-71d1-8117-8902a7913b9b",
+        "01a1a129-3f27-7dd2-b4e3-f4e92afda5dd",
+        "01a1a129-3f2b-70b3-a4ac-36f88e9a4189",
+        "01a1a129-3f2d-7ec1-ade4-6146a59be4dc",
+        "01a1a129-3f6f-7bc0-b5d2-697968375678",
+        "01a1a129-3f9a-7753-b320-ea2209a8c549",
+        "01a1a129-3fe2-75b0-a049-94ee44898e90",
+        "01a1a129-3fe5-7cc0-9417-4d5dbc65eddd",
+        "01a1a129-3feb-7891-9a39-fa7c22d18b57",
+        "01a1a129-3fef-7f50-b3ab-619d94a95d44"
+      ]
+    },
+    {
+      "api_run_id": "01a1a129-5f9b-7cb3-b3ac-f32d228783a1",
+      "local_run_id": "835f7f7a-9ac3-40e2-9ba2-1a4f551d82b0",
+      "graph": "manager",
+      "result_ref": "native-authority.json",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.399322,
+      "steps": [
+        "manager",
+        "SkillsMiddleware.before_agent",
+        "PatchToolCallsMiddleware.before_agent",
+        "ManagerPrivacyMiddleware.before_agent",
+        "ManagerContextMiddleware.before_agent",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model",
+        "tools",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a129-65c0-7761-af0a-f27b7f0900b1",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p3/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "ef52c246-c8a4-4735-9c31-708babad745f"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T11:26:47.233828+00:00",
+            "run_id": "01a1a129-65c0-7761-af0a-f27b7f0900b1",
+            "generations": [
+              [
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a129-65c0-7761-af0a-f27b7f0900b1-0",
+                  "tool_calls": [
+                    {
+                      "name": "retrieve_criteria",
+                      "args": {},
+                      "id": "call-1",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "span_id": "01a1a129-668e-7dd0-b121-2fa6de63bdc5",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p3/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "ef52c246-c8a4-4735-9c31-708babad745f"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a1a129-65c0-7761-af0a-f27b7f0900b1-0",
+              "tool_calls": [
+                {
+                  "name": "retrieve_criteria",
+                  "args": {},
+                  "id": "call-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            },
+            {
+              "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "retrieve_criteria",
+              "id": "778385bd-341c-466d-ace5-880cf3db1cbc",
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T11:26:47.439027+00:00",
+            "run_id": "01a1a129-668e-7dd0-b121-2fa6de63bdc5",
+            "generations": [
+              [
+                {
+                  "content": "synthetic complete",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a129-668e-7dd0-b121-2fa6de63bdc5-0",
+                  "tool_calls": [],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        }
+      ],
+      "tools": [
+        {
+          "span_id": "01a1a129-660b-75d3-96d0-8d1955f06946",
+          "name": "retrieve_criteria",
+          "arguments": {
+            "store_id": "44444444-4444-4444-8444-444444444444"
+          },
+          "result": {
+            "event": "tool_end",
+            "at": "2026-11-03T11:26:47.347697+00:00",
+            "run_id": "01a1a129-660b-75d3-96d0-8d1955f06946",
+            "output": {
+              "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "retrieve_criteria",
+              "id": null,
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          }
+        }
+      ],
+      "native_status": "success",
+      "native_next": [],
+      "native_tasks": [],
+      "native_final_messages": [
+        {
+          "content": "synthetic",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "ef52c246-c8a4-4735-9c31-708babad745f"
+        },
+        {
+          "content": "",
+          "additional_kwargs": {
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a129-65c0-7761-af0a-f27b7f0900b1-0",
+          "tool_calls": [
+            {
+              "name": "retrieve_criteria",
+              "args": {},
+              "id": "call-1",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        },
+        {
+          "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "tool",
+          "name": "retrieve_criteria",
+          "id": "778385bd-341c-466d-ace5-880cf3db1cbc",
+          "tool_call_id": "call-1",
+          "artifact": null,
+          "status": "success"
+        },
+        {
+          "content": "synthetic complete",
+          "additional_kwargs": {
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a129-668e-7dd0-b121-2fa6de63bdc5-0",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        }
+      ],
+      "structured_response": null,
+      "observed_span_ids": [
+        "01a1a129-5f9b-7cb3-b3ac-f32d228783a1",
+        "01a1a129-6506-7113-a346-0634651f4947",
+        "01a1a129-650a-7ff0-9f72-3251cab710e9",
+        "01a1a129-650c-7ff3-94d5-eaf56deec012",
+        "01a1a129-650e-7800-b8a3-21d816b02ac5",
+        "01a1a129-6554-7ae2-ba24-ba751aaee0a2",
+        "01a1a129-65b3-71b1-8a01-d6d718c143c6",
+        "01a1a129-65b5-7cc1-8aa0-a71a6c3e36be",
+        "01a1a129-65c0-7761-af0a-f27b7f0900b1",
+        "01a1a129-65c4-77f1-b535-9f54228b9ab7",
+        "01a1a129-65c6-7c12-908d-6da64390fa9c",
+        "01a1a129-660b-75d3-96d0-8d1955f06946",
+        "01a1a129-6636-7a21-b99a-722e1af42088",
+        "01a1a129-6687-7661-8f28-38499355dc6e",
+        "01a1a129-6689-7b53-854e-a437a7b81466",
+        "01a1a129-668e-7dd0-b121-2fa6de63bdc5",
+        "01a1a129-6691-76b1-97eb-70a7a2cede5b"
+      ]
+    },
+    {
+      "api_run_id": "01a1a129-7380-7e42-862d-ef66e387089a",
+      "local_run_id": "19af735c-68c5-4425-8f7d-8aaf32ade930",
+      "graph": "manager",
+      "result_ref": "lost-ack.json:retry",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.800483,
+      "steps": [
+        "manager",
+        "SkillsMiddleware.before_agent",
+        "PatchToolCallsMiddleware.before_agent",
+        "ManagerPrivacyMiddleware.before_agent",
+        "ManagerContextMiddleware.before_agent",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model",
+        "tools",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "IdentityOutputGuard.after_model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a129-79b6-73f3-9994-3f4a5e9b695e",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p3/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "0912ae00-8944-4a7a-b3d0-81750127fd46"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T11:26:52.359594+00:00",
+            "run_id": "01a1a129-79b6-73f3-9994-3f4a5e9b695e",
+            "generations": [
+              [
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a129-79b6-73f3-9994-3f4a5e9b695e-0",
+                  "tool_calls": [
+                    {
+                      "name": "retrieve_criteria",
+                      "args": {},
+                      "id": "call-1",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "span_id": "01a1a129-7b35-75e0-809c-cb9bed08a6e6",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p3/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt",
+              "characters": 3680
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "0912ae00-8944-4a7a-b3d0-81750127fd46"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a1a129-79b6-73f3-9994-3f4a5e9b695e-0",
+              "tool_calls": [
+                {
+                  "name": "retrieve_criteria",
+                  "args": {},
+                  "id": "call-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            },
+            {
+              "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "retrieve_criteria",
+              "id": "56926dc3-0cf3-47cf-86f7-64354d6304c9",
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T11:26:52.727957+00:00",
+            "run_id": "01a1a129-7b35-75e0-809c-cb9bed08a6e6",
+            "generations": [
+              [
+                {
+                  "content": "synthetic complete",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a129-7b35-75e0-809c-cb9bed08a6e6-0",
+                  "tool_calls": [],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        }
+      ],
+      "tools": [
+        {
+          "span_id": "01a1a129-7a6c-7782-867f-91ddd2d2793c",
+          "name": "retrieve_criteria",
+          "arguments": {
+            "store_id": "44444444-4444-4444-8444-444444444444"
+          },
+          "result": {
+            "event": "tool_end",
+            "at": "2026-11-03T11:26:52.583751+00:00",
+            "run_id": "01a1a129-7a6c-7782-867f-91ddd2d2793c",
+            "output": {
+              "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "retrieve_criteria",
+              "id": null,
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          }
+        }
+      ],
+      "native_status": "success",
+      "native_next": [],
+      "native_tasks": [],
+      "native_final_messages": [
+        {
+          "content": "synthetic",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "0912ae00-8944-4a7a-b3d0-81750127fd46"
+        },
+        {
+          "content": "",
+          "additional_kwargs": {
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a129-79b6-73f3-9994-3f4a5e9b695e-0",
+          "tool_calls": [
+            {
+              "name": "retrieve_criteria",
+              "args": {},
+              "id": "call-1",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        },
+        {
+          "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "tool",
+          "name": "retrieve_criteria",
+          "id": "56926dc3-0cf3-47cf-86f7-64354d6304c9",
+          "tool_call_id": "call-1",
+          "artifact": null,
+          "status": "success"
+        },
+        {
+          "content": "synthetic complete",
+          "additional_kwargs": {
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a129-7b35-75e0-809c-cb9bed08a6e6-0",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        }
+      ],
+      "structured_response": null,
+      "observed_span_ids": [
+        "01a1a129-7380-7e42-862d-ef66e387089a",
+        "01a1a129-7836-7371-9461-00c84c8e5042",
+        "01a1a129-783a-7173-91dc-4b6b51b49775",
+        "01a1a129-783c-74d1-9e04-9f7aaa4944fb",
+        "01a1a129-783e-7573-85ec-4c7d10fcd07d",
+        "01a1a129-78f9-7271-9893-ed5464336c7c",
+        "01a1a129-799c-7053-bec1-21b6f0dfec35",
+        "01a1a129-799f-7963-b810-fc7453bf6d15",
+        "01a1a129-79b6-73f3-9994-3f4a5e9b695e",
+        "01a1a129-79cd-7682-adb2-d4f3050bd7d2",
+        "01a1a129-79d0-7482-acd3-a19f7a99e52d",
+        "01a1a129-7a6c-7782-867f-91ddd2d2793c",
+        "01a1a129-7aab-7e73-ac38-101f327c4ce6",
+        "01a1a129-7b2b-7e31-87d6-d61ce648cd94",
+        "01a1a129-7b2e-7ef0-9213-2c86939074ad",
+        "01a1a129-7b35-75e0-809c-cb9bed08a6e6",
+        "01a1a129-7b3c-7a32-b36f-291635ccf956"
+      ]
+    },
+    {
+      "api_run_id": "01a1a129-8e03-7ec2-a79b-c7a7a542c174",
+      "local_run_id": "b18e4682-d5fc-4316-a467-f10f25524068",
+      "graph": "concierge",
+      "result_ref": "public-stop.json:paused",
+      "root_status": "chain_end",
+      "error": null,
+      "elapsed_seconds": 0.14102,
+      "steps": [
+        "concierge",
+        "PatchToolCallsMiddleware.before_agent",
+        "RunAuthorityMiddleware.before_model",
+        "ModelCallBudget.before_model",
+        "model",
+        "HumanInTheLoopMiddleware.after_model"
+      ],
+      "models": [
+        {
+          "span_id": "01a1a129-9274-78f2-a836-2b47f504401c",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p3/evidence/local-server/prompts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt",
+              "characters": 0
+            },
+            {
+              "content": "synthetic",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "e872fb2b-79eb-4b97-9c43-b07390f93a31"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T11:26:58.677325+00:00",
+            "run_id": "01a1a129-9274-78f2-a836-2b47f504401c",
+            "generations": [
+              [
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a129-9274-78f2-a836-2b47f504401c-0",
+                  "tool_calls": [
+                    {
+                      "name": "agent_execute",
+                      "args": {
+                        "action": "synthetic",
+                        "detail": "fake only"
+                      },
+                      "id": "call-1",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        }
+      ],
+      "tools": [],
+      "native_status": "success",
+      "native_next": [
+        "HumanInTheLoopMiddleware.after_model"
+      ],
+      "native_tasks": [
+        {
+          "id": "b2ab0f62-0526-fcbe-f998-a9baf4884d6a",
+          "name": "HumanInTheLoopMiddleware.after_model",
+          "path": [
+            "__pregel_pull",
+            "HumanInTheLoopMiddleware.after_model"
+          ],
+          "error": null,
+          "interrupts": [
+            {
+              "id": "3b4594fb6bed37c4761c233ff0b3da58",
+              "value": {
+                "action_requests": [
+                  {
+                    "name": "agent_execute",
+                    "args": {
+                      "action": "synthetic",
+                      "detail": "fake only"
+                    },
+                    "description": "Tool execution requires approval\n\nTool: agent_execute\nArgs: {'action': 'synthetic', 'detail': 'fake only'}"
+                  }
+                ],
+                "review_configs": [
+                  {
+                    "action_name": "agent_execute",
+                    "allowed_decisions": [
+                      "approve",
+                      "edit",
+                      "reject"
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "checkpoint": null,
+          "state": null,
+          "result": null
+        }
+      ],
+      "native_final_messages": [
+        {
+          "content": "synthetic",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "e872fb2b-79eb-4b97-9c43-b07390f93a31"
+        },
+        {
+          "content": "",
+          "additional_kwargs": {
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a129-9274-78f2-a836-2b47f504401c-0",
+          "tool_calls": [
+            {
+              "name": "agent_execute",
+              "args": {
+                "action": "synthetic",
+                "detail": "fake only"
+              },
+              "id": "call-1",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        }
+      ],
+      "structured_response": null,
+      "observed_span_ids": [
+        "01a1a129-8e03-7ec2-a79b-c7a7a542c174",
+        "01a1a129-91ee-7f02-a5fb-3f6dd9c8d3ed",
+        "01a1a129-91f0-7892-9090-099a1f65db6b",
+        "01a1a129-9268-7f30-a7a2-24f8ec997a04",
+        "01a1a129-926a-7133-a029-1d6ca40dba69",
+        "01a1a129-9274-78f2-a836-2b47f504401c",
+        "01a1a129-9277-7d33-874e-7d76204420d3"
+      ]
+    }
+  ]
+}

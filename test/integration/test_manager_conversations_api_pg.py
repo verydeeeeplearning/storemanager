@@ -103,6 +103,54 @@ def create(client, intake):
     return response.json()["conversation_id"]
 
 
+def test_latest_older_and_anchor_windows_use_the_private_retained_message(intake):
+    client = intake["client"]()
+    conversation_id = create(client, intake)
+    path = f"{BASE}/{conversation_id}/messages"
+    receipts = []
+    for version in range(1, 4):
+        response = client.post(
+            path,
+            headers=headers(f"window-message-{version}"),
+            json={
+                "client_message_id": str(uuid4()),
+                "message": f"조회할 기록 {version}",
+                "expected_version": version,
+            },
+        )
+        assert response.status_code == 201, response.text
+        receipts.append(response.json())
+    fresh = intake["client"]()
+    latest = fresh.get(path, headers=headers("window-read"), params={"latest": True, "limit": 1})
+    assert latest.status_code == 200, latest.text
+    assert [row["sequence"] for row in latest.json()["items"]] == [3]
+    assert latest.json()["has_previous"]
+    older = fresh.get(
+        path, headers=headers("window-read"), params={"before_sequence": 3, "limit": 2}
+    )
+    assert older.status_code == 200, older.text
+    assert [row["sequence"] for row in older.json()["items"]] == [1, 2]
+    anchor = fresh.get(
+        path,
+        headers=headers("window-read"),
+        params={"anchor_message_id": receipts[0]["message_id"], "limit": 1},
+    )
+    assert anchor.status_code == 200, anchor.text
+    assert [row["sequence"] for row in anchor.json()["items"]] == [1]
+    assert (
+        fresh.get(
+            path, headers=headers("wrong-anchor"), params={"anchor_message_id": str(uuid4())}
+        ).status_code
+        == 404
+    )
+    assert (
+        fresh.get(
+            path, headers=headers("other-owner", actor="other"), params={"latest": True}
+        ).status_code
+        == 404
+    )
+
+
 def test_app_intake_replay_and_new_service_read_the_same_private_message(intake):
     client = intake["client"]()
     conversation_id = create(client, intake)

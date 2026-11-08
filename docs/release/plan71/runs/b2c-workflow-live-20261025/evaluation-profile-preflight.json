@@ -1,0 +1,8 @@
+{
+  "approved_database": "storeos_plan71_eval_workflow_full_20261025_v11",
+  "port": 55575,
+  "all_three_roles_connected_to_same_approved_loopback_database": true,
+  "public_tables": 0,
+  "migration_callback_was_no_op": true,
+  "original_guard_unchanged": true
+}

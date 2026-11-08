@@ -1,0 +1,156 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 42,
+    "failed": []
+  },
+  "mutations": [
+    {
+      "mutation": "ack_on_photo_item_sends_done",
+      "target": "web/components/InspectionSession.tsx",
+      "detected": true,
+      "tests": 42,
+      "failed_tests": [
+        "직원 — 본인이 올린 사진을 항목에 제출 사진과 확인이 함께 필요한 항목의 확인은 완료가 아니라 판정 대기로 보낸다"
+      ],
+      "suite_broken": false
+    },
+    {
+      "mutation": "photo_submit_completes_item",
+      "target": "web/components/InspectionSession.tsx",
+      "detected": true,
+      "tests": 42,
+      "failed_tests": [
+        "직원 — 본인이 올린 사진을 항목에 제출 사진 목록은 누를 때만 불러오고, 고른 사진은 서버 보관 참조만으로 제출한다"
+      ],
+      "suite_broken": false
+    },
+    {
+      "mutation": "picker_keeps_failed_photos",
+      "target": "web/components/InspectionSession.tsx",
+      "detected": true,
+      "tests": 42,
+      "failed_tests": [
+        "직원 — 본인이 올린 사진을 항목에 제출 이미 낸 사진과 재확인·불합격이 된 사진은 고르는 목록에 없다"
+      ],
+      "suite_broken": false
+    },
+    {
+      "mutation": "picker_keeps_attached_photos",
+      "target": "web/components/InspectionSession.tsx",
+      "detected": true,
+      "tests": 42,
+      "failed_tests": [
+        "직원 — 본인이 올린 사진을 항목에 제출 이미 낸 사진과 재확인·불합격이 된 사진은 고르는 목록에 없다"
+      ],
+      "suite_broken": false
+    },
+    {
+      "mutation": "submit_without_choice",
+      "target": "web/components/InspectionSession.tsx",
+      "detected": true,
+      "tests": 42,
+      "failed_tests": [
+        "직원 — 본인이 올린 사진을 항목에 제출 고른 사진이 없으면 제출 버튼이 막혀 있다"
+      ],
+      "suite_broken": false
+    },
+    {
+      "mutation": "fail_without_note_allowed",
+      "target": "web/components/InspectionSession.tsx",
+      "detected": true,
+      "tests": 42,
+      "failed_tests": [
+        "점주 — 사진을 보고 통과·불합격 판정 불합격은 사유 없이 보내지 않고, 사유를 쓰면 note 로 보낸다"
+      ],
+      "suite_broken": false
+    },
+    {
+      "mutation": "decision_key_random",
+      "target": "web/components/InspectionSession.tsx",
+      "detected": true,
+      "tests": 42,
+      "failed_tests": [
+        "점주 — 사진을 보고 통과·불합격 판정 통과는 판정 요청 하나만 보내고 판정 근거 필드는 보내지 않는다"
+      ],
+      "suite_broken": false
+    },
+    {
+      "mutation": "decision_shown_to_staff",
+      "target": "web/components/InspectionSession.tsx",
+      "detected": true,
+      "tests": 42,
+      "failed_tests": [
+        "점주 — 사진을 보고 통과·불합격 판정 직원과 감사 역할에는 판정 버튼이 없다"
+      ],
+      "suite_broken": false
+    },
+    {
+      "mutation": "decision_ignores_status",
+      "target": "web/lib/operation-session.ts",
+      "detected": true,
+      "tests": 42,
+      "failed_tests": [
+        "점주 — 사진을 보고 통과·불합격 판정 판정이 끝난 항목, 사진이 없는 항목, 인수인계 전 사진에는 판정 버튼이 없다"
+      ],
+      "suite_broken": false
+    },
+    {
+      "mutation": "decision_ignores_assignment",
+      "target": "web/lib/operation-session.ts",
+      "detected": true,
+      "tests": 42,
+      "failed_tests": [
+        "점주 — 사진을 보고 통과·불합격 판정 판정이 끝난 항목, 사진이 없는 항목, 인수인계 전 사진에는 판정 버튼이 없다",
+        "점주 — 사진을 보고 통과·불합격 판정 현재 담당자에게 낸 사진인지 서버가 알려 주지 않으면 판정 대상으로 보지 않는다"
+      ],
+      "suite_broken": false
+    },
+    {
+      "mutation": "decision_takes_first_photo",
+      "target": "web/lib/operation-session.ts",
+      "detected": true,
+      "tests": 42,
+      "failed_tests": [
+        "점주 — 사진을 보고 통과·불합격 판정 같은 항목에 사진이 여러 장이면 가장 최근 사진을 판정한다"
+      ],
+      "suite_broken": false
+    },
+    {
+      "mutation": "active_assignment_defaults_true",
+      "target": "web/lib/operation-session.ts",
+      "detected": true,
+      "tests": 42,
+      "failed_tests": [
+        "점주 — 사진을 보고 통과·불합격 판정 현재 담당자에게 낸 사진인지 서버가 알려 주지 않으면 판정 대상으로 보지 않는다"
+      ],
+      "suite_broken": false
+    },
+    {
+      "mutation": "ack_button_on_photo_only_item",
+      "target": "web/components/InspectionSession.tsx",
+      "detected": true,
+      "tests": 42,
+      "failed_tests": [
+        "직원 — 본인이 올린 사진을 항목에 제출 사진만 필요한 항목에는 확인 버튼 없이 사진 고르기만 있다"
+      ],
+      "suite_broken": false
+    },
+    {
+      "mutation": "picker_button_on_ack_only_item",
+      "target": "web/components/InspectionSession.tsx",
+      "detected": true,
+      "tests": 42,
+      "failed_tests": [
+        "직원 — 본인이 올린 사진을 항목에 제출 확인만 필요한 항목은 지금처럼 완료로 보낸다"
+      ],
+      "suite_broken": false
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "web/components/InspectionSession.tsx": "d627678bbc5c01f54695da5ec71307c03e08d09082b1f802ed4daa148c1e3b61",
+    "web/lib/operation-session.ts": "2c6c48dd452fa36680272118f294e349e66e733999ff009bbed7c5a3ece5b973",
+    "web/components/InspectionSessionPhoto.test.tsx": "97ac2b6ef126956f80c434cff7ab5382633c764d5dc66a5b9d7ca8edef55982d"
+  }
+}

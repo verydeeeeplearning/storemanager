@@ -98,6 +98,15 @@ def decision_enabled(env: Mapping[str, str] | None = None) -> bool:
     return decision_mode(env) is not DecisionMode.OFF and bool(_openai_key(env))
 
 
+def workflow_decisions_available(env: Mapping[str, str] | None = None) -> bool:
+    """업무 흐름의 Decision 분기에 답을 줄 수 있는가. 모드가 `on`이고 OpenAI 키가 있을 때만 참이다.
+
+    분기는 답으로 다음 단계를 고르는 행동이므로 shadow는 포함하지 않는다. 실행기에 포트를 주는
+    판단과 점주에게 미리 알리는 판단이 이 함수 하나를 함께 쓴다.
+    """
+    return decision_mode(env) is DecisionMode.ON and bool(_openai_key(env))
+
+
 def policy_grants(
     env: Mapping[str, str] | None = None,
 ) -> tuple[tuple[str, ...], tuple[str, ...]]:

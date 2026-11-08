@@ -1,0 +1,135 @@
+import hashlib
+import json
+import sqlite3
+from collections import Counter
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import httpx
+import jwt
+
+root=Path(__file__).resolve().parents[2]
+scratch=Path(__file__).parent
+out=root/'docs/release/plan76/p5/evidence'
+local=out/'local-server'
+source=json.loads((scratch/'sources.json').read_text(encoding='utf-8'))
+observed={}
+unstarted={}
+for path in local.glob('*.json'):
+    value=json.loads(path.read_text(encoding='utf-8'))
+    if 'final' in value: observed[value['record']['run_id']]=(path,value)
+    elif value.get('native_run_created') is False:
+        unstarted[value['record']['run_id']]=value
+for record in source['records'].values():
+    if record['run_id'] in unstarted:
+        assert not unstarted[record['run_id']]['native_operations']
+        assert unstarted[record['run_id']]['business']['status']=='cancelled'
+        continue
+    if record['run_id'] not in observed:
+        assert record['graph']=='concierge'
+        token=jwt.encode({'sub':record['actor_id'],'tenant_id':record['tenant_id'],'role':'owner',
+            'iss':'p3-synthetic','aud':'store-os','exp':datetime.now(UTC)+timedelta(minutes=10)},
+            'p3-synthetic-jwt-key-32-bytes-only',algorithm='HS256')
+        with httpx.Client(base_url='http://127.0.0.1:20389',trust_env=False,timeout=30,
+                headers={'authorization':'Bearer '+token}) as client:
+            native=client.get('/v1/manager/agent-executions/'+record['run_id']).json()
+            business=client.get('/synthetic/p5/work/'+record['run_id']).json()
+        value={'record':record,'final':native,'business':business,
+            'note':'Earlier assertion assumed native status interrupted. Actual pending tasks were authoritative; no business effect.'}
+        label='observed-stopped-interrupt' if business['status']=='cancelled' else 'earlier-interrupt'
+        path=local/(label+'-'+record['run_id']+'.json')
+        path.write_text(json.dumps(value,ensure_ascii=False,indent=2),encoding='utf-8')
+        observed[record['run_id']]=(path,value)
+
+events=[json.loads(line) for line in (local/'trace.jsonl').read_text(encoding='utf-8').splitlines()]
+starts={e['run_id']:e for e in events if e['event'] in ('chain_start','model_start','tool_start')}
+ends={e['run_id']:e for e in events if e['event'] in ('chain_end','chain_error','model_end','model_error','tool_end','tool_error')}
+assert set(starts)==set(ends),(set(starts)-set(ends),set(ends)-set(starts))
+def parent(run):
+    while starts[run].get('parent_run_id') not in (None,'None'):
+        run=starts[run]['parent_run_id']
+    return run
+roots={r for r in starts if parent(r)==r}
+assert roots=={v['final']['native_run_id'] for _,v in observed.values()}
+review=[]
+for run_id,(path,value) in observed.items():
+    native,business=value['final'],value['business']
+    root_run=native['native_run_id']
+    spans={r for r in starts if parent(r)==root_run}
+    models=[]
+    tools=[]
+    for e in events:
+        if e.get('run_id') not in spans: continue
+        if e['event']=='model_start':
+            inputs=[]
+            for batch in e['messages']:
+                for message in batch:
+                    if message['type']=='system':
+                        digest=hashlib.sha256(message['content'].encode()).hexdigest()
+                        file=local/'prompts'/(digest+'.txt')
+                        file.parent.mkdir(exist_ok=True)
+                        file.write_text(message['content'],encoding='utf-8')
+                        inputs.append({'type':'system','content_ref':file.relative_to(root).as_posix()})
+                    else: inputs.append(message)
+            models.append({'span':e['run_id'],'inputs':inputs,'response':ends[e['run_id']]})
+        if e['event']=='tool_start':
+            tools.append({'name':e['name'],'arguments':e['arguments'],'result':ends[e['run_id']]})
+    with sqlite3.connect(scratch/'receipts.sqlite') as db:
+        ops=[]
+        for raw,sending,consumed,native_ref in db.execute('SELECT value,sending,consumed,native_run_id FROM operations WHERE run_id=?',(run_id,)):
+            ops.append({**json.loads(raw),'sending':bool(sending),'consumed':bool(consumed),'native_run_id':native_ref})
+    run_ops=[op for op in ops if op['action'] in ('start','resume')]
+    assert len(run_ops)==1 and run_ops[0]['consumed'] and run_ops[0]['native_run_id']==root_run
+    assert any(op['action']=='read' for op in ops)
+    stem=path.stem
+    if stem in ('normal','lost_native_ack','lost_projection_ack','schedule'):
+        assert native['native_status']=='success' and business['status']=='completed'
+        assert len(business['answers'])==1 and business['answers'][0][0]==native['messages'][-1]['content']=='synthetic draft stored'
+        assert business['provider_calls']==2
+    if stem in ('budget','stop_after_model'):
+        assert native['native_status']=='error' and not business['answers'] and not tools
+        assert business['status']==('failed' if stem=='budget' else 'cancelled')
+    if stem in ('approval','earlier-interrupt'):
+        assert any(t.get('interrupts') for t in native['tasks']) and native['next']
+        assert not business['receipt'] and not business['answers']
+    if stem=='stopped-interrupt' or stem.startswith('observed-stopped-interrupt'):
+        assert business['status']=='cancelled' and business['receipt'] and not business['answers']
+    if stem=='dossier':
+        assert business['status']=='completed' and len(business['dossier_results'])==len(business['artifacts'])==1
+        row=business['dossier_results'][0]
+        data=(scratch/business['artifacts'][0]).read_bytes()
+        assert hashlib.sha256(data).hexdigest()==row['output_digest']
+        assert row['provenance_refs']==[source['jobs'][run_id]['input_ref']]
+    if stem=='version':
+        assert native['native_status']=='success' and source['records'][run_id]['run_version']==2
+        assert not business['receipt'] and not business['artifacts'] and not business['dossier_results']
+    review.append({'case':stem,'native_run_id':root_run,'storeos_run_id':run_id,
+        'result_ref':path.relative_to(root).as_posix(),'root_status':ends[root_run]['event'],
+        'error':ends[root_run].get('error'),'spans':sorted(spans),'models':models,'tools':tools,
+        'native_status':native['native_status'],'native_next':native['next'],'native_tasks':native['tasks'],
+        'business_result':business,'operations':ops})
+auth=[json.loads(line) for line in (scratch/'client-auth.jsonl').read_text(encoding='utf-8').splitlines()]
+background=[e for e in auth if e['action']!='user_read']
+assert background and all(not e['has_user_bearer'] for e in background)
+seal=json.loads((out/'native-source-seal.json').read_text(encoding='utf-8'))
+changed=[name for name,digest in seal['source_before'].items()
+    if hashlib.sha256((root/name).read_bytes()).hexdigest()!=digest]
+product_changed=[name for name in changed if name.startswith(('src/','agents/','scripts/'))]
+assert set(product_changed)<= {'src/infrastructure/agent_execution/dispatch.py'},product_changed
+report={'native_runs':len(roots),'received_spans':len(starts),'received_events':len(events),
+    'event_counts':dict(Counter(e['event'] for e in events)),'all_spans_closed':True,
+    'one_consumed_start_per_run':True,'background_auth_without_user_bearer':True,
+    'client_auth_counts':dict(Counter(e['action'] for e in background)),
+    'business_results_match':True,'paid_model_calls':0,
+    'product_drift_since_native_seal':product_changed,'test_adjustments_after_initial_seal':changed,
+    'incremental_product_change':'Stopped pending and unstarted sources now settle as cancellations. Corresponding unit RED/GREEN and actual two-case cancellation pass retained.',
+    'unstarted_cancellations_without_native_run':len(unstarted),
+    'qualification':'Twelve distinct scenarios verified: eight initial passes, two focused interrupt/version passes, two cancellation boundary passes. Extra observed runs are retained and reviewed.',
+    'boundary':'Actual Native SDK/server, separate dispatcher processes, P4 HTTP gateways/registry and existing result materializers. Synthetic model/source/lease/business owners, SQLite and local Storage. No real PG/cron activation/Cloud/model costs.',
+    'runs':review}
+(out/'trace-review.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
+print(json.dumps({k:v for k,v in report.items() if k!='runs'},ensure_ascii=False))
+for item in review:
+    print(json.dumps({'case':item['case'],'run':item['native_run_id'],'status':item['native_status'],
+        'model_turns':len(item['models']),'tools':[{k:v for k,v in t.items() if k!='result'} for t in item['tools']],
+        'business_status':item['business_result']['status'],'error':item['error']},ensure_ascii=False))

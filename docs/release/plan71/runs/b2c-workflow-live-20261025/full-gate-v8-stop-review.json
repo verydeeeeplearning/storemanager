@@ -1,0 +1,16 @@
+{
+  "recorded_at": "2026-10-24T16:46:28.506272+00:00",
+  "status": "interrupted_by_owner",
+  "owner_session": 39455,
+  "stage": "verify:sensors",
+  "last_observed_progress_percent": 12,
+  "failure_count": 2,
+  "failed_nodes": [
+    "test/integration/test_db_isolation_covers_every_table.py::test_every_table_is_either_isolated_or_explicitly_exempt",
+    "test/integration/test_db_isolation_covers_every_table.py::test_runtime_checkpoints_are_cleaned_but_migration_ledger_survives"
+  ],
+  "root_cause": "Six migrated store_workflow tables were missing from test/conftest.py _DB_TABLES; checkpoint coverage failure calls the same coverage assertion.",
+  "runner_log": "tmp/workflow-full-gate-v8.log",
+  "failure_details": "full-gate-v8-failures.jsonl",
+  "boundary": "Owner reported Ctrl+C. Monitor did not stop runner, edit frozen source, query its DB, or execute product models. Final full-suite counts are unavailable for this interrupted attempt."
+}

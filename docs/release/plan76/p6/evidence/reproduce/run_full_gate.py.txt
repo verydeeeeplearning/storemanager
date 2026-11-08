@@ -1,0 +1,88 @@
+import hashlib
+import json
+import os
+import shutil
+import socket
+import subprocess
+from datetime import UTC, datetime
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[2]
+folder = root / "docs/release/plan76/p6/evidence"
+log = root / "tmp/plan76-p6-20261104/full-gate.log"
+env = os.environ.copy()
+for key in (
+    "LANGSMITH_API_KEY", "LANGCHAIN_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY",
+    "DEEPSEEK_API_KEY", "TAVILY_API_KEY", "STORE_OS_LIVE_TESTS", "STOREOS_REQUIRE_PG",
+    "STOREOS_P1_SERVER_URL", "STOREOS_P1_ASSEMBLY_EVIDENCE", "STOREOS_P2_SERVER_URL", "STOREOS_P2_SYNTHETIC_SERVER", "PYTEST_PLUGINS", "UV_FROZEN", "STOREOS_P5_SYNTHETIC_SERVER", "STOREOS_P5_SCRATCH", "STOREOS_P4_SYNTHETIC_SERVER", "STOREOS_P4_SCRATCH",
+    "STOREOS_FEATURE_EVAL_DATABASE", "STOREOS_P3_SERVER_URL", "STOREOS_P3_WEB_URL", "STOREOS_P3_SOURCE_FILE", "STOREOS_P3_SYNTHETIC_SERVER",
+):
+    env.pop(key, None)
+env.update({
+    "PYTHONUTF8": "1", "UV_NO_SYNC": "true",
+    "UV_PROJECT_ENVIRONMENT": str(root / "tmp/plan76-p2-20261103/venv"),
+    "LANGSMITH_TRACING": "false", "LANGSMITH_TRACING_V2": "false",
+    "LANGCHAIN_TRACING": "false", "LANGCHAIN_TRACING_V2": "false",
+    "STOREOS_TRACE_SINK": "none", "LANGGRAPH_CLI_NO_ANALYTICS": "1",
+    "NEXT_TELEMETRY_DISABLED": "1", "APP_ENV": "dev",
+    "PYTEST_ADDOPTS": "-x",
+})
+for key, role in (
+    ("STOREOS_TEST_ADMIN_DSN", "postgres"), ("STOREOS_TEST_APP_DSN", "app"),
+    ("STOREOS_TEST_SANDBOX_CONTROL_DSN", "sandbox_control"),
+    ("KP_DATABASE_URL", "kp"), ("KP_APP_DATABASE_URL", "kp_app"),
+):
+    env[key] = f"postgresql://{role}:{role}@127.0.0.1:9/storeos_plan76_eval_unavailable"
+with socket.socket() as probe:
+    probe.settimeout(1)
+    assert probe.connect_ex(("127.0.0.1", 9)) != 0, "refuse to target a real DB"
+raw = subprocess.check_output([
+    "git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--",
+    "src", "agents", "test", "web", "scripts", "e2e", "archive/mobile", ".github/workflows", "infra/terraform",
+    "package.json", "pyproject.toml", "uv.lock", "pnpm-lock.yaml", "AGENTS.md", "TESTING.md",
+    ".env.example", "deploy/gcp/production.env.example",
+], cwd=root)
+paths = sorted({
+    value.decode("utf-8") for value in raw.split(b"\0")
+    if value and (root / value.decode("utf-8")).is_file()
+    and (not Path(value.decode("utf-8")).name.startswith(".env") or value == b".env.example")
+})
+
+def snapshot():
+    return {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in paths}
+
+before = snapshot()
+started = datetime.now(UTC).isoformat()
+print(f"Frozen {len(before)} files; standard verify:full, PG explicitly unavailable.", flush=True)
+(folder / "full-gate.json").write_text(json.dumps({
+    "status": "running", "started_at": started, "command": "pnpm run verify:full", "pytest_addopts": env["PYTEST_ADDOPTS"],
+    "source_before": before, "exit": None, "source_unchanged": None,
+    "boundary": "State/KP intentionally unavailable; unconfigured DB evaluation profile.",
+    "log": log.relative_to(root).as_posix(),
+}, ensure_ascii=False, indent=2), encoding="utf-8")
+code = None
+try:
+    with log.open("w", encoding="utf-8") as stream:
+        code = subprocess.run(
+            [shutil.which("pnpm.cmd") or shutil.which("pnpm"), "run", "verify:full"],
+            cwd=root, env=env, stdout=stream, stderr=subprocess.STDOUT, check=False,
+        ).returncode
+finally:
+    after = snapshot()
+    changed = [name for name in before if before[name] != after[name]]
+    report = {
+        "started_at": started, "finished_at": datetime.now(UTC).isoformat(), "exit": code,
+        "command": "pnpm run verify:full", "pytest_addopts": env["PYTEST_ADDOPTS"], "source_unchanged": not changed,
+        "status": "finished",
+        "source_before": before, "source_after": after, "changed": changed,
+        "boundary": "State/KP DSNs deliberately refuse connections on loopback port 9. DB-required tests skip. No live models, provider keys, Cloud mutation or deployment.",
+        "log": log.relative_to(root).as_posix(),
+    }
+    (folder / "full-gate.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+print(f"FULL_GATE_EXIT={code}; SOURCE_CHANGED={len(changed)}", flush=True)
+raise SystemExit(code or bool(changed))
+
+
+

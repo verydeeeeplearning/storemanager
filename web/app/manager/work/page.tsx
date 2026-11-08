@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
-import { AgentOwnerShell } from '@/components/AgentOwnerShell';
+import { AppShell } from '@/components/AppShell';
 import { ManagerGoalProgressPanel } from '@/components/ManagerGoalProgressPanel';
 import { displayDateTime } from '@/lib/display-date';
 import { loadManagerWork, loadTodayBriefing, probeManagerConversations } from '@/lib/manager-server';
@@ -32,16 +32,17 @@ export default async function ManagerWorkPage() {
   const [loaded, briefing] = await Promise.all([loadManagerWork(selected?.id ?? null), loadTodayBriefing()]);
   const work = managerWorkView(loaded, briefing ? [...briefing.decision_items, ...briefing.in_progress_items] : []);
   return (
-    <AgentOwnerShell
+    <AppShell
       active="work"
       title="맡긴 일"
       subtitle="이번 업무의 상태를 확인해요"
-      role={gate.role}
+      identity={{ initial: '', role: gate.role }}
       // 업무 목록 장애는 셸 안내 1곳에만 표시한다.
       degraded={gate.degraded || work.kind === 'failed'}
     >
-      <section className="manager-panel" aria-labelledby="manager-work-title">
-        <p>
+      <ManagerGoalProgressPanel key={selected?.id ?? 'no-store'} store={selected} />
+      <section className="manager-panel manager-work" aria-labelledby="manager-work-title">
+        <p className="manager-work-actions">
           <Link className="button secondary" href="/manager/activity">활동 기록</Link>{' '}
           <Link className="button secondary" href="/manager/responsibilities">반복 책임</Link>
         </p>
@@ -58,7 +59,10 @@ export default async function ManagerWorkPage() {
             if (rows.length === 0) return null;
             const list = (items: typeof rows) => <ul className="manager-work-list">{items.map((row) => <li key={row.id}>
               <Link href={row.href}>{row.title}</Link>
-              <span className="reg-hint">{row.state} · {displayDateTime(row.updatedAt) ?? '시각 확인 불가'}</span>
+              <div className="manager-work-meta">
+                <span>{row.state}</span>
+                <time dateTime={row.updatedAt}>{displayDateTime(row.updatedAt) ?? '시각 확인 불가'}</time>
+              </div>
               {row.guidance && <p>필요한 판단 · {row.guidance}</p>}
               {row.dueAt && <p>기한 · {displayDateTime(row.dueAt)}</p>}
               {row.nextCheckAt && <p>등록된 다음 확인 · {displayDateTime(row.nextCheckAt)}</p>}
@@ -72,12 +76,11 @@ export default async function ManagerWorkPage() {
         )}
       </section>
       {/* 목표 진척은 묶인 업무의 상태를 세어 보여 준다. 판정 뒤에만 그려, 닫힌 사용자는 읽지 못한다. */}
-      <ManagerGoalProgressPanel key={selected?.id ?? 'no-store'} store={selected} />
       <section className="manager-panel" aria-labelledby="manager-watch-title">
         <h2 id="manager-watch-title">계속 살피기</h2>
         <p className="reg-hint">반복 책임의 기간·중지 상태·최근 확인은 책임 목록에서 확인해 주세요.</p>
-        <Link href="/manager/responsibilities">계속 살피는 책임 보기</Link>
+        <Link className="button secondary" href="/manager/responsibilities">반복 책임 보기</Link>
       </section>
-    </AgentOwnerShell>
+    </AppShell>
   );
 }

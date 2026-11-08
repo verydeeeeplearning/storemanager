@@ -14,6 +14,7 @@ from __future__ import annotations
 import asyncio
 import os
 from collections.abc import Callable, Mapping
+from contextvars import ContextVar
 from datetime import UTC, datetime
 from typing import Any, cast
 
@@ -36,6 +37,9 @@ KEY_ENV = "STOREOS_REPLAY_GRANT_KEY"
 auth = Auth()
 _provider: Callable[[Mapping[str, Any]], Any] | None = None
 _access_check: Callable[[ReplayGrant], Any] | None = None
+_extra_authority: ContextVar[Callable[[], None] | None] = ContextVar(
+    "replay_extra_authority", default=None
+)
 
 
 class ReplayServerNotConfigured(DomainError):
@@ -173,14 +177,27 @@ def configure_replay_server(
             if settings.get("__is_for_execution__") is True
             else check(grant)
         )
-        return graph_provider(config, authority, lambda: authorizer.assert_current(authority))
+        extra_check = _extra_authority.get()
+
+        def assert_current() -> None:
+            if extra_check is not None:
+                extra_check()
+            authorizer.assert_current(authority)
+
+        return graph_provider(config, authority, assert_current)
 
     global _access_check
     _access_check = check
     configure_replay_graph_provider(provide)
 
 
-async def make_graph(config: Mapping[str, Any]) -> Any:
+async def make_graph(
+    config: Mapping[str, Any], *, authority_check: Callable[[], None] | None = None
+) -> Any:
     if _provider is None:
         raise ReplayServerNotConfigured("no replay graph provider is installed")
-    return await asyncio.to_thread(_provider, config)
+    token = _extra_authority.set(authority_check)
+    try:
+        return await asyncio.to_thread(_provider, config)
+    finally:
+        _extra_authority.reset(token)

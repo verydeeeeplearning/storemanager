@@ -1,0 +1,108 @@
+{
+  "backendType": "SECOND_GEN",
+  "connectionName": "storeos-p76-stg-261105-7abde5:asia-northeast3:storeos-stg-state",
+  "createTime": "2026-11-05T05:10:53.272Z",
+  "databaseInstalledVersion": "POSTGRES_16_15",
+  "databaseVersion": "POSTGRES_16",
+  "etag": "6f035d5b234a6b24fbcf80ee054ea76ee542bfb8b810ce7dff96e61ebeb1913f",
+  "gceZone": "asia-northeast3-c",
+  "geminiConfig": {
+    "activeQueryEnabled": false,
+    "entitled": false,
+    "googleVacuumMgmtEnabled": false,
+    "indexAdvisorEnabled": false,
+    "oomSessionCancelEnabled": true
+  },
+  "includeReplicasForMajorVersionUpgrade": false,
+  "instanceType": "CLOUD_SQL_INSTANCE",
+  "ipAddresses": [
+    {
+      "ipAddress": "10.208.0.3",
+      "type": "PRIVATE"
+    }
+  ],
+  "kind": "sql#instance",
+  "maintenanceVersion": "POSTGRES_16_15.R20260712.01_44",
+  "name": "storeos-stg-state",
+  "project": "storeos-p76-stg-261105-7abde5",
+  "region": "asia-northeast3",
+  "satisfiesPzi": true,
+  "selfLink": "https://sqladmin.googleapis.com/sql/v1beta4/projects/storeos-p76-stg-261105-7abde5/instances/storeos-stg-state",
+  "serverCaCert": {
+    "cert": "-----BEGIN CERTIFICATE-----\nMIIDcTCCAlmgAwIBAgIBADANBgkqhkiG9w0BAQsFADBwMS0wKwYDVQQuEyQ2OGZl\nOTRiOS1mOTIxLTQ0ZTMtOWYwNi00MGQzOGFmYWY4YTIxHDAaBgNVBAMTE0Nsb3Vk\nIFNRTCBTZXJ2ZXIgQ0ExFDASBgNVBAoTC0dvb2dsZSwgSW5jMQswCQYDVQQGEwJV\nUzAeFw0yNjExMDUwNTEzNDRaFw0zNjExMDIwNTE0NDRaMHAxLTArBgNVBC4TJDY4\nZmU5NGI5LWY5MjEtNDRlMy05ZjA2LTQwZDM4YWZhZjhhMjEcMBoGA1UEAxMTQ2xv\ndWQgU1FMIFNlcnZlciBDQTEUMBIGA1UEChMLR29vZ2xlLCBJbmMxCzAJBgNVBAYT\nAlVTMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAv6Yu0tjvvynfvhv4\nOYfvPql7+aGvXkRFHu6hbmDJXd5hMSe1hqU5BJvc3pcZIZJGud3UmeBingT1xJ+1\nt2/w/qHOzjR8nrVWQD6rEanToDpqHs309FKMCIeNyVPwrbzIZrKkTBiCAIx67G5A\n8GzXcQ0eFnxCsOpoJdhgvQN8QiYw+j9TyOyUeLdqi9zxO4caxwdulfsnattDxepD\n+vu1QUoRbc08MV71v8S1akZq97HAOO3vgWHUB9ktyQrvgXHzTIOeXdBM0MXrulQK\nplm7cgOZG3PI4lk/PsBxdUVrYqHhU4sK8FKgyeYRZEiGHtTd3DJYvyHNvslB0V3Q\nNH2jQwIDAQABoxYwFDASBgNVHRMBAf8ECDAGAQH/AgEAMA0GCSqGSIb3DQEBCwUA\nA4IBAQAw62To9LMK1xa/wT5CY66v+sym0V1vZbIPQRXNxaIZSx9MiOncyhtQ3KHG\nu21ivZLOK4mwl0zySbbV18WNSbTFT7LxPZeJejWNRBomEu5lwhanjfcx9gsr00Pc\nKHFGefcFLWtADrqsCSnmG5g9nWEIhrLahME0XqEfTSwlPfR8r7czWXTbsxigABfS\ny0PvzjAyUnJEy6B75zZ+F4FDfUAcC/IGZq+SkFSdb+pDZ3btauH6FlIAQCD240H8\nBCa1XrRjLBeRl2EZlXPeK4U8d40VHzweA7uQAhKPfv3UOCS7S8BUHhmjns3ntthl\nBN8E/XLLxkfweaOpk4T/PYqeJW36\n-----END CERTIFICATE-----",
+    "certSerialNumber": "0",
+    "commonName": "C=US,O=Google\\, Inc,CN=Cloud SQL Server CA,dnQualifier=68fe94b9-f921-44e3-9f06-40d38afaf8a2",
+    "createTime": "2026-11-05T05:13:44.724Z",
+    "expirationTime": "2036-11-02T05:14:44.724Z",
+    "instance": "storeos-stg-state",
+    "kind": "sql#sslCert",
+    "sha1Fingerprint": "a646c7031f01678ea7e218347d043568035ebc95"
+  },
+  "serviceAccountEmailAddress": "p286512413338-ubstnf@gcp-sa-cloud-sql.iam.gserviceaccount.com",
+  "settings": {
+    "activationPolicy": "ALWAYS",
+    "availabilityType": "ZONAL",
+    "backupConfiguration": {
+      "backupRetentionSettings": {
+        "retainedBackups": 1,
+        "retentionUnit": "COUNT"
+      },
+      "backupTier": "STANDARD",
+      "enabled": true,
+      "kind": "sql#backupConfiguration",
+      "pointInTimeRecoveryEnabled": true,
+      "replicationLogArchivingEnabled": true,
+      "startTime": "17:00",
+      "transactionLogRetentionDays": 1,
+      "transactionalLogStorageState": "CLOUD_STORAGE"
+    },
+    "connectorEnforcement": "NOT_REQUIRED",
+    "dataDiskSizeGb": "20",
+    "dataDiskType": "PD_SSD",
+    "deletionProtectionEnabled": true,
+    "edition": "ENTERPRISE",
+    "enableDataplexIntegration": false,
+    "enableGoogleMlIntegration": false,
+    "ipConfiguration": {
+      "enablePrivatePathForGoogleCloudServices": false,
+      "ipv4Enabled": false,
+      "privateNetwork": "projects/storeos-p76-stg-261105-7abde5/global/networks/storeos-stg",
+      "requireSsl": false,
+      "serverCaMode": "GOOGLE_MANAGED_INTERNAL_CA",
+      "serverCertificateRotationMode": "SERVER_CERTIFICATE_ROTATION_MODE_UNSPECIFIED",
+      "sslMode": "ENCRYPTED_ONLY"
+    },
+    "kind": "sql#settings",
+    "locationPreference": {
+      "kind": "sql#locationPreference",
+      "zone": "asia-northeast3-c"
+    },
+    "pricingPlan": "PER_USE",
+    "replicationLagMaxSeconds": 31536000,
+    "replicationType": "SYNCHRONOUS",
+    "retainBackupsOnDelete": false,
+    "settingsVersion": "1",
+    "storageAutoResize": false,
+    "storageAutoResizeLimit": "0",
+    "tier": "db-custom-1-3840",
+    "userLabels": {
+      "environment": "staging",
+      "managed-by": "terraform",
+      "trial": "p76-261105"
+    }
+  },
+  "sqlNetworkArchitecture": "NEW_NETWORK_ARCHITECTURE",
+  "state": "RUNNABLE",
+  "upgradableDatabaseVersions": [
+    {
+      "displayName": "PostgreSQL 17",
+      "majorVersion": "POSTGRES_17",
+      "name": "POSTGRES_17"
+    },
+    {
+      "displayName": "PostgreSQL 18",
+      "majorVersion": "POSTGRES_18",
+      "name": "POSTGRES_18"
+    }
+  ]
+}

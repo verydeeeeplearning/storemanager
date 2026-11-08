@@ -11,7 +11,7 @@ from collections import Counter
 from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime, time, timedelta
 from types import MappingProxyType
-from typing import Annotated, Any, Literal, NoReturn, cast
+from typing import Annotated, Any, Final, Literal, NoReturn, cast
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
@@ -201,6 +201,36 @@ class AttendanceSessionBody(BaseModel):
     def _complete_planned_window(self) -> AttendanceSessionBody:
         if (self.planned_start is None) != (self.planned_end is None):
             raise ValueError("plannedStart and plannedEnd must be supplied together")
+        return self
+
+
+class AttendanceOpenFromShiftBody(BaseModel):
+    """'기록 없음' 후보에서 기록을 여는 요청. 직원·날짜·계획 시간은 확정 근무에서 가져온다."""
+
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    store_id: UUID = Field(alias="storeId")
+    shift_id: UUID = Field(alias="shiftId")
+
+
+class AttendanceCloseSessionBody(BaseModel):
+    """퇴근을 누르지 않은 세션을 점주가 닫는 요청. 직원·날짜·계획은 세션에서 가져온다."""
+
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    store_id: UUID = Field(alias="storeId")
+    actual_out: datetime = Field(alias="actualOut")
+    break_minutes: int = Field(default=0, alias="breakMinutes", ge=0, le=1440)
+    early_leave_reason: str | None = Field(default=None, alias="earlyLeaveReason", max_length=500)
+    reason: str = Field(min_length=1, max_length=500)
+
+    @model_validator(mode="after")
+    def _explicit_time_and_reason(self) -> AttendanceCloseSessionBody:
+        if self.actual_out.tzinfo is None or self.actual_out.utcoffset() is None:
+            raise ValueError("actualOut must include a UTC offset")
+        self.reason = self.reason.strip()
+        if not self.reason:
+            raise ValueError("reason must not be blank")
         return self
 
 
@@ -674,11 +704,222 @@ class PostgresOperationsService:
                     self._require_active_store_member(
                         cur, identity, session.store_id, session.staff_id
                     )
-                return submit_work_session(
+                record = submit_work_session(
                     session=session,
                     repo=_TransactionStateRepository(conn),
                     scope=scope,
                 )
+                with conn.cursor(row_factory=dict_row) as cur:
+                    cur.execute(
+                        "SELECT id FROM attendance_records WHERE tenant_id=%s AND store_id=%s "
+                        "AND staff_id=%s AND work_date=%s",
+                        (identity.tenant_id, session.store_id, session.staff_id, session.work_date),
+                    )
+                    created = cur.fetchone()
+                    assert created is not None
+                    self._record_manual_entry(
+                        cur, identity, session.store_id, str(created["id"]), "direct_input", None
+                    )
+                return record
+        except UniqueViolation as exc:
+            raise OperationsConflict("attendance already exists") from exc
+
+    @staticmethod
+    def _record_manual_entry(
+        cur: Any,
+        identity: ProductIdentity,
+        store_id: str,
+        attendance_id: str,
+        kind: str,
+        reason: str | None,
+    ) -> None:
+        """Leave the source of an attendance record a person entered or closed by hand."""
+        cur.execute(
+            "INSERT INTO attendance_manual_entries"
+            "(tenant_id,store_id,attendance_id,entry_kind,entered_by,reason) "
+            "VALUES (%s,%s,%s,%s,%s,%s)",
+            (identity.tenant_id, store_id, attendance_id, kind, identity.actor_id, reason),
+        )
+
+    def close_clock_session(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        session_id: str,
+        actual_out: datetime,
+        break_minutes: int,
+        early_leave_reason: str | None,
+        reason: str,
+    ) -> Row:
+        """Close an open clock session whose employee never clocked out.
+
+        Staff, date and plan come from the session, never from the caller. The closing time is the
+        one fact only a person can supply, so the record keeps who entered it and why.
+        """
+        self._require_role(identity, _WRITE_ROLES)
+        as_of = self._clock_now()
+        scope = _tenant_scope(identity.tenant_id)
+        try:
+            with self._connect() as conn, conn.transaction():
+                scope.apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    self._require_store_access(cur, identity, store_id)
+                    cur.execute(
+                        "SELECT * FROM work_sessions WHERE tenant_id=%s AND store_id=%s "
+                        "AND id=%s AND source='clock' FOR UPDATE",
+                        (identity.tenant_id, store_id, session_id),
+                    )
+                    row = cur.fetchone()
+                    if row is None:
+                        raise InvalidValue("clock session does not exist in this store")
+                    if row["actual_out"] is not None:
+                        raise OperationsConflict("clock session is already closed")
+                    actual_in = row["actual_in"]
+                    if not isinstance(actual_in, datetime):
+                        raise InvalidValue("clock session has no clock-in")
+                    if actual_out <= actual_in:
+                        raise InvalidValue("clock-out must be after clock-in")
+                    if actual_out > as_of:
+                        raise InvalidValue("clock-out cannot be in the future")
+                    if actual_out - actual_in > _CLOSE_WINDOW:
+                        raise InvalidValue("clock-out must be within 24 hours of clock-in")
+                    if break_minutes > int((actual_out - actual_in).total_seconds() // 60):
+                        raise InvalidValue("break duration exceeds the session")
+                    staff_id = str(row["staff_id"])
+                    work_date = row["work_date"]
+                    if isinstance(work_date, datetime):
+                        work_date = work_date.date()
+                    cur.execute(
+                        "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+                        (f"{identity.tenant_id}:{store_id}:{staff_id}:{work_date}:attendance",),
+                    )
+                    planned_start, planned_end = row["planned_start"], row["planned_end"]
+                    planned = (
+                        TimeWindow(start_at=planned_start, end_at=planned_end)
+                        if isinstance(planned_start, datetime) and isinstance(planned_end, datetime)
+                        else None
+                    )
+                    record = classify(
+                        WorkSession(
+                            session_id=str(row["session_id"]),
+                            staff_id=staff_id,
+                            store_id=store_id,
+                            work_date=work_date,
+                            planned=planned,
+                            actual_in=actual_in,
+                            actual_out=actual_out,
+                            break_minutes=break_minutes,
+                            early_leave_reason=early_leave_reason,
+                            source="clock",
+                        )
+                    )
+                    cur.execute(
+                        "UPDATE work_sessions SET actual_out=%s, break_minutes=%s, "
+                        "early_leave_reason=%s WHERE tenant_id=%s AND id=%s",
+                        (
+                            actual_out,
+                            break_minutes,
+                            early_leave_reason,
+                            identity.tenant_id,
+                            session_id,
+                        ),
+                    )
+                    attendance_id = str(uuid4())
+                    cur.execute(
+                        "INSERT INTO attendance_records("
+                        "id, tenant_id, store_id, work_date, staff_id, status, "
+                        "late_minutes, early_minutes, worked_hours, planned_hours, "
+                        "early_leave_reason, rule_ref) VALUES "
+                        "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                        (
+                            attendance_id,
+                            identity.tenant_id,
+                            store_id,
+                            record.work_date,
+                            record.staff_id,
+                            record.status.value,
+                            record.late_minutes,
+                            record.early_minutes,
+                            record.worked_hours,
+                            record.planned_hours,
+                            record.early_leave_reason,
+                            record.rule_ref,
+                        ),
+                    )
+                    self._record_manual_entry(
+                        cur, identity, store_id, attendance_id, "forgotten_clock_out", reason
+                    )
+                    return {"id": attendance_id, **_attendance_item(record)}
+        except UniqueViolation as exc:
+            raise OperationsConflict("attendance already exists for this staff and day") from exc
+
+    def open_missing_record(
+        self, identity: ProductIdentity, *, store_id: str, shift_id: str
+    ) -> Row:
+        """Open one `record_missing` row from a finished committed shift with no record.
+
+        Staff, date and planned hours come from the shift, never from the caller, so the row
+        states only what the schedule already says. The row is the original that an attendance
+        correction (including a confirmed absence) can refer to.
+        """
+        self._require_role(identity, _WRITE_ROLES)
+        as_of = self._clock_now()
+        scope = _tenant_scope(identity.tenant_id)
+        try:
+            with self._connect() as conn, conn.transaction():
+                scope.apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    self._require_store_access(cur, identity, store_id)
+                    cur.execute(
+                        "SELECT id, start_at, end_at, "
+                        "COALESCE(staff_id, user_id::text) AS staff_id FROM shifts "
+                        "WHERE tenant_id=%s AND store_id=%s AND id=%s AND status='committed' "
+                        "FOR SHARE",
+                        (identity.tenant_id, store_id, shift_id),
+                    )
+                    shift = cur.fetchone()
+                    if shift is None or not shift["staff_id"]:
+                        raise InvalidValue("committed shift does not exist in this store")
+                    if shift["end_at"] > as_of:
+                        raise OperationsConflict("the shift has not ended yet")
+                    staff_id = str(shift["staff_id"])
+                    work_date = shift["start_at"].astimezone(KST).date()
+                    cur.execute(
+                        "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+                        (f"{identity.tenant_id}:{store_id}:{staff_id}:{work_date}:attendance",),
+                    )
+                    cur.execute(
+                        "SELECT (EXISTS (SELECT 1 FROM work_sessions WHERE tenant_id=%(t)s "
+                        "AND store_id=%(s)s AND staff_id=%(f)s AND work_date=%(d)s) "
+                        "OR EXISTS (SELECT 1 FROM attendance_records WHERE tenant_id=%(t)s "
+                        "AND store_id=%(s)s AND staff_id=%(f)s AND work_date=%(d)s)) AS taken",
+                        {"t": identity.tenant_id, "s": store_id, "f": staff_id, "d": work_date},
+                    )
+                    taken = cur.fetchone()
+                    if taken is None or taken["taken"]:
+                        raise OperationsConflict("attendance already exists for this staff and day")
+                session = WorkSession(
+                    session_id=f"missing:{shift['id']}",
+                    staff_id=staff_id,
+                    store_id=store_id,
+                    work_date=work_date,
+                    planned=TimeWindow(start_at=shift["start_at"], end_at=shift["end_at"]),
+                )
+                record = submit_work_session(
+                    session=session,
+                    repo=_TransactionStateRepository(conn),
+                    scope=scope,
+                )
+                with conn.cursor(row_factory=dict_row) as cur:
+                    cur.execute(
+                        "SELECT id FROM attendance_records WHERE tenant_id=%s AND store_id=%s "
+                        "AND staff_id=%s AND work_date=%s",
+                        (identity.tenant_id, store_id, staff_id, work_date),
+                    )
+                    created = cur.fetchone()
+                assert created is not None
+                return {"id": str(created["id"]), **_attendance_item(record)}
         except UniqueViolation as exc:
             raise OperationsConflict("attendance already exists") from exc
 
@@ -947,8 +1188,12 @@ class PostgresOperationsService:
                 cur.execute(
                     "SELECT attendance.*, session.source AS source_basis, "
                     "COALESCE(session.actual_out, session.actual_in, session.planned_start) "
-                    "AS source_observed_at "
+                    "AS source_observed_at, manual.entry_kind AS manual_kind, "
+                    "manual.entered_by AS manual_entered_by, manual.reason AS manual_reason "
                     "FROM attendance_records attendance "
+                    "LEFT JOIN attendance_manual_entries manual "
+                    "ON manual.tenant_id=attendance.tenant_id "
+                    "AND manual.attendance_id=attendance.id "
                     "LEFT JOIN LATERAL ("
                     "SELECT source, actual_out, actual_in, planned_start "
                     "FROM work_sessions candidate "
@@ -973,6 +1218,42 @@ class PostgresOperationsService:
                     (identity.tenant_id, store_id, date_from, date_to),
                 )
                 normal_row = cur.fetchone()
+                cur.execute(
+                    "SELECT count(*) AS count FROM attendance_manual_entries manual "
+                    "JOIN attendance_records attendance "
+                    "ON attendance.tenant_id=manual.tenant_id "
+                    "AND attendance.id=manual.attendance_id "
+                    "WHERE manual.tenant_id=%s AND manual.store_id=%s "
+                    "AND attendance.work_date BETWEEN %s AND %s",
+                    (identity.tenant_id, store_id, date_from, date_to),
+                )
+                manual_row = cur.fetchone()
+                # 출근만 있고 퇴근이 없는 세션(P71-F020). 퇴근 시각은 사람만 알 수 있으므로
+                # 읽기는 후보만 알리고 아무것도 만들지 않는다.
+                cur.execute(
+                    "SELECT session.id AS session_row_id, session.staff_id, session.work_date, "
+                    "session.planned_start, session.planned_end, session.actual_in "
+                    "FROM work_sessions session "
+                    "WHERE session.tenant_id=%(tenant)s AND session.store_id=%(store)s "
+                    "AND session.source='clock' AND session.actual_in IS NOT NULL "
+                    "AND session.actual_out IS NULL "
+                    "AND session.work_date BETWEEN %(from)s AND %(to)s "
+                    "AND ((session.planned_end IS NOT NULL "
+                    "AND session.planned_end + %(grace)s <= %(as_of)s) "
+                    "OR (session.planned_end IS NULL "
+                    "AND session.actual_in + %(limit)s <= %(as_of)s)) "
+                    "ORDER BY session.work_date, session.staff_id, session.id",
+                    {
+                        "tenant": identity.tenant_id,
+                        "store": store_id,
+                        "from": date_from,
+                        "to": date_to,
+                        "as_of": as_of,
+                        "grace": _CLOCK_OUT_GRACE,
+                        "limit": _UNPLANNED_SESSION_OPEN_LIMIT,
+                    },
+                )
+                open_session_candidates = [dict(row) for row in cur.fetchall()]
                 # 끝난 확정 근무인데 출퇴근 기록이 전혀 없는 날(P71-F020). 근태 행이 없으면
                 # 위 질의로는 보이지 않는다. 읽기만 하고 아무것도 만들지 않는다.
                 # 근무일은 매장 시간대(`KST`, 파이썬 쪽 단일 출처)로 센다. SQL에 시간대 이름을
@@ -1040,6 +1321,8 @@ class PostgresOperationsService:
             normal_hidden_count=int(normal_row["count"] if normal_row else 0),
             as_of=as_of,
             missing_record_candidates=missing_record_candidates,
+            open_session_candidates=open_session_candidates,
+            manager_entered_count=int(manual_row["count"] if manual_row else 0),
         )
 
     @staticmethod
@@ -1248,6 +1531,63 @@ class PostgresOperationsService:
             actor_ref=identity.actor_id,
         )
         return result
+
+    def list_my_attendance_corrections(
+        self,
+        identity: ProductIdentity,
+        *,
+        store_id: str,
+        date_from: date,
+        date_to: date,
+    ) -> list[Row]:
+        """The caller's own correction requests with their latest state (P71-F020).
+
+        The list is always about the caller. A person never reads another person's requests
+        here, whatever their role; managers review requests through the exception list.
+        """
+        self._require_role(identity, _LABOR_READ_ROLES)
+        if date_to < date_from or (date_to - date_from).days > 366:
+            raise InvalidValue("attendance correction date range is invalid")
+        scope = GucTenantScope(
+            identity.tenant_id,
+            actor_id=identity.actor_id,
+            actor_role=identity.role,
+        )
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_store_access(cur, identity, store_id)
+                cur.execute(
+                    "SELECT correction.id, correction.proposed_change, correction.reason, "
+                    "correction.created_at, attendance.work_date, latest.sequence AS version, "
+                    "latest.resulting_state AS state "
+                    "FROM attendance_corrections correction "
+                    "JOIN attendance_records attendance "
+                    "ON attendance.tenant_id=correction.tenant_id "
+                    "AND attendance.id=correction.original_attendance_id "
+                    "JOIN LATERAL (SELECT sequence,resulting_state "
+                    "FROM attendance_correction_events event "
+                    "WHERE event.tenant_id=correction.tenant_id "
+                    "AND event.correction_id=correction.id "
+                    "ORDER BY event.sequence DESC LIMIT 1) latest ON TRUE "
+                    "WHERE correction.tenant_id=%s AND correction.store_id=%s "
+                    "AND correction.staff_id=%s "
+                    "AND attendance.work_date BETWEEN %s AND %s "
+                    "ORDER BY correction.created_at DESC, correction.id",
+                    (identity.tenant_id, store_id, identity.actor_id, date_from, date_to),
+                )
+                return [
+                    {
+                        "id": str(row["id"]),
+                        "work_date": row["work_date"],
+                        "state": row["state"],
+                        "version": int(row["version"]),
+                        "reason": row["reason"],
+                        "proposed_change": row["proposed_change"],
+                        "created_at": row["created_at"],
+                    }
+                    for row in cur.fetchall()
+                ]
 
     def get_attendance_correction(
         self, identity: ProductIdentity, *, correction_id: str
@@ -2018,8 +2358,13 @@ class PostgresOperationsService:
             with conn.cursor(row_factory=dict_row) as cur:
                 self._require_store_access(cur, identity, store_id)
                 self._require_active_store_member(cur, identity, store_id, staff_id)
+                self._require_confirmed_wage(cur, identity, staff_id, hourly_wage)
+                self._require_rate_set_covers_month(
+                    cur, identity, rate_set_ref=rate_set_ref, start=start, end=end
+                )
                 cur.execute(
-                    "SELECT id, session_id, staff_id, actual_in, actual_out, break_minutes "
+                    "SELECT id, session_id, staff_id, work_date, actual_in, actual_out, "
+                    "break_minutes "
                     "FROM work_sessions WHERE tenant_id=%s AND store_id=%s AND staff_id=%s "
                     "AND work_date >= %s AND work_date < %s "
                     "AND actual_in IS NOT NULL AND actual_out IS NOT NULL "
@@ -2036,6 +2381,11 @@ class PostgresOperationsService:
                     (identity.tenant_id, store_id, start, end),
                 )
                 headcount_rows = cur.fetchall()
+                approved_changes = self._approved_attendance_changes(
+                    cur, identity, store_id, staff_id, start, end
+                )
+            # 승인된 정정은 원본 근태를 바꾸지 않고 급여 계산 입력에서만 유효 근태로 반영한다.
+            effective_rows, applied_ids = _apply_approved_changes(session_rows, approved_changes)
             shifts = tuple(
                 Shift(
                     shift_id=str(row["session_id"] or row["id"]),
@@ -2047,7 +2397,7 @@ class PostgresOperationsService:
                     end_at=_store_local_naive(row["actual_out"]),
                     break_minutes=int(row["break_minutes"] or 0),
                 )
-                for row in session_rows
+                for row in effective_rows
             )
             repo = _TransactionStateRepository(conn)
             ledger = load_attendance_ledger(
@@ -2074,17 +2424,147 @@ class PostgresOperationsService:
                 regular_headcount=headcount.average_workers,
                 five_plus_applicable=headcount.five_plus_applicable,
             )
+            revision = self._supersede_current_payslip(
+                conn, identity, store_id, staff_id, month, applied_ids
+            )
+            input_hash = canonical_payload_hash(
+                {
+                    "staff_id": staff_id,
+                    "month": month,
+                    "hourly_wage": hourly_wage,
+                    "rate_set_ref": rate_set_ref,
+                    "shifts": [
+                        [shift.start_at.isoformat(), shift.end_at.isoformat(), shift.break_minutes]
+                        for shift in shifts
+                    ],
+                    "applied_correction_ids": sorted(applied_ids),
+                }
+            )
             try:
                 return run_payroll(
                     inp=payroll_input,
                     repo=repo,
                     scope=scope,
                     store_id=store_id,
+                    extra_columns={
+                        "revision": revision,
+                        "input_hash": input_hash,
+                        "applied_correction_ids": "{" + ",".join(sorted(applied_ids)) + "}",
+                    },
                 )
             except UniqueViolation as exc:
                 raise OperationsConflict(
                     "a payslip draft already exists for this store, staff, and month"
                 ) from exc
+
+    @staticmethod
+    def _require_confirmed_wage(
+        cur: Any, identity: ProductIdentity, staff_id: str, hourly_wage: int
+    ) -> None:
+        """A wage the owner confirmed at hiring is the only wage payroll may use.
+
+        Staff without a confirmed wage keep the request value, so older records still work.
+        """
+        cur.execute(
+            "SELECT hourly_wage_krw FROM staff WHERE tenant_id=%s AND staff_id=%s",
+            (identity.tenant_id, staff_id),
+        )
+        row = cur.fetchone()
+        confirmed = None if row is None else row["hourly_wage_krw"]
+        if confirmed is not None and int(confirmed) != hourly_wage:
+            raise OperationsConflict("hourly wage differs from the wage the owner confirmed")
+
+    @staticmethod
+    def _approved_attendance_changes(
+        cur: Any,
+        identity: ProductIdentity,
+        store_id: str,
+        staff_id: str,
+        start: date,
+        end: date,
+    ) -> list[Row]:
+        """Corrections whose latest decision is approved, oldest decision first."""
+        cur.execute(
+            "SELECT correction.id,correction.proposed_change,attendance.work_date "
+            "FROM attendance_corrections correction "
+            "JOIN attendance_records attendance "
+            "ON attendance.tenant_id=correction.tenant_id "
+            "AND attendance.store_id=correction.store_id "
+            "AND attendance.id=correction.original_attendance_id "
+            "JOIN LATERAL (SELECT resulting_state,created_at "
+            "FROM attendance_correction_events event "
+            "WHERE event.tenant_id=correction.tenant_id AND event.correction_id=correction.id "
+            "ORDER BY event.sequence DESC LIMIT 1) latest ON TRUE "
+            "WHERE correction.tenant_id=%s AND correction.store_id=%s AND correction.staff_id=%s "
+            "AND attendance.work_date >= %s AND attendance.work_date < %s "
+            "AND latest.resulting_state='approved' ORDER BY latest.created_at,correction.id",
+            (identity.tenant_id, store_id, staff_id, start, end),
+        )
+        return [dict(row) for row in cur.fetchall()]
+
+    def _supersede_current_payslip(
+        self,
+        conn: Connection,
+        identity: ProductIdentity,
+        store_id: str,
+        staff_id: str,
+        month: str,
+        applied_ids: list[str],
+    ) -> int:
+        """Revision number for the draft about to be stored.
+
+        The current draft is replaced only when the approved corrections changed since it was
+        made; asking again with nothing new is a conflict, as before.
+        """
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                "SELECT id,revision,applied_correction_ids FROM payslips "
+                "WHERE tenant_id=%s AND store_id=%s AND staff_id=%s AND month=%s "
+                "AND superseded_at IS NULL FOR UPDATE",
+                (identity.tenant_id, store_id, staff_id, month),
+            )
+            current = cur.fetchone()
+            if current is None:
+                return 1
+            if {str(item) for item in current["applied_correction_ids"]} == set(applied_ids):
+                raise OperationsConflict(
+                    "a payslip draft already exists for this store, staff, and month"
+                )
+            cur.execute(
+                "UPDATE payslips SET superseded_at=%s WHERE id=%s",
+                (self._clock_now(), current["id"]),
+            )
+            return int(current["revision"]) + 1
+
+    @staticmethod
+    def _require_rate_set_covers_month(
+        cur: Any, identity: ProductIdentity, *, rate_set_ref: str, start: date, end: date
+    ) -> None:
+        """The rate set is picked by reference, so its effective period must include the month.
+
+        A reference that names no stored set is left to the payroll loader, which reports the
+        missing set. Only a stored set that does not cover the month is refused here.
+        """
+        try:
+            effective_from = date.fromisoformat(rate_set_ref)
+        except ValueError as exc:
+            raise InvalidValue("rate set reference must be an effective-from date") from exc
+        cur.execute(
+            "SELECT effective_to FROM labor_rate_set WHERE (tenant_id=%s OR tenant_id IS NULL) "
+            "AND review_status='approved' AND effective_from::date = %s",
+            (identity.tenant_id, effective_from),
+        )
+        rows = cur.fetchall()
+        last_day = end - timedelta(days=1)
+        covers = any(
+            effective_from <= last_day
+            and (
+                row["effective_to"] is None or date.fromisoformat(str(row["effective_to"])) >= start
+            )
+            for row in rows
+        )
+        if rows and not covers:
+            raise InvalidValue("rate set does not cover the payslip month")
 
     def list_payslips(
         self,
@@ -2105,7 +2585,7 @@ class PostgresOperationsService:
                 self._require_store_access(cur, identity, store_id)
                 if effective_staff is not None:
                     self._require_active_store_member(cur, identity, store_id, effective_staff)
-                clauses = ["tenant_id=%s", "store_id=%s"]
+                clauses = ["tenant_id=%s", "store_id=%s", "superseded_at IS NULL"]
                 params: list[object] = [identity.tenant_id, store_id]
                 if effective_staff is not None:
                     clauses.append("staff_id=%s")
@@ -2121,6 +2601,140 @@ class PostgresOperationsService:
                     params,
                 )
                 return [dict(row) for row in cur.fetchall()]
+
+    @staticmethod
+    def _close_gate_inputs(
+        cur: Any,
+        identity: ProductIdentity,
+        store_id: str,
+        month: str,
+        start: date,
+        end: date,
+    ) -> tuple[list[Row], list[Row], list[Row], Row | None, list[Row]]:
+        """Rows the payroll close gate judges. Close and payslip routes read the same ones."""
+        cur.execute(
+            "SELECT attendance.*, session.source AS source_basis, "
+            "COALESCE(session.actual_out,session.actual_in,session.planned_start) "
+            "AS source_observed_at "
+            "FROM attendance_records attendance "
+            "LEFT JOIN LATERAL (SELECT source,actual_out,actual_in,planned_start "
+            "FROM work_sessions candidate "
+            "WHERE candidate.tenant_id=attendance.tenant_id "
+            "AND candidate.store_id=attendance.store_id "
+            "AND candidate.staff_id=attendance.staff_id "
+            "AND candidate.work_date=attendance.work_date "
+            "ORDER BY COALESCE(candidate.actual_out,candidate.actual_in,"
+            "candidate.planned_start) DESC NULLS LAST,candidate.id LIMIT 1) "
+            "session ON TRUE WHERE attendance.tenant_id=%s "
+            "AND attendance.store_id=%s AND attendance.work_date >= %s "
+            "AND attendance.work_date < %s "
+            "ORDER BY attendance.work_date,attendance.staff_id,attendance.id",
+            (identity.tenant_id, store_id, start, end),
+        )
+        attendance = [dict(row) for row in cur.fetchall()]
+        cur.execute(
+            "SELECT correction.*,latest.id AS latest_event_id,"
+            "latest.sequence AS correction_version,"
+            "latest.resulting_state AS correction_state,"
+            "latest.created_at AS correction_observed_at "
+            "FROM attendance_corrections correction "
+            "JOIN attendance_records attendance "
+            "ON attendance.tenant_id=correction.tenant_id "
+            "AND attendance.store_id=correction.store_id "
+            "AND attendance.id=correction.original_attendance_id "
+            "JOIN LATERAL (SELECT id,sequence,resulting_state,created_at "
+            "FROM attendance_correction_events event "
+            "WHERE event.tenant_id=correction.tenant_id "
+            "AND event.correction_id=correction.id "
+            "ORDER BY event.sequence DESC LIMIT 1) latest ON TRUE "
+            "WHERE correction.tenant_id=%s AND correction.store_id=%s "
+            "AND attendance.work_date >= %s AND attendance.work_date < %s "
+            "ORDER BY correction.created_at,correction.id",
+            (identity.tenant_id, store_id, start, end),
+        )
+        corrections = [dict(row) for row in cur.fetchall()]
+        cur.execute(
+            "SELECT * FROM payslips WHERE tenant_id=%s AND store_id=%s "
+            "AND month=%s AND superseded_at IS NULL ORDER BY staff_id,id",
+            (identity.tenant_id, store_id, month),
+        )
+        payslips = [dict(row) for row in cur.fetchall()]
+        cur.execute(
+            "SELECT * FROM labor_rate_set WHERE (tenant_id=%s OR tenant_id IS NULL) "
+            "AND review_status='approved' AND effective_from::date <= %s "
+            "AND COALESCE(effective_to,'9999-12-31')::date >= %s "
+            "ORDER BY (tenant_id IS NOT NULL) DESC,effective_from DESC,id LIMIT 1",
+            (identity.tenant_id, end - timedelta(days=1), start),
+        )
+        rate_row = cur.fetchone()
+        cur.execute(
+            "SELECT id,reviewed_at,approval_file_sha256,review_target_sha256,"
+            "reviewer_key_id,reviewed_by FROM holiday_calendar "
+            "WHERE (tenant_id=%s OR tenant_id IS NULL) AND review_status='approved' "
+            "AND calendar_date >= %s AND calendar_date < %s "
+            "ORDER BY (tenant_id IS NOT NULL) DESC,calendar_date,id",
+            (
+                identity.tenant_id,
+                date(start.year, 1, 1),
+                date(start.year + 1, 1, 1),
+            ),
+        )
+        holiday_rows = [dict(row) for row in cur.fetchall()]
+        return attendance, corrections, payslips, dict(rate_row) if rate_row else None, holiday_rows
+
+    def _reviewed_bundle_state(self) -> tuple[Any, dict[str, bool]]:
+        """Signed expert-review bundle, or None with every requirement unsigned (fail closed)."""
+        try:
+            reviewed_bundle = self._lab01_bundle_loader()
+            return reviewed_bundle, {requirement: True for requirement in LAB01_REQUIREMENTS}
+        except Exception as exc:  # verifier/keyring failure is a blocked product state
+            _log.warning(
+                "lab01 reviewed bundle unavailable (%s) - payroll amounts stay hidden",
+                type(exc).__name__,
+            )
+            return None, {requirement: False for requirement in LAB01_REQUIREMENTS}
+
+    def _amounts_exposable_by_month(
+        self,
+        cur: Any,
+        identity: ProductIdentity,
+        store_id: str,
+        months: set[str],
+    ) -> dict[str, bool]:
+        """Whether the close gate lets payroll amounts out, per month (one gate, every route)."""
+        bundle, signed_requirements = self._reviewed_bundle_state()
+        exposable: dict[str, bool] = {}
+        for month in months:
+            start, end = _month_bounds(month)
+            _, corrections, payslips, rate_row, holiday_rows = self._close_gate_inputs(
+                cur, identity, store_id, month, start, end
+            )
+            gate = evaluate_payroll_close_gate(
+                required_requirements=LAB01_REQUIREMENTS,
+                signed_requirements=signed_requirements,
+                rate_row=rate_row,
+                holiday_rows=holiday_rows,
+                corrections=corrections,
+                has_payslips=bool(payslips),
+                applied_correction_ids=_applied_correction_ids(payslips),
+                signed_review_target_sha256=bundle.review_target_sha256 if bundle else None,
+                signed_approval_file_sha256=bundle.approval_file_sha256 if bundle else None,
+                signed_reviewer_key_id=bundle.reviewer_key_id if bundle else None,
+                signed_reviewed_by=bundle.reviewed_by if bundle else None,
+            )
+            exposable[month] = gate.amounts_exposable
+        return exposable
+
+    def payslip_amounts_exposable(
+        self, identity: ProductIdentity, *, store_id: str, months: set[str]
+    ) -> dict[str, bool]:
+        self._require_role(identity, _READ_ROLES)
+        scope = _tenant_scope(identity.tenant_id)
+        with self._connect() as conn, conn.transaction():
+            scope.apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                self._require_store_access(cur, identity, store_id)
+                return self._amounts_exposable_by_month(cur, identity, store_id, months)
 
     def get_payroll_close(
         self,
@@ -2138,86 +2752,10 @@ class PostgresOperationsService:
             scope.apply(conn)
             with conn.cursor(row_factory=dict_row) as cur:
                 self._require_store_access(cur, identity, store_id)
-                cur.execute(
-                    "SELECT attendance.*, session.source AS source_basis, "
-                    "COALESCE(session.actual_out,session.actual_in,session.planned_start) "
-                    "AS source_observed_at "
-                    "FROM attendance_records attendance "
-                    "LEFT JOIN LATERAL (SELECT source,actual_out,actual_in,planned_start "
-                    "FROM work_sessions candidate "
-                    "WHERE candidate.tenant_id=attendance.tenant_id "
-                    "AND candidate.store_id=attendance.store_id "
-                    "AND candidate.staff_id=attendance.staff_id "
-                    "AND candidate.work_date=attendance.work_date "
-                    "ORDER BY COALESCE(candidate.actual_out,candidate.actual_in,"
-                    "candidate.planned_start) DESC NULLS LAST,candidate.id LIMIT 1) "
-                    "session ON TRUE WHERE attendance.tenant_id=%s "
-                    "AND attendance.store_id=%s AND attendance.work_date >= %s "
-                    "AND attendance.work_date < %s "
-                    "ORDER BY attendance.work_date,attendance.staff_id,attendance.id",
-                    (identity.tenant_id, store_id, start, end),
+                attendance, corrections, payslips, rate_row, holiday_rows = self._close_gate_inputs(
+                    cur, identity, store_id, month, start, end
                 )
-                attendance = [dict(row) for row in cur.fetchall()]
-                cur.execute(
-                    "SELECT correction.*,latest.id AS latest_event_id,"
-                    "latest.sequence AS correction_version,"
-                    "latest.resulting_state AS correction_state,"
-                    "latest.created_at AS correction_observed_at "
-                    "FROM attendance_corrections correction "
-                    "JOIN attendance_records attendance "
-                    "ON attendance.tenant_id=correction.tenant_id "
-                    "AND attendance.store_id=correction.store_id "
-                    "AND attendance.id=correction.original_attendance_id "
-                    "JOIN LATERAL (SELECT id,sequence,resulting_state,created_at "
-                    "FROM attendance_correction_events event "
-                    "WHERE event.tenant_id=correction.tenant_id "
-                    "AND event.correction_id=correction.id "
-                    "ORDER BY event.sequence DESC LIMIT 1) latest ON TRUE "
-                    "WHERE correction.tenant_id=%s AND correction.store_id=%s "
-                    "AND attendance.work_date >= %s AND attendance.work_date < %s "
-                    "ORDER BY correction.created_at,correction.id",
-                    (identity.tenant_id, store_id, start, end),
-                )
-                corrections = [dict(row) for row in cur.fetchall()]
-                cur.execute(
-                    "SELECT * FROM payslips WHERE tenant_id=%s AND store_id=%s "
-                    "AND month=%s ORDER BY staff_id,id",
-                    (identity.tenant_id, store_id, month),
-                )
-                payslips = [dict(row) for row in cur.fetchall()]
-                cur.execute(
-                    "SELECT * FROM labor_rate_set WHERE (tenant_id=%s OR tenant_id IS NULL) "
-                    "AND review_status='approved' AND effective_from::date <= %s "
-                    "AND COALESCE(effective_to,'9999-12-31')::date >= %s "
-                    "ORDER BY (tenant_id IS NOT NULL) DESC,effective_from DESC,id LIMIT 1",
-                    (identity.tenant_id, end - timedelta(days=1), start),
-                )
-                rate_row = cur.fetchone()
-                cur.execute(
-                    "SELECT id,reviewed_at,approval_file_sha256,review_target_sha256,"
-                    "reviewer_key_id,reviewed_by FROM holiday_calendar "
-                    "WHERE (tenant_id=%s OR tenant_id IS NULL) AND review_status='approved' "
-                    "AND calendar_date >= %s AND calendar_date < %s "
-                    "ORDER BY (tenant_id IS NOT NULL) DESC,calendar_date,id",
-                    (
-                        identity.tenant_id,
-                        date(start.year, 1, 1),
-                        date(start.year + 1, 1, 1),
-                    ),
-                )
-                holiday_rows = [dict(row) for row in cur.fetchall()]
-        try:
-            reviewed_bundle = self._lab01_bundle_loader()
-            signed_requirements = {requirement: True for requirement in LAB01_REQUIREMENTS}
-        except Exception as exc:  # verifier/keyring failure is a blocked product state
-            # fail-closed는 유지하되 원인 타입은 남긴다 — '아직 미서명'과 '검증기/키링 장애'를
-            # 운영에서 구분하기 위함(진단 #18). PII 없음(예외 타입명만).
-            _log.warning(
-                "lab01 reviewed bundle unavailable (%s) — payroll close stays blocked",
-                type(exc).__name__,
-            )
-            reviewed_bundle = None
-            signed_requirements = {requirement: False for requirement in LAB01_REQUIREMENTS}
+        reviewed_bundle, signed_requirements = self._reviewed_bundle_state()
         return _payroll_close_envelope(
             store_id=store_id,
             month=month,
@@ -2352,6 +2890,64 @@ def _payslip_item(slip: Payslip, store_id: str) -> Row:
         "status": "draft",
         "external_effect": False,
     }
+
+
+def _applied_correction_ids(payslips: list[Row]) -> frozenset[str]:
+    """Corrections the current payslip revisions took into their input."""
+
+    return frozenset(
+        str(item) for row in payslips for item in (row.get("applied_correction_ids") or ())
+    )
+
+
+def _apply_approved_changes(
+    session_rows: list[Row], changes: list[Row]
+) -> tuple[list[Row], list[str]]:
+    """Project approved corrections onto the completed work sessions used for payroll.
+
+    Only clock times and break minutes change what is paid. A correction that changes them but
+    cannot be mapped to exactly one completed session of that day is refused instead of being
+    skipped, so an approved correction never disappears from payroll without anyone noticing.
+    """
+    rows = [dict(row) for row in session_rows]
+    applied: list[str] = []
+    for change in changes:
+        patch = {
+            key: value
+            for key, value in dict(change["proposed_change"]).items()
+            if key in {"actual_in", "actual_out", "break_minutes"}
+        }
+        if patch:
+            same_day = [row for row in rows if row["work_date"] == change["work_date"]]
+            if len(same_day) != 1:
+                raise OperationsConflict(
+                    "an approved attendance correction cannot be mapped to one completed work "
+                    "session; review it before drafting payroll"
+                )
+            target = same_day[0]
+            for key in ("actual_in", "actual_out"):
+                if key in patch:
+                    target[key] = _store_local_naive(datetime.fromisoformat(str(patch[key])))
+            if "break_minutes" in patch:
+                target["break_minutes"] = int(patch["break_minutes"])
+            if _store_local_naive(target["actual_out"]) <= _store_local_naive(target["actual_in"]):
+                raise OperationsConflict("an approved attendance correction leaves no worked time")
+        applied.append(str(change["id"]))
+    return rows, applied
+
+
+_PAYSLIP_AMOUNT_FIELDS: Final = ("items", "deductions", "gross", "net", "rule_ref")
+
+
+def _hide_payslip_amounts(row: Row, exposable: bool) -> Row:
+    """급여 금액은 마감 게이트가 허용할 때만 관리 역할에 내보낸다. 숨길 때는 이유를 함께 알린다."""
+
+    if exposable:
+        return row
+    hidden = {key: (None if key in _PAYSLIP_AMOUNT_FIELDS else value) for key, value in row.items()}
+    hidden["amounts_hidden"] = True
+    hidden["amounts_hidden_reason"] = "expert_review_pending"
+    return hidden
 
 
 def _decode_payslip_rows(rows: list[Row]) -> list[Row]:
@@ -2493,12 +3089,27 @@ _ATTENDANCE_EXCEPTION_TYPE = {
 #: 후보 근거(P71-F020). 결근 확정이 아니라 사실 확인 요청이다.
 MISSING_RECORD_CANDIDATE_BASIS = "committed_shift_without_record"
 
+#: 출근만 있고 퇴근이 없는 세션의 후보 근거(P71-F020). 퇴근 시각은 사람이 입력해야 한다.
+CLOCK_OUT_MISSING_CANDIDATE_BASIS = "clock_session_without_clock_out"
+#: 계획 퇴근 뒤 이 시간이 지나면 후보가 된다. 계획이 없으면 출근 뒤 16시간이다.
+_CLOCK_OUT_GRACE = timedelta(hours=3)
+_UNPLANNED_SESSION_OPEN_LIMIT = timedelta(hours=16)
+#: 점주가 입력하는 퇴근 시각은 출근 뒤 24시간 안이어야 한다.
+_CLOSE_WINDOW = timedelta(hours=24)
+
 #: 근태 정정 후보의 **종류 어휘 전량** (PLAN_54 C6 Phase 1).
 #:
 #: 🔒 화면(`LaborCorrectionSection.TYPE_LABEL`)이 이것을 번역한다. 여기 값이 늘었는데
 #:    표가 안 늘면 **그 값이 올 때만** 영문 코드가 한 줄 샌다 — 화면은 정상으로 보인다.
 #:    `test_contract_enum_label_parity` 가 그 대조를 강제한다.
 ATTENDANCE_CORRECTION_TYPES = frozenset(_ATTENDANCE_EXCEPTION_TYPE.values())
+
+#: 후보로만 나타나고 정정 요청이 이어지지 않는 예외 종류(P71-F020). 퇴근을 누르지 않은 출근
+#: 세션은 근태 기록 행이 없어 정정의 원본이 될 수 없고, 점주가 퇴근 시각을 입력해 닫는다.
+CLOCK_OUT_MISSING_TYPE = "clock_out_missing"
+
+#: 근태 예외 목록 항목이 가질 수 있는 `type` 전체. 웹 번역표가 이 목록을 모두 덮어야 한다.
+ATTENDANCE_EXCEPTION_TYPES = ATTENDANCE_CORRECTION_TYPES | {CLOCK_OUT_MISSING_TYPE}
 
 #: 일일 운영 요약의 예외 kind 어휘. 도메인 `EXCEPTION_STATUSES` 전체를 덮어야 한다 —
 #: 과거 4개만 있어 sick_leave·unscheduled가 예외에서도 정상요약에서도 빠졌다(진단 #21).
@@ -2577,6 +3188,8 @@ def _attendance_exception_envelope(
     normal_hidden_count: int,
     as_of: datetime,
     missing_record_candidates: list[Row] | None = None,
+    open_session_candidates: list[Row] | None = None,
+    manager_entered_count: int = 0,
 ) -> FeatureEnvelopeDTO:
     items: list[Row] = []
     evidence: list[SourceEvidenceDTO] = []
@@ -2604,6 +3217,16 @@ def _attendance_exception_envelope(
                     AttendanceStatus(str(row["status"]))
                 ),
                 "employee_fault_confirmed": False,
+                # 점주가 직접 입력했거나 닫은 기록이면 누가 왜 입력했는지 보인다.
+                "entry_provenance": (
+                    {
+                        "kind": row["manual_kind"],
+                        "entered_by": row["manual_entered_by"],
+                        "reason": row["manual_reason"],
+                    }
+                    if row.get("manual_kind")
+                    else None
+                ),
                 "correction": (
                     None
                     if correction is None
@@ -2687,6 +3310,49 @@ def _attendance_exception_envelope(
                 missing_fields=("source_observed_at",),
             )
         )
+    # 출근만 있고 퇴근이 없는 세션. 결근이나 무단 이탈로 단정하지 않는다. 점주가 퇴근 시각을
+    # 입력해 닫으면 그때 근태 기록이 만들어진다.
+    for candidate in open_session_candidates or []:
+        session_ref = f"state:work_sessions:{candidate['session_row_id']}"
+        planned_start, planned_end = candidate["planned_start"], candidate["planned_end"]
+        planned_hours = (
+            (planned_end - planned_start).total_seconds() / 3600
+            if isinstance(planned_start, datetime) and isinstance(planned_end, datetime)
+            else 0.0
+        )
+        items.append(
+            {
+                "record_ref": session_ref,
+                "session_ref": session_ref,
+                "candidate_basis": CLOCK_OUT_MISSING_CANDIDATE_BASIS,
+                "work_date": candidate["work_date"],
+                "staff_id": candidate["staff_id"],
+                "actual_in": candidate["actual_in"],
+                "type": CLOCK_OUT_MISSING_TYPE,
+                "status": CLOCK_OUT_MISSING_TYPE,
+                "deterministic_basis": {
+                    "rule_ref": CLOCK_OUT_MISSING_CANDIDATE_BASIS,
+                    "late_minutes": 0,
+                    "early_minutes": 0,
+                    "planned_hours": round(planned_hours, 6),
+                    "worked_hours": 0.0,
+                },
+                "payroll_impact": True,
+                "employee_fault_confirmed": False,
+                "entry_provenance": None,
+                "correction": None,
+            }
+        )
+        evidence.append(
+            _daily_source_evidence(
+                source_ref=session_ref,
+                mode=DataSourceMode.USER_INPUT,
+                watermark=f"{candidate['work_date']}:no_clock_out",
+                observed_at=candidate["actual_in"],
+                as_of=as_of,
+                missing_fields=(),
+            )
+        )
     items.sort(key=lambda item: (str(item["work_date"]), str(item["staff_id"]), item["record_ref"]))
     return FeatureEnvelopeDTO(
         data={
@@ -2695,6 +3361,7 @@ def _attendance_exception_envelope(
             "date_to": date_to,
             "exceptions": items,
             "exception_counts": dict(Counter(item["type"] for item in items)),
+            "manager_entered_count": manager_entered_count,
             "normal_hidden_count": normal_hidden_count,
             "normal_records_folded": True,
             "employee_fault_inference": False,
@@ -2704,7 +3371,11 @@ def _attendance_exception_envelope(
         data_source_mode=_aggregate_source_mode(evidence),
         source_evidence=tuple(evidence),
         effect_capability=EffectCapability.INTERNAL_WRITE,
-        available_actions=("request_a2_correction",),
+        available_actions=(
+            ("request_a2_correction", "close_clock_session")
+            if open_session_candidates
+            else ("request_a2_correction",)
+        ),
         projection_as_of=as_of,
     )
 
@@ -2767,6 +3438,7 @@ def _payroll_close_envelope(
         holiday_rows=holiday_rows,
         corrections=corrections,
         has_payslips=bool(payslips),
+        applied_correction_ids=_applied_correction_ids(payslips),
         signed_review_target_sha256=signed_review_target_sha256,
         signed_approval_file_sha256=signed_approval_file_sha256,
         signed_reviewer_key_id=signed_reviewer_key_id,
@@ -2996,7 +3668,11 @@ def _payroll_close_envelope(
             "correction_counts": dict(Counter(str(row["correction_state"]) for row in corrections)),
             "unresolved_refs": tuple(str(row["id"]) for row in unresolved),
             "approved_correction_refs": tuple(str(row["id"]) for row in approved_corrections),
-            "approved_corrections_applied_to_draft": (False if approved_corrections else None),
+            "approved_corrections_applied_to_draft": (
+                (bool(payslips) and not approved_corrections_unproven)
+                if approved_corrections
+                else None
+            ),
             "rate_set_version": rate_version,
             "holiday_calendar_version": rate_target if persisted_rules_ready else None,
             "drafts": safe_drafts,
@@ -3318,6 +3994,36 @@ def create_operations_router(
             _translate(exc)
         return {"status": "created", "record": _attendance_item(record)}
 
+    @router.post("/v1/attendance/records/open-from-shift", status_code=201)
+    def open_missing_record_route(
+        body: AttendanceOpenFromShiftBody, request: Request
+    ) -> dict[str, object]:
+        try:
+            record = _configured().open_missing_record(
+                _identity(request), store_id=str(body.store_id), shift_id=str(body.shift_id)
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "created", "record": record}
+
+    @router.post("/v1/attendance/sessions/{session_id}/close", status_code=201)
+    def close_clock_session_route(
+        session_id: UUID, body: AttendanceCloseSessionBody, request: Request
+    ) -> dict[str, object]:
+        try:
+            record = _configured().close_clock_session(
+                _identity(request),
+                store_id=str(body.store_id),
+                session_id=str(session_id),
+                actual_out=body.actual_out,
+                break_minutes=body.break_minutes,
+                early_leave_reason=body.early_leave_reason,
+                reason=body.reason,
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "closed", "record": record}
+
     @router.post("/v1/attendance/clock-in", status_code=201)
     def clock_in_route(body: AttendanceClockInBody, request: Request) -> dict[str, object]:
         try:
@@ -3406,6 +4112,24 @@ def create_operations_router(
             )
         except Exception as exc:
             _translate(exc)
+
+    @router.get("/v1/attendance/corrections/mine")
+    def list_my_attendance_corrections_route(
+        request: Request,
+        store_id: Annotated[UUID, Query()],
+        date_from: Annotated[date, Query()],
+        date_to: Annotated[date, Query()],
+    ) -> dict[str, object]:
+        try:
+            items = _configured().list_my_attendance_corrections(
+                _identity(request),
+                store_id=str(store_id),
+                date_from=date_from,
+                date_to=date_to,
+            )
+        except Exception as exc:
+            _translate(exc)
+        return {"status": "ok", "items": items}
 
     @router.get(
         "/v1/attendance/corrections/{correction_id}",
@@ -3661,7 +4385,15 @@ def create_operations_router(
             )
         except Exception as exc:
             _translate(exc)
-        return {"status": "created", "item": _payslip_item(slip, str(body.store_id))}
+        exposable = _configured().payslip_amounts_exposable(
+            _identity(request), store_id=str(body.store_id), months={body.month}
+        )
+        return {
+            "status": "created",
+            "item": _hide_payslip_amounts(
+                _payslip_item(slip, str(body.store_id)), exposable.get(body.month, False)
+            ),
+        }
 
     @router.get("/v1/labor/payslips")
     def list_payslips_route(
@@ -3679,7 +4411,21 @@ def create_operations_router(
             )
         except Exception as exc:
             _translate(exc)
-        return {"status": "ok", "items": _decode_payslip_rows(items)}
+        decoded = _decode_payslip_rows(items)
+        identity = _identity(request)
+        if identity.role == "staff":
+            # 직원 본인 열람은 다른 질문(본인 정보 열람권)이라 관리 역할에만 건다.
+            return {"status": "ok", "items": decoded}
+        exposable = _configured().payslip_amounts_exposable(
+            identity, store_id=str(store_id), months={str(row["month"]) for row in decoded}
+        )
+        return {
+            "status": "ok",
+            "items": [
+                _hide_payslip_amounts(row, exposable.get(str(row["month"]), False))
+                for row in decoded
+            ],
+        }
 
     @router.get("/v1/labor/close", response_model=FeatureEnvelopeDTO)
     def get_payroll_close_route(

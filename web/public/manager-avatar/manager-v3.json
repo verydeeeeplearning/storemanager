@@ -1,0 +1,57 @@
+{
+  "version": 3,
+  "character": "Stylized cow manager",
+  "author": "MyPAISO project",
+  "source": "web/scripts/build-manager-avatar.mjs",
+  "license": "Project-owned original geometry; no third-party model assets",
+  "bytes": 231932,
+  "triangles": 23932,
+  "sha256": "1aae4a7d8a12328e5038b1f1a1c4e25f6fa2c32f41377f1fe66d92ae23693aba",
+  "clips": [
+    {
+      "name": "idle",
+      "duration": 1.2,
+      "loop": false
+    },
+    {
+      "name": "acknowledge",
+      "duration": 0.8,
+      "loop": false
+    },
+    {
+      "name": "working",
+      "duration": 2.4,
+      "loop": false
+    },
+    {
+      "name": "attention",
+      "duration": 1.1,
+      "loop": false
+    },
+    {
+      "name": "completed",
+      "duration": 1,
+      "loop": false
+    },
+    {
+      "name": "interrupted",
+      "duration": 0.85,
+      "loop": false
+    }
+  ],
+  "camera": {
+    "position": [
+      0,
+      0.35,
+      6
+    ],
+    "target": [
+      0,
+      0.25,
+      0
+    ],
+    "orthographicHeight": 3.3
+  },
+  "materials": "Distinct cloth, fur, glossy eyes and metallic details",
+  "posters": "Rendered from the shipped GLB and renderer with render-manager-avatar.mjs"
+}

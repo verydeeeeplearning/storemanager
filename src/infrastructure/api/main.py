@@ -29,16 +29,21 @@ from src.application.use_cases.manager_agent_attestations import (
     ManagerCompletionConfirmationService,
 )
 from src.application.use_cases.manager_agent_questions import ManagerAgentQuestions
+from src.application.use_cases.manager_conversation_drafts import ManagerConversationDrafts
 from src.application.use_cases.manager_goal_progress import ManagerGoalProgressService
+from src.application.use_cases.manager_interaction import ManagerInteraction
 from src.application.use_cases.manager_memory import ManagerMemoryService
 from src.application.use_cases.manager_morning_check import ManagerMorningCheck
 from src.application.use_cases.manager_native_responsibilities import (
     ManagerNativeResponsibilities,
 )
+from src.application.use_cases.manager_task_feedback import ManagerTaskFeedbackService
 from src.application.use_cases.product_actions import ProductAction, ProductIdentity
 from src.application.use_cases.sales_import import SalesImportService
 from src.application.use_cases.settlement_ledger import SettlementLedgerService
+from src.application.use_cases.store_workflows import StoreWorkflowService
 from src.application.use_cases.tax_handoff import TaxHandoffService
+from src.application.use_cases.tax_handoff_packets import TaxHandoffPacketService
 from src.domain.errors import (
     BudgetExhausted,
     ConsentRequired,
@@ -56,6 +61,11 @@ from src.domain.interfaces.ports import (
     DocumentRevisionPort,
     WorkPlanAuthoringPort,
 )
+from src.infrastructure.agent_execution.port_service import RuntimePortService
+from src.infrastructure.agent_execution.registry import ExecutionRegistry
+from src.infrastructure.api.agent_executions import create_agent_execution_router
+from src.infrastructure.api.agent_runtime import create_agent_runtime_router
+from src.infrastructure.api.agent_store import AgentStoreService, create_agent_store_router
 from src.infrastructure.api.auth import IdentityResolver, resolve_product_identity
 from src.infrastructure.api.automation import (
     PostgresAutomationService,
@@ -116,6 +126,9 @@ from src.infrastructure.api.manager import PostgresManagerService, create_manage
 from src.infrastructure.api.manager_activity import create_manager_activity_router
 from src.infrastructure.api.manager_agent_attestations import create_manager_attestations_router
 from src.infrastructure.api.manager_agent_questions import create_manager_questions_router
+from src.infrastructure.api.manager_conversation_drafts import (
+    create_manager_conversation_drafts_router,
+)
 from src.infrastructure.api.manager_conversations import (
     ManagerConversationService,
     create_manager_conversations_router,
@@ -125,6 +138,7 @@ from src.infrastructure.api.manager_intents import (
     ManagerIntentService,
     create_manager_intents_router,
 )
+from src.infrastructure.api.manager_interaction import create_manager_interaction_router
 from src.infrastructure.api.manager_memory import create_manager_memory_router
 from src.infrastructure.api.manager_morning_check import (
     create_manager_morning_check_router,
@@ -132,6 +146,7 @@ from src.infrastructure.api.manager_morning_check import (
 from src.infrastructure.api.manager_responsibilities import (
     create_manager_responsibilities_router,
 )
+from src.infrastructure.api.manager_task_feedback import create_manager_task_feedback_router
 from src.infrastructure.api.notification_preferences import (
     PostgresNotificationPreferenceService,
     create_notification_preference_router,
@@ -176,7 +191,9 @@ from src.infrastructure.api.standards import (
     StandardCardService,
     create_standards_router,
 )
+from src.infrastructure.api.store_workflows import create_store_workflows_router
 from src.infrastructure.api.tax_handoff import create_tax_handoff_router
+from src.infrastructure.api.tax_handoff_packets import create_tax_handoff_packet_router
 from src.infrastructure.composition import (
     build_automation_service,
     build_control_plane_service,
@@ -230,17 +247,24 @@ from src.infrastructure.composition.parts import (
     build_connection_settings_service,
     build_manager_activity_service,
     build_manager_completion_confirmation_service,
+    build_manager_conversation_drafts_service,
     build_manager_goal_progress_service,
+    build_manager_interaction_service,
     build_manager_memory_service,
     build_manager_morning_check_service,
     build_manager_questions_service,
     build_manager_responsibilities_service,
+    build_manager_task_feedback_service,
+    build_store_workflows_service,
 )
 from src.infrastructure.composition.sales_import import build_default_sales_import_service
 from src.infrastructure.composition.settlement_ledger import (
     build_default_settlement_ledger_service,
 )
-from src.infrastructure.composition.tax_handoff import build_default_tax_handoff_service
+from src.infrastructure.composition.tax_handoff import (
+    build_default_tax_handoff_packet_service,
+    build_default_tax_handoff_service,
+)
 from src.infrastructure.deploy.contracts import (
     DependencyStatus,
 )
@@ -304,7 +328,14 @@ def create_app(
     invitation_service: PostgresStaffInvitationService | None = None,
     notification_preference_service: PostgresNotificationPreferenceService | None = None,
     manager_conversations_service: ManagerConversationService | None = None,
+    store_workflows_service: StoreWorkflowService | None = None,
     manager_memory_service: ManagerMemoryService | None = None,
+    agent_store_service: AgentStoreService | None = None,
+    agent_execution_registry: ExecutionRegistry | None = None,
+    agent_runtime_service: RuntimePortService | None = None,
+    manager_interaction_service: ManagerInteraction | None = None,
+    manager_task_feedback_service: ManagerTaskFeedbackService | None = None,
+    manager_conversation_drafts_service: ManagerConversationDrafts | None = None,
     manager_questions_service: ManagerAgentQuestions | None = None,
     manager_responsibilities_service: ManagerNativeResponsibilities | None = None,
     manager_morning_check_service: ManagerMorningCheck | None = None,
@@ -326,6 +357,7 @@ def create_app(
     sales_import_service: SalesImportService | None = None,
     settlement_ledger_service: SettlementLedgerService | None = None,
     tax_handoff_service: TaxHandoffService | None = None,
+    tax_handoff_packet_service: TaxHandoffPacketService | None = None,
     review_webhook_service: ReviewWebhookService | None = None,
     dashboard_service: PostgresDashboardService | None = None,
     manager_service: PostgresManagerService | None = None,
@@ -337,6 +369,12 @@ def create_app(
     runtime_artifact_resolver: RuntimeArtifactResolver | None = None,
     plan40_feature_flags: Plan40FeatureFlags | None = None,
 ) -> FastAPI:
+    from src.infrastructure.deployment_scope import TRIAL_SCOPE, deployment_scope
+
+    if deployment_scope() == TRIAL_SCOPE:
+        from src.infrastructure.api.cloud_trial import create_cloud_trial_app
+
+        return create_cloud_trial_app()
     if tick_secret is not None and tick_token_verifier is not None:
         raise ValueError("configure exactly one /tick authentication mechanism")
     if runtime_artifact_resolver is None:
@@ -408,8 +446,16 @@ def create_app(
         notification_preference_service = build_notification_preference_service()
     if manager_conversations_service is None:
         manager_conversations_service = build_manager_conversations_service()
+    if store_workflows_service is None:
+        store_workflows_service = build_store_workflows_service()
     if manager_memory_service is None:
         manager_memory_service = build_manager_memory_service()
+    if manager_interaction_service is None:
+        manager_interaction_service = build_manager_interaction_service()
+    if manager_task_feedback_service is None:
+        manager_task_feedback_service = build_manager_task_feedback_service()
+    if manager_conversation_drafts_service is None:
+        manager_conversation_drafts_service = build_manager_conversation_drafts_service()
     if manager_activity_service is None:
         approval_reader = getattr(product_approval_service, "list_pending", None)
         manager_activity_service = build_manager_activity_service(
@@ -464,6 +510,8 @@ def create_app(
         settlement_ledger_service = build_default_settlement_ledger_service()
     if tax_handoff_service is None:
         tax_handoff_service = build_default_tax_handoff_service()
+    if tax_handoff_packet_service is None:
+        tax_handoff_packet_service = build_default_tax_handoff_packet_service()
     if review_webhook_service is None:
         review_webhook_service = build_review_webhook_service()
     if dashboard_service is None:
@@ -817,6 +865,12 @@ def create_app(
             service=tax_handoff_service,
         )
     )
+    app.include_router(
+        create_tax_handoff_packet_router(
+            identity_resolver=product_identity_resolver,
+            service=tax_handoff_packet_service,
+        )
+    )
     app.include_router(create_ecount_files_router(identity_resolver=product_identity_resolver))
     # ✅ **어댑터가 생겼다** (2026-08-29, 진단 A13 · PLAN_60 P6.3). 등재 센서가
     #    실제로 빨개져 이 줄을 고치게 했다 — `service=None` 이던 자리다.
@@ -873,9 +927,35 @@ def create_app(
         )
     )
     app.include_router(
+        create_agent_store_router(
+            identity_resolver=product_identity_resolver,
+            service=agent_store_service,
+        )
+    )
+    app.include_router(create_agent_execution_router(registry=agent_execution_registry))
+    app.include_router(create_agent_runtime_router(service=agent_runtime_service))
+    app.include_router(
         create_manager_memory_router(
             identity_resolver=product_identity_resolver,
             service=manager_memory_service,
+        )
+    )
+    app.include_router(
+        create_manager_interaction_router(
+            identity_resolver=product_identity_resolver,
+            service=manager_interaction_service,
+        )
+    )
+    app.include_router(
+        create_manager_task_feedback_router(
+            identity_resolver=product_identity_resolver,
+            service=manager_task_feedback_service,
+        )
+    )
+    app.include_router(
+        create_manager_conversation_drafts_router(
+            identity_resolver=product_identity_resolver,
+            service=manager_conversation_drafts_service,
         )
     )
     app.include_router(
@@ -918,6 +998,12 @@ def create_app(
         create_connection_settings_router(
             identity_resolver=product_identity_resolver,
             service=connection_settings_service,
+        )
+    )
+    app.include_router(
+        create_store_workflows_router(
+            identity_resolver=product_identity_resolver,
+            service=store_workflows_service,
         )
     )
     app.include_router(
@@ -997,8 +1083,32 @@ def create_app(
 # 🔴 이것을 넣기 전까지 접근 로그는 **한 줄도 나온 적이 없었다** (2026-09-03 실측).
 #    root 레벨이 WARNING 이고 핸들러가 0개였다. uvicorn 은 자기 로거 셋만 설정한다.
 configure_json_logging(service="storeos-api")
-app = create_app(
-    tick_secret=build_tick_auth_secret(),
-    tick_token_verifier=build_tick_token_verifier(),
-    plan40_feature_flags=Plan40FeatureFlags.from_env(os.environ),
-)
+
+
+def _default_remote_runtime() -> Any:
+    from src.infrastructure.composition.remote_execution_runtime import (
+        build_remote_execution_runtime,
+    )
+
+    return build_remote_execution_runtime()
+
+
+def _default_app() -> FastAPI:
+    from src.infrastructure.deployment_scope import TRIAL_SCOPE, deployment_scope
+
+    if deployment_scope() == TRIAL_SCOPE:
+        return create_app()
+    return create_app(
+        tick_secret=build_tick_auth_secret(),
+        tick_token_verifier=build_tick_token_verifier(),
+        plan40_feature_flags=Plan40FeatureFlags.from_env(os.environ),
+        agent_execution_registry=_remote_registry,
+        agent_runtime_service=None
+        if _remote_execution is None
+        else _remote_execution.port_service(_remote_registry),
+    )
+
+
+_remote_execution = _default_remote_runtime()
+_remote_registry = None if _remote_execution is None else _remote_execution.registry()
+app = _default_app()

@@ -2,13 +2,16 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import { AppShell } from '@/components/AppShell';
+
 import { BackLink } from '@/components/BackLink';
 import { ManagerCaseDetailSurface } from '@/components/ManagerCaseDetailSurface';
 import { getVerifiedIdentity } from '@/lib/auth';
 import { managerCaseId } from '@/lib/manager-bff';
-import { loadManagerCase } from '@/lib/manager-server';
+import { loadManagerCase, probeManagerConversations } from '@/lib/manager-server';
+import { managerShellGate } from '@/app/manager/shell-gate';
 import { loadShellIdentity } from '@/lib/shell-identity';
 import { loadStoreContext } from '@/lib/store-context-server';
+import { managerReturnContext, managerReturnHref } from '@/lib/manager-return-context';
 
 /**
  * 운영 케이스 상세 — `/today` 브리핑에서 케이스 제목을 눌러 들어오는 화면.
@@ -33,7 +36,9 @@ type Props = {
 export default async function ManagerCasePage({ params, searchParams }: Props) {
   const caseId = managerCaseId((await params).caseId);
   if (!caseId) notFound();
-  const fromWork = (await searchParams).from === 'work';
+  const from = (await searchParams).from;
+  const fromWork = from === 'work';
+  const fromManager = from === 'manager';
   const [identity, shellIdentity, { stores, selected: shellStore }] = await Promise.all([
     getVerifiedIdentity(),
     loadShellIdentity(),
@@ -54,12 +59,11 @@ export default async function ManagerCasePage({ params, searchParams }: Props) {
     ? (stores.find((entry) => entry.id === caseStoreId)?.name ?? null)
     : null;
 
-  return (
-    <AppShell active="today" title="운영 케이스" subtitle={fromWork ? '맡긴 일에서 열린 상세' : '오늘에서 열린 상세'} identity={shellIdentity}>
+  const content = <>
       {/* 🔴 **가장 자주 밟는 하위 화면인데 되돌아가는 링크가 없었다** (리뷰 A-05).
           브라우저 뒤로가기는 스크롤 위치를 복원하지 않는다 — 스크롤 컨테이너가
           `main.pos-content` 라 브라우저 기본 복원이 걸리지 않기 때문이다. */}
-      <BackLink href={fromWork ? '/manager/work' : '/today'} label={fromWork ? '맡긴 일' : '오늘'} />
+      <BackLink href={fromManager ? managerReturnHref(managerReturnContext(bundle?.detail.conversation_context)) : fromWork ? '/manager/work' : '/today'} label={fromManager ? '매니저 대화' : fromWork ? '맡긴 일' : '오늘'} />
       {bundle ? (
         <ManagerCaseDetailSurface
           bundle={bundle}
@@ -74,6 +78,15 @@ export default async function ManagerCasePage({ params, searchParams }: Props) {
           <p>접근 권한, 매장 범위 또는 운영 API 연결을 확인해 주세요. 존재 여부는 별도로 노출하지 않습니다.</p>
         </section>
       )}
-    </AppShell>
-  );
+    </>;
+  if (fromManager || fromWork) {
+    const gate = await managerShellGate(await probeManagerConversations());
+    if (gate.kind !== 'closed') return <AppShell active={fromManager ? 'manager' : 'work'}
+      title="업무 상세" subtitle={caseStoreName ?? '맡긴 업무의 진행과 결과'} identity={{ initial: '', role: gate.role }} degraded={gate.degraded}>
+      {content}
+    </AppShell>;
+  }
+  return <AppShell active="today" title="운영 케이스" subtitle="오늘에서 열린 상세" identity={shellIdentity}>
+    {content}
+  </AppShell>;
 }

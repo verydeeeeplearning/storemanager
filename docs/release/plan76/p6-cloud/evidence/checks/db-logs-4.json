@@ -1,0 +1,15 @@
+[
+  {
+    "severity": "INFO",
+    "timestamp": "2026-11-05T05:40:01.553087Z"
+  },
+  {
+    "severity": "INFO",
+    "textPayload": "Container called exit(0).",
+    "timestamp": "2026-11-05T05:39:57.745384Z"
+  },
+  {
+    "textPayload": "STOREOS_DB_PROBE {\"purpose\": \"readonly_connection_checks\", \"production_migration_complete\": false, \"executable_digest\": \"sha256:fea02c49fba06a219677c6e6f4a76a5e4f0e5ec1d360b10d2f940478e9be6763\", \"server_version\": \"16.15\", \"schema_migrations\": 155, \"scram_verified\": true, \"admin_role\": [\"postgres\", false, false], \"pending_owner_create_privilege\": false, \"app_privileges\": [false, false, false, false, false], \"app_catalog_read\": false, \"tls\": {\"enabled\": true, \"version\": \"TLSv1.3\", \"cipher\": \"TLS_AES_256_GCM_SHA384\"}, \"unscoped_store_rows\": 0, \"store_rls_flags\": [true, true]}",
+    "timestamp": "2026-11-05T05:39:57.667298Z"
+  }
+]

@@ -108,7 +108,12 @@ class KernelToolMiddleware(AgentMiddleware[Any, Any]):
 
     def _handle(self, request: ToolCallRequest) -> ToolMessage | None:
         """이 미들웨어의 도구면 직접 답하고, 아니면 `None` (호출자가 흘려보낸다)."""
-        call = request.tool_call
+        return self.invoke_call(request.tool_call)
+
+    def invoke_call(
+        self, call: Mapping[str, Any], *, record_result: bool = False
+    ) -> ToolMessage | None:
+        """서울 RPC도 동일한 봉투·정책·실행 경로를 사용합니다."""
         name = call.get("name")
         if name not in self.tool_names:
             return None
@@ -117,14 +122,18 @@ class KernelToolMiddleware(AgentMiddleware[Any, Any]):
         decision = self._gateway.authorize(envelope, self._ctx.policy)
 
         if decision.kind in _APPROVAL_KINDS:
-            return self._message(call, f"{_NOT_EXECUTED_MESSAGE} (사유: {decision.reason})")
+            return self._message(
+                call, f"{_NOT_EXECUTED_MESSAGE} (사유: {decision.reason})", error=True
+            )
         if decision.kind != "EXECUTE_SYNC":
-            return self._message(call, f"이 호출은 거절됐습니다: {decision.reason}")
+            return self._message(call, f"이 호출은 거절됐습니다: {decision.reason}", error=True)
 
         result = self._registry.execute(envelope, self._scope, context=self._ctx, decision=decision)
+        if record_result:
+            self._gateway.record_result(envelope, decision, result)
         if not getattr(result, "success", False):
             error = getattr(result, "error", None) or "tool_execution_failed"
-            return self._message(call, f"도구 실행이 실패했습니다: {error}")
+            return self._message(call, f"도구 실행이 실패했습니다: {error}", error=True)
         return self._message(call, str(getattr(result, "payload_ref", "") or "ok"))
 
     def _envelope(self, name: str, call: Mapping[str, Any]) -> ToolCallEnvelope:
@@ -148,11 +157,12 @@ class KernelToolMiddleware(AgentMiddleware[Any, Any]):
         )
 
     @staticmethod
-    def _message(call: Mapping[str, Any], content: str) -> ToolMessage:
+    def _message(call: Mapping[str, Any], content: str, *, error: bool = False) -> ToolMessage:
         return ToolMessage(
             content=content,
             tool_call_id=str(call.get("id") or ""),
             name=str(call.get("name") or ""),
+            status="error" if error else "success",
         )
 
 

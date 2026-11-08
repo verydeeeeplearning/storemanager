@@ -1,0 +1,55 @@
+{
+  "scenarios": [
+    {
+      "scenario": "scheduled",
+      "source_run_id": "0baef065-7f29-5b6e-beb4-8b50b4c4b215",
+      "native_run_id": "01a1a55f-e301-7c52-a683-b2ec771cf9d2",
+      "status": "completed",
+      "events": {
+        "chain_start": 18,
+        "chain_end": 18,
+        "model_start": 3,
+        "model_end": 3,
+        "tool_start": 4,
+        "tool_end": 4
+      },
+      "unclosed_spans": [],
+      "errors": []
+    },
+    {
+      "scenario": "dossier-normal",
+      "source_run_id": "5bb43b79-07f6-5035-ac15-a4a1878c6c2c",
+      "native_run_id": "01a1a573-3105-70d1-9b8c-eafe8f4b04b7",
+      "status": "completed",
+      "events": {
+        "chain_start": 5,
+        "chain_end": 5,
+        "model_start": 1,
+        "model_end": 1
+      },
+      "unclosed_spans": [],
+      "errors": []
+    },
+    {
+      "scenario": "dossier-stop_after_model",
+      "source_run_id": "15aecc14-54e8-5dc4-b717-6436a8d25c03",
+      "native_run_id": "01a1a56b-1a4b-7c13-95bd-d66cd9ed4145",
+      "status": "cancelled",
+      "events": {
+        "chain_start": 5,
+        "chain_end": 3,
+        "model_start": 1,
+        "chain_error": 2
+      },
+      "unclosed_spans": [
+        "01a1a56b-4217-73c0-aff3-e6bd3f2b3655"
+      ],
+      "errors": [
+        "User interrupted the run",
+        "User interrupted the run"
+      ]
+    }
+  ],
+  "actual_model": "deepseek-flash",
+  "boundary": "Real local Native/API/PG and real DeepSeek; synthetic business data, explicit local callbacks, external sink none."
+}

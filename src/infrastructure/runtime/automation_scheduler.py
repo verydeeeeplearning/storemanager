@@ -37,6 +37,7 @@ from typing import Any
 
 from src.domain.errors import InvalidValue
 from src.domain.services.cron_schedule import cron_matches
+from src.domain.services.korea_time import KST
 
 _log = logging.getLogger(__name__)
 
@@ -77,7 +78,11 @@ class AutomationScheduler:
     """서울 시각을 돌려주는 시계. 🔒 주입해 두면 시간대 결함을 테스트로 잡을 수 있다."""
 
     def run_once(self) -> dict[str, object]:
+        # Existing registry schedules and event IDs use Seoul wall minutes.
+        # Preserve those keys while accepting aware UTC clocks at worker boundaries.
         moment = self.now()
+        if moment.utcoffset() is not None:
+            moment = moment.astimezone(KST).replace(tzinfo=None)
         tenants = list(self.tenant_ids())
         fired = 0
         errors: list[str] = []

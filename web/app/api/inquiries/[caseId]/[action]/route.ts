@@ -6,7 +6,7 @@ import { supportCaseId } from '@/lib/support-inquiry';
 import { proxyUpstream } from '@/lib/upstream';
 
 type Context = { params: Promise<{ caseId: string; action: string }> };
-type Action = 'assign' | 'reply' | 'confirm' | 'close';
+type Action = 'assign' | 'reply' | 'confirm' | 'close' | 'reopen';
 
 function scopedStore(request: Request): string | null {
   const value = new URL(request.url).searchParams.get('storeId');
@@ -36,7 +36,8 @@ function supportMutation(action: Action, value: unknown): Record<string, unknown
   const expectedVersion = positiveVersion(input.expectedVersion);
   const idempotencyKey = boundedText(input.idempotencyKey, 200);
   if (!expectedVersion || !idempotencyKey) return null;
-  if (action === 'reply') {
+  // 다시 열기는 답변처럼 이유 메시지가 필요하다. 담당자는 서버가 정한다.
+  if (action === 'reply' || action === 'reopen') {
     const message = boundedText(input.message, 2000);
     return message ? { expectedVersion, message, idempotencyKey } : null;
   }
@@ -58,7 +59,7 @@ export async function POST(request: Request, { params }: Context) {
   const caseId = supportCaseId(route.caseId);
   const storeId = scopedStore(request);
   const base = upstreamBase();
-  const actions: readonly Action[] = ['assign', 'reply', 'confirm', 'close'];
+  const actions: readonly Action[] = ['assign', 'reply', 'confirm', 'close', 'reopen'];
   if (!caseId || !storeId || !actions.includes(route.action as Action)) {
     return NextResponse.json({ detail: '문의 변경 범위가 올바르지 않습니다.' }, { status: 422 });
   }

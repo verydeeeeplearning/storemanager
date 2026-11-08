@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { BrandMark } from '@/components/BrandMark';
+import { AppShell } from '@/components/AppShell';
+import { BackLink } from '@/components/BackLink';
+import { loadShellIdentity } from '@/lib/shell-identity';
 import { formatDday, graceState } from '@/lib/onboarding-status';
 import { loadOnboardingStatus } from '@/lib/onboarding-server';
 
@@ -19,14 +21,15 @@ import { loadOnboardingStatus } from '@/lib/onboarding-server';
 export const metadata: Metadata = { title: '체험 기간 종료' };
 
 export default async function DdayPage() {
-  const status = await loadOnboardingStatus();
+  const [status, identity] = await Promise.all([loadOnboardingStatus(), loadShellIdentity()]);
   const locked = status !== null && graceState(status) === 'PAYMENT_REQUIRED';
 
   return (
-    <main className="intro">
+    <AppShell active="onboarding" title="체험 기간 안내" identity={identity}>
+    <BackLink href="/onboarding" label="등록 진행" />
+    <section className="intro">
       <header className="intro-head">
-        <BrandMark symbol="shrug" label="마이파이소" />
-        <h1>{locked ? '체험 기간이 끝났어요' : '체험 기간 안내'}</h1>
+        <h2>{locked ? '체험 기간이 끝났어요' : '체험 기간 안내'}</h2>
         <p>
           {status
             ? `유예 종료일은 ${formatDday(status.ddayAt)}입니다.`
@@ -50,6 +53,7 @@ export default async function DdayPage() {
           나중에 하기
         </Link>
       </nav>
-    </main>
+    </section>
+    </AppShell>
   );
 }

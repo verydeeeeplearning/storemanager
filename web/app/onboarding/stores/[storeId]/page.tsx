@@ -41,7 +41,7 @@ export default async function StoreDetailPage({
       title="업장 상세"
       subtitle={store ? store.name : '등록 진행 중인 매장'}
       identity={identity}
-      banner={<GraceBanner status={status} />}
+      banner={<GraceBanner status={status} startCta={false} />}
     >
       <BackLink href="/onboarding" label="등록 진행" />
       {status && store ? (
@@ -50,7 +50,7 @@ export default async function StoreDetailPage({
         <section className="pending-wiring">
           <p className="pending-wiring-what">등록 상태를 불러오지 못했습니다.</p>
           <p className="pending-wiring-owner">
-            잠시 후 다시 시도해 주세요. 이미 등록한 매장은 그대로 보관돼 있습니다.
+            잠시 후 다시 시도해 주세요. 이미 추가한 매장은 그대로 보관되어 있습니다.
           </p>
         </section>
       )}

@@ -1,0 +1,39 @@
+$ErrorActionPreference='Stop'
+$r4Root=(Get-Location).Path
+$r4Folder=Join-Path $r4Root 'docs/release/plan71/runs/r4-finance-20261018'
+$r4Output=Join-Path $r4Folder 'r4-scope-harness-v1.json'
+$r4Log=Join-Path $r4Root 'tmp/r4-scope-harness-v1.log'
+if((Test-Path -LiteralPath $r4Output) -or (Test-Path -LiteralPath $r4Log)){throw 'Existing harness evidence must not be overwritten'}
+$r4Candidate=Get-Content -LiteralPath (Join-Path $r4Folder 'tax-packet-w-candidate-v3.json') -Raw | ConvertFrom-Json -AsHashtable
+$r4Names=@($r4Candidate.source_sha256.Keys)+@('docs/agents/e2e-control.md')
+function Get-R4SourceHashes {
+  $r4Hashes=@{}
+  foreach($r4Name in $r4Names){$r4Hashes[$r4Name]=(Get-FileHash -LiteralPath (Join-Path $r4Root $r4Name)).Hash.ToLowerInvariant()}
+  return $r4Hashes
+}
+$r4Before=Get-R4SourceHashes
+foreach($r4Name in $r4Candidate.source_sha256.Keys){
+  if($r4Before[$r4Name] -ne $r4Candidate.source_sha256[$r4Name]){throw ('Candidate changed: '+$r4Name)}
+}
+if($env:PYTEST_ADDOPTS){throw 'Unexpected inherited pytest options'}
+$r4Started=[DateTime]::UtcNow.ToString('o')
+$r4Exit=$null
+Write-Output ('Harness started with '+$r4Before.Count+' pinned code and document files')
+try {
+  uv run pytest test/harness --junitxml=tmp/r4-scope-harness-v1.xml *> $r4Log
+  $r4Exit=$LASTEXITCODE
+} finally {
+  $r4After=Get-R4SourceHashes
+  $r4Same=@($r4Before.Keys | Where-Object {$r4Before[$_] -ne $r4After[$_]}).Count -eq 0
+  $r4Proof=[ordered]@{
+    command=@('uv','run','pytest','test/harness','--junitxml=tmp/r4-scope-harness-v1.xml')
+    started_at=$r4Started;finished_at=[DateTime]::UtcNow.ToString('o');exit=$r4Exit
+    source_before=$r4Before;source_after=$r4After;source_unchanged=$r4Same
+    passed=($r4Exit -eq 0 -and $r4Same);log='tmp/r4-scope-harness-v1.log';junit='tmp/r4-scope-harness-v1.xml'
+    boundary='Repository harness only; not a full gate, product Agent, provider or deployment acceptance'
+  }
+  [System.IO.File]::WriteAllText($r4Output,($r4Proof | ConvertTo-Json -Depth 5),(New-Object System.Text.UTF8Encoding($false)))
+}
+Get-Content -LiteralPath $r4Log -Tail 15
+if(-not $r4Same){throw 'Protected sources changed during the harness'}
+exit $r4Exit

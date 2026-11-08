@@ -52,6 +52,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
+from urllib.parse import quote
 
 from src.infrastructure.drivers.payment_gateway import BillingKeyResult
 
@@ -194,7 +195,7 @@ class TossBillingKeyTransport:
     def revoke(self, *, customer_key: str, billing_key: str, idempotency_key: str) -> bool:
         try:
             response = self.client.delete(
-                REVOKE_PATH.format(billing_key=billing_key),
+                REVOKE_PATH.format(billing_key=quote(billing_key, safe="")),
                 headers=self._headers(idempotency_key),
             )
         except Exception as exc:  # noqa: BLE001

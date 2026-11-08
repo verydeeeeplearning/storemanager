@@ -1,0 +1,77 @@
+{
+  "at": "2026-10-18T06:47:28.888105+00:00",
+  "worktree": "C:\\Users\\aquap\\.codex\\worktrees\\plan71-finance-stage\\내 가게 매니저",
+  "head": "c87dc5a99ac2b3d7e78eb6ff5e8bd5374ffac0c5",
+  "base_runtime_and_testing_changes": [
+    "TESTING.md",
+    "src/application/use_cases/tax_handoff.py",
+    "src/domain/interfaces/ports/__init__.py",
+    "src/domain/interfaces/ports/tax_handoff.py",
+    "src/infrastructure/api/main.py",
+    "src/infrastructure/api/tax_handoff.py",
+    "src/infrastructure/persistence/tax_handoff_repository.py",
+    "test/conftest.py",
+    "test/integration/test_agent_store_pg.py",
+    "test/unit/application/test_tax_handoff_service.py",
+    "test/unit/domain/test_runtime_contracts.py"
+  ],
+  "new_runtime_files": [
+    "src/application/use_cases/tax_handoff_packets.py",
+    "src/domain/services/tax_handoff_packet.py",
+    "src/domain/value_objects/tax_handoff_packet.py",
+    "src/infrastructure/api/tax_handoff_packets.py",
+    "test/integration/test_tax_handoff_packets_pg.py",
+    "test/unit/api/test_tax_handoff_packets_contract.py",
+    "test/unit/application/test_tax_handoff_packets.py",
+    "test/unit/domain/test_tax_handoff_packet.py",
+    "test/unit/domain/test_tax_handoff_packet_bundle.py"
+  ],
+  "source_sha256": {
+    "TESTING.md": "959b5069e2de1c1f7d021c7397b83ddc6e2dc9f6df20c5fa3281ede01bf2dd39",
+    "src/application/use_cases/tax_handoff.py": "08577b26eb1a80f7d581b9135da094bba5cfe5e85f2f198cc1f2af76151623d4",
+    "src/application/use_cases/tax_handoff_packets.py": "957ab1a473916fdfbec568c88b54c9bde3adb9cdd8282fd6642934d357a3eacf",
+    "src/domain/interfaces/ports/__init__.py": "eb31929eeea1781d362fef41a812391bb5d236123900ca2dee4b64be8179130f",
+    "src/domain/interfaces/ports/tax_handoff.py": "50e52fa1d0e3acf1bfcee3597982a3c971e2e82b66fd96e00d668dc7835e0ba0",
+    "src/domain/services/tax_handoff_packet.py": "a6d5d65f30d80d88b12c93c67e40f7fd83ef927691202f56c191ee2f9c987061",
+    "src/domain/value_objects/tax_handoff_packet.py": "7aaa44cdd479d222bc74efbc0f0927df3fca089b63997d4a108e0bd619845ebc",
+    "src/infrastructure/api/main.py": "40ab754c321f728accbe0f0a5616ca0b7797d681c4074506fa2425cecc93399a",
+    "src/infrastructure/api/tax_handoff.py": "ce75ddc8e374830e62538e18ec931d3232421b6c8c87d237fb959f68bfe7139f",
+    "src/infrastructure/api/tax_handoff_packets.py": "9c5df3431f02fa659dc8bad519f30056d91aecdbad5a1b4b0af06502643663bc",
+    "src/infrastructure/persistence/tax_handoff_repository.py": "924d92a1ee59285d6867fc713179437e9facb960f92e0d49a24386039e83fb2b",
+    "test/conftest.py": "50d267d5abf4053ae017ca795fe161aff70a35119cd5a838623fc40a7ced8e88",
+    "test/integration/test_agent_store_pg.py": "d815d76461d806c924baa9b843305d6d6f1dcee4cec8d2cda3b96ba96e0447bf",
+    "test/integration/test_tax_handoff_packets_pg.py": "06045b5b70a46ca6436c772a4ec63185fbeedbae0eb56e32af795ae0bbb91152",
+    "test/unit/api/test_tax_handoff_packets_contract.py": "ed08c014bf8e9b6d4637010127a194cc66491bc894956e78d828899fa4cc9077",
+    "test/unit/application/test_tax_handoff_packets.py": "942ed2502030f0b10519cb56237484893f82b1e0cb2032b8aacb8c6d1e9fc7da",
+    "test/unit/application/test_tax_handoff_service.py": "9239004acccca0597fbd9cd54fa7e5e9eaca0baf5cef60e0dbc23b6c5c5045b0",
+    "test/unit/domain/test_runtime_contracts.py": "119e069950d830cb5120d38260d0af850ba6e2a426ec714e699f46cf15dc13f8",
+    "test/unit/domain/test_tax_handoff_packet.py": "56595f18bef0d2c0f161b0385fdd9a6933936c1a7bf1fcfea6bb49e5803b746b",
+    "test/unit/domain/test_tax_handoff_packet_bundle.py": "174d1ff8ca47dac3b1e0c9f4cc5aaeb8f4c606af4192dda647abbd2171b0c5ac"
+  },
+  "post_mutation_changes": [
+    "TESTING.md",
+    "test/integration/test_tax_handoff_packets_pg.py"
+  ],
+  "post_mutation_executable_source_unchanged": true,
+  "verified": {
+    "stdlib_tests": 51,
+    "detected_mutations": 16,
+    "mutation_setup_errors": 0,
+    "legacy_csv_checks_direct": 5,
+    "public_port_sentinel_direct": 1,
+    "static_log": "tmp/tax-packet-stage-static-v1.log",
+    "format_files_after_pg_test": 2571
+  },
+  "pg_red": {
+    "xml": "tmp/tax-packet-pg-red2.xml",
+    "failed": 2,
+    "errors": 0,
+    "reason": "recipient configuration endpoint is not implemented (HTTP 404)",
+    "cases": [
+      "test_normal_inputs_reach_a_persisted_partial_packet_without_false_approval",
+      "test_packet_access_uses_current_membership_instead_of_the_resolvers_old_role"
+    ]
+  },
+  "merged_to_W": false,
+  "next": "Implement real recipient/evidence-policy input, PostgreSQL metadata and existing StoragePort recovery, then run this PG path. No further facade-only completion claims."
+}

@@ -8,6 +8,13 @@ const question = { note_id: ID, case_id: CASE, store_id: STORE, kind: 'question'
   result_ref: `manager-agent-case-question:${ID}`, body: '어느 지시를 먼저 적용할까요?',
   created_at: '2026-10-09T00:00:00Z', conflicting_instructions: false };
 describe('private current questions', () => {
+  it('accepts an exact Case query without accepting duplicate or malformed filters', () => {
+    expect(questionsQuery(new URLSearchParams(`store_id=${STORE}&case_id=${CASE}`))).toEqual({ store_id: STORE, case_id: CASE });
+    for (const query of [`store_id=${STORE}&case_id=bad`, `store_id=${STORE}&case_id=${CASE}&case_id=${ID}`]) {
+      expect(questionsQuery(new URLSearchParams(query))).toBeNull();
+    }
+    expect(parseManagerQuestions({ items: [question] }, STORE, ID)).toBeNull();
+  });
   it('uses the exact retained body and a verified Case link', () => {
     expect(parseManagerQuestions({ items: [question] }, STORE)).toEqual([{ ...question, href: `/cases/${CASE}?from=work` }]);
   });

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Callable
-from dataclasses import replace
+from collections.abc import Callable, Iterable
+from dataclasses import asdict, replace
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from typing import TYPE_CHECKING, Annotated, Any, Literal, NoReturn, cast
@@ -31,7 +31,9 @@ from src.domain.entities.manager_case import (
 from src.domain.entities.manager_responsibility import ManagerContractConflict
 from src.domain.entities.provider_connection import next_action as connection_next_action
 from src.domain.entities.wakeup_commitment import (
+    CASE_AGENT_FOLLOWUP,
     CASE_REASSESSMENT,
+    NextCheckState,
     WakeupCommitment,
     next_check_state,
 )
@@ -88,9 +90,11 @@ from src.infrastructure.api.manager_contracts import (
     BriefingDTO,
     BriefingItemDTO,
     CaseAssignMutationDTO,
+    CaseConversationContextDTO,
     CaseDetailDTO,
     CaseManualResultMutationDTO,
     CaseMutationDTO,
+    CaseNotificationDTO,
     CasePlanRevisionMutationDTO,
     CaseReopenMutationDTO,
     CaseResumeMonitoringMutationDTO,
@@ -246,9 +250,11 @@ def _case_freshness(case: ManagerCase, now: datetime) -> FreshnessDTO:
     )
 
 
-def _case_execution(case: ManagerCase) -> ExecutionProjection:
+def _case_execution(
+    case: ManagerCase, *, internal_effect_recorded: bool = False
+) -> ExecutionProjection:
     # 증거 위계 판정은 도메인 정본이 소유한다(진단 #21).
-    return project_case_execution(case)
+    return project_case_execution(case, internal_effect_recorded=internal_effect_recorded)
 
 
 def _case_actions(case: ManagerCase) -> tuple[str, ...]:
@@ -295,8 +301,9 @@ def _case_summary(
     now: datetime,
     *,
     attention: AttentionDecision | None = None,
+    internal_effect_recorded: bool = False,
 ) -> ManagerCaseSummaryDTO:
-    projection = _case_execution(case)
+    projection = _case_execution(case, internal_effect_recorded=internal_effect_recorded)
     attention = attention or _case_attention(case, now)
     return ManagerCaseSummaryDTO(
         case_id=case.case_id,
@@ -333,10 +340,12 @@ def _case_briefing_item(
     store_names: dict[str, str],
     attention: AttentionDecision | None = None,
     active_wakeup: WakeupCommitment | None = None,
+    followup_conflict: bool = False,
+    internal_effect_recorded: bool = False,
 ) -> BriefingItemDTO:
     """Render one durable case without inferring work or external delivery."""
 
-    projection = _case_execution(case)
+    projection = _case_execution(case, internal_effect_recorded=internal_effect_recorded)
     attention = attention or _case_attention(case, now)
     action = case.next_user_action
     next_action = (
@@ -398,8 +407,10 @@ def _case_briefing_item(
         next_user_action=next_action,
         due_at=case.due_at,
         next_check_at=case.next_check_at,
-        next_check_state=next_check_state(
-            next_check_at=case.next_check_at, active=active_wakeup, now=now
+        next_check_state=(
+            NextCheckState.MISMATCH
+            if followup_conflict
+            else next_check_state(next_check_at=case.next_check_at, active=active_wakeup, now=now)
         ),
         confidence=case.confidence,
         confidence_basis=case.confidence_basis,
@@ -849,6 +860,16 @@ class PostgresManagerService:
             lambda: NextCheckConsumerState.DISCONNECTED
         )
         self._operational_results = operational_results
+        from src.infrastructure.persistence.manager_case_notifications import (
+            PostgresManagerCaseNotifications,
+        )
+
+        self._notifications = PostgresManagerCaseNotifications(conn_factory)
+        from src.infrastructure.persistence.manager_internal_effects import (
+            PostgresManagerInternalEffects,
+        )
+
+        self._internal_effects = PostgresManagerInternalEffects(conn_factory)
 
     def _case_scope(
         self,
@@ -1113,6 +1134,7 @@ class PostgresManagerService:
             limit=limit,
         )
         now = self._now()
+        internal_effects = self._internal_effects.read_many(identity, cases)
         open_cases = [
             (case, _case_attention(case, now))
             for case in cases
@@ -1128,10 +1150,20 @@ class PostgresManagerService:
             items=tuple(
                 [
                     *(
-                        _case_summary(case, now, attention=attention)
+                        _case_summary(
+                            case,
+                            now,
+                            attention=attention,
+                            internal_effect_recorded=case.case_id in internal_effects,
+                        )
                         for case, attention in open_cases
                     ),
-                    *(_case_summary(case, now) for case in closed_cases),
+                    *(
+                        _case_summary(
+                            case, now, internal_effect_recorded=case.case_id in internal_effects
+                        )
+                        for case in closed_cases
+                    ),
                 ]
             )
         )
@@ -1148,16 +1180,38 @@ class PostgresManagerService:
         )
         return scope, case
 
+    def _active_case_followups(
+        self, scope: GucTenantScope, case_ids: Iterable[str]
+    ) -> tuple[dict[str, WakeupCommitment], frozenset[str]]:
+        ids = tuple(case_ids)
+        legacy = self._wakeups.active_for_cases(scope, ids)
+        native = self._wakeups.active_for_cases(scope, ids, purpose=CASE_AGENT_FOLLOWUP)
+        conflicts = frozenset(
+            case_id
+            for case_id in legacy.keys() & native.keys()
+            if legacy[case_id].commitment_id != native[case_id].commitment_id
+        )
+        return {
+            key: value for key, value in {**legacy, **native}.items() if key not in conflicts
+        }, conflicts
+
     def case_detail(self, identity: ProductIdentity, case_id: str) -> CaseDetailDTO:
         scope, case = self._load_case(identity, case_id)
         events = self._cases.list_events(case_id, scope, store_id=case.store_id)
         now = self._now()
-        active_wakeup = self._wakeups.active_for_cases(scope, (case.case_id,)).get(case.case_id)
+        active_wakeups, conflicts = self._active_case_followups(scope, (case.case_id,))
+        active_wakeup = active_wakeups.get(case.case_id)
         ledger_state = next_check_state(
             next_check_at=None if case.lifecycle in _CLOSED_LIFECYCLES else case.next_check_at,
             active=active_wakeup,
             now=now,
         )
+        if case.case_id in conflicts:
+            ledger_state = (
+                NextCheckState.ORPHANED
+                if case.lifecycle in _CLOSED_LIFECYCLES
+                else NextCheckState.MISMATCH
+            )
         try:
             consumer = self._next_check_consumer()
         except Exception:
@@ -1169,7 +1223,8 @@ class PostgresManagerService:
             events=events,
         )
         action = case.next_user_action
-        projection = _case_execution(case)
+        internal_effect = case.case_id in self._internal_effects.read_many(identity, (case,))
+        projection = _case_execution(case, internal_effect_recorded=internal_effect)
         policy_refs = tuple(
             dict.fromkeys(
                 event.policy_snapshot_ref
@@ -1181,6 +1236,7 @@ class PostgresManagerService:
         if case.effect_capability is EffectCapability.EXTERNAL_EFFECT and not case.receipt_refs:
             limitations.append("No normalized external outcome receipt is linked.")
         reviewed_goal = self._accepted_goals.read(identity, case)
+        conversation_context = self._accepted_goals.conversation_context(identity, case)
         reassessment_pending = bool(
             self._wakeups.active_for_cases(scope, (case.case_id,), purpose=CASE_REASSESSMENT)
         )
@@ -1188,11 +1244,23 @@ class PostgresManagerService:
         recorded_result = (
             self._operational_results.read(identity, case) if self._operational_results else None
         )
+        notification = self._notifications.read_many(identity, (case,)).get(case.case_id)
         return CaseDetailDTO(
-            case=_case_summary(case, now),
+            notification=CaseNotificationDTO(**asdict(notification)) if notification else None,
+            case=_case_summary(case, now, internal_effect_recorded=internal_effect),
             summary=_public_case_title(case),
             goal=case.goal_ref,
             reviewed_goal=reviewed_goal,
+            task_interaction_available=(
+                reviewed_goal is not None
+                or conversation_context is not None
+                or self._accepted_goals.interaction_available(identity, case)
+            ),
+            conversation_context=(
+                CaseConversationContextDTO.model_validate(conversation_context)
+                if conversation_context is not None
+                else None
+            ),
             operational_result=(
                 OperationalResultDTO(
                     result_ref=recorded_result.result_ref,
@@ -1893,7 +1961,9 @@ class PostgresManagerService:
             attention_cases.append(case)
 
         cases_by_id = {case.case_id: case for case in attention_cases}
-        active_wakeups = self._wakeups.active_for_cases(scope, cases_by_id)
+        notifications = self._notifications.read_many(identity, attention_cases)
+        internal_effects = self._internal_effects.read_many(identity, attention_cases)
+        active_wakeups, conflicts = self._active_case_followups(scope, cases_by_id)
         ranked_case_attention = rank_attention(
             tuple(_attention_candidate(case, now) for case in attention_cases),
             now=now,
@@ -1910,7 +1980,14 @@ class PostgresManagerService:
                 store_names=store_names,
                 attention=attention,
                 active_wakeup=active_wakeups.get(case.case_id),
+                followup_conflict=case.case_id in conflicts,
+                internal_effect_recorded=case.case_id in internal_effects,
             )
+            notification = notifications.get(case.case_id)
+            if notification is not None:
+                item = item.model_copy(
+                    update={"notification": CaseNotificationDTO(**asdict(notification))}
+                )
             if item.next_user_action is not None or attention.effective_attention.value in {
                 "decision",
                 "immediate",

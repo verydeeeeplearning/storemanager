@@ -1,0 +1,13 @@
+{
+  "files": {
+    "web/components/ManagerCompanion.tsx": "519a441274a22270e19207fca66211491b8e60fb0b771868de7d04c9aefec0fe",
+    "web/components/ManagerAvatar.tsx": "6f1838a70b29a7b59e7fb5d1d105f9932e96b7dcf8f165aa33f1c01e75ee3c21",
+    "web/lib/manager-companion-path.ts": "40e408c38e8415c613b3e889db8817aff86443f7e14fa4d5916bca4be05563f8",
+    "web/lib/manager-companion-path.test.ts": "736bff3d8f1efc097b6f0d84d20a7470f17c2d98fff7fbb068319b9ebcb31a04",
+    "web/lib/manager-avatar-renderer.ts": "698ed5746f63468a4f0a536c6d8663db4399b6c212cd82a27198b0038587df79",
+    "web/lib/manager-avatar-renderer.test.ts": "8b9da6c3764751fa84651757f927fa2e34ec745a530fad5ad58766257c63ce91",
+    "web/lib/manager-motion-director.ts": "77845fdee3bb5329119a0b674f6da6a273400131a5c4fe764060d090a461a59f",
+    "web/lib/manager-motion-director.test.ts": "1b44413b7d5cf0160dc639b0cad1cc9c7604691b0b91e7adaa19fca975db7e96",
+    "e2e/tests/manager-companion.spec.ts": "3033eab78995ded75dd73212f582eac799fc4d83f02026dc15eec93116ac5c0c"
+  }
+}

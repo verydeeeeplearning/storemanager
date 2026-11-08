@@ -1,0 +1,11 @@
+{
+  "bindings": [
+    {
+      "members": [
+        "serviceAccount:service-132294896472@service-networking.iam.gserviceaccount.com"
+      ],
+      "role": "roles/servicenetworking.serviceAgent"
+    }
+  ],
+  "checked_at": "2026-11-05T14:12:31.492080+00:00"
+}

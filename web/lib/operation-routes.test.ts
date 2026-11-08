@@ -67,6 +67,13 @@ describe('운영 쓰기 경로', () => {
     expect(
       operationsPostTarget(['sessions', SESSION, 'items', 'fridge-temperature', 'waive'])?.path,
     ).toBe(`/v1/operations/sessions/${SESSION}/items/fridge-temperature/waive`);
+    expect(
+      operationsPostTarget(['sessions', SESSION, 'items', 'fridge-temperature', 'evidence-decisions']),
+    ).toEqual({
+      path: `/v1/operations/sessions/${SESSION}/items/fridge-temperature/evidence-decisions`,
+      feature: 'operation-evidence-decision',
+      needsStoreId: true,
+    });
   });
 
   it('매장 범위가 질의로 필요한 경로를 구별한다', () => {

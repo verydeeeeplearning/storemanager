@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { isSwitchableTo, selectStore, storeBadge, type SwitchableStore } from './store-context';
+import { mapStage, onboardingStage } from './store-detail';
 
 const A = 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa';
 const B = 'bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb';
@@ -58,16 +59,25 @@ describe('storeBadge', () => {
     expect(badge.hint).toContain('지도');
   });
 
-  it('지도가 끝났으면 남은 것이 등록 완료임을 말한다', () => {
+  it('🔒 위치를 확정했으면 본문 단계 이름으로 남은 일을 말한다 [F13]', () => {
+    // '등록 완료만 남았습니다'는 본문에 없는 단계 이름이었고 결제 등록을 빠뜨렸다(R19).
+    // 머리 배지는 결제 여부를 모르므로, 결제를 마친 점주에게도 틀리지 않게 순서로 말한다(R4).
     const badge = storeBadge(store(A, { onboardingState: 'STORE_DRAFT', mapState: 'MATCH_CONFIRMED' }));
     expect(badge.hint).not.toContain('지도에서');
-    expect(badge.hint).toContain('등록 완료');
+    expect(badge.hint).toContain('결제 등록');
+    expect(badge.hint).toContain('등록 확정');
+    expect(badge.hint).not.toContain('등록 완료');
+    // 🔒 등록 확정은 확실히 남은 일이다 — '확인해 주세요'로 흐리지 않는다(webapp-upgrade R4).
+    expect(badge.hint).toContain('남았습니다');
+    expect(badge.hint).not.toContain('확인해 주세요');
   });
 
   it('🔒 확정이라면서 좌표를 모르면 확정으로 세지 않는다', () => {
     // 2026-08-21 — 이 조합은 제품이 만들 수 없지만, 시드·마이그레이션·수기 수정은
     // 만들 수 있다. 그때 화면들이 **서로 다른 답**을 내는 것이 원래 결함이었다.
-    // 이제 판정이 하나(`isMapConfirmed`)이므로 전 화면이 같은 쪽으로 떨어진다.
+    // ⚠️ webapp-upgrade F3 이후 등록 단계와 업장 상세 본문은 위치 상태만 보는 `commitLocationReady`
+    //    (백엔드 확정 조건과 같음)를 쓰고, 이 배지는 좌표 참조까지 요구하는 `isMapConfirmed`를 그대로 쓴다.
+    //    따라서 이 조합에서는 배지와 본문이 다르게 말한다(webapp-upgrade R3, 남은 문제).
     const badge = storeBadge(
       store(A, { onboardingState: 'STORE_DRAFT', mapState: 'MATCH_CONFIRMED', mapPlaceRef: null }),
     );
@@ -78,8 +88,21 @@ describe('storeBadge', () => {
     // enum 에만 있고 어떤 전이도 목적지로 쓰지 않는 값들이다. 그래도 분기가 필요한
     // 이유는, 값이 오면 화면이 조용히 else 로 떨어져 "등록 진행 중"으로 위장하기 때문이다.
     expect(storeBadge(store(A, { onboardingState: 'STORE_FAILED_RETRYABLE' })).tone).toBe('err');
-    expect(storeBadge(store(A, { onboardingState: 'STORE_DRAFT', mapState: 'MATCH_MANUAL_REVIEW' })).label)
-      .toBe('확인 중');
+    expect(storeBadge(store(A, { onboardingState: 'STORE_DRAFT', mapState: 'MATCH_MANUAL_REVIEW' })).tone).toBe('wait');
+  });
+
+  it('🔒 위치 검토는 등록 검토와 다른 이름이고, 업장 상세의 지도 상태 이름을 쓴다 [R18]', () => {
+    const badge = storeBadge(store(A, { onboardingState: 'STORE_DRAFT', mapState: 'MATCH_MANUAL_REVIEW' }));
+    expect(badge.label).toBe(mapStage('MATCH_MANUAL_REVIEW').label);
+    expect(badge.hint).toBe(mapStage('MATCH_MANUAL_REVIEW').what);
+    expect(badge.label).not.toBe(onboardingStage('REVIEW_REQUIRED').label);
+  });
+
+  it('🔒 머리의 매장 배지는 등록 진행 행·업장 상세 배지와 같은 이름을 쓴다 [R12]', () => {
+    // 한 화면에서 같은 상태가 '등록 실패'와 '확정 실패'로 갈리면 점주는 두 가지 일로 읽는다.
+    for (const state of ['STORE_FAILED_RETRYABLE', 'REVIEW_REQUIRED']) {
+      expect(storeBadge(store(A, { onboardingState: state })).label, state).toBe(onboardingStage(state).label);
+    }
   });
 
   it('모르는 상태를 "사용 중"으로 열지 않는다', () => {

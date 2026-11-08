@@ -1,0 +1,82 @@
+{
+  "created_at": "2026-10-19T03:50:58.292294+09:00",
+  "worktree": "C:\\Users\\aquap\\.codex\\worktrees\\plan71-tax-recovery\\내 가게 매니저",
+  "candidate_kind": "isolated_domain_policy_not_integrated",
+  "source_sha256": {
+    "src\\domain\\services\\reminder_policy.py": "18eea8ca60876b68ba366826c4db3b981d046228ef02c7c0dc3a43b01a902b00",
+    "test\\unit\\domain\\test_reminder_policy.py": "fe6fd77fbb6fc667ce1d193b0427404355a1ede5fa55cc486151c1ccf58eaba1"
+  },
+  "w_candidate": "tax-private-w-candidate-v2",
+  "w_protected_sources_unchanged": 527,
+  "policy": {
+    "max_repeats": 2,
+    "minimum_interval_hours": 6,
+    "defaults_provisional": true
+  },
+  "tests": {
+    "red_body_failures": 20,
+    "latest_policy_passed": 21,
+    "policy_and_existing_attention_passed": 25,
+    "mutation_baseline_passed": 21,
+    "mutation_restored_passed": 21,
+    "mutations_detected": 8,
+    "setup_errors": 0
+  },
+  "actual_pg": false,
+  "actual_model_calls": 0,
+  "production_caller_connected": false,
+  "feature_accepted": false,
+  "whole_goal_complete": false,
+  "remaining": [
+    "authoritative topic and recipient history",
+    "atomic admission with durable delivery and replay recovery",
+    "protected exception alternative and suppression reason visibility",
+    "actual runtime and received trace verification"
+  ],
+  "archive": "policy-stage-candidate-v1.zip",
+  "archive_sha256": "e4d44f5d286da60736e2f2f8502a7ffb68a804ff9cf5a15922204422fb1f95f1",
+  "entries": {
+    "src/domain/services/reminder_policy.py": "18eea8ca60876b68ba366826c4db3b981d046228ef02c7c0dc3a43b01a902b00",
+    "test/unit/domain/test_reminder_policy.py": "fe6fd77fbb6fc667ce1d193b0427404355a1ede5fa55cc486151c1ccf58eaba1",
+    "tmp/capture_reminder_policy_v1.py": "4209a1c69da2a3ae610d2e18209af4a8401c71b89dd7205e5d7446f901640cee",
+    "tmp/reminder-policy-baseline-mutation-v1.log": "8f339281ae21b098c14ca22bf7231c0c7f4166f61e627d25b7e184b7e56f3e2a",
+    "tmp/reminder-policy-baseline-mutation-v1.xml": "57ac40243770df5d5d801cab7305acb1c44eb55a356825165e8b90b10a1c1fca",
+    "tmp/reminder-policy-exact_boundary_waits-mutation-v1.log": "1cb66f7695c17617ca1285e14a3591dfba1ffe3ab4bf6e5439e147cb61b1a852",
+    "tmp/reminder-policy-exact_boundary_waits-mutation-v1.xml": "33ad68125bc9bc5d9450bf34b630b2dfbd43243e8e6cca5f56fd2fe5ca43882a",
+    "tmp/reminder-policy-first_counts_as_repeat-mutation-v1.log": "b42460ea6e8ea54d16c89df98141c69af4b53123afc9c9d542e8c0e4e79badb6",
+    "tmp/reminder-policy-first_counts_as_repeat-mutation-v1.xml": "698bad12543065e2aca7d6e2cd55a1011d499738ce7b49015342586fab21cfe4",
+    "tmp/reminder-policy-first_is_hidden-mutation-v1.log": "3b7c2527318f6c0b6891912e071bedfe816db9d73f07216c6b1097ee505914cf",
+    "tmp/reminder-policy-first_is_hidden-mutation-v1.xml": "c2379b12c83438e45dcabaf3e22922344909784694c17a725820abc6f6cb506a",
+    "tmp/reminder-policy-future_is_success-mutation-v1.log": "ec2be4ba8d9d7ca39b4bcb1185240f2a5b549e6ab943fbf77541d52574247da0",
+    "tmp/reminder-policy-future_is_success-mutation-v1.xml": "57fabf95530822ba6b78640b262ce3e441bdf8f4002585f00b39fb546cea1364",
+    "tmp/reminder-policy-green-v1.log": "f3cc237ea7bb4d179bef0ed6efb592f4e846d54e1bc860ea2ede866f223018ae",
+    "tmp/reminder-policy-green-v1.xml": "16303ba2ec526d2ceeb64a382ac89ceece8b5cd12f17298cea5119da6a50173a",
+    "tmp/reminder-policy-green-v2.log": "1659e3b813d29a5f51ca4af1edd3ae6dbc3e050a07201cdcb682a74e8712bf84",
+    "tmp/reminder-policy-green-v2.xml": "1899e1de3beab857b2aa14fd82cb2a49c01921af08d39bb93d83e2facc627eaf",
+    "tmp/reminder-policy-limit_off_by_one-mutation-v1.log": "3a8974cdaa5ed39770e08946df94af539ca271ef08cb51be6d747625d1222666",
+    "tmp/reminder-policy-limit_off_by_one-mutation-v1.xml": "edf09a34ef8c8186266dfe38d06cd25eaae149b5f438546d3681ed47d79e4ec6",
+    "tmp/reminder-policy-mutations-v1.json": "3f2568d62021ae34bb1186acaa6c1dedae2b188e8fc71bac66f896c5c82f6f8e",
+    "tmp/reminder-policy-mutations-wrapper-v1.log": "955f9b850a08df6fba7594c88bc2d4b1f7c3f848c51ba008d89593d71e69413c",
+    "tmp/reminder-policy-naive_clock-mutation-v1.log": "76a12a56c2ca0120747e0e4e0c8b1c2b7fed97ff4ffb6dfea838fcdba58a3730",
+    "tmp/reminder-policy-naive_clock-mutation-v1.xml": "0d4ac9ed6c306548d12b2ca3345de6b164ea261241ee2b28839e13af64dd7c81",
+    "tmp/reminder-policy-oldest_clock-mutation-v1.log": "8d948e9826fc5abd7be606bc32a852a3b594980de338c93945913c7c8de3d4c1",
+    "tmp/reminder-policy-oldest_clock-mutation-v1.xml": "fd5cde9f2e9d0f34f7119d213092ac255c3828f7e273e48d946283f5ea9b1b7f",
+    "tmp/reminder-policy-red-v1.log": "a4a19e2229276ad9dece8fe6f8869f83eccc722c50fa824f336e4c1adb1a8a23",
+    "tmp/reminder-policy-red-v1.xml": "a3ab6b6e460d989bfae9ca38409b2e8bf163863f9a9ae4f843973942cd78e970",
+    "tmp/reminder-policy-restored-mutation-v1.log": "b77898b059f4143a6cf4c5bff54da9fb6a674f1f07c4709ad31a9c2699ab1ca6",
+    "tmp/reminder-policy-restored-mutation-v1.xml": "9d4e770509b81f1a5671d78b04f3acf3cd2bf96fcdbc2499d9454ef0aaf609d3",
+    "tmp/reminder-policy-short_default_interval-mutation-v1.log": "0d942070dae6aeb1dbd7aee9d511aaa05f9d62bda055e6e22fec73a2d331cbad",
+    "tmp/reminder-policy-short_default_interval-mutation-v1.xml": "ba6d606e07e6e1c74dc696d22927d515a3d442a386726429c0e6c892a26a56d6",
+    "tmp/reminder-policy-static-v1.log": "2e7de01e211e297a4c35941f1f7712628dd3ab08a1e9386b48a57cccc4d352a3",
+    "tmp/reminder_policy_mutations_v1.py": "b7125afb873d97317d8d5dc88d116adddf16677a3392d92dd210ed469aae6226"
+  },
+  "final_combined_evidence": {
+    "report": "policy-stage-final-v1.xml",
+    "sha256": "7383ca7f19bb0afe45b08c7cce8ddb5de628a4cf096e66d606c710aa0c8ed954",
+    "passed": 25,
+    "failed": 0,
+    "errors": 0,
+    "actual_pg": false,
+    "actual_model": false
+  }
+}

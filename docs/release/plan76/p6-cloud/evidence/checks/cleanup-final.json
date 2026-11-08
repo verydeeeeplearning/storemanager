@@ -1,0 +1,33 @@
+{
+  "project_id": "storeos-p76-stg-261105-7abde5",
+  "started_at": "2026-11-05T05:41:46.685341+00:00",
+  "errors": [
+    "terraform-cleanup-destroy.log exit 1"
+  ],
+  "backup_ids_before_cleanup": [
+    "1793855742240"
+  ],
+  "backups_after_removal": [],
+  "terraform_destroy_passed": false,
+  "remaining_before_project_delete": {
+    "sql": 0,
+    "cloud_run_services": 0,
+    "cloud_run_jobs": 0,
+    "artifact_repositories": 0,
+    "secrets": 0
+  },
+  "state_bucket_remove_exit": 0,
+  "buckets_remaining": [],
+  "billing_after_cleanup": {
+    "billingAccountName": "",
+    "billingEnabled": false,
+    "name": "projects/storeos-p76-stg-261105-7abde5/billingInfo",
+    "projectId": "storeos-p76-stg-261105-7abde5"
+  },
+  "project_lifecycle_after_cleanup": "DELETE_REQUESTED",
+  "finished_at": "2026-11-05T05:49:58.579598+00:00",
+  "within_approved_window": true,
+  "dedicated_created": false,
+  "preserved_p0_deployment_id": "30397c7a-433a-4300-be7a-6627f2859672",
+  "boundary": "Project deletion is requested, not permanent deletion. Billing unlink and resource inventories are separately recorded. Other projects and P0 are outside cleanup scope."
+}

@@ -9,7 +9,15 @@ import {
   displayDateWeekday,
   displayTime,
   displayWeekday,
+  displayZonedDateTime,
 } from '@/lib/display-date';
+
+it('shows schedule instants in the saved zone and rejects an invalid zone', () => {
+  expect(displayZonedDateTime('2026-10-25T00:49:00Z', 'Asia/Seoul')).toContain('9:49');
+  expect(displayZonedDateTime('2026-10-25T00:49:00Z', 'America/New_York')).toContain('24');
+  expect(displayZonedDateTime('2026-10-25T00:49:00Z', 'invalid/zone')).toBeNull();
+  expect(displayZonedDateTime('bad-date', 'Asia/Seoul')).toBeNull();
+});
 
 /**
  * **날짜 표기는 한 벌이다** (PLAN_59 Phase 8 · 리뷰 A-14 · Z-02).

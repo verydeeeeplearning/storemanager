@@ -14,6 +14,7 @@ from src.domain.interfaces.ports import (
     DocumentFileReaderPort,
     TenantScope,
 )
+from src.domain.services.knowledge_upload_policy import document_identity_matches
 from src.infrastructure.okf.dossier_documents import _REF
 
 
@@ -68,13 +69,19 @@ def dossier_attachment_groups(
             entry["invalid"] = True
             continue
         cur.execute(
-            "SELECT doc_id,content_hash FROM okf_ingest_jobs WHERE tenant_id=%s AND track_id=%s",
+            "SELECT doc_id,content_hash,store_id FROM okf_ingest_jobs "
+            "WHERE tenant_id=%s AND track_id=%s",
             (row["tenant_id"], track),
         )
         source = cur.fetchone()
         if (
             source is None
-            or source["doc_id"] != source["content_hash"]
+            or not document_identity_matches(
+                source["doc_id"],
+                tenant_id=str(row["tenant_id"]),
+                store_id=source.get("store_id"),
+                content_hash=source["content_hash"],
+            )
             or sha256(source["doc_id"].encode()).hexdigest() != binding.group(2)
         ):
             entry["invalid"] = True

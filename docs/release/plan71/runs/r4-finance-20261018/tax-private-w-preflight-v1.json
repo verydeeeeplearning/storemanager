@@ -1,0 +1,241 @@
+{
+  "head": "c87dc5a99ac2b3d7e78eb6ff5e8bd5374ffac0c5",
+  "stage_sources_verified": 221,
+  "w_merge_bases_verified": 39,
+  "files": [
+    {
+      "path": "TESTING.md",
+      "new": false,
+      "added": 7,
+      "removed": 1
+    },
+    {
+      "path": "e2e/SSOT.md",
+      "new": false,
+      "added": 1,
+      "removed": 1
+    },
+    {
+      "path": "e2e/r4-scope/tax-originals.spec.ts",
+      "new": true,
+      "added": 86,
+      "removed": 0
+    },
+    {
+      "path": "src/application/use_cases/tax_handoff_packets.py",
+      "new": false,
+      "added": 54,
+      "removed": 0
+    },
+    {
+      "path": "src/domain/interfaces/ports/tax_handoff.py",
+      "new": false,
+      "added": 19,
+      "removed": 0
+    },
+    {
+      "path": "src/domain/services/governance.py",
+      "new": false,
+      "added": 6,
+      "removed": 0
+    },
+    {
+      "path": "src/domain/services/knowledge_upload_policy.py",
+      "new": false,
+      "added": 39,
+      "removed": 0
+    },
+    {
+      "path": "src/domain/value_objects/knowledge.py",
+      "new": false,
+      "added": 2,
+      "removed": 1
+    },
+    {
+      "path": "src/domain/value_objects/tax_handoff_packet.py",
+      "new": false,
+      "added": 13,
+      "removed": 0
+    },
+    {
+      "path": "src/domain/value_objects/tax_original.py",
+      "new": true,
+      "added": 103,
+      "removed": 0
+    },
+    {
+      "path": "src/infrastructure/api/knowledge.py",
+      "new": false,
+      "added": 124,
+      "removed": 25
+    },
+    {
+      "path": "src/infrastructure/api/tax_handoff_packets.py",
+      "new": false,
+      "added": 101,
+      "removed": 0
+    },
+    {
+      "path": "src/infrastructure/governance/return_artifact.py",
+      "new": false,
+      "added": 75,
+      "removed": 9
+    },
+    {
+      "path": "src/infrastructure/governance/store.py",
+      "new": false,
+      "added": 3,
+      "removed": 0
+    },
+    {
+      "path": "src/infrastructure/okf/dossier_attachment_files.py",
+      "new": false,
+      "added": 9,
+      "removed": 2
+    },
+    {
+      "path": "src/infrastructure/persistence/migrations/0356_p71_private_tax_originals.sql",
+      "new": true,
+      "added": 180,
+      "removed": 0
+    },
+    {
+      "path": "src/infrastructure/persistence/tax_handoff_packets.py",
+      "new": false,
+      "added": 300,
+      "removed": 9
+    },
+    {
+      "path": "test/harness/test_contract_enum_label_parity.py",
+      "new": false,
+      "added": 7,
+      "removed": 0
+    },
+    {
+      "path": "test/integration/test_tax_evidence_upload_scope_pg.py",
+      "new": true,
+      "added": 365,
+      "removed": 0
+    },
+    {
+      "path": "test/integration/test_tax_private_original_upgrade_pg.py",
+      "new": true,
+      "added": 124,
+      "removed": 0
+    },
+    {
+      "path": "test/integration/test_tax_private_originals_pg.py",
+      "new": true,
+      "added": 510,
+      "removed": 0
+    },
+    {
+      "path": "test/unit/api/test_knowledge_ingest_status_scope.py",
+      "new": true,
+      "added": 105,
+      "removed": 0
+    },
+    {
+      "path": "test/unit/api/test_tax_evidence_upload_scope.py",
+      "new": true,
+      "added": 190,
+      "removed": 0
+    },
+    {
+      "path": "test/unit/api/test_tax_upload_workspace_contract.py",
+      "new": true,
+      "added": 91,
+      "removed": 0
+    },
+    {
+      "path": "test/unit/domain/test_knowledge_document_identity.py",
+      "new": true,
+      "added": 62,
+      "removed": 0
+    },
+    {
+      "path": "test/unit/domain/test_runtime_contracts.py",
+      "new": false,
+      "added": 3,
+      "removed": 0
+    },
+    {
+      "path": "test/unit/domain/test_tax_original.py",
+      "new": true,
+      "added": 78,
+      "removed": 0
+    },
+    {
+      "path": "test/unit/okf/test_dossier_attachment_files.py",
+      "new": false,
+      "added": 66,
+      "removed": 0
+    },
+    {
+      "path": "web/app/api/finance/tax-handoff/[...operation]/route.ts",
+      "new": false,
+      "added": 5,
+      "removed": 1
+    },
+    {
+      "path": "web/components/TaxHandoffPacketsPanel.tsx",
+      "new": false,
+      "added": 122,
+      "removed": 3
+    },
+    {
+      "path": "web/components/TaxHandoffWorkspace.upload.test.tsx",
+      "new": true,
+      "added": 161,
+      "removed": 0
+    },
+    {
+      "path": "web/lib/api/generated.ts",
+      "new": false,
+      "added": 12,
+      "removed": 4
+    },
+    {
+      "path": "web/lib/data-return.ts",
+      "new": false,
+      "added": 3,
+      "removed": 0
+    },
+    {
+      "path": "web/lib/tax-evidence-upload.test.ts",
+      "new": true,
+      "added": 62,
+      "removed": 0
+    },
+    {
+      "path": "web/lib/tax-handoff-bff.ts",
+      "new": false,
+      "added": 15,
+      "removed": 6
+    },
+    {
+      "path": "web/lib/tax-handoff.ts",
+      "new": false,
+      "added": 80,
+      "removed": 2
+    },
+    {
+      "path": "web/lib/tax-original-boundary.test.ts",
+      "new": true,
+      "added": 91,
+      "removed": 0
+    },
+    {
+      "path": "web/lib/tax-private-originals.test.ts",
+      "new": true,
+      "added": 59,
+      "removed": 0
+    },
+    {
+      "path": "web/test/tax-packet-fixture.ts",
+      "new": false,
+      "added": 11,
+      "removed": 1
+    }
+  ]
+}

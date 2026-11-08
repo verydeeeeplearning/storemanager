@@ -1,0 +1,269 @@
+[
+  {
+    "event": "metadata",
+    "data": {
+      "run_id": "01a1a084-298d-7d31-a3a6-73d5e0614738",
+      "attempt": 1
+    }
+  },
+  {
+    "event": "values",
+    "data": {
+      "messages": [
+        {
+          "content": "synthetic",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "15bd3c1a-69f0-45a5-b010-36a4c3351a96"
+        }
+      ],
+      "files": {}
+    }
+  },
+  {
+    "event": "updates",
+    "data": {
+      "PatchToolCallsMiddleware.before_agent": null
+    }
+  },
+  {
+    "event": "updates",
+    "data": {
+      "RunAuthorityMiddleware.before_model": null
+    }
+  },
+  {
+    "event": "updates",
+    "data": {
+      "ModelCallBudget.before_model": null
+    }
+  },
+  {
+    "event": "updates",
+    "data": {
+      "model": {
+        "messages": [
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-2c88-7fa3-a07e-5bc388f42a61-0",
+            "tool_calls": [
+              {
+                "name": "retrieve_criteria",
+                "args": {},
+                "id": "call-1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "event": "values",
+    "data": {
+      "messages": [
+        {
+          "content": "synthetic",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "15bd3c1a-69f0-45a5-b010-36a4c3351a96"
+        },
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a084-2c88-7fa3-a07e-5bc388f42a61-0",
+          "tool_calls": [
+            {
+              "name": "retrieve_criteria",
+              "args": {},
+              "id": "call-1",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        }
+      ],
+      "files": {}
+    }
+  },
+  {
+    "event": "updates",
+    "data": {
+      "IdentityOutputGuard.after_model": null
+    }
+  },
+  {
+    "event": "updates",
+    "data": {
+      "tools": {
+        "messages": [
+          {
+            "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "retrieve_criteria",
+            "id": "c9ee0337-a296-4cf8-9830-78af23e03478",
+            "tool_call_id": "call-1",
+            "artifact": null,
+            "status": "success"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "event": "values",
+    "data": {
+      "messages": [
+        {
+          "content": "synthetic",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "15bd3c1a-69f0-45a5-b010-36a4c3351a96"
+        },
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a084-2c88-7fa3-a07e-5bc388f42a61-0",
+          "tool_calls": [
+            {
+              "name": "retrieve_criteria",
+              "args": {},
+              "id": "call-1",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        },
+        {
+          "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "tool",
+          "name": "retrieve_criteria",
+          "id": "c9ee0337-a296-4cf8-9830-78af23e03478",
+          "tool_call_id": "call-1",
+          "artifact": null,
+          "status": "success"
+        }
+      ],
+      "files": {}
+    }
+  },
+  {
+    "event": "updates",
+    "data": {
+      "RunAuthorityMiddleware.before_model": null
+    }
+  },
+  {
+    "event": "updates",
+    "data": {
+      "ModelCallBudget.before_model": null
+    }
+  },
+  {
+    "event": "updates",
+    "data": {
+      "model": {
+        "messages": [
+          {
+            "content": "synthetic complete",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-2cc2-74c3-ab4a-69aee23c58f2-0",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "event": "values",
+    "data": {
+      "messages": [
+        {
+          "content": "synthetic",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "15bd3c1a-69f0-45a5-b010-36a4c3351a96"
+        },
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a084-2c88-7fa3-a07e-5bc388f42a61-0",
+          "tool_calls": [
+            {
+              "name": "retrieve_criteria",
+              "args": {},
+              "id": "call-1",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        },
+        {
+          "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "tool",
+          "name": "retrieve_criteria",
+          "id": "c9ee0337-a296-4cf8-9830-78af23e03478",
+          "tool_call_id": "call-1",
+          "artifact": null,
+          "status": "success"
+        },
+        {
+          "content": "synthetic complete",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a084-2cc2-74c3-ab4a-69aee23c58f2-0",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        }
+      ],
+      "files": {}
+    }
+  },
+  {
+    "event": "updates",
+    "data": {
+      "IdentityOutputGuard.after_model": null
+    }
+  }
+]

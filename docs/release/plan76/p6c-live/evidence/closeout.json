@@ -1,0 +1,45 @@
+{
+  "at": "2026-11-05T00:27:22.096333+00:00",
+  "gate_status": "passed",
+  "source_count": 10313,
+  "gate_markdown_count": 731,
+  "source_still_unchanged": true,
+  "source_path_set_unchanged": true,
+  "locks_unchanged": {
+    "uv.lock": true,
+    "pnpm-lock.yaml": true,
+    "pyproject.toml": true
+  },
+  "evaluation_ports_closed": {
+    "20290": true,
+    "20390": true,
+    "20489": true
+  },
+  "head": "c87dc5a99ac2b3d7e78eb6ff5e8bd5374ffac0c5",
+  "branch": "codex/plan71-handoff-20261017",
+  "bundle_files": 25,
+  "source_bundle_sha256": "98a7c15392cf3c9e7a2e568c4a4fc0242de1210f5e3806e9144e3462050924b0",
+  "actual_key_values_absent_from_scoped_evidence": true,
+  "actual_provider_requests_after_full_gate": 6,
+  "versions": {
+    "langgraph": "1.2.11",
+    "langgraph-api": "0.13.3",
+    "langgraph-sdk": "0.4.2",
+    "langgraph-cli": "0.4.33",
+    "langgraph-runtime-inmem": "0.33.6",
+    "langchain": "1.3.15",
+    "langchain-core": "1.5.4",
+    "langchain-deepseek": "1.1.0",
+    "openai": "3.28.0",
+    "deepagents": "0.7.5",
+    "psycopg": "3.3.4"
+  },
+  "final_document_sha256": {
+    "docs/release/plan76/p6c-live/REPORT_live_20261104.md": "5b8df88caaa5d8cd0006b3b728ac3e9602d7d28f77b2f153432f741cd19c01c7",
+    "docs/release/plan76/p6c-live/PLAN_seoul_staging_20261104.md": "2f88e244c0e1aa2100a3cb5f9158d029d471e1144faa62738b8ce18978e7f755",
+    "docs/release/plan76/HANDOFF_next_agent_20261101.md": "0de1b5593df8851e7dcd7190273f4da8efaf3a574c245aad669b34832cd2e758",
+    "docs/plans/PLAN_76_langsmith_agent_platform_migration.md": "25c3f92a4894d97452cce4e1d6e965dcad124110ad55c2bc2dc7ed73927c321e",
+    "docs/plans/PLAN_00_index.md": "dbb33f36a98698c324278033754dc9e22a12c483d43023e975b1cc017864ed04"
+  },
+  "boundary": "Incremental source bundle relative to P6-B2. Final result prose updated only after gate. Real model qualification used earlier explicit DI; later default-role/retry fixes are regression-qualified. No commit/push/Cloud provisioning."
+}

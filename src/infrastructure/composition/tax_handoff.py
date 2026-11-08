@@ -8,11 +8,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 
 from src.application.use_cases.tax_handoff import TaxHandoffService
+from src.application.use_cases.tax_handoff_packets import TaxHandoffPacketService
+from src.domain.interfaces.ports import StoragePort, TaxHandoffPacketRepository
 from src.infrastructure.api.finance import PostgresFinanceService
 from src.infrastructure.composition import config
+from src.infrastructure.persistence.tax_handoff_packets import PostgresTaxHandoffPackets
 from src.infrastructure.persistence.tax_handoff_repository import PostgresTaxHandoffSource
 
 
@@ -33,4 +36,38 @@ def build_default_tax_handoff_service() -> TaxHandoffService | None:
     return build_tax_handoff_service(lambda: psycopg.connect(dsn))
 
 
-__all__ = ["build_default_tax_handoff_service", "build_tax_handoff_service"]
+def build_tax_handoff_packet_service(
+    conn_factory: Callable[[], Any],
+    *,
+    storage: StoragePort | None,
+    clock: Callable[[], datetime] | None = None,
+) -> TaxHandoffPacketService:
+    now = clock or (lambda: datetime.now(UTC))
+    source = PostgresTaxHandoffSource(
+        conn_factory, finance=PostgresFinanceService(conn_factory, clock=now)
+    )
+    repository: TaxHandoffPacketRepository = PostgresTaxHandoffPackets(
+        conn_factory, source=source, storage=storage, clock=now
+    )
+    return TaxHandoffPacketService(repository, clock=now)
+
+
+def build_default_tax_handoff_packet_service() -> TaxHandoffPacketService | None:
+    dsn = config.state_db_dsn()
+    if not dsn:
+        return None
+    import psycopg
+
+    from src.infrastructure.composition.parts import build_storage_adapter
+
+    return build_tax_handoff_packet_service(
+        lambda: psycopg.connect(dsn), storage=cast(StoragePort | None, build_storage_adapter())
+    )
+
+
+__all__ = [
+    "build_default_tax_handoff_service",
+    "build_tax_handoff_service",
+    "build_tax_handoff_packet_service",
+    "build_default_tax_handoff_packet_service",
+]

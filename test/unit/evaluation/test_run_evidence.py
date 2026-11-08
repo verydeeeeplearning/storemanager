@@ -203,6 +203,15 @@ _DOCUMENTED_EXCLUSIONS = {
     "stage2-aborted-provider-retry": "공급자 오류 재시도 대기 중 중단했다(R-1 보고서 3.2)",
 }
 
+# 원본의 수신 미확인 기록도 음성 회귀로 검사한다. 수신 성공으로 바꾸거나 제외하지 않는다.
+_RECORDED_MISSING_RECEIPTS = {
+    "r5-reminders-20261019/native-notify-traces/candidate-N-1.json": ["HTTPError:404"],
+    "r5-reminders-20261019/native-notify-traces/candidate-N-5.json": [
+        "TimeoutError:",
+        "TimeoutError:",
+    ],
+}
+
 
 def _stored_evidence_files() -> list[Path]:
     return sorted(
@@ -215,14 +224,25 @@ def _stored_evidence_files() -> list[Path]:
 def test_stored_real_run_evidence_is_found():
     """경로나 이름 규칙이 바뀌어 센서가 빈 목록을 통과하지 못하게 한다."""
     assert len(_stored_evidence_files()) >= 20
+    assert set(_RECORDED_MISSING_RECEIPTS) <= {
+        path.relative_to(_RUNS).as_posix() for path in _stored_evidence_files()
+    }
 
 
 @pytest.mark.parametrize(
     "path", _stored_evidence_files(), ids=lambda p: f"{p.parent.name}/{p.name}"
 )
-def test_stored_real_run_evidence_has_no_integrity_findings(path: Path):
-    findings = [f for f in check_run_evidence(load_evidence(path)) if f.severity == "integrity"]
-    assert findings == [], [f.code for f in findings]
+def test_stored_real_run_evidence_matches_its_recorded_integrity_outcome(path: Path):
+    evidence = load_evidence(path)
+    codes = [f.code for f in check_run_evidence(evidence) if f.severity == "integrity"]
+    missing = _RECORDED_MISSING_RECEIPTS.get(path.relative_to(_RUNS).as_posix())
+    if missing is None:
+        assert codes == []
+    else:
+        receipts = list(evidence["langfuse_receipt"].values())
+        assert all(receipt["found"] is False for receipt in receipts)
+        assert sorted(receipt["error"] for receipt in receipts) == missing
+        assert codes == ["trace_not_received"]
 
 
 def test_load_evidence_reads_utf8_json(tmp_path: Path):

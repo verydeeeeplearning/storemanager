@@ -1,0 +1,307 @@
+{
+  "at": "2026-10-19T07:05:20.099614+00:00",
+  "source_map": "unregistered-source-map-v1.json",
+  "database_metadata": "127.0.0.1:55572/storeos_dev, read-only catalog",
+  "tables_without_direct_python_literal_paths": [
+    {
+      "table": "inner_model_results",
+      "installed_sql_function_refs": [
+        {
+          "function": "app.claim_inner_model_result",
+          "identity_arguments": "p_tenant_id uuid, p_run_id uuid, p_request_id text, p_binding_digest text, p_owner_token_digest text, p_runtime_identity jsonb, p_policy_snapshot jsonb, p_lease_owner text, p_run_version bigint",
+          "installed_definition_sha256": "a4727af13bfffae1e3b7891a07f8fc6ad978484c7e2dfc515267bda587556dbb",
+          "python_string_call_hints": []
+        },
+        {
+          "function": "app.complete_inner_model_result",
+          "identity_arguments": "p_tenant_id uuid, p_run_id uuid, p_request_id text, p_binding_digest text, p_owner_token_digest text, p_runtime_identity jsonb, p_policy_snapshot jsonb, p_lease_owner text, p_run_version bigint, p_result_payload jsonb, p_result_digest text",
+          "installed_definition_sha256": "ecc9fef395aa510f1daf6e7af3cccc5c3bdd759804673ef7ab4d535e193f03c8",
+          "python_string_call_hints": []
+        }
+      ],
+      "installed_trigger_refs": [
+        {
+          "table_name": "inner_model_results",
+          "trigger_name": "inner_model_result_first_completion",
+          "function_namespace": "public",
+          "function_name": "enforce_inner_model_result_immutability"
+        }
+      ],
+      "return_purge_or_exemption_chosen": false,
+      "execution_verified": false
+    },
+    {
+      "table": "proactive_service_principal_audit",
+      "installed_sql_function_refs": [
+        {
+          "function": "app.audit_proactive_service_principal_transition",
+          "identity_arguments": "",
+          "installed_definition_sha256": "5cbe7c8a84e6167d5ea7f58a4b6709acccd42e34142460a60f06928198e16460",
+          "python_string_call_hints": []
+        },
+        {
+          "function": "app.lock_proactive_service_principal",
+          "identity_arguments": "requested_tenant_id uuid",
+          "installed_definition_sha256": "436d3562ff5c48035154dee6fb74cce80f84248777f6c23248fab409399f07b7",
+          "python_string_call_hints": [
+            {
+              "file": "src/infrastructure/runtime/automation_provisioning.py",
+              "line": 76
+            },
+            {
+              "file": "src/infrastructure/runtime/automation_worker.py",
+              "line": 25
+            }
+          ]
+        },
+        {
+          "function": "app.manager_repository_scope_allowed",
+          "identity_arguments": "p_tenant uuid, p_store uuid",
+          "installed_definition_sha256": "39db495bb295c116ce68657bd94576f53453458835e2ce795ffb5d5aa1e6c019",
+          "python_string_call_hints": []
+        }
+      ],
+      "installed_trigger_refs": [
+        {
+          "table_name": "proactive_service_principal_audit",
+          "trigger_name": "proactive_service_principal_audit_immutable",
+          "function_namespace": "app",
+          "function_name": "reject_proactive_service_principal_audit_mutation"
+        }
+      ],
+      "return_purge_or_exemption_chosen": false,
+      "execution_verified": false
+    },
+    {
+      "table": "sandbox_execution_attempts",
+      "installed_sql_function_refs": [
+        {
+          "function": "public.enforce_sandbox_execution_transition",
+          "identity_arguments": "",
+          "installed_definition_sha256": "ee760dbf096f73f7e8ccec6298b7e924fc1a2684ffd45638d5828fe0f0d32144",
+          "python_string_call_hints": []
+        },
+        {
+          "function": "public.record_sandbox_execution_attempt",
+          "identity_arguments": "",
+          "installed_definition_sha256": "68dc924f7352f2dc1cc5d48332e111645be90234a7968ef1a4524666f24f80be",
+          "python_string_call_hints": []
+        }
+      ],
+      "installed_trigger_refs": [
+        {
+          "table_name": "sandbox_execution_attempts",
+          "trigger_name": "sandbox_execution_attempt_no_mutation",
+          "function_namespace": "public",
+          "function_name": "reject_sandbox_execution_attempt_mutation"
+        }
+      ],
+      "return_purge_or_exemption_chosen": false,
+      "execution_verified": false
+    },
+    {
+      "table": "sandbox_executions",
+      "installed_sql_function_refs": [
+        {
+          "function": "app.recover_sandbox_execution_v2",
+          "identity_arguments": "p_tenant_id uuid, p_execution_id uuid, p_request_digest text, p_worker_id uuid, p_attempt_generation integer",
+          "installed_definition_sha256": "49ba53738ba924ad2bb4e87743aa07c224afee7ec9c775a1f256ecb9c66a1c59",
+          "python_string_call_hints": [
+            {
+              "file": "src/infrastructure/sandbox/remote.py",
+              "line": 361
+            }
+          ]
+        },
+        {
+          "function": "app.admit_sandbox_execution_v2",
+          "identity_arguments": "p_execution_id uuid, p_tenant_id uuid, p_run_id uuid, p_request_id text, p_policy_snapshot_hash text, p_tool_registry_version text, p_image_ref text, p_authorization_digest text, p_network_allowlist jsonb, p_credential_ref_hashes jsonb, p_limits jsonb, p_evidence_ref text, p_request_digest text, p_lease_owner uuid, p_lease_seconds integer",
+          "installed_definition_sha256": "51ca49b2a29d494755d343f477f5b488e0dbd9ecf2354e2cf1415cec109cac62",
+          "python_string_call_hints": [
+            {
+              "file": "src/infrastructure/sandbox/remote.py",
+              "line": 183
+            }
+          ]
+        },
+        {
+          "function": "app.heartbeat_sandbox_execution_v2",
+          "identity_arguments": "p_tenant_id uuid, p_execution_id uuid, p_request_digest text, p_lease_owner uuid, p_attempt_generation integer, p_lease_seconds integer",
+          "installed_definition_sha256": "721a933301b664f3c7ab098918ff1152a861a221e3aa63eef5bd909fbcef3363",
+          "python_string_call_hints": []
+        },
+        {
+          "function": "app.mark_sandbox_execute_submitted_v2",
+          "identity_arguments": "p_tenant_id uuid, p_execution_id uuid, p_request_digest text, p_lease_owner uuid, p_attempt_generation integer",
+          "installed_definition_sha256": "10293bd3277043ae9348eb6f2e28d861f4dfde7f77fe1465b67804b1ac5ab61a",
+          "python_string_call_hints": [
+            {
+              "file": "src/infrastructure/sandbox/remote.py",
+              "line": 263
+            }
+          ]
+        },
+        {
+          "function": "app.record_sandbox_teardown_v2",
+          "identity_arguments": "p_tenant_id uuid, p_execution_id uuid, p_request_digest text, p_lease_owner uuid, p_attempt_generation integer, p_remote_teardown_ref text",
+          "installed_definition_sha256": "81025200ce503b2b8a6517cbc1f58faaa84c026eff6109868fe617231b327244",
+          "python_string_call_hints": [
+            {
+              "file": "src/infrastructure/sandbox/remote.py",
+              "line": 331
+            }
+          ]
+        },
+        {
+          "function": "app.finalize_sandbox_execution_v2",
+          "identity_arguments": "p_tenant_id uuid, p_execution_id uuid, p_request_digest text, p_lease_owner uuid, p_attempt_generation integer, p_status text, p_workspace_digest text, p_output_refs jsonb, p_error_code text, p_terminal_result jsonb",
+          "installed_definition_sha256": "82e7f1b6bd45d4dc60c633944184a1301d636cef2ff91cb1ec483aa6324c9732",
+          "python_string_call_hints": [
+            {
+              "file": "src/infrastructure/sandbox/remote.py",
+              "line": 344
+            }
+          ]
+        }
+      ],
+      "installed_trigger_refs": [
+        {
+          "table_name": "sandbox_executions",
+          "trigger_name": "sandbox_execution_transition",
+          "function_namespace": "public",
+          "function_name": "enforce_sandbox_execution_transition"
+        },
+        {
+          "table_name": "sandbox_executions",
+          "trigger_name": "sandbox_execution_no_delete",
+          "function_namespace": "public",
+          "function_name": "reject_sandbox_execution_delete"
+        },
+        {
+          "table_name": "sandbox_executions",
+          "trigger_name": "sandbox_execution_attempt_record",
+          "function_namespace": "public",
+          "function_name": "record_sandbox_execution_attempt"
+        }
+      ],
+      "return_purge_or_exemption_chosen": false,
+      "execution_verified": false
+    },
+    {
+      "table": "soft_memory_retention_health",
+      "installed_sql_function_refs": [
+        {
+          "function": "app.initialize_soft_memory_retention_health",
+          "identity_arguments": "",
+          "installed_definition_sha256": "4d1fd26f0048fe5b0d9b754558aca519ad28868aaf2dfc6c0140a6cf4824a584",
+          "python_string_call_hints": []
+        },
+        {
+          "function": "app.record_soft_memory_retention_success",
+          "identity_arguments": "p_tenant_id uuid, p_attempted_at timestamp with time zone, p_expired_count integer",
+          "installed_definition_sha256": "62ecb5c3a25ea093510a64392d4987d191df0e74e03f96a70ae7065d34297527",
+          "python_string_call_hints": []
+        },
+        {
+          "function": "app.record_soft_memory_retention_failure",
+          "identity_arguments": "p_tenant_id uuid, p_attempted_at timestamp with time zone, p_failure_code text",
+          "installed_definition_sha256": "a6cc8e65b0fa2e9c4df2ff9295ebc8191350e1306656a427e4023fb4e1511fc2",
+          "python_string_call_hints": []
+        },
+        {
+          "function": "app.soft_memory_retention_ready",
+          "identity_arguments": "p_max_age_seconds integer",
+          "installed_definition_sha256": "46989c1f90b4bd09ced0e59eb153eafbd64d4ad310c391091513a65d171c8bf0",
+          "python_string_call_hints": []
+        }
+      ],
+      "installed_trigger_refs": [],
+      "return_purge_or_exemption_chosen": false,
+      "execution_verified": false
+    }
+  ],
+  "dynamic_repository_paths": [
+    {
+      "table": "grant_applications",
+      "work_bundle": "grants_and_documents",
+      "origin_migration": "0001_init.sql",
+      "scope_columns": [
+        "store_id",
+        "tenant_id"
+      ],
+      "foreign_key_parents": [
+        "stores",
+        "tenants"
+      ],
+      "sql_literal_references": [],
+      "named_literal_hints": [
+        {
+          "file": "src/infrastructure/persistence/supabase_repo.py",
+          "line": 37,
+          "owner_symbol": "<module>"
+        },
+        {
+          "file": "src/infrastructure/runtime/tool_execution.py",
+          "line": 188,
+          "owner_symbol": "_GrantDraftRepository.insert"
+        },
+        {
+          "file": "src/infrastructure/runtime/tool_execution.py",
+          "line": 579,
+          "owner_symbol": "ToolExecutionRegistry._draft_grant_match"
+        },
+        {
+          "file": "src/infrastructure/runtime/tool_execution.py",
+          "line": 650,
+          "owner_symbol": "ToolExecutionRegistry._draft_grant_match"
+        },
+        {
+          "file": "src/application/use_cases/match_and_draft.py",
+          "line": 87,
+          "owner_symbol": "match_and_draft"
+        }
+      ],
+      "explicit_return_or_purge_registration": false,
+      "actual_export_purge_verified": false,
+      "disposition_or_exemption_selected": false
+    },
+    {
+      "table": "labor_calcs",
+      "work_bundle": "workforce_and_operations",
+      "origin_migration": "0001_init.sql",
+      "scope_columns": [
+        "store_id",
+        "tenant_id"
+      ],
+      "foreign_key_parents": [
+        "stores",
+        "tenants"
+      ],
+      "sql_literal_references": [],
+      "named_literal_hints": [
+        {
+          "file": "src/infrastructure/kernel/capability_sensors.py",
+          "line": 169,
+          "owner_symbol": "<module>"
+        },
+        {
+          "file": "src/infrastructure/persistence/supabase_repo.py",
+          "line": 36,
+          "owner_symbol": "<module>"
+        },
+        {
+          "file": "src/infrastructure/runtime/tool_execution.py",
+          "line": 536,
+          "owner_symbol": "ToolExecutionRegistry._review_labor_calculation"
+        }
+      ],
+      "explicit_return_or_purge_registration": false,
+      "actual_export_purge_verified": false,
+      "disposition_or_exemption_selected": false
+    }
+  ],
+  "business_rows_read": 0,
+  "schema_or_data_writes": 0,
+  "automatic_exemptions": 0,
+  "boundary": "Installed SQL definition hashes and trigger ownership are current metadata; Python string references are discovery hints, not proof of execution or permission to export/purge. No table is classified as unused from a missing Python SQL literal."
+}

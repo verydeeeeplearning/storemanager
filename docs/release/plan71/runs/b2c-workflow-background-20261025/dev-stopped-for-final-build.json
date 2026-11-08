@@ -1,0 +1,5 @@
+{
+  "reason": "Browser acceptance complete; stop dev server so the final production build cannot share its Next cache.",
+  "process_id": 14156,
+  "stopped_at": "2026-10-25T01:27:18.7166341Z"
+}

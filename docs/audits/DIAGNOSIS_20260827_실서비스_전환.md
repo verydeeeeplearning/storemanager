@@ -1,6 +1,8 @@
+> 2026-10-29 정리: 종료 고객과 폐쇄 환경의 식별정보를 제거했습니다. 아래 내용은 작성 당시의 기록입니다.
+
 # 실서비스 전환 진단 리포트
 
-**작성일** 2026-08-27 · **대상** `demo/cheongsolro9` (main 대비 148 커밋 · 795 파일 · +113,137 / −2,330)
+**작성일** 2026-08-27 · **대상** `종료된 시연 브랜치` (main 대비 148 커밋 · 795 파일 · +113,137 / −2,330)
 **목적** 시연을 떠나 **실서비스 개발**로 진입하기 전, 지금 무엇이 서 있고 무엇이 비어 있는지를 확정한다.
 
 ---
@@ -228,7 +230,7 @@ concierge_tools = online_tools + draft + agent_execute   ← executor 가 있을
 | 생산자 | 프로덕션 호출자 |
 |---|---:|
 | `create_product_workflow` | **1건** — `schedules.py:2852`, `capability="peo01"` |
-| `build_automation_event_worker` | **1건 — `scripts/seed/seed_cheongsolro9_demo.py:2315`** (데모 시드) |
+| `build_automation_event_worker` | **1건 — `scripts/seed/seed_franchise_demo.py:2315`** (데모 시드) |
 | `/v1/automations` | **설계상 0** — `trigger_event()` 가 `auto_execute` 면 `PermissionDenied("automation execution is not enabled")`, 응답도 `"external_effect": false, "execution_performed": false` 를 명시 |
 
 그 유일한 1건마저 LLM 루프에 닿지 않는다 — `peo01` 은 `prepared_decision_for(ctx, scope)` 가 **먼저** 잡아 결정론 경로로 흐르고 지시 검사에 닿지도 않는다. `prepared_decision_seam.py:23` 이 명시적으로 거부한다: *"peo01 에 지시문을 매핑하면 자유 텍스트 ReAct 가 확정 집행을 판단하게 된다."*
@@ -477,7 +479,7 @@ Turbopack 캐시 패닉 사고(`next build`↔`pnpm dev` 교차 실행, AGENTS.m
 ### 8.6 브랜드 되돌림 비용 — **치환 한 번으로 끝나지 않는다**
 
 ```
-경로에 브랜드명: 89 파일 (= docs/biz/청솔로9_미팅_20260822/ 디렉터리 자체)
+경로에 브랜드명: 89 파일 (= docs/biz/종료 고객_미팅_20260822/ 디렉터리 자체)
 내용에 브랜드명: 50 파일 — docs 26 · web 12 · e2e 6 · scripts 2 · playwright config 3 · test 1
 그중 실제 화면에 노출되는 제품 코드: 9 파일
 ```
@@ -490,7 +492,7 @@ Turbopack 캐시 패닉 사고(`next build`↔`pnpm dev` 교차 실행, AGENTS.m
 | **형태 토큰**(pill 반지름) | **중간** — `globals.css:1012` 가 반지름을 **브랜드 귀속으로 명시**한다 |
 | **`brand-tokens.test.ts` 단언값** | 쉬우나 **잊으면 즉시 빨간 CI** |
 
-🔴 **`brand-tokens.test.ts:44` 가 자기 상태를 커밋 로그처럼 적어 두고 있다** — *"demo/cheongsolro9 브랜치에서 값만 청솔로9 오렌지로 교체했다(2026-08-21)"*. 즉 **그 테스트는 지금 "청솔로9 오렌지" 를 정답으로 고정하고 있다.** 색을 되돌리면 즉시 빨개진다 — 이건 코드가 죽은 게 아니라 **테스트가 잘못된 대상에 고정된 것**이고, 되돌릴 때 **같은 커밋에서 함께** 되돌려야 하는 짝이다.
+🔴 **`brand-tokens.test.ts:44` 가 자기 상태를 커밋 로그처럼 적어 두고 있다** — *"종료된 시연 브랜치 브랜치에서 값만 종료 고객 오렌지로 교체했다(2026-08-21)"*. 즉 **그 테스트는 지금 "종료 고객 오렌지" 를 정답으로 고정하고 있다.** 색을 되돌리면 즉시 빨개진다 — 이건 코드가 죽은 게 아니라 **테스트가 잘못된 대상에 고정된 것**이고, 되돌릴 때 **같은 커밋에서 함께** 되돌려야 하는 짝이다.
 
 ### 8.7 시연 자산의 처분 — 갈라서 봐야 한다
 
@@ -500,13 +502,13 @@ Turbopack 캐시 패닉 사고(`next build`↔`pnpm dev` 교차 실행, AGENTS.m
 | `playwright.capture.config.ts` | 삭제(중복) | 아니오 |
 | `scripts/e2e/reset_demo_runs.py` (285줄) | **유지 — 자산.** 브랜드 무관 일반 패턴 | — |
 | `e2e/demo/**`·`e2e/qa/**` | **유지 — 자산.** 재사용 시 문구만 세탁 | — |
-| `scripts/seed/seed_cheongsolro9_demo.py` (3,022줄) | **판단 필요** — 재사용 시 브랜드 중립 이름으로 리네임 검토 | 아니오 |
+| `scripts/seed/seed_franchise_demo.py` (3,022줄) | **판단 필요** — 재사용 시 브랜드 중립 이름으로 리네임 검토 | 아니오 |
 | `scripts/e2e/build_demo_backup.mjs` 산출물 갱신 | **판단 필요** — 8/21 백업이 최신 화면과 다를 수 있음 | 결정만 |
 | `docs/biz/.../` untracked 27개(제안서 v2/v3) | **판단 필요 — 영업 판단** | — |
 | `design/캐릭터/Graphics/**` 대형 PNG **121MB** | **판단 필요 — 디자인 아카이브 정책** (브랜치 무관, main 에 이미 있음) | — |
 | 마진/dossier 중복 구현 2쌍 | **판단 필요 — 별도 후속 작업으로 분리 권장** | — |
 
-⚠️ **리네임에는 짝이 있다** — `scripts/seed/seed_cheongsolro9_demo.py` 를 지우거나 이름을 바꾸면 `test_demo_seed_uses_the_product_path.py` 가 하드코딩 경로로 깨진다. 같은 커밋에서 함께.
+⚠️ **리네임에는 짝이 있다** — `scripts/seed/seed_franchise_demo.py` 를 지우거나 이름을 바꾸면 `test_demo_seed_uses_the_product_path.py` 가 하드코딩 경로로 깨진다. 같은 커밋에서 함께.
 
 ⚠️ **시연 전용 테스트 3개는 "조용히 무관해질" 위험이 있다** — 다음 데모가 새 스크립트/디렉터리 이름을 쓰면, 이 파일들은 *"실패하며 정리를 요구"* 하는 대신 **초록인 채로 무의미**해진다(스크립트 파일이 존재하는 한 skip 되지 않으므로). 다음 데모 착수 시 재확인이 필요하다.
 
@@ -622,9 +624,9 @@ web-deploy     실행 없음
 | # | 질문 | 왜 필요한가 |
 |---|---|---|
 | **Q1** | **PG 벤더·요금·플랜** (D3) | A1 의 선행이고, A1 없이는 **prod 에서 프로세스가 안 뜬다.** 최장 리드타임 |
-| **Q2** | **청솔로9 는 파일럿 고객이 되나** | 브랜드를 마이파이소로 되돌리나 / 테넌트별 테마(화이트라벨 신설)로 가나 / 이 브랜치를 `main` 에 머지하나. `PLAN_55:46` 의 *"청솔로9 유지 · 머지 금지"* 는 **시연 기간 한정** 결정이라 그 뒤가 비어 있다 |
+| **Q2** | **종료 고객 는 파일럿 고객이 되나** | 브랜드를 마이파이소로 되돌리나 / 테넌트별 테마(화이트라벨 신설)로 가나 / 이 브랜치를 `main` 에 머지하나. `PLAN_55:46` 의 *"종료 고객 유지 · 머지 금지"* 는 **시연 기간 한정** 결정이라 그 뒤가 비어 있다 |
 | ~~**Q3**~~ | ~~S11·S15·S16 은 살아 있나~~ | ✅ **추가 조사로 해소**(§6.5) — D2 가 등급을 명시했고, S11 은 `[surface]/labor` 에 A등급으로 살아 있다. 남은 것은 S15(파일럿 리포트)·S16(내부용) 둘이고 **둘 다 등급상 MVP 밖**이다 |
-| **Q4** | **첫 출시 형태** — 파일럿 3매장 / 청솔로9 12매장 / 공개 | 배포 규모·보안 게이트 순서·과금 시점이 갈린다 |
+| **Q4** | **첫 출시 형태** — 파일럿 3매장 / 종료 고객 12매장 / 공개 | 배포 규모·보안 게이트 순서·과금 시점이 갈린다 |
 | **Q5** | **에이전트 쓰기의 범위** — 결정 3번이 *"되도록"* 인데, R3 6종 전부인가 일부인가 | A3~A6 의 설계가 갈린다 |
 | **Q6** | `test_app_hardening` 실명 센서(A11)를 **시연 전에 고칠까 시연 후 묶음에 넣을까** | 한 줄이고 위험 없음 |
 
@@ -736,9 +738,9 @@ web-deploy     실행 없음
 **37행을 보고 *"PLAN_58 의 '0행' 주장이 낡았다'* 로 판정할 뻔했다.** 쓴 주체를 추적하니 뒤집혔다:
 
 ```
-read_store_facts        → 호출자 1곳: scripts/seed/seed_cheongsolro9_demo.py
-read_manual_check_facts → 호출자 1곳: scripts/seed/seed_cheongsolro9_demo.py
-read_notice_facts       → 호출자 1곳: scripts/seed/seed_cheongsolro9_demo.py
+read_store_facts        → 호출자 1곳: scripts/seed/seed_franchise_demo.py
+read_manual_check_facts → 호출자 1곳: scripts/seed/seed_franchise_demo.py
+read_notice_facts       → 호출자 1곳: scripts/seed/seed_franchise_demo.py
 ```
 
 🔴 **`ObservationProjector` 의 유일한 실질 호출자가 시연 시드다.** 즉 그 37행은 **시연을 위해 심어진 것**이고, 프로덕션에는 채우는 경로가 없다. `StoreLedger`(case_history)는 반대로 **production 배선이 3곳**(`composition.py`·`container.py`·`mcp/server.py`)인데 **0행**이다 — §5.3 의 *"agent run 이 한 번도 안 돈다"* 와 정확히 일치한다.
@@ -843,7 +845,7 @@ PYTEST_EXIT=0
 | U2 | 기획된 **모든** 기능을 production level. 기능은 더 추가될 예정 |
 | U3 | AI Agent 는 되도록 **쓰기 도구 호출까지** |
 | U4 | 종착점 = **코드·배선 완결**(게이트 열리면 즉시 뜨는 상태). GCP 는 병렬 트랙 |
-| U5 | 청솔로9 = **실고객**. 현 디자인 유지. 역할별 화면 구분·커스터마이징은 후속 |
+| U5 | 종료 고객 = **실고객**. 현 디자인 유지. 역할별 화면 구분·커스터마이징은 후속 |
 | U6 | **카카오 기능 제외** |
 | U7 | 지원사업은 **자동 제출만 제외** — 기능 유지 |
 | U8 | 알림은 **앱 안 알림함만** |
@@ -868,7 +870,7 @@ PYTEST_EXIT=0
 
 | 항목 | 처분 |
 |---|---|
-| **A′3** 브랜드 되돌림 (텍스트 7곳 + 로고 + 색상·형태 토큰 + 짝 테스트) | ⚫ **삭제** (U5) — 청솔로9 디자인이 제품 디자인이다 |
+| **A′3** 브랜드 되돌림 (텍스트 7곳 + 로고 + 색상·형태 토큰 + 짝 테스트) | ⚫ **삭제** (U5) — 종료 고객 디자인이 제품 디자인이다 |
 | **D4** 카카오 비즈니스 채널·템플릿 심사 | ⚫ **소멸** (U6) |
 | **Q1~Q6** | ✅ 전부 해소 — Q1(PG)=D3 게이트 유지 · Q2=U5 · Q3=§6.5 · Q4=U4 · Q5=U3·U6·U7 · Q6=P0.4 |
 | **§12.2** 5영역 (성능·백업·비용·장애·이관) | ⏭ **후속 트랙** (U4) — 종착점이 코드·배선이므로 운영 국면 별도 계획 |
@@ -935,7 +937,7 @@ PYTEST_EXIT=0
 | CI | 🔴 **불가** — Actions 분 2,000/2,000 소진, 2026-09-01 초기화 |
 
 ⚠️ **pytest 실패 3건은 전부 `test/unit/test_demo_seed_failure_is_loud.py`** 이고, 그
-스크립트(`seed_cheongsolro9_demo.py` +538줄)와 테스트는 **다른 세션의 미커밋 작업**이다.
+스크립트(`seed_franchise_demo.py` +538줄)와 테스트는 **다른 세션의 미커밋 작업**이다.
 원인은 `ConnectionRefusedError`(로컬 서버 부재)다.
 
 ⚠️ **웹 E2E 의 실패는 `ECONNRESET` 이고 매번 다른 테스트에서 난다** — `AGENTS.md` 가

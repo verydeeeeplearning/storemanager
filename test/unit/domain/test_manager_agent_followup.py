@@ -183,6 +183,47 @@ def test_signed_check_recovery_never_overrides_later_case_instructions():
         )
 
 
+@pytest.mark.parametrize(
+    ("feature", "effect", "allowed"),
+    [
+        ("F05", EffectCapability.READ_ONLY, True),
+        ("F05", EffectCapability.PROPOSAL_ONLY, True),
+        ("F07", EffectCapability.READ_ONLY, True),
+        ("F05", EffectCapability.EXTERNAL_EFFECT, False),
+        ("F05", EffectCapability.INTERNAL_WRITE, False),
+        ("F03", EffectCapability.READ_ONLY, False),
+    ],
+)
+def test_immediate_task_keeps_supported_feature_and_effect_boundary(feature, effect, allowed):
+    accepted = _NOW - timedelta(seconds=1)
+    args = dict(
+        case=case(
+            feature_id=feature,
+            effect_capability=effect,
+            source_type="manager_intent",
+            primary_capability_id={"F05": "mon02", "F07": "exe02", "F03": "peo01"}[feature],
+            lifecycle=CaseLifecycle.DETECTED,
+            version=1,
+        ),
+        tenant_id=_TENANT,
+        store_id=_STORE,
+        accepted_at=accepted,
+        due_at=accepted + timedelta(microseconds=1),
+        now=_NOW,
+        evidence_ref="accepted-intent:task",
+        event_id=str(uuid4()),
+        idempotency_key="activate-task",
+        immediate_task=True,
+    )
+    if allowed:
+        result = activate_manager_agent_check(**args)
+        assert result.event.event_type == "case.accepted_task_activated"
+        assert result.case.next_check_at == args["due_at"]
+    else:
+        with pytest.raises(InvalidValue):
+            activate_manager_agent_check(**args)
+
+
 def test_read_only_assessment_audits_all_stages_without_inventing_a_future_check():
     value = case(
         lifecycle=CaseLifecycle.DETECTED,
@@ -235,6 +276,37 @@ def test_owner_question_is_decision_wait_without_an_approval_request_or_human_ac
     assert result.case.lifecycle is CaseLifecycle.NEEDS_TAKEOVER
     assert result.case.user_attention is UserAttention.DECISION
     assert result.case.owner_kind is CaseOwnerKind.AGENT
+    assert result.case.approval_refs == case().approval_refs
+
+
+def test_artifact_feedback_has_its_own_wait_and_durable_evidence():
+    from src.domain.services.manager_case_decisions import project_case_execution
+
+    artifact = f"manager-agent-case-result:{uuid4()}"
+    question = f"manager-agent-case-question:{uuid4()}"
+    result = hold_manager_agent_case(
+        case=replace(case(), evidence_refs=(*case().evidence_refs, artifact)),
+        tenant_id=_TENANT,
+        store_id=_STORE,
+        event_id=str(uuid4()),
+        idempotency_key="feedback-wait",
+        actor_ref="service",
+        evidence_ref=question,
+        run_ref="run:one",
+        now=_NOW,
+        question=True,
+        feedback_artifact_ref=artifact,
+        feedback_interaction_version=2,
+    )
+    assert result.case.next_user_action.kind.value == "PROVIDE_FEEDBACK"
+    assert project_case_execution(result.case).status.value == "waiting_for_feedback"
+    assert result.event.event_type == "case.feedback_requested"
+    assert {
+        artifact,
+        question,
+        f"manager-feedback-wait:{result.case.version}",
+        "manager-interaction-version:2",
+    } <= set(result.event.evidence_refs)
     assert result.case.approval_refs == case().approval_refs
 
 

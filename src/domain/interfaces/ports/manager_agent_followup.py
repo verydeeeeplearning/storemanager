@@ -61,6 +61,9 @@ class ManagerAgentCaseToolsPort(Protocol):
         tool_call_id: str,
         *,
         conflicting_instructions: bool = False,
+        question_purpose: str = "facts",
+        artifact_ref: str | None = None,
+        expected_interaction_version: int | None = None,
     ) -> ManagerCase:
         """Write a private question and decision wait; conflicting work stays blocked."""
         ...
@@ -113,6 +116,7 @@ class ManagerAgentCaseNotesPort(Protocol):
         store_id: str,
         body: str,
         idempotency_key: str,
+        conversation_id: str | None = None,
     ) -> ManagerQuestionReply:
         """Answer one current private question and schedule its existing bounded work atomically."""
         ...
@@ -124,9 +128,14 @@ class ManagerAgentCaseNotesPort(Protocol):
         ...
 
     def pending_questions(
-        self, access: ConversationAccess, *, store_id: str, limit: int = 50
+        self,
+        access: ConversationAccess,
+        *,
+        store_id: str,
+        limit: int = 50,
+        case_id: str | None = None,
     ) -> tuple[ManagerAgentCaseNote, ...]:
-        """Only the current private decision/provide_facts head; bounded and rechecked."""
+        """Current private head; any exact Case filter precedes the bounded list."""
         ...
 
 

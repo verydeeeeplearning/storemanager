@@ -1,0 +1,166 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Users\\aquap\\AppData\\Local\\Temp\\storeos-workflow-chat-prep-20261025\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--config=scratch-playwright.config.ts"
+    ],
+    "configFile": "C:\\Users\\aquap\\AppData\\Local\\Temp\\storeos-workflow-chat-prep-20261025\\scratch-playwright.config.ts",
+    "rootDir": "C:/Users/aquap/AppData/Local/Temp/storeos-workflow-chat-prep-20261025/scratch-e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/aquap/AppData/Local/Temp/storeos-workflow-chat-prep-20261025/evidence/browser",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/aquap/AppData/Local/Temp/storeos-workflow-chat-prep-20261025/scratch-e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "evidence/browser-results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.61.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "first-send.spec.ts",
+      "file": "first-send.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "desktop auto-open cannot bypass persistent preparation, including duplicate first-send clicks",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 16386,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-24T19:22:43.701Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "fixture-request-order.json",
+                      "contentType": "application/json",
+                      "body": "WwogIHsKICAgICJwYXRoIjogIi9hcGkvbWFuYWdlci93b3JrZmxvd3MiLAogICAgImJvZHkiOiB7CiAgICAgICJkZWZpbml0aW9uIjogewogICAgICAgICJzY2hlbWFfdmVyc2lvbiI6IDEsCiAgICAgICAgInRpdGxlIjogIuyDiCDsl4XrrLQg67Cp7IudIiwKICAgICAgICAidHJpZ2dlciI6IHsKICAgICAgICAgICJraW5kIjogIm1hbnVhbCIKICAgICAgICB9LAogICAgICAgICJub2RlcyI6IFsKICAgICAgICAgIHsKICAgICAgICAgICAgImlkIjogInN0ZXBfNDYyZDNiODU2NTgwNDdlYjhjZDk1MjU3YTQ5NWIyNDkiLAogICAgICAgICAgICAidHlwZSI6ICJzdGFydCIsCiAgICAgICAgICAgICJsYWJlbCI6ICLsi5zsnpHtlZjquLAiLAogICAgICAgICAgICAicGFyYW1ldGVycyI6IHt9CiAgICAgICAgICB9CiAgICAgICAgXSwKICAgICAgICAiZWRnZXMiOiBbXQogICAgICB9LAogICAgICAibGF5b3V0IjogewogICAgICAgICJwb3NpdGlvbnMiOiBbCiAgICAgICAgICB7CiAgICAgICAgICAgICJub2RlX2lkIjogInN0ZXBfNDYyZDNiODU2NTgwNDdlYjhjZDk1MjU3YTQ5NWIyNDkiLAogICAgICAgICAgICAieCI6IDMyLAogICAgICAgICAgICAieSI6IDMyCiAgICAgICAgICB9CiAgICAgICAgXQogICAgICB9LAogICAgICAiY29tbWFuZF9pZCI6ICJkMWI0YmM0Ni0wYmNmLTQ1ZmYtYWI4YS0yNmUxNTM4MGQ3OWQiCiAgICB9CiAgfSwKICB7CiAgICAicGF0aCI6ICIvYXBpL21hbmFnZXIvY29udmVyc2F0aW9ucy9kZGRkZGRkZC1kZGRkLTRkZGQtOGRkZC1kZGRkZGRkZGRkZGQvbWVzc2FnZXMiLAogICAgImJvZHkiOiB7CiAgICAgICJjbGllbnRfbWVzc2FnZV9pZCI6ICJiMjU2ZDdiYy01ZjM0LTQ5OTktOWI3Yi00NzlhODMwMDRhNDkiLAogICAgICAibWVzc2FnZSI6ICLrp6Tsnbwg66eI6rCQ7ZWY6rOgIOyYpOuKmCDrp6TstpzsnbTrnpEg7J6s66OM67mE66W8IOuztOqzoCDslrzrp4gg64Ko7JWY64qU7KeAIOyVjOugpCDspJguIiwKICAgICAgImV4cGVjdGVkX3ZlcnNpb24iOiAxLAogICAgICAiaWRlbXBvdGVuY3lfa2V5IjogIm1hbmFnZXItbWVzc2FnZS1iMjU2ZDdiYy01ZjM0LTQ5OTktOWI3Yi00NzlhODMwMDRhNDkiLAogICAgICAic2VsZWN0ZWRfc3RvcmVfaWQiOiAiMTExMTExMTEtMTExMS00MTExLTgxMTEtMTExMTExMTExMTExIiwKICAgICAgInNlbGVjdGVkX3dvcmtmbG93X2lkIjogImJiYmJiYmJiLWJiYmItNGJiYi04YmJiLWJiYmJiYmJiYmJiYiIsCiAgICAgICJleHBlY3RlZF93b3JrZmxvd19yZXZpc2lvbiI6IDEKICAgIH0KICB9Cl0="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "00ab2e4190300e57a6a3-5f44731e94eb638b4112",
+          "file": "first-send.spec.ts",
+          "line": 55,
+          "column": 5
+        },
+        {
+          "title": "unknown creation preserves natural text and retries the same command before sending once",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2843,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-24T19:23:00.812Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "fixture-idempotent-retry.json",
+                      "contentType": "application/json",
+                      "body": "WwogIHsKICAgICJwYXRoIjogIi9hcGkvbWFuYWdlci93b3JrZmxvd3MiLAogICAgImJvZHkiOiB7CiAgICAgICJkZWZpbml0aW9uIjogewogICAgICAgICJzY2hlbWFfdmVyc2lvbiI6IDEsCiAgICAgICAgInRpdGxlIjogIuyDiCDsl4XrrLQg67Cp7IudIiwKICAgICAgICAidHJpZ2dlciI6IHsKICAgICAgICAgICJraW5kIjogIm1hbnVhbCIKICAgICAgICB9LAogICAgICAgICJub2RlcyI6IFsKICAgICAgICAgIHsKICAgICAgICAgICAgImlkIjogInN0ZXBfYTI5NTY0NzRkNTM3NGFjM2IyN2NkOWYxZjkzZjdmMDciLAogICAgICAgICAgICAidHlwZSI6ICJzdGFydCIsCiAgICAgICAgICAgICJsYWJlbCI6ICLsi5zsnpHtlZjquLAiLAogICAgICAgICAgICAicGFyYW1ldGVycyI6IHt9CiAgICAgICAgICB9CiAgICAgICAgXSwKICAgICAgICAiZWRnZXMiOiBbXQogICAgICB9LAogICAgICAibGF5b3V0IjogewogICAgICAgICJwb3NpdGlvbnMiOiBbCiAgICAgICAgICB7CiAgICAgICAgICAgICJub2RlX2lkIjogInN0ZXBfYTI5NTY0NzRkNTM3NGFjM2IyN2NkOWYxZjkzZjdmMDciLAogICAgICAgICAgICAieCI6IDMyLAogICAgICAgICAgICAieSI6IDMyCiAgICAgICAgICB9CiAgICAgICAgXQogICAgICB9LAogICAgICAiY29tbWFuZF9pZCI6ICI2NDg3N2NlOS0yYjllLTRjYmYtYjNkYi04Y2Q2YmRiNmUwNzAiCiAgICB9CiAgfSwKICB7CiAgICAicGF0aCI6ICIvYXBpL21hbmFnZXIvd29ya2Zsb3dzIiwKICAgICJib2R5IjogewogICAgICAiZGVmaW5pdGlvbiI6IHsKICAgICAgICAic2NoZW1hX3ZlcnNpb24iOiAxLAogICAgICAgICJ0aXRsZSI6ICLsg4gg7JeF66y0IOuwqeyLnSIsCiAgICAgICAgInRyaWdnZXIiOiB7CiAgICAgICAgICAia2luZCI6ICJtYW51YWwiCiAgICAgICAgfSwKICAgICAgICAibm9kZXMiOiBbCiAgICAgICAgICB7CiAgICAgICAgICAgICJpZCI6ICJzdGVwX2EyOTU2NDc0ZDUzNzRhYzNiMjdjZDlmMWY5M2Y3ZjA3IiwKICAgICAgICAgICAgInR5cGUiOiAic3RhcnQiLAogICAgICAgICAgICAibGFiZWwiOiAi7Iuc7J6R7ZWY6riwIiwKICAgICAgICAgICAgInBhcmFtZXRlcnMiOiB7fQogICAgICAgICAgfQogICAgICAgIF0sCiAgICAgICAgImVkZ2VzIjogW10KICAgICAgfSwKICAgICAgImxheW91dCI6IHsKICAgICAgICAicG9zaXRpb25zIjogWwogICAgICAgICAgewogICAgICAgICAgICAibm9kZV9pZCI6ICJzdGVwX2EyOTU2NDc0ZDUzNzRhYzNiMjdjZDlmMWY5M2Y3ZjA3IiwKICAgICAgICAgICAgIngiOiAzMiwKICAgICAgICAgICAgInkiOiAzMgogICAgICAgICAgfQogICAgICAgIF0KICAgICAgfSwKICAgICAgImNvbW1hbmRfaWQiOiAiNjQ4NzdjZTktMmI5ZS00Y2JmLWIzZGItOGNkNmJkYjZlMDcwIgogICAgfQogIH0sCiAgewogICAgInBhdGgiOiAiL2FwaS9tYW5hZ2VyL2NvbnZlcnNhdGlvbnMvZGRkZGRkZGQtZGRkZC00ZGRkLThkZGQtZGRkZGRkZGRkZGRkL2RyYWZ0IiwKICAgICJib2R5IjogewogICAgICAidGV4dCI6ICIiLAogICAgICAic2VsZWN0ZWRfc3RvcmVfaWQiOiAiMTExMTExMTEtMTExMS00MTExLTgxMTEtMTExMTExMTExMTExIiwKICAgICAgImludGVyYWN0aW9uX21vZGUiOiBudWxsLAogICAgICAicmVwbHlfdGFyZ2V0IjogbnVsbCwKICAgICAgInBlbmRpbmdfcmVwbHkiOiBudWxsLAogICAgICAic2VsZWN0ZWRfd29ya2Zsb3dfaWQiOiAiYmJiYmJiYmItYmJiYi00YmJiLThiYmItYmJiYmJiYmJiYmJiIiwKICAgICAgImV4cGVjdGVkX3dvcmtmbG93X3JldmlzaW9uIjogMSwKICAgICAgInBlbmRpbmciOiBbCiAgICAgICAgewogICAgICAgICAgImNsaWVudF9tZXNzYWdlX2lkIjogIjM1NWU4NWMwLTkzNWEtNDAyYS1hODdiLTJjNGU5ZDRmNmMzMiIsCiAgICAgICAgICAiaWRlbXBvdGVuY3lfa2V5IjogIm1hbmFnZXItbWVzc2FnZS0zNTVlODVjMC05MzVhLTQwMmEtYTg3Yi0yYzRlOWQ0ZjZjMzIiLAogICAgICAgICAgIm1lc3NhZ2UiOiAi66ek7J28IOuniOqwkO2VmOqzoCDsmKTripgg66ek7Lac7J20656RIOyerOujjOu5hOulvCDrs7Tqs6Ag7Ja866eIIOuCqOyVmOuKlOyngCDslYzroKQg7KSYLiIsCiAgICAgICAgICAiZXhwZWN0ZWRfdmVyc2lvbiI6IDEsCiAgICAgICAgICAic2VsZWN0ZWRfc3RvcmVfaWQiOiAiMTExMTExMTEtMTExMS00MTExLTgxMTEtMTExMTExMTExMTExIiwKICAgICAgICAgICJzZWxlY3RlZF93b3JrZmxvd19pZCI6ICJiYmJiYmJiYi1iYmJiLTRiYmItOGJiYi1iYmJiYmJiYmJiYmIiLAogICAgICAgICAgImV4cGVjdGVkX3dvcmtmbG93X3JldmlzaW9uIjogMQogICAgICAgIH0KICAgICAgXSwKICAgICAgImV4cGVjdGVkX3ZlcnNpb24iOiAwLAogICAgICAiaWRlbXBvdGVuY3lfa2V5IjogImRyYWZ0LTlkYWJlN2RkLWU0ZGMtNDNiMC1hMDcxLWYwNzA1ZjMwNzFmMCIKICAgIH0KICB9LAogIHsKICAgICJwYXRoIjogIi9hcGkvbWFuYWdlci9jb252ZXJzYXRpb25zL2RkZGRkZGRkLWRkZGQtNGRkZC04ZGRkLWRkZGRkZGRkZGRkZC9tZXNzYWdlcyIsCiAgICAiYm9keSI6IHsKICAgICAgImNsaWVudF9tZXNzYWdlX2lkIjogIjM1NWU4NWMwLTkzNWEtNDAyYS1hODdiLTJjNGU5ZDRmNmMzMiIsCiAgICAgICJtZXNzYWdlIjogIuunpOydvCDrp4jqsJDtlZjqs6Ag7Jik64qYIOunpOy2nOydtOuekSDsnqzro4zruYTrpbwg67O06rOgIOyWvOuniCDrgqjslZjripTsp4Ag7JWM66CkIOykmC4iLAogICAgICAiZXhwZWN0ZWRfdmVyc2lvbiI6IDEsCiAgICAgICJpZGVtcG90ZW5jeV9rZXkiOiAibWFuYWdlci1tZXNzYWdlLTM1NWU4NWMwLTkzNWEtNDAyYS1hODdiLTJjNGU5ZDRmNmMzMiIsCiAgICAgICJzZWxlY3RlZF9zdG9yZV9pZCI6ICIxMTExMTExMS0xMTExLTQxMTEtODExMS0xMTExMTExMTExMTEiLAogICAgICAic2VsZWN0ZWRfd29ya2Zsb3dfaWQiOiAiYmJiYmJiYmItYmJiYi00YmJiLThiYmItYmJiYmJiYmJiYmJiIiwKICAgICAgImV4cGVjdGVkX3dvcmtmbG93X3JldmlzaW9uIjogMQogICAgfQogIH0KXQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "00ab2e4190300e57a6a3-6815f62b89daf71b3520",
+          "file": "first-send.spec.ts",
+          "line": 71,
+          "column": 5
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-10-24T19:22:43.183Z",
+    "duration": 20606.121,
+    "expected": 2,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

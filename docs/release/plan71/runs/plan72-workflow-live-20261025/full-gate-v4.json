@@ -1,0 +1,27 @@
+{
+  "command": "pnpm run verify:full",
+  "started_kst": "2026-10-25T22:16",
+  "finished_kst": "2026-10-26T02:50",
+  "exit_code": 0,
+  "test_database": "127.0.0.1:55577/storeos_plan71_eval_plan72_full_20261025",
+  "environment": {
+    "STOREOS_FEATURE_EVAL_DATABASE": "storeos_plan71_eval_plan72_full_20261025",
+    "STOREOS_REQUIRE_PG": "1",
+    "STOREOS_TRACE_SINK": "none",
+    "APP_ENV": "dev",
+    "KP": "127.0.0.1:55571/kp",
+    "model_keys": "unset"
+  },
+  "input_files": 4202,
+  "inputs_unchanged_after_run": true,
+  "verify_static": {"ruff": "pass", "formatted_files": 2710, "mypy_source_files": 1016},
+  "verify_sensors": {"passed": 17591, "skipped": 38, "xfailed": 1, "subtests_passed": 79, "failed": 0, "duration": "3:41:56"},
+  "verify_web": {"vitest_passed": 4487, "vitest_skipped": 6, "openapi_contract": "current", "eslint_errors": 0, "eslint_warnings": 35},
+  "web_build": {"compiled": true, "static_pages": 86},
+  "security": {"passed": 2119, "deselected": 15511, "failed": 0, "duration": "0:46:04"},
+  "notes": [
+    "v1-v3 were stopped to fix defects found in Phase 7 and are not counted as passes.",
+    "40 'Logging error' lines come from pool threads writing to closed files at teardown; no test failed.",
+    "next build rewrote web/next-env.d.ts; it was restored to the HEAD (dev) form after the run."
+  ]
+}

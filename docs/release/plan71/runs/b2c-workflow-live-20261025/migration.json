@@ -1,0 +1,10 @@
+{
+  "at": "2026-10-24T15:23:25.875045+00:00",
+  "applied": [
+    "0370_store_workflows.sql",
+    "0371_store_workflow_runs.sql",
+    "0372_workflow_conversation_context.sql"
+  ],
+  "skipped_count": 309,
+  "budget_cases_effects_unchanged": true
+}

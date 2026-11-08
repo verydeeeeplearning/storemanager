@@ -56,16 +56,17 @@ verified_facts:
     total: 162                  # `terraform plan` 실측(2026-09-03). 종전 49 는 추정치였다
   terraform_trigger_threshold: 40   # tier_transition_triggers.T2_to_T3 와 같아야 한다
 
-  # 프로젝트는 2026-09-03 에 만들었고 결제를 연결했다. apply 는 아직 0회다.
-  # 소유 계정을 두 번 옮겼다: aquaphobian1 → aquaphobian123 → orchardlab1.
-  # 🔒 project_id 는 전역 고유이고 지운 뒤에도 재사용할 수 없다(공식 문서 조회).
-  #    따라서 이 이름은 이제 바꿀 수 없는 상수다.
+  # 이전 고객 환경은 2026-10-29에 결제 해제 후 프로젝트 삭제를 요청했습니다.
+  # 새 운영 환경은 지정되지 않았습니다. 공용 배포 정의만 유지합니다.
   gcp:
-    project_exists: true
-    project_id: store-os-prod
-    billing_account: 01E5F2-F7BA02-71BD4E   # orchardlab1 소유. OPEN=True
-    bootstrap_creates_project: false        # 이미 있고 결제가 켜진 상태를 요구한다
-    tfstate_bucket: store-os-tfstate        # 버전 관리 켬. Terraform 이 만들지 않는다
+    project_exists: false
+    lifecycle_state: unconfigured
+    verified_at: "2026-10-29"
+    project_id: null
+    billing_account: null
+    billing_enabled: false
+    bootstrap_creates_project: false
+    tfstate_bucket: null
 
   # Cloud SQL 은 Apache AGE 를 지원하지 않는다(공식 문서 2026-09-03 조회).
   # 그래서 지식 플레인 DB 만 자체 호스팅으로 남는다. PLAN_32 Q4 가 같은 결론이다.

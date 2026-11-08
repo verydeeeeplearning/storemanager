@@ -1,0 +1,14 @@
+[
+  {
+    "address": "google_storage_bucket_iam_member.objects[\"api\"]",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_storage_bucket_iam_member.objects[\"dispatcher\"]",
+    "actions": [
+      "create"
+    ]
+  }
+]

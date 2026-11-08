@@ -38,6 +38,7 @@ RUNBOOK = Path("docs/operations/AGENT_RUNTIME_PRODUCTION_ROLLOUT.md")
 # 🔒 OBS-01에서 `LANGFUSE_SECRET_KEY`를 다시 활성화했으므로 이제 앵커로 고정한다.
 _ANCHORS = (
     "STOREOS_APP_DSN",
+    "STOREOS_WORKSPACE_PROVISIONING_DSN",
     "DEEPSEEK_API_KEY",
     "LANGFUSE_SECRET_KEY",
     "PAYMENT_GATEWAY_API_KEY",
@@ -49,7 +50,7 @@ _ANCHORS = (
 #: 그 네 번째 변은 `test_deploy_covers_prod_requirements.py` 가 채운다.
 #: 2026-09-10 — OBS-01에서 `LANGFUSE_SECRET_KEY`를 Secret Manager runtime map에
 #: 포함해 **19**가 됐다. 숫자가 같다고 목록이 같은 것이 아니다 — 앵커가 그 차이를 잡는다.
-_EXPECTED_COUNT = 19
+_EXPECTED_COUNT = 20
 
 
 def _checked(name: str, keys: set[str]) -> set[str]:

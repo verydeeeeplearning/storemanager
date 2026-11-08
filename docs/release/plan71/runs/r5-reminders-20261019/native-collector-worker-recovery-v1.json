@@ -1,0 +1,21 @@
+{
+  "created_at": "2026-10-19T01:36:17.059820+00:00",
+  "kind": "local_existing_collector_worker_recovery",
+  "container": "storeos-langfuse-langfuse-worker-1",
+  "before_container_id": "04f1527222744818dc5d2d4606ca46a100e2689230e894dce805d6f59a92e0d9",
+  "after_container_id": "5f0f62eb0e5c4cc133b34ae8dea71fd1647b79a271d76ea110e0f2160b1ed687",
+  "image_id_unchanged": "sha256:138a5b510cd76262a2abb02af1ddc563105013fdc9a62e63ccce526140ad05ba",
+  "before_environment_sha256": "6f56b4c09403492ecbd6bceaf6a0b9ef7ab750baab06011a0e6149e9ac91b0d6",
+  "changed_environment_keys": [
+    "TELEMETRY_ENABLED"
+  ],
+  "telemetry_explicitly_disabled": true,
+  "networks_unchanged": true,
+  "worker_mounts": [],
+  "published_ports": [],
+  "trace_database_volumes_changed": false,
+  "new_image_pull": false,
+  "actual_model_calls": 0,
+  "new_agent_trace_verified": false,
+  "boundary": "Existing local worker settings repaired; no synthetic business replay or Agent acceptance."
+}

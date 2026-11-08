@@ -1,0 +1,157 @@
+{
+  "recorded_at": "2026-10-20T10:45:43.966282+00:00",
+  "worktree": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저",
+  "branch": "codex/plan71-handoff-20261017",
+  "head": "c87dc5a99ac2b3d7e78eb6ff5e8bd5374ffac0c5",
+  "working_tree_changes": true,
+  "environment": {
+    "node": "22.20.0",
+    "next": "16.2.10",
+    "react": "19.2.7",
+    "browser": "local headless Chromium / Playwright"
+  },
+  "boundary": {
+    "ui": "real Next.js and BFF",
+    "auth": "local E2E signed session",
+    "upstream": "local in-memory synthetic API",
+    "database": false,
+    "models": false,
+    "agent_traces": false,
+    "external_effects": false,
+    "deployed": false
+  },
+  "checks": {
+    "verify_web": {
+      "exit_code": 0,
+      "web_tests_passed": 4285,
+      "existing_skipped": 6,
+      "existing_lint_warnings": 35,
+      "mock_guards_passed": 6,
+      "frozen_mobile_tests_passed": 61,
+      "types": "passed",
+      "openapi": "current"
+    },
+    "build": {
+      "exit_code": 0
+    },
+    "kernel_contracts": {
+      "exit_code": 0,
+      "passed": 50
+    },
+    "browser": {
+      "exit_code": 0,
+      "screen_states": 9,
+      "viewports": [
+        1440,
+        375,
+        320
+      ],
+      "axe_violations": 0,
+      "runtime_errors": 0
+    },
+    "state_checks": {
+      "exit_code": 0,
+      "file": "state-checks.json"
+    },
+    "independent_review": {
+      "agent": "/root/muse_finish_review",
+      "disposition": "ship",
+      "scope": "scored overlap and Unicode icon fixes; not whole-surface acceptance"
+    }
+  },
+  "sources": {
+    "web/app/globals.css": {
+      "sha256": "1657a3b9f0b9c18af3a203affda5189d932c9086a0223400625379ea619482d4",
+      "before_sha256": "07272da14467a1361c1f214d2582ec2e9381ff78a71b089f75c2c7dc621065bb"
+    },
+    "web/app/manager/page.tsx": {
+      "sha256": "46e7470eac54762d93a6801297de91f83730d61f4324194d13506e58bd8e0e4b",
+      "before_sha256": "260d93296f02e1940d02829cdf6ff288e8e44cede6ac75a215c1cea9081952d7"
+    },
+    "web/components/AgentOwnerShell.tsx": {
+      "sha256": "4381938e6b7acf88a6f2c68be3ee53fddeb5b171d807feee32972d281d6a567c",
+      "before_sha256": "4f5cb55cacc1f4ece28afbfc1b6e007d18e6c78aa4f6bd2d6393aaf99430af2c"
+    },
+    "web/components/ManagerConversationSurface.tsx": {
+      "sha256": "1960b644bb4d0424ed6f945478d39203335162519e41e5494216fd48426afbcb",
+      "before_sha256": "6dbb6fb04c55d7f844961b369d36bd50e66972a62b0be776669c1fc2aff7dcd7"
+    },
+    "web/components/ManagerQuestionsPanel.tsx": {
+      "sha256": "ac597358b82fbee8b0e3d1caf2c3aa89621740fdfdd9e7a112f4b79c67b62276",
+      "before_sha256": "1e821e1586bc499217aa77d2a91fe54df023c065aa52a164133f8e218244a1ee"
+    },
+    "web/components/ManagerConversationSurface.test.tsx": {
+      "sha256": "3d4f381b3d51c7da956bc5f95551f833dc1d94301b4afbd8ad9b5e4aeca98d80",
+      "before_sha256": null
+    },
+    "web/PRODUCT.md": {
+      "sha256": "e12510b6d446e3a1902bcdfd1cde59b1fdc7254a0574601151c88432b222e6d3",
+      "before_sha256": null
+    },
+    "DESIGN.md": {
+      "sha256": "8297719c6b262cb5b43cbd1582febaddf1846b1a5313c3b7c616d3c91ae6ad33",
+      "before_sha256": "02393bef14f1bcfaab3db5a5148b24a99356359449e166e9a6cdbde608a0d919"
+    },
+    ".impeccable/design.json": {
+      "sha256": "b5dd1aa74460ad22ebf5cf6b761e54bc930c2acdbb9eadbc3dfb3323ddbce3ba",
+      "before_sha256": null
+    }
+  },
+  "captures": {
+    "context-1440.png": {
+      "sha256": "93c52ef52e676c77b4ddcf71a7a9c77e503b907e5bc19883f9349af9028fa7f6",
+      "origin": "Playwright screenshot of local synthetic UI"
+    },
+    "context-320.png": {
+      "sha256": "6795b2178264b0dd5d0be8844a56835dab6cc5b38d46c5b3fb0f57804c82cb0b",
+      "origin": "Playwright screenshot of local synthetic UI"
+    },
+    "context-375.png": {
+      "sha256": "b8348c48b9339f8b04db07b1ec925cc68f1fc6ab820a67894d8ed8bfc790ed44",
+      "origin": "Playwright screenshot of local synthetic UI"
+    },
+    "conversation-1440.png": {
+      "sha256": "274d110a06361337122ccedf1ec0ba6bf8c177c0d3258c856aca436a86a8f342",
+      "origin": "Playwright screenshot of local synthetic UI"
+    },
+    "conversation-320.png": {
+      "sha256": "7a286aa203e1e071d5510d1a58ddbc098f2542d74eefbc1564aeaa9b2b1f4037",
+      "origin": "Playwright screenshot of local synthetic UI"
+    },
+    "conversation-375.png": {
+      "sha256": "c17d16214c58626474d5dbe5703b33065efc8cde85e1a96be351659b9f17cb75",
+      "origin": "Playwright screenshot of local synthetic UI"
+    },
+    "conversation-mobile.png": {
+      "sha256": "9962bb909afe9e3a39f22dc59c5818b3d3193b9632bbf07beadedd27b708482c",
+      "origin": "Playwright screenshot of local synthetic UI"
+    },
+    "question-error-mobile.png": {
+      "sha256": "6ee9e900a97859e23d08b9f7089f1a0558e45ae35ef0908d4316cd81030764c4",
+      "origin": "Playwright screenshot of local synthetic UI"
+    },
+    "work-1440.png": {
+      "sha256": "968ffc4f4df5b868d7faad6790d487f12cfb2659927c360e6504fe5dd73900b6",
+      "origin": "Playwright screenshot of local synthetic UI"
+    },
+    "work-320.png": {
+      "sha256": "2d3c6e887bb87df24b4f054fc9942fc5a63b79b1d5256fc942e400cfd730abf2",
+      "origin": "Playwright screenshot of local synthetic UI"
+    },
+    "work-375.png": {
+      "sha256": "aa39a88d59e7957d51e89fa45f488ed0532b0ac48ca2ae43b4d75e98a424102a",
+      "origin": "Playwright screenshot of local synthetic UI"
+    }
+  },
+  "known_limits": [
+    "No new real Agent trace or operational acceptance",
+    "No physical-device virtual keyboard test",
+    "Whole backend verify:full not rerun; prior v5 readiness failure remains separate",
+    "No deployment; existing W uncommitted work preserved"
+  ],
+  "cleanup": {
+    "preview_api_port": 33280,
+    "next_preview_port": 33281,
+    "both_stopped": true
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "created_at": "2026-10-18T20:56:38.913108+00:00",
+  "full_gate_v2": {
+    "session": 53073,
+    "terminal": true,
+    "passed": false,
+    "failures_recorded": 6,
+    "protected_sources_unchanged_at_stop": 527,
+    "manifest_ref": "tax-private-w-full-v2.json"
+  },
+  "reproduced": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "6",
+    "skipped": "0",
+    "tests": "29",
+    "time": "80.474",
+    "timestamp": "2026-10-19T05:44:48.359644+09:00",
+    "hostname": "WIN-LD9DCRP3E9N"
+  },
+  "corrected_related": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "tests": "36",
+    "time": "81.628",
+    "timestamp": "2026-10-19T05:53:16.159533+09:00",
+    "hostname": "WIN-LD9DCRP3E9N"
+  },
+  "changes": {
+    "morning_check": "assert exact IllegalTransition for a non-monitoring Case without result",
+    "unsupported_kernel_feature": "F07 is supported; use unsupported F10 and retain zero-draft guards",
+    "migration_runner": "assert every current file including 0293, then every file skipped on replay",
+    "csv_test_transport": "map actual TestClient httpx2 response status through production httpx error contract"
+  },
+  "source_sha256": {
+    "test/integration/test_manager_morning_check_graph_pg.py": "b799695b5f6fad57f23928abb04aeb9ce9b04ae52444b0e4453ce43a56d52aee",
+    "test/integration/test_manager_round_completion_pg.py": "1b08ee54e58b965caaa7bb17d0aa9eb37689349ee54497cf6dbe24df0244f82c",
+    "test/integration/test_manager_writer_cleanup_pg.py": "8e0abf7df42b862fed1468860383d7a00d1041cfa97e94e38da159b6c132260e",
+    "test/integration/test_manual_sales_csv_pg.py": "b5b2babf0a41355af916d9473f7e8ae63298f74ded7bf2dd7aa14c452669de34"
+  },
+  "previously_protected_sources_unchanged": 527,
+  "corrected_tests_outside_previous_protected_set": [
+    "test/integration/test_manager_morning_check_graph_pg.py",
+    "test/integration/test_manager_round_completion_pg.py",
+    "test/integration/test_manager_writer_cleanup_pg.py",
+    "test/integration/test_manual_sales_csv_pg.py"
+  ],
+  "production_source_changed": false,
+  "applied_sql_changed": false,
+  "standard_static": {
+    "passed": true,
+    "formatted": 2585,
+    "mypy": 961
+  },
+  "full_gate_rerun": false,
+  "actual_model_calls": 0,
+  "actual_agent_trace_reviewed": false,
+  "whole_goal_complete": false,
+  "archive": "tax-private-w-full-v2-corrections-v1.zip",
+  "archive_sha256": "55902ecac99d188ab427f31962dc745bbbb841553bf31c3d189e7203d464d874",
+  "entries": {
+    "proofs/capture_tax_full_v2_corrections_v1.py": "7ed5791c08a890d6e07b01c02d3aef6ffe27aa2b2d788caee39e58edb6c17b01",
+    "proofs/tax-private-w-corrections-static-v1.log": "2a991ab59c1ef467eb233daba7b514502cff637949330ff52b4897a0bbba8903",
+    "proofs/tax-private-w-full-v2-corrections-green-v1.log": "87fc9c6e33ca1a23fa004f72caee3a41eb7b3fcc51b9347a83b184a59ed69d12",
+    "proofs/tax-private-w-full-v2-corrections-green-v1.xml": "4e329b420d953d1f851db40ca7d9571177c0e2b290eca6840acb9b36b5db96e0",
+    "proofs/tax-private-w-full-v2-repro-v1.log": "deb0bdaae7117758d8d76ed9e2f5c3120294c60293c85947da40f2ad4f6da74d",
+    "proofs/tax-private-w-full-v2-repro-v1.xml": "e8ed49cb8737f208a3220ab86ff0e883d44a47d994d2a4b83a1a3d53157a00e0",
+    "source/test/integration/test_manager_morning_check_graph_pg.py": "b799695b5f6fad57f23928abb04aeb9ce9b04ae52444b0e4453ce43a56d52aee",
+    "source/test/integration/test_manager_round_completion_pg.py": "1b08ee54e58b965caaa7bb17d0aa9eb37689349ee54497cf6dbe24df0244f82c",
+    "source/test/integration/test_manager_writer_cleanup_pg.py": "8e0abf7df42b862fed1468860383d7a00d1041cfa97e94e38da159b6c132260e",
+    "source/test/integration/test_manual_sales_csv_pg.py": "b5b2babf0a41355af916d9473f7e8ae63298f74ded7bf2dd7aa14c452669de34"
+  }
+}

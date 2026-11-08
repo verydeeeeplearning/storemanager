@@ -295,7 +295,7 @@
         "test/unit/domain/test_manager_conversation_contracts.py::test_content_holds_only_reviewed_reference_hash_and_retention_scope",
         "test/security/test_manager_conversation_rls_pg.py::test_raw_app_cannot_extend_retention_or_change_private_owner",
         "test/integration/test_manager_message_processing_pg.py::test_expired_retention_retires_without_access_to_private_content",
-        "web/components/ManagerConversationSurface.test.tsx::does not write the draft or sent text to browser storage"
+        "web/components/ManagerConversationSurface.test.tsx::keeps draft and sent text out of browser storage while allowing tab-local scroll coordinates"
       ],
       "evidence_layer": "L1",
       "latest_run_id": null

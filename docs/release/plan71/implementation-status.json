@@ -4,7 +4,7 @@
   "created_on": "2026-10-10",
   "plan_status": "accepted",
   "implementation_status": "in_progress",
-  "execution_authorization": "2026-10-13 사용자가 PLAN71 남은 작업 재개를 지시하고 출처 철회 기록 파기·run 없는 Decision 감사 유지·로컬 Agent Server 설치를 승인했습니다. 이어 UI/UX 개선안과 PLAN71 기반 구현을 지시했으며 독립 검토 에이전트 2개 사용 허가를 유지합니다. 사용자가 active goal로 PLAN71 전체 구현 마무리를 지시했습니다. 전체 범위를 줄이지 않고 현재 미결 구현을 이어갑니다. 2026-10-15 사용자가 수시간 동안 완료되지 않은 작업의 중지를 지시했습니다. 이 최신 중지 지시가 이전 계속 진행 지시보다 우선합니다. 새 재개 지시 전 자동 구현·검증을 금지합니다.",
+  "execution_authorization": "2026-10-13 사용자가 PLAN71 남은 작업 재개를 지시하고 출처 철회 기록 파기·run 없는 Decision 감사 유지·로컬 Agent Server 설치를 승인했습니다. 이어 UI/UX 개선안과 PLAN71 기반 구현을 지시했으며 독립 검토 에이전트 2개 사용 허가를 유지합니다. 사용자가 active goal로 PLAN71 전체 구현 마무리를 지시했습니다. 전체 범위를 줄이지 않고 현재 미결 구현을 이어갑니다. 2026-10-15 사용자가 수시간 동안 완료되지 않은 작업의 중지를 지시했습니다. 이 최신 중지 지시가 이전 계속 진행 지시보다 우선합니다. 새 재개 지시 전 자동 구현·검증을 금지합니다. 2026-10-18 사용자가 전체 계획의 마무리와 계속 진행을 명시했습니다. R3-B·R4·R5와 앞선 실제 인수 미검증을 계속하며, 현재 중지 상태는 해제됐습니다. 기존 권한·실모델 예산·외부 효과·DEV/E2E 반영·커밋·배포 조건은 유지합니다.",
   "canonical_plan": "docs/plans/PLAN_71_adlc_engine_product_completion.md",
   "feature_work_packages": "docs/release/plan71/feature-work-packages.md",
   "source_inventory": "docs/design/adlc-engine-feature-inventory-20261010.json",
@@ -24,14 +24,14 @@
     "main_root": "C:/Users/aquap/Desktop/내 가게 매니저",
     "main_head": "e052d86d79e3e9a11e1865c28fadbac18c81d1ec",
     "phase6_root": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저",
-    "phase6_head": "e036b9b1575cd2786ac126712387906d92522945",
+    "phase6_head": "c87dc5a99ac2b3d7e78eb6ff5e8bd5374ffac0c5",
     "contains_uncommitted_candidate": true,
     "active_root": "C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저",
-    "candidate_manifest_ref": "docs/release/plan71/runs/p71-ux-20261013-c6-postbuild-manifest.json",
-    "warning": "기존 C01 인수 증거를 보존합니다. 현재 UX 후보의 최종 전체·브라우저 검사와 c3의 동일 실행 코드 PG 증거는 구현 보고서와 검증 기록을 따릅니다.",
-    "dirty_file_manifest_digest": "395df091d2815e9f1d071d2374f5aa33e7a870a05354e33c5886c8039ec5e211",
+    "candidate_manifest_ref": "docs/release/plan71/runs/r5-billing-20261019/native-billing-w-candidate-v5.json",
+    "warning": "native 질문·인계의 실제 점주 앱 알림과 Case 답변을 선택 통합한 후보입니다. Stage의 실제 PG·변이·복원·웹·하네스 근거는 checkpoint v2를 따릅니다. W의 clean 전체 게이트와 실제 Agent·수신 trace는 아직 확인하지 않았으며 기존 인수 수와 전체 잔여 범위를 유지합니다.",
+    "dirty_file_manifest_digest": "48387413a26ba0c92db9fda1134b74d931fbb0dbd6a92de5a3a5dc29b0d8ee1e",
     "foundation_root": "C:/Users/aquap/.codex/worktrees/plan71-adlc-foundation/내 가게 매니저",
-    "current_snapshot_ref": "docs/release/plan71/runs/user-stop-snapshot-20261010.json",
+    "current_snapshot_ref": "docs/release/plan71/runs/r5-billing-20261019/native-billing-w-candidate-v5.json",
     "c01_accepted_manifest_ref": "docs/release/plan71/runs/p71-claude-c01-cand4-manifest.json",
     "validation_start_manifest_ref": "docs/release/plan71/runs/p71-ux-20261013-c6-manifest.json"
   },
@@ -2072,7 +2072,7 @@
       "expected_result": "정산 예정과 실제 입금을 원천으로 대조",
       "effect_policy": "기존 API/서비스 권한 유지; 읽기/계산만으로 완료 상태를 쓰지 않음",
       "engine_mode": "trace_diagnosis_and_ci_validation",
-      "local_verification": "2026-10-13: 매장 마감 설정·CAS·기본 시각·재전송 스냅샷과 기존 원장 PG 30 passed. 정산·입금 화면·BFF·기록·통화별 차이·부분 입금. 브라우저(합성 API) 고객 흐름 1건 통과. 최종 후보 결과는 재개 검증 기록을 따릅니다.",
+      "local_verification": "2026-10-13: 매장 마감 설정·CAS·기본 시각·재전송 스냅샷과 기존 원장 PG 30 passed. 정산·입금 화면·BFF·기록·통화별 차이·부분 입금. 브라우저(합성 API) 고객 흐름 1건 통과. 최종 후보 결과는 재개 검증 기록을 따릅니다. 2026-10-18 부분 후속: 정정·철회 원장과 조회 상한의 실제 PG 126개, 웹 19개·합성 API 브라우저 5개 및 변이 검출. 합산 입금 배분·취소 연계·실제 Agent 인수는 미완료.",
       "integration_verification": "not_run",
       "external_condition": {
         "status": "not_assessed",
@@ -2087,9 +2087,10 @@
         "docs/release/plan71/stream-reports/stream-f024-20261011.md",
         "docs/release/plan71/runs/resume-20261013.md",
         "docs/release/plan71/runs/resume-20261013.md",
-        "docs/release/plan71/UIUX_IMPLEMENTATION_20261013.md"
+        "docs/release/plan71/UIUX_IMPLEMENTATION_20261013.md",
+        "docs/release/plan71/runs/r4-finance-20261018/progress.md"
       ],
-      "active_candidate": "p71-ux-20261013-c6",
+      "active_candidate": "r4-finance-20261018-partial",
       "blockers": [],
       "next_action": "합산 은행 입금의 여러 정산서 배분·거래별 취소 연계·실제 원천별 인수와 view-024 평가 장면",
       "uiux_implementation_20261013": {
@@ -2274,7 +2275,7 @@
       "expected_result": "전달과 전문가 검토 완료를 구별",
       "effect_policy": "현재 권한·immutable 준비본·정확한 승인·기존 outbox/결과 대사; 평가에서는 시험 adapter로 외부 효과 차단",
       "engine_mode": "trace_diagnosis_and_ci_validation",
-      "local_verification": "l7tax(m26): 연동 없이 기간(최대 62일)의 매출·매입·비용을 세무 담당자 전달 CSV로 만드는 읽기 전용 기능. 숫자는 마진 화면과 같은 함수(migration 0273은 F034 형식 설정)",
+      "local_verification": "l7tax(m26): 연동 없이 기간(최대 62일)의 매출·매입·비용을 세무 담당자 전달 CSV로 만드는 읽기 전용 기능. 숫자는 마진 화면과 같은 함수(migration 0273은 F034 형식 설정) 2026-10-18 부분 후속: 실제 PG 준비본·원본 ZIP·승인·점주 보고·workspace 30개, PG 변이 9개와 웹 변이 6개를 검출했습니다. 수신자·전문가 확인과 전체 기능 인수는 미완료. 증빙 정정의 추가 구현은 격리 트리에 있으며 아직 W에 통합하지 않았습니다. 증빙 정정 후속: 실제 PG 102개·하위19개, PG 변이6개, 웹 경계38개·변이6개, 실제 앱·합성 API 브라우저5개를 확인했습니다. 작성자·판·현재 원본·불변 준비본의 철회·복원과 화면을 W에 통합했습니다. 수신자 확인·전문가 검토·전체 F027·실제 Agent 인수는 미완료입니다.",
       "integration_verification": "not_run",
       "external_condition": {
         "status": "not_assessed",
@@ -2287,11 +2288,13 @@
       "evidence": [
         "docs/release/plan71/astage/astage-finance-20261010.md",
         "docs/release/plan71/stream-reports/stream-l7tax-20261011.md",
-        "docs/release/plan71/HANDOFF_next_agent_20261011.md"
+        "docs/release/plan71/HANDOFF_next_agent_20261011.md",
+        "docs/release/plan71/runs/r4-finance-20261018/progress.md",
+        "docs/release/plan71/runs/r4-finance-20261018/evidence-w-merge-v3.json"
       ],
-      "active_candidate": "m29(3d0f505d)",
+      "active_candidate": "r4-tax-evidence-20261018-v3",
       "blockers": [],
-      "next_action": "최종 후보의 브라우저·통합 검증, 해당 기능의 남은 B~D 단계와 외부 조건 확인. 결정 대기 항목은 docs/release/plan71/decisions/pending-user-decisions-20261011.md"
+      "next_action": "같은 W 후보의 전체 게이트 이후 누락 정상 보완·정당한 부재·수신자 확인·대용량·원본 파기 연계와 Agent 도구·실제 수신 trace를 완성합니다."
     },
     {
       "task_id": "P71-F028",
@@ -2372,8 +2375,8 @@
           "role": "adjacent_not_full_implementation"
         }
       ],
-      "status": "implementing",
-      "stage": "B",
+      "status": "auditing",
+      "stage": "A",
       "hard_contracts": "고객·견적·납품·청구·입금 typed원장",
       "completion_dependencies": "부분입금·수정청구·납품 증거,제품 구독과 구분",
       "common_requirements": [
@@ -2390,7 +2393,7 @@
       "expected_result": "고객 사업 원장과 Store OS 구독 청구 분리",
       "effect_policy": "현재 권한·immutable 준비본·정확한 승인·기존 outbox/결과 대사; 평가에서는 시험 adapter로 외부 효과 차단",
       "engine_mode": "trace_diagnosis_and_ci_validation",
-      "local_verification": "l7tax(m26): 전자세금계산서 발행 요청·상태 조회 포트, DTO, 승인·멱등 규칙 use case와 고정 응답 대역 시험. 어댑터와 API 라우트는 만들지 않음",
+      "local_verification": "인접 계약 이력: l7tax(m26): 전자세금계산서 발행 요청·상태 조회 포트, DTO, 승인·멱등 규칙 use case와 고정 응답 대역 시험. 어댑터와 API 라우트는 만들지 않음. 2026-10-18 대조에서는 고객 견적·수주·납품·청구·부분 입금·미수 원장을 확인하지 못했습니다. 전자세금계산서 포트의 대역 통과를 이 기능의 B단계 구현으로 합산하지 않습니다.",
       "integration_verification": "not_run",
       "external_condition": {
         "status": "not_assessed",
@@ -2403,11 +2406,13 @@
       "evidence": [
         "docs/release/plan71/astage/astage-finance-20261010.md",
         "docs/release/plan71/stream-reports/stream-l7tax-20261011.md",
-        "docs/release/plan71/HANDOFF_next_agent_20261011.md"
+        "docs/release/plan71/HANDOFF_next_agent_20261011.md",
+        "docs/release/plan71/runs/r4-finance-20261018/progress.md",
+        "docs/release/plan71/runs/r4-recon-20261017/finance.md"
       ],
-      "active_candidate": "m29(3d0f505d)",
+      "active_candidate": "r4-finance-audit-20261018",
       "blockers": [],
-      "next_action": "최종 후보의 브라우저·통합 검증, 해당 기능의 남은 B~D 단계와 외부 조건 확인. 결정 대기 항목은 docs/release/plan71/decisions/pending-user-decisions-20261011.md"
+      "next_action": "고객 사업 원장의 계약과 정상 입력 경로를 설계하고 견적·수주·납품·청구·입금 대사를 구현합니다. 전자세금계산서 포트·구독 청구는 별도입니다."
     },
     {
       "task_id": "P71-F030",
@@ -6884,8 +6889,8 @@
     }
   ],
   "handoff": {
-    "updated_on": "2026-10-13",
-    "current_candidate": "p71-ux-20261013-c6",
+    "updated_on": "2026-10-18",
+    "current_candidate": "r4-tax-evidence-20261018-v3",
     "completed": [
       "P71-C00",
       "P71-C01",
@@ -6905,34 +6910,38 @@
       "C04 dossier 추적·C05 운영 평가·C06 나머지 실행 장면·C10 출시별 인수",
       "F024 합산 입금 배분·취소 거래 연계·실제 공급자 인수, F053 실제 문서 전체 흐름 인수",
       "64개 기능의 B~D, 연동 37개와 정책·외부·출시 조건",
-      "UI P2: 다른 셸의 긴 매장명·지난 기한 강조·업무 링크 누름 영역·실제 목록 페이지 계약·실기기/스크린리더 확인"
+      "UI P2: 다른 셸의 긴 매장명·지난 기한 강조·업무 링크 누름 영역·실제 목록 페이지 계약·실기기/스크린리더 확인",
+      "R3-B 경계 4개·L45·재고 후속, R2 실제 Decision·R3-A 전체 근무 배정·출근 인수",
+      "R4 재무·지원사업·고객·성장·문서·현장, R5 생애주기·지원·상용·운영 인수",
+      "전체 게이트 미통과; DEV/E2E는 0343까지 유지, 실제 모델·trace·외부 효과 인수는 별도"
     ],
     "next_tasks": [
-      "P71-C04",
-      "P71-C06",
-      "P71-C10",
+      "P71-F027",
+      "P71-F024",
+      "P71-F025",
       "P71-F026",
+      "P71-F029",
       "P71-F028"
     ],
-    "canonical_ref": "docs/release/plan71/HANDOFF_next_agent_20261013.md",
-    "last_executed_candidate": "p71-ux-20261013-c6"
+    "canonical_ref": "docs/release/plan71/HANDOFF_next_agent_20261018.md",
+    "last_executed_candidate": "feature-eval-followup-v2"
   },
   "delivery": {
     "document_owner": "Codex",
     "implementation_owner": "Codex",
-    "current_request_scope": "plan71_uiux_improvements_implementation",
-    "handoff_ref": "docs/release/plan71/HANDOFF_next_agent_20261013.md",
-    "reviewed_on": "2026-10-13",
+    "current_request_scope": "전체 계획 마무리: R3-B·R4·R5와 앞선 미검증 실제 인수",
+    "handoff_ref": "docs/release/plan71/HANDOFF_next_agent_20261018.md",
+    "reviewed_on": "2026-10-18",
     "subagent_model": "gpt-6.1-sol"
   },
   "execution_control": {
     "status": "resumed_by_user",
     "recorded_at": "2026-10-10T06:30:42+09:00",
-    "resume_requires": "new user instruction",
-    "canonical_handoff": "docs/release/plan71/HANDOFF_next_agent_20261013.md",
-    "resumed_at": "2026-10-13",
-    "updated_on": "2026-10-13",
-    "user_stop_requested": true,
+    "resume_requires": "새 중지 이후에는 명시적 사용자 재개 지시",
+    "canonical_handoff": "docs/release/plan71/HANDOFF_next_agent_20261018.md",
+    "resumed_at": "2026-10-18",
+    "updated_on": "2026-10-18",
+    "user_stop_requested": false,
     "resume_only_on_explicit_user_instruction": true
   },
   "validation_summary_20261013": {
@@ -7087,14 +7096,26 @@
     "objective": "PLAN 71 구현을 마무리 짓자",
     "status": "active",
     "requirements_ref": "docs/release/plan71/GOAL_COMPLETION_REQUIREMENTS_20261013.json",
-    "current_phase": "User stopped work; full73600 terminal exit1/backend1fail/source0; incomplete source/logs preserved; no automatic resume",
-    "in_progress_candidate": "p71-f031-packet-requirements-admission",
-    "manifest_ref": "docs/release/plan71/runs/finish-20261014-f031-source-capture/r2/post-manifest.json",
+    "current_phase": "진행 중: 증빙 정정의 DB·API·BFF·화면·대역 브라우저를 W에 통합했습니다. 같은 후보의 전체 게이트와 실제 Agent 인수는 미완료입니다.",
+    "in_progress_candidate": "r4-tax-evidence-20261018-v3",
+    "manifest_ref": "docs/release/plan71/runs/r4-finance-20261018/evidence-w-merge-v3.json",
     "last_full_verified_candidate": "p71-finish-20261014-f031-source-capture-r2",
     "full_objective_achieved": false,
     "last_full_verification_ref": "docs/release/plan71/runs/finish-20261014-f031-source-capture/r2/validation.json",
-    "parallel_work_root": "C:/Users/aquap/.codex/worktrees/plan71-final-packet/내 가게 매니저",
-    "parallel_checkpoint_ref": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\docs\\release\\plan71\\runs\\finish-20261015-f031-form-drafts\\r2\\checkpoint.json",
+    "parallel_work_root": "C:/Users/aquap/.codex/worktrees/plan71-tax-recovery/내 가게 매니저",
+    "parallel_checkpoint_ref": "docs/release/plan71/runs/r4-finance-20261018/evidence-recovery-checkpoint-v1.json",
     "parallel_last_full_verified_candidate": "p71-f031-document-requirements-v2-r2"
-  }
+  },
+  "execution_control_history": [
+    {
+      "status": "resumed_by_user",
+      "recorded_at": "2026-10-10T06:30:42+09:00",
+      "resume_requires": "new user instruction",
+      "canonical_handoff": "docs/release/plan71/HANDOFF_next_agent_20261013.md",
+      "resumed_at": "2026-10-13",
+      "updated_on": "2026-10-13",
+      "user_stop_requested": true,
+      "resume_only_on_explicit_user_instruction": true
+    }
+  ]
 }

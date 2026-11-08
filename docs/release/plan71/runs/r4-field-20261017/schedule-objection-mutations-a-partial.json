@@ -1,0 +1,26 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 8,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "content_hash_not_checked",
+      "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+      "detected": true,
+      "tests": 8,
+      "failed_tests": [
+        "test_a_stale_version_or_hash_cannot_carry_an_objection"
+      ],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/infrastructure/persistence/schedule_acknowledgements.py": "e74d5a5c7193ba225f9bfccc1a07ce55d8f5d988ec42fa1bc48a685ce4d1991e",
+    "test/integration/test_schedule_objection_pg.py": "b6ed9a966a36401954cbeda4ef72d176011eee289781d7cf52e3bade02edc316"
+  }
+}

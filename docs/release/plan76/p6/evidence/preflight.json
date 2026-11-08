@@ -1,0 +1,23 @@
+{
+  "at": "2026-11-03T21:55:55.861572+00:00",
+  "network_calls": 0,
+  "build_or_deployment_started": false,
+  "checks": [
+    {
+      "arguments": [
+        "--repository"
+      ],
+      "expected_exit": 0,
+      "actual_exit": 0,
+      "stdout": "{\"repositoryConfigurationValid\":true,\"targetsConfigured\":false}",
+      "stderr": ""
+    },
+    {
+      "arguments": [],
+      "expected_exit": 2,
+      "actual_exit": 2,
+      "stdout": "",
+      "stderr": "PLAN76 deployment check failed: deployment targets are not configured"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+ "out": "docs/release/plan71/runs/r4-field-20261017/ack-status-mutations.json",
+ "tests": ["test/integration/test_schedule_acknowledgement_status_pg.py"],
+ "mutations": [
+  {"name": "older_version_receipts_counted", "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+   "old": "\"WHERE tenant_id=%s AND confirmation_id=%s\",\n                    (identity.tenant_id, current[\"id\"]),",
+   "new": "\"WHERE tenant_id=%s AND cycle_id=(SELECT cycle_id FROM schedule_confirmations WHERE id=%s)\",\n                    (identity.tenant_id, current[\"id\"]),"},
+  {"name": "staff_may_read_status", "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+   "old": "if identity.role not in _MANAGER_ROLES:", "new": "if False:"},
+  {"name": "store_scope_not_checked", "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+   "old": "                require_store_in_scope(cur, identity, str(cycle[\"store_id\"]))\n", "new": ""},
+  {"name": "everyone_reads_pending", "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+   "old": "staff_id=str(staff_id), acknowledged_at=receipts.get(str(staff_id))", "new": "staff_id=str(staff_id), acknowledged_at=None"}
+ ]
+}

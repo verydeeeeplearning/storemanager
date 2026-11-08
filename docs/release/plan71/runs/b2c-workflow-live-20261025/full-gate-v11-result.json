@@ -1,0 +1,8 @@
+{
+  "started_at": "2026-10-24T18:16:54.780140+00:00",
+  "finished_at": "2026-10-24T20:19:53.980114+00:00",
+  "exit_code": 1,
+  "source_changes": [],
+  "log": "tmp/workflow-full-gate-v11.log",
+  "boundary": "Real isolated temporary PostgreSQL on55575 with fsync/synchronous_commit enabled and local KP; no model opt-in, no provider keys, sink none. No fail-fast or excluded test."
+}

@@ -138,16 +138,19 @@ export function ManagerGoalProgressPanel({ store }: { store: { id: string; name:
     return () => { requestId.current += 1; };
   }, [storeId, apply]);
   if (!store) return <p className="reg-hint">목표 진척을 볼 매장을 선택해 주세요.</p>;
+  const empty = !busy && !error && goals.length === 0;
   return (
-    <section className="manager-panel" aria-labelledby="manager-goal-title">
-      <h2 id="manager-goal-title">{store.name} 목표 진척</h2>
-      <p className="reg-hint">목표로 묶어 맡긴 업무가 지금 어떤 상태인지 세어 보여 줘요.</p>
-      <button className="button secondary" type="button" disabled={busy} onClick={() => { void reload(); }}>
-        목표 진척 다시 확인하기
+    <section className="manager-panel manager-goals" data-empty={empty} aria-labelledby="manager-goal-title">
+      <div className="manager-goals-heading">
+      <h2 id="manager-goal-title">{empty ? '목표로 묶은 일' : `${store.name} 목표 진척`}</h2>
+      <button className="button secondary" type="button" aria-label="목표 진척 다시 확인하기" disabled={busy} onClick={() => { void reload(); }}>
+        {empty ? '다시 확인' : '목표 진척 다시 확인하기'}
       </button>
+      </div>
+      {!empty && <p className="reg-hint">목표로 묶어 맡긴 업무가 지금 어떤 상태인지 세어 보여 줘요.</p>}
       {error ? <p role="alert">{error}</p> : null}
       {busy ? <p role="status" aria-busy="true">목표 진척을 불러오고 있어요.</p> : null}
-      {!busy && !error && goals.length === 0 ? <p className="reg-hint">아직 목표로 묶어 맡긴 일이 없어요.</p> : null}
+      {empty ? <p className="reg-hint">아직 목표로 묶어 맡긴 일이 없어요.</p> : null}
       {goals.map((goal) => <GoalCard key={goal.key} goal={goal} />)}
     </section>
   );

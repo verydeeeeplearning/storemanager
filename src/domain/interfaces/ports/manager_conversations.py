@@ -14,8 +14,12 @@ if TYPE_CHECKING:
         MessageAcceptedReceipt,
         MessageProcessingReceipt,
     )
+    from src.domain.entities.manager_conversation_activity import ConversationActivity
     from src.domain.interfaces.ports.work_plan_authoring import AuthoringIdentity
-    from src.domain.services.conversation_cursor import ConversationListCursor
+    from src.domain.services.conversation_cursor import (
+        ConversationActivityCursor,
+        ConversationListCursor,
+    )
 
 
 class ManagerConversationRepositoryPort(Protocol):
@@ -29,6 +33,21 @@ class ManagerConversationRepositoryPort(Protocol):
     No HTTP success may precede commit. Body references are privacy-processed,
     tenant/owner-bound content, not unverified references accepted from clients.
     """
+
+    def activities(
+        self,
+        conversation_id: str,
+        access: ConversationAccess,
+        *,
+        as_of: datetime,
+        before: ConversationActivityCursor | None,
+        limit: int,
+        now: datetime,
+    ) -> tuple[ConversationActivity, ...]: ...
+
+    def message_sequence(
+        self, conversation_id: str, message_id: str, access: ConversationAccess, *, now: datetime
+    ) -> int | None: ...
 
     def create(
         self,
@@ -109,6 +128,11 @@ class ManagerConversationStorePort(ManagerConversationRepositoryPort, Protocol):
         request_hash: str,
         now: datetime,
         selected_store_id: str | None = None,
+        interaction_mode: str | None = None,
+        interaction_choice_required: bool = False,
+        target_case_id: str | None = None,
+        selected_workflow_id: str | None = None,
+        expected_workflow_revision: int | None = None,
     ) -> MessageAcceptedReceipt:
         """Privacy preparation + private content + message + receipt commit atomically."""
         ...

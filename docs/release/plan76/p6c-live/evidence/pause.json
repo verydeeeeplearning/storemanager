@@ -1,0 +1,17 @@
+{
+  "status": "paused_by_user",
+  "at": "2026-11-04T17:43:26.3067365+09:00",
+  "instruction": "일단 중지해보자 나중에 할께",
+  "harness_complete": false,
+  "last_harness_progress_percent": 41,
+  "final_full_gate_passed": false,
+  "owned_harness_process_tree_stopped": true,
+  "evaluation_ports_closed": [
+    20290,
+    20390,
+    20489
+  ],
+  "real_provider_requests": 6,
+  "cloud_resources_created": false,
+  "next": "Resume only on explicit user instruction; inspect current source/process state, run harness recovery and final full gate. Do not rerun paid model work merely to replace failed test assertions."
+}

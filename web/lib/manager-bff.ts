@@ -464,7 +464,7 @@ export function delegationPolicyMutation(value: unknown): JsonRecord | null {
 }
 
 export type FeatureMutationKind =
-  | 'operation-template' | 'operation-evidence' | 'operation-waive'
+  | 'operation-template' | 'operation-evidence' | 'operation-evidence-decision' | 'operation-waive'
   | 'operation-reassign' | 'operation-notification-preview'
   // 🔴 C5 Phase 1 — 세션 수명주기. 서비스에는 있었는데 문이 없어 점검이 시작될 수 없었다.
   | 'operation-session' | 'operation-session-open' | 'operation-session-close'
@@ -474,14 +474,24 @@ export type FeatureMutationKind =
   | 'staff-task-auto-assign'
   | 'schedule-cycle' | 'schedule-draft' | 'vacancy-detect'
   | 'vacancy-response' | 'vacancy-withdrawal' | 'vacancy-objection' | 'vacancy-fairness-review'
+  // 결원에서 대체 근무자를 고르고 확정 근무표의 개정 초안을 만든다 (P71-F019).
+  | 'vacancy-selection' | 'vacancy-revision-draft'
   // 🔴 C6 Phase 3 — 직원 근무 가능 입력. 백엔드 문은 있었는데 그 문을 열 `cycle_id`·
   //    `expected_version` 을 **직원에게 알려 주는 읽기가 없어** 부를 수 없었다.
   | 'schedule-availability'
   // 🔴 C6 Phase 5 — 확정 승인 요청. 초안을 승인 검토함으로 올리는 **유일한** 문인데
   //    웹 소비자가 0건이라, 만든 초안이 어디로도 가지 못했다.
   | 'schedule-approval-request' | 'schedule-acknowledgement'
+  // 직원 이견과 점주 답변 (P71-F022). 이견은 근무표를 바꾸지 않는다.
+  | 'schedule-objection' | 'schedule-objection-response'
+  // 점주가 요일별 필요 인원을 저장한다. 근무표의 부족 구간은 이 값으로 서버가 계산한다 (P71-F018).
+  | 'staffing-demand'
   | 'attendance-correction' | 'attendance-decision' | 'attendance-dispute'
   | 'attendance-withdraw' | 'attendance-clock-in' | 'attendance-clock-out'
+  // 끝난 확정 근무에 기록이 없을 때 관리자가 '기록 없음' 행을 연다 (P71-F020).
+  | 'attendance-open-record'
+  // 퇴근을 누르지 않은 출근 세션을 점주가 퇴근 시각을 입력해 닫는다 (P71-F020).
+  | 'attendance-close-session'
   | 'dossier-create' | 'dossier-answers' | 'dossier-preparation'
   // 점주가 공고 원문을 읽고 요건을 확인했다는 기록 (P71-F030 후보 3).
   | 'grant-requirement-confirmation'
@@ -555,6 +565,10 @@ export function featureMutation(
   //    검사는 상류가 다시 한다. 여기서 막는 이유는 422 가 화면에 *"보내지 못했습니다"*
   //    로만 보이기 때문이다.
   const availabilityWindow: Check = (item) => shape(item, { start_at: isoTime, end_at: isoTime });
+  const demandSlot: Check = (item) => shape(item, {
+    weekday: integer(1, 7), start_minute: integer(0, 1439),
+    end_minute: integer(1, 1440), required: integer(1, 100),
+  });
   // 🔒 재고 한 줄. `confidence` 는 0..1 이고 `dailyUsageUnits` 는 소수를 받는다
   //    (하루 0.5개씩 나가는 품목이 있다 — 정수로 좁히면 그 품목은 발주 판단에서 빠진다).
   const inventoryLine: Check = (item) => shape(item, {
@@ -663,11 +677,18 @@ export function featureMutation(
       });
       // 🔒 `retentionUntil` 은 **선택**이다 — 보존 기간은 서버 정책이 정한다(C5 Phase 4).
       //    필수로 두면 화면이 개인정보 보존 정책의 출처가 된다.
+      // 🔒 사진 증빙의 해시·촬영 시각은 서버가 보관한 사진의 값이다. 사진은 `observedAt`·
+      //    `contentSha256` 없이 `manual-check:<id>` 만 보내고, 판정 참조와 신뢰도는 받지
+      //    않는다(점주의 판정으로만 완료된다). 보내면 서버가 거절하므로 여기서 먼저 막는다.
       case 'operation-evidence': return shape(value, {
         ...expectedVersion, evidenceRef: opaque, kind: literal('check', 'text', 'photo', 'acknowledgment'),
-        observedAt: isoTime, contentSha256: hash, targetStatus: literal('done', 'missing', 'uncertain', 'rejected'),
+        targetStatus: literal('done', 'missing', 'uncertain', 'rejected'),
         deterministicCheckRefs: list(opaque, 0, 50), purpose: literal('operation_evidence'),
-      }, { retentionUntil: isoTime, visionJudgmentRef: opaque, visionConfidence: number(0, 1), consentRef: opaque });
+      }, { observedAt: isoTime, contentSha256: hash, retentionUntil: isoTime, consentRef: opaque });
+      // 🔒 점주가 항목에 붙은 사진 한 장을 판정한다. 완료는 이 판정으로만 일어난다.
+      case 'operation-evidence-decision': return shape(value, {
+        ...expectedVersion, evidenceRef: opaque, decision: literal('pass', 'fail'), idempotencyKey: text(8, 200),
+      }, { note: text(1, 500) });
       case 'operation-session':
         if (value !== null && typeof value === 'object' && ('declarationRef' in value || 'expectedContentSha256' in value)) return explicitSessionCommand(value);
         return shape(value, {
@@ -781,6 +802,19 @@ export function featureMutation(
         expected_draft_version: integer(1),
         expected_content_sha256: text(64, 64, /^[0-9a-f]{64}$/), idempotency_key: idempotency,
       });
+      case 'schedule-objection': return shape(value, {
+        expected_draft_version: integer(1),
+        expected_content_sha256: text(64, 64, /^[0-9a-f]{64}$/),
+        reason: text(1, 1000), idempotency_key: idempotency,
+      }, { assignment_id: text(1, 200) });
+      case 'schedule-objection-response': return shape(value, {
+        outcome: literal('noted_no_change', 'revision_planned'),
+        note: text(1, 1000), idempotency_key: idempotency,
+      });
+      case 'staffing-demand': return shape(value, {
+        store_id: uuid, expected_version: integer(0), idempotency_key: idempotency,
+        slots: list(demandSlot, 1, 100),
+      });
       case 'schedule-approval-request': return shape(value, {
         execute_before: isoTime, idempotency_key: idempotency,
       }, { expected_cost_per_recipient_krw: integer(0, 100_000) });
@@ -796,6 +830,12 @@ export function featureMutation(
       case 'vacancy-withdrawal': return shape(value, {
         reason: text(1, 500), idempotency_key: idempotency,
       });
+      // 🔒 직원 id 하나만 보낸다. 자리 점유와 제한 조건 재검증은 서버가 한다.
+      case 'vacancy-selection': return shape(value, {
+        candidate_id: text(1, 120), idempotency_key: idempotency,
+      });
+      // 🔒 선택 제안 id 하나만 보낸다. 배정과 시간은 서버가 확정 근무표에서 가져온다.
+      case 'vacancy-revision-draft': return shape(value, { selection_proposal_id: uuid });
       case 'vacancy-fairness-review': return shape(value, {
         objection_id: uuid, outcome: literal('confirmed_fair', 'adjustment_required'),
         reason: text(1, 1000), idempotency_key: idempotency,
@@ -818,6 +858,12 @@ export function featureMutation(
       //    시각도 직원 id 도 없다 — 받으면 안 된다. 클라이언트가 시각을 정하면 근태가
       //    클라이언트 시계에 달리고, 직원 id 를 받으면 남의 근태를 찍을 수 있다.
       case 'attendance-clock-in': return shape(value, { storeId: uuid });
+      // 🔒 직원·날짜·계획 시간은 서버가 확정 근무에서 가져온다. 본문에는 근무 id 뿐이다.
+      case 'attendance-open-record': return shape(value, { storeId: uuid, shiftId: uuid });
+      // 🔒 직원·날짜·계획은 받지 않는다. 퇴근 시각과 입력 사유만 사람이 정한다.
+      case 'attendance-close-session': return shape(value, {
+        storeId: uuid, actualOut: isoTime, breakMinutes: integer(0, 1440), reason: text(1, 500),
+      }, { earlyLeaveReason: text(1, 500) });
       case 'attendance-clock-out': return shape(value, { storeId: uuid }, {
         breakMinutes: integer(0, 1440), earlyLeaveReason: text(1, 500),
       });

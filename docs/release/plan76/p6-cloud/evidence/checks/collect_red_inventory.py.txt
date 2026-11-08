@@ -1,0 +1,16 @@
+import json
+import subprocess
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[2]
+scratch = Path(__file__).resolve().parent
+gate = scratch / 'run_full_gate.py'
+context = {'__file__': str(gate)}
+exec(gate.read_text('utf-8').split('raw = subprocess.check_output([')[0], context)
+log = scratch / 'awaiting-impl-20261105.log'
+with log.open('w', encoding='utf-8') as stream:
+    result = subprocess.run(['uv', 'run', '--frozen', '--no-sync', 'pytest', 'test', '-m',
+                             'awaiting_impl', '--collect-only'], cwd=root, env=context['env'],
+                            stdout=stream, stderr=subprocess.STDOUT)
+print(json.dumps({'exit': result.returncode, 'log': log.relative_to(root).as_posix()}))
+raise SystemExit(0 if result.returncode in (0, 5) else result.returncode)

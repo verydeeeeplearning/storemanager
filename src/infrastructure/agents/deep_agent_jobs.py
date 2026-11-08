@@ -29,6 +29,7 @@ import hashlib
 import json
 import re
 from collections.abc import Mapping, Sequence
+from contextlib import nullcontext
 from dataclasses import asdict, dataclass
 from typing import Any, Literal
 from uuid import NAMESPACE_URL, uuid4, uuid5
@@ -327,79 +328,94 @@ class PostgresDeepAgentJobStore:
         *,
         worker_id: str,
         scope: TenantScope,
+        job_id: str | None = None,
+        execution_backend: Literal["local", "langsmith"] = "local",
+        connection: Any = None,
     ) -> Mapping[str, Any] | None:
         """Claim one queued/expired job; concurrent workers receive disjoint rows."""
 
         _require_worker(worker_id)
-        with self.conn_factory() as conn, conn.transaction():
-            scope.apply(conn)
-            with conn.cursor(row_factory=dict_row) as cur:
-                cur.execute(
-                    """
+        if execution_backend not in {"local", "langsmith"} or (
+            execution_backend == "langsmith" and job_id is None
+        ):
+            raise ValueError("remote job adoption requires its canonical job id")
+        with nullcontext(connection) if connection is not None else self.conn_factory() as conn:
+            with conn.transaction():
+                scope.apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    cur.execute(
+                        """
                     UPDATE deep_agent_jobs SET
                       status='failed',lease_owner=NULL,lease_expires_at=NULL,
                       error_code='version_unavailable',finished_at=now(),updated_at=now()
                     WHERE tenant_id=%s AND status IN ('queued','running')
+                      AND execution_backend='local'
+                      AND (%s::uuid IS NULL OR job_id=%s::uuid)
                       AND (
                         executable_digest IS NULL
                         OR executable_digest !~ '^sha256:[0-9a-f]{64}$'
                       )
                     RETURNING job_id
                     """,
-                    (scope.tenant_id,),
-                )
-                for unavailable in cur.fetchall():
-                    self._append_event(
-                        cur,
-                        tenant_id=scope.tenant_id,
-                        job_id=str(unavailable["job_id"]),
-                        event_name="failed",
-                        details={"error_code": "version_unavailable"},
+                        (scope.tenant_id, job_id, job_id),
                     )
-                cur.execute(
-                    """
+                    for unavailable in cur.fetchall():
+                        self._append_event(
+                            cur,
+                            tenant_id=scope.tenant_id,
+                            job_id=str(unavailable["job_id"]),
+                            event_name="failed",
+                            details={"error_code": "version_unavailable"},
+                        )
+                    cur.execute(
+                        """
                     UPDATE deep_agent_jobs SET
                       status='timed_out',lease_owner=NULL,lease_expires_at=NULL,
                       error_code='deadline_exceeded',finished_at=now(),updated_at=now()
                     WHERE tenant_id=%s AND status IN ('queued','running')
+                      AND execution_backend='local'
+                      AND (%s::uuid IS NULL OR job_id=%s::uuid)
                       AND deadline_at <= now()
                     RETURNING job_id
                     """,
-                    (scope.tenant_id,),
-                )
-                for expired in cur.fetchall():
-                    self._append_event(
-                        cur,
-                        tenant_id=scope.tenant_id,
-                        job_id=str(expired["job_id"]),
-                        event_name="timed_out",
-                        details={"error_code": "deadline_exceeded"},
+                        (scope.tenant_id, job_id, job_id),
                     )
-                cur.execute(
-                    """
+                    for expired in cur.fetchall():
+                        self._append_event(
+                            cur,
+                            tenant_id=scope.tenant_id,
+                            job_id=str(expired["job_id"]),
+                            event_name="timed_out",
+                            details={"error_code": "deadline_exceeded"},
+                        )
+                    cur.execute(
+                        """
                     UPDATE deep_agent_jobs SET
                       status='failed',lease_owner=NULL,lease_expires_at=NULL,
                       error_code='max_attempts_exhausted',finished_at=now(),updated_at=now()
-                    WHERE tenant_id=%s AND status='running'
+                    WHERE tenant_id=%s AND status='running' AND execution_backend='local'
+                      AND (%s::uuid IS NULL OR job_id=%s::uuid)
                       AND lease_expires_at < now() AND attempts >= max_attempts
                       AND deadline_at > now()
                     RETURNING job_id
                     """,
-                    (scope.tenant_id,),
-                )
-                for exhausted in cur.fetchall():
-                    self._append_event(
-                        cur,
-                        tenant_id=scope.tenant_id,
-                        job_id=str(exhausted["job_id"]),
-                        event_name="failed",
-                        details={"error_code": "max_attempts_exhausted"},
+                        (scope.tenant_id, job_id, job_id),
                     )
-                cur.execute(
-                    """
+                    for exhausted in cur.fetchall():
+                        self._append_event(
+                            cur,
+                            tenant_id=scope.tenant_id,
+                            job_id=str(exhausted["job_id"]),
+                            event_name="failed",
+                            details={"error_code": "max_attempts_exhausted"},
+                        )
+                    cur.execute(
+                        """
                     WITH candidate AS (
                       SELECT job_id FROM deep_agent_jobs
-                      WHERE tenant_id=%(tenant_id)s
+                      WHERE tenant_id=%(tenant_id)s AND execution_backend='local'
+                        AND (%(job_id)s::uuid IS NULL OR job_id=%(job_id)s::uuid)
+                        AND (%(backend)s='local' OR status='queued')
                         AND (
                           status='queued'
                           OR (status='running' AND lease_expires_at < now())
@@ -410,30 +426,32 @@ class PostgresDeepAgentJobStore:
                       LIMIT 1
                     )
                     UPDATE deep_agent_jobs AS jobs SET
-                      status='running',attempts=jobs.attempts+1,
+                      status='running',attempts=jobs.attempts+1,execution_backend=%(backend)s,
                       lease_owner=%(worker_id)s,
                       lease_expires_at=now() + make_interval(secs => %(lease_seconds)s),
                       started_at=COALESCE(jobs.started_at,now()),error_code=NULL,updated_at=now()
                     FROM candidate WHERE jobs.job_id=candidate.job_id
                     RETURNING jobs.*
                     """,
-                    {
-                        "tenant_id": scope.tenant_id,
-                        "worker_id": worker_id,
-                        "lease_seconds": self.lease_seconds,
-                    },
-                )
-                row = cur.fetchone()
-                if row is None:
-                    return None
-                self._append_event(
-                    cur,
-                    tenant_id=scope.tenant_id,
-                    job_id=str(row["job_id"]),
-                    event_name="claimed" if row["attempts"] == 1 else "reclaimed",
-                    details={"attempt": int(row["attempts"])},
-                )
-                return dict(row)
+                        {
+                            "tenant_id": scope.tenant_id,
+                            "worker_id": worker_id,
+                            "lease_seconds": self.lease_seconds,
+                            "job_id": job_id,
+                            "backend": execution_backend,
+                        },
+                    )
+                    row = cur.fetchone()
+                    if row is None:
+                        return None
+                    self._append_event(
+                        cur,
+                        tenant_id=scope.tenant_id,
+                        job_id=str(row["job_id"]),
+                        event_name="claimed" if row["attempts"] == 1 else "reclaimed",
+                        details={"attempt": int(row["attempts"])},
+                    )
+                    return dict(row)
 
     def assert_running(
         self,
@@ -506,6 +524,7 @@ class PostgresDeepAgentJobStore:
         provenance_refs: Sequence[str],
         usage: Mapping[str, int],
         scope: TenantScope,
+        connection: Any = None,
     ) -> None:
         _require_worker(worker_id)
         _require_ref(result_ref, field="result_ref")
@@ -523,93 +542,94 @@ class PostgresDeepAgentJobStore:
         ):
             raise ValueError("Deep Agent usage must be complete non-negative integers")
 
-        with self.conn_factory() as conn, conn.transaction():
-            scope.apply(conn)
-            with conn.cursor(row_factory=dict_row) as cur:
-                cur.execute(
-                    "SELECT status,lease_owner,lease_expires_at,deadline_at "
-                    "FROM deep_agent_jobs WHERE tenant_id=%s AND job_id=%s FOR UPDATE",
-                    (scope.tenant_id, job_id),
-                )
-                job = cur.fetchone()
-                cur.execute(
-                    "SELECT result_ref,output_digest FROM deep_agent_results "
-                    "WHERE tenant_id=%s AND job_id=%s",
-                    (scope.tenant_id, job_id),
-                )
-                existing = cur.fetchone()
-                if job is not None and job["status"] == "completed" and existing is not None:
-                    if (
-                        existing["result_ref"] == result_ref
-                        and existing["output_digest"] == output_digest
-                    ):
-                        return
-                    raise RuntimeError("Deep Agent completion replay changed result")
-                cur.execute(
-                    """
+        with nullcontext(connection) if connection is not None else self.conn_factory() as conn:
+            with conn.transaction():
+                scope.apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    cur.execute(
+                        "SELECT status,lease_owner,lease_expires_at,deadline_at "
+                        "FROM deep_agent_jobs WHERE tenant_id=%s AND job_id=%s FOR UPDATE",
+                        (scope.tenant_id, job_id),
+                    )
+                    job = cur.fetchone()
+                    cur.execute(
+                        "SELECT result_ref,output_digest FROM deep_agent_results "
+                        "WHERE tenant_id=%s AND job_id=%s",
+                        (scope.tenant_id, job_id),
+                    )
+                    existing = cur.fetchone()
+                    if job is not None and job["status"] == "completed" and existing is not None:
+                        if (
+                            existing["result_ref"] == result_ref
+                            and existing["output_digest"] == output_digest
+                        ):
+                            return
+                        raise RuntimeError("Deep Agent completion replay changed result")
+                    cur.execute(
+                        """
                     SELECT 1 FROM deep_agent_jobs
                     WHERE tenant_id=%s AND job_id=%s AND status='running'
                       AND lease_owner=%s AND lease_expires_at > now() AND deadline_at > now()
                     """,
-                    (scope.tenant_id, job_id, worker_id),
-                )
-                if cur.fetchone() is None:
-                    raise DeepAgentCancelled("Deep Agent completion lost its lease")
-                # Actual gateway charges take precedence over graph-state counters.
-                cur.execute(
-                    "SELECT count(*) AS model_calls,"
-                    "COALESCE(sum(actual_input_tokens),0) AS input_tokens,"
-                    "COALESCE(sum(actual_output_tokens),0) AS output_tokens,"
-                    "COALESCE(sum(actual_cost_krw),0) AS cost_krw,"
-                    "COALESCE(sum(actual_latency_ms),0) AS latency_ms "
-                    "FROM model_budget_reservations WHERE tenant_id=%s "
-                    "AND deep_agent_job_id=%s AND status='settled'",
-                    (scope.tenant_id, job_id),
-                )
-                charged = cur.fetchone()
-                if charged["model_calls"]:
-                    usage = {**usage, **{name: int(value) for name, value in charged.items()}}
-                cur.execute(
-                    """
+                        (scope.tenant_id, job_id, worker_id),
+                    )
+                    if cur.fetchone() is None:
+                        raise DeepAgentCancelled("Deep Agent completion lost its lease")
+                    # Actual gateway charges take precedence over graph-state counters.
+                    cur.execute(
+                        "SELECT count(*) AS model_calls,"
+                        "COALESCE(sum(actual_input_tokens),0) AS input_tokens,"
+                        "COALESCE(sum(actual_output_tokens),0) AS output_tokens,"
+                        "COALESCE(sum(actual_cost_krw),0) AS cost_krw,"
+                        "COALESCE(sum(actual_latency_ms),0) AS latency_ms "
+                        "FROM model_budget_reservations WHERE tenant_id=%s "
+                        "AND deep_agent_job_id=%s AND status='settled'",
+                        (scope.tenant_id, job_id),
+                    )
+                    charged = cur.fetchone()
+                    if charged["model_calls"]:
+                        usage = {**usage, **{name: int(value) for name, value in charged.items()}}
+                    cur.execute(
+                        """
                     INSERT INTO deep_agent_results(
                       result_id,tenant_id,job_id,result_ref,output_schema_ref,output_digest,
                       artifact_refs,provenance_refs,usage
                     ) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)
                     """,
-                    (
-                        str(uuid4()),
-                        scope.tenant_id,
-                        job_id,
-                        result_ref,
-                        output_schema_ref,
-                        output_digest,
-                        Jsonb(list(artifacts)),
-                        Jsonb(list(provenance)),
-                        Jsonb(dict(usage)),
-                    ),
-                )
-                cur.execute(
-                    """
+                        (
+                            str(uuid4()),
+                            scope.tenant_id,
+                            job_id,
+                            result_ref,
+                            output_schema_ref,
+                            output_digest,
+                            Jsonb(list(artifacts)),
+                            Jsonb(list(provenance)),
+                            Jsonb(dict(usage)),
+                        ),
+                    )
+                    cur.execute(
+                        """
                     UPDATE deep_agent_jobs SET
                       status='completed',lease_owner=NULL,lease_expires_at=NULL,
                       error_code=NULL,finished_at=now(),updated_at=now()
                     WHERE tenant_id=%s AND job_id=%s
                     """,
-                    (scope.tenant_id, job_id),
-                )
-                self._append_event(
-                    cur,
-                    tenant_id=scope.tenant_id,
-                    job_id=job_id,
-                    event_name="completed",
-                    details={
-                        "result_ref": result_ref,
-                        "output_digest": output_digest,
-                        "model_calls": int(usage["model_calls"]),
-                        "tool_calls": int(usage["tool_calls"]),
-                        "subagent_calls": int(usage["subagent_calls"]),
-                    },
-                )
+                        (scope.tenant_id, job_id),
+                    )
+                    self._append_event(
+                        cur,
+                        tenant_id=scope.tenant_id,
+                        job_id=job_id,
+                        event_name="completed",
+                        details={
+                            "result_ref": result_ref,
+                            "output_digest": output_digest,
+                            "model_calls": int(usage["model_calls"]),
+                            "tool_calls": int(usage["tool_calls"]),
+                            "subagent_calls": int(usage["subagent_calls"]),
+                        },
+                    )
 
     def fail(
         self,
@@ -619,15 +639,17 @@ class PostgresDeepAgentJobStore:
         status: Literal["failed", "timed_out", "budget_exhausted"],
         error_code: str,
         scope: TenantScope,
+        connection: Any = None,
     ) -> bool:
         _require_worker(worker_id)
         if status not in _FAILURE or not _ERROR.fullmatch(error_code):
             raise ValueError("invalid Deep Agent failure status or error code")
-        with self.conn_factory() as conn, conn.transaction():
-            scope.apply(conn)
-            with conn.cursor(row_factory=dict_row) as cur:
-                cur.execute(
-                    """
+        with nullcontext(connection) if connection is not None else self.conn_factory() as conn:
+            with conn.transaction():
+                scope.apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    cur.execute(
+                        """
                     UPDATE deep_agent_jobs SET
                       status=%s,lease_owner=NULL,lease_expires_at=NULL,error_code=%s,
                       finished_at=now(),updated_at=now()
@@ -636,50 +658,52 @@ class PostgresDeepAgentJobStore:
                       AND deadline_at > now()
                     RETURNING job_id
                     """,
-                    (status, error_code, scope.tenant_id, job_id, worker_id),
-                )
-                if cur.fetchone() is None:
-                    return False
-                self._append_event(
-                    cur,
-                    tenant_id=scope.tenant_id,
-                    job_id=job_id,
-                    event_name=status,
-                    details={"error_code": error_code},
-                )
-                return True
+                        (status, error_code, scope.tenant_id, job_id, worker_id),
+                    )
+                    if cur.fetchone() is None:
+                        return False
+                    self._append_event(
+                        cur,
+                        tenant_id=scope.tenant_id,
+                        job_id=job_id,
+                        event_name=status,
+                        details={"error_code": error_code},
+                    )
+                    return True
 
     def cancel(
         self,
         *,
         job_id: str,
         scope: TenantScope,
+        connection: Any = None,
     ) -> bool:
         """Outer LangGraph authority may cancel, but a child can never self-cancel."""
 
-        with self.conn_factory() as conn, conn.transaction():
-            scope.apply(conn)
-            with conn.cursor(row_factory=dict_row) as cur:
-                cur.execute(
-                    """
+        with nullcontext(connection) if connection is not None else self.conn_factory() as conn:
+            with conn.transaction():
+                scope.apply(conn)
+                with conn.cursor(row_factory=dict_row) as cur:
+                    cur.execute(
+                        """
                     UPDATE deep_agent_jobs SET
                       status='cancelled',lease_owner=NULL,lease_expires_at=NULL,
                       error_code='cancelled',finished_at=now(),updated_at=now()
                     WHERE tenant_id=%s AND job_id=%s AND status IN ('queued','running')
                     RETURNING job_id
                     """,
-                    (scope.tenant_id, job_id),
-                )
-                if cur.fetchone() is None:
-                    return False
-                self._append_event(
-                    cur,
-                    tenant_id=scope.tenant_id,
-                    job_id=job_id,
-                    event_name="cancelled",
-                    details={"error_code": "cancelled"},
-                )
-                return True
+                        (scope.tenant_id, job_id),
+                    )
+                    if cur.fetchone() is None:
+                        return False
+                    self._append_event(
+                        cur,
+                        tenant_id=scope.tenant_id,
+                        job_id=job_id,
+                        event_name="cancelled",
+                        details={"error_code": "cancelled"},
+                    )
+                    return True
 
     def load(self, *, job_id: str, scope: TenantScope) -> Mapping[str, Any]:
         with self.conn_factory() as conn, conn.transaction():

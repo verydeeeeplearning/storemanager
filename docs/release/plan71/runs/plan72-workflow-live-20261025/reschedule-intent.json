@@ -1,0 +1,135 @@
+{
+  "draft": "4839209a-f1f8-40e6-b805-674ac3e56ef6",
+  "activate": "93e19c0b-6b2c-4267-b040-65964dff8831",
+  "due": "2026-10-25 22:02:00+09:00",
+  "before": {
+    "workflow_id": "acb1f859-26ca-4a9d-82a4-1e9493969f15",
+    "store_id": "22222222-2222-4222-8222-222222222222",
+    "draft_revision": 2,
+    "active_revision": 2,
+    "layout_revision": 1,
+    "state": "active",
+    "title": "재고 부족 확인 · 합성 매장",
+    "definition": {
+      "edges": [
+        {
+          "id": "e_start_next",
+          "branch": "next",
+          "source": "start",
+          "target": "read_inventory"
+        },
+        {
+          "id": "e_read_inventory_next",
+          "branch": "next",
+          "source": "read_inventory",
+          "target": "calc_shortage"
+        },
+        {
+          "id": "e_calc_shortage_next",
+          "branch": "next",
+          "source": "calc_shortage",
+          "target": "verify_source"
+        },
+        {
+          "id": "e_verify_source_next",
+          "branch": "next",
+          "source": "verify_source",
+          "target": "decide_order"
+        },
+        {
+          "id": "e_decide_order_yes",
+          "branch": "yes",
+          "source": "decide_order",
+          "target": "notify_urgent"
+        },
+        {
+          "id": "e_decide_order_no",
+          "branch": "no",
+          "source": "decide_order",
+          "target": "notify_record"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "start",
+          "type": "start",
+          "label": "시작",
+          "parameters": {}
+        },
+        {
+          "id": "read_inventory",
+          "type": "read",
+          "label": "재고 자료 확인",
+          "parameters": {
+            "source": "store_inventory"
+          }
+        },
+        {
+          "id": "calc_shortage",
+          "type": "calculate",
+          "label": "부족 품목 수 계산",
+          "parameters": {
+            "operation": "inventory_shortage"
+          }
+        },
+        {
+          "id": "verify_source",
+          "type": "verify",
+          "label": "원천 대조 확인",
+          "parameters": {
+            "check": "source_reconciliation"
+          }
+        },
+        {
+          "id": "decide_order",
+          "type": "decide",
+          "label": "발주 검토 Decision",
+          "parameters": {
+            "question": "오늘 바로 발주를 검토해야 하나요?"
+          }
+        },
+        {
+          "id": "notify_urgent",
+          "type": "notify",
+          "label": "바로 발주 검토 알림",
+          "parameters": {
+            "channel": "in_app"
+          }
+        },
+        {
+          "id": "notify_record",
+          "type": "notify",
+          "label": "기록용 앱 알림",
+          "parameters": {
+            "channel": "in_app"
+          }
+        }
+      ],
+      "title": "재고 부족 확인 · 합성 매장",
+      "trigger": {
+        "kind": "daily",
+        "time": "21:26",
+        "timezone": "Asia/Seoul"
+      },
+      "schema_version": 1
+    },
+    "layout": {
+      "positions": []
+    },
+    "semantic_digest": "09608fa2e1ee7ae04dcc0ad794ffd2c8836901ab4446b36511c437812080179c",
+    "validation": {
+      "valid": true,
+      "issues": []
+    },
+    "updated_at": "2026-10-25T12:14:58.153254+00:00",
+    "control_version": 1,
+    "cancellation_epoch": 0,
+    "schedule": {
+      "next_due_at": "2026-10-26T12:26:00+00:00",
+      "timezone": "Asia/Seoul",
+      "activation_command_id": "a02125f4-256d-5947-9378-b3c92ccc4ef8",
+      "last_error": null,
+      "last_checked_at": "2026-10-25T12:30:58.359733+00:00"
+    }
+  }
+}

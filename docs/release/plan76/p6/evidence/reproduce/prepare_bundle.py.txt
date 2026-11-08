@@ -1,0 +1,72 @@
+import hashlib
+import json
+import shutil
+import subprocess
+from datetime import UTC, datetime
+from importlib.metadata import version
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[2]
+scratch = Path(__file__).resolve().parent
+out = root / 'docs/release/plan76/p6/evidence'
+out.mkdir(parents=True, exist_ok=True)
+owned = [
+    '.github/workflows/web-deploy.yml', '.github/workflows/plan76-deployment-checks.yml',
+    'package.json', 'web/vercel.json', 'web/deployment-targets.json',
+    'web/scripts/check-deployment.mjs', 'web/scripts/check-deployment.test.mjs',
+    'test/unit/deploy/test_plan76_web_delivery.py',
+]
+baseline = json.loads((root / 'docs/release/plan76/p5/evidence/full-gate.json').read_text('utf-8'))['source_after']
+generated = root / 'web/next-env.d.ts'
+canonical = generated.read_bytes().replace(b'./.next/dev/types/routes.d.ts', b'./.next/types/routes.d.ts')
+assert hashlib.sha256(canonical).hexdigest() == baseline['web/next-env.d.ts']
+generated.write_bytes(canonical)  # Reconcile only Next dev's generated path to the verified build baseline.
+drift = [p for p, digest in baseline.items() if not (root / p).is_file() or hashlib.sha256((root / p).read_bytes()).hexdigest() != digest]
+assert set(drift) <= set(owned), drift
+common = root / 'docs/release/plan76/HANDOFF_next_agent_20261101.md'
+text = common.read_text('utf-8')
+old = '상태: P5 로컬 구조·합성 경로·비DB 전체 게이트 확인, 운영 조립 미연결'
+assert old in text
+text = text.replace(old, '상태: P6 웹 배포 준비 1차·묶음 검사 대기, 운영 조립·실제 배포 미완료', 1)
+text = text.replace('> **최신 상태:**', '> **P5 기준:**', 1)
+marker = '\n> **P5 기준:**'
+assert marker in text
+text = text.replace(marker, '''
+> **최신 상태:** 사용자 지시로 P6의 독립적인 웹 배포 준비를 구현했습니다. [P6 준비 검증](p6/REPORT_p6_preparation_20261104.md)과 [배포·인수 절차](p6/RUNBOOK_deployment_20261104.md)를 먼저 읽습니다. Vercel `web/`·서울 `icn1`·환경별 pin·빌드 전 검사를 추가하고 Git 자동 배포와 기존 Cloud Run web 배포 job을 껐습니다. 관련 배포 검사 486개·Node 8개·기존 브리핑 브라우저 5개가 통과했습니다. 최종 소스를 고정해 전체 게이트를 실행할 예정입니다. 실제 운영 소유자 조립은 여전히 미연결이며 P6 전체 완료가 아닙니다.
+
+대상 pin은 모두 null이라 실제 Vercel 빌드는 차단됩니다. CI는 작성만 했으며 원격 실행하지 않았습니다. Terraform web 선언은 동결 잔여입니다. D62-12·배포·비용 승인 경계, 기본 OFF, lock·공유 환경과 P0 배포는 유지합니다. 이번에 Agent 실행 코드를 바꾸거나 새 모델/Native run을 만들지 않았습니다.
+
+아래 P5 수치는 이전 단계의 근거입니다. P6의 현재 검사 상태는 위 P6 검증 기록을 따릅니다.
+''' + marker, 1)
+text = text.replace('최종 `pnpm run verify:full`은 2026-11-04 01:32:32', 'P5 최종 `pnpm run verify:full`은 2026-11-04 01:32:32', 1)
+common.write_text(text, 'utf-8')
+index = root / 'docs/plans/PLAN_00_index.md'
+text = index.read_text('utf-8')
+rows = [line for line in text.splitlines() if line.startswith('| PLAN_76 |')]
+assert len(rows) == 1
+text = text.replace(rows[0], '| PLAN_76 | Accepted | P6 웹 배포 준비 1차 구현 · 환경 격리/빌드 전 검사·CI·H9 반영 · 관련 검사 통과, 묶음 검사 대기 · W 미커밋 | Blocking | 운영 service principal/입력·lease·매니저/dossier 결과 소유자 미연결. Terraform 구 web·실제 PG·Cloud·배포/복귀·P7·운영 인수 잔여 | [P6 준비 검증](../release/plan76/p6/REPORT_p6_preparation_20261104.md), [배포 절차](../release/plan76/p6/RUNBOOK_deployment_20261104.md), [PLAN_76](PLAN_76_langsmith_agent_platform_migration.md) | 기본 OFF·대상 pin 미구성. 기존 승인 경계·lock·공유 환경 유지. GCP·배포·Engine·실모델 없음. PLAN71 미결 유지 | 2026-11-04 |', 1)
+index.write_text(text, 'utf-8')
+
+runner = (root / 'tmp/plan76-p5-20261103/run_full_gate.py').read_text('utf-8')
+runner = runner.replace('plan76/p5/evidence', 'plan76/p6/evidence').replace('plan76-p5-20261103/full-gate.log', 'plan76-p6-20261104/full-gate.log')
+runner = runner.replace('"src", "agents", "test", "web", "scripts", "e2e", "archive/mobile",', '"src", "agents", "test", "web", "scripts", "e2e", "archive/mobile", ".github/workflows", "infra/terraform",')
+(scratch / 'run_full_gate.py').write_text(runner, 'utf-8')
+report = {
+    'at': datetime.now(UTC).isoformat(),
+    'head': subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),
+    'branch': subprocess.check_output(['git','branch','--show-current'],cwd=root,text=True).strip(),
+    'baseline': 'p5/evidence/full-gate.json:source_after',
+    'changed_existing_baseline_files': drift,
+    'owned_source_files': owned,
+    'additional_freeze_scope': ['.github/workflows', 'infra/terraform'],
+    'versions': {p: version(p) for p in ['langgraph', 'langgraph-api', 'langgraph-sdk', 'langchain', 'deepagents']},
+    'locks_unchanged': all(hashlib.sha256((root / p).read_bytes()).hexdigest() == baseline[p] for p in ['uv.lock','pnpm-lock.yaml','pyproject.toml']),
+    'agent_source_unchanged_from_p5': not any(p.startswith(('src/', 'agents/')) for p in drift),
+    'generated_next_types_reconciled_to_p5_build_hash': True,
+}
+(out / 'intake.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),'utf-8')
+for name in ['red.log','green.log','node-tests.log','eslint.log','deploy-tests.log','e2e.log','e2e-cli-error.log']:
+    dest = out / 'checks' / name
+    dest.parent.mkdir(exist_ok=True)
+    shutil.copy2(scratch / name, dest)
+print(json.dumps({k:v for k,v in report.items() if k not in {'versions','head','branch','baseline'}},ensure_ascii=False))

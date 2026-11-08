@@ -226,6 +226,11 @@ _ALLOWED: Final[dict[tuple[str, str], Allowed]] = {
         "위와 같다. 호출 시점의 privacy 판정, 예산, 감사는 게이트웨이가 한다.",
         "make_deepseek_provider",
     ),
+    ("src/infrastructure/model/deepseek_provider.py", "import:openai"): Allowed(
+        "ChatDeepSeek가 사용하는 SDK의 공개 예외 타입만 분류한다. "
+        "OpenAI 클라이언트 생성은 허용하지 않으며 아래 별도 센서로 import 이름을 제한한다.",
+        "make_deepseek_provider",
+    ),
     ("src/infrastructure/model/openai_provider.py", "import:openai"): Allowed(
         "vision 전송 계층이다. 게이트웨이의 provider로만 들어간다.",
         "make_openai_vision_provider",
@@ -281,6 +286,35 @@ def test_src_creates_no_model_outside_the_gateway_transports() -> None:
         + "\n모델 호출은 ModelGatewayPort 뒤의 전송 계층에서만 만든다. 정말 새 전송 계층이면 "
         "조립 함수와 이유를 적어 `_ALLOWED`에 올린다."
     )
+
+
+def test_deepseek_sdk_import_only_exposes_public_exception_types() -> None:
+    path = "src/infrastructure/model/deepseek_provider.py"
+    tree = ast.parse((_REPO_ROOT / path).read_text(encoding="utf-8"))
+    imports = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.ImportFrom)
+        and node.module
+        and (node.module == "openai" or node.module.startswith("openai."))
+    ]
+    assert imports
+    assert all(
+        node.module == "openai"
+        and {alias.name for alias in node.names} <= {"APIConnectionError", "APIStatusError"}
+        for node in imports
+    )
+    assert not any(
+        isinstance(node, ast.Import)
+        and any(alias.name == "openai" or alias.name.startswith("openai.") for alias in node.names)
+        for node in ast.walk(tree)
+    )
+    assert (path, "call:OpenAI") not in _ALLOWED
+    assert Finding(path, "call:OpenAI", 0) in {
+        Finding(finding.path, finding.rule, 0)
+        for finding in scan_source("from openai import OpenAI\nOpenAI()", path)
+        if (finding.path, finding.rule) not in _ALLOWED
+    }
 
 
 def test_every_allowed_entry_still_matches_something() -> None:

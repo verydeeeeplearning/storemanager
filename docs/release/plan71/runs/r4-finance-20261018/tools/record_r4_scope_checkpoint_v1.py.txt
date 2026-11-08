@@ -1,0 +1,93 @@
+import hashlib
+import json
+import re
+import subprocess
+import zipfile
+from datetime import UTC, datetime
+from pathlib import Path
+
+root = Path.cwd()
+folder = root / "docs/release/plan71/runs/r4-finance-20261018"
+output = folder / "tax-packet-w-candidate-v3.json"
+archive = folder / "r4-scope-checkpoint-v1.zip"
+assert not output.exists() and not archive.exists()
+
+
+def sha(body):
+    return hashlib.sha256(body).hexdigest()
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=root)
+
+
+changed = git("diff", "HEAD", "--name-only", "-z").decode("utf8").split("\0")
+added = git("ls-files", "--others", "--exclude-standard", "-z").decode("utf8").split("\0")
+source = {}
+for name in sorted(set(changed + added) - {""}):
+    if "/" not in name or name.startswith(("src/", "web/", "test/", "e2e/", "scripts/", "archive/mobile/")):
+        path = root / name
+        assert path.is_file(), name
+        source[name] = path.read_bytes()
+hashes = {name: sha(body) for name, body in source.items()}
+mutation = json.loads((folder / "r4-scope-state-mutations-v2.json").read_text(encoding="utf8"))
+assert mutation["all_sources_restored"] and len(mutation["mutations"]) == 3
+assert mutation["baseline"]["passed"] == mutation["restored"]["passed"] == 22
+assert all(item["detected"] and item["all_sources_restored"] and item["passed"] == 21 for item in mutation["mutations"])
+later = {name for name, digest in mutation["source_sha256"].items() if hashes[name] != digest}
+new_files = set(hashes) - set(mutation["source_sha256"])
+assert later == {"e2e/SSOT.md"}, later
+assert new_files == {"package.json", "e2e/tsconfig.json", "playwright.r4-scope.config.ts",
+    "e2e/r4-scope/data.json", "e2e/r4-scope/flows.spec.ts", "e2e/r4-scope/upstream.mjs"}, new_files
+web = (root / "tmp/tax-packet-w-web-v4.log").read_text(encoding="utf8")
+assert re.search(r"Tests\s+4194 passed\s*\|\s*6 skipped", web)
+assert "35 problems (0 errors, 35 warnings)" in web and "ELIFECYCLE" not in web
+assert "OpenAPI TypeScript contract is current:" in web
+browser = (root / "tmp/r4-scope-browser-v1.log").read_text(encoding="utf8")
+assert "3 passed (13.1s)" in browser and " failed" not in browser
+types = (root / "tmp/r4-scope-browser-types-v1.log").read_text(encoding="utf8")
+assert "tsc --noEmit -p ../e2e/tsconfig.json" in types and "error TS" not in types
+artifacts = list((root / "output/playwright/r4-scope").rglob("trace.zip"))
+assert len(artifacts) == 3
+images = list((root / "output/playwright/r4-scope").rglob("*.png"))
+assert len(images) == 2
+tools = folder / "tools"
+for filename in ("r4_scope_state_mutations_v1.py", "r4_scope_state_mutations_v2.py", "record_r4_scope_checkpoint_v1.py"):
+    path, target = root / "tmp" / filename, tools / (filename + ".txt")
+    assert not target.exists()
+    target.write_bytes(path.read_bytes())
+evidence = set(artifacts + images)
+for pattern in ("r4-scope-state-*", "r4-scope-browser-*", "tax-packet-full-v1-*", "tax-packet-wiring-*", "tax-packet-w-web-v*.log"):
+    evidence.update(path for path in (root / "tmp").glob(pattern) if path.is_file())
+entries = {}
+with zipfile.ZipFile(archive, "x", zipfile.ZIP_DEFLATED) as bundle:
+    for name, body in source.items():
+        key = "source/" + name
+        bundle.writestr(key, body)
+        entries[key] = sha(body)
+    for path in sorted(evidence):
+        body = path.read_bytes()
+        key = "evidence/" + path.relative_to(root).as_posix()
+        bundle.writestr(key, body)
+        entries[key] = sha(body)
+output.write_text(json.dumps({
+    "at": datetime.now(UTC).isoformat(), "worktree": str(root),
+    "head": git("rev-parse", "HEAD").decode().strip(), "source_sha256": hashes,
+    "parent": "tax-packet-w-candidate-v2.json",
+    "changes": "Three R4 inputs reset by store/cycle/vacancy identity; request loaders return data and commit state in response callbacks. No lint exemptions or warning-limit increase.",
+    "verification": {
+        "red": "tmp/r4-scope-state-red-v1.log: 3 actual assertion failures and 16 passes",
+        "mutation": "r4-scope-state-mutations-v2.json: 3 detected, 22 restored, 185 protected sources restored",
+        "changed_after_mutation": sorted(later),
+        "added_to_snapshot_after_mutation": sorted(new_files),
+        "target_lint": "tmp/r4-scope-state-lint-v2.log: exit 0, zero warnings for the three components",
+        "web": "tmp/tax-packet-w-web-v4.log: exit 0; 356 passed/3 skipped files, 4194 passed/6 skipped tests; mock 6; frozen mobile 61; types, lint 35/35 and OpenAPI current",
+        "e2e_types": "tmp/r4-scope-browser-types-v1.log: exit 0 after adding the new browser suite",
+        "browser": "tmp/r4-scope-browser-v1.log: authentication 1 + customer flows 2, no retries, 13.1s, 375px without horizontal overflow; both screenshots inspected",
+    },
+    "browser_boundary": "Real Next.js app and Chromium; loopback synthetic SSR API and browser route responses; no product Agent, actual PG, provider, or external effect",
+    "prior_evidence": "Tax actual PG30 and wiring/API53 plus34 subtests belong to v2; Python production/test source is unchanged since that run. Tax PG9/UI6 mutations belong to v1 and are not new mutation results.",
+    "archive": {"path": archive.name, "sha256": sha(archive.read_bytes()), "entries": entries},
+    "status": "Local follow-up candidate. Clean verify:full remains required. F027, R3-B, R4/R5 and whole PLAN71 acceptance remain incomplete; no commit, deployment, DEV/E2E migration or model call.",
+}, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+print(output.relative_to(root), len(source), "sources; archive", archive.stat().st_size, "bytes")

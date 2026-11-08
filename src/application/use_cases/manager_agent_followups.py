@@ -63,14 +63,32 @@ class ManagerAgentFollowups:
         tool_call_id: str,
         *,
         conflicting_instructions: bool = False,
+        question_purpose: str = "facts",
+        artifact_ref: str | None = None,
+        expected_interaction_version: int | None = None,
     ) -> ManagerCase:
         self._assert_current(context)
+        if (
+            question_purpose == "facts"
+            and artifact_ref is None
+            and expected_interaction_version is None
+        ):
+            return self._repository.ask_owner(
+                context,
+                case_id,
+                question,
+                tool_call_id,
+                conflicting_instructions=conflicting_instructions,
+            )
         return self._repository.ask_owner(
             context,
             case_id,
             question,
             tool_call_id,
             conflicting_instructions=conflicting_instructions,
+            question_purpose=question_purpose,
+            artifact_ref=artifact_ref,
+            expected_interaction_version=expected_interaction_version,
         )
 
     def handover(

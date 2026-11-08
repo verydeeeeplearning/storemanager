@@ -1,6 +1,8 @@
+> 2026-10-29 정리: 종료 고객과 폐쇄 환경의 식별정보를 제거했습니다. 아래 내용은 작성 당시의 기록입니다.
+
 # 보안 감사 보고서 · 내 가게 매니저 (Store OS)
 
-**대상:** `src/` 백엔드 전체, `web/` 프런트, `infra/terraform/`, `.github/workflows/`, 마이그레이션 91개, 그리고 `store-os-prod` 프로젝트의 **실제 배포 상태**(gcloud 읽기 전용 조회)
+**대상:** `src/` 백엔드 전체, `web/` 프런트, `infra/terraform/`, `.github/workflows/`, 마이그레이션 91개, 그리고 `retired-project` 프로젝트의 **실제 배포 상태**(gcloud 읽기 전용 조회)
 
 **종합 위험도: 높음(HIGH)** — 치명적 1, 높음 6, 중간 12, 낮음 7 (코디네이터가 이미 찾은 3건 제외)
 
@@ -32,7 +34,7 @@
 ### [심각도: 치명적] 지식 플레인 VM이 마이그레이션 서비스 계정으로 돌고, 그 계정이 RLS 우회 DSN을 읽는다
 
 - **위치:** `infra/terraform/modules/data/main.tf:125-128`(SA 부착), `infra/terraform/envs/prod/main.tf:215`
-- **무엇이 잘못됐나:** `gcloud compute instances list`로 확인한 결과 `storeos-kp-db` 인스턴스가 `asia-northeast3-a`에서 RUNNING 상태이며, `store-os-migration@store-os-prod.iam.gserviceaccount.com`을 `cloud-platform` scope로 부착하고 있다. 선언이 아니라 실제 배포 상태다. 이 VM은 자체 호스팅 Postgres(Apache AGE)이고, `infra/terraform/modules/data/main.tf:91`이 인정하듯 백업과 패치가 수동이며 아직 구현되지 않았다. 그런데 여기 붙은 마이그레이션 SA는 `storeos-migration-dsn`을 읽을 수 있고, 그 DSN은 `infra/terraform/envs/prod/main.tf:255`가 직접 서술하듯 RLS를 무의미하게 만드는 소유자 권한이다.
+- **무엇이 잘못됐나:** `gcloud compute instances list`로 확인한 결과 `storeos-kp-db` 인스턴스가 `asia-northeast3-a`에서 RUNNING 상태이며, `store-os-migration@retired-project.iam.gserviceaccount.com`을 `cloud-platform` scope로 부착하고 있다. 선언이 아니라 실제 배포 상태다. 이 VM은 자체 호스팅 Postgres(Apache AGE)이고, `infra/terraform/modules/data/main.tf:91`이 인정하듯 백업과 패치가 수동이며 아직 구현되지 않았다. 그런데 여기 붙은 마이그레이션 SA는 `storeos-migration-dsn`을 읽을 수 있고, 그 DSN은 `infra/terraform/envs/prod/main.tf:255`가 직접 서술하듯 RLS를 무의미하게 만드는 소유자 권한이다.
 - **어떻게 악용되나:** 패치되지 않은 VM에서 코드 실행이 한 번 성립하면(Postgres 취약점, 악성 확장, `kp-database-url` 재사용 중 무엇이든) 메타데이터 서버에서 SA 토큰을 받아 `gcloud secrets versions access storeos-migration-dsn`을 실행한다. 그 DSN으로 접속하면 RLS를 우회해 전 테넌트의 매장 정보와 직원 개인정보를 읽고 쓸 수 있다. 지식 플레인 VM 1대의 침해가 전 테넌트 운영 데이터 침해로 직결된다. 두 시스템은 격리돼야 하는데 자격증명 한 겹으로 붙어 있다.
 - **고치는 법:** KP VM 전용 SA(예: `store-os-kp-node`)를 만들어 Secret Manager 바인딩을 0개로 두고, scope를 logging.write와 monitoring.write로 좁힌다. 마이그레이션 SA는 마이그레이션 Job에만 남긴다.
 
@@ -56,9 +58,9 @@
 
 ### [심각도: 높음] 기본 Compute 서비스 계정이 프로젝트 편집자 권한을 들고 있다
 
-- **위치:** 실물 확인 전용. `gcloud projects get-iam-policy store-os-prod` 결과 `roles/editor` → `serviceAccount:254715048040-compute@developer.gserviceaccount.com`. **Terraform은 이것을 부여하지 않으므로 `.tf` 파일 어디에도 근거가 없다**(GCP 기본값이다). 코드만 읽는 감사로는 보이지 않는 항목이다.
+- **위치:** 실물 확인 전용. `gcloud projects get-iam-policy retired-project` 결과 `roles/editor` → `serviceAccount:000000000000-compute@developer.gserviceaccount.com`. **Terraform은 이것을 부여하지 않으므로 `.tf` 파일 어디에도 근거가 없다**(GCP 기본값이다). 코드만 읽는 감사로는 보이지 않는 항목이다.
 - **무엇이 잘못됐나:** 이 계정은 활성 상태다(`disabled: False`). 현재 Cloud Run 서비스 4개는 모두 전용 런타임 SA를 쓰므로 이 계정을 쓰지 않는다. 그러나 서비스 계정을 명시하지 않고 만드는 모든 Compute Engine VM, Cloud Build 작업, Cloud Function이 이 계정을 물려받는다.
-- **어떻게 악용되나:** `roles/editor`는 Secret Manager 값 읽기를 포함한다. 또한 `store-os-tfstate` 버킷 IAM에 `projectEditor:store-os-prod`가 `roles/storage.legacyObjectOwner`로 들어 있으므로 이 계정은 Terraform 상태 파일도 읽고 쓸 수 있다. 즉 기본값으로 만든 워크로드 하나가 프로젝트 전체 권한을 얻는다.
+- **어떻게 악용되나:** `roles/editor`는 Secret Manager 값 읽기를 포함한다. 또한 `retired-state-bucket` 버킷 IAM에 `projectEditor:retired-project`가 `roles/storage.legacyObjectOwner`로 들어 있으므로 이 계정은 Terraform 상태 파일도 읽고 쓸 수 있다. 즉 기본값으로 만든 워크로드 하나가 프로젝트 전체 권한을 얻는다.
 - **고치는 법:** 이 계정을 비활성화하거나 `roles/editor` 바인딩을 제거한다. 조직 정책 `iam.automaticIamGrantsForDefaultServiceAccounts`를 끄면 재발을 막을 수 있다.
 
 ### [심각도: 높음] Next.js가 미들웨어 우회와 SSRF 취약점이 있는 버전에 고정돼 있다
@@ -228,7 +230,7 @@
 
 **pull_request_target이 한 건도 없다.** GitHub Actions에서 가장 위험한 패턴이 존재하지 않는다. github.event 값 9개는 전부 env를 거쳐 따옴표 친 셸 변수로 참조된다(`.github/workflows/discord-notify.yml:26-34`). 워크플로 10개 모두 명시적 permissions 블록을 갖고 기본이 contents read다.
 
-**Terraform 상태 버킷이 잘 설정돼 있다.** `store-os-tfstate`는 uniform bucket level access 활성, public access prevention enforced, 버전 관리 활성, 소프트 삭제 7일이다. Terraform 상태가 git에 추적되지 않는 것도 확인했다.
+**Terraform 상태 버킷이 잘 설정돼 있다.** `retired-state-bucket`는 uniform bucket level access 활성, public access prevention enforced, 버전 관리 활성, 소프트 삭제 7일이다. Terraform 상태가 git에 추적되지 않는 것도 확인했다.
 
 **Cloud SQL 네트워크 노출이 없다.** ipv4 비활성, 사설 네트워크 연결, authorized_networks 블록 0건, 0.0.0.0/0 0건, SSL 강제, IAM 인증 사용, 백업과 PITR 활성이다.
 

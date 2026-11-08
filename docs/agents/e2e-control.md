@@ -130,9 +130,12 @@ pnpm typecheck && pnpm --dir web test:unit && node --test web/lib/e2e-mock.test.
 
 | 스위트 | 무엇을 지키나 | 그때 상태 |
 |---|---|---|
+| `pnpm run e2e:workflow-studio` (`playwright.workflow-studio.config.ts`) | 업무 흐름의 빈 GUI 생성·드래그 연결·조건·배치·대화 버전 동기화·320/375px 화면 | 2026-10-25 브라우저 3건 통과. 기존 로컬 서버를 사용하고 업무·대화 HTTP 응답은 시험 자료로 대체합니다. 실제 Agent 검증과 구분하며, 결과는 `output/playwright/workflow-studio/`에 있습니다. 주소는 `E2E_WORKFLOW_BASE_URL`로 지정합니다. |
 | `pnpm run e2e:hq-document` (`playwright.hq-document.config.ts`) | 실제 업로드·인입 worker·원문 개정·영향 항목 검토·새 기준 발행·두 매장 수행·본사 마감 | 2026-09-11 사설 State/Storage에서 고객 1 + reset/auth 2 통과. 외부 텍스트 색인만 명시적 로컬 대체. `.omx/plan66/local-continuation-20260911/document-final.xml` |
 | `pnpm run e2e:data-return` (`playwright.data-return.config.ts`) | 실제 반환 요청·승인·이용 종료·파일 준비/다운로드·SHA 검증·반환 확인·재접속 | 2026-09-11 사설 State에서 고객 1 + reset/auth 2 통과. `.omx/plan66/local-continuation-20260911/data-return-final.xml`. 합성 매장 정보만 사용 |
 | `pnpm run e2e:test` | fixture 기반 제품 flow | 초록으로 만들었다 |
+| `pnpm run e2e:native-read-model` (`playwright.native-read-model.config.ts`) | 지정한 소유 합성 Case의 실제 API/RLS·DB→BFF→모바일 표시·재방문 | 2026-10-19 L45에서 인증 1개·고객 1개가 26.7초에 통과했습니다. 인증/onboarding bootstrap은 대역이고 지정 Case의 GET만 허용합니다. worker·모델·업무 생성은 없습니다. `tmp/native-read-model-browser-v2.log`, `output/playwright/native-read-model/`. 정리한 L45 예약은 재사용하지 않으며 재실행 조건은 아래 같은 절과 `e2e/SSOT.md`를 따릅니다. |
+| `pnpm run e2e:r4-scope` (`playwright.r4-scope.config.ts`) | 필요 인원·근무 주기·결원 개정과 세무 증빙 철회·복원·새 준비본·원본 부재·권한 회수 | 2026-10-18 실제 앱·로컬 합성 API에서 인증 1개와 고객 흐름 4개가 재시도 없이 19.6초에 통과했습니다. 375px 가로 넘침이 없으며 세무 흐름의 캡처 2개를 직접 확인했습니다. 실제 PG·Agent·외부 효과 인수는 아닙니다. `tmp/evidence-browser-v2.log`, `output/playwright/evidence-browser-v2/`. 이전 3개 통과는 `r4-scope-browser-v1.log` 이력입니다. |
 | `pnpm run e2e:demo` | **시연 대본** — 실 DB 읽기 전용 | **19건 빨강** (아무도 안 돌렸다) |
 | `pnpm run e2e:rehearsal` | 시연 릴레이 쓰기 flow | 미실행 |
 | `pnpm run e2e:live` | **실 백엔드 관통** — 등록·마진·초대·근무표·지원사업 | 미실행 |
@@ -163,8 +166,7 @@ uv run python scripts/seed/seed_local_dev.py
 ```bash
 DATABASE_URL=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_APP_DSN=postgresql://app:app@127.0.0.1:5433/storeos_dev STOREOS_SERVICE_DSN=postgresql://postgres:postgres@127.0.0.1:5433/storeos_dev STOREOS_PHONE_HASH_PEPPER=local-dev-pepper-at-least-16-chars uv run --env-file .env python scripts/seed/seed_franchise_demo.py
 ```
-🔒 **2026-09-15 에 시연 시드의 이름과 식별자 네임스페이스를 바꿨다.** 파일은 `seed_cheongsolro9_demo.py`
-에서 `seed_franchise_demo.py` 로 바뀌었고, 이전 계획서에 남은 옛 이름은 이 파일을 가리킨다. 그 전에
+🔒 **2026-09-15에 고객 전용 시드를 범용 프랜차이즈 시드로 바꿨습니다.** 현재 파일은 `seed_franchise_demo.py`입니다. 그 전에
 시드한 `storeos_dev` 는 시드와 시연 리셋(`reset_demo_runs.py`)이 거부하므로, 아래 **`storeos_dev` 재생성**
 절차를 따른 뒤 시드해야 한다. 또한 지도 후보에 보이는 브랜드 이름은 `DEMO_BRAND_NAME` 으로 바꾼다.
 
@@ -463,3 +465,9 @@ STOREOS_LOCAL_MIGRATIONS=1 STOREOS_MIGRATION_DSN=postgresql://postgres:postgres@
 - 에이전트 역할: planner / generator / healer (`.claude/agents/`).
 - 스킬: playwright-cli, trace-debug, e2e-debug, flaky-prevention (`.claude/skills/`).
 - **에이전트 설정 동기화(불변식)**: `.claude/`(agents·commands·skills)와 `.codex/prompts/`는 **동일한 계층 구조와 내용을 미러**해야 Claude Code·Codex 양쪽에서 동일하게 동작한다. 즉 `.codex/prompts/` 트리 = `.claude/` 트리 — 같은 하위 디렉터리(`agents/`·`commands/`·`skills/<name>/SKILL.md`)에 같은 상대경로·같은 내용으로 둔다(flat 금지). 한쪽을 추가/수정/삭제하면 다른 쪽도 **같은 경로로** 반영한다. 단일 출처 지침은 CLAUDE.md(→ `@AGENTS.md`)로 두 에이전트가 공유한다. **이 미러 불변식은 `test/harness/test_harness_selfcheck.py`의 미러 센서가 코드로 강제한다**(트리 parity + 바이트 동일; 발산하면 pytest 가 실패한다. 다만 그 실패가 머지를 막지는 못한다. 근거는 `CONTRIBUTING.md` §5 다).
+
+### PLAN71 native 원장 읽기 전용 HTTP 검사
+
+`pnpm run e2e:native-read-model` / `playwright.native-read-model.config.ts`는 기존 소유 합성 Case를 지정해 실제 API/RLS·DB→BFF→375px Chromium→재방문을 잇습니다. 인증/onboarding bootstrap은 대역이고 서버는 지정 Case의 GET만 허용합니다. 실제 membership 조회의 행 잠금 때문에 DB read-only transaction과는 양립하지 않습니다. worker·모델·시드·업무 쓰기는 없습니다. 자세한 실행 조건·L45 정리 뒤 재실행 조건은 `e2e/SSOT.md`의 같은 절을 따릅니다. 2026-10-19 인증 1개·고객 1개, 26.7초 통과이며 `tmp/native-read-model-browser-v2.log`와 `output/playwright/native-read-model/`를 보존했습니다.
+
+2026-10-19 native 수신거부 보완 후 e2e:r4-scope --grep '알림 근거'는 인증 1개·고객 4개가 35.2초에 통과했습니다. 실제 합성 PG의 공개 DTO를 로컬 API 대역으로 읽으며 질문 유지·재방문·375px와 수신 설정 보류를 확인했습니다. tmp/native-opt-out-browser-v1.log와 output/playwright/r4-scope/를 따릅니다. 실제 모델·worker·공급자 인수는 별도입니다.

@@ -12,6 +12,22 @@ function setup() {
   vi.stubEnv('STOREOS_API_URL', 'http://127.0.0.1:8300');
   mock.identity.mockResolvedValue({ role: 'owner', accessToken: 'verified' });
 }
+it('forwards an empty replacement command through the verified owner boundary', async () => {
+  setup(); mock.proxy.mockResolvedValue(new Response('{}'));
+  await POST(new Request(`http://localhost/api/data-return/requests/${id}/replacement`, {
+    method: 'POST', headers: { origin: 'http://localhost', 'content-type': 'application/json' }, body: '{}',
+  }), context(['requests', id, 'replacement']));
+  expect(mock.proxy.mock.calls[0][0]).toBe(`http://127.0.0.1:8300/v1/governance/offboarding/${id}/replacement`);
+});
+it('cannot replace a request using injected scope fields', async () => {
+  setup();
+  const response = await POST(new Request(`http://localhost/api/data-return/requests/${id}/replacement`, {
+    method: 'POST', headers: { origin: 'http://localhost', 'content-type': 'application/json' },
+    body: JSON.stringify({ storeId: id, returnKinds: ['sales'] }),
+  }), context(['requests', id, 'replacement']));
+  expect(response.status).toBe(422);
+  expect(mock.proxy).not.toHaveBeenCalled();
+});
 it('uses the actual effective endpoint for the explicit activation command', async () => {
   setup(); mock.proxy.mockResolvedValue(new Response('{}'));
   await POST(new Request(`http://localhost/api/data-return/requests/${id}/activate`, {

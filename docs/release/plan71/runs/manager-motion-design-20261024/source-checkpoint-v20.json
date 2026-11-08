@@ -1,0 +1,17 @@
+{
+  "at": "2026-10-24T08:29:04.156741+00:00",
+  "kind": "docs_only_delta_over_v19",
+  "parent_manifest": "docs/release/plan71/runs/manager-cow-face-fit-20261024/source-checkpoint-v19.json",
+  "parent_archive_sha256": "d37d26fe077066cfedc74b2b12dfcccc474868285c64494b9e5ea594bb998b8e",
+  "archive": "tmp/mypaiso-manager-motion-design-20261024-v20.zip",
+  "archive_sha256": "f36ac2313ea39f79a7499e68959df7dcbf375fbf3b62a1eaee23b6b165774627",
+  "files": {
+    "docs/design/mypaiso-manager-motion-system-20261024.md": "912ec807ebdb74d7aad58ee3717af39341188a67b29a68fbccb323351ccc16d0",
+    "docs/design/assets/manager-motion-20261024/motion-catalog.json": "fb9ebdcbf9116a7f8e1670cae9194000fa186515e49dda6ca9c6e29f007b78e5",
+    "docs/design/assets/manager-motion-20261024/acceptance.json": "43d5b8be6f1da1baf6aae190e11f0bc7bc98b704587347a3b3966a3147b06d6b",
+    "docs/design/mypaiso-3d-manager-character-20261022.md": "dde88e85cd19dfc55d457fde166cb4c50f3eafb29700c1a3077256e8fe13816c",
+    "docs/release/plan71/HANDOFF_next_agent_20261019.md": "f4e15b8eab65fe65c06933b332994d2a934f3b7b965236b7c78dde492bf67355",
+    "docs/release/plan71/runs/manager-motion-design-20261024/design-checks.json": "2e60cfdc842be6e77b28eb65dbdeefc1ad55a3c6e606ede6917763022d8725bf"
+  },
+  "runtime_unchanged": true
+}

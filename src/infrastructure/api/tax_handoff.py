@@ -24,7 +24,7 @@ from pydantic import BaseModel, ConfigDict
 from src.application.use_cases.product_actions import ProductIdentity
 from src.application.use_cases.tax_handoff import TaxHandoffFile, TaxHandoffService
 from src.domain.errors import InvalidValue, PermissionDenied
-from src.domain.interfaces.ports.tax_handoff import TaxHandoffActor
+from src.domain.interfaces.ports import TaxHandoffActor
 from src.domain.services.tax_handoff import CSV_HEADER, MAX_PERIOD_DAYS
 from src.infrastructure.api.auth import IdentityResolver, resolve_http_product_identity
 

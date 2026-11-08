@@ -24,7 +24,7 @@ export default async function WorkPage({
   searchParams = Promise.resolve({}),
 }: {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
-} = {}) {
+}) {
   const [identity, shellIdentity, query] = await Promise.all([
     getVerifiedIdentity(),
     loadShellIdentity(),

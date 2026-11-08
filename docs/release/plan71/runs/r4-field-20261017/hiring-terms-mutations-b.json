@@ -1,0 +1,47 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 8,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "manager_may_set_terms",
+      "file": "src/infrastructure/api/invitations.py",
+      "detected": true,
+      "tests": 8,
+      "failed_tests": [
+        "test_a_store_manager_cannot_set_the_wage_or_the_hire_date"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "confirmed_wage_not_copied",
+      "file": "src/infrastructure/api/invitations.py",
+      "detected": true,
+      "tests": 8,
+      "failed_tests": [
+        "test_the_invitation_carries_the_confirmed_hire_date_and_wage_into_the_staff_row",
+        "test_a_second_invitation_keeps_the_confirmed_wage_unless_the_owner_sets_a_new_one"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "preview_hire_date_dropped",
+      "file": "src/infrastructure/api/invitations.py",
+      "detected": true,
+      "tests": 8,
+      "failed_tests": [
+        "test_the_preview_shows_the_confirmed_hire_date_but_not_the_wage"
+      ],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/infrastructure/api/invitations.py": "fad7ea79d6ee3fb4ac6c42a57c34d38ae47656a9a0bc1ffee5dfbb35a8ffe3a0",
+    "test/integration/test_staff_hiring_terms_pg.py": "baf50fa61cf679d93c48036a182c926c698dffd769f8b811fcc8730fe67de35a"
+  }
+}

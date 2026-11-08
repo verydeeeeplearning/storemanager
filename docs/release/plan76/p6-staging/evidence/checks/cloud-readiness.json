@@ -1,0 +1,38 @@
+{
+  "configuration_valid": true,
+  "network_calls": 0,
+  "ready_to_provision": false,
+  "provisioning_blockers": [
+    "gcp.project_id",
+    "gcp.billing_account_id",
+    "controls.gcp_contact_approved",
+    "controls.cloud_resource_creation_approved",
+    "controls.cloud_budget_approval_ref",
+    "controls.auth_project_configured",
+    "controls.migration_and_runtime_adapters_qualified"
+  ],
+  "cloud_acceptance_complete": false,
+  "acceptance_connections_missing": [
+    "seoul_api_origin",
+    "dedicated_deployment_id"
+  ],
+  "trial_usd": {
+    "agent": "1.0670",
+    "state_db_and_storage": "0.190608920",
+    "api_full_active_window": "0.5342400",
+    "dispatcher": "0.0864000",
+    "artifact_storage": "0.000547944",
+    "other_allowance": "1.00"
+  },
+  "trial_total_usd": "2.878796864",
+  "monthly_usd": {
+    "agent": "384.1200",
+    "state_db_and_storage": "68.619211200",
+    "api_assumed_active": "8.0136000",
+    "dispatcher_assumed_active": "5.1840000",
+    "artifact_storage": "0.197259840",
+    "other_allowance": "10.00"
+  },
+  "monthly_total_usd": "476.134071040",
+  "boundary": "Scenario, not a quote or hard billing cap. No credits assumed; FX/tax/model calls/Vercel/KP VM excluded. Other allowances are not confirmed SKU prices."
+}

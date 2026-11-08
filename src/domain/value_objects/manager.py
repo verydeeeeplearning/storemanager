@@ -30,6 +30,9 @@ class EffectCapability(StrEnum):
 
 class ExecutionStatus(StrEnum):
     NOT_EXECUTED = "not_executed"
+    INTERNAL_APPLIED = "internal_applied"
+    WAITING_FOR_FACTS = "waiting_for_facts"
+    WAITING_FOR_FEEDBACK = "waiting_for_feedback"
     APPROVAL_REQUIRED = "approval_required"
     APPROVED_QUEUED = "approved_queued"
     READY_FOR_DISPATCH = "ready_for_dispatch"
@@ -74,6 +77,7 @@ class NextActionKind(StrEnum):
     APPROVE = "APPROVE"
     CHOOSE = "CHOOSE"
     PROVIDE_FACTS = "PROVIDE_FACTS"
+    PROVIDE_FEEDBACK = "PROVIDE_FEEDBACK"
     REVIEW = "REVIEW"
     TAKEOVER = "TAKEOVER"
     NONE = "NONE"

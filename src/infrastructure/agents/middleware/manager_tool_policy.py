@@ -38,6 +38,8 @@ MANAGER_SERVICE_TOOLS = frozenset(MANAGER_AGENT_CASE_TOOL_NAMES) | frozenset(
         "manager_document_search",
         "manager_store_query",
         "manager_record_delegation",
+        "manager_change_task_interaction",
+        "manager_workflow",
         "manager_open_task",
         "manager_apportion_received_stock",
         "manager_reallocate_pending_stock",
@@ -57,6 +59,15 @@ _Response = ToolMessage | Command[Any]
 
 #: 모델이 null로 보내도 생략과 같은 뜻인 선택 인자. 정책 스키마는 값이 있을 때만 형식을 본다.
 _OPTIONAL_NULLABLE_ARGUMENTS = {
+    "manager_workflow": (
+        "source_quote",
+        "definition",
+        "operations",
+        "change_id",
+        "control_action",
+        "synthetic_inputs",
+        "business_date",
+    ),
     "manager_reallocate_pending_stock": ("transfer_quantity",),
     "manager_set_goal_outcome": ("goal_id", "expected_version"),
     "manager_refine_goal_outcome": ("definition_updates", "auxiliary_metrics"),

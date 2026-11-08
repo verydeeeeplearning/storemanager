@@ -1,0 +1,475 @@
+{
+  "thread_id": "01a19fd6-4d2e-7851-bce2-6930349b8668",
+  "run": {
+    "run_id": "01a19fd6-4d2f-7413-90f8-bcab1667100c",
+    "thread_id": "01a19fd6-4d2e-7851-bce2-6930349b8668",
+    "assistant_id": "d0f2016c-c1f8-5ce6-8ac5-7625f592cd7a",
+    "metadata": {
+      "created_by": "system",
+      "owner": "22222222-2222-4222-8222-222222222222",
+      "graph_id": "patrol",
+      "assistant_id": "d0f2016c-c1f8-5ce6-8ac5-7625f592cd7a"
+    },
+    "status": "success",
+    "kwargs": {
+      "input": {
+        "messages": [
+          {
+            "content": "synthetic",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "38bafc35-305b-4033-b13c-4af34d55bbc3"
+          }
+        ]
+      },
+      "command": null,
+      "config": {
+        "recursion_limit": 150,
+        "configurable": {
+          "store_id": "44444444-4444-4444-8444-444444444444",
+          "langgraph_auth_user": {
+            "identity": "22222222-2222-4222-8222-222222222222",
+            "is_authenticated": true,
+            "display_name": "22222222-2222-4222-8222-222222222222",
+            "tenant_id": "11111111-1111-4111-8111-111111111111",
+            "store_id": "44444444-4444-4444-8444-444444444444",
+            "actor_id": "22222222-2222-4222-8222-222222222222"
+          },
+          "langgraph_auth_user_id": "22222222-2222-4222-8222-222222222222",
+          "langgraph_auth_permissions": [],
+          "langgraph_request_id": "d37707cc-589d-4632-8c46-4ed8d1f5511d",
+          "__request_start_time_ms__": 1793682984239,
+          "__after_seconds__": 0,
+          "run_id": "01a19fd6-4d2f-7413-90f8-bcab1667100c",
+          "thread_id": "01a19fd6-4d2e-7851-bce2-6930349b8668",
+          "graph_id": "patrol",
+          "assistant_id": "d0f2016c-c1f8-5ce6-8ac5-7625f592cd7a",
+          "user_id": "22222222-2222-4222-8222-222222222222",
+          "__pregel_node_finished": null
+        },
+        "metadata": {
+          "created_by": "system",
+          "owner": "22222222-2222-4222-8222-222222222222",
+          "graph_id": "patrol",
+          "assistant_id": "d0f2016c-c1f8-5ce6-8ac5-7625f592cd7a",
+          "store_id": "44444444-4444-4444-8444-444444444444",
+          "langgraph_auth_user_id": "22222222-2222-4222-8222-222222222222",
+          "langgraph_request_id": "d37707cc-589d-4632-8c46-4ed8d1f5511d",
+          "run_id": "01a19fd6-4d2f-7413-90f8-bcab1667100c",
+          "thread_id": "01a19fd6-4d2e-7851-bce2-6930349b8668",
+          "user_id": "22222222-2222-4222-8222-222222222222",
+          "run_attempt": 1,
+          "langgraph_version": "1.2.11",
+          "langgraph_api_version": "0.13.3",
+          "langgraph_plan": "enterprise",
+          "langgraph_host": "self-hosted",
+          "langgraph_api_url": "http://127.0.0.1:20276"
+        }
+      },
+      "context": {
+        "store_id": "44444444-4444-4444-8444-444444444444"
+      },
+      "stream_mode": [
+        "updates",
+        "values"
+      ],
+      "interrupt_before": null,
+      "interrupt_after": null,
+      "webhook": null,
+      "feedback_keys": null,
+      "temporary": false,
+      "subgraphs": false,
+      "resumable": false,
+      "checkpoint_during": true,
+      "durability": "async"
+    },
+    "multitask_strategy": "enqueue",
+    "created_at": "2026-11-03T05:16:24.240027+00:00",
+    "updated_at": "2026-11-03T05:16:25.172757+00:00",
+    "langsmith_session_name": null
+  },
+  "state": {
+    "values": {
+      "messages": [
+        {
+          "content": "synthetic",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "38bafc35-305b-4033-b13c-4af34d55bbc3"
+        },
+        {
+          "content": "",
+          "additional_kwargs": {
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a19fd6-50af-7813-8fa1-165f4de021c8-0",
+          "tool_calls": [
+            {
+              "name": "retrieve_criteria",
+              "args": {},
+              "id": "call-1",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        },
+        {
+          "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "tool",
+          "name": "retrieve_criteria",
+          "id": "40e34d2e-c1af-4ad4-b10d-bf1bd501b9c6",
+          "tool_call_id": "call-1",
+          "artifact": null,
+          "status": "success"
+        },
+        {
+          "content": "synthetic complete",
+          "additional_kwargs": {
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a19fd6-50ca-7df1-a4d4-b40e95427421-0",
+          "tool_calls": [],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        }
+      ],
+      "files": {}
+    },
+    "next": [],
+    "tasks": [],
+    "metadata": {
+      "store_id": "44444444-4444-4444-8444-444444444444",
+      "graph_id": "patrol",
+      "assistant_id": "d0f2016c-c1f8-5ce6-8ac5-7625f592cd7a",
+      "user_id": "22222222-2222-4222-8222-222222222222",
+      "created_by": "system",
+      "owner": "22222222-2222-4222-8222-222222222222",
+      "run_id": "01a19fd6-4d2f-7413-90f8-bcab1667100c",
+      "thread_id": "01a19fd6-4d2e-7851-bce2-6930349b8668",
+      "run_attempt": 1,
+      "langgraph_version": "1.2.11",
+      "langgraph_api_version": "0.13.3",
+      "langgraph_plan": "enterprise",
+      "langgraph_host": "self-hosted",
+      "langgraph_api_url": "http://127.0.0.1:20276",
+      "ls_integration": "deepagents",
+      "lc_versions": {
+        "deepagents": "0.7.5"
+      },
+      "lc_agent_name": null,
+      "source": "loop",
+      "step": 10,
+      "parents": {},
+      "counters_since_delta_snapshot": {
+        "messages": [
+          4,
+          12
+        ],
+        "files": [
+          0,
+          12
+        ]
+      },
+      "langgraph_auth_user_id": "22222222-2222-4222-8222-222222222222",
+      "langgraph_request_id": "d37707cc-589d-4632-8c46-4ed8d1f5511d"
+    },
+    "created_at": "2026-11-03T05:16:25.169798+00:00",
+    "checkpoint": {
+      "checkpoint_id": "1f1d745b-7364-63a0-800a-c258ccb3935b",
+      "thread_id": "01a19fd6-4d2e-7851-bce2-6930349b8668",
+      "checkpoint_ns": ""
+    },
+    "parent_checkpoint": {
+      "checkpoint_id": "1f1d745b-735b-6b40-8009-5a1b93499422",
+      "thread_id": "01a19fd6-4d2e-7851-bce2-6930349b8668",
+      "checkpoint_ns": ""
+    },
+    "interrupts": [],
+    "checkpoint_id": "1f1d745b-7364-63a0-800a-c258ccb3935b",
+    "parent_checkpoint_id": "1f1d745b-735b-6b40-8009-5a1b93499422"
+  },
+  "stream": [
+    {
+      "event": "metadata",
+      "data": {
+        "run_id": "01a19fd6-4d2f-7413-90f8-bcab1667100c",
+        "attempt": 1
+      }
+    },
+    {
+      "event": "values",
+      "data": {
+        "messages": [
+          {
+            "content": "synthetic",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "38bafc35-305b-4033-b13c-4af34d55bbc3"
+          }
+        ],
+        "files": {}
+      }
+    },
+    {
+      "event": "updates",
+      "data": {
+        "PatchToolCallsMiddleware.before_agent": null
+      }
+    },
+    {
+      "event": "updates",
+      "data": {
+        "RunAuthorityMiddleware.before_model": null
+      }
+    },
+    {
+      "event": "updates",
+      "data": {
+        "ModelCallBudget.before_model": null
+      }
+    },
+    {
+      "event": "updates",
+      "data": {
+        "model": {
+          "messages": [
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a19fd6-50af-7813-8fa1-165f4de021c8-0",
+              "tool_calls": [
+                {
+                  "name": "retrieve_criteria",
+                  "args": {},
+                  "id": "call-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "event": "values",
+      "data": {
+        "messages": [
+          {
+            "content": "synthetic",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "38bafc35-305b-4033-b13c-4af34d55bbc3"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a19fd6-50af-7813-8fa1-165f4de021c8-0",
+            "tool_calls": [
+              {
+                "name": "retrieve_criteria",
+                "args": {},
+                "id": "call-1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        ],
+        "files": {}
+      }
+    },
+    {
+      "event": "updates",
+      "data": {
+        "IdentityOutputGuard.after_model": null
+      }
+    },
+    {
+      "event": "updates",
+      "data": {
+        "tools": {
+          "messages": [
+            {
+              "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "retrieve_criteria",
+              "id": "40e34d2e-c1af-4ad4-b10d-bf1bd501b9c6",
+              "tool_call_id": "call-1",
+              "artifact": null,
+              "status": "success"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "event": "values",
+      "data": {
+        "messages": [
+          {
+            "content": "synthetic",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "38bafc35-305b-4033-b13c-4af34d55bbc3"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a19fd6-50af-7813-8fa1-165f4de021c8-0",
+            "tool_calls": [
+              {
+                "name": "retrieve_criteria",
+                "args": {},
+                "id": "call-1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          {
+            "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "retrieve_criteria",
+            "id": "40e34d2e-c1af-4ad4-b10d-bf1bd501b9c6",
+            "tool_call_id": "call-1",
+            "artifact": null,
+            "status": "success"
+          }
+        ],
+        "files": {}
+      }
+    },
+    {
+      "event": "updates",
+      "data": {
+        "RunAuthorityMiddleware.before_model": null
+      }
+    },
+    {
+      "event": "updates",
+      "data": {
+        "ModelCallBudget.before_model": null
+      }
+    },
+    {
+      "event": "updates",
+      "data": {
+        "model": {
+          "messages": [
+            {
+              "content": "synthetic complete",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a19fd6-50ca-7df1-a4d4-b40e95427421-0",
+              "tool_calls": [],
+              "invalid_tool_calls": [],
+              "usage_metadata": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "event": "values",
+      "data": {
+        "messages": [
+          {
+            "content": "synthetic",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "38bafc35-305b-4033-b13c-4af34d55bbc3"
+          },
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a19fd6-50af-7813-8fa1-165f4de021c8-0",
+            "tool_calls": [
+              {
+                "name": "retrieve_criteria",
+                "args": {},
+                "id": "call-1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          {
+            "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "retrieve_criteria",
+            "id": "40e34d2e-c1af-4ad4-b10d-bf1bd501b9c6",
+            "tool_call_id": "call-1",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "synthetic complete",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a19fd6-50ca-7df1-a4d4-b40e95427421-0",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          }
+        ],
+        "files": {}
+      }
+    },
+    {
+      "event": "updates",
+      "data": {
+        "IdentityOutputGuard.after_model": null
+      }
+    }
+  ]
+}

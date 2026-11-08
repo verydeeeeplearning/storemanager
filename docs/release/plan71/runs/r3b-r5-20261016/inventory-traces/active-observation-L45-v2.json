@@ -1,0 +1,119 @@
+{
+  "rep": 45,
+  "observed_at": "2026-10-19T02:05:56.708901+00:00",
+  "runs": [
+    {
+      "run_id": "b31ee17d-0218-565f-8f39-e2585cc30a6b",
+      "status": "completed",
+      "events": [
+        {
+          "event_name": "agent.run",
+          "count": 1
+        },
+        {
+          "event_name": "agent.step",
+          "count": 1
+        },
+        {
+          "event_name": "eval.sample_decision",
+          "count": 5
+        },
+        {
+          "event_name": "model.turn",
+          "count": 5
+        },
+        {
+          "event_name": "output.sanitize",
+          "count": 5
+        },
+        {
+          "event_name": "privacy.policy_decision",
+          "count": 5
+        },
+        {
+          "event_name": "redaction.apply",
+          "count": 5
+        },
+        {
+          "event_name": "tool.call",
+          "count": 6
+        },
+        {
+          "event_name": "trace.persist",
+          "count": 1
+        }
+      ],
+      "usage": [
+        {
+          "status": "settled",
+          "count": 5,
+          "cost": "81"
+        }
+      ],
+      "sink_receipts": [
+        {
+          "trace_id": "trace:b31ee17d-0218-565f-8f39-e2585cc30a6b",
+          "http_status": 200,
+          "received_observations": 30
+        }
+      ]
+    },
+    {
+      "run_id": "d0e8dbe5-cab0-5697-8845-7d52a28fc4e8",
+      "status": "created",
+      "events": [
+        {
+          "event_name": "agent.run",
+          "count": 1
+        },
+        {
+          "event_name": "agent.step",
+          "count": 1
+        },
+        {
+          "event_name": "eval.sample_decision",
+          "count": 6
+        },
+        {
+          "event_name": "model.turn",
+          "count": 6
+        },
+        {
+          "event_name": "output.sanitize",
+          "count": 6
+        },
+        {
+          "event_name": "privacy.policy_decision",
+          "count": 7
+        },
+        {
+          "event_name": "redaction.apply",
+          "count": 7
+        },
+        {
+          "event_name": "tool.call",
+          "count": 9
+        }
+      ],
+      "usage": [
+        {
+          "status": "reserved",
+          "count": 1,
+          "cost": null
+        },
+        {
+          "status": "settled",
+          "count": 6,
+          "cost": "90"
+        }
+      ],
+      "sink_receipts": [
+        {
+          "trace_id": "trace:d0e8dbe5-cab0-5697-8845-7d52a28fc4e8",
+          "http_status": 200,
+          "received_observations": 40
+        }
+      ]
+    }
+  ]
+}

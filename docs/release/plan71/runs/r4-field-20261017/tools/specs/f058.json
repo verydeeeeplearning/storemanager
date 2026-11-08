@@ -1,0 +1,18 @@
+{
+ "out": "docs/release/plan71/runs/r4-field-20261017/inquiry-reopen-mutations.json",
+ "tests": ["test/integration/test_support_inquiry_reopen_pg.py"],
+ "mutations": [
+  {"name": "recipient_may_reopen", "file": "src/infrastructure/api/internal_operations.py",
+   "old": "                    raise PermissionDenied(\"only the inquiry sender may reopen the case\")",
+   "new": "                    pass"},
+  {"name": "resolution_times_kept", "file": "src/infrastructure/api/internal_operations.py",
+   "old": "                    clear_resolution=True,",
+   "new": "                    clear_resolution=False,"},
+  {"name": "empty_reason_accepted", "file": "src/infrastructure/api/internal_operations.py",
+   "old": "            raise InvalidValue(\"inquiry reopen reason is required\")",
+   "new": "            body = \"-\""},
+  {"name": "any_state_reopens", "file": "src/infrastructure/api/internal_operations.py",
+   "old": "                require_inquiry_transition(row[\"status\"], InquiryState.REOPENED)",
+   "new": "                pass"}
+ ]
+}

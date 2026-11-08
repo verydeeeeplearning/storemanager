@@ -24,7 +24,7 @@ def test_database_manager_tables_equal_the_classification(seed_tenants, pg_admin
     rows = pg_admin.execute(
         "SELECT table_name FROM information_schema.tables WHERE table_schema='public' "
         "AND table_type='BASE TABLE' AND (table_name LIKE 'agent\\_%' "
-        "OR table_name LIKE 'manager\\_%')"
+        "OR table_name LIKE 'manager\\_%' OR table_name LIKE 'store_workflow%')"
     ).fetchall()
     assert {row["table_name"] for row in rows} == set(MANAGER_TABLE_DISPOSITION)
 

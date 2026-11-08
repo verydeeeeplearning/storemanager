@@ -1,9 +1,190 @@
+---
+name: "마이파이소 매니저"
+description: "기존 MyPAISO 기능과 매니저를 통합한 점주 작업 공간의 시각 기준입니다."
+colors:
+  manager-canvas: "#f3f4f6"
+  manager-panel: "#fff"
+  manager-user-bubble: "#dbeafe"
+  manager-ink: "#1a1d21"
+  manager-secondary: "#565e6b"
+  manager-line: "#e5e7eb"
+  manager-rail: "#fbfbfc"
+  manager-button-hover: "#374151"
+  manager-focus: "#1b3fa8"
+typography:
+  manager-body:
+    fontFamily: 'var(--font-pretendard-latin, "Noto Sans KR"), var(--font-pretendard-kr-core, "Apple SD Gothic Neo"), var(--font-pretendard-kr-rest, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif)'
+    fontSize: "17px"
+    fontWeight: 400
+    lineHeight: 1.65
+  manager-body-mobile:
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.65
+  manager-input:
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: 1.5
+  manager-title:
+    fontSize: "20px"
+    fontWeight: 700
+    letterSpacing: "-.03em"
+  manager-label:
+    fontSize: "13px"
+    fontWeight: 400
+  manager-time:
+    fontSize: "12px"
+    fontWeight: 400
+rounded:
+  manager-surface: "24px"
+  manager-tail: "8px"
+  manager-field: "12px"
+  manager-control: "10px"
+  manager-pill: "999px"
+spacing:
+  manager-1: "4px"
+  manager-2: "8px"
+  manager-3: "12px"
+  manager-4: "16px"
+  manager-5: "24px"
+  manager-6: "32px"
+  manager-7: "48px"
+components:
+  manager-button-primary:
+    backgroundColor: "{colors.manager-ink}"
+    textColor: "{colors.manager-panel}"
+    rounded: "{rounded.manager-control}"
+    padding: "10px 16px"
+  manager-button-primary-hover:
+    backgroundColor: "{colors.manager-button-hover}"
+  manager-button-secondary:
+    backgroundColor: "{colors.manager-panel}"
+    textColor: "{colors.manager-ink}"
+    rounded: "{rounded.manager-control}"
+    padding: "10px 16px"
+  manager-input:
+    backgroundColor: "{colors.manager-panel}"
+    textColor: "{colors.manager-ink}"
+    typography: "{typography.manager-input}"
+    rounded: "{rounded.manager-field}"
+    padding: "12px"
+  manager-navigation-active:
+    backgroundColor: "{colors.manager-line}"
+    textColor: "{colors.manager-ink}"
+    rounded: "{rounded.manager-control}"
+    padding: "12px"
+  manager-context-card:
+    backgroundColor: "{colors.manager-panel}"
+    textColor: "{colors.manager-ink}"
+    rounded: "{rounded.manager-surface}"
+    padding: "24px"
+  manager-assistant-message:
+    backgroundColor: "{colors.manager-panel}"
+    textColor: "{colors.manager-ink}"
+    typography: "{typography.manager-body}"
+    rounded: "{rounded.manager-surface}"
+    padding: "16px 24px"
+  manager-user-message:
+    backgroundColor: "{colors.manager-user-bubble}"
+    textColor: "{colors.manager-ink}"
+    typography: "{typography.manager-body}"
+    rounded: "{rounded.manager-surface}"
+    padding: "16px 24px"
+---
+
+# Design System: 마이파이소 매니저
+
+## Overview
+
+**Creative North Star: "매니저가 일을 이어가는 대화"**
+
+밝은 회색 바탕에 흰 대화 면과 옅은 파란 사용자 말풍선을 놓습니다. 둥근 입력창과 간결한 탐색으로 대화와 다음 행동을 쉽게 찾도록 구성합니다. 2026-10-23 현행 구현은 공통 UI의 오른쪽 대화에 3D 매니저·업무 요약·정지 모드를 연결한 상태입니다. 2026-10-22 사용자의 후속 요청에 따라 오른쪽 대화 패널에 3D 매니저를 추가하는 [캐릭터·챗 UI 설계](docs/design/mypaiso-3d-manager-character-20261022.md)를 작성했습니다. 에셋·표시 계약과 기존 대화 연결은 구현했으며 [검증 기록](docs/release/plan71/runs/manager-avatar-20261023/implementation.md)을 따릅니다. 실제 기기 성능·새 실제 Agent trace 인수는 미완료입니다.
+
+2026-10-22 사용자는 기존 MyPAISO 기능을 유지하면서 모든 점주 화면을 매니저 중심의 UI/UX로 통합하도록 지시했습니다. 모든 운영 화면은 `AppShell`을 사용하고, 본문과 오른쪽 대화는 `workspace-shell` 스타일을 공유합니다. 별도 매니저 셸과 부유 대화 버튼은 제거했습니다. 실제 구현은 [공통 셸](web/components/AppShell.tsx), [공통 메뉴](web/components/WorkspaceNavigation.tsx), [오른쪽 대화](web/components/ManagerConversationPanel.tsx), [공통 CSS](web/app/globals.css)를 따릅니다. 기능의 상태 의미색·권한·오류·입력 검증을 유지합니다.
+
+**Key Characteristics:**
+
+- 중성 바탕과 발화자별 말풍선으로 대화를 구분합니다.
+- 매장·역할·상태는 글자로 표시합니다.
+- 주요 버튼과 탐색 항목은 10px 둥근 사각형으로 구분하고 기존 키보드 포커스를 유지합니다. 작은 상태 배지는 pill 형태를 사용할 수 있습니다.
+- 업무와 기억은 대화의 보조 정보로 배치합니다.
+
+## Colors
+
+주요 버튼과 본문에는 짙은 중성색을 쓰고, 사용자 발화에만 옅은 파란 면을 사용합니다.
+
+### Primary
+
+- `manager-ink`는 본문과 주요 버튼 면입니다. 주요 버튼의 글자는 `manager-panel`입니다.
+- `manager-user-bubble`은 사용자 말풍선입니다. 사용자 발화의 색을 업무 완료나 실행 권한 표시로 사용하지 않습니다.
+
+### Neutral
+
+- `manager-canvas`는 셸 바탕, `manager-panel`은 매니저 말풍선·입력창·보조 카드입니다.
+- `manager-secondary`는 시간·보조 설명, `manager-line`은 구분선과 입력창 테두리입니다.
+- `manager-rail`은 데스크톱 탐색 바탕입니다. `manager-button-hover`와 `manager-focus`는 각각 버튼 반응과 키보드 포커스에 사용합니다.
+
+**공통 작업 공간.** 점주·본사·매장 매니저의 운영 화면은 같은 중성 바탕과 메뉴를 사용합니다. 직원 업무와 로그인·초대·동의 화면은 기존 접근 경계를 유지합니다.
+
+색 토큰은 CSS의 `--st-sys-bg`, `--panel`, `--st-user-bg`, `--ink`, `--sub-on-tint`, `--line`, `--paper`, `--st-sys-fg`, `--focus-ring`에서 순서대로 추출했습니다. 상태 의미색은 기존 토큰과 상태명을 함께 유지합니다.
+
+## Typography
+
+기존 로컬 Pretendard를 사용합니다. 폰트 파일이나 새 서체는 추가하지 않습니다. 위 `manager-body`의 폰트 스택을 나머지 역할에도 상속합니다.
+
+대화 본문은 `manager-body`, 모바일에서는 `manager-body-mobile`을 사용합니다. 입력은 `manager-input`, 셸 제목은 `manager-title`, 보조 문구와 시각은 각각 `manager-label`과 `manager-time`으로 구분합니다. 긴 한국어 문장과 매장 이름은 영역 안에서 줄바꿈합니다.
+
+## Layout
+
+매니저 입구는 현재 화면을 유지한 채 대화를 우측 패널에 엽니다. 기존 대화 컴포넌트와 비공개 API·초안을 재사용하며, 루트 레이아웃이 대화를 유지합니다. 같은 신원과 매장의 화면 이동·닫기·다시 열기는 작성 중인 대화를 유지합니다. 1100px 이상에서는 본문 옆에 360~520px의 대화를 배치합니다. 「넓게 보기」는 주소를 바꾸지 않고 패널을 520~760px 범위로 넓힙니다. 좁은 화면에서는 네이티브 모달 시트를 사용합니다. 닫기·Escape는 현재 화면의 매니저 입구로 포커스를 돌립니다. 신원·역할·매장이 바뀌거나 공통 작업 공간을 떠나면 이전 대화를 비웁니다. 직접 대화 주소와 원래 업무·발화 복귀는 같은 패널을 사용합니다. 대화 열기와 메시지 전송·업무 접수는 구분합니다.
+
+공통 메뉴는 매니저·맡긴 일·오늘·알림함·운영·우리 가게·등록 진행·설정입니다. 기존 기능의 경로는 유지합니다. 769px 이상에서는 왼쪽 레일에 전체 메뉴를 표시합니다. 768px 이하는 매니저·맡긴 일·오늘·우리 가게와 「더보기」를 하단에 놓고, 나머지 메뉴는 네이티브 팝오버로 엽니다. 「우리 가게」의 정본은 `/store`이며 기존 기능과 진행 방식·권한 링크·허용된 매장 기억을 함께 제공합니다. `/manager/context`도 같은 화면을 사용합니다.
+
+셸은 `100dvh` 높이를 사용합니다. 모바일에서는 본문 안에서 스크롤하고 하단 탐색과 safe area를 위한 여백을 확보합니다. 대화의 읽기 영역과 입력창은 별도 행으로 배치해 질문·오류·이전 대화가 입력창과 겹치지 않게 합니다. 상단의 `메시지 쓰기`는 실제 입력칸으로 이동합니다.
+
+1280px 이상에서는 홈의 그리드 행을 `minmax(0, 1fr)`로 제한하고, 오른쪽 보조 영역을 별도로 스크롤합니다. 보조 카드가 늘어나도 대화와 입력창을 화면 아래로 밀지 않습니다. 보조 영역은 목표 결과, 새 업무의 기본 진행 방식, 업무 건수, 기억 순서입니다. 모바일 보조 영역 끝에도 하단 탐색 여백을 둡니다. 입력창 내용이 길어지면 입력창 안에서 스크롤하며 대화 읽기 영역을 남깁니다.
+
+## Elevation & Depth
+
+매니저 말풍선, 업무 목록, 입력창, 선택된 탐색 항목에는 `--mgr-shadow`(`0 4px 18px rgb(26 29 33 / .06)`)를 사용합니다. 사용자 말풍선과 보조 카드는 면의 색으로 구분합니다. 그림자는 `.impeccable/design.json`의 확장 토큰에 기록합니다.
+
+## Shapes
+
+대화 면과 입력창 바깥 테두리에는 `manager-surface`, 버튼과 탐색에는 `manager-pill`을 사용합니다. 매니저 말풍선의 왼쪽 아래와 사용자 말풍선의 오른쪽 아래 모서리만 `manager-tail`로 줄여 발화자를 구분합니다. 입력칸 자체에는 `manager-field`를 사용합니다.
+
+## Components
+
+- **버튼:** 짙은 면의 주요 버튼과 흰 면의 보조 버튼을 사용합니다. 조작 높이는 최소 48px입니다. 비활성 상태는 옅은 중성 면과 보조 글자색으로 구분합니다.
+- **첫 진입 화면의 버튼(2026-10-29 사용자 결정):** 로그인, 약관 동의, 첫 안내, 등록 진행, 업장 상세는 처음 들어온 점주가 브랜드를 만나는 화면이므로 주요 버튼을 브랜드 주황 면(`--brand-dark`, 흰 글자 5.16:1)으로 통일합니다. 비활성 버튼은 불투명도를 낮추지 않고 `--st-sys-bg` 면, `--line` 테두리, `--sub-on-tint` 글자(5.95:1)로 표시합니다. 거절·나가기 같은 보조 행동은 색을 쓰지 않습니다. 화면마다 주요 버튼은 1개만 둡니다.
+- **입력창:** 새 요청, 업무의 사실 질문 답변, 산출물 의견에 같은 입력창을 사용합니다. 답변 중에는 매장·답변 종류·현재 질문을 입력창 위에 표시하고 질문은 두 줄까지 보여 줍니다. 전체 질문과 선택한 산출물은 대화 읽기 영역에서 확인합니다. 해제 버튼은 이름 있는 SVG 버튼이며, 전송 버튼은 `보내기`·`답변 보내기`·`의견 보내기`로 구분합니다. Enter는 줄바꿈입니다. 좁은 화면에서도 글자가 버튼 아래로 들어가지 않게 입력칸의 최소 폭을 0으로 둡니다.
+- **진행 방식:** 새 요청의 방식, 기존 업무의 방식, 새 업무의 기본값을 구분합니다. `알아서 진행`·`대화하며 진행` 선택칸은 기존 흰 입력 면·테두리·모서리와 16px 글자를 사용합니다. 선택 범위와 저장·조회 실패를 글자로 표시합니다. 이 선택을 운영 권한이나 완료의 표시로 사용하지 않습니다.
+- **탐색:** 데스크톱은 왼쪽 레일, 모바일은 하단 탐색입니다. 선택된 항목에 흰 면과 짧은 표시선을 함께 사용하며 `aria-current`를 유지합니다. 아이콘은 기존 SVG 컴포넌트를 사용합니다.
+- **대화:** 매니저 발화는 왼쪽, 사용자 발화는 오른쪽입니다. 대화와 기록된 산출물·질문·의견 요청·답변을 시간순으로 함께 보여 줍니다. 기록 시각과 현재 상태를 조회한 시각을 구분하고, 시간·상태·재시도·같은 업무로 이동하는 조작을 해당 기록 안에 둡니다. 대화에 표시한 질문·의견 요청은 같은 식별자의 보조 카드를 반복 표시하지 않습니다. 기록에 없는 항목과 조회 오류는 기존 질문·의견 패널에서 계속 표시합니다.
+- **업무·기억:** 흰 보조 카드로 보여 줍니다. 목표 결과를 업무 건수보다 먼저 배치합니다. 업무의 실제 상태와 조회 범위를 유지하고, 장식용 수치를 만들지 않습니다.
+- **포커스·전환:** 현행 코드는 기존 포커스 링(2px, 바깥 여백 3px)과 색 전환(140ms, `ease`)을 유지합니다. 캐릭터의 제한된 동작·정지 모드·요약 포커스 규칙은 [3D 설계](docs/design/mypaiso-3d-manager-character-20261022.md)를 따릅니다. 현재 자세에서 240ms로 이어 붙이고 고개·팔이 천천히 멈추도록 보완했습니다. 짧은 동작이 끝나면 지속 렌더링을 멈춥니다. 요약의 메시지 쓰기는 요약을 닫고 기존 입력창에 초점을 보냅니다. 여섯 상태·모션 줄이기·그래픽 실패 시 정지 그림을 유지합니다.
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** 현재 매장·역할·업무 상태를 읽을 수 있는 글자로 표시합니다.
+- **Do** 대화와 입력창이 겹치지 않도록 읽기 영역과 입력 행을 나눕니다.
+- **Do** 매니저 범위의 색·모서리·그림자를 기존 CSS 토큰과 연결합니다.
+
+### Don't:
+
+- **Don't** 캐릭터가 메시지·입력창을 가리거나 별도 부유 입구를 만들지 않습니다. 후속 3D 설계도 실제 업무 상태와 조회 불명을 구분합니다.
+- **Don't** 매니저 전용 토큰을 다른 화면의 브랜드 교체 지시로 사용하지 않습니다.
+- **Don't** 합성 화면 검증을 실제 Agent의 판단·실행 검증으로 표시하지 않습니다.
+
+아래 기존 제품 경험 설계는 보존합니다. 매니저 셸의 현행 시각 값과 배치는 위 기준을 적용하며, 제품 행동·권한·장기 목표는 아래 문서와 프로젝트 정본을 따릅니다.
+
 # 마이파이소 제품 경험 설계
 
 ## 1. Source of truth
 
 - Status: Draft — 자율형 운영 매니저 상세 설계와 SMB 전체 기능 확장. 전체 기능의 seamless 동작과 추가 가치는 사용자 제품 목표이며 세부 설계는 초안이다. 구현 완료·출시·권한 확대를 뜻하지 않는다.
-- Last refreshed: 2026-10-03
+- Last refreshed: 2026-10-22 — 공통 UI와 3D 매니저 후속 설계 연결
 - Primary product surfaces: Next.js 웹 하나. 점주·직원의 모바일웹, 본사의 데스크톱 웹. Expo는 동결 상태다.
 - 방향 근거: 사용자와의 2026-10-03 논의 및 세 관점의 독립·교차 리뷰. 스마트폰 chat/voice, 선제 소통, 지속 책임, 검증 가능한 개선.
 - 상세 설계: [자율형 운영 매니저 v0.1](docs/design/autonomous-manager-v1.md).
@@ -15,6 +196,10 @@
 
 제품 행동·권한·테스트는 AGENTS.md의 위계를 따른다. 이 문서는 제품 SPEC보다 우선하지 않는다. 기존 화면 중심 진입을 대화 중심으로 바꾸는 방향을 기록하되 승인·격리·외부 전송 범위를 자동으로 확대하지 않는다.
 
+2026-10-20 사용자 지시: “Design또한 고도화해보자 최대한 Meta Muse를 따라해보자 다만 캐릭터는 제외하고”. 당시 구현은 공개 Muse 화면의 밝은 회색 바탕, 흰 대화 카드, 옅은 파란 사용자 말풍선, 둥근 입력창과 탐색 요소를 따르고 캐릭터를 제외했습니다. 실제 대화·질문 답변·매장 선택·기억의 기존 계약을 유지했습니다. 적용 범위와 검증은 [디자인 변경 기록](docs/design/muse-refresh-20261020/README.md)의 이력입니다. 2026-10-22 후속 요청은 기존 공통 UI를 유지하면서 [3D 매니저를 추가하는 설계](docs/design/mypaiso-3d-manager-character-20261022.md)로 갱신했습니다. 현재 구현과 새 설계를 구분합니다.
+
+2026-10-21의 [MyPAISO 업무 연속성 설계](docs/design/mypaiso-agent-experience-20261021.md)는 이 시각 기준을 유지하면서 접수·질문 답변·상세 복귀·목표 결과·기억 적용을 연결하는 제안입니다. 새 상호작용의 구현·인수 완료를 뜻하지 않으며 현행 코드 상태와 구분합니다.
+
 2026-07-13 Palantir·Expo 중심 문서는 현행 웹 전략과 마이파이소 브랜드에 맞춰 갱신했다. 과거 벤치마크 캡처는 이력 자료이며 새 화면의 픽셀 기준이 아니다.
 
 ## 2. Brand
@@ -22,7 +207,7 @@
 - 제품명: 마이파이소. Store OS는 기술·도메인 문서에서 유지한다.
 - 약속: 가게의 상황을 이해하고 맡은 일을 이어가며 필요한 결정을 먼저 가져오는 운영 매니저.
 - 성격: 침착함, 명확함, 현장 친화성. 확인하지 못한 부분과 다음 행동을 숨기지 않는다.
-- 캐릭터: 사용자 요청으로 기존 마이파이소의 주황색 소·라운드 판토 안경·크림 이마 무늬·분홍 주둥이·능청스러운 표정을 유지한 3D 매니저 아바타를 사용한다. [투명 배경 렌더 시안](docs/design/assets/mypaiso-3d-manager-avatar-v1.png)은 기존 R1/R6를 참조한 새 디자인 후보이며 원본 브랜드 자산과 제품 스프라이트를 교체하지 않았다. 헤더는 40~56px를 우선 검토하고 이름·실제 상태를 함께 표시한다. 2026-10-04 사용자 결정으로 실시간 3D 모델 렌더를 [PLAN68 P68-U17](docs/plans/PLAN_68B_agent_manager_experience.md)에서 구현한다. 3D를 쓸 수 없는 환경에서는 같은 모델의 정지 렌더 이미지로 대체한다.
+- 캐릭터: 2026-10-23에 직접 만든 주황색 소·안경 GLB와 여섯 동작을 오른쪽 대화에 연결했습니다. 이름·매장·실제 상태는 텍스트로도 표시합니다. 2026-10-22 후속 설계는 대화 패널 안의 3D 매니저를 정의합니다. 기존 [렌더 시안](docs/design/assets/mypaiso-3d-manager-avatar-v1.png)은 외형 후보이며 실제 애니메이션 모델이 아닙니다. 최종 외형·에셋·성능과 실제 Agent 상태 연결은 [새 설계](docs/design/mypaiso-3d-manager-character-20261022.md)에 따라 제작·검증합니다.
 - 신뢰 신호: 정보의 시점·근거, 맡은 범위, 다음 확인, 결정의 영향, 완료 증거.
 - 피할 것: 과장된 자율성, 무제한 권한 암시, 감정·신뢰 점수, 기능마다 에이전트 선택을 요구하는 경험.
 
@@ -80,6 +265,8 @@ Muse 이미지 후속 제안: 작은 가게·매니저 헤더와 실제 활동, 
 
 ## 7. Visual language
 
+- 매니저 셸의 현행 값: 바탕 `--st-sys-bg`(#f3f4f6), 카드 `--panel`(#fff), 사용자 말풍선 `--st-user-bg`(#dbeafe), 주요 버튼·본문 `--ink`(#1a1d21), 보조 글자 `--sub-on-tint`(#565e6b). `--mgr-radius`는 24px, `--mgr-shadow`는 `0 4px 18px rgb(26 29 33 / .06)`이다. 아래 공통 브랜드 값은 기존 화면에서 유지한다.
+- 매니저 배치: 1280px 이상에서 대화와 280px 업무·기억 보조 영역을 나란히 둔다. 더 좁은 화면은 대화 뒤에 보조 영역을 둔다. 대화의 읽기 영역을 내부에서 스크롤하고 입력창을 별도 행으로 배치한다. 상단의 `메시지 쓰기`로 입력칸에 바로 접근한다. 모바일 본문의 하단 여백으로 탐색과 safe area를 확보한다.
 - 색: 실제 web/app/globals.css 재사용. 브랜드 #d97757, 주요 채움·텍스트용 #ac5435, 틴트 #fbefe9. 본문 #1a1d21, 보조 #6b7280, 틴트 위 보조 #565e6b.
 - 상태: 사용자 결정 파랑, 대기 황색, 처리 중 중성, 완료 녹색, 실패 빨강, 기준 변경 보라. 상태명 필수.
 - 타이포: 기존 로컬 Pretendard. 모바일 입력 16px 이상, 본문 15–16px, 메타 12–13px, 제목 20–24px를 초안으로 사용.
@@ -111,7 +298,7 @@ Muse 이미지 후속 제안: 작은 가게·매니저 헤더와 실제 활동, 
 
 ## 10. Responsive behavior
 
-- 320–767px: 단일 열, 세 기본 목적지. 상세는 전체 폭 시트 또는 화면.
+- 320–768px: 단일 열, 네 목적지와 더보기. 대화는 오른쪽 모달 시트로 엽니다.
 - 768–1199px: 대화와 선택한 업무를 필요에 따라 함께 표시.
 - 1200px 이상: 본사 목록·선택 업무·대화 조합.
 - 실제 입력창·탭바는 키보드·safe area를 피한다. 시안은 잘리지 않는 자연 높이 사용.
@@ -159,3 +346,13 @@ Muse 이미지 후속 제안: 작은 가게·매니저 헤더와 실제 활동, 
 | 추가 가치의 측정 기준과 우선 수직 연결 | 제품·고객·QA | 수익·현장 수행·조율·개선 효과를 기준선과 비교 |
 
 미결 사항은 초안을 작성하는 장애물이 아니다. 해당 권한·데이터·외부 통신에 영향을 주는 구현 전에 해소한다.
+
+## 2026-10-24 B2C 업무 방식 저작 화면 — 설계안
+
+사용자는 REA로 분석한 STORM Act를 참고해 매장별 업무 흐름을 대화로 만들고·수정하고·문제 해결하는 경험을 요청했습니다. **업무 흐름과 오른쪽 대화를 함께 보는 배치**를 선택했으며, **GUI에서도 빈 화면부터 생성·연결·조건 설정·시험·저장·적용까지 가능해야 한다**고 지정했습니다. 템플릿 수정이나 채팅 결과 표시만으로 완료하지 않습니다.
+
+[상세 설계](docs/design/b2c-workflow-studio-20261024.md)와 [실행·저장 계약](docs/design/b2c-workflow-runtime-contract-20261024.md)을 이 표면의 기준으로 사용합니다. 진입은 기존 우리 가게의 업무 방식이며, 공통 메뉴·매장·오른쪽 대화·기존 토큰과 캐릭터 계약을 유지합니다. 1100px 이상에서는 흐름과 대화를 함께, 좁은 화면에서는 같은 업무를 유지하는 탭과 업무 카드 목록으로 제공합니다. 이 편집 화면의 탭 전환은 기존 전역 대화 저장소를 대체하지 않습니다.
+
+채팅·GUI·템플릿은 같은 정의/버전을 편집합니다. 블록 위치 이동과 업무 연결·조건 변경을 구분하고, 의미 단위 diff·권한·현재 버전·적용 시점을 설명합니다. 점주 기본 화면은 업무 이름과 쉬운 폼을 사용하며 JSON·API·모델 설정을 필수 조작으로 요구하지 않습니다. 드래그의 키보드·터치 대안을 제공합니다.
+
+이 항목은 설계 계약입니다. [조작 시안](docs/design/assets/b2c-workflow-20261024/preview.html)은 합성 자료의 독립 모형이며 제품 API·모델·업무 실행에 연결하지 않습니다. 신규 가입 온보딩은 후속 범위입니다. 새 색·글꼴·전역 토큰은 추가하지 않습니다.

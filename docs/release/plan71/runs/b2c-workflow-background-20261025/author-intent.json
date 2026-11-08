@@ -1,0 +1,75 @@
+{
+  "client": "14e7240d-28d0-4136-bad1-a7a7cad32d2c",
+  "key": "9ca784b5-841d-4631-8ef9-ab4cf7b9e023",
+  "message": "이 빈 업무 흐름을 어제 매출·직접 원재료비 확인, 직접원가 마진 계산, 원천 대조, 앱 결과 알림의 순서로 만들어 줘. 매일 한국 시간 09:49에 자동으로 하도록 설정해 줘. 저장한 흐름에 가정 매출 100000원과 직접원가 30000원, 영업일 2026-10-24로 먼저 모의 실행해 보고, 문제가 없으면 바로 이 방식으로 맡길게. 지금 실제 업무를 수동 실행하지는 마. 저장과 시험 결과, 다음 예약을 알려 줘.",
+  "due": "2026-10-25 09:49:00+09:00",
+  "workflow": {
+    "workflow_id": "d7cdee0d-2c2a-43f7-8843-0509c01436a4",
+    "store_id": "22222222-2222-4222-8222-222222222222",
+    "draft_revision": 1,
+    "active_revision": null,
+    "layout_revision": 1,
+    "state": "draft",
+    "title": "자동 예약 검증 · 합성 매장",
+    "definition": {
+      "edges": [],
+      "nodes": [
+        {
+          "id": "start",
+          "type": "start",
+          "label": "시작",
+          "parameters": {}
+        }
+      ],
+      "title": "자동 예약 검증 · 합성 매장",
+      "trigger": {
+        "kind": "manual"
+      },
+      "schema_version": 1
+    },
+    "layout": {
+      "positions": []
+    },
+    "semantic_digest": "9742e96bf2588106cee2d428b7f15dbe98b5efd721fc59ef4373fd4ab4249ba9",
+    "validation": {
+      "valid": false,
+      "issues": [
+        {
+          "code": "branches",
+          "path": "nodes.start",
+          "message": "다음 단계와 조건의 두 경로를 확인해 주세요."
+        },
+        {
+          "code": "missing_stage",
+          "path": "nodes",
+          "message": "자료 확인 단계를 추가해 주세요."
+        },
+        {
+          "code": "missing_stage",
+          "path": "nodes",
+          "message": "금액 계산 단계를 추가해 주세요."
+        },
+        {
+          "code": "missing_stage",
+          "path": "nodes",
+          "message": "결과 확인 단계를 추가해 주세요."
+        },
+        {
+          "code": "missing_stage",
+          "path": "nodes",
+          "message": "결과 알려 주기 단계를 추가해 주세요."
+        }
+      ]
+    },
+    "updated_at": "2026-10-25T00:33:43.564177+00:00",
+    "control_version": 0,
+    "cancellation_epoch": 0,
+    "schedule": {
+      "next_due_at": null,
+      "timezone": null,
+      "activation_command_id": null,
+      "last_error": null,
+      "last_checked_at": null
+    }
+  }
+}

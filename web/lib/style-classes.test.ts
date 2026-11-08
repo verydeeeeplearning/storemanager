@@ -242,3 +242,43 @@ describe('표 바닥폭 — 계산과 CSS 의 합의', () => {
     expect(table).toMatch(/<table[^>]*style="min-width:320px"/);
   });
 });
+
+/**
+ * 비슷한 매장 확인 창의 두 버튼 (webapp-upgrade F17 · R17).
+ *
+ * 🔴 `.reg-similar-actions button`(0,1,1)이 `.reg-cta`(0,1,0)보다 구체적이라, 주요 버튼
+ *    '아니요, 별도 매장입니다'의 진한 면을 흰 면으로 덮었다. 글자는 `.reg-cta`의 흰색이 남아
+ *    흰 면에 흰 글자가 됐다. 렌더·단위 시험은 CSS 순서를 보지 않아 이 결함을 잡지 못했다.
+ */
+describe('비슷한 매장 확인 창의 버튼 규칙 [F17]', () => {
+  // 주석이 선택자 앞에 붙어 함께 잡히지 않게 먼저 지운다.
+  const rules = [...CSS.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .map(([, selector, body]) => ({ selector: selector.trim(), body }))
+    .filter((rule) => rule.selector.includes('.reg-similar-actions button'));
+
+  it('🔒 보조 버튼 규칙이 주요 버튼(.reg-cta)의 면을 덮지 않는다', () => {
+    // 🥇 양성 대조 — 규칙을 못 찾으면 아래 검사가 공허하다.
+    expect(rules.length).toBeGreaterThan(0);
+    for (const rule of rules) {
+      for (const selector of rule.selector.split(',').map((part) => part.trim())) {
+        // 요청 중 잠김 규칙은 다른 비활성 버튼과 같은 면이라 주요 버튼에 걸려도 뜻이 같다.
+        if (!selector.includes('.reg-similar-actions button') || selector.includes(':disabled')) continue;
+        expect(selector, `${selector} 가 .reg-cta 까지 잡는다`).toContain(':not(.reg-cta)');
+      }
+    }
+  });
+
+  it('🔒 두 선택지가 같은 보조 버튼 모양이어도 요청 중 잠김을 보인다 [R7·R8]', () => {
+    const disabled = [...CSS.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .find(([, selector]) => selector.split(',').some((part) => part.trim() === '.reg-similar-actions button:disabled'));
+    expect(disabled, '.reg-similar-actions button:disabled 규칙을 못 찾았다').toBeTruthy();
+    expect(disabled?.[2]).toMatch(/cursor:\s*not-allowed/);
+    expect(disabled?.[2]).toMatch(/background:\s*var\(--st-sys-bg\)/);
+  });
+
+  it('🔒 보조 버튼은 글자색을 본문 색으로 직접 정한다', () => {
+    const secondary = rules.find((rule) => /background:\s*var\(--panel\)/.test(rule.body));
+    expect(secondary, '보조 버튼의 흰 면 규칙을 못 찾았다').toBeTruthy();
+    expect(secondary?.body).toMatch(/(^|;)\s*color:\s*var\(--ink\)/);
+  });
+});

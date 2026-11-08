@@ -243,7 +243,19 @@ export function MemberRoster({ currentRole }: { currentRole?: string }) {
               cells: {
                 who: <b>{memberDisplayName(member)}{member.isSelf && member.name ? ' (나)' : ''}</b>,
                 role: memberRoleLabel(member.role),
-                scope: terminationScope(member),
+                scope: (
+                  <>
+                    {terminationScope(member)}
+                    {member.status === 'active' && member.otherActiveStoreCount > 0 ? (
+                      <small className="tbl-sub" data-testid="other-store-notice">
+                        {member.otherActiveStoreNames.length > 0
+                          ? `${member.otherActiveStoreNames.join(', ')}에도 소속돼 있습니다.`
+                          : '다른 매장에도 소속돼 있습니다.'}
+                        {' '}이전 소속은 자동으로 끝나지 않습니다. 옮긴 것이라면 이전 소속을 종료해 주세요.
+                      </small>
+                    ) : null}
+                  </>
+                ),
                 joined: joinedLabel(member.joinedAt),
                 status: member.status === 'active' ? null : (
                   <span className="state-badge state-badge--wait">

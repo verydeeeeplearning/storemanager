@@ -1,0 +1,48 @@
+{
+  "stats": {
+    "startTime": "2026-11-03T21:45:38.363Z",
+    "duration": 34710.208999999995,
+    "expected": 5,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "tests": [
+    {
+      "title": "authenticate",
+      "ok": true,
+      "projects": [
+        "setup"
+      ]
+    },
+    {
+      "title": "새 셸에서 브리핑 보드가 그대로 렌더된다",
+      "ok": true,
+      "projects": [
+        "chromium"
+      ]
+    },
+    {
+      "title": "긴급 사고는 진행 중이어도 상단 배너로 침투한다 [42 §3]",
+      "ok": true,
+      "projects": [
+        "chromium"
+      ]
+    },
+    {
+      "title": "긴급이 없으면 배너도 없다 (음성 단언)",
+      "ok": true,
+      "projects": [
+        "chromium"
+      ]
+    },
+    {
+      "title": "자동 종결 값을 모르면 0 이라고 말하지 않는다",
+      "ok": true,
+      "projects": [
+        "chromium"
+      ]
+    }
+  ],
+  "boundary": "Local fixture; synthetic session; no real API/model/Cloud proof. Auth state and raw browser traces not included."
+}

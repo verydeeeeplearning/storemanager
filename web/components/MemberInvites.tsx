@@ -27,6 +27,8 @@ type Invitation = {
   readonly inviteeLabel: string | null;
   readonly status: string;
   readonly expiresAt: string | null;
+  readonly hireDate: string | null;
+  readonly wageConfirmed: boolean;
 };
 
 /* 🔴 종전에는 403 만 갈라내고 나머지를 `failed` 하나로 접었다 — 게이트(503)와 장애(500)가
@@ -58,6 +60,8 @@ function parse(payload: unknown): Invitation[] | null {
       inviteeLabel: typeof item.inviteeLabel === 'string' ? item.inviteeLabel : null,
       status: typeof item.status === 'string' ? item.status : 'pending',
       expiresAt: typeof item.expiresAt === 'string' ? item.expiresAt : null,
+      hireDate: typeof item.hireDate === 'string' ? item.hireDate : null,
+      wageConfirmed: item.wageConfirmed === true,
     });
   }
   return items;
@@ -81,6 +85,8 @@ export function MemberInvites({
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [label, setLabel] = useState('');
   const [role, setRole] = useState('staff');
+  const [hireDate, setHireDate] = useState('');
+  const [hourlyWage, setHourlyWage] = useState('');
   const [issuing, setIssuing] = useState(false);
   const [link, setLink] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -115,7 +121,15 @@ export function MemberInvites({
       const response = await fetch('/api/invitations', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ storeId, role, inviteeLabel: label.trim() || undefined }),
+        body: JSON.stringify({
+          storeId,
+          role,
+          inviteeLabel: label.trim() || undefined,
+          // 채용 조건은 점주만 확정한다. 매니저 화면에는 입력칸이 없다.
+          hireDate: canInviteManagers && hireDate ? hireDate : undefined,
+          hourlyWageKrw:
+            canInviteManagers && hourlyWage.trim() ? Number(hourlyWage.trim()) : undefined,
+        }),
       });
       const payload = record(await response.json().catch(() => null));
       if (response.status !== 201 || typeof payload?.token !== 'string') {
@@ -128,6 +142,8 @@ export function MemberInvites({
       }
       setLink(`${window.location.origin}/invite/${payload.token}`);
       setLabel('');
+      setHireDate('');
+      setHourlyWage('');
       await refresh();
     } catch {
       setError('초대장을 만들지 못했습니다. 잠시 후 다시 시도해 주세요.');
@@ -184,6 +200,27 @@ export function MemberInvites({
 
           {canInviteManagers ? (
             <>
+              <label htmlFor="invite-hire">입사일 (선택)</label>
+              <input
+                id="invite-hire"
+                type="date"
+                value={hireDate}
+                onChange={(event) => setHireDate(event.target.value)}
+              />
+              <p className="reg-hint">
+                입력하면 점주가 확정한 입사일로 기록되고, 초대받은 사람은 바꿀 수 없습니다.
+              </p>
+              <label htmlFor="invite-wage">시급(원, 선택)</label>
+              <input
+                id="invite-wage"
+                inputMode="numeric"
+                value={hourlyWage}
+                onChange={(event) => setHourlyWage(event.target.value.replace(/[^0-9]/g, ''))}
+                placeholder="예) 11000"
+              />
+              <p className="reg-hint">
+                입력하면 급여 계산의 시급으로 쓰입니다. 비워 두면 기존 시급을 유지합니다.
+              </p>
               <label htmlFor="invite-role">역할</label>
               <select
                 id="invite-role"
@@ -249,6 +286,8 @@ export function MemberInvites({
                     {item.status === 'pending' && item.expiresAt
                       ? ` · ${expiryLabel(item.expiresAt)}`
                       : ''}
+                    {item.hireDate ? ` · 입사일 ${item.hireDate}` : ''}
+                    {item.wageConfirmed ? ' · 시급 확정' : ''}
                   </span>
                 </div>
                 {item.status === 'pending' ? (

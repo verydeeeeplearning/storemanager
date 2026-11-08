@@ -1,0 +1,26 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 25,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "already_closed_not_checked",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 25,
+      "failed_tests": [
+        "test_a_session_that_already_has_a_clock_out_is_never_overwritten"
+      ],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/infrastructure/api/operations.py": "c1c9a3924d652d6ec5557fe27db722f1a439092b08ce008184a2cc6f1897769f",
+    "test/integration/test_attendance_forgotten_clock_out_pg.py": "270d74bc4d9970a8a85ad5b88e7e08026a26429fd4be037e4c6886de82f585c0"
+  }
+}

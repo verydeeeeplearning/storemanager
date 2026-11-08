@@ -1,0 +1,96 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 8,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "content_hash_not_checked",
+      "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+      "detected": true,
+      "tests": 8,
+      "failed_tests": [
+        "test_a_stale_version_or_hash_cannot_carry_an_objection"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "foreign_assignment_allowed",
+      "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+      "detected": true,
+      "tests": 8,
+      "failed_tests": [
+        "test_an_assignment_that_is_not_the_employees_own_is_refused"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "replay_reason_not_compared",
+      "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+      "detected": true,
+      "tests": 8,
+      "failed_tests": [
+        "test_the_same_key_replays_and_a_changed_reason_is_a_conflict"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "staff_may_answer",
+      "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+      "detected": true,
+      "tests": 8,
+      "failed_tests": [
+        "test_the_manager_answers_once_and_the_employee_reads_the_answer"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "old_version_looks_current",
+      "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+      "detected": true,
+      "tests": 8,
+      "failed_tests": [
+        "test_an_objection_to_an_older_version_stays_visible_but_is_not_current"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "participant_list_not_scoped_to_actor",
+      "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+      "detected": true,
+      "tests": 8,
+      "failed_tests": [
+        "test_the_manager_answers_once_and_the_employee_reads_the_answer"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "answer_store_scope_unchecked",
+      "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+      "detected": true,
+      "tests": 8,
+      "failed_tests": [
+        "test_a_manager_of_another_store_cannot_read_or_answer_the_objection"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "list_store_scope_unchecked",
+      "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+      "detected": true,
+      "tests": 8,
+      "failed_tests": [
+        "test_a_manager_of_another_store_cannot_read_or_answer_the_objection"
+      ],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/infrastructure/persistence/schedule_acknowledgements.py": "e74d5a5c7193ba225f9bfccc1a07ce55d8f5d988ec42fa1bc48a685ce4d1991e",
+    "test/integration/test_schedule_objection_pg.py": "b6ed9a966a36401954cbeda4ef72d176011eee289781d7cf52e3bade02edc316"
+  }
+}

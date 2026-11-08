@@ -1,0 +1,120 @@
+{
+  "command_id": "2a9e7f7e-0f73-42de-aac7-de6fb9f211c6",
+  "workflow": {
+    "workflow_id": "3a1ac417-a585-4a36-9247-a5ebb32bc6e6",
+    "store_id": "22222222-2222-4222-8222-222222222222",
+    "draft_revision": 3,
+    "active_revision": null,
+    "layout_revision": 2,
+    "state": "draft",
+    "title": "합성 마진 업무 · 화면에서 수정",
+    "definition": {
+      "edges": [
+        {
+          "id": "e1",
+          "branch": "next",
+          "source": "n0",
+          "target": "n1"
+        },
+        {
+          "id": "e2",
+          "branch": "next",
+          "source": "n1",
+          "target": "n2"
+        },
+        {
+          "id": "e3",
+          "branch": "next",
+          "source": "n2",
+          "target": "n3"
+        },
+        {
+          "id": "e4",
+          "branch": "next",
+          "source": "n3",
+          "target": "n4"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "n0",
+          "type": "start",
+          "label": "시작하기",
+          "parameters": {}
+        },
+        {
+          "id": "n1",
+          "type": "read",
+          "label": "어제 매출·직접 원재료비 자료 확인",
+          "parameters": {
+            "source": "store_margin"
+          }
+        },
+        {
+          "id": "n2",
+          "type": "calculate",
+          "label": "직접 원가 마진 계산",
+          "parameters": {
+            "operation": "direct_cost_margin"
+          }
+        },
+        {
+          "id": "n3",
+          "type": "verify",
+          "label": "원천 결과 확인",
+          "parameters": {
+            "check": "source_reconciliation"
+          }
+        },
+        {
+          "id": "n4",
+          "type": "notify",
+          "label": "앱으로 결과 알림",
+          "parameters": {
+            "channel": "in_app"
+          }
+        }
+      ],
+      "title": "합성 마진 업무 · 화면에서 수정",
+      "trigger": {
+        "kind": "manual"
+      },
+      "schema_version": 1
+    },
+    "layout": {
+      "positions": [
+        {
+          "x": 80,
+          "y": 100,
+          "node_id": "n0"
+        },
+        {
+          "x": 260,
+          "y": 100,
+          "node_id": "n1"
+        },
+        {
+          "x": 440,
+          "y": 100,
+          "node_id": "n2"
+        },
+        {
+          "x": 620,
+          "y": 100,
+          "node_id": "n3"
+        },
+        {
+          "x": 800,
+          "y": 100,
+          "node_id": "n4"
+        }
+      ]
+    },
+    "semantic_digest": "6d5caf088a665e7423035a6c5da099f7fbab8d8e89699ab9d4e0165e320f0b87",
+    "validation": {
+      "valid": true,
+      "issues": []
+    },
+    "updated_at": "2026-10-24T15:37:56.715733+00:00"
+  }
+}

@@ -55,6 +55,15 @@ _ALLOWED_PORT_IMPORTERS: dict[str, str] = {
         "매니저가 runtime에 구성하는 질문의 모양과, 답을 질문에 대조해 읽는 규칙. 확률에 업무 기준 "
         "임계값을 붙이지 않고 행동도 고르지 않는다. 결과는 참고 자료이다"
     ),
+    "src/infrastructure/runtime/store_workflow_engine.py": (
+        "업무 흐름 Decision 분기(PLAN_72). 확률은 앱 안의 다음 단계만 고르고, 답을 받지 못하거나 "
+        "두 임계값 사이이면 결과를 보류한다. 승인, 권한, 예산, 외부 효과를 정하지 않고 임계값은 "
+        "DecisionThresholds를 쓴다"
+    ),
+    "src/infrastructure/composition/manager_agent.py": (
+        "업무 흐름 Decision 분기의 포트 조립(PLAN_72). 분기는 답으로 다음 단계를 고르므로 모드가 "
+        "on일 때만 포트를 넘기고, shadow와 off에서는 결과를 보류한다. 임계값과 정책 판단이 없다"
+    ),
     "src/application/use_cases/manager_decision_evaluations.py": (
         "동적 질문 호출 흐름. 근거 대조, 기록, 상한, 켜는 방식을 맡고 결과로 승인, 권한, "
         "예산, 완료 판정을 정하지 않는다. 임계값 숫자가 없다"

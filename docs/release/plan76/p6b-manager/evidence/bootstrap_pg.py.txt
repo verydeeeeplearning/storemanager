@@ -1,0 +1,28 @@
+import hashlib
+import json
+import os
+import socket
+import subprocess
+import zipfile
+from pathlib import Path
+
+folder=Path(os.environ['STOREOS_P6B_ASCII_SCRATCH'])
+archive=folder/'postgresql-16.15.zip'
+target=folder/'postgres'
+target.mkdir(exist_ok=True)
+with zipfile.ZipFile(archive) as bundle:
+    members=[m for m in bundle.infolist() if m.filename.startswith(('pgsql/bin/','pgsql/lib/','pgsql/share/')) and not m.filename.endswith('.pdb')]
+    for member in members:
+        resolved=(target/member.filename).resolve()
+        assert resolved.is_relative_to(target.resolve())
+        bundle.extract(member,target)
+bin_path=target/'pgsql/bin'
+data=folder/'pgdata'
+if not (data/'PG_VERSION').exists():
+    subprocess.run([str(bin_path/'initdb.exe'),'-D',str(data),'-U','postgres','-A','trust','--no-locale','-E','UTF8'],check=True)
+with socket.socket() as probe:
+    assert probe.connect_ex(('127.0.0.1',20489))!=0,'port is already owned'
+subprocess.run([str(bin_path/'pg_ctl.exe'),'-D',str(data),'-l',str(folder/'postgres.log'),'-o','-h 127.0.0.1 -p 20489','-w','start'],check=True)
+subprocess.run([str(bin_path/'createdb.exe'),'-h','127.0.0.1','-p','20489','-U','postgres','storeos_plan76_manager_eval'],check=True)
+subprocess.run([str(bin_path/'psql.exe'),'-h','127.0.0.1','-p','20489','-U','postgres','-d','storeos_plan76_manager_eval','-c','CREATE ROLE app LOGIN NOSUPERUSER NOBYPASSRLS;'],check=True)
+(folder/'postgres-provenance.json').write_text(json.dumps({'url':'https://get.enterprisedb.com/postgresql/postgresql-16.15-1-windows-x64-binaries.zip','sha256':hashlib.sha256(archive.read_bytes()).hexdigest(),'data_directory':str(data.resolve()),'port':20489,'database':'storeos_plan76_manager_eval'},indent=2),'utf-8')

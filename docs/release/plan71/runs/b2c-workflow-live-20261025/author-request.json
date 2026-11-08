@@ -1,0 +1,18 @@
+{
+  "at": "2026-10-24 15:28:14.854977+00:00",
+  "receipt": {
+    "message_id": "a540a4c7-1169-47b2-a8e2-ffb150436652",
+    "client_message_id": "048cdccc-6d41-4276-9776-54d9968b3ac5",
+    "conversation_id": "6997b80b-8f9b-46b5-aa65-cfc275b0acfd",
+    "sequence": 1,
+    "conversation_version": 2,
+    "accepted_at": "2026-10-24T15:28:14.784779Z",
+    "processing": {
+      "status": "pending",
+      "result_message_id": null,
+      "error_code": null
+    }
+  },
+  "message_id": "a540a4c7-1169-47b2-a8e2-ffb150436652",
+  "conversation_id": "6997b80b-8f9b-46b5-aa65-cfc275b0acfd"
+}

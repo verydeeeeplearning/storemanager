@@ -1,0 +1,323 @@
+{
+  "source_sha256": {
+    "src/application/use_cases/tax_handoff_packets.py": "957ab1a473916fdfbec568c88b54c9bde3adb9cdd8282fd6642934d357a3eacf",
+    "src/infrastructure/api/tax_handoff_packets.py": "9c5df3431f02fa659dc8bad519f30056d91aecdbad5a1b4b0af06502643663bc",
+    "src/infrastructure/api/main.py": "40ab754c321f728accbe0f0a5616ca0b7797d681c4074506fa2425cecc93399a",
+    "src/domain/interfaces/ports/__init__.py": "eb31929eeea1781d362fef41a812391bb5d236123900ca2dee4b64be8179130f",
+    "src/domain/interfaces/ports/tax_handoff.py": "50e52fa1d0e3acf1bfcee3597982a3c971e2e82b66fd96e00d668dc7835e0ba0",
+    "src/application/use_cases/tax_handoff.py": "08577b26eb1a80f7d581b9135da094bba5cfe5e85f2f198cc1f2af76151623d4",
+    "src/infrastructure/api/tax_handoff.py": "ce75ddc8e374830e62538e18ec931d3232421b6c8c87d237fb959f68bfe7139f",
+    "src/infrastructure/persistence/tax_handoff_repository.py": "924d92a1ee59285d6867fc713179437e9facb960f92e0d49a24386039e83fb2b",
+    "src/domain/value_objects/tax_handoff_packet.py": "7aaa44cdd479d222bc74efbc0f0927df3fca089b63997d4a108e0bd619845ebc",
+    "src/domain/services/tax_handoff_packet.py": "a6d5d65f30d80d88b12c93c67e40f7fd83ef927691202f56c191ee2f9c987061",
+    "test/unit/domain/test_tax_handoff_packet.py": "56595f18bef0d2c0f161b0385fdd9a6933936c1a7bf1fcfea6bb49e5803b746b",
+    "test/unit/domain/test_tax_handoff_packet_bundle.py": "174d1ff8ca47dac3b1e0c9f4cc5aaeb8f4c606af4192dda647abbd2171b0c5ac",
+    "test/unit/application/test_tax_handoff_packets.py": "942ed2502030f0b10519cb56237484893f82b1e0cb2032b8aacb8c6d1e9fc7da",
+    "test/unit/application/test_tax_handoff_service.py": "9239004acccca0597fbd9cd54fa7e5e9eaca0baf5cef60e0dbc23b6c5c5045b0",
+    "test/unit/api/test_tax_handoff_packets_contract.py": "ed08c014bf8e9b6d4637010127a194cc66491bc894956e78d828899fa4cc9077",
+    "test/unit/domain/test_runtime_contracts.py": "119e069950d830cb5120d38260d0af850ba6e2a426ec714e699f46cf15dc13f8",
+    "test/conftest.py": "50d267d5abf4053ae017ca795fe161aff70a35119cd5a838623fc40a7ced8e88",
+    "test/integration/test_agent_store_pg.py": "d815d76461d806c924baa9b843305d6d6f1dcee4cec8d2cda3b96ba96e0447bf",
+    "TESTING.md": "737767a3f03f6a316a0606f9a12d74ba6e7a386e6747dce3466f0e3aaa41a0b4"
+  },
+  "mutations": [
+    {
+      "exit": 1,
+      "tests": 51,
+      "failed_tests": [
+        "test_wrong_scope_or_request_returned_by_the_store_is_not_exposed"
+      ],
+      "errors": [],
+      "setup_errors": [],
+      "body_errors": [],
+      "log": "tmp\\tax-packet-application-http-mut-ignore_returned_scope-v2.log",
+      "name": "ignore_returned_scope",
+      "file": "src/application/use_cases/tax_handoff_packets.py",
+      "old": "raise PermissionDenied(\"packet repository returned data outside the requested scope\")",
+      "new": "pass",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 51,
+      "failed_tests": [
+        "test_wrong_scope_or_request_returned_by_the_store_is_not_exposed"
+      ],
+      "errors": [],
+      "setup_errors": [],
+      "body_errors": [],
+      "log": "tmp\\tax-packet-application-http-mut-ignore_returned_packet-v2.log",
+      "name": "ignore_returned_packet",
+      "file": "src/application/use_cases/tax_handoff_packets.py",
+      "old": "raise IllegalTransition(\"packet repository returned another preparation\")",
+      "new": "pass",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 51,
+      "failed_tests": [
+        "test_wrong_scope_or_request_returned_by_the_store_is_not_exposed"
+      ],
+      "errors": [],
+      "setup_errors": [],
+      "body_errors": [],
+      "log": "tmp\\tax-packet-application-http-mut-ignore_returned_request-v2.log",
+      "name": "ignore_returned_request",
+      "file": "src/application/use_cases/tax_handoff_packets.py",
+      "old": "raise IllegalTransition(\n                \"stored preparation differs from the requested recipient or period\"\n            )",
+      "new": "pass",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 51,
+      "failed_tests": [
+        "test_store_receipts_must_match_the_requested_approval_and_handover"
+      ],
+      "errors": [],
+      "setup_errors": [],
+      "body_errors": [],
+      "log": "tmp\\tax-packet-application-http-mut-ignore_returned_approval-v2.log",
+      "name": "ignore_returned_approval",
+      "file": "src/application/use_cases/tax_handoff_packets.py",
+      "old": "raise IllegalTransition(\n                \"stored approval differs from the requested preparation or author\"\n            )",
+      "new": "pass",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 51,
+      "failed_tests": [
+        "test_store_receipts_must_match_the_requested_approval_and_handover"
+      ],
+      "errors": [],
+      "setup_errors": [],
+      "body_errors": [],
+      "log": "tmp\\tax-packet-application-http-mut-ignore_returned_report-v2.log",
+      "name": "ignore_returned_report",
+      "file": "src/application/use_cases/tax_handoff_packets.py",
+      "old": "raise IllegalTransition(\"stored handover differs from the requested report\")",
+      "new": "pass",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 51,
+      "failed_tests": [
+        "test_naive_server_clock_never_reaches_the_store"
+      ],
+      "errors": [
+        "test_bad_fingerprint_or_handover_time_does_not_write"
+      ],
+      "setup_errors": [],
+      "body_errors": [
+        "test_bad_fingerprint_or_handover_time_does_not_write"
+      ],
+      "log": "tmp\\tax-packet-application-http-mut-accept_naive_server_time-v2.log",
+      "name": "accept_naive_server_time",
+      "file": "src/application/use_cases/tax_handoff_packets.py",
+      "old": "def _aware(value: datetime) -> datetime:\n    if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:\n        raise InvalidValue(\"tax packet time must include its timezone\")\n    return value",
+      "new": "def _aware(value: datetime) -> datetime:\n    return value",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 51,
+      "failed_tests": [
+        "test_identifier_case_does_not_create_a_second_preparation",
+        "test_invalid_identifiers_and_periods_never_reach_the_store"
+      ],
+      "errors": [],
+      "setup_errors": [],
+      "body_errors": [],
+      "log": "tmp\\tax-packet-application-http-mut-accept_invalid_identifier-v2.log",
+      "name": "accept_invalid_identifier",
+      "file": "src/application/use_cases/tax_handoff_packets.py",
+      "old": "def _id(value: str) -> str:\n    try:\n        if not isinstance(value, str):\n            raise ValueError(\"identifier must be a string\")\n        return str(UUID(value))\n    except (ValueError, TypeError, AttributeError) as exc:\n        raise InvalidValue(\"tax packet references must be UUID strings\") from exc",
+      "new": "def _id(value: str) -> str:\n    return value",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 51,
+      "failed_tests": [
+        "test_client_cannot_supply_expiry_recipient_ack_or_expert_review",
+        "test_preparation_never_accepts_client_evidence_author_or_policy"
+      ],
+      "errors": [],
+      "setup_errors": [],
+      "body_errors": [],
+      "log": "tmp\\tax-packet-application-http-mut-accept_client_authority_fields-v2.log",
+      "name": "accept_client_authority_fields",
+      "file": "src/infrastructure/api/tax_handoff_packets.py",
+      "old": "ConfigDict(extra=\"forbid\")",
+      "new": "ConfigDict(extra=\"ignore\")",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 51,
+      "failed_tests": [
+        "test_prepare_reload_approve_and_report_keep_distinct_evidence"
+      ],
+      "errors": [],
+      "setup_errors": [],
+      "body_errors": [],
+      "log": "tmp\\tax-packet-application-http-mut-claim_expert_review_from_owner_report-v2.log",
+      "name": "claim_expert_review_from_owner_report",
+      "file": "src/infrastructure/api/tax_handoff_packets.py",
+      "old": "class TaxPacketOwnerHandoverDTO(_Model):\n    report_ref: str\n    packet_ref: str\n    packet_fingerprint: str\n    approval_ref: str\n    owner_ref: str\n    handed_over_at: datetime\n    reported_at: datetime\n    provider_receipt: Literal[False] = False\n    recipient_acknowledged: Literal[False] = False\n    professional_review_done: Literal[False] = False\n    external_effect_count: Literal[0] = 0",
+      "new": "class TaxPacketOwnerHandoverDTO(_Model):\n    report_ref: str\n    packet_ref: str\n    packet_fingerprint: str\n    approval_ref: str\n    owner_ref: str\n    handed_over_at: datetime\n    reported_at: datetime\n    provider_receipt: Literal[False] = False\n    recipient_acknowledged: Literal[False] = False\n    professional_review_done: Literal[True] = True\n    external_effect_count: Literal[0] = 0",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 51,
+      "failed_tests": [
+        "test_file_endpoint_returns_stored_bytes_after_sources_change"
+      ],
+      "errors": [],
+      "setup_errors": [],
+      "body_errors": [],
+      "log": "tmp\\tax-packet-application-http-mut-return_different_file_bytes-v2.log",
+      "name": "return_different_file_bytes",
+      "file": "src/infrastructure/api/tax_handoff_packets.py",
+      "old": "def download(\n        request: Request, packet_ref: UUID, store_id: Annotated[UUID, Query()]\n    ) -> Response:\n        try:\n            packet = configured().get(\n                actor(request), store_id=str(store_id), packet_ref=str(packet_ref)\n            )\n        except Exception as exc:\n            translate(exc)\n        return Response(\n            packet.content,\n            media_type=\"application/zip\",\n            headers={\n                \"Content-Disposition\": f'attachment; filename=\"tax-packet-{packet.packet_ref}.zip\"',\n                \"X-Content-SHA256\": packet.content_sha256,\n                \"X-Packet-Fingerprint\": packet.fingerprint,\n                \"Cache-Control\": \"no-store\",\n            },\n        )",
+      "new": "def download(\n        request: Request, packet_ref: UUID, store_id: Annotated[UUID, Query()]\n    ) -> Response:\n        try:\n            packet = configured().get(\n                actor(request), store_id=str(store_id), packet_ref=str(packet_ref)\n            )\n        except Exception as exc:\n            translate(exc)\n        return Response(\n            b\"different-bytes\",\n            media_type=\"application/zip\",\n            headers={\n                \"Content-Disposition\": f'attachment; filename=\"tax-packet-{packet.packet_ref}.zip\"',\n                \"X-Content-SHA256\": packet.content_sha256,\n                \"X-Packet-Fingerprint\": packet.fingerprint,\n                \"Cache-Control\": \"no-store\",\n            },\n        )",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 51,
+      "failed_tests": [
+        "test_prepare_reload_approve_and_report_keep_distinct_evidence"
+      ],
+      "errors": [],
+      "setup_errors": [],
+      "body_errors": [],
+      "log": "tmp\\tax-packet-application-http-mut-cache_private_metadata-v2.log",
+      "name": "cache_private_metadata",
+      "file": "src/infrastructure/api/tax_handoff_packets.py",
+      "old": "response.headers[\"Cache-Control\"] = \"no-store\"",
+      "new": "response.headers[\"Cache-Control\"] = \"public, max-age=3600\"",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 51,
+      "failed_tests": [
+        "test_prepare_reload_approve_and_report_keep_distinct_evidence"
+      ],
+      "errors": [],
+      "setup_errors": [],
+      "body_errors": [],
+      "log": "tmp\\tax-packet-application-http-mut-replace_verified_author-v2.log",
+      "name": "replace_verified_author",
+      "file": "src/infrastructure/api/tax_handoff_packets.py",
+      "old": "identity.actor_id,",
+      "new": "\"forged-author\",",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 51,
+      "failed_tests": [
+        "test_file_endpoint_returns_stored_bytes_after_sources_change"
+      ],
+      "errors": [],
+      "setup_errors": [],
+      "body_errors": [],
+      "log": "tmp\\tax-packet-application-http-mut-misstate_download_hash-v2.log",
+      "name": "misstate_download_hash",
+      "file": "src/infrastructure/api/tax_handoff_packets.py",
+      "old": "content_sha256=packet.content_sha256,",
+      "new": "content_sha256=\"f\" * 64,",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 51,
+      "failed_tests": [
+        "test_client_cannot_supply_expiry_recipient_ack_or_expert_review"
+      ],
+      "errors": [],
+      "setup_errors": [],
+      "body_errors": [],
+      "log": "tmp\\tax-packet-application-http-mut-accept_client_expiry-v2.log",
+      "name": "accept_client_expiry",
+      "file": "src/infrastructure/api/tax_handoff_packets.py",
+      "old": "class TaxPacketApprovalBody(_Model):\n    store_id: UUID\n    approval_ref: UUID\n    expected_fingerprint: Fingerprint",
+      "new": "class TaxPacketApprovalBody(_Model):\n    store_id: UUID\n    approval_ref: UUID\n    expected_fingerprint: Fingerprint\n    expires_at: AwareDatetime | None = None",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 51,
+      "failed_tests": [
+        "test_file_endpoint_returns_stored_bytes_after_sources_change"
+      ],
+      "errors": [],
+      "setup_errors": [],
+      "body_errors": [],
+      "log": "tmp\\tax-packet-application-http-mut-cache_private_file-v2.log",
+      "name": "cache_private_file",
+      "file": "src/infrastructure/api/tax_handoff_packets.py",
+      "old": "\"Cache-Control\": \"no-store\",",
+      "new": "\"Cache-Control\": \"public, max-age=3600\",",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 51,
+      "failed_tests": [
+        "test_revoked_access_is_checked_on_reads_files_and_retries"
+      ],
+      "errors": [],
+      "setup_errors": [],
+      "body_errors": [],
+      "log": "tmp\\tax-packet-application-http-mut-misclassify_revoked_access-v2.log",
+      "name": "misclassify_revoked_access",
+      "file": "src/infrastructure/api/tax_handoff_packets.py",
+      "old": "status_code=403, detail=\"forbidden\"",
+      "new": "status_code=401, detail=\"forbidden\"",
+      "all_files_restored": true,
+      "detected": true
+    }
+  ],
+  "scope": "51 stdlib/API checks using a fake repository and identity resolver. No real PG, blob adapter, browser, or Agent.",
+  "baseline": {
+    "exit": 0,
+    "tests": 51,
+    "failed_tests": [],
+    "errors": [],
+    "setup_errors": [],
+    "body_errors": [],
+    "log": "tmp\\tax-packet-application-http-mut-baseline-v2.log"
+  },
+  "restored": {
+    "exit": 0,
+    "tests": 51,
+    "failed_tests": [],
+    "errors": [],
+    "setup_errors": [],
+    "body_errors": [],
+    "log": "tmp\\tax-packet-application-http-mut-restored-v2.log"
+  },
+  "all_files_restored": true
+}

@@ -1,0 +1,332 @@
+{
+  "source_sha256": {
+    "src/domain/value_objects/tax_handoff_packet.py": "7aaa44cdd479d222bc74efbc0f0927df3fca089b63997d4a108e0bd619845ebc",
+    "src/domain/services/tax_handoff_packet.py": "a6d5d65f30d80d88b12c93c67e40f7fd83ef927691202f56c191ee2f9c987061",
+    "test/unit/domain/test_tax_handoff_packet.py": "56595f18bef0d2c0f161b0385fdd9a6933936c1a7bf1fcfea6bb49e5803b746b",
+    "test/unit/domain/test_tax_handoff_packet_bundle.py": "174d1ff8ca47dac3b1e0c9f4cc5aaeb8f4c606af4192dda647abbd2171b0c5ac"
+  },
+  "mutations": [
+    {
+      "exit": 1,
+      "tests": 27,
+      "failed_tests": [
+        "test_changed_recipient_or_file_cannot_reuse_approval",
+        "test_fingerprint_binds_scope_recipient_bytes_and_original_revision"
+      ],
+      "errors": [],
+      "log": "tmp\\tax-packet-bundle-mut-ignore_recipient-v2.log",
+      "name": "ignore_recipient",
+      "file": "src/domain/value_objects/tax_handoff_packet.py",
+      "old": "\"recipient_ref\": self.recipient_ref,",
+      "new": "\"recipient_ref\": \"fixed\",",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 27,
+      "failed_tests": [
+        "test_changed_recipient_or_file_cannot_reuse_approval",
+        "test_fingerprint_binds_scope_recipient_bytes_and_original_revision"
+      ],
+      "errors": [],
+      "log": "tmp\\tax-packet-bundle-mut-ignore_content-v2.log",
+      "name": "ignore_content",
+      "file": "src/domain/value_objects/tax_handoff_packet.py",
+      "old": "\"content_sha256\": self.content_sha256,",
+      "new": "\"content_sha256\": \"fixed\",",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 27,
+      "failed_tests": [
+        "test_fingerprint_binds_scope_recipient_bytes_and_original_revision"
+      ],
+      "errors": [],
+      "log": "tmp\\tax-packet-bundle-mut-ignore_store-v2.log",
+      "name": "ignore_store",
+      "file": "src/domain/value_objects/tax_handoff_packet.py",
+      "old": "\"store_id\": self.store_id,",
+      "new": "\"store_id\": \"fixed\",",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 27,
+      "failed_tests": [
+        "test_document_and_financial_gaps_cannot_be_conflated",
+        "test_missing_required_evidence_blocks_approval"
+      ],
+      "errors": [],
+      "log": "tmp\\tax-packet-bundle-mut-approve_missing_evidence-v2.log",
+      "name": "approve_missing_evidence",
+      "file": "src/domain/value_objects/tax_handoff_packet.py",
+      "old": "if packet.missing_kinds or packet.source_gaps:",
+      "new": "if packet.source_gaps:",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 27,
+      "failed_tests": [
+        "test_a_changed_source_gap_invalidates_an_earlier_approval",
+        "test_changed_recipient_or_file_cannot_reuse_approval"
+      ],
+      "errors": [],
+      "log": "tmp\\tax-packet-bundle-mut-ignore_approval_binding-v2.log",
+      "name": "ignore_approval_binding",
+      "file": "src/domain/value_objects/tax_handoff_packet.py",
+      "old": "or approval.packet_fingerprint != packet.fingerprint",
+      "new": "or False",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 27,
+      "failed_tests": [
+        "test_expired_approval_cannot_be_revived_by_backdating_handover"
+      ],
+      "errors": [],
+      "log": "tmp\\tax-packet-bundle-mut-accept_expired_approval-v2.log",
+      "name": "accept_expired_approval",
+      "file": "src/domain/value_objects/tax_handoff_packet.py",
+      "old": "or now >= approval.expires_at",
+      "new": "or False",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 27,
+      "failed_tests": [
+        "test_approval_cannot_precede_the_packet_preparation_it_reports"
+      ],
+      "errors": [],
+      "log": "tmp\\tax-packet-bundle-mut-ignore_preparation_order-v2.log",
+      "name": "ignore_preparation_order",
+      "file": "src/domain/value_objects/tax_handoff_packet.py",
+      "old": "approval.approved_at < packet.prepared_at",
+      "new": "False",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 27,
+      "failed_tests": [
+        "test_handover_is_only_the_owner_report_not_recipient_or_expert_evidence"
+      ],
+      "errors": [],
+      "log": "tmp\\tax-packet-bundle-mut-owner_report_is_expert_review-v2.log",
+      "name": "owner_report_is_expert_review",
+      "file": "src/domain/value_objects/tax_handoff_packet.py",
+      "old": "def professional_review_done(self) -> bool:\n        return False",
+      "new": "def professional_review_done(self) -> bool:\n        return True",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 27,
+      "failed_tests": [
+        "test_document_and_financial_gaps_cannot_be_conflated",
+        "test_financial_source_gaps_block_approval_even_when_documents_cover_all_kinds"
+      ],
+      "errors": [],
+      "log": "tmp\\tax-packet-bundle-mut-ignore_financial_gaps-v2.log",
+      "name": "ignore_financial_gaps",
+      "file": "src/domain/value_objects/tax_handoff_packet.py",
+      "old": "if packet.missing_kinds or packet.source_gaps:",
+      "new": "if packet.missing_kinds:",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 27,
+      "failed_tests": [
+        "test_a_changed_source_gap_invalidates_an_earlier_approval"
+      ],
+      "errors": [],
+      "log": "tmp\\tax-packet-bundle-mut-ignore_gap_fingerprint-v2.log",
+      "name": "ignore_gap_fingerprint",
+      "file": "src/domain/value_objects/tax_handoff_packet.py",
+      "old": "\"source_gaps\": self.source_gaps,",
+      "new": "\"source_gaps\": (),",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 27,
+      "failed_tests": [
+        "test_original_hash_mismatch_and_mutable_content_are_rejected"
+      ],
+      "errors": [],
+      "log": "tmp\\tax-packet-bundle-mut-accept_changed_original-v2.log",
+      "name": "accept_changed_original",
+      "file": "src/domain/services/tax_handoff_packet.py",
+      "old": "if sha256(self.content).hexdigest() != self.evidence.original_sha256:",
+      "new": "if False:",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 27,
+      "failed_tests": [
+        "test_original_extensions_cannot_introduce_archive_paths"
+      ],
+      "errors": [],
+      "log": "tmp\\tax-packet-bundle-mut-allow_path_extension-v2.log",
+      "name": "allow_path_extension",
+      "file": "src/domain/services/tax_handoff_packet.py",
+      "old": "raise InvalidValue(\"original extension must not contain an archive path\")",
+      "new": "pass",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 27,
+      "failed_tests": [
+        "test_summary_and_original_bytes_are_bound_in_one_archive"
+      ],
+      "errors": [],
+      "log": "tmp\\tax-packet-bundle-mut-omit_originals-v2.log",
+      "name": "omit_originals",
+      "file": "src/domain/services/tax_handoff_packet.py",
+      "old": "(name, document.content) for name, document in originals",
+      "new": "(name, document.content) for name, document in originals if False",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 27,
+      "failed_tests": [
+        "test_summary_and_original_bytes_are_bound_in_one_archive",
+        "test_summary_keeps_more_than_the_preview_row_limit"
+      ],
+      "errors": [],
+      "log": "tmp\\tax-packet-bundle-mut-remove_summary_bom-v2.log",
+      "name": "remove_summary_bom",
+      "file": "src/domain/services/tax_handoff_packet.py",
+      "old": "summary = codecs.BOM_UTF8 + render_csv(handoff).encode(\"utf8\")",
+      "new": "summary = render_csv(handoff).encode(\"utf8\")",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 27,
+      "failed_tests": [
+        "test_summary_keeps_more_than_the_preview_row_limit"
+      ],
+      "errors": [],
+      "log": "tmp\\tax-packet-bundle-mut-truncate_summary-v2.log",
+      "name": "truncate_summary",
+      "file": "src/domain/services/tax_handoff_packet.py",
+      "old": "render_csv(handoff)",
+      "new": "render_csv(replace(handoff, rows=handoff.rows[:200]))",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 27,
+      "failed_tests": [
+        "test_manifest_binds_scope_period_recipient_and_policy"
+      ],
+      "errors": [],
+      "log": "tmp\\tax-packet-bundle-mut-ignore_manifest_recipient-v2.log",
+      "name": "ignore_manifest_recipient",
+      "file": "src/domain/services/tax_handoff_packet.py",
+      "old": "\"recipient_ref\": context.recipient_ref,",
+      "new": "\"recipient_ref\": \"fixed\",",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 27,
+      "failed_tests": [
+        "test_archive_size_boundary_refuses_to_truncate"
+      ],
+      "errors": [],
+      "log": "tmp\\tax-packet-bundle-mut-accept_oversized_archive-v2.log",
+      "name": "accept_oversized_archive",
+      "file": "src/domain/services/tax_handoff_packet.py",
+      "old": "if len(content) > MAX_PACKET_BYTES:",
+      "new": "if False:",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 27,
+      "failed_tests": [
+        "test_document_ids_are_metadata_and_never_archive_paths"
+      ],
+      "errors": [],
+      "log": "tmp\\tax-packet-bundle-mut-unsafe_document_paths-v2.log",
+      "name": "unsafe_document_paths",
+      "file": "src/domain/services/tax_handoff_packet.py",
+      "old": "f\"documents/{index:04d}-{document.evidence.original_sha256}.{document.extension}\"",
+      "new": "f\"documents/{document.evidence.document_ref}.{document.extension}\"",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 27,
+      "failed_tests": [
+        "test_archive_and_fingerprint_are_stable_across_order_and_wall_clock"
+      ],
+      "errors": [],
+      "log": "tmp\\tax-packet-bundle-mut-wall_clock_archive_metadata-v2.log",
+      "name": "wall_clock_archive_metadata",
+      "file": "src/domain/services/tax_handoff_packet.py",
+      "old": "date_time=(1980, 1, 1, 0, 0, 0)",
+      "new": "date_time=now.timetuple()[:6]",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 27,
+      "failed_tests": [
+        "test_document_and_financial_gaps_cannot_be_conflated"
+      ],
+      "errors": [],
+      "log": "tmp\\tax-packet-bundle-mut-erase_manifest_gaps-v2.log",
+      "name": "erase_manifest_gaps",
+      "file": "src/domain/services/tax_handoff_packet.py",
+      "old": "\"source_gaps\": context.source_gaps,",
+      "new": "\"source_gaps\": (),",
+      "all_files_restored": true,
+      "detected": true
+    }
+  ],
+  "scope": "Isolated pure rules and ZIP bytes only; no DB, API, storage adapter, or product Agent.",
+  "baseline": {
+    "exit": 0,
+    "tests": 27,
+    "failed_tests": [],
+    "errors": [],
+    "log": "tmp\\tax-packet-bundle-mut-baseline-v2.log"
+  },
+  "restored": {
+    "exit": 0,
+    "tests": 27,
+    "failed_tests": [],
+    "errors": [],
+    "log": "tmp\\tax-packet-bundle-mut-restored-v2.log"
+  },
+  "all_files_restored": true
+}

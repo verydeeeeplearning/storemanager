@@ -1,0 +1,17 @@
+{
+  "python": "3.13.12",
+  "isolated_environment": "tmp/plan76-p1-20261103/venv",
+  "packages": {
+    "langgraph": "1.2.11",
+    "langgraph-api": "0.13.3",
+    "langgraph-sdk": "0.4.2",
+    "langgraph-runtime-inmem": "0.33.6",
+    "langgraph-cli": "0.4.33",
+    "langchain": "1.3.15",
+    "deepagents": "0.7.5",
+    "langsmith": "0.10.18",
+    "mcp": "1.29.0"
+  },
+  "runtime_dependencies_changed": false,
+  "uv_lock_unchanged": true
+}

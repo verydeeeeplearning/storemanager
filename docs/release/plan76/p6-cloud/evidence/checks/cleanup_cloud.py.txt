@@ -1,0 +1,99 @@
+import json
+import os
+import shutil
+import subprocess
+from datetime import UTC, datetime
+from pathlib import Path
+
+root=Path(__file__).resolve().parents[2]
+out=Path(__file__).resolve().parent
+trial=json.loads((out/'approved-trial.json').read_text('utf-8'))
+project=trial['project_id']
+assert project.startswith('storeos-p76-stg-261105-')
+gc=shutil.which('gcloud.cmd')
+tf=shutil.which('terraform')
+report={'project_id':project,'started_at':datetime.now(UTC).isoformat(),'errors':[]}
+
+def gcloud(*args,check=True):
+    proc=subprocess.run([gc,*args,'--quiet'],capture_output=True,text=True,encoding='utf-8',timeout=1200)
+    if check and proc.returncode: raise RuntimeError(proc.stderr[-3000:])
+    return proc
+
+def terraform(*args):
+    token=gcloud('auth','print-access-token').stdout.strip()
+    env=os.environ|{'GOOGLE_OAUTH_ACCESS_TOKEN':token,'TF_DATA_DIR':str(out/'terraform-data'),'TF_IN_AUTOMATION':'1','TF_INPUT':'0'}
+    env.pop('TF_LOG',None)
+    name='terraform-cleanup-'+args[0]+'.log'
+    with (out/name).open('w',encoding='utf-8') as stream:
+        proc=subprocess.run([tf,'-chdir='+str(root/'infra/terraform/envs/staging'),*args],cwd=root,env=env,
+                             stdout=stream,stderr=subprocess.STDOUT,timeout=1200)
+    if proc.returncode: raise RuntimeError(name+' exit '+str(proc.returncode))
+
+actual=json.loads(gcloud('projects','describe',project,'--format=json').stdout)
+assert actual['projectNumber']==trial['project_number'] and actual['labels']['trial']==trial['trial_id']
+assert trial['approval_ref']=='user-20261105-two-hour-five-dollar-trial'
+jobs=json.loads(gcloud('run','jobs','list','--project='+project,'--region=asia-northeast3','--format=json').stdout)
+for row in jobs:
+    meta=row.get('metadata',{})
+    name=meta.get('name',row.get('name','')).rsplit('/',1)[-1]
+    labels=meta.get('labels',row.get('labels',{}))
+    assert labels.get('trial')==trial['trial_id'] and name=='storeos-stg-db-qualification'
+    print('Removing this trial DB qualification job.',flush=True)
+    gcloud('run','jobs','delete',name,'--project='+project,'--region=asia-northeast3')
+backups=json.loads(gcloud('sql','backups','list','--instance=storeos-stg-state','--project='+project,'--format=json').stdout)
+report['backup_ids_before_cleanup']=[str(row['id']) for row in backups]
+for row in backups:
+    ident=str(row['id'])
+    assert ident.isdecimal()
+    print('Removing the new trial database backup '+ident+'.',flush=True)
+    gcloud('sql','backups','delete',ident,'--instance=storeos-stg-state','--project='+project)
+report['backups_after_removal']=json.loads(gcloud('sql','backups','list','--instance=storeos-stg-state','--project='+project,'--format=json').stdout)
+assert not report['backups_after_removal']
+try:
+    tfvars=json.loads((out/'trial.tfvars.json').read_text('utf-8'))
+    tfvars['allow_cleanup']=True
+    (out/'cleanup.tfvars.json').write_text(json.dumps(tfvars,indent=2),'utf-8')
+    print('Unlocking only this trial deletion protections.',flush=True)
+    terraform('apply','-input=false','-auto-approve','-var-file='+str(out/'cleanup.tfvars.json'))
+    print('Destroying this trial managed resources.',flush=True)
+    terraform('destroy','-input=false','-auto-approve','-var-file='+str(out/'cleanup.tfvars.json'))
+    report['terraform_destroy_passed']=True
+except Exception as exc:
+    report['errors'].append(str(exc))
+    report['terraform_destroy_passed']=False
+
+inventory={}
+commands={
+ 'sql':('sql','instances','list'),
+ 'cloud_run_services':('run','services','list','--region=asia-northeast3'),
+ 'cloud_run_jobs':('run','jobs','list','--region=asia-northeast3'),
+ 'artifact_repositories':('artifacts','repositories','list','--location=asia-northeast3'),
+ 'secrets':('secrets','list'),
+}
+for name,args in commands.items():
+    rows=json.loads(gcloud(*args,'--project='+project,'--format=json').stdout)
+    inventory[name]=len(rows)
+report['remaining_before_project_delete']=inventory
+bucket=trial['state_bucket']
+assert bucket==project+'-tfstate'
+print('Removing only the new trial state bucket and its versions.',flush=True)
+removed=gcloud('storage','rm','--all-versions','--recursive','gs://'+bucket,check=False)
+report['state_bucket_remove_exit']=removed.returncode
+report['buckets_remaining']=json.loads(gcloud('storage','buckets','list','--project='+project,'--format=json(name)').stdout)
+(out/'cleanup-progress.json').write_text(json.dumps(report,indent=2),'utf-8')
+print('Unlinking billing and requesting deletion of the exact new trial project.',flush=True)
+gcloud('billing','projects','unlink',project)
+billing=json.loads(gcloud('billing','projects','describe',project,'--format=json').stdout)
+assert billing.get('billingEnabled') is False
+report['billing_after_cleanup']=billing
+gcloud('projects','delete',project)
+after=json.loads(gcloud('projects','describe',project,'--format=json').stdout)
+assert after['projectNumber']==trial['project_number']
+report['project_lifecycle_after_cleanup']=after['lifecycleState']
+report['finished_at']=datetime.now(UTC).isoformat()
+report['within_approved_window']=datetime.now(UTC)<=datetime.fromisoformat(trial['expires_at'])
+report['dedicated_created']=False
+report['preserved_p0_deployment_id']='30397c7a-433a-4300-be7a-6627f2859672'
+report['boundary']='Project deletion is requested, not permanent deletion. Billing unlink and resource inventories are separately recorded. Other projects and P0 are outside cleanup scope.'
+(out/'cleanup-final.json').write_text(json.dumps(report,indent=2),'utf-8')
+print(json.dumps(report,ensure_ascii=False),flush=True)

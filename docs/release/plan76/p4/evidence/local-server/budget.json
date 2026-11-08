@@ -1,0 +1,74 @@
+{
+  "record": {
+    "run_id": "3aba586b-e981-4015-8d56-cf192208bf8a",
+    "tenant_id": "11111111-1111-4111-8111-111111111111",
+    "store_id": "44444444-4444-4444-8444-444444444444",
+    "actor_id": "22222222-2222-4222-8222-222222222222",
+    "graph": "manager",
+    "run_version": 1,
+    "source_ref": "synthetic:8c46410c-2b7b-451f-9838-798384cc872c",
+    "input_expires_at": "2026-11-03T13:54:30.593154+00:00",
+    "input_sha256": "c35ca2548e128feb57973dd9f1ffdf91e271e5a8bae3b58dd97375890c4820d7",
+    "stopped": false,
+    "authority_sha256": ""
+  },
+  "final": {
+    "run_id": "3aba586b-e981-4015-8d56-cf192208bf8a",
+    "delivery": "submitted",
+    "thread_id": "c6266f09-8a88-5896-8396-93168a6f11df",
+    "stopped": false,
+    "native_run_id": "01a1a198-0b3b-7c52-9d51-5d2cabe4b848",
+    "native_status": "error",
+    "next": [
+      "model"
+    ],
+    "tasks": [
+      {
+        "id": "da648a3b-74aa-09a2-18d6-40a2195c0e88",
+        "name": "model",
+        "path": [
+          "__pregel_pull",
+          "model"
+        ],
+        "error": "ModelCallBlocked('모델 호출이 게이트웨이에서 차단됐습니다: input token budget admission failed')",
+        "interrupts": [],
+        "checkpoint": null,
+        "state": null,
+        "result": null
+      }
+    ],
+    "messages": [
+      {
+        "content": "synthetic grant draft",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "human",
+        "name": null,
+        "id": "5e8ea587-d24f-468d-9fd6-2e3b9b8510b2"
+      }
+    ],
+    "structured_response": null
+  },
+  "business": {
+    "rows": [],
+    "provider_calls": 0,
+    "policy_audit": [],
+    "model_audit": [
+      {
+        "event": "block",
+        "request": "862d346c-1a70-4e4d-ae1d-8151b4aa3d64",
+        "tenant_id": "11111111-1111-4111-8111-111111111111",
+        "actor_id": "22222222-2222-4222-8222-222222222222",
+        "run_id": "3aba586b-e981-4015-8d56-cf192208bf8a",
+        "decision": "BLOCK",
+        "data_class": "internal",
+        "redaction_profile": "default",
+        "reason": "input token budget admission failed",
+        "estimator_version": "utf8-json-bytes-v1",
+        "reserved_input_tokens": "17411",
+        "reserved_output_tokens": "0",
+        "reserved_cost_krw": "0"
+      }
+    ]
+  }
+}

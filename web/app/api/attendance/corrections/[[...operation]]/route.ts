@@ -1,7 +1,7 @@
 import { e2eBranch } from '@/lib/e2e-branch';
 import { shouldServeFixture } from '@/lib/e2e-mock';
 import { e2eLaborFixture } from '@/lib/labor-e2e';
-import { managerCaseId, managerError, proxyManagerGet } from '@/lib/manager-bff';
+import { managerCaseId, managerError, proxyManagerGet, storeRangeQuery } from '@/lib/manager-bff';
 import { proxyFeaturePost } from '@/lib/manager-feature-route';
 import { managerProxyContext } from '@/lib/manager-route';
 
@@ -39,6 +39,14 @@ async function staffCorrectionFixture(): Promise<Response | undefined> {
 
 export async function GET(request: Request, { params }: Context) {
   const parts = (await params).operation ?? [];
+  // 본인의 정정 요청 목록 (P71-F020). 서버가 로그인한 사람의 요청만 돌려준다.
+  if (parts.length === 1 && parts[0] === 'mine') {
+    const query = storeRangeQuery(new URL(request.url).searchParams);
+    if (!query) return managerError(400, 'invalid_correction_query', '정정 요청 조회 범위가 올바르지 않습니다.', false, '매장과 기간을 다시 선택해 주세요.');
+    const context = await managerProxyContext();
+    if (!context.ok) return context.response;
+    return proxyManagerGet({ ...context, path: '/v1/attendance/corrections/mine', requestSignal: request.signal, query });
+  }
   const correctionId = parts.length === 1 ? managerCaseId(parts[0]) : null;
   if (!correctionId) return managerError(404, 'correction_route_not_found', '근태 정정 요청을 찾을 수 없습니다.', false, '예외 목록에서 다시 선택해 주세요.');
   // E2E fixture는 자체 인증 게이트를 가진다 — upstream 구성 없이 동작해야 하므로 context보다 앞.

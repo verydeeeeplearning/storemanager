@@ -1,0 +1,24 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 9,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "demand_not_in_payload_hash",
+      "file": "src/infrastructure/api/schedules.py",
+      "detected": false,
+      "tests": 9,
+      "failed_tests": [],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/infrastructure/api/schedules.py": "d0733c1da8eb4266154ce6fad339de559d743c32c27f4056a5bd9af36924fb17",
+    "test/integration/test_schedule_staffing_demand_pg.py": "996abbfcc9cb1f2413ee160c7309429b12d8574673d6d88ed0ea7e92b9577c2c"
+  }
+}

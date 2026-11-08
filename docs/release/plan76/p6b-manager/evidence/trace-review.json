@@ -1,0 +1,79 @@
+[
+  {
+    "mode": "normal",
+    "run_id": "10b6039c-bb03-5fb2-b2ad-26123ef2aed2",
+    "native_run_id": "01a1a42f-9346-7670-866a-55abbd1c5aa7",
+    "thread_id": "00a8c1fa-4887-5026-9cb2-e746b9858fbf",
+    "events": {
+      "chain_start": 14,
+      "chain_end": 14,
+      "model_start": 2,
+      "model_end": 2,
+      "tool_start": 1,
+      "tool_end": 1
+    },
+    "started_spans": 17,
+    "closed_spans": 17,
+    "all_spans_closed": true,
+    "unclosed_native_callback_spans": [],
+    "interruption_evidence": null,
+    "started_at": "2026-11-04T01:32:30.013329+00:00",
+    "finished_at": "2026-11-04T01:32:40.378579+00:00",
+    "seconds": 10.36525,
+    "database": {
+      "status": "completed",
+      "run_version": 2,
+      "receipt": "3e3840ce-bb15-5c70-9604-b7b9d59611d1",
+      "publication_count": 1
+    },
+    "errors": []
+  },
+  {
+    "mode": "stop_after_model",
+    "run_id": "7d2a59d0-3405-5efb-bf08-fdf5f5d775ef",
+    "native_run_id": "01a1a431-6a7f-78a1-8103-3e4faa154b52",
+    "thread_id": "c0027652-402b-5bfc-8d56-4909b0a51abf",
+    "events": {
+      "chain_start": 8,
+      "chain_end": 6,
+      "model_start": 1,
+      "chain_error": 2
+    },
+    "started_spans": 9,
+    "closed_spans": 8,
+    "all_spans_closed": false,
+    "unclosed_native_callback_spans": [
+      "01a1a431-9c59-7932-9403-fb4b1b1698fe"
+    ],
+    "interruption_evidence": "Native parent and root User interrupted; matching Seoul RPC model reply and post-call refusal, cancelled PG receipt",
+    "started_at": "2026-11-04T01:34:35.027336+00:00",
+    "finished_at": "2026-11-04T01:34:46.765622+00:00",
+    "seconds": 11.738286,
+    "database": {
+      "status": "cancelled",
+      "run_version": 2,
+      "receipt": "664f7251-b58a-5721-8ef9-dbcf35b024a4",
+      "publication_count": 0
+    },
+    "errors": [
+      {
+        "at": "2026-11-04T01:34:46.764610+00:00",
+        "event": "chain_error",
+        "source_run_id": "7d2a59d0-3405-5efb-bf08-fdf5f5d775ef",
+        "thread_id": "c0027652-402b-5bfc-8d56-4909b0a51abf",
+        "run_id": "01a1a431-9c4c-7d30-adf8-27afd134875b",
+        "parent_run_id": "01a1a431-6a7f-78a1-8103-3e4faa154b52",
+        "error": "User interrupted the run"
+      },
+      {
+        "at": "2026-11-04T01:34:46.765622+00:00",
+        "event": "chain_error",
+        "source_run_id": "7d2a59d0-3405-5efb-bf08-fdf5f5d775ef",
+        "thread_id": "c0027652-402b-5bfc-8d56-4909b0a51abf",
+        "run_id": "01a1a431-6a7f-78a1-8103-3e4faa154b52",
+        "parent_run_id": null,
+        "error": "User interrupted the run"
+      }
+    ]
+  }
+]

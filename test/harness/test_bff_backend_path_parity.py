@@ -42,6 +42,7 @@ _WEB_APP = _ROOT / "web" / "app"
 _WEB_ALLOWLISTS = (
     _ROOT / "web" / "lib" / "operation-routes.ts",
     _ROOT / "web" / "lib" / "onboarding-routes.ts",
+    _ROOT / "web" / "lib" / "agent-execution-route.ts",
 )
 _MANAGER_BFF = _ROOT / "web" / "lib" / "manager-bff.ts"
 _SCHEDULE_ROUTE = _ROOT / "web" / "app" / "api" / "schedules" / "[[...operation]]" / "route.ts"
@@ -252,8 +253,17 @@ _UNCHECKED_DYNAMIC = frozenset(
     }
 )
 
-# This route validates noteId as a UUID; its final action is a literal and can be checked directly.
-_CHECKED_ID_PATHS = frozenset({"/v1/manager/questions/${noteId}/reply"})
+# These routes validate their UUID; the remaining segments can be checked directly.
+_CHECKED_ID_PATHS = frozenset(
+    {
+        "/v1/manager/questions/${noteId}/reply",
+        "/v1/manager/conversations/${id}/activity",
+        "/v1/manager/feedback/${id}/reply",
+        "/v1/manager/agent-executions/${id}",
+        "/v1/manager/agent-executions/${id}/stop",
+        "/v1/manager/agent-executions/${id}/resume",
+    }
+)
 
 
 @lru_cache(maxsize=1)
@@ -312,6 +322,18 @@ def test_positional_upstream_paths_are_actually_checked() -> None:
     checked = _bff_paths()
     for probe in ("/v1/finance/menu-costs", "/v1/finance/margin-observations"):
         assert probe in checked, f"{probe} 가 대조 대상에 없다 — 추출은 됐는데 합쳐지지 않았다"
+
+
+def test_remote_execution_paths_are_checked_including_the_stream_helper() -> None:
+    for path in (
+        "/v1/manager/agent-executions",
+        "/v1/manager/agent-executions/${id}",
+        "/v1/manager/agent-executions/${id}/stop",
+        "/v1/manager/agent-executions/${id}/resume",
+        "/v1/manager/agent-executions/${id}/events",
+    ):
+        assert path in _bff_paths() and path not in _UNCHECKED_DYNAMIC
+        assert _segments(path) in _backend_segments()
 
 
 def test_the_unchecked_dynamic_list_matches_the_source() -> None:

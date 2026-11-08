@@ -1,0 +1,5 @@
+[
+  "deploy/api/Dockerfile",
+  "test/integration/test_plan76_container_smoke.py",
+  "test/unit/deploy/test_storeos_migrations.py"
+]

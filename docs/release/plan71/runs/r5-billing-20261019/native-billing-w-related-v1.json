@@ -1,0 +1,32 @@
+{
+  "created_at": "2026-10-19T03:22:56.702762+00:00",
+  "actual_pg": true,
+  "state_database": "127.0.0.1:55570/storeos",
+  "tests": 54,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "elapsed_seconds": 259.3,
+  "xml": "tmp/native-billing-w-related-v1.xml",
+  "xml_sha256": "f9ed2c57cdcf3a54733ade3e8375937b0e49d102ad38b20f650a38cc023c18a5",
+  "source_binding": "Prior 614-source candidate plus billing-w-merge-v1 twelve-source delta; product/test source frozen during this run. Canonical progress prose was updated separately.",
+  "owned_sources_unchanged": true,
+  "owned_source_sha256": {
+    "src/infrastructure/api/onboarding.py": "dc524e647918f9de819298b4f416424a8074ce2f9b05484b4c883855098c7205",
+    "src/infrastructure/billing/key_revocations.py": "0ab433f582f06e209d7368b45d25ed7a9476377ca46526b28878d406cdff2ac6",
+    "src/infrastructure/persistence/migrations/0360_billing_key_revocation_recovery.sql": "3c3383fec0eb086ff41c6c3d2e94bd24d5f15e811221125aea265727a62e68a0",
+    "src/infrastructure/persistence/migrations/0361_billing_key_revocation_null_guard.sql": "b3a08ae35bfd3c54c16e5b855bc15e1b7cca26d32ab52b8f6be9ea209a8788c1",
+    "scripts/workers/run_recurring_billing.py": "3feed4d07de039ca0ee523a16acfc9fcc952a3a4f89136fb12ebf87d255d4543",
+    "scripts/dev/local_fake_toss.py": "24c7da4995fdf50f538010e352eadc5e6e921712ff76438a77b4a050baaa4a73",
+    "test/integration/test_billing_key_revocation_recovery_pg.py": "09d1813d381c2bb7db967f4d8d3bcd9ce116251d8d5394a4e14d5403863e89aa",
+    "test/integration/test_recurring_billing_local_run_pg.py": "fe3193d18cab9be00e161939edd94c6d8ce219aa4205f9d34aca450978d6d5bf",
+    "test/integration/test_billing_worker_pg.py": "f37b4159cd6605d34d8de0dca2bceaa4b967ea0dd35b4ebc0db2a64f0c80e123",
+    "test/unit/test_local_fake_toss.py": "7895fc0c287746d7e4b538c96154e1edd8e17c0c6e57108695725723b5f0cefb",
+    "src/infrastructure/drivers/toss_billing.py": "3e0b8e61d465bc43101c1ac65d2179bbd1c58d698b225a0dc274dbe8204c42cc",
+    "test/unit/drivers/test_toss_billing_transport.py": "be467730db9119e58d0864b0673a4429cec8308433a19d01886e20d3eda8e54c"
+  },
+  "models": "synthetic/deterministic; no live-model opt-in",
+  "billing_provider": "loopback HTTP or in-process fake",
+  "agent_trace_acceptance": false,
+  "whole_scope_accepted": false
+}

@@ -18,10 +18,11 @@ from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
 from src.domain.errors import DriverError
+from src.domain.value_objects.delivery_stage import DeliveryEvidence
 from src.domain.value_objects.driver_data import DeliveryResult
 
 # 실제 전달 구현 — 실패 시 예외를 던지면 fallback queue로 격리된다.
-Deliver = Callable[[Any, Any, str], None]
+Deliver = Callable[[Any, Any, str], DeliveryResult | None]
 
 
 def build_state_notification_deliver(
@@ -41,7 +42,7 @@ def build_state_notification_deliver(
     `status="failed"`로 바꾸고, 접합부가 durable(outbox) 경로로 흘린다.
     """
 
-    def deliver(target: Any, message: Any, channel: str) -> None:
+    def deliver(target: Any, message: Any, channel: str) -> DeliveryResult:
         if not isinstance(message, Mapping):
             raise DriverError("인앱 메시지는 매핑이어야 합니다")
         key = str(message.get("ref") or "").strip()
@@ -53,7 +54,7 @@ def build_state_notification_deliver(
 
         existing = repo.query("notification_deliveries", {"idempotency_key": key}, scope)
         if existing:
-            return  # 이미 적재됨 — 재전달하지 않는다(부작용 0).
+            return _delivery_receipt(existing[0], channel=channel, target_id=target_ref)
         row = {
             "id": str(uuid5(NAMESPACE_URL, f"storeos:agent-notify:{scope.tenant_id}:{key}")),
             "tenant_id": scope.tenant_id,
@@ -82,13 +83,40 @@ def build_state_notification_deliver(
             row["title"] = title
             row["body"] = text
         try:
-            repo.insert("notification_deliveries", row, scope)
+            stored = repo.insert("notification_deliveries", row, scope)
         except Exception:
             # UNIQUE(tenant_id, idempotency_key) 경합. 상대가 넣었으면 성공으로 본다.
-            if not repo.query("notification_deliveries", {"idempotency_key": key}, scope):
+            raced = repo.query("notification_deliveries", {"idempotency_key": key}, scope)
+            if not raced:
                 raise
+            stored = raced[0]
+        return _delivery_receipt(stored, channel=channel, target_id=target_ref)
 
     return deliver
+
+
+def _delivery_receipt(row: Mapping[str, Any], *, channel: str, target_id: str) -> DeliveryResult:
+    """DB가 기록한 시각을 전달하며, 앱 게시를 도달·열람으로 추정하지 않습니다."""
+    if row.get("channel") != channel or str(row.get("target_ref")) != target_id:
+        raise DriverError("stored notification differs from its channel or recipient")
+    return DeliveryResult(
+        status="delivered",
+        channel=channel,
+        target_id=target_id,
+        receipt_ref=str(row["id"]),
+        evidence=DeliveryEvidence(
+            **{
+                name: row.get(name)
+                for name in (
+                    "published_at",
+                    "accepted_at",
+                    "reached_at",
+                    "read_at",
+                    "unknown_since",
+                )
+            }
+        ),
+    )
 
 
 # 인앱 드라이버 직접 전달 허용 채널 — kakao/sms 등 외부 채널은 직접발송 금지(gateway/outbox 경유).
@@ -144,11 +172,20 @@ class InAppNotifyDriver:
                 detail="opt-out 사용자",
             )
         try:
-            self.deliver(target, message, channel)
+            receipt = self.deliver(target, message, channel)
         except Exception as exc:  # durable retry ref 없이는 성공/queued로 위장하지 않는다.
             return DeliveryResult(
                 status="failed", channel=channel, target_id=target_id, detail=_redact_error(exc)
             )
+        if isinstance(receipt, DeliveryResult):
+            if receipt.channel != channel or receipt.target_id != target_id:
+                return DeliveryResult(
+                    status="unknown",
+                    channel=channel,
+                    target_id=target_id,
+                    detail="delivery_receipt_scope_mismatch",
+                )
+            return receipt
         return DeliveryResult(status="delivered", channel=channel, target_id=target_id)
 
 

@@ -1,3 +1,5 @@
+> 2026-10-29 정리: 종료 고객과 폐쇄 환경의 식별정보를 제거했습니다. 아래 내용은 작성 당시의 기록입니다.
+
 # 프로덕션 진입 전수 감사 · 2026-09-03
 
 읽기 전용 감사 4건의 원문이다. 각 감사는 상태를 바꾸는 명령을 금지당했고, 모든 발견에
@@ -54,7 +56,7 @@
 | Cloud Scheduler 7개 부재 | `gcloud scheduler jobs list --location=asia-northeast3` | ✅ 사실 (빈 목록) |
 | Cloud SQL API 삭제 보호 꺼짐 | `gcloud sql instances describe --format="value(settings.deletionProtectionEnabled)"` | ✅ 사실 (`False`) |
 | 빈 원본이 성공으로 끝난다 | 코드 경로를 직접 추적 | ✅ 사실 |
-| **Terraform state 버킷 버전 관리 없음** | `gcloud storage buckets describe gs://store-os-tfstate` | 🔴 **틀렸다** (`True`) |
+| **Terraform state 버킷 버전 관리 없음** | `gcloud storage buckets describe gs://retired-state-bucket` | 🔴 **틀렸다** (`True`) |
 
 ⚠️ 마지막 줄이 이 문서가 존재하는 이유다. 여섯 중 하나가 틀렸다. 근거가 붙은 보고서도
 그대로 실행하면 안 되고, 조치 전에 그 자리를 직접 봐야 한다.

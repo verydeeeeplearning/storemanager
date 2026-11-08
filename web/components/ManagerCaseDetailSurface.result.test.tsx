@@ -25,6 +25,11 @@ function markup(value: unknown) {
     bundle: { detail: value as ManagerCaseBundle['detail'], events: { items: [], next_cursor: null } } }));
 }
 describe('retained operational result on Case detail', () => {
+  it('offers task settings for a privately verified child even without a reviewed child goal', () => {
+    const html = markup({ ...detail, reviewed_goal: null, task_interaction_available: true,
+      case: { ...detail.case, store_id: 'aaaaaaaa-1111-1111-1111-111111111111' } });
+    expect(html).toContain('이 업무의 진행 방식');
+  });
   it('displays the exact recorded text and time independently of current business completion', () => {
     const html = markup({ ...detail, operational_result: result });
     expect(html).toContain('기록된 확인 결과');
@@ -44,6 +49,42 @@ describe('retained operational result on Case detail', () => {
     for (const changes of [{ actor_id: 'someone' }, { run_id: 'run' }, { result_ref: 'https://outside.test' },
       { body: '가'.repeat(3000) }, { created_at: '2026-10-09T00:00:00' }]) {
       expect(isManagerCaseDetail({ ...detail, operational_result: { ...result, ...changes } })).toBe(false);
+    }
+  });
+});
+
+describe('native Case notification evidence', () => {
+  it('shows native provenance as readable records instead of framework fields or a fake plan', () => {
+    const ref = 'manager-run:761ccff5-8dde-5ce9-aad9-4b2cc5b4f367';
+    const html = markup({ ...detail, plan_steps: [{ run_ref: ref, status: 'linked_not_inferred' }], evidence: [{ ref: 'manager-agent-case-question:12499302-b132-59f0-9fdb-ad49761c6a78' }] });
+    const text = new DOMParser().parseFromString(html, 'text/html').body.textContent!;
+    expect(text).toContain('연결된 처리 기록');
+    expect(text).toContain('매니저 질문 기록');
+    expect(text).not.toContain('run_ref');
+    expect(text).not.toContain('linked_not_inferred');
+    expect(text).not.toContain('761ccff5-8dde-5ce9-aad9-4b2cc5b4f367');
+  });
+  it('offers the existing question reply flow for this actual Case store', () => {
+    const html = markup({ ...detail, state: 'needs_takeover', case: { ...detail.case, store_id: 'aaaaaaaa-1111-1111-1111-111111111111', lifecycle: 'needs_takeover' }, waiting_for: { kind: 'PROVIDE_FACTS', label: '매니저 질문 확인', required_role: 'owner', expires_at: null, is_expired: false } });
+    expect(html).toContain('현재 점주 질문');
+  });
+  const held = { status: 'suppressed', delivery_stage: null, reason: 'cooldown', retry_at: '2026-10-19T06:00:00Z' };
+  it('keeps the Case visible and states the retry time without inventing publication', () => {
+    const html = markup({ ...detail, notification: held });
+    expect(html).toContain('알림 간격에 따라 재알림을 보류했습니다.');
+    expect(html).toContain('다음 알림 가능 시각');
+    expect(html).toContain('업무는 이 화면에서 계속 확인할 수 있습니다.');
+    expect(html).not.toContain('알림을 읽었습니다');
+  });
+  it('distinguishes actual app publication from recipient read', () => {
+    const html = markup({ ...detail, notification: { status: 'app_published', delivery_stage: 'app_published', reason: null, retry_at: null } });
+    expect(html).toContain('앱에 게시됨');
+    expect(html).toContain('열람 여부는 아직 확인하지 못했습니다.');
+  });
+  it('validates status, reason, timezone and private-field boundaries', () => {
+    expect(isManagerCaseDetail({ ...detail, notification: held })).toBe(true);
+    for (const changes of [{ status: 'read' }, { reason: 'made_up' }, { retry_at: '2026-10-19T06:00:00' }, { actor_id: 'private-actor' }, { delivery_stage: 'read' }]) {
+      expect(isManagerCaseDetail({ ...detail, notification: { ...held, ...changes } })).toBe(false);
     }
   });
 });

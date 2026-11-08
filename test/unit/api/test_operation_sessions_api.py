@@ -28,6 +28,7 @@ def test_operation_session_routes_are_typed_and_fail_closed() -> None:
         "/v1/operations/templates/{operation_kind}/versions",
         "/v1/operations/sessions/{session_id}",
         "/v1/operations/sessions/{session_id}/items/{item_id}/evidence",
+        "/v1/operations/sessions/{session_id}/items/{item_id}/evidence-decisions",
         "/v1/operations/sessions/{session_id}/items/{item_id}/waive",
         "/v1/operations/sessions/{session_id}/reassign",
         "/v1/operations/sessions/{session_id}/notification-previews",

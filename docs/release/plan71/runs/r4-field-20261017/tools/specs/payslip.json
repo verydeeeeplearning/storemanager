@@ -1,0 +1,62 @@
+{
+ "out": "docs/release/plan71/runs/r4-field-20261017/payslip-gate-mutations.json",
+ "tests": [
+  "test/integration/test_payslip_amount_gate_pg.py"
+ ],
+ "mutations": [
+  {
+   "name": "hide_gate_always_open",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "    if exposable:\n        return row\n",
+   "new": "    if True:\n        return row\n"
+  },
+  {
+   "name": "staff_also_gated",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "        if identity.role == \"staff\":\n            # 직원 본인 열람은 다른 질문(본인 정보 열람권)이라 관리 역할에만 건다.\n            return {\"status\": \"ok\", \"items\": decoded}\n",
+   "new": "        if False:\n            return {\"status\": \"ok\", \"items\": decoded}\n"
+  },
+  {
+   "name": "amount_field_left_visible",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "_PAYSLIP_AMOUNT_FIELDS: Final = (\"items\", \"deductions\", \"gross\", \"net\", \"rule_ref\")",
+   "new": "_PAYSLIP_AMOUNT_FIELDS: Final = (\"items\", \"deductions\", \"net\", \"rule_ref\")"
+  },
+  {
+   "name": "hidden_flag_dropped",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "    hidden[\"amounts_hidden\"] = True\n",
+   "new": "    hidden[\"amounts_hidden\"] = False\n"
+  },
+  {
+   "name": "create_route_skips_gate",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "            \"item\": _hide_payslip_amounts(\n                _payslip_item(slip, str(body.store_id)), exposable.get(body.month, False)\n            ),",
+   "new": "            \"item\": _hide_payslip_amounts(\n                _payslip_item(slip, str(body.store_id)), True\n            ),"
+  },
+  {
+   "name": "gate_ignores_bundle_failure",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "            return None, {requirement: False for requirement in LAB01_REQUIREMENTS}\n",
+   "new": "            return None, {requirement: True for requirement in LAB01_REQUIREMENTS}\n"
+  },
+  {
+   "name": "rate_not_started_allowed",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "            effective_from <= last_day\n            and (",
+   "new": "            True\n            and ("
+  },
+  {
+   "name": "rate_ended_allowed",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "row[\"effective_to\"] is None or date.fromisoformat(str(row[\"effective_to\"])) >= start",
+   "new": "True"
+  },
+  {
+   "name": "rate_check_skipped",
+   "file": "src/infrastructure/api/operations.py",
+   "old": "        if rows and not covers:\n",
+   "new": "        if False:\n"
+  }
+ ]
+}

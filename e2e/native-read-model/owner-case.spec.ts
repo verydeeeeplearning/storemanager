@@ -1,0 +1,36 @@
+import { writeFileSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
+
+test('실제 합성 실행의 내부 반영과 재확인 원장을 모바일에서 재방문해 읽는다', async ({ page }, info) => {
+  const caseId = process.env.STOREOS_NATIVE_READ_CASE_ID;
+  const commitmentId = process.env.STOREOS_NATIVE_READ_COMMITMENT_ID;
+  if (!caseId || !commitmentId) throw new Error('기존 합성 Case와 native 약속 ID가 필요합니다. 이 검사는 업무를 생성하지 않습니다.');
+  await page.setViewportSize({ width: 375, height: 812 });
+  const read = await page.request.get(`/api/manager/cases/${caseId}`);
+  expect(read.status()).toBe(200);
+  const detail = await read.json();
+  expect(detail.execution_status).toBe('internal_applied');
+  expect(detail.case.execution_status).toBe('internal_applied');
+  expect(detail.completion_status).toBe('not_satisfied');
+  expect(['scheduled', 'overdue']).toContain(detail.next_check_state);
+  expect(detail.next_check_commitment_id).toBe(commitmentId);
+  expect(detail.execution_receipts).toEqual([]);
+  writeFileSync(info.outputPath('owner-case.json'), JSON.stringify(detail, null, 2));
+  await page.goto(`/cases/${caseId}`);
+  await expect(page.getByRole('heading', { name: detail.case.title, exact: true })).toBeVisible();
+  await expect(page.getByText('가게 기록에 반영됨', { exact: true })).toBeVisible();
+  await expect(page.getByText('아직 안 끝남', { exact: true })).toBeVisible();
+  await expect(page.getByText('다시 확인할 일정이 등록되지 않았어요.', { exact: true })).toHaveCount(0);
+  await expect(page.locator(`[data-next-check="${detail.next_check_display}"]`)).toBeVisible();
+  const result = page.getByRole('region', { name: '기록된 확인 결과' });
+  await expect(result).toContainText('미입고 5kg');
+  await expect(result).toContainText('실사 2kg');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.screenshot({ path: info.outputPath('owner-case-375.png'), fullPage: true });
+  await page.reload();
+  await expect(page.getByText('가게 기록에 반영됨', { exact: true })).toBeVisible();
+  await expect(result).toContainText('미입고 5kg');
+  const after = await page.request.get(`/api/manager/cases/${caseId}`);
+  expect(after.status()).toBe(200);
+  expect((await after.json()).next_check_commitment_id).toBe(commitmentId);
+});

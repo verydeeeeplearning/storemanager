@@ -1,0 +1,10 @@
+{
+  "at": "2026-10-24T20:41:23.838448+00:00",
+  "status": "interrupted_after_known_citation_index_drift",
+  "last_progress_percent": 6,
+  "failures": 2,
+  "source_changes": [],
+  "reason": "The wage-test repair removed two obsolete wiki citations. The generated memory index retained their old counts. Only its three mismatched totals were corrected after stopping all pytest/runner processes; eight citation regressions passed. No product guard or test assertion was weakened.",
+  "original_log": "tmp/workflow-full-gate-v12.log",
+  "next": "Run all harness tests before the final literal verify:full v13."
+}

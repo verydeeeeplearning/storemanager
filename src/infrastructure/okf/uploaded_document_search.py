@@ -47,9 +47,18 @@ _CURRENT_DOCUMENT_SQL: Final = (
     "SELECT j.track_id::text AS track_id,j.doc_id,j.uploader_context,j.source_type,"
     "j.trust_level,j.review_status,j.sensitivity,m.digest,m.manifest " + CURRENT_DOCUMENT_FROM_WHERE
 )
+# 읽을 문서 수를 제한하더라도 최신순이 아니라 질의 단어가 많이 맞는 순서로 고른다. 최신순으로 자르면
+# 단어 하나만 맞는 새 문서가 많을 때 가장 잘 맞는 옛 문서가 오류 없이 결과에서 빠진다.
+# 문서 전체에서 맞는 단어 수는 쪽 단위 수보다 작지 않으므로,
+# 기준 미만인 문서는 어떤 쪽도 결과가 되지 못해 미리 뺀다.
 _SQL: Final = (
-    _CURRENT_DOCUMENT_SQL + "AND m.manifest::text ILIKE ANY(%s) "
-    "ORDER BY m.created_at DESC,j.track_id LIMIT %s"
+    "SELECT * FROM (SELECT j.track_id::text AS track_id,j.doc_id,j.uploader_context,"
+    "j.source_type,j.trust_level,j.review_status,j.sensitivity,m.digest,m.manifest,"
+    "m.created_at,(SELECT count(*) FROM unnest(%s::text[]) AS p(pattern) "
+    "WHERE m.manifest::text ILIKE p.pattern) AS document_matches "
+    + CURRENT_DOCUMENT_FROM_WHERE
+    + ") AS candidates WHERE document_matches >= %s "
+    "ORDER BY document_matches DESC,created_at DESC,track_id LIMIT %s"
 )
 
 
@@ -95,6 +104,7 @@ class PostgresUploadedDocumentSearch:
         if not tokens:
             return []
         patterns = ["%" + _LIKE_ESCAPE.sub(r"\\\1", token) + "%" for token in tokens]
+        needed = max(1, -(-len(tokens) // 2))
         with (
             self._connect() as conn,
             conn.transaction(),
@@ -103,9 +113,11 @@ class PostgresUploadedDocumentSearch:
             GucTenantScope(
                 self._access.tenant_id, actor_id=self._access.actor_id, actor_role=self._access.role
             ).apply(conn)
-            cur.execute(_SQL, (self._access.tenant_id, self._store_id, patterns, _MAX_DOCUMENTS))
+            cur.execute(
+                _SQL,
+                (patterns, self._access.tenant_id, self._store_id, needed, _MAX_DOCUMENTS),
+            )
             rows = cur.fetchall()
-        needed = max(1, -(-len(tokens) // 2))
         hits: list[OKFSearchResult] = []
         for row in rows:
             manifest = _verified(row["manifest"], row["digest"])

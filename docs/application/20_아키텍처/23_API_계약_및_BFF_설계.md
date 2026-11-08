@@ -58,13 +58,25 @@
 #### 2.3.1 유사 매장 확인은 **차단이 아니라 응답 필드다** [D3]
 
 ```
-POST /v1/onboarding/stores        → 200 { store, similar: [ {id, name, address, reason} ] }
-POST /v1/onboarding/stores        → 200 { store }        (confirmed_distinct=true 재요청)
+POST /v1/onboarding/stores        → 200 { store: null, similar: [ {id, name, address, reason} ] }  (유사 매장 있음, 아직 만들지 않음)
+POST /v1/onboarding/stores        → 200 { store, similar: [] }  (confirmed_distinct=true 재요청, 이때 생성)
+POST /v1/onboarding/stores        → 200 { store, similar: [] }  (유사 매장 없음, 바로 생성)
 ```
 
 🔒 **409를 쓰지 않는다.** 유사 매장은 오류가 아니다 — 분점·양수도가 정상 경로이므로
 차단하면 정상 고객을 막는다. 서버는 후보를 **알려주고**, 사용자가 "별도 매장"을 고르면
-그대로 생성한다. `confirmed_distinct=true`와 제시했던 후보는 **감사 기록에 남긴다**(`32` §7).
+그대로 생성한다.
+
+🔒 **후보가 있으면 먼저 묻고 만든다**(2026-10-31 사용자 결정, PLAN_75). 첫 요청은 매장을 만들지
+않고 `store: null`과 후보만 돌려준다. "같은 매장"이면 아무것도 만들지 않고, "별도 매장"이면
+`confirmed_distinct=true`로 다시 요청해 그때 1개를 만든다. 예전처럼 먼저 만들고 알리면
+"같은 매장" 답에도 초안이 남는데, 초안을 지울 경로가 없고 과금 단위가 매장이라 그 초안이
+청구 대상이 될 수 있었다(PLAN_53 §13). `31` §2의 순서도와 시퀀스도 이 흐름이다.
+
+🔒 **매장을 만들 때마다 감사 기록을 남긴다**(`32` §7, PLAN_75 Phase 4). 매장 INSERT와 같은
+트랜잭션에서 `audit_log`에 `action='onboarding.store.registered'`, `target='store:<id>'` 1행을
+쓰고, `diff_ref`에 등록자, 상호·주소·업종, 유사 후보 제시 여부, `confirmed_distinct`, 그때 조회한
+후보를 담는다. 묻기만 한 응답은 매장이 없으므로 기록하지 않는다(2026-10-31 사용자 결정).
 
 - 탐지는 **조회 기반**이다 — `canonical_key`류 UNIQUE 제약을 만들지 않는다(`PLAN_48` §3.4).
 - 범위는 **같은 tenant 안**이다. 계정을 가로지르는 중복은 RLS 때문에 여기서 보이지 않으며,

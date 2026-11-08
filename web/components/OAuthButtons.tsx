@@ -19,12 +19,14 @@ import { staffRequestAuthPath, staffRequestReturnTarget } from '@/lib/staff-vaca
 /** 🔒 결과 세 갈래 — 성공 · 일시 장애 · 영구 차단. 색과 `role` 이 뜻을 따라간다. */
 type Notice = { text: string; tone: 'done' | 'error' | 'blocked' };
 
-export function OAuthButtons({ returnTo }: { returnTo?: unknown } = {}) {
+export function OAuthButtons({ returnTo, primary = false }: { returnTo?: unknown; primary?: boolean } = {}) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [pending, startTransition] = useTransition();
   // 클라이언트 컴포넌트라 공개 env 는 빌드 시 치환된다.
   // 🔒 `startable` — 네이티브만. 네이버(custom-oidc)는 시작 경로가 아직 없어서 버튼도 없다.
   const providers = startableProviders(process.env.NEXT_PUBLIC_OAUTH_PROVIDERS);
+  // 🔒 주요 버튼은 하나다 — 카카오가 켜져 있으면 카카오, 아니면 첫 공급자(webapp-upgrade F15·R5).
+  const primaryId = primary ? (providers.find((provider) => provider.id === 'kakao') ?? providers[0])?.id : undefined;
 
   if (providers.length === 0) return null;
 
@@ -61,7 +63,7 @@ export function OAuthButtons({ returnTo }: { returnTo?: unknown } = {}) {
         <button
           key={provider.id}
           type="button"
-          className="oauth-button"
+          className={provider.id === primaryId ? 'oauth-button oauth-button--primary' : 'oauth-button'}
           data-provider={provider.id}
           disabled={pending}
           onClick={() => start(provider.supabaseProvider)}

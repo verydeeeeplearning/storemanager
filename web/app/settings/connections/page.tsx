@@ -5,7 +5,9 @@ import { ConnectionsBoard } from '@/components/ConnectionsBoard';
 import { GraceBanner } from '@/components/GraceBanner';
 import { getVerifiedIdentity } from '@/lib/auth';
 import { canManageConnections } from '@/lib/manager-connections';
-import { loadOnboardingStatus } from '@/lib/onboarding-server';
+import { loadStoreContext } from '@/lib/store-context-server';
+import { selectedStoreFirst } from '@/lib/store-context';
+import { StoreScopedForm } from '@/components/StoreScopedForm';
 import { loadShellIdentity } from '@/lib/shell-identity';
 
 /**
@@ -30,9 +32,9 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '외부 서비스 연결' };
 
 export default async function SettingsConnectionsPage() {
-  const [identity, status, verified] = await Promise.all([
+  const [identity, { status, stores, selected }, verified] = await Promise.all([
     loadShellIdentity(),
-    loadOnboardingStatus(),
+    loadStoreContext(),
     getVerifiedIdentity(),
   ]);
 
@@ -45,10 +47,12 @@ export default async function SettingsConnectionsPage() {
       banner={<GraceBanner status={status} />}
     >
       <BackLink href="/settings" label="설정" />
+      <StoreScopedForm key={`${verified?.tenantId}:${verified?.actorId}:${verified?.role}:${selected?.id ?? 'none'}`}>
       <ConnectionsBoard
         canManage={verified !== null && canManageConnections(verified.role)}
-        stores={(status?.stores ?? []).map((store) => ({ id: store.id, name: store.name }))}
+        stores={selectedStoreFirst(stores, selected?.id ?? null).map((store) => ({ id: store.id, name: store.name }))}
       />
+      </StoreScopedForm>
     </AppShell>
   );
 }

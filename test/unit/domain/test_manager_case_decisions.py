@@ -17,9 +17,11 @@ from src.domain.entities.manager_case import (
     CaseSeverity,
     ManagerCase,
     ManagerCaseKind,
+    NextUserAction,
     open_manager_case,
 )
 from src.domain.errors import InvalidValue
+from src.domain.interfaces.ports import ActionRiskTier
 from src.domain.services.manager_case_decisions import (
     ACTION_ACKNOWLEDGE,
     ACTION_ASSIGN,
@@ -35,6 +37,7 @@ from src.domain.services.manager_case_decisions import (
     manual_attestation_ref,
     project_case_execution,
 )
+from src.domain.value_objects.approval import ApprovalContract
 from src.domain.value_objects.manager import (
     CancelOutcome,
     CaseOwnerKind,
@@ -42,6 +45,7 @@ from src.domain.value_objects.manager import (
     DeliveryEvidenceLevel,
     EffectCapability,
     ExecutionStatus,
+    NextActionKind,
     RetryState,
     StatusBasis,
     UserAttention,
@@ -51,6 +55,33 @@ TENANT_ID = "11111111-1111-4111-8111-111111111111"
 STORE_ID = "33333333-3333-4333-8333-333333333333"
 CASE_ID = "55555555-5555-4555-8555-555555555555"
 NOW = datetime(2026, 7, 14, 9, tzinfo=UTC)
+
+
+def test_internal_effect_is_applied_without_claiming_business_or_provider_completion() -> None:
+    case = _case(
+        feature_id="F07",
+        primary_capability_id="exe02",
+        effect_capability=EffectCapability.INTERNAL_WRITE,
+    )
+    projection = project_case_execution(case, internal_effect_recorded=True)
+    assert projection.status.value == "internal_applied"
+    assert projection.status_basis is StatusBasis.INTERNAL_STATE
+    assert projection.status not in {
+        ExecutionStatus.BUSINESS_COMPLETED,
+        ExecutionStatus.PROVIDER_ACCEPTED,
+    }
+
+
+def test_private_result_text_cannot_establish_an_internal_effect() -> None:
+    case = _case(evidence_refs=("manager-agent-case-result:synthetic",))
+    assert project_case_execution(case).status is ExecutionStatus.NOT_EXECUTED
+
+
+def test_internal_effect_evidence_cannot_upgrade_a_read_only_case() -> None:
+    with pytest.raises(InvalidValue, match="internal-write"):
+        project_case_execution(
+            _case(effect_capability=EffectCapability.READ_ONLY), internal_effect_recorded=True
+        )
 
 
 def _case(**overrides: object) -> ManagerCase:
@@ -285,3 +316,34 @@ class TestActionsAgreeWithTheStateMachine:
         }
         for lifecycle in CaseLifecycle:
             assert set(available_case_actions(_at(lifecycle))) <= known
+
+
+@pytest.mark.parametrize(
+    ("lifecycle", "kind", "expected"),
+    [
+        (CaseLifecycle.NEEDS_TAKEOVER, NextActionKind.PROVIDE_FACTS, "waiting_for_facts"),
+        (CaseLifecycle.NEEDS_TAKEOVER, NextActionKind.TAKEOVER, "failed_takeover"),
+        (CaseLifecycle.FAILED, NextActionKind.PROVIDE_FACTS, "failed_takeover"),
+        (CaseLifecycle.CANCELLED, NextActionKind.PROVIDE_FACTS, "cancel_confirmed"),
+        (CaseLifecycle.RESOLVED, NextActionKind.PROVIDE_FACTS, "business_completed"),
+    ],
+)
+def test_pending_fact_question_is_distinct_from_failure_without_hiding_terminal_states(
+    lifecycle, kind, expected
+):
+    question = NextUserAction(
+        kind=kind,
+        label="같은 표시 문구는 판정 근거가 아닙니다",
+        choices=(),
+        required_role="owner",
+        risk_tier=ActionRiskTier.R1,
+        approval_contract=ApprovalContract.A0,
+        preview_hash=None,
+        expires_at=None,
+        inaction_behavior="remain_open_for_human_review",
+    )
+    projection = project_case_execution(_at(lifecycle, next_user_action=question))
+    assert projection.status.value == expected
+    if expected == "waiting_for_facts":
+        assert projection.retry_state is RetryState.NONE
+        assert projection.status_basis is StatusBasis.INTERNAL_STATE

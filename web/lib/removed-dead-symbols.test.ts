@@ -52,6 +52,8 @@ function sources(root: string): string[] {
 
 describe('호출처가 없어 지운 웹 심볼', () => {
   const files = [...sources(WEB), ...sources(join(REPO, 'e2e'))];
+  // 고정한 소스를 한 번 읽고, 모든 이름을 같은 내용에 대조합니다.
+  const snapshot = files.map((file) => ({ file, text: readFileSync(file, 'utf8') }));
 
   it('소스 수집이 비어 있지 않다 (빈 수집은 통과가 아니다)', () => {
     expect(files.length).toBeGreaterThan(100);
@@ -60,9 +62,9 @@ describe('호출처가 없어 지운 웹 심볼', () => {
 
   it.each(REMOVED)('%s 는 web/ 과 e2e/ 어디에도 없다', (name) => {
     const word = new RegExp(`\\b${name}\\b`);
-    const hits = files
-      .filter((file) => word.test(readFileSync(file, 'utf8')))
-      .map((file) => relative(REPO, file).replaceAll('\\', '/'));
+    const hits = snapshot
+      .filter(({ text }) => word.test(text))
+      .map(({ file }) => relative(REPO, file).replaceAll('\\', '/'));
     expect(hits).toEqual([]);
   });
 });

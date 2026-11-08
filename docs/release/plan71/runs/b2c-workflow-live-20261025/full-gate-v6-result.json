@@ -1,0 +1,8 @@
+{
+  "started_at": "2026-10-24T16:04:21.277701+00:00",
+  "finished_at": "2026-10-24T16:04:35.206013+00:00",
+  "exit_code": 1,
+  "source_changes": [],
+  "log": "tmp/workflow-full-gate-v6.log",
+  "boundary": "Real isolated state and local KP; no model opt-in, no provider keys, sink none. No fail-fast or excluded test."
+}

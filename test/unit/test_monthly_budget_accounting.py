@@ -1,4 +1,4 @@
-"""월 지출은 **쌓이지만 막지는 않는다** — 둘을 갈라 고정한다 (PLAN_60 P5.3 · 진단 §12.2-3).
+"""월 지출 집계와 월 한도 차단을 확인한다 (PLAN_60 P5.3 · PLAN_66 BUD-01).
 
 ## 🔴 진단이 말한 공백보다 넓었다
 
@@ -20,13 +20,16 @@
 잘라 냈다([[grep-shaped-conclusions]]). 그래서 이 파일은 열거를 손이 아니라 **테스트가**
 하게 둔다.
 
-## ✅ 지금 상태 — 회계는 있고 집행은 없다
+## 현재 상태 — 회계와 월 한도 차단을 함께 확인합니다
 
 - 대화(run 없음) → `model_spend_events`(0096) · run → `model_budget_reservations`
 - 대시보드가 **둘을 합쳐** 이번 달(서울 기준) 사용액을 답한다
+- PLAN_66 BUD-01의 월 예약 원장은 두 호출 경로와 모든 매장의 예약액을 합쳐 한도를 적용한다
+- 모델 경계는 월 예산 초과를 `BudgetExhausted`로 전달하고, run 생성은 일일 run 개수를 제한한다
 
-🔒 **그 둘을 이 파일이 갈라 놓는다.** 한 덩어리로 세면 *"쌓인다"* 가 *"막는다"* 로 읽히고,
-운영자는 예산을 넘겨도 아무 일이 없다는 것을 청구서에서 처음 알게 된다.
+집계와 차단은 별도로 검사한다. 실제 월 한도·동시 예약·재시도는
+`test/integration/test_tenant_monthly_budget_pg.py`, 모델 경계의 오류 전달은
+`test/unit/agents/test_model_seam.py`가 검증한다.
 """
 
 from __future__ import annotations
@@ -185,14 +188,11 @@ def test_settlement_failure_never_breaks_the_answer() -> None:
     )
 
 
-def test_cost_still_blocks_nothing() -> None:
-    """🥇 **회계와 집행을 가른다.** 지금 `BudgetExhausted` 를 내는 production 자리는
+def test_budget_failures_cover_daily_run_quota_and_monthly_cost_admission() -> None:
+    """예산 오류 위치를 열거해 회계와 집행의 변경을 드러낸다.
 
-    run **개수** 하나다(`max_runs_per_day`). 월 지출을 넘겨도 막히지 않는다 —
-    그 사실이 바뀌면 여기서 말한다.
-
-    ⚠️ 이 단언이 빨개지는 것은 결함이 아니라 **누군가 집행을 만들었다**는 뜻이다. 그때
-       계획서(P5.3)와 이 docstring 을 함께 고쳐라.
+    `model_seam`은 게이트웨이가 반환한 정확한 월 예산 초과 사유를 전달한다.
+    `run_factory`는 일일 run 개수를 제한한다. 새 차단 경로가 생기면 정책을 대조한다.
     """
     raisers = sorted(
         path.name
@@ -201,9 +201,9 @@ def test_cost_still_blocks_nothing() -> None:
         #    원문의 `BudgetExhausted(` 가 `BudgetExhausted (` 가 된다.
         if "raise BudgetExhausted" in text and path.parts[-2] != "services"
     )
-    assert raisers == ["run_factory.py"], (
+    assert raisers == ["model_seam.py", "run_factory.py"], (
         f"비용/쿼터로 막는 자리가 바뀌었다: {raisers}. "
-        "월 지출로 막기 시작했다면 이 파일의 결론을 다시 써라."
+        "현재 예산 정책과 동작 검사를 대조하고 이 파일을 갱신하라."
     )
 
 

@@ -1,0 +1,10 @@
+{
+  "files": {
+    "web/components/ManagerCompanion.tsx": "a90b6a3c4b01b20d3f8c59c95a8ff2a2913a4123a197f2adc06779fc1ff24af1",
+    "web/components/ManagerCompanion.test.tsx": "0ac6cdbf0daa11d3e7ac1c85e76943d3992bc54ab4039c62ef4bcb7d7dce17b0",
+    "web/components/ManagerAvatar.tsx": "c45285cf304fd744ef1d1e7f4204c529214abb91426243822a303bbb8754bd71",
+    "web/app/globals.css": "16623714becbeacafecda8386e0a7ab1dbc62705768c936877e62d84801acd22",
+    "e2e/tests/manager-companion.spec.ts": "a1cb78a15145465d5890c7674607774caafeed233c76090c0f851894b334bd4f"
+  },
+  "change_after_harness": "Only outline-style:none longhand in globals.css; inherits the existing focus color token. Web and pointer/keyboard checks rerun."
+}

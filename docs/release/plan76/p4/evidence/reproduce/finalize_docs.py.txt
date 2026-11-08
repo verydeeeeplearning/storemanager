@@ -1,0 +1,86 @@
+import json
+import re
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[2]
+out = root/'docs/release/plan76/p4'
+gate = json.loads((out/'evidence/full-gate.json').read_text(encoding='utf-8'))
+assert gate['status'] == 'finished' and gate['exit'] == 0 and gate['source_unchanged']
+log = (Path(__file__).parent/'full-gate.log').read_text(encoding='utf-8')
+backend = next(line.strip() for line in log.splitlines() if ' passed,' in line and ' xfailed' in line)
+security = next(line.strip() for line in reversed(log.splitlines()) if ' passed,' in line and ' deselected' in line)
+web = re.search(r'Tests\s+(\d+) passed\s*\|\s*(\d+) skipped',log)
+assert web
+count = len(gate['source_after'])
+finished = datetime.fromisoformat(gate['finished_at']).astimezone(timezone(timedelta(hours=9))).strftime('%Y-%m-%d %H:%M:%S KST')
+backend_count = int(re.search(r'(\d+) passed',backend)[1])
+security_count = int(re.search(r'(\d+) passed',security)[1])
+pool_errors = log.count('ValueError: I/O operation on closed file.')
+summary = (f"최종 `pnpm run verify:full`은 **exit 0, 소스 {count:,}개 전후 동일**입니다. "
+           f"{finished}에 끝났습니다. 커널은 {backend}, 보안 재검사는 {security}입니다. "
+           f"웹 {int(web[1]):,} passed · {web[2]} skipped, 모바일 61개·mock 6개·정적 검사·타입·OpenAPI·빌드도 통과했습니다. "
+           "[전체 게이트](evidence/full-gate.json)와 [전체 로그](evidence/checks/full-gate.log)가 정본입니다.")
+path = out/'REPORT_p4_20261103.md'
+text = path.read_text(encoding='utf-8')
+text = text.replace('최종 표준 전체 게이트는 아직 대기 중입니다. 이 문장의 결과는 최종 실행 뒤 갱신합니다. 정적 검사·타입 검사와 웹 사전 검사는 통과했습니다. 최종 판정은 [전체 게이트](evidence/full-gate.json)와 그 입력 소스의 전후 해시를 따릅니다.',summary)
+text = text.replace('- 집중 회귀 검사, 정적 검사, API/배포/아키텍처 검사와 웹 검사의 정확한 결과는 `evidence/checks/`에 보관합니다. 서로 겹치는 묶음을 합산하지 않습니다.',
+    '- API/배포/아키텍처 사전 검사: 2,499 passed · 2 skipped · 11 subtests passed. 원장 선택 보완 후 집중 검사는 27 passed입니다. 정적 검사와 웹 사전 검사도 통과했습니다. 묶음별 로그는 `evidence/checks/`에 보관하며 서로 겹치는 수를 합산하지 않습니다.')
+if pool_errors:
+    text += f'\npytest 종료 중 기존 psycopg_pool의 closed-stream 로그 오류가 {pool_errors}회 남았습니다. P3 최종 로그와 별도로 비교하며, 게이트 exit 0과 실제 DB pool 종료 인수를 구분합니다.\n'
+path.write_text(text,encoding='utf-8')
+
+plan = root/'docs/plans/PLAN_76_langsmith_agent_platform_migration.md'
+text = plan.read_text(encoding='utf-8')
+text = re.sub(r'^\*\*Status\*\*:.*$', '**Status**: Accepted - P4 로컬 구현·합성 실행·비DB 전체 게이트 확인, 실제 소유자/PG·Cloud·국가 간 지연 인수 잔여', text, count=1, flags=re.M)
+p4 = (f'- P4: 서울 모델/업무 도구 HTTP, 서버 소유 정책·예산·전체 스키마 대조, 호출 영수증/응답 분리와 tenant·actor별 원장 선택을 구현했습니다. '
+      f'실제 로컬 서버 5개와 5개 run의 69 spans·138 events를 대조했습니다. 전체 게이트 exit 0, 소스 {count:,}개 동일, '
+      f'커널 {backend_count:,}개·웹 {int(web[1]):,}개·보안 {security_count:,}개 통과입니다. `AGENT_REMOTE_PORTS`는 기본 OFF입니다. '
+      '실제 PG·기존 소유자/lease·업무 원장 조립, Cloud 저장, 실제 모델과 시드니–서울 지연 인수는 남습니다. [P4 기록](../release/plan76/p4/REPORT_p4_20261103.md)을 따릅니다.\n'
+      '- P5~P9: 미착수. 다음은 새 대화/예약 접수·장기 실행입니다. 실제 소유자 조립과 앞 단계 운영 인수 잔여도 유지합니다.')
+text = text.replace('- P4~P9: 미착수. P4의 서울 도구 API·모델 게이트웨이와 P3 실제 소유자 조립 잔여를 다음 범위로 상세화합니다.',p4)
+text = text.replace('Overall: P3 로컬 구조·합성 실행·비DB 전체 게이트를 확인했습니다.', 'Overall: P4 로컬 구조·합성 실행·비DB 전체 게이트를 확인했습니다.')
+text += ('\n### P4 종료 기록 (2026-11-03)\n\n'
+         '모델·도구 HTTP와 서버 소유 권위, 전체 스키마, 영속 호출 소비·응답 분리, tenant·actor별 원장 선택을 구현했습니다. '
+         f'전체 게이트 exit 0, 소스 {count:,}개 동일입니다. 실제 로컬 Native run 5개의 입력·도구·저장·최종 응답과 실패/복구 trace를 대조했습니다. '
+         '실제 PG/소유자 조립·실모델·국가 간 지연·Cloud 저장 인수는 남으며 기본 OFF입니다. '
+         '[검증 기록](../release/plan76/p4/REPORT_p4_20261103.md), [조립 계약](../release/plan76/p4/ASSEMBLY_contract_20261103.md)을 따릅니다.\n')
+plan.write_text(text,encoding='utf-8')
+
+index = root/'docs/plans/PLAN_00_index.md'
+text = index.read_text(encoding='utf-8')
+row = (f'| PLAN_76 | Accepted | P4 서울 모델/도구 HTTP·호출 영수증/응답 분리·scope별 원장 구현 · 실제 로컬 5개, trace 5개 run 대조 · 전체 exit 0, 소스 {count:,}개 동일 · W 미커밋 | Blocking | '
+       '실제 PG/소유자·lease·업무 원장 조립, Cloud 저장·국가 간 지연·P7 가림·운영 인수 잔여 | '
+       '[P4 검증 기록](../release/plan76/p4/REPORT_p4_20261103.md), [P4 조립 계약](../release/plan76/p4/ASSEMBLY_contract_20261103.md), [PLAN_76](PLAN_76_langsmith_agent_platform_migration.md) | '
+       '무료 P0 유지. 기본 OFF. lock·공유 환경 유지. GCP·새 배포·Engine·실모델 없음. PLAN71 미결 유지 | 2026-11-03 |')
+text = re.sub(r'^\| PLAN_76 \|.*$',row,text,count=1,flags=re.M)
+index.write_text(text,encoding='utf-8')
+
+handoff = root/'docs/release/plan76/HANDOFF_next_agent_20261101.md'
+text = handoff.read_text(encoding='utf-8')
+body = text[text.index('## 0. 먼저 읽을 문서'):]
+head = f'''# PLAN76 공통 인계: Agent 실행을 LangSmith Cloud 배포로 전환
+
+작성일: 2026-11-01 · 갱신일: 2026-11-03 · 상태: P4 로컬 구현·합성 실행·비DB 전체 게이트 확인
+
+> **최신 상태:** 사용자의 다음 구현 지시로 P4를 진행했습니다. 먼저 [P4 검증 기록](p4/REPORT_p4_20261103.md)과 [필수 조립 계약](p4/ASSEMBLY_contract_20261103.md)을 읽습니다. 서울 모델/업무 도구 HTTP, 서버 소유 정책·예산·전체 스키마 대조, 호출 소비/응답 분리, 자료 반환/파기와 tenant·actor별 원장 선택을 구현했습니다. 실제 로컬 Native 서버 검사 5개가 통과했고 5개 run의 69 spans·138 events를 입력·도구·영수증·업무 저장·최종 상태와 대조했습니다.
+
+최종 `pnpm run verify:full`은 {finished}에 exit 0으로 끝났고 소스 {count:,}개는 전후 동일했습니다. 커널 {backend}, 보안 재검사 {security}입니다. 웹 {int(web[1]):,} passed · {web[2]} skipped, 모바일 61개·mock 6개·정적 검사·타입·OpenAPI·빌드도 통과했습니다. [게이트 JSON](p4/evidence/full-gate.json)과 [전체 로그](p4/evidence/checks/full-gate.log)가 정본입니다. 진행 중인 검사는 없고 합성 서울 API와 Native 서버 2개도 종료했습니다.
+
+`create_app(agent_runtime_service=...)`에 `RuntimePortService`를 넣고 운영 다매장 원장은 `ledger_for(record)`로 선택합니다. API 기본값은 None이며 `AGENT_REMOTE_PORTS`도 기본 OFF입니다. 일반 JWT나 요청 JSON이 실행 신원·정책·예산·모델/도구 manifest를 소유하지 않습니다. 응답 유실은 같은 호출의 영수증 조회로 복구하며, 인자 충돌이나 불명 결과를 새 실행으로 바꾸지 않습니다.
+
+실제 PG 마이그레이션/RLS/동시성/반환·파기, 기존 입력·승인·live lease·월간 모델/도구 원장 조립, 실제 provider, 시드니–서울 20개 이상 지연 표본, Cloud 저장과 운영 감시는 미인수입니다. 대표 매니저 합성 시험을 5개 graph 전체의 실제 업무 인수로 세지 않습니다. `0381`은 작성만 했고 운영 만료 정리 스케줄도 활성화하지 않았습니다.
+
+다음 구현 범위는 P5의 새 대화/예약 접수·장기 실행과 실제 소유자 조립 잔여입니다. 기존 `/tick`과 local 실행은 유지하며 이미 원격으로 보낸 행이나 호출 소비 표를 지워 복귀하지 않습니다. 실제 모델/Engine 비용과 새 배포·운영 활성화의 기존 승인 경계는 유지합니다.
+
+P3 접수·중지/재개·SSE/BFF와 P2 H8 저장 계약은 유지합니다. [P3 기록](p3/REPORT_p3_20261103.md), [P3 조립 계약](p3/ASSEMBLY_contract_20261103.md), [P2 기록](p2/REPORT_p2_20261103.md)을 따릅니다. P3 원래 본문/Agent JSON 해시와 원천 준비 시각 구분도 유지합니다. P2 Cloud Postgres 실제 암호화/삭제는 남습니다. in-memory 0.33.6의 checkpoint는 평문 serializer이므로 로컬은 계속 `run_server(disable_persistence=True)`를 사용합니다. `AGENT_REMOTE_EXECUTION`·`AGENT_REMOTE_STORE`도 기본 OFF입니다.
+
+실제 코드는 W의 미커밋 상태입니다. HEAD는 `c87dc5a99ac2b3d7e78eb6ff5e8bd5374ffac0c5`, 브랜치는 `codex/plan71-handoff-20261017`입니다. root `uv.lock`과 공유 `.venv`를 바꾸지 않았고 P2 독립 환경을 재사용했습니다. 무료 P0 배포는 수정하지 않았습니다. 커밋·푸시·새 배포·실모델 호출·GCP·Engine은 실행하지 않았으며 PLAN71 R3-B·R4·R5 미결도 유지합니다. 첫 전체 검사의 수동 중단과 원장 조립 보완은 P4 기록에 남겼습니다.
+
+이 문서는 공통 인계 하나를 유지합니다. 아래 §5 이후 P0 실행 명세는 이력이며 배포 생성 반복 지시가 아닙니다. P0 근거는 [Cloud 기록](p0/CLOUD_verification_20261103.md), 이전 단계 근거는 각 검증 기록을 따릅니다.
+
+'''
+body = re.sub(r'^\| `PLAN_76` \|.*$', f'| `PLAN_76` | Accepted, P4 로컬 구현·합성 실행·비DB 전체 게이트 확인. exit 0, 소스 {count:,}개 동일. 실제 PG/소유자·lease·업무 원장 조립, 국가 간 지연과 Cloud 인수 잔여. W 미커밋입니다. |', body, count=1, flags=re.M)
+body = body.replace('다음은 P3의 최종 근거와 미검증 경계를 확인하고 P4의 도구/모델 포트 및 실제 입력·승인 소유자 조립을 상세화하는 일입니다.', '다음은 P4의 최종 근거와 미검증 경계를 확인하고 P5 예약·장기 실행과 실제 소유자 조립 잔여를 상세화하는 일입니다.')
+handoff.write_text(head+body,encoding='utf-8')
+print(json.dumps({'finished':finished,'source_count':count,'backend':backend,'security':security,'pool_errors':pool_errors},ensure_ascii=False))

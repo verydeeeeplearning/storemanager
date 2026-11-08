@@ -1,0 +1,95 @@
+{
+  "at": "2026-10-24 16:36:14.223494+00:00",
+  "phase": "tick_end",
+  "calls": 1,
+  "state": {
+    "state": {
+      "at": "2026-10-24T16:36:14.008843+00:00",
+      "runs": [
+        {
+          "run_id": "f2f0f5ff-060d-5996-b72f-df8602c086da",
+          "status": "completed",
+          "capability": "mgr01"
+        },
+        {
+          "run_id": "641d765f-2bc2-51cd-8b71-9ca67a0acb64",
+          "status": "failed",
+          "capability": "mgr01"
+        },
+        {
+          "run_id": "c78568a6-5226-5b0d-9c52-4651b1d1ae1a",
+          "status": "policy_denied",
+          "capability": "mgr01"
+        },
+        {
+          "run_id": "3bac4c6c-d03b-5ca8-aaf6-e290d1b748e8",
+          "status": "completed",
+          "capability": "mgr01"
+        },
+        {
+          "run_id": "234beb81-f28f-5a74-a66a-787ba9a3ab3b",
+          "status": "completed",
+          "capability": "mgr01"
+        },
+        {
+          "run_id": "f6e765fc-f86a-5316-a3a4-6a8ac16b568d",
+          "status": "failed",
+          "capability": "mgr01"
+        },
+        {
+          "run_id": "4f5f46f8-5727-5214-badb-a17e6f7d1340",
+          "status": "budget_exhausted",
+          "capability": "mgr01"
+        },
+        {
+          "run_id": "f45c30a4-c2f4-5ad0-8cad-c6d596a6caca",
+          "status": "completed",
+          "capability": "mgr01"
+        },
+        {
+          "run_id": "5985f1dd-4f0f-53de-9217-e190fa9c3310",
+          "status": "completed",
+          "capability": "mgr01"
+        }
+      ],
+      "cases": [
+        {
+          "case_id": "e3c8a911-5048-56a1-a96c-8d43fabe997c",
+          "title": "맡긴 업무",
+          "lifecycle": "resolved",
+          "version": 7
+        }
+      ],
+      "messages": {
+        "n": 10
+      },
+      "budget": {
+        "monthly_model_budget_krw": 1000
+      },
+      "costs": [
+        {
+          "status": "settled",
+          "n": 25,
+          "reserved": "987",
+          "actual": "217"
+        }
+      ],
+      "outbox_count": 0
+    },
+    "monthly": [
+      {
+        "status": "settled",
+        "reserved": "987",
+        "actual": "217"
+      }
+    ],
+    "remaining": 13,
+    "cumulative_actual": 8321.0
+  },
+  "processing": {
+    "status": "completed",
+    "error_code": null,
+    "result_message_id": "fbb6bbfc-46b4-5cdb-8c45-3682348325e3",
+    "run_status": "completed"
+  }
+}

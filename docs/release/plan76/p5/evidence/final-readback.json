@@ -1,0 +1,33 @@
+{
+  "at": "2026-11-03T16:35:13.062315+00:00",
+  "head": "c87dc5a99ac2b3d7e78eb6ff5e8bd5374ffac0c5",
+  "branch": "codex/plan71-handoff-20261017",
+  "full_exit": 0,
+  "full_source_count": 10217,
+  "full_source_unchanged": true,
+  "source_drift_after_doc_updates": [],
+  "changed_source_files": 27,
+  "locks_unchanged_from_p4": true,
+  "owned_eval_ports_listening": {
+    "20288": false,
+    "20389": false
+  },
+  "broken_p5_document_links": [],
+  "native_runs": 12,
+  "trace_spans": 126,
+  "trace_events": 256,
+  "all_spans_closed": true,
+  "storage_archive": "docs/release/plan76/p5/evidence/local-storage.zip",
+  "versions": {
+    "langchain": "1.3.15",
+    "langchain-core": "1.5.4",
+    "deepagents": "0.7.5",
+    "langgraph": "1.2.11",
+    "langgraph-api": "0.13.3",
+    "langgraph-sdk": "0.4.2"
+  },
+  "paid_provider_calls": 0,
+  "pg_migrations": "not applied; real PG/RLS not qualified",
+  "operational_bindings": "not connected; AGENT_REMOTE_DISPATCH remains default OFF",
+  "external_effects": "no deployment/commit/push/GCP/Engine or real payment/submission/messaging"
+}

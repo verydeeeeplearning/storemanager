@@ -27,8 +27,12 @@ type Call = { url: string; body: Record<string, unknown> };
 function stubFetch(similar: { id: string; name: string; address: string | null }[] = []) {
   const calls: Call[] = [];
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-    calls.push({ url, body: JSON.parse(String(init.body ?? '{}')) });
-    return { ok: true, status: 200, json: async () => ({ store: { id: 's1' }, similar }) } as Response;
+    const body = JSON.parse(String(init.body ?? '{}'));
+    calls.push({ url, body });
+    // 🔒 후보가 있으면 서버는 아직 만들지 않는다(PLAN_75). '별도 매장' 재요청에서만 만든다.
+    const asked = similar.length > 0 && !body.confirmedDistinct;
+    const payload = asked ? { store: null, similar } : { store: { id: 's1' }, similar: [] };
+    return { ok: true, status: 200, json: async () => payload } as Response;
   });
   return calls;
 }
@@ -62,7 +66,7 @@ describe('매장 등록 폼 — 업종 선택', () => {
     render(<StoreRegistrationBoard stores={[]} paid={false} industries={CAFE} />);
     fillRequired();
     fireEvent.change(screen.getByLabelText('업종 (선택)'), { target: { value: 'cafe' } });
-    fireEvent.click(screen.getByRole('button', { name: '매장 등록' }));
+    fireEvent.click(screen.getByRole('button', { name: '매장 추가' }));
 
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0].url).toBe('/api/onboarding/stores');
@@ -77,7 +81,7 @@ describe('매장 등록 폼 — 업종 선택', () => {
     const calls = stubFetch();
     render(<StoreRegistrationBoard stores={[]} paid={false} industries={CAFE} />);
     fillRequired();
-    fireEvent.click(screen.getByRole('button', { name: '매장 등록' }));
+    fireEvent.click(screen.getByRole('button', { name: '매장 추가' }));
 
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0].body).toEqual({ name: '성수점', address: '서울 성동구 성수동 1' });
@@ -88,13 +92,31 @@ describe('매장 등록 폼 — 업종 선택', () => {
     render(<StoreRegistrationBoard stores={[]} paid={false} industries={CAFE} />);
     fillRequired();
     fireEvent.change(screen.getByLabelText('업종 (선택)'), { target: { value: 'cafe' } });
-    fireEvent.click(screen.getByRole('button', { name: '매장 등록' }));
+    fireEvent.click(screen.getByRole('button', { name: '매장 추가' }));
     await waitFor(() => expect(screen.getByText('이미 등록한 매장인가요?')).toBeTruthy());
 
-    fireEvent.click(screen.getByRole('button', { name: /아니요/ }));
+    const distinct = screen.getByRole('button', { name: /아니요/ }) as HTMLButtonElement;
+    // The question can render while the first transition still holds its request lock.
+    await waitFor(() => expect(distinct.disabled).toBe(false));
+    fireEvent.click(distinct);
 
     await waitFor(() => expect(calls).toHaveLength(2));
     expect(calls[1].body).toMatchObject({ bizType: 'cafe', confirmedDistinct: true });
+  });
+
+  it('🔒 같은 매장이면 다시 요청하지 않고, 같은 매장을 또 만들지 않도록 입력을 비운다', async () => {
+    const calls = stubFetch([{ id: 'old', name: '성수점', address: '서울 성동구 성수동 1' }]);
+    render(<StoreRegistrationBoard stores={[]} paid={false} industries={CAFE} />);
+    fillRequired();
+    fireEvent.click(screen.getByRole('button', { name: '매장 추가' }));
+    await waitFor(() => expect(screen.getByText('이미 등록한 매장인가요?')).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: /^네/ }));
+
+    expect(screen.queryByText('이미 등록한 매장인가요?')).toBeNull();
+    expect((screen.getByLabelText('상호') as HTMLInputElement).value).toBe('');
+    expect((screen.getByLabelText('주소') as HTMLInputElement).value).toBe('');
+    expect(calls).toHaveLength(1);
   });
 
   it('업종을 고르지 않으면 기준이 만들어지지 않는다는 사실을 안내한다', () => {

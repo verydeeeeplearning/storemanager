@@ -1,0 +1,41 @@
+{
+  "configuration_ready_for_api_candidate": false,
+  "blockers": [
+    "STOREOS_WORKSPACE_PROVISIONING_DSN",
+    "controls.auth_project_configured",
+    "controls.cloud_budget_approval_ref",
+    "controls.cloud_resource_creation_approved",
+    "controls.gcp_contact_approved",
+    "controls.migration_and_runtime_adapters_qualified",
+    "current_image_runtime_artifact_manifest",
+    "gcp.billing_account_id",
+    "gcp.project_id",
+    "independent_lab01_signed_review",
+    "new_trial_auth_project_binding"
+  ],
+  "network_calls": 0,
+  "resource_creations": 0,
+  "live_cloud_acceptance_qualified": false,
+  "executable_digest": "sha256:7b99800abce7acadbf4a07777d0dbe3aea1ea88297889dc4f6fe5044f30c1bee",
+  "independent_labor_review_verified": false,
+  "signup_dsn_identity_valid": false,
+  "runtime_manifest_matches_current_source": false,
+  "review_target_sha256": "eafbcc3162faba8e0792355ddfab6563fbdfef21fcd7ee537dbc1e4a986ce64d",
+  "review_target_files": [
+    "docs/release/lab01/2026-review-package.json",
+    "src/domain/entities/payroll.py",
+    "src/domain/services/labor_payroll.py",
+    "src/domain/services/labor_eligibility.py",
+    "src/domain/services/labor_headcount.py",
+    "src/application/use_cases/run_payroll.py",
+    "src/application/use_cases/run_labor_eligibility.py",
+    "src/infrastructure/api/operations.py",
+    "src/infrastructure/persistence/lab01_rules.py",
+    "src/infrastructure/persistence/migrations/0008_lab01.sql",
+    "src/infrastructure/persistence/migrations/0013_lab01_calc_accuracy.sql",
+    "src/infrastructure/persistence/migrations/0037_lab01_review_provenance.sql",
+    "src/infrastructure/persistence/seeds/labor_rate_set_2026.sql",
+    "src/infrastructure/persistence/seeds/holiday_calendar_2026.sql"
+  ],
+  "boundary": "Configuration and signed-review preflight only; no DB, auth or Agent run."
+}

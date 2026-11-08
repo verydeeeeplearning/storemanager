@@ -1,0 +1,80 @@
+{
+  "baseline": {
+    "exit": 0,
+    "body_failure": false,
+    "errors": false,
+    "log": "tmp\\tax-packet-mut-baseline-v1.log"
+  },
+  "mutations": [
+    {
+      "exit": 1,
+      "body_failure": true,
+      "errors": false,
+      "log": "tmp\\tax-packet-mut-ignore_recipient-v1.log",
+      "name": "ignore_recipient",
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "body_failure": true,
+      "errors": false,
+      "log": "tmp\\tax-packet-mut-ignore_content-v1.log",
+      "name": "ignore_content",
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "body_failure": true,
+      "errors": false,
+      "log": "tmp\\tax-packet-mut-ignore_store-v1.log",
+      "name": "ignore_store",
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "body_failure": true,
+      "errors": false,
+      "log": "tmp\\tax-packet-mut-approve_missing_evidence-v1.log",
+      "name": "approve_missing_evidence",
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "body_failure": true,
+      "errors": false,
+      "log": "tmp\\tax-packet-mut-ignore_approval_binding-v1.log",
+      "name": "ignore_approval_binding",
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "body_failure": true,
+      "errors": false,
+      "log": "tmp\\tax-packet-mut-accept_expired_approval-v1.log",
+      "name": "accept_expired_approval",
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "body_failure": true,
+      "errors": false,
+      "log": "tmp\\tax-packet-mut-ignore_preparation_order-v1.log",
+      "name": "ignore_preparation_order",
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "body_failure": true,
+      "errors": false,
+      "log": "tmp\\tax-packet-mut-owner_report_is_expert_review-v1.log",
+      "name": "owner_report_is_expert_review",
+      "detected": true
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src\\domain\\value_objects\\tax_handoff_packet.py": "7013cef7be82ee2f367e6e8b6643fcba026d82e148d9cd41505c4bc1d8d79e9e",
+    "test\\unit\\domain\\test_tax_handoff_packet.py": "75c389152b7c80c8cf9d41c00f1fab87c800a2347690025dc1db28ebbc22539c"
+  },
+  "scope": "Isolated pure domain only; no DB, API, or model execution."
+}

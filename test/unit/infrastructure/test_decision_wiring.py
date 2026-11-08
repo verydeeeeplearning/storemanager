@@ -300,6 +300,114 @@ def test_an_explicit_decision_port_wins_over_the_default_supplier(
     assert isinstance(grounding, DecisionGrounding)
 
 
+# -- 업무 흐름 Decision 분기 (PLAN_72) ----------------------------------------
+#
+# 근거 대조는 shadow에서 답을 기록만 하고 기존 review 경로로 판단합니다. 반면 업무 흐름의 Decision
+# 분기는 답으로 다음 단계를 고르므로 그 자체가 행동입니다. 따라서 shadow에서 포트를 주면 shadow의
+# 약속(결과를 행동에 쓰지 않는다)이 깨집니다. 포트는 `on`에서만 공급하고, 그 밖에는 `None`이라
+# 실행기가 결과를 보류합니다.
+
+
+@pytest.mark.parametrize("mode", [None, "shadow", "off"])
+def test_workflow_branches_get_no_decision_port_unless_the_mode_is_on(
+    monkeypatch: pytest.MonkeyPatch, mode: str | None
+) -> None:
+    from src.infrastructure.composition import manager_agent
+
+    if mode is not None:
+        monkeypatch.setenv("STOREOS_DECISION_MODE", mode)
+    port = ScriptedDecisionPort(())
+    monkeypatch.setattr(decision_routing, "runtime_decision_port", lambda *a, **k: port)
+
+    assert manager_agent._workflow_decisions(make_run_context()) is None
+
+
+def test_workflow_branches_in_on_mode_ask_the_supplier_with_the_frozen_run_context(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from src.infrastructure.composition import manager_agent
+
+    monkeypatch.setenv("STOREOS_DECISION_MODE", "on")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    port = ScriptedDecisionPort(())
+    seen: list[Any] = []
+
+    def supplier(binding: Any = None, **_kwargs: Any) -> ScriptedDecisionPort:
+        seen.append(binding)
+        return port
+
+    monkeypatch.setattr(decision_routing, "runtime_decision_port", supplier)
+    ctx = make_run_context()
+
+    assert manager_agent._workflow_decisions(ctx) is port
+    (binding,) = seen
+    assert isinstance(binding, DecisionCallContext)
+    assert binding.identity is ctx.identity
+    assert binding.budget is ctx.control.token_budget
+
+
+# 점주 안내(PLAN_72 Phase 8)와 실행기의 보류는 같은 판단 함수를 읽습니다. 따라서 안내 없이
+# 보류되거나, 안내했는데 실제로는 Decision이 실행되는 경우가 생기지 않습니다.
+
+
+@pytest.mark.parametrize(
+    ("mode", "key", "expected"),
+    [
+        ("on", "sk-test", True),
+        ("on", "", False),
+        ("shadow", "sk-test", False),
+        (None, "sk-test", False),
+        ("off", "sk-test", False),
+    ],
+)
+def test_workflow_decisions_are_available_only_in_on_mode_with_a_key(
+    mode: str | None, key: str, expected: bool
+) -> None:
+    env = {"OPENAI_API_KEY": key} if key else {}
+    if mode is not None:
+        env["STOREOS_DECISION_MODE"] = mode
+
+    assert decision_routing.workflow_decisions_available(env) is expected
+
+
+def test_workflow_branches_without_a_key_get_no_port_even_in_on_mode(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from src.infrastructure.composition import manager_agent
+
+    monkeypatch.setenv("STOREOS_DECISION_MODE", "on")
+    asked: list[Any] = []
+    monkeypatch.setattr(
+        decision_routing, "runtime_decision_port", lambda *a, **k: asked.append(a) or object()
+    )
+
+    assert manager_agent._workflow_decisions(make_run_context()) is None
+    assert asked == []
+
+
+def test_the_workflow_screen_and_chat_read_the_same_decision_predicate(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from types import SimpleNamespace
+
+    from src.infrastructure.composition import manager_agent
+
+    monkeypatch.setenv("MANAGER_CONVERSATIONS_ENABLED", "1")
+    monkeypatch.setenv("MANAGER_RETENTION_POLICY_REF", "retention-test")
+    monkeypatch.setenv("MANAGER_RETENTION_SECONDS", "3600")
+    monkeypatch.setenv("MANAGER_MESSAGE_MAINTENANCE_DSN", "postgresql://maintenance")
+    monkeypatch.setattr(config, "state_db_dsn", lambda: "postgresql://state")
+    processing = SimpleNamespace(_connect=lambda: None)
+    wakeups = SimpleNamespace(_inputs=SimpleNamespace(_processing=processing))
+
+    screen = parts.build_store_workflows_service()
+    chat = manager_agent._workflow_commands(wakeups, lambda: None)
+
+    assert screen.decision_available is decision_routing.workflow_decisions_available
+    assert chat._decision_available is decision_routing.workflow_decisions_available
+    assert chat._engine._decisions is manager_agent._workflow_decisions
+
+
 # -- 임계값 한 곳 ------------------------------------------------------------
 
 

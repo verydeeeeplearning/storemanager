@@ -5,7 +5,7 @@
  *    상류 대화 목록 조회 결과(상태 번호와 오류 코드)만 보고 판정한다.
  * 🔒 **기능 꺼짐과 서버 장애를 다르게 다룬다.** 꺼진 기능은 다시 불러와도 열리지 않으므로
  *    기존 첫 화면으로 안내한다. 반면 서버 장애는 셸을 유지하고 장애 사실을 표시한다.
- * 🔒 `/today` 와 기존 내비는 그대로 둔다. 이 모듈은 새 셸의 진입만 판정한다.
+ * 공통 셸은 기존 기능을 유지한다. 이 모듈은 매니저 대화의 접근 가능 여부를 판정한다.
  */
 
 import { OWNER_ROLES } from '@/lib/entry-routing';
@@ -62,15 +62,8 @@ export function showManagerEntry(
   return decision.kind === 'shell' && !decision.degraded;
 }
 
-/**
- * 모든 점주 화면 우하단의 '매니저에게 물어보기' 입구를 보일 역할인가 (PLAN70 Phase 8 8.7).
- *
- * 🔒 매니저 대화를 쓸 수 있는 역할(`OWNER_ROLES`: owner, hq_admin, store_manager)에게만 보인다.
- *    열림 여부는 여기서 묻지 않는다. 모든 화면이 대화 목록을 읽게 되므로, 닫힘 안내는 `/manager`
- *    진입 판정(`managerShellGate`)이 맡는다. staff 의 매장 조회는 없앴고 대체 경로를 만들지 않는다
- *    (사용자 결정 2026-10-12).
- */
-export function showManagerAskEntry(role: string | null | undefined): boolean {
+/** 공통 메뉴의 매니저·맡긴 일을 볼 역할입니다. 실제 이용 가능 여부는 서버 진입 판정이 확인합니다. */
+export function showManagerNavigation(role: string | null | undefined): boolean {
   return !!role && OWNER_ROLES.has(role);
 }
 
@@ -88,22 +81,6 @@ export function managerScopeLabel(
   if (!storesLoaded) return '매장 정보를 불러오지 못했어요';
   return storeCount === 0 ? '등록된 매장이 없어요' : '매장을 선택하지 않았어요';
 }
-
-export type ManagerDestinationKey = 'manager' | 'work' | 'context';
-
-export type ManagerDestination = {
-  readonly key: ManagerDestinationKey;
-  readonly label: string;
-  readonly href: '/manager' | '/manager/work' | '/manager/context';
-  readonly icon: 'home' | 'check' | 'store';
-};
-
-/** `docs/design/autonomous-manager-v1.md` §6 의 기본 목적지 3개. 순서도 설계를 따른다. */
-export const MANAGER_DESTINATIONS: readonly ManagerDestination[] = [
-  { key: 'manager', label: '매니저', href: '/manager', icon: 'home' },
-  { key: 'work', label: '맡긴 일', href: '/manager/work', icon: 'check' },
-  { key: 'context', label: '우리 가게', href: '/manager/context', icon: 'store' },
-];
 
 /**
  * 셸이 닫힌 이유별 안내. 🔒 '다시 시도' 를 말하지 않는다. 닫힌 기능은 새로고침으로 열리지

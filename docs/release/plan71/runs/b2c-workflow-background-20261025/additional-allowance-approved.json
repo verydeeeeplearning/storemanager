@@ -1,0 +1,16 @@
+{
+  "at": "2026-10-25 01:03:16.801458+00:00",
+  "approval": "100원 추가 한도 승인",
+  "before": {
+    "cap": 1300,
+    "reserved": 1279,
+    "actual": 302
+  },
+  "after": {
+    "cap": 1400,
+    "reserved": 1279,
+    "actual": 302
+  },
+  "project_cap_krw": 10000,
+  "prior_reservations_preserved": true
+}

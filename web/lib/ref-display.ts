@@ -45,6 +45,10 @@ const REF_KIND_LABEL: Record<string, string> = {
   'margin-exception': '마진 예외',
   menu_cost: '메뉴 원가 기록',
   sales: '판매 기록',
+  'accepted-intent': '맡긴 업무 기록',
+  'intent-command': '업무 접수 기록',
+  'manager-agent-case-question': '매니저 질문 기록',
+  'manager-run': '매니저 처리 기록',
 };
 
 /**

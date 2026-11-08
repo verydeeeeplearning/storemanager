@@ -35,14 +35,14 @@ def test_case_detail_uses_the_sole_injected_reader_and_never_infers_completion(
     service._load_case = lambda actor, case_id: (GucTenantScope(case.tenant_id), case)
     service._cases = SimpleNamespace(list_events=lambda *args, **kwargs: ())
     service._wakeups = SimpleNamespace(active_for_cases=lambda *args, **kwargs: {})
-    service._accepted_goals = SimpleNamespace(read=lambda *args: None)
     monkeypatch.setattr(
         "src.infrastructure.api.manager.read_case_stop_progress",
         lambda *args, **kwargs: SimpleNamespace(state="none", delivery="none"),
     )
     payload = service.case_detail(identity, case.case_id).model_dump(mode="json")
     assert calls == [(identity, case)]
-    assert payload["completion_status"] != "completed"
+    assert payload["completion_status"] == "not_satisfied"
+    assert payload["task_interaction_available"] is False
     if present:
         assert set(payload["operational_result"]) == {"result_ref", "body", "created_at"}
         assert payload["operational_result"]["body"] == result.body

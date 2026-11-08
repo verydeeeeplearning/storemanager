@@ -1,0 +1,52 @@
+{
+  "at": "2026-10-24T20:25:18.228720+00:00",
+  "scope": "Parent-authorized v11 failure fixes; no model calls or production DB access",
+  "files": {
+    "src/infrastructure/api/feature_flags.py": "99cc3eee9c023a41134aa645890b8fb1d0e4bf46272b4c403fd3bd6935cf42a9",
+    "test/unit/api/test_plan40_feature_flags.py": "73d8642c25be49c3c534de6613786d03fb3e3ccacab656fa63a7109af4b46752",
+    "test/readiness/test_trace_sink_gate.py": "1d2874af5a0c5296de6e4d4db1612235d2af94f0cd047c9c10cb22c46212ceec",
+    "test/security/test_trace_sink_destination.py": "d64b0b1a3382c2426196621786baadc76856eb5781b14a97eefabda3ea957c53",
+    "test/unit/test_monthly_budget_accounting.py": "b0ec5684f060cea920028b531e7821fc6386505d0bc6e5edb3c5f52b9b75ea8e"
+  },
+  "red": {
+    "failed": 18,
+    "passed": 33,
+    "log": "checks/v11-owned-red.log"
+  },
+  "green": {
+    "passed": 155,
+    "failed": 0,
+    "log": "checks/v11-owned-unit.log",
+    "xml": "checks/v11-owned-unit.xml",
+    "process_trace_sink": "none"
+  },
+  "ambient_plan_regression": {
+    "passed": 21,
+    "failed": 0,
+    "log": "checks/v11-owned-sink-ambient.log",
+    "ambient": {
+      "STOREOS_TRACE_SINK": "none",
+      "STOREOS_TRACE_SINK_PREVIOUS": "langsmith",
+      "STOREOS_TRACE_SINK_SWITCH_AT": "invalid"
+    }
+  },
+  "budget_postgres": {
+    "passed": 4,
+    "failed": 0,
+    "database": "storeos_workflow_storage_v11fix_20261025",
+    "port": 55575,
+    "log": "checks/v11-owned-budget-pg.log",
+    "xml": "checks/v11-owned-budget-pg.xml"
+  },
+  "static": {
+    "ruff": "passed",
+    "format": "5 files passed",
+    "mypy": "1 source file passed"
+  },
+  "findings": {
+    "sink": "Endpoint-contract tests inherited global none. Tests now explicitly select Langfuse and remove ambient transition fields; product selector and exporter unchanged.",
+    "flags": "Workflow/capability/default interaction use existing AGENT_MANAGER_CONVERSATION; feedback uses existing MANAGER_CASES_READ. No new flag/whitelist/deployment permission. Real middleware off precedes auth/service/body; enabled requests retain identity/current-store authorization.",
+    "budget": "Old no-enforcement AST expectation was stale: PLAN66 BUD01 tenant-month reservation denies excess and model seam raises BudgetExhausted only for exact monthly exhausted reason. Run factory independently enforces daily run count. Only test expectations/explanation changed."
+  },
+  "source_freeze": true
+}

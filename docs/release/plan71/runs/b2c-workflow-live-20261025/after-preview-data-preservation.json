@@ -1,0 +1,21 @@
+{
+  "at": "2026-10-24T23:31:51.222425+00:00",
+  "matched_tables": 14,
+  "hashes": {
+    "graph_runs": "13e9a4523d6853ed74b4cff25f40b3ebef75d722df7d073a39666ee4625b8be1",
+    "manager_cases": "8a58fa2fa79e9df3b28a0279ad2d9e1e113a663c1598d71dde52ba5c454e2e32",
+    "tenant_policies": "c3fb7223684433233cec0028eeb1020eb403082da4f23e98972841ca8ef7abf0",
+    "model_budget_reservations": "3976be7edec78bedf78f5c908ae7063f3663cde787760436e56877ddf87a46aa",
+    "tenant_monthly_model_budget_reservations": "2e7156ea2844abdb4e36dcc6a4a239171d57beb008f4f15d4042213f2f2fb49b",
+    "outbox": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "agent_conversation_messages": "c7bf4c1b756f7270afe6b4559fb743ed13775c2a98f780730d4f3e40246c4263",
+    "agent_message_processing": "e0a53a3f3b6b9521876218551d6a0c179b0b30b03d0249d49cf1bfaa1b629c8b",
+    "store_workflow_activations": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "store_workflow_commands": "ae67ed02e1cae02aa250c827c4dce703647773ca89f2edb291438e5fa305d4ca",
+    "store_workflow_revisions": "565222aecc50bdb37cc27a64af76f3fc13eb43780361f01459f2277e18005eae",
+    "store_workflow_run_steps": "7b67df6aed3a7348394370191b4887194055d62ff2a836303ebaed1fce1c5cd5",
+    "store_workflow_runs": "7fe6c64353e2782c1011e8bc87a0bfda9099e033c921dda353f72aca85f1c32a",
+    "store_workflows": "4c94ef907b95ae8e5c5de58d83bf498acfa301586dd4c475ee12207dc8d5ce5d"
+  },
+  "boundary": "Read-only comparison after both restored-preview browser checks. Workflow/run/message/policy/reservation/Case/outbox data matches the pre-refresh state. Only separately documented local model route digest changed."
+}

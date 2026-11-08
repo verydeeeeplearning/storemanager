@@ -20,6 +20,7 @@ from langchain_core.tools import BaseTool, StructuredTool
 from src.application.agents.use_cases.emit_signal import EmitSignalUseCase
 from src.domain.agents.value_objects.enums import DeliveryStatus
 from src.domain.agents.value_objects.ids import CaseId, StoreId
+from src.domain.value_objects.delivery_stage import counts_as_reached
 from src.infrastructure.agents.mappers import parse_candidate_args
 
 EMIT_SIGNAL_TOOL = "emit_signal"
@@ -36,6 +37,8 @@ evidence는 앵커 3종(source_uri/anchor/quote)을 모두 갖춰야 합니다.
 근거가 없으면 빈 배열로 두십시오. 지어낸 근거는 검토에서 걸립니다.
 
 store_id와 case_id는 시스템이 채웁니다. 값을 지어내지 마십시오.
+queued·app_published는 수신자 도달이 아닙니다. suppressed이면 detail과 retry_at을 읽고
+같은 알림을 즉시 반복하지 마십시오. pending_outcome은 기존 발송의 결과 확인이 필요합니다.
 """
 
 
@@ -82,8 +85,28 @@ def signal_handler(emit: EmitSignalUseCase) -> Callable[..., dict[str, Any]]:
         scoped_case = CaseId(case_id)
 
         record = emit.execute(scoped_store, scoped_case, candidate)
-        if record.status is DeliveryStatus.DELIVERED:
-            return {"status": "emitted", "case_id": scoped_case.value}
+        if (
+            record.status is DeliveryStatus.DELIVERED
+            and record.delivery_stage is not None
+            and counts_as_reached(record.delivery_stage)
+        ):
+            return {
+                "status": "emitted",
+                "case_id": scoped_case.value,
+                "delivery_stage": record.delivery_stage.value,
+            }
+        if record.status is not DeliveryStatus.FAILED:
+            return {
+                "status": "delivery_unknown"
+                if record.status is DeliveryStatus.UNKNOWN
+                else record.status.value,
+                "case_id": scoped_case.value,
+                "delivery_stage": record.delivery_stage.value
+                if record.delivery_stage is not None
+                else None,
+                "detail": record.detail,
+                "retry_at": record.retry_at.isoformat() if record.retry_at is not None else None,
+            }
         # 발송 실패도 조용히 넘기지 않는다 — 원장에 남았고, 모델에도 알린다.
         return {"status": "delivery_failed", "case_id": scoped_case.value, "detail": record.detail}
 

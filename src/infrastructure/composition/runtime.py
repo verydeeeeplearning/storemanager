@@ -16,7 +16,7 @@ import logging
 import os
 import traceback
 import uuid
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, Protocol, cast
@@ -212,6 +212,7 @@ def build_runtime_policy_provider(
     conn_factory: Any,
     *,
     registry: Any,
+    budget_limits: Mapping[str, int] | None = None,
 ) -> Any:
     """frozen `PolicySnapshot`을 만드는 **단일 정의**.
 
@@ -222,7 +223,22 @@ def build_runtime_policy_provider(
     """
 
     from src.infrastructure.composition import decision_routing
-    from src.infrastructure.policy.postgres_policy_provider import PostgresPolicyProvider
+    from src.infrastructure.policy.postgres_policy_provider import (
+        _DEFAULT_BUDGET_CAPS,
+        PostgresPolicyProvider,
+    )
+
+    budget_caps = None
+    if budget_limits is not None:
+        if not isinstance(budget_limits, Mapping) or any(
+            key not in _DEFAULT_BUDGET_CAPS or type(value) is not int or value <= 0
+            for key, value in budget_limits.items()
+        ):
+            raise InvalidValue("runtime budget limits require known positive integer caps")
+        budget_caps = {
+            key: min(value, budget_limits.get(key, value))
+            for key, value in _DEFAULT_BUDGET_CAPS.items()
+        }
 
     embedding_route = parts._embedding_route(required=config._is_prod())
     providers = ("deepseek",) + ((embedding_route[0],) if embedding_route is not None else ())
@@ -237,6 +253,7 @@ def build_runtime_policy_provider(
         embedding_provider=(embedding_route[0] if embedding_route else None),
         embedding_model=(embedding_route[1] if embedding_route else None),
         platform_models=decision_models,
+        budget_caps=budget_caps,
     )
 
 
@@ -2168,6 +2185,7 @@ def build_tick_runtime(
     manager_output_retention: Callable[[str], int] | None = None,
     manager_note_retention: Callable[[str], int] | None = None,
     manager_attestation_retention: Callable[[str], int] | None = None,
+    manager_interaction_retention: Callable[[str], int] | None = None,
 ) -> Callable[[], dict[str, object]] | None:
     """`/tick` 런타임 조립 (PLAN_34 §3.2 · IMPL_TRAJECTORY A4).
 
@@ -2221,6 +2239,7 @@ def build_tick_runtime(
         manager_output_retention is None
         or manager_note_retention is None
         or manager_attestation_retention is None
+        or manager_interaction_retention is None
     ):
         from src.infrastructure.persistence.manager_private_retention import (
             PostgresManagerPrivateRetention,
@@ -2233,6 +2252,8 @@ def build_tick_runtime(
             manager_note_retention = private_retention.purge_notes
         if manager_attestation_retention is None:
             manager_attestation_retention = private_retention.purge_attestations
+        if manager_interaction_retention is None:
+            manager_interaction_retention = private_retention.purge_interactions
     checkpoint_retention = checkpoint_sweeper
     if checkpoint_retention is None and drive is None:
         checkpoint_dsn = config.state_db_dsn()
@@ -2651,6 +2672,7 @@ def build_tick_runtime(
                 checkpoint_retention=checkpoint_retention,
                 retention_sweeper=retention_sweeper,
                 manager_memory_retention=manager_memory_retention,
+                manager_interaction_retention=manager_interaction_retention,
                 manager_output_retention=manager_output_retention,
                 manager_note_retention=manager_note_retention,
                 manager_attestation_retention=manager_attestation_retention,
@@ -2912,6 +2934,9 @@ def build_tick_runtime(
             "soft_memory_errors": sweeps.soft_memory_errors,
             "manager_memory_retention_configured": manager_memory_retention is not None,
             "manager_memory_expired": sweeps.manager_memory_expired,
+            "manager_interaction_retention_configured": manager_interaction_retention is not None,
+            "manager_interaction_expired": sweeps.manager_interaction_expired,
+            "manager_interaction_errors": tuple(sweeps.manager_interaction_errors),
             "manager_memory_errors": sweeps.manager_memory_errors,
             "manager_output_retention_configured": manager_output_retention is not None,
             "manager_output_expired": sweeps.manager_output_expired,

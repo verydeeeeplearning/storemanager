@@ -1,0 +1,75 @@
+{
+  "at": "2026-10-23 04:33:29.007230+00:00",
+  "settings": {
+    "mode": "live",
+    "trace_sink": "langfuse",
+    "langfuse_host": "http://localhost:3001",
+    "decision_mode": "off",
+    "max_turns": 12,
+    "business_day": "2026-10-22",
+    "model": "deepseek-v4-flash",
+    "max_output_tokens_per_call": 8192,
+    "shared_monthly_cap_krw": 1000,
+    "provider_max_retries": 0,
+    "port": 55574
+  },
+  "approval": "User explicitly approved existing DeepSeek key and up to KRW1000 for one synthetic live acceptance on 2026-10-23. Total cap10000 retained.",
+  "previous_actual_krw": 8109.0,
+  "previous_db_55572_unchanged": true,
+  "collector_prior_receipt": {
+    "trace:1a8c91dc-50cd-5aff-abfc-140f38ae4d3f": {
+      "found": true,
+      "name": "agent.run",
+      "observation_count": 39,
+      "observation_names": [
+        "agent.run",
+        "agent.step",
+        "eval.sample_decision",
+        "model.turn",
+        "output.sanitize",
+        "privacy.policy_decision",
+        "redaction.apply",
+        "tool.call",
+        "trace.persist"
+      ],
+      "termination_reasons": [
+        "completed"
+      ]
+    },
+    "trace:b2f54bf8-869d-5187-b641-7ca96518c1b3": {
+      "found": true,
+      "name": "agent.run",
+      "observation_count": 31,
+      "observation_names": [
+        "agent.run",
+        "agent.step",
+        "eval.sample_decision",
+        "guardrail.block",
+        "model.turn",
+        "output.sanitize",
+        "privacy.policy_decision",
+        "redaction.apply",
+        "tool.call",
+        "trace.persist"
+      ],
+      "termination_reasons": [
+        "failed"
+      ]
+    }
+  },
+  "model_calls": 0,
+  "state": {
+    "at": "2026-10-23T04:33:29.291559+00:00",
+    "runs": [],
+    "cases": [],
+    "messages": {
+      "n": 0
+    },
+    "budget": {
+      "monthly_model_budget_krw": 1000
+    },
+    "costs": [],
+    "outbox_count": 0
+  },
+  "boundary": "Fresh loopback55574; actual PostgreSQL/API/worker/DeepSeek, synthetic business facts and local fixed dev identity. Decision API off, no real orders/payments/external messages."
+}

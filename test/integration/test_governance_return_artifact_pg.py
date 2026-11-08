@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import hashlib
 import json
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from threading import Barrier
 from uuid import uuid4
 
 import pytest
-from src.domain.errors import PermissionDenied
-from src.infrastructure.governance.store import GovernanceConflict
+from psycopg import Error
+from psycopg.errors import CheckViolation, ForeignKeyViolation
+from src.domain.errors import IllegalTransition, PermissionDenied
+from src.infrastructure.governance.store import GovernanceConflict, GovernanceNotFound
 
 from test.conftest import DB_STORE_A, DB_STORE_B, DB_TENANT_A, DB_TENANT_B
 from test.integration.test_autonomous_manager_intents_pg import proposed_env as proposed_env
@@ -602,3 +606,272 @@ def test_another_administrator_cannot_prepare_a_file_from_someone_elses_private_
         owner, item["requestId"], idempotency_key="owner-admin"
     )
     assert prepared["rowCounts"]["manager_conversations"] == 3
+
+
+def _inventory_policy(pg_admin, tenant, store, sku, version, created):
+    policy = str(uuid4())
+    pg_admin.execute(
+        "INSERT INTO inventory_policies(id,tenant_id,store_id,sku,version,unit,"
+        "target_cover_days,safety_stock_units,lead_time_days,pack_size,min_order_qty,"
+        "supplier_id,freshness_max_hours,idempotency_key,created_by,created_at) "
+        "VALUES(%s,%s,%s,%s,%s,'kg',3,1,2,1,1,'synthetic-supplier',24,%s,'synthetic-owner',%s)",
+        (policy, tenant, store, sku, version, str(uuid4()), created),
+    )
+    return policy
+
+
+def test_inventory_return_contains_policy_versions_with_store_tenant_and_cutoff_boundaries(
+    governance, pg_admin
+):
+    cutoff = datetime.now(UTC) - timedelta(minutes=1)
+    sku = "governance-policy-" + str(uuid4())
+    other_store = str(uuid4())
+    pg_admin.execute(
+        "INSERT INTO stores(id,tenant_id,name) VALUES(%s,%s,'synthetic-other-store')",
+        (other_store, DB_TENANT_A),
+    )
+    first = _inventory_policy(
+        pg_admin, DB_TENANT_A, DB_STORE_A, sku, 1, cutoff - timedelta(hours=2)
+    )
+    second = _inventory_policy(
+        pg_admin, DB_TENANT_A, DB_STORE_A, sku, 2, cutoff - timedelta(hours=1)
+    )
+    excluded = {
+        _inventory_policy(pg_admin, DB_TENANT_A, DB_STORE_A, sku, 3, cutoff + timedelta(hours=1)),
+        _inventory_policy(pg_admin, DB_TENANT_A, other_store, sku, 1, cutoff - timedelta(hours=1)),
+        _inventory_policy(pg_admin, DB_TENANT_B, DB_STORE_B, sku, 1, cutoff - timedelta(hours=1)),
+    }
+    _, artifact, data, payload = _prepare_return(
+        governance, _identity(), DB_STORE_A, cutoff, ("inventory",), key="inventory-policy-export"
+    )
+    resource = payload["resources"]["inventory"]
+    rows = _rows_by_table(resource).get("inventory_policies", [])
+    assert {row["id"] for row in rows if row["sku"] == sku} == {first, second}
+    assert {row["version"] for row in rows if row["sku"] == sku} == {1, 2}
+    assert resource["selectionColumns"]["inventory_policies"] == "created_at"
+    assert not any(value in data.decode() for value in excluded)
+    assert all("idempotency_key" not in row for row in rows)
+    assert artifact["rowCounts"]["inventory"] == len(resource["rows"])
+    assert hashlib.sha256(data).hexdigest() == artifact["contentSha256"]
+
+
+def test_new_policy_source_does_not_silently_broaden_an_approved_inventory_return(
+    governance, pg_admin, monkeypatch
+):
+    from src.infrastructure.governance.return_artifact import RETURN_SOURCES
+
+    cutoff = datetime.now(UTC) - timedelta(minutes=1)
+    policy = _inventory_policy(
+        pg_admin, DB_TENANT_A, DB_STORE_A, "legacy-policy", 1, cutoff - timedelta(hours=1)
+    )
+    with monkeypatch.context() as old_version:
+        old_version.setitem(
+            RETURN_SOURCES,
+            "inventory",
+            tuple(
+                source
+                for source in RETURN_SOURCES["inventory"]
+                if source.table != "inventory_policies"
+            ),
+        )
+        item, artifact, data, _ = _prepare_return(
+            governance, _identity(), DB_STORE_A, cutoff, ("inventory",), key="legacy-policy-file"
+        )
+        assert policy not in data.decode()
+    assert (
+        governance.prepare_return_artifact(
+            _identity(), item["requestId"], idempotency_key="legacy-policy-file"
+        )
+        == artifact
+    )
+    with pytest.raises(GovernanceConflict, match="approved return selection"):
+        governance.download_return_artifact(_identity(), item["requestId"], artifact["artifactId"])
+    with pytest.raises(GovernanceConflict, match="approved return selection"):
+        governance.prepare_return_artifact(
+            _identity(), item["requestId"], idempotency_key="new-source-requires-new-request"
+        )
+    renewed = governance.replace_store_return_scope(_identity(), item["requestId"])
+    assert renewed["requestId"] != item["requestId"] and renewed["status"] == "requested"
+    assert governance.replace_store_return_scope(_identity(), item["requestId"]) == renewed
+    historical = governance.get_store_offboarding(_identity(), item["requestId"])
+    assert historical["status"] == "effective"
+    assert historical["replacedByRequestId"] == renewed["requestId"]
+    assert historical["latestArtifact"]["contentSha256"] == artifact["contentSha256"]
+    with pytest.raises(GovernanceConflict, match="replaced"):
+        governance.download_return_artifact(_identity(), item["requestId"], artifact["artifactId"])
+    approved = governance.approve_store_offboarding(_identity(), renewed["requestId"])
+    assert approved["status"] == "effective"
+    replacement = governance.prepare_return_artifact(
+        _identity(), renewed["requestId"], idempotency_key="renewed-policy-scope"
+    )
+    replacement_data = governance.download_return_artifact(
+        _identity(), renewed["requestId"], replacement["artifactId"]
+    )
+    assert policy in replacement_data.decode()
+    assert replacement["rowCounts"]["inventory"] == 1
+
+
+def _return_for_replacement(governance):
+    return _prepare_return(
+        governance,
+        _identity(),
+        DB_STORE_A,
+        datetime.now(UTC) - timedelta(seconds=1),
+        ("inventory",),
+        key="replacement-" + str(uuid4()),
+    )
+
+
+@pytest.mark.parametrize(
+    "status", ["requested", "approved", "purging", "cancelled", "completed", "failed"]
+)
+def test_return_replacement_requires_an_already_effective_request(governance, pg_admin, status):
+    item = request(governance)
+    pg_admin.execute(
+        "UPDATE store_offboarding_requests SET status=%s WHERE request_id=%s",
+        (status, item["requestId"]),
+    )
+    before = governance.get_store_offboarding(_identity(), item["requestId"])
+    with pytest.raises(IllegalTransition):
+        governance.replace_store_return_scope(_identity(), item["requestId"])
+    assert governance.get_store_offboarding(_identity(), item["requestId"]) == before
+    assert (
+        pg_admin.execute(
+            "SELECT count(*) AS n FROM store_offboarding_requests WHERE tenant_id=%s",
+            (DB_TENANT_A,),
+        ).fetchone()["n"]
+        == 1
+    )
+
+
+def test_return_replacement_preserves_an_already_exported_request(governance):
+    item, artifact, _, _ = _return_for_replacement(governance)
+    exported = governance.mark_offboarding_exported(
+        _identity(), item["requestId"], artifact_ref=artifact["artifactRef"]
+    )
+    renewed = governance.replace_store_return_scope(_identity(), item["requestId"])
+    historical = governance.get_store_offboarding(_identity(), item["requestId"])
+    assert renewed["status"] == "requested"
+    assert historical["status"] == "exported"
+    assert historical["latestArtifact"] == exported["latestArtifact"]
+    assert historical["manifestDigest"] == exported["manifestDigest"]
+    assert historical["replacedByRequestId"] == renewed["requestId"]
+
+
+def test_return_replacement_keeps_new_work_blocked_before_fresh_approval(
+    governance, app_conn_factory, scope_a
+):
+    with app_conn_factory() as conn, conn.transaction():
+        scope_a.apply(conn)
+        conn.execute(
+            "INSERT INTO sales(id,tenant_id,store_id,amount,sold_at) VALUES(%s,%s,%s,1,now())",
+            (str(uuid4()), DB_TENANT_A, DB_STORE_A),
+        )
+    item, _, _, _ = _return_for_replacement(governance)
+    replacement = governance.replace_store_return_scope(_identity(), item["requestId"])
+    assert replacement["status"] == "requested"
+    with pytest.raises(Error, match="offboarded"):
+        with app_conn_factory() as conn, conn.transaction():
+            scope_a.apply(conn)
+            conn.execute(
+                "INSERT INTO sales(id,tenant_id,store_id,amount,sold_at) VALUES(%s,%s,%s,1,now())",
+                (str(uuid4()), DB_TENANT_A, DB_STORE_A),
+            )
+
+
+@pytest.mark.parametrize("scope", ["staff", "other_store", "other_tenant"])
+def test_replacement_cache_rechecks_the_current_role_tenant_and_store(governance, scope):
+    item, _, _, _ = _return_for_replacement(governance)
+    replacement = governance.replace_store_return_scope(_identity(), item["requestId"])
+    identity = {
+        "staff": replace(_identity(), role="staff"),
+        "other_store": replace(_identity(), store_id=DB_STORE_B),
+        "other_tenant": replace(_identity(), tenant_id=DB_TENANT_B),
+    }[scope]
+    with pytest.raises((PermissionDenied, GovernanceNotFound)):
+        governance.replace_store_return_scope(identity, item["requestId"])
+    assert governance.replace_store_return_scope(_identity(), item["requestId"]) == replacement
+
+
+def test_failed_replacement_rolls_back_its_link_and_keeps_the_old_file(governance, monkeypatch):
+    item, _, _, _ = _return_for_replacement(governance)
+    before = governance.get_store_offboarding(_identity(), item["requestId"])
+
+    def fail(*_args, **_kwargs):
+        raise RuntimeError("synthetic replacement failure")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(governance, "_create_offboarding_request", fail)
+        with pytest.raises(RuntimeError, match="synthetic"):
+            governance.replace_store_return_scope(_identity(), item["requestId"])
+    assert governance.get_store_offboarding(_identity(), item["requestId"]) == before
+
+
+def test_concurrent_replacement_has_one_target_and_one_replacement_event(governance, pg_admin):
+    item, _, _, _ = _return_for_replacement(governance)
+    barrier = Barrier(2)
+
+    def replace_once():
+        barrier.wait(timeout=10)
+        return governance.replace_store_return_scope(_identity(), item["requestId"])
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first, second = [
+            future.result(timeout=30)
+            for future in [
+                pool.submit(replace_once),
+                pool.submit(replace_once),
+            ]
+        ]
+    assert first["requestId"] == second["requestId"]
+    row = pg_admin.execute(
+        "SELECT count(*) AS n FROM store_offboarding_events "
+        "WHERE request_id=%s AND event_type='return_scope_replaced'",
+        (item["requestId"],),
+    ).fetchone()
+    assert row["n"] == 1
+    assert governance.get_store_offboarding(_identity(), item["requestId"])["status"] == "effective"
+
+
+def test_replaced_request_cannot_be_unlinked_or_marked_completed(governance, pg_admin):
+    item, _, _, _ = _return_for_replacement(governance)
+    governance.replace_store_return_scope(_identity(), item["requestId"])
+    with pytest.raises(CheckViolation, match="immutable"):
+        pg_admin.execute(
+            "UPDATE store_offboarding_requests SET replaced_by_request_id=NULL WHERE request_id=%s",
+            (item["requestId"],),
+        )
+    with pytest.raises(CheckViolation, match="immutable"):
+        pg_admin.execute(
+            "UPDATE store_offboarding_requests SET status='completed' WHERE request_id=%s",
+            (item["requestId"],),
+        )
+
+
+@pytest.mark.parametrize("foreign_tenant", [False, True])
+def test_database_replacement_link_stays_in_the_same_tenant_and_store(
+    governance, pg_admin, foreign_tenant
+):
+    item, _, _, _ = _return_for_replacement(governance)
+    with pytest.raises(ForeignKeyViolation):
+        with pg_admin.transaction():
+            tenant = DB_TENANT_B if foreign_tenant else DB_TENANT_A
+            store = DB_STORE_B if foreign_tenant else str(uuid4())
+            if not foreign_tenant:
+                pg_admin.execute(
+                    "INSERT INTO stores(id,tenant_id,name) VALUES(%s,%s,'synthetic-other-store')",
+                    (store, tenant),
+                )
+            target = str(uuid4())
+            pg_admin.execute(
+                "INSERT INTO store_offboarding_requests(request_id,tenant_id,store_id,requested_by,"
+                "authority_ref,effective_at,return_cutoff_at,return_scope,excluded_scope,"
+                "manifest_digest,status) VALUES(%s,%s,%s,'synthetic-owner','synthetic://scope',"
+                "now(),now(),'[]','[]',%s,'requested')",
+                (target, tenant, store, "a" * 64),
+            )
+            pg_admin.execute(
+                "UPDATE store_offboarding_requests SET replaced_by_request_id=%s "
+                "WHERE request_id=%s",
+                (target, item["requestId"]),
+            )

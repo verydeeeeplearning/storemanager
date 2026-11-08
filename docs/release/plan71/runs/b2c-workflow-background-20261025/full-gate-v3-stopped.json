@@ -1,0 +1,19 @@
+{
+  "stopped_at": "2026-10-25T03:18:57.8276850Z",
+  "reason": "Existing workflow retry fixture omitted newly required expected_control_version; stop before updating all affected callers. Runtime source unchanged.",
+  "process_ids": [
+    54804,
+    23096,
+    58384,
+    53396,
+    58024,
+    75840,
+    15400,
+    74824,
+    59660,
+    37216,
+    64376,
+    7516,
+    81840
+  ]
+}

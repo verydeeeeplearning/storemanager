@@ -1,0 +1,308 @@
+"""Reviewed one-shot workflow acceptance. Only worker can call a paid model; never reset DB/caps."""
+from __future__ import annotations
+
+import argparse
+import importlib.metadata
+import json
+import os
+import sys
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+from unittest.mock import patch
+from uuid import uuid4
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import httpx
+import psycopg
+from psycopg.rows import dict_row
+
+import manager_avatar_live_20261023 as prior
+from scripts.dev.r3b_inventory_trace_eval import RecordingGateway
+from scripts.dev.run_local_dev_api import DEV_BEARER_TOKEN, DEV_STORE_ID
+from src.domain.services.observability import otel_span_hex, otel_trace_hex
+from src.domain.value_objects.run_state import TERMINAL_STATES
+from src.infrastructure.runtime.executable_digest import current_executable_digest
+
+OUT = ROOT / 'docs/release/plan71/runs/b2c-workflow-live-20261025'
+API = 'http://127.0.0.1:33384'
+PROMPT = ('이 빈 업무에 어제 매출·직접 원재료비 확인 → 직접 원가 마진 계산 → '
+          '원천 결과 확인 → 앱 결과 알림 순서로 구성해 줘. 수동 실행으로 두고 아직 실행하지 마.')
+
+
+def write(name, value):
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / name).write_text(json.dumps(value, ensure_ascii=False, indent=2, default=str) + '\n', encoding='utf-8')
+
+
+def read(name):
+    return json.loads((OUT / name).read_text(encoding='utf-8'))
+
+
+def api(method, path, *, body=None, key=None):
+    headers = {'Authorization': 'Bearer ' + DEV_BEARER_TOKEN}
+    if key:
+        headers['Idempotency-Key'] = key
+    with httpx.Client(base_url=API, headers=headers, timeout=30) as client:
+        response = client.request(method, path, json=body)
+        response.raise_for_status()
+        return response.json()
+
+
+def rows(sql, values=()):
+    with psycopg.connect(prior.ADMIN, row_factory=dict_row, connect_timeout=5) as db:
+        db.execute('SET TRANSACTION READ ONLY')
+        return db.execute(sql, values).fetchall()
+
+
+def financial_state():
+    state = prior.inspect()
+    monthly = rows('SELECT status,sum(reserved_cost_krw) reserved,sum(actual_cost_krw) actual FROM tenant_monthly_model_budget_reservations GROUP BY status')
+    reserved = sum(int(row['reserved']) for row in monthly)
+    assert state['budget']['monthly_model_budget_krw'] == 1000
+    assert reserved == sum(int(row['reserved']) for row in state['costs']) <= 1000
+    return {'state': state, 'monthly': monthly, 'remaining': 1000 - reserved,
+            'cumulative_actual': prior.evaluation.spent_so_far(ROOT / 'docs/release/plan71/runs')}
+
+
+def pending_messages():
+    return rows("SELECT message_id::text,status FROM agent_message_processing WHERE status NOT IN ('completed','failed') ORDER BY available_at,message_id")
+
+
+def workflow():
+    prepared = read('prepared.json')
+    return api('GET', f"/v1/manager/workflows/{prepared['workflow']['workflow_id']}?store_id={DEV_STORE_ID}")
+
+
+def preflight():
+    assert not (OUT / 'preflight.json').exists(), 'Use a new evidence directory; do not overwrite a prior attempt'
+    state = financial_state()
+    assert state['remaining'] > 0 and state['cumulative_actual'] + state['remaining'] <= 10000
+    assert not pending_messages() and state['state']['outbox_count'] == 0
+    assert all(row['status'] in TERMINAL_STATES for row in state['state']['runs'])
+    assert rows("SELECT count(*) n FROM agent_wakeup_commitments WHERE status='active'")[0]['n'] == 0
+    digest = current_executable_digest()
+    mismatch = rows("SELECT count(*) n FROM model_versions WHERE version_bundle->>'executable_digest' IS DISTINCT FROM %s", (digest,))[0]['n']
+    assert mismatch == 0, 'Parent must freeze source and refresh existing local routes first'
+    keys = prior.evaluation.read_allowlisted(prior.ENV)
+    with httpx.Client(auth=(keys['LANGFUSE_PUBLIC_KEY'], keys['LANGFUSE_SECRET_KEY']), timeout=20) as client:
+        response = client.get('http://localhost:3001/api/public/traces/' + otel_trace_hex('trace:234beb81-f28f-5a74-a66a-787ba9a3ab3b'))
+        response.raise_for_status()
+        received = len(response.json().get('observations', []))
+        assert received == 8
+    write('preflight.json', {'at': datetime.now(UTC), **state, 'executable_digest': digest,
+                            'prior_collector_observations': received,
+                            'versions': {p: importlib.metadata.version(p) for p in ('langchain', 'langgraph', 'deepagents', 'langchain-deepseek', 'langfuse')},
+                            'boundary': 'Real local API/PG/RLS/product worker/DeepSeek/existing Langfuse. Synthetic identity/facts. No external actions, no cap/reservation changes.'})
+    print(json.dumps({'ready': True, 'remaining_krw': state['remaining'], 'cumulative_actual': state['cumulative_actual']}))
+
+
+def prepare():
+    baseline = read('preflight.json')
+    assert not (OUT / 'prepared.json').exists() and not pending_messages()
+    assert current_executable_digest() == baseline['executable_digest']
+    intent = {'create': str(uuid4()), 'conversation': str(uuid4()), 'client': str(uuid4()), 'message': str(uuid4())}
+    assert not (OUT / 'prepare-intent.json').exists(), 'Uncertain API outcome: inspect saved command IDs before continuing'
+    write('prepare-intent.json', intent)
+    definition = {'schema_version': 1, 'title': '합성 마진 업무 · 작성 전', 'trigger': {'kind': 'manual'},
+                  'nodes': [{'id': 'n0', 'type': 'start', 'label': '시작하기', 'parameters': {}}], 'edges': []}
+    created = api('POST', f'/v1/manager/workflows?store_id={DEV_STORE_ID}', body={'command_id': intent['create'], 'definition': definition, 'layout': {'positions': []}})
+    conversation = api('POST', '/v1/manager/conversations', body={'store_ids': [DEV_STORE_ID]}, key=intent['conversation'])
+    write('prepared.json', {'at': datetime.now(UTC), 'workflow': created, 'conversation': conversation,
+                            'intent': intent, 'prompt': PROMPT})
+    receipt = api('POST', f"/v1/manager/conversations/{conversation['conversation_id']}/messages", key=intent['message'], body={
+        'client_message_id': intent['client'], 'message': PROMPT, 'expected_version': conversation['version'],
+        'selected_store_id': DEV_STORE_ID, 'selected_workflow_id': created['workflow_id'], 'expected_workflow_revision': 1,
+    })
+    write('author-request.json', {'at': datetime.now(UTC), 'receipt': receipt, 'message_id': receipt['message_id'], 'conversation_id': conversation['conversation_id']})
+    print(json.dumps({'author_message_accepted': receipt['message_id'], 'model_calls': 0}))
+
+
+def gui_edit():
+    assert not (OUT / 'gui-edit.json').exists() and not pending_messages()
+    before = workflow()
+    assert before['draft_revision'] == 2 and before['validation']['valid']
+    assert next(node for node in before['definition']['nodes'] if node['type'] == 'start')['id'] == 'n0'
+    assert before['definition']['trigger'] == {'kind': 'manual'}
+    definition = {**before['definition'], 'title': '합성 마진 업무 · 화면에서 수정'}
+    command = str(uuid4())
+    write('gui-edit-intent.json', {'command_id': command, 'before': before, 'definition': definition})
+    saved = api('PATCH', f"/v1/manager/workflows/{before['workflow_id']}/draft?store_id={DEV_STORE_ID}", body={'command_id': command, 'expected_revision': 2, 'definition': definition})
+    positions = {'positions': [{'node_id': node['id'], 'x': 80 + i * 180, 'y': 100} for i, node in enumerate(saved['definition']['nodes'])]}
+    arranged = api('PATCH', f"/v1/manager/workflows/{before['workflow_id']}/layout?store_id={DEV_STORE_ID}", body={'command_id': str(uuid4()), 'expected_revision': saved['layout_revision'], 'layout': positions})
+    assert arranged['draft_revision'] == 3 and arranged['definition']['nodes'] == before['definition']['nodes']
+    assert arranged['definition']['edges'] == before['definition']['edges']
+    write('gui-edit.json', {'at': datetime.now(UTC), 'before': before, 'after': arranged})
+    print(json.dumps({'gui_revision': arranged['draft_revision'], 'nodes': len(arranged['definition']['nodes']), 'model_calls': 0}))
+
+
+def submit():
+    assert not (OUT / 'execute-request.json').exists() and not pending_messages()
+    saved = workflow()
+    assert saved['draft_revision'] == 3 and saved['validation']['valid']
+    command = str(uuid4())
+    assert not (OUT / 'execute-intent.json').exists(), 'Uncertain run outcome: inspect existing command ID'
+    write('execute-intent.json', {'command_id': command, 'workflow': saved})
+    receipt = api('POST', f"/v1/manager/workflows/{saved['workflow_id']}/runs?store_id={DEV_STORE_ID}", body={'command_id': command, 'draft_revision': 3})
+    assert receipt['status'] == 'queued'
+    write('execute-request.json', {'at': datetime.now(UTC), 'receipt': receipt, 'message_id': receipt['message_id'], 'conversation_id': receipt['conversation_id']})
+    print(json.dumps({'queued_run': receipt['run_id'], 'business_date': receipt['business_date'], 'model_calls': 0}))
+
+
+def seed():
+    request = read('execute-request.json')['receipt']
+    assert not (OUT / 'source-intent.json').exists(), 'Never repeat menu-cost insertion after an uncertain response'
+    menu = 'workflow-synthetic-' + request['run_id']
+    write('source-intent.json', {'at': datetime.now(UTC), 'run_id': request['run_id'], 'menu_id': menu, 'business_date': request['business_date']})
+    cost = api('POST', '/v1/finance/menu-costs', body={'store_id': DEV_STORE_ID, 'menu_id': menu, 'name': '업무 흐름 검증용 합성 메뉴', 'unit_cost_krw': 3000, 'sell_price_krw': 10000, 'effective_from': request['business_date']})
+    sale = api('POST', '/v1/finance/sales-entries', body={'store_id': DEV_STORE_ID, 'menu_id': menu, 'business_date': request['business_date'], 'units_sold': 10, 'idempotency_key': 'workflow-source:' + request['run_id']})
+    projection = api('GET', f"/v1/finance/margins?store_id={DEV_STORE_ID}&date={request['business_date']}")
+    assert projection['data']['calculation_status'] == 'complete'
+    assert all(not source['freshness']['is_stale'] for source in projection['source_evidence'])
+    write('source.json', {'at': datetime.now(UTC), 'cost': cost, 'sale': sale, 'projection': projection})
+    print(json.dumps({'source_prepared': True, 'business_date': request['business_date'], 'model_calls': 0}))
+
+
+def worker(phase):
+    assert os.environ.get('STOREOS_WORKFLOW_LIVE_APPROVED') == '1', 'Parent must explicitly enable the reviewed bounded worker'
+    baseline = read('preflight.json')
+    request = read(phase + '-request.json')
+    target = request['message_id']
+    result_name = f'candidate-workflow-{phase}-1.json'
+    assert not (OUT / result_name).exists() and not (OUT / f'worker-{phase}-started.json').exists(), 'Never replay a paid attempt'
+    assert current_executable_digest() == baseline['executable_digest'], 'Source changed after preflight'
+    current = financial_state()
+    assert current['remaining'] > 0 and current['cumulative_actual'] + current['remaining'] <= 10000
+    assert {item['message_id'] for item in pending_messages()} == {target}, 'Only the target accepted message may be pending'
+    assert current['state']['cases'] == baseline['state']['cases'] and current['state']['outbox_count'] == 0
+    assert all(row['status'] in TERMINAL_STATES for row in current['state']['runs'])
+    assert rows("SELECT count(*) n FROM agent_wakeup_commitments WHERE status='active'")[0]['n'] == 0
+    if phase == 'execute':
+        read('source.json')
+    settings = prior.configure()
+    import src.infrastructure.policy.postgres_policy_provider as provider
+    from src.infrastructure.composition import config, runtime
+    provider._DEFAULT_BUDGET_CAPS = {**provider._DEFAULT_BUDGET_CAPS, 'max_turns': 2,
+        'max_output_tokens_per_call': 2048, 'max_output_tokens': 4096, 'max_cost_krw': current['remaining']}
+    original = runtime.build_model_gateway
+    def no_retry(*args, **kwargs):
+        kwargs['deepseek_max_retries'] = 0
+        return original(*args, **kwargs)
+    class Recording(RecordingGateway):
+        def complete(self, request, policy, budget):
+            result = super().complete(request, policy, budget)
+            self.calls[-1]['tool_calls_full'] = [
+                {'name': call.name, 'arguments': dict(call.arguments), 'call_id': call.call_id}
+                for call in getattr(result, 'tool_calls', ())
+            ]
+            with (OUT / f'model-calls-{phase}.jsonl').open('a', encoding='utf-8') as stream:
+                stream.write(json.dumps(self.calls[-1], ensure_ascii=False, default=str) + '\n')
+            return result
+    started = datetime.now(UTC)
+    write(f'worker-{phase}-started.json', {'at': started, 'before': current, 'target': request,
+          'code': prior.evaluation.code_identity(), 'executable_digest': baseline['executable_digest'],
+          'max_turns': 2, 'max_output_tokens_per_call': 2048, 'max_cost_krw': current['remaining']})
+    with patch.object(runtime, 'build_model_gateway', no_retry), patch.object(prior.evaluation, 'RecordingGateway', Recording):
+        tick, exporter, gateway = prior.evaluation.build_live_tick('live')
+    ticks, error = [], None
+    try:
+        deadline = time.monotonic() + 240
+        while time.monotonic() < deadline:
+            write(f'progress-{phase}.json', {'at': datetime.now(UTC), 'phase': 'tick_start', 'calls': len(gateway.calls)})
+            report = tick()
+            ticks.append({key: report.get(key) for key in ('advanced', 'completed', 'failed', 'errors', 'quota_denied')})
+            state = financial_state()
+            processing = rows('SELECT p.status,p.error_code,p.result_message_id::text,g.status AS run_status '
+                              'FROM agent_message_processing p LEFT JOIN agent_manager_wakeups w '
+                              'ON w.tenant_id=p.tenant_id AND w.message_id=p.message_id '
+                              'LEFT JOIN graph_runs g ON g.tenant_id=w.tenant_id AND g.run_id=w.run_id '
+                              'WHERE p.message_id=%s', (target,))[0]
+            write(f'progress-{phase}.json', {'at': datetime.now(UTC), 'phase': 'tick_end', 'calls': len(gateway.calls), 'state': state, 'processing': processing})
+            assert state['state']['cases'] == baseline['state']['cases'] and state['state']['outbox_count'] == 0
+            assert len(gateway.calls) <= 2, 'Frozen run guard must prevent another model attempt'
+            if processing['status'] in {'completed', 'failed'} and (
+                processing['run_status'] in TERMINAL_STATES
+                or (processing['status'] == 'failed' and processing['run_status'] is None)
+            ):
+                if processing['status'] == 'failed':
+                    error = processing['error_code'] or 'message_failed'
+                break
+            # Frozen model limits remain in force while deterministic tools/publication settle.
+            time.sleep(.5)
+        else:
+            error = 'bounded_worker_deadline'
+    except Exception as exc:
+        error = type(exc).__name__
+        raise
+    finally:
+        flushed = exporter.force_flush(30000)
+        result = {'label': 'candidate', 'mode': 'live', 'case': 'workflow-' + phase, 'rep': 1,
+                  'started_at': started.isoformat(), 'settings': {**settings, 'max_turns': 2, 'max_output_tokens_per_call': 2048},
+                  'code': prior.evaluation.code_identity(), 'executable_digest': baseline['executable_digest'],
+                  'ticks': ticks, 'model_calls': gateway.calls, 'trace_flushed': flushed, 'error': error,
+                  'state_after': financial_state()}
+        result.update(prior.evaluation.collect_database_evidence(prior.ADMIN, started))
+        write(result_name, result)
+        config.close_connection_pools()
+        print(json.dumps({'finished': True, 'phase': phase, 'calls': len(gateway.calls), 'error': error, 'trace_ids': result.get('trace_ids', [])}))
+
+
+def review(phase):
+    evidence = read(f'candidate-workflow-{phase}-1.json')
+    request = read(phase + '-request.json')
+    keys = prior.evaluation.read_allowlisted(prior.ENV)
+    traces = []
+    with httpx.Client(auth=(keys['LANGFUSE_PUBLIC_KEY'], keys['LANGFUSE_SECRET_KEY']), timeout=30) as client:
+        for trace_id in evidence['trace_ids']:
+            response = client.get('http://localhost:3001/api/public/traces/' + otel_trace_hex(trace_id))
+            response.raise_for_status()
+            traces.append(response.json())
+    events = rows('SELECT * FROM agent_trajectory_events WHERE run_id::text=ANY(%s) ORDER BY run_id,event_seq', ([row['run_id'] for row in evidence['runs']],))
+    received = {item['id']: item for trace in traces for item in trace['observations']}
+    assert events and len(received) == len(events), 'Collector may still be partial; retry read-only review, never replay worker'
+    for event in events:
+        observation = received[otel_span_hex(event['span_id'])]
+        assert observation['metadata']['attributes']['storeos.run_id'] == str(event['run_id'])
+        assert observation.get('parentObservationId') == (otel_span_hex(event['parent_span_id']) if event['parent_span_id'] else None)
+    output = api('GET', f"/v1/manager/conversations/{request['conversation_id']}/messages")
+    saved = workflow()
+    runs = api('GET', f"/v1/manager/workflows/{saved['workflow_id']}/runs?store_id={DEV_STORE_ID}")
+    processing = rows('SELECT status,error_code,result_message_id::text FROM agent_message_processing WHERE message_id=%s', (request['message_id'],))[0]
+    assert processing['status'] == 'completed', 'Do not report a failed or pending message as completed'
+    answer = next(item for item in output['items'] if item['message_id'] == processing['result_message_id'])
+    declared_answers = [call['arguments'].get('text') for model in evidence['model_calls']
+                        for call in model.get('tool_calls_full', []) if call['name'] == 'manager_answer']
+    assert answer['text'] in declared_answers, 'Stored/API answer must equal the actual model answer tool input'
+    if phase == 'author':
+        assert saved['draft_revision'] == 2 and saved['validation']['valid']
+        assert next(node for node in saved['definition']['nodes'] if node['type'] == 'start')['id'] == 'n0'
+    else:
+        executed = next(item for item in runs['runs'] if item['run_id'] == request['receipt']['run_id'])
+        assert executed['status'] == 'completed' and executed['result']['verified'] is True
+        assert executed['revision'] == 3 and executed['business_date'] == request['receipt']['business_date']
+        assert executed['semantic_digest'] == request['receipt']['semantic_digest'] == saved['semantic_digest']
+        node_types = {node['id']: node['type'] for node in saved['definition']['nodes']}
+        assert executed['steps'] and executed['steps'][0]['node_type'] == 'start'
+        assert executed['steps'][-1]['node_type'] == 'notify'
+        assert all(node_types[step['node_id']] == step['node_type'] for step in executed['steps'])
+    write(f'trace-review-{phase}.json', {'at': datetime.now(UTC), 'events': events, 'received_traces': traces,
+          'event_and_parent_binding_matched': True, 'model_calls': evidence['model_calls'],
+          'messages': output, 'workflow': saved, 'runs': runs, 'state': financial_state(),
+          'model_stored_api_answer_matched': True})
+    print(json.dumps({'received_events': len(events), 'phase': phase, 'workflow_revision': saved['draft_revision'], 'model_calls': len(evidence['model_calls'])}))
+
+
+if __name__ == '__main__':
+    sys.stdout.reconfigure(encoding='utf-8')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=['preflight', 'prepare', 'gui-edit', 'submit', 'seed', 'worker', 'review'])
+    parser.add_argument('--phase', choices=['author', 'execute'])
+    parser.add_argument('--out', type=Path, default=OUT)
+    args = parser.parse_args()
+    OUT = args.out.resolve()
+    if args.action in {'worker', 'review'}:
+        assert args.phase is not None
+        globals()[args.action](args.phase)
+    else:
+        globals()[args.action.replace('-', '_')]()

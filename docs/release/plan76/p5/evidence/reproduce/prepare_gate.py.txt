@@ -1,0 +1,11 @@
+from pathlib import Path
+
+root=Path(__file__).resolve().parents[2]
+scratch=Path(__file__).parent
+runner=(root/'tmp/plan76-p4-20261103/run_full_gate.py').read_text(encoding='utf-8')
+runner=runner.replace('plan76/p4/evidence','plan76/p5/evidence').replace('plan76-p4-20261103/full-gate.log','plan76-p5-20261103/full-gate.log')
+runner=runner.replace('"PYTEST_PLUGINS", "UV_FROZEN",','"PYTEST_PLUGINS", "UV_FROZEN", "STOREOS_P5_SYNTHETIC_SERVER", "STOREOS_P5_SCRATCH",')
+(scratch/'run_full_gate.py').write_text(runner,encoding='utf-8')
+prepare=(root/'tmp/plan76-p4-20261103/prepare_evidence.py').read_text(encoding='utf-8')
+prepare=prepare.replace('plan76/p4/evidence','plan76/p5/evidence').replace('plan76/p3/evidence','plan76/p4/evidence')
+(scratch/'prepare_evidence.py').write_text(prepare,encoding='utf-8')

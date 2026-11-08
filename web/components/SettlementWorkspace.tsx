@@ -5,13 +5,15 @@ import { seoulDate } from '@/lib/business-date';
 import { displayDateTime } from '@/lib/display-date';
 import { previousMonthPeriod, periodProblems } from '@/lib/tax-handoff';
 import { amountMinor, formatSettlementMoney, parseSettlementReport, parseSettlementSettings,
-  settlementCommand, SETTLEMENT_CURRENCIES, SETTLEMENT_STATUS, SETTLEMENT_WARNINGS,
+  settlementCommand, settlementCorrectionCommand, SETTLEMENT_CURRENCIES, SETTLEMENT_STATUS, SETTLEMENT_WARNINGS,
   type SettlementReport, type SettlementSettings } from '@/lib/settlement';
 import styles from './TaxHandoffWorkspace.module.css';
+import { SettlementCorrectionForm } from './SettlementCorrectionForm';
 
-function failure(status: number): string {
+function failure(status: number, reason?: unknown): string {
   if (status === 403) return '이 매장의 정산 기록을 조회하거나 변경할 권한이 없습니다.';
   if (status === 409) return '같은 참조의 내용이나 마감 설정이 바뀌었습니다. 저장된 내역을 확인한 뒤 다시 시도해 주세요.';
+  if (status === 422 && reason === 'read_limit_exceeded') return '자료가 많아 전체 내역을 확인하지 못했습니다. 합계와 정산 완료 여부를 표시하지 않습니다. 조회 기간을 줄여 다시 시도해 주세요.';
   if (status === 422) return '기간·금액·통화를 확인해 주세요. 정산서는 끝난 영업일만 기록할 수 있습니다.';
   if (status === 503) return '정산 기능이 아직 연결되지 않았습니다.';
   return '요청을 처리하지 못했습니다. 입력을 유지한 채 다시 시도해 주세요.';
@@ -19,7 +21,10 @@ function failure(status: number): string {
 async function request<T>(path: string, parse: (value: unknown) => T | null, body?: unknown, method = 'GET', signal?: AbortSignal): Promise<T> {
   const response = await fetch(path, { method, cache: 'no-store', signal,
     ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) });
-  if (!response.ok) throw new Error(failure(response.status));
+  if (!response.ok) {
+    const problem = await response.json().catch(() => null);
+    throw new Error(failure(response.status, problem?.detail?.reason));
+  }
   const result = parse(await response.json());
   if (result === null) throw new Error('응답을 확인할 수 없습니다. 입력을 유지한 채 다시 시도해 주세요.');
   return result;
@@ -60,9 +65,15 @@ export function SettlementWorkspace({ stores, selectedStoreId, today, canWrite }
     finally { setBusy(false); }
   }
   async function loadReport() {
-    const data = await request(`/api/finance/settlement-reconciliation?${new URLSearchParams({ store_id: storeId, date_from: from, date_to: to })}`, parseSettlementReport);
-    if (data.store_id !== storeId || data.date_from !== from || data.date_to !== to) throw new Error('선택한 매장·기간과 응답이 다릅니다. 다시 조회해 주세요.');
-    setReport(data);
+    try {
+      const data = await request(`/api/finance/settlement-reconciliation?${new URLSearchParams({ store_id: storeId, date_from: from, date_to: to })}`, parseSettlementReport);
+      if (data.store_id !== storeId || data.date_from !== from || data.date_to !== to) throw new Error('선택한 매장·기간과 응답이 다릅니다. 다시 조회해 주세요.');
+      setReport(data);
+    } catch (e) {
+      setReport(null);
+      setError(e instanceof Error ? e.message : '서버에 연결할 수 없습니다.');
+      throw e;
+    }
   }
   async function saveCutoff() {
     if (!settings) return;
@@ -99,6 +110,19 @@ export function SettlementWorkspace({ stores, selectedStoreId, today, canWrite }
       // 성공 응답 뒤에도 입력을 유지해 응답 유실 재전송에 같은 원천 참조를 씁니다.
       await loadReport(); setNotice('기록했습니다. 같은 원천 참조를 다시 보내도 중복 합산하지 않습니다.');
     });
+  }
+  async function correct(entryId: string, reason: string, replacement: unknown) {
+    const body = settlementCorrectionCommand({ store_id: storeId, entry_id: entryId, reason, replacement });
+    setError(''); setNotice('');
+    if (!body) return '정정 대상·사유·입력 내용을 확인해 주세요.';
+    setBusy(true);
+    try {
+      const response = await fetch('/api/finance/settlement-corrections', { method: 'POST',
+        headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      if (!response.ok) throw new Error(failure(response.status));
+      await loadReport(); setNotice('정정·철회를 기록했습니다. 원본은 이력에 보존합니다.');
+    } catch (e) { return e instanceof Error ? e.message : '서버에 연결할 수 없습니다.'; }
+    finally { setBusy(false); }
   }
   const blocked = busy || !storeId || problems.length > 0;
   function changeStore(value: string) { setStoreId(value); setSettings(null); setReport(null); setError(''); setNotice(''); }
@@ -141,7 +165,7 @@ export function SettlementWorkspace({ stores, selectedStoreId, today, canWrite }
         </fieldset>
       </form>)}
     </section>}
-    {report && <section className={styles.wrap} aria-labelledby={`${id}-result`}><h2 id={`${id}-result`}>정산 예정액과 확인 입금</h2>
+    {report && <section className={styles.wrap} aria-labelledby={`${id}-result`} aria-busy={busy}><h2 id={`${id}-result`}>정산 예정액과 확인 입금</h2>
       <p>차이는 정산 예정액에서 확인한 입금액을 뺀 값입니다. 통화가 다른 금액은 더하지 않습니다.</p>
       {report.warnings.map((w) => <p key={w}>{SETTLEMENT_WARNINGS[w]}</p>)}
       <div className={styles.totals}>{report.totals.map((t) => <dl key={t.currency}><dt>{t.currency} 정산 예정액</dt><dd>{formatSettlementMoney(t.expected_net_minor, t.currency)}</dd><dt>확인 입금</dt><dd>{formatSettlementMoney(t.deposited_minor, t.currency)}</dd><dt>차이</dt><dd>{formatSettlementMoney(t.difference_minor, t.currency)}</dd></dl>)}</div>
@@ -151,12 +175,36 @@ export function SettlementWorkspace({ stores, selectedStoreId, today, canWrite }
         <p>{line.first_business_date} ~ {line.last_business_date} · 영업일 시작 {String(line.business_day_cutoff_hour).padStart(2, '0')}:00</p>
         <p>정산 예정 {formatSettlementMoney(line.expected_net_minor, line.currency)} · 확인 입금 {formatSettlementMoney(line.deposited_minor, line.currency)} · 차이 {formatSettlementMoney(line.difference_minor, line.currency)}</p>
         {line.warnings.map((w) => <p key={w}>{SETTLEMENT_WARNINGS[w]}</p>)}
+        {canWrite && <SettlementCorrectionForm entryId={line.expectation_id} busy={busy} onSubmit={correct} initial={{
+          entry_kind: 'expected_settlement', store_id: storeId, source_label: line.source_label,
+          source_ref: line.source_ref, currency: line.currency, gross_minor: line.gross_minor,
+          cancel_minor: line.cancel_minor, fee_minor: line.fee_minor, expected_net_minor: line.expected_net_minor,
+          period_start_at: line.period_start_at, period_end_at: line.period_end_at,
+          business_day_cutoff_hour: line.business_day_cutoff_hour, expected_deposit_on: line.expected_deposit_on,
+        }} />}
         <details><summary>정산서와 입금 근거</summary><p>총액 {formatSettlementMoney(line.gross_minor, line.currency)} · 취소 {formatSettlementMoney(line.cancel_minor, line.currency)} · 수수료 {formatSettlementMoney(line.fee_minor, line.currency)}</p>
           {line.expected_deposit_on && <p>예정 입금일: {line.expected_deposit_on}</p>}
-          {line.deposits.map((d) => <p key={d.id}>{d.source_label} · {d.source_ref} · {displayDateTime(d.deposited_at, { year: 'always' })} · {formatSettlementMoney(d.amount_minor, d.currency)}{!d.counted && ' · 합계에서 제외(통화 불일치)'}</p>)}
+          {line.deposits.map((d) => <div key={d.id}><p>{d.source_label} · {d.source_ref} · {displayDateTime(d.deposited_at, { year: 'always' })} · {formatSettlementMoney(d.amount_minor, d.currency)}{!d.counted && ' · 합계에서 제외(통화 불일치)'}</p>
+            {canWrite && <SettlementCorrectionForm entryId={d.id} busy={busy} onSubmit={correct} initial={{
+              entry_kind: 'deposit', store_id: storeId, source_label: d.source_label, source_ref: d.source_ref,
+              currency: d.currency, amount_minor: d.amount_minor, deposited_at: d.deposited_at,
+              settles_label: line.source_label, settles_ref: line.source_ref,
+            }} />}
+          </div>)}
         </details>
       </article>)}
-      {report.unlinked_deposits.length > 0 && <><h3>정산서와 연결하지 못한 입금</h3>{report.unlinked_deposits.map((d) => <p key={d.id}>{d.source_label} · {d.source_ref} · {d.deposited_on} · {formatSettlementMoney(d.amount_minor, d.currency)} · {d.reason === 'settlement_not_found' ? '해당 정산서를 찾지 못했습니다.' : '정산서 참조가 없습니다.'}</p>)}</>}
+      {report.unlinked_deposits.length > 0 && <><h3>정산서와 연결하지 못한 입금</h3>{report.unlinked_deposits.map((d) => <div key={d.id}><p>{d.source_label} · {d.source_ref} · {d.deposited_on} · {formatSettlementMoney(d.amount_minor, d.currency)} · {d.reason === 'settlement_not_found' ? '해당 정산서를 찾지 못했습니다.' : '정산서 참조가 없습니다.'}</p>
+        {canWrite && <SettlementCorrectionForm entryId={d.id} busy={busy} onSubmit={correct} initial={{
+          entry_kind: 'deposit', store_id: storeId, source_label: d.source_label, source_ref: d.source_ref,
+          currency: d.currency, amount_minor: d.amount_minor, deposited_at: d.deposited_at,
+          settles_label: d.settles_label, settles_ref: d.settles_ref,
+        }} />}
+      </div>)}</>}
+      {(report.corrections?.length ?? 0) > 0 && <details><summary>정정·철회 이력</summary>{report.corrections?.map((c) => <article key={c.entry_id}>
+        <h3>{c.source_label} · {c.source_ref}</h3><p>{c.is_void ? '철회하여 합계에서 제외했습니다.'
+          : `이전 ${formatSettlementMoney(c.previous_amount_minor, c.currency)} · 정정 ${formatSettlementMoney(c.amount_minor, c.currency)}`}</p>
+        <p>사유: {c.reason}</p><p>기록자: {c.created_by} · {displayDateTime(c.created_at, { year: 'always' })}</p>
+      </article>)}</details>}
     </section>}
   </div>;
 }

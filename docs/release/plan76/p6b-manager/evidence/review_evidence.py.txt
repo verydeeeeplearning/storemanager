@@ -1,0 +1,75 @@
+import collections
+import hashlib
+import json
+import shutil
+import subprocess
+from datetime import UTC, datetime
+from importlib.metadata import version
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[2]
+scratch = Path(__file__).resolve().parent
+out = root / 'docs/release/plan76/p6b-manager/evidence'
+out.mkdir(parents=True, exist_ok=True)
+baseline = json.loads((root / 'docs/release/plan76/p6/evidence/full-gate.json').read_text('utf-8'))['source_after']
+changed = [p for p,h in baseline.items() if not (root/p).is_file() or hashlib.sha256((root/p).read_bytes()).hexdigest()!=h]
+raw = subprocess.check_output(['git','ls-files','-z','--cached','--others','--exclude-standard','--','src','agents','test','web','scripts','e2e','archive/mobile','.github/workflows','infra/terraform'],cwd=root)
+paths = {p.decode('utf-8') for p in raw.split(b'\0') if p}
+added = sorted(p for p in paths if p not in baseline and (root/p).is_file() and not Path(p).name.startswith('.env'))
+intake = {
+ 'at':datetime.now(UTC).isoformat(),'head':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),
+ 'baseline':'p6/evidence/full-gate.json:source_after','changed_existing_baseline_files':changed,'added_source_files':added,
+ 'versions':{p:version(p) for p in ['langgraph','langgraph-api','langgraph-sdk','langgraph-runtime-inmem','langchain','langchain-core','deepagents','psycopg']},
+ 'locks_unchanged':all(hashlib.sha256((root/p).read_bytes()).hexdigest()==baseline[p] for p in ['uv.lock','pnpm-lock.yaml','pyproject.toml']),
+ 'boundaries':{'real':['local Native Server','HTTP custom auth','separate CLI workers','PG private source and membership','PG execution ledger and RPC ledger','PG lease, answer, terminal, receipt','private conversation HTTP read'], 'double':['scripted model responses and token usage','grant business state in SQLite','synthetic identities and data'], 'external_exporters':False,'paid_model_calls':0,'production_enabled':False}
+}
+(out/'intake.json').write_text(json.dumps(intake,ensure_ascii=False,indent=2),'utf-8')
+all_rows=[json.loads(line) for line in (scratch/'trace.jsonl').read_text('utf-8').splitlines()]
+review=[]
+selected=[]
+for mode in ['normal','stop_after_model']:
+ value=json.loads((scratch/(mode+'-result.json')).read_text('utf-8'))
+ rows=[r for r in all_rows if r['source_run_id']==value['run_id']]
+ assert rows
+ selected.extend(rows)
+ starts={r['run_id'] for r in rows if r['event'] in {'chain_start','model_start','tool_start'}}
+ ends={r['run_id'] for r in rows if r['event'] in {'chain_end','chain_error','model_end','model_error','tool_end','tool_error'}}
+ unclosed=starts-ends
+ assert not ends-starts
+ if mode=='normal':assert not unclosed
+ else:
+  # Native interruption cancels its callback task before on_llm_error. Keep
+  # this gap visible; do not manufacture a closing callback event.
+  assert len(unclosed)<=1
+  if unclosed:assert any(r['event']=='model_start' and r['run_id'] in unclosed for r in rows)
+  assert any(r['event']=='chain_error' and r['run_id']==value['native']['native_run_id'] for r in rows)
+ assert value['native']['native_run_id'] in starts
+ if mode=='normal':
+  assert value['database']['status']=='completed' and value['database']['publication_count']==1
+  assert sum(r['event']=='tool_start' for r in rows)==1
+ else:
+  assert value['database']['status']=='cancelled' and value['database']['publication_count']==0
+  assert not any(r['event']=='tool_start' for r in rows)
+ review.append({'mode':mode,'run_id':value['run_id'],'native_run_id':value['native']['native_run_id'],
+ 'thread_id':value['native']['thread_id'],'events':dict(collections.Counter(r['event'] for r in rows)),
+ 'started_spans':len(starts),'closed_spans':len(ends),'all_spans_closed':not unclosed,
+ 'unclosed_native_callback_spans':sorted(unclosed),
+ 'interruption_evidence':'Native parent and root User interrupted; matching Seoul RPC model reply and post-call refusal, cancelled PG receipt' if unclosed else None,
+ 'started_at':rows[0]['at'],'finished_at':rows[-1]['at'],
+ 'seconds':(datetime.fromisoformat(rows[-1]['at'])-datetime.fromisoformat(rows[0]['at'])).total_seconds(),
+ 'database':value['database'],'errors':[r for r in rows if r['event'].endswith('_error')]})
+ shutil.copy2(scratch/(mode+'-result.json'),out/(mode+'-result.json'))
+(out/'trace-review.json').write_text(json.dumps(review,ensure_ascii=False,indent=2),'utf-8')
+(out/'traces.jsonl').write_text(''.join(json.dumps(r,ensure_ascii=False)+'\n' for r in selected),'utf-8')
+source_ids={r['run_id'] for r in review}
+rpc=[json.loads(line) for line in (scratch/'rpc-trace.jsonl').read_text('utf-8').splitlines()]
+(out/'rpc-trace.jsonl').write_text(''.join(json.dumps(r,ensure_ascii=False)+'\n' for r in rpc if r.get('run_id') in source_ids),'utf-8')
+attempts=out/'attempts';attempts.mkdir(exist_ok=True)
+shutil.copy2(scratch/'trace.jsonl',attempts/'native-all.jsonl')
+shutil.copy2(scratch/'rpc-trace.jsonl',attempts/'rpc-all.jsonl')
+for name in ['worker-passes.log','postgres-provenance.json']:
+ shutil.copy2(scratch/name,out/name)
+checks=out/'checks';checks.mkdir(exist_ok=True)
+for name in ['red.log','owner-pg.log','owner-pg-2.log','owner-pg-5.log','owner-pg-6.log','pg-native-qualified.log','native-normal-first.log','native-qualified-2.log','native-qualified-3.log','native-qualified-4.log','related-unit.log','static-2.log','pg-regressions.log']:
+ if (scratch/name).exists():shutil.copy2(scratch/name,checks/name)
+print(json.dumps({'changed':changed,'added':added,'review':[{k:v for k,v in r.items() if k!='errors'} for r in review]},ensure_ascii=False))

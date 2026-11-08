@@ -7,7 +7,13 @@
  *    앞 테스트의 값을 보고 **조용히 통과**한다.
  */
 import { cleanup } from '@testing-library/react';
-import { afterEach } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
+
+// jsdom has no media-query engine; individual viewport/motion tests override this.
+beforeEach(() => {
+  vi.stubGlobal('matchMedia', vi.fn((media: string) => ({ media, matches: false,
+    addEventListener: vi.fn(), removeEventListener: vi.fn(), onchange: null })));
+});
 
 afterEach(() => {
   cleanup();

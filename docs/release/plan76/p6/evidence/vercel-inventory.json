@@ -1,0 +1,10 @@
+{
+  "observed_on": "2026-11-04",
+  "method": "read-only Vercel connector list_teams/get_team/list_projects",
+  "scope": "Selected existing team verydeeeeplearnings-projects; repository-filtered query only",
+  "repository_filter": "https://github.com/verydeeeeplearning/storemanager",
+  "matching_projects": 0,
+  "plan_status": "Not exposed in inspected response; Pro subscription unverified",
+  "configuration_mutations": 0,
+  "secrets_queried": false
+}

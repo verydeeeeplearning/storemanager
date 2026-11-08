@@ -33,22 +33,22 @@ export default async function OnboardingPage() {
       title="등록 진행"
       subtitle="매장별 등록 상태 — 한 매장의 지연이 다른 매장을 막지 않습니다"
       identity={identity}
-      banner={<GraceBanner status={status} />}
+      banner={<GraceBanner status={status} startCta={false} />}
     >
       {status ? (
         <>
           <StoreRegistrationBoard
+            billing={<BillingPanel state={status.billingState} billableStores={status.billableStores} />}
             stores={status.stores}
             industries={industries}
             paid={status.billingState === 'PAYMENT_ACTIVE'}
           />
-          <BillingPanel state={status.billingState} billableStores={status.billableStores} />
         </>
       ) : (
         <section className="pending-wiring">
           <p className="pending-wiring-what">등록 상태를 불러오지 못했습니다.</p>
           <p className="pending-wiring-owner">
-            잠시 후 다시 시도해 주세요. 이미 등록한 매장은 그대로 보관돼 있습니다.
+            잠시 후 다시 시도해 주세요. 이미 추가한 매장은 그대로 보관되어 있습니다.
           </p>
         </section>
       )}

@@ -123,9 +123,10 @@ def test_cli_assembles_worker_and_calls_toss_once_from_frozen_authorization(
         return httpx.Response(200, json=_payment(authorization))
 
     original_client = httpx.Client
+    client_timeouts = []
 
     def client(**kwargs):
-        assert kwargs["timeout"] >= 60
+        client_timeouts.append(kwargs["timeout"])
         return original_client(**kwargs, transport=httpx.MockTransport(handler))
 
     monkeypatch.setattr(httpx, "Client", client)
@@ -137,9 +138,13 @@ def test_cli_assembles_worker_and_calls_toss_once_from_frozen_authorization(
     }
     assert run_recurring_billing.main(["run-once"], environ=env) == 0
     assert run_recurring_billing.main(["run-once"], environ=env) == 0
+    assert len(client_timeouts) == 4
+    assert all(timeout >= 60 for timeout in client_timeouts[::2])
+    assert all(timeout == 10 for timeout in client_timeouts[1::2])
     assert len(requests) == 1
     sent = requests[0]
     assert sent.method == "POST"
+    assert sent.extensions["timeout"]["read"] >= 60
     assert sent.url.path.startswith("/v1/billing/customer-")
     payload = json.loads(sent.content)
     assert payload["amount"] == 110

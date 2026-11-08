@@ -1,0 +1,8 @@
+{
+  "background": "rgba(0, 0, 0, 0)",
+  "canvasCount": 1,
+  "outline": "none",
+  "overText": true,
+  "renderer": "3d",
+  "shadow": "none"
+}

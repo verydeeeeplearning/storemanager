@@ -1,0 +1,41 @@
+{
+  "created_at": "2026-10-18T05:13:47.584758+00:00",
+  "worktree": "C:\\Users\\aquap\\.codex\\worktrees\\plan71-finance-stage\\내 가게 매니저",
+  "base_head": "c87dc5a99ac2b3d7e78eb6ff5e8bd5374ffac0c5",
+  "base_file_count": 8915,
+  "base_runtime_changes": [],
+  "new_runtime_files": [
+    "src/domain/services/tax_handoff_packet.py",
+    "src/domain/value_objects/tax_handoff_packet.py",
+    "test/unit/domain/test_tax_handoff_packet.py",
+    "test/unit/domain/test_tax_handoff_packet_bundle.py"
+  ],
+  "source_sha256": {
+    "src/domain/value_objects/tax_handoff_packet.py": "7aaa44cdd479d222bc74efbc0f0927df3fca089b63997d4a108e0bd619845ebc",
+    "src/domain/services/tax_handoff_packet.py": "a6d5d65f30d80d88b12c93c67e40f7fd83ef927691202f56c191ee2f9c987061",
+    "test/unit/domain/test_tax_handoff_packet.py": "56595f18bef0d2c0f161b0385fdd9a6933936c1a7bf1fcfea6bb49e5803b746b",
+    "test/unit/domain/test_tax_handoff_packet_bundle.py": "174d1ff8ca47dac3b1e0c9f4cc5aaeb8f4c606af4192dda647abbd2171b0c5ac"
+  },
+  "example": {
+    "path": "docs\\release\\plan71\\runs\\r4-finance-20261018\\tax-packet-synthetic-example-v1.zip",
+    "sha256": "0fe8af1ecf033141faada77dbf110e30bac76f48207fd5318d29a7f627da1bbe",
+    "fingerprint": "5b6fe1795aed5bacdb5a0b936dc11d415dc4325e832061e6d1af0eeea383d31a",
+    "bytes": 2892,
+    "entries": [
+      "manifest.json",
+      "summary.csv",
+      "documents/0000-60c5159cda4ef1d8a23fb5e6e9b249fd33a4b74538a18344e8363e68d3fd9659.txt"
+    ],
+    "synthetic_only": true
+  },
+  "verified": "27 stdlib unittest cases; 20 detected body-failure mutants; 4 file hashes restored",
+  "unverified": [
+    "PostgreSQL persistence",
+    "StoragePort adapter",
+    "current-source authorization and evidence classification",
+    "HTTP/BFF/UI",
+    "recipient confirmation and review evidence",
+    "real product Agent trace"
+  ],
+  "merged_to_W": false
+}

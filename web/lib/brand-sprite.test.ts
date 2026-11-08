@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+import { withSpriteCopy } from '@/test/sprite-sandbox';
 
 /**
  * 마스코트 스프라이트가 원본 디자인 에셋과 어긋나지 않는가 (PLAN_49 M0).
@@ -79,38 +80,35 @@ describe('브랜드 스프라이트', () => {
     // 🔒 CI 는 리눅스라 파일이 LF 다 — 그냥 --check 를 부르면 정규화를 되돌려도
     // **그린이다.** 그래서 여기서 CRLF 를 **직접 만들어** 확인한다. 이 회귀를 잡을 수
     // 있는 곳은 이 테스트뿐이다.
-    const { writeFileSync } = require('node:fs') as typeof import('node:fs');
     const original = readFileSync(SPRITE, 'utf8');
-    try {
+    withSpriteCopy('brand', (copy, webRoot) => {
       const crlf = original.replace(/\r\n/g, '\n').replace(/\n/g, '\r\n');
       expect(crlf, 'CRLF 변환이 아무것도 안 바꿨다 — 대조가 공허하다').toContain('\r\n');
-      writeFileSync(SPRITE, crlf, 'utf8');
+      writeFileSync(copy, crlf, 'utf8');
+      expect(readFileSync(SPRITE, 'utf8')).toBe(original);
       expect(() =>
         execFileSync('node', ['scripts/build-brand-sprite.mjs', '--check'], {
-          cwd: process.cwd(),
+          cwd: webRoot,
+          windowsHide: true,
           stdio: 'pipe',
         }),
       ).not.toThrow();
-    } finally {
-      writeFileSync(SPRITE, original, 'utf8');
-    }
+    });
   });
 
   it('🔒 공허한 통과 방지 — 원본을 건드리면 drift 검사가 실제로 실패한다', () => {
     // 위 drift 검사가 항상 통과하는 껍데기가 아님을 확인한다.
     const original = readFileSync(SPRITE, 'utf8');
-    try {
-      const { writeFileSync } = require('node:fs') as typeof import('node:fs');
-      writeFileSync(SPRITE, original.replace('id="brand-mark"', 'id="brand-mark-x"'), 'utf8');
+    withSpriteCopy('brand', (copy, webRoot) => {
+      writeFileSync(copy, original.replace('id="brand-mark"', 'id="brand-mark-x"'), 'utf8');
+      expect(readFileSync(SPRITE, 'utf8')).toBe(original);
       expect(() =>
         execFileSync('node', ['scripts/build-brand-sprite.mjs', '--check'], {
-          cwd: process.cwd(),
+          cwd: webRoot,
+          windowsHide: true,
           stdio: 'pipe',
         }),
       ).toThrow();
-    } finally {
-      const { writeFileSync } = require('node:fs') as typeof import('node:fs');
-      writeFileSync(SPRITE, original, 'utf8');
-    }
+    });
   });
 });

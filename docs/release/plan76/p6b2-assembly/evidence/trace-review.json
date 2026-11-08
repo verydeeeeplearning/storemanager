@@ -1,0 +1,117 @@
+{
+  "boundary": "Real local Native/API/PG; scripted provider, synthetic input/usage; sink none; no paid inference.",
+  "scenarios": [
+    {
+      "scenario": "scheduled",
+      "source_run_id": "4b5691e2-8fd6-529b-9de0-5f2d186be869",
+      "native_run_id": "01a1a4f1-6e8a-76f1-bc86-a610a078d9ae",
+      "parent_run_id": null,
+      "result_ref": "99d2a4cc-7691-5855-9b10-66c4d7f0d805",
+      "status": "completed",
+      "events": {
+        "chain_start": 11,
+        "chain_end": 11,
+        "model_start": 2,
+        "model_end": 2,
+        "tool_start": 1,
+        "tool_end": 1
+      },
+      "rpc_events": {
+        "call_start": 3,
+        "call_end": 3
+      },
+      "unclosed_spans": [],
+      "root_terminal": [
+        {
+          "run_id": "01a1a4f1-6e8a-76f1-bc86-a610a078d9ae",
+          "event": "chain_end",
+          "error": null
+        }
+      ],
+      "errors": [],
+      "tools": [
+        {
+          "name": "retrieve_store_profile",
+          "arguments": {
+            "store_id": "aaaaaaaa-1111-1111-1111-111111111111"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "dossier-normal",
+      "source_run_id": "efe9307a-aaa6-5ea2-86e3-c9767896f2cf",
+      "native_run_id": "01a1a4f6-1011-7181-a53f-a954b67a203c",
+      "parent_run_id": "2785b459-a108-591d-8dd7-bc6085469472",
+      "result_ref": "788e9bde-6ed7-509d-abf8-b0078936152f",
+      "status": "completed",
+      "events": {
+        "chain_start": 5,
+        "chain_end": 5,
+        "model_start": 1,
+        "model_end": 1
+      },
+      "rpc_events": {
+        "call_start": 1,
+        "call_end": 1
+      },
+      "unclosed_spans": [],
+      "root_terminal": [
+        {
+          "run_id": "01a1a4f6-1011-7181-a53f-a954b67a203c",
+          "event": "chain_end",
+          "error": null
+        }
+      ],
+      "errors": [],
+      "tools": []
+    },
+    {
+      "scenario": "dossier-stop_after_model",
+      "source_run_id": "c3fa6862-a8ed-55fb-bee5-ae75ce098511",
+      "native_run_id": "01a1a4f7-31b9-7262-b2da-33c9ab5664ce",
+      "parent_run_id": "228648af-f1a3-5ce2-970a-dfdd9891272e",
+      "result_ref": "0a32050f-610f-50b7-b8fb-011fa9094445",
+      "status": "cancelled",
+      "events": {
+        "chain_start": 5,
+        "chain_end": 3,
+        "model_start": 1,
+        "chain_error": 2
+      },
+      "rpc_events": {
+        "call_start": 1,
+        "call_end": 1,
+        "call_error": 1
+      },
+      "unclosed_spans": [
+        "01a1a4f7-4d9b-7a12-946d-598aec9273e0"
+      ],
+      "root_terminal": [
+        {
+          "run_id": "01a1a4f7-31b9-7262-b2da-33c9ab5664ce",
+          "event": "chain_error",
+          "error": "User interrupted the run"
+        }
+      ],
+      "errors": [
+        "User interrupted the run",
+        "User interrupted the run"
+      ],
+      "tools": []
+    }
+  ],
+  "sha256": {
+    "dossier-normal-result.json": "ff4fabbb514e95085022f16898ee674f210a8407ec45b3c9d93afa8a3ef2bd3f",
+    "dossier-normal-rpc.jsonl": "03fb5a04f9bd0a5ef549544923cab7ed3dfbfe6a8cc82530b2137b6f026d159e",
+    "dossier-normal-trace.jsonl": "51102142805e6927ec35eb9a7d0edb22de5fab0d964e734b3737a63f73fdaaf7",
+    "dossier-stop_after_model-result.json": "6d0ee143e9181f3c30e8adca8db3f5d6b542d0c2fbd77315ba05d5fd547620a5",
+    "dossier-stop_after_model-rpc.jsonl": "08b28f2dae3c0b4e648e3fa9389eaa1f3ffb0614f3b2e42b0a4da7ffdd78b1fb",
+    "dossier-stop_after_model-trace.jsonl": "73bdf87ab7d937f3231965c5eb4da85cfb4e5d2bb2cd72cf6a2cc3153fc721f3",
+    "failed-trace-excerpts.json": "d97a643cde95700e7d920cf80eca4c0957aa9011a96b1e6da9c289ae798b2d02",
+    "scheduled-result.json": "ac168757cda12fc8a05ca98b3bcd80aaaad2ead5c9c791762ce20d890871b977",
+    "scheduled-rpc.jsonl": "f2dbd9b8c60287c74876ae43f1dacf74dcded35479e53e2f714d87a1902eef4a",
+    "scheduled-trace.jsonl": "543b258bfdb4bd5ce0a569775d1fa88d62fc31a5c94eb869960c7f2151d172de",
+    "storage-readback.json": "39c622a2a4b9da8214a466545577e90d1e8c369e575cf61e80af7068aa4ece03"
+  }
+}

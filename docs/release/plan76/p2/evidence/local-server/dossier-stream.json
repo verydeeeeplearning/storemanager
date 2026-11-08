@@ -1,0 +1,170 @@
+[
+  {
+    "event": "metadata",
+    "data": {
+      "run_id": "01a1a084-2db1-7790-85d3-84ca219d72bd",
+      "attempt": 1
+    }
+  },
+  {
+    "event": "values",
+    "data": {
+      "messages": [
+        {
+          "content": "{\"facts\": [{\"fact_ref\": \"safe-fact:p1\", \"value\": \"synthetic\"}]}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "a0a4b4f5-3e23-4e08-ada5-809d709a7d0f"
+        }
+      ]
+    }
+  },
+  {
+    "event": "updates",
+    "data": {
+      "DossierProjectionGuard.before_agent": null
+    }
+  },
+  {
+    "event": "updates",
+    "data": {
+      "LeaseHeartbeat.before_model": null
+    }
+  },
+  {
+    "event": "updates",
+    "data": {
+      "ModelCallBudget.before_model": null
+    }
+  },
+  {
+    "event": "updates",
+    "data": {
+      "model": {
+        "messages": [
+          {
+            "content": "",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a1a084-3113-79f2-835d-192706defefa-0",
+            "tool_calls": [
+              {
+                "name": "MON03DossierDraft",
+                "args": {
+                  "field_evidence_map": [
+                    {
+                      "field": "synthetic",
+                      "evidence_ref": "safe-fact:p1"
+                    }
+                  ],
+                  "citations": [
+                    "https://example.invalid/synthetic"
+                  ],
+                  "unresolved_conflicts": []
+                },
+                "id": "synthetic-dossier-1",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": null
+          },
+          {
+            "content": "Returning structured response: {'field_evidence_map': [{'field': 'synthetic', 'evidence_ref': 'safe-fact:p1'}], 'citations': ['https://example.invalid/synthetic'], 'unresolved_conflicts': []}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "MON03DossierDraft",
+            "id": "533c0166-9135-4b37-87e7-2aba5ec8eb51",
+            "tool_call_id": "synthetic-dossier-1",
+            "artifact": null,
+            "status": "success"
+          }
+        ],
+        "structured_response": {
+          "field_evidence_map": [
+            {
+              "field": "synthetic",
+              "evidence_ref": "safe-fact:p1"
+            }
+          ],
+          "citations": [
+            "https://example.invalid/synthetic"
+          ],
+          "unresolved_conflicts": []
+        }
+      }
+    }
+  },
+  {
+    "event": "values",
+    "data": {
+      "messages": [
+        {
+          "content": "{\"facts\": [{\"fact_ref\": \"safe-fact:p1\", \"value\": \"synthetic\"}]}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "a0a4b4f5-3e23-4e08-ada5-809d709a7d0f"
+        },
+        {
+          "content": "",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "ai",
+          "name": null,
+          "id": "lc_run--01a1a084-3113-79f2-835d-192706defefa-0",
+          "tool_calls": [
+            {
+              "name": "MON03DossierDraft",
+              "args": {
+                "field_evidence_map": [
+                  {
+                    "field": "synthetic",
+                    "evidence_ref": "safe-fact:p1"
+                  }
+                ],
+                "citations": [
+                  "https://example.invalid/synthetic"
+                ],
+                "unresolved_conflicts": []
+              },
+              "id": "synthetic-dossier-1",
+              "type": "tool_call"
+            }
+          ],
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        },
+        {
+          "content": "Returning structured response: {'field_evidence_map': [{'field': 'synthetic', 'evidence_ref': 'safe-fact:p1'}], 'citations': ['https://example.invalid/synthetic'], 'unresolved_conflicts': []}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "tool",
+          "name": "MON03DossierDraft",
+          "id": "533c0166-9135-4b37-87e7-2aba5ec8eb51",
+          "tool_call_id": "synthetic-dossier-1",
+          "artifact": null,
+          "status": "success"
+        }
+      ],
+      "structured_response": {
+        "field_evidence_map": [
+          {
+            "field": "synthetic",
+            "evidence_ref": "safe-fact:p1"
+          }
+        ],
+        "citations": [
+          "https://example.invalid/synthetic"
+        ],
+        "unresolved_conflicts": []
+      }
+    }
+  }
+]

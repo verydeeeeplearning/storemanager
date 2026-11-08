@@ -1,5 +1,7 @@
 # TESTING.md — 백엔드 Agent Kernel 테스트 하네스 (단일 출처)
 
+> **2026-10-19 W 후속 통합:** 반환 범위 교체·관측 종료 분류·월 한도 사유 전달·새 프로세스 import 복구를 선택 통합했습니다. [호환성 근거](docs/release/plan71/runs/r5-integrated-candidate-20261019/candidate-compatibility-v2.json)는 단위·하네스 2,318개 통과·기존 배포 전환 2개 건너뜀, 실제 PG 246개, 웹 4,285개·기존 6개 건너뜀과 production build를 구분합니다. [공통 인계](docs/release/plan71/HANDOFF_next_agent_20261019.md)의 표준 전체 게이트와 실제 Agent 인수는 별도입니다. 앞 v3 전체 검사는 새 프로세스의 순환 import에서 실패했으며 해당 오류의 회귀·실제 서버 검증을 추가했습니다.
+
 > LangGraph active runtime 커널의 테스트 운영 규칙 단일 출처. bounded LangChain inner agent, soft memory, MON-03 Deep Agents, reviewed MCP와 approved-outbox remote sandbox까지 PLAN_39 active 범위를 포함한다. 웹 UI E2E는 `e2e/SSOT.md`.
 
 M5 status: MON-03 async dossier Deep Agents lifecycle is active; general-purpose Deep Agents remains planned/contract-only.
@@ -62,7 +64,7 @@ PLAN_70 Phase 8이 mgr01 단계 파이프라인(해석, 계획, 게시, 정산, 
 | `test/integration/test_manager_writer_cleanup_pg.py` | migration 0293: `manager_decision_writer` 조회 함수 5개와 정책·권한 회수, 책임 접수 표 2개 부재, 외래 키 조건부 제거, 교체한 트리거 함수의 `search_path`가 `pg_temp`로 끝남, 운영자 경로가 부모 표와 명령 표를 비우지 않음 |
 | `test/integration/test_acceptance_old_shape_rls_pg.py` | 접수 트리거를 지운 뒤 `app` 역할(운영 GUC 문맥)의 옛 모양 접수 행과 책임 행이 RLS·CHECK에 거부되고, 같은 문맥의 native 모양은 통과함(통제 포함) |
 | `test/integration/test_manager_store_query_pg.py`, `test/integration/test_manager_store_query_composition_pg.py`, `test/unit/application/test_manager_store_query.py`, `test/unit/agents/test_manager_store_query_tool.py`, `test/unit/infrastructure/test_manager_store_query_policy_filter.py` | PLAN70 8.7: 매니저 읽기 도구 `manager_store_query`가 질문 패널 use case와 같은 답을 내고, 범위를 서버가 멤버십으로 정하며 범위 밖 매장·다른 테넌트·staff를 거절함 |
-| `web/components/ManagerAskEntry.test.tsx`, `web/lib/assistant-surfaces.test.ts` | 질문 패널을 지운 자리의 '매니저에게 물어보기' 입구가 owner·hq_admin·store_manager에게만 보이고 `/manager`로 감 |
+| `web/components/ManagerConversationPanel.test.tsx`, `web/lib/assistant-surfaces.test.ts` | 기존 별도 질문 입구는 공통 매니저 대화 패널로 통합했습니다. 허용된 역할·현재 화면·매장·패널 닫기를 확인합니다. |
 | `test/unit/api/test_manager_removed_routes.py` | 제거한 `/v1/manager/*` route 9개가 제공되지 않고 유지 route는 그대로 제공됨 |
 | `test/unit/infrastructure/test_manager_agent_switch.py` | `MANAGER_AGENT_ENABLED`가 끄기 스위치로만 동작하고 옛 경로로 돌아가지 않음 |
 | `test/unit/infrastructure/test_manager_shared_symbol_owners.py` | 공유 심볼이 native 소유 모듈에 있음 |
@@ -70,6 +72,26 @@ PLAN_70 Phase 8이 mgr01 단계 파이프라인(해석, 계획, 게시, 정산, 
 | `test/harness/test_security_gate_scope.py` | 보안 게이트 기준선(파일 249개). 지운 시험만큼 낮췄으므로 병합 뒤 다시 잰다 |
 
 PLAN71 F024·F053 후속에는 `test/integration/test_settlement_settings_pg.py`, `test/integration/test_manager_read_policy_backfill_pg.py`, `test/harness/test_settlement_web_contract.py`, `web/components/SettlementWorkspace.test.tsx`, `web/lib/settlement-bff.test.ts`, `e2e/tests/plan71-settlement-withdrawals.spec.ts`가 있습니다. 매장 설정과 재전송·정산 차이·조회 정책·라벨 계약·모바일 화면을 검증합니다. 브라우저 API는 합성 대역이며 실제 원장·권한·파기는 PG에서 따로 검증합니다.
+
+PLAN71 F024 정정·철회 후속(2026-10-18)은 `test/integration/test_settlement_corrections_pg.py`와 `test/integration/test_settlement_ledger_governance_pg.py`가 원본 보존, 유효 행 합산, 동시 요청·조회, 권한, 반환·파기 복구를 실제 PG에서 검증합니다. API의 명시적 대체·철회 계약은 `test/unit/api/test_settlement_ledger_contract.py`, 폼 가까이의 오류와 입력 보존은 `web/components/SettlementWorkspace.test.tsx` 및 위 Playwright 파일이 확인합니다. 브라우저 API는 합성 대역이며 제품 Agent·금융 공급자 인수는 별도입니다. [후속 실행 기록](docs/release/plan71/runs/r4-finance-20261018/progress.md)에 후보별 RED·변이·복원·전체 검사 근거를 남깁니다.
+
+정산 조회 상한은 `test/integration/test_settlement_read_limit_pg.py`가 실제 2,001건 반례와 정산서·기간 입금·연결 입금·정정 이력의 경계를 확인합니다. 일부 행만 합산한 결과를 반환하지 않으며, 초과 시 API는 `read_limit_exceeded`로 거절합니다. 위 웹·브라우저 시험은 그 이유의 표시, 이전 합계 제거와 재조회를 확인합니다. 큰 원장의 페이지 조회는 후속 범위입니다.
+
+PLAN71 F027의 `test/unit/domain/test_tax_handoff_packet.py`, `test/unit/domain/test_tax_handoff_packet_bundle.py`, `test/unit/application/test_tax_handoff_packets.py`, `test/unit/api/test_tax_handoff_packets_contract.py`는 준비본·ZIP 전체·정확한 승인·점주 보고·HTTP 입력·재전송을 확인합니다. 공개 포트 표면은 `test/unit/domain/test_runtime_contracts.py`에도 고정합니다. 이 단위 시험의 저장·권한 포트와 신원 해석은 대역입니다. 격리 검증과 통합 근거는 `docs/release/plan71/runs/r4-finance-20261018/`의 복원 자료와 공통 진행 기록에 보존합니다.
+
+`test/integration/test_tax_handoff_packets_pg.py`는 수신자·기간별 정책·원본 증빙 연결부터 실제 PG의 준비본·승인·점주 전달 보고까지 확인합니다. 원천 snapshot, 동시 요청, 생성 한도, 현재 멤버십·유료 권한·수신자 철회, 저장 실패·응답 유실·파일 변조·동일 요청 복구, 정확한 ZIP 반환·파기 보류·이용 종료 쓰기 차단을 포함합니다. 매장·기간별 설정·증빙 선택지·준비본·승인·보고를 재방문 때 복원하며, 목록 조회에서 파일 본문을 읽지 않는 것도 확인합니다. 실제 PostgreSQL을 사용하며 신원 해석과 객체 스토리지는 합성 대역입니다. 수신자 본인 확인·전문가 검토·실제 스토리지 공급자·제품 Agent trace·화면 인수로 세지 않습니다. W 통합 및 전체 게이트 결과는 후속 기록을 따릅니다.
+
+F027의 웹 검사는 `web/components/TaxHandoffWorkspace.packets.test.tsx`, `web/lib/tax-handoff-workspace.test.ts`, `web/lib/tax-handoff-packet-bff.test.ts`, `e2e/tests/plan71-tax-handoff-packets.spec.ts`입니다. 재방문·수신자 설정·증빙 연결·준비·승인·점주 기록, 같은 준비본의 저장 재시도, 누락·철회·권한 회수와 375px 화면을 검사합니다. 웹·브라우저 API는 합성 대역입니다. 반환 경로의 원본 매장 이동·파기 대기·manifest 변경은 위 PG 파일의 `test_returned_packet_cannot_restore_originals_after_source_access_changes`가 보관된 ZIP의 우회 반환을 막는지 확인합니다. 화면의 입력부터 실제 공급자·Agent까지 이어지는 전체 인수로 확대하지 않습니다.
+
+F027 증빙 정정의 도메인·HTTP 대역 검사는 `test/unit/domain/test_tax_evidence_changes.py`와 `test/unit/api/test_tax_evidence_changes_contract.py`입니다. `test/integration/test_tax_evidence_changes_pg.py`는 실제 PG에서 변경 판의 경쟁·재전송·철회·복원, 현재 원본 확인, 이전 준비본과 승인 차단, 준비 중 바이트의 재결속 방지를 확인합니다. 기존 패킷 반환 검사에는 사유·작성자·판을 가진 변경 이력도 포함합니다. 마이그레이션 0355의 후보·W 통합·실제 Agent 인수 여부는 공통 진행 기록을 따릅니다.
+
+후속 일반 지식 업로드의 매장 신원·기존 원본 재사용·현재 상태 권한은 `test/unit/domain/test_knowledge_document_identity.py`, `test/unit/api/test_tax_evidence_upload_scope.py`, `test/unit/api/test_knowledge_ingest_status_scope.py`, `test/unit/okf/test_dossier_attachment_files.py`에서 확인합니다. `test/unit/api/test_tax_upload_workspace_contract.py`는 대기·실패 메타데이터를 처리된 증빙과 구분합니다. `test/integration/test_tax_evidence_upload_scope_pg.py`의 11개는 실제 PG·HTTP·worker와 엄격한 저장소·파서 대역을 사용합니다. 실제 모델·지식 색인·수신 trace의 인수로 세지 않습니다.
+
+후속 화면·응답 검사는 `web/components/TaxHandoffWorkspace.upload.test.tsx`, `web/lib/tax-evidence-upload.test.ts`, `web/lib/tax-private-originals.test.ts`입니다. 일반 지식 경유 세무 업로드를 DCM-006 목적의 전용 원본 보관 경로로 대체했습니다. `web/lib/tax-original-boundary.test.ts`는 실제 BFF의 전용 경로·현재 매장 조회·서버 바이트 재시도와 입력 위조·출처 거절을 확인합니다. 새 원본은 지식 잡·분석 완료로 표시하지 않으며 보관 확인 후에만 증빙으로 선택합니다. 세부 결정은 `docs/release/plan71/runs/r4-finance-20261018/TAX_ORIGINAL_BOUNDARY_20261018.md`이며 W 통합과 전체 인수는 별도입니다.
+
+`test/integration/test_tax_private_originals_pg.py`는 실제 PG·HTTP와 저장소·신원 대역으로 전용 원본 원장, 일반 지식 enqueue 금지, 서버 바이트 재시도·응답 유실·손상 객체, 현재 권한·매장·테넌트 격리, RLS·불변 정보, 한도 경쟁, 증빙·준비본 ZIP·철회·복원·정확한 원본 반환을 확인합니다. API 404의 본문 실패 2개는 구현 전 RED 이력입니다. 초기 fixture 준비 오류와 반환 시험의 탈퇴 활성화 누락·객체 수 오답은 제품 실패로 세지 않습니다. 파기는 보존 검토로 보류되며 실제 객체 삭제·복원 차단 실행기, 외부 저장소·Agent 도구·수신 trace는 별도 미결입니다. `test/unit/domain/test_tax_original.py`는 목적·범위·바이트의 신원과 문서 해석을 주장하지 않는 불변 정보를 확인합니다. 실행 결과와 미통합 후보는 공통 진행 기록과 격리 복원 자료를 따릅니다.
+
+증빙 변경의 웹 경계는 위 workspace·BFF·준비본 컴포넌트 시험에서 현재 판과 사유, 서버 작성자·시각의 위조 거절, 같은 요청의 재시도, 증빙 판 변경 뒤 새 준비 요청, 이전 승인 차단과 원본 부재를 확인합니다. `e2e/r4-scope/tax-evidence.spec.ts`는 실제 앱·Chromium의 375px 화면에서 철회·복원·새 준비본·권한 회수를 확인하며 API는 합성 대역입니다. 실행 명령과 대역 경계는 `e2e/SSOT.md`와 `docs/agents/e2e-control.md`를 따릅니다.
 
 PLAN71 2026-10-13 후속 시험은 `test/integration/test_replay_grant_ledger_pg.py`, `test/integration/test_replay_agent_server_live_pg.py`, `test/integration/test_document_withdrawal_governance_pg.py`입니다. 사용 이력의 재시작·동시성, 실제 서버 HTTP·권한 회수·효과 0, 문서 철회 기록의 범위·법적 보류·복원 차단을 검사합니다. 모델·원천은 합성, 멤버십·사용 이력·거버넌스는 실제 PG입니다. `test/unit/evaluation/test_replay_agent_server.py`에 잘못된 인증 입력·현재 멤버십 검사를 더했습니다.
 
@@ -1504,3 +1526,99 @@ The typed domain and real ToolStrategy contract has actual GREEN evidence (24 ow
 ### PLAN68 recurring parent acceptance — next owning native RED
 
 Finite recurring review evidence is in `docs/release/plan68/recurring-review-20261006-macmini.md`. The next six actual native tests require current-window parent plus wakeup acceptance, future SCHEDULED state, exact receipt replay, retention-window denial, stale-review denial and raw app wakeup-rebinding denial. Actual execution and implementation remain pending at this inventory update. No parent owner is enabled by a private schedule DTO.
+
+### PLAN71 F014 알림 시도와 실제 전달 증거
+
+`test/unit/agents/application/test_signal_delivery_evidence.py`는 실제 발송 접합부·드라이버·유스케이스·원장·LangChain 도구 반환을 대역과 연결해 대기·앱 게시·수신자 도달·열람을 구분합니다. 영수증이 없는 반환, outbox 중복의 현재 결과 미확인, 수신거부, 미래·채널 불일치 증거, 예외 본문의 비밀 노출을 반례로 확인합니다. 기존 성공 대역은 명시적인 합성 도달 증거를 반환하며, NullNotifier는 전달 미확인으로 남습니다.
+
+`test/integration/test_signal_delivery_evidence_pg.py`는 운영 조립 경로의 실제 알림 행·outbox·agent_store 원장을 대조하는 2개 검사입니다. `test/integration/test_agent_notify_wiring_pg.py`의 기존 6개와 새 `test/integration/test_notification_reminder_admission_pg.py`의 10개를 같은 소유 PG에서 순서대로 실행했고 18개 모두 통과했습니다. 실제 run 생성·lease 취득, 동일 요청의 저장된 영수증 재조회, 주제별 간격·상한, 미확인 발송의 새 시도 보류, 서로 다른 run의 동시성, 저장 중 실패 시 롤백, frozen 신원·정책 변경 거절, 실제 게시 시각을 대조합니다.
+
+첫 실제 PG는 JSON 배열과 Python 튜플을 직접 비교해 정상 요청도 거절한 본문 실패 14개·통과 3개였습니다. 기존 run 상태 복원기를 사용한 뒤 정책 변경 반례를 추가했고 관련 18개가 통과했습니다. 동시성 시험은 첫 실행을 쓰기 전에 멈춰 두고 둘째 실행이 같은 주제의 writer에 들어오지 못하는지 직접 확인합니다. 정책 비교 생략·run마다 주제 초기화·재전송 시 writer 재진입·간격/횟수 무시·미확인 결과 누락·주제 잠금 제거의 6개 변이를 모두 실제 PG 본문 실패로 검출했고 기준·복원 뒤 각각 18개가 통과했습니다. 533개 보호 소스를 매번 복원했으며 적용 SQL은 변이하지 않았습니다.
+
+이후 `test/integration/test_manager_case_notifications_pg.py`는 native 질문·인계의 실제 점주 앱 게시, 같은 트랜잭션·연결, 실패 시 질문 보존과 게시 실패 표시, 횟수에서 억제 기록 제외, 옛 미확인 기록 보류, 다른 점주·철회·만료·잘못된 수신자 거절, Case별 질문 필터와 HTTP 조회를 확인합니다. 새 0359는 짧은 질문 영수증 보존기한이 알림 횟수까지 초기화하지 않게 합니다. 기존 적용 SQL은 수정하지 않았습니다. 물리 파기 실행기의 전체 검증은 별도입니다.
+
+native·기존 발송 허용의 기준선과 복원 뒤 PG는 각각 26개가 통과했습니다. 연결 누락·서비스 계정 수신자·억제 이유 누락·억제 기록 차감·게시를 열람으로 오인·같은 연결 무시·실패 숨김·Case 필터 누락·정책 무시·옛 미확인 이력 누락의 변이 10개를 본문 실패로 검출했고 보호 소스 563개를 복원했습니다. 준비 오류·skip과 적용 SQL 변이는 없습니다. 변경 뒤 하네스·Agent 단위 묶음은 2,510개 통과·2개 skip·분류 누락 1개 실패였습니다. 기존 Postgres 저장소를 쓰는 새 모듈을 이전 목록에 등록한 뒤 해당 파일은 21개 통과·2개 skip입니다. 이전 전체 실패를 통과로 바꾸어 기록하지 않으며 W의 clean 전체 게이트로 다시 확인합니다.
+
+웹 표준 검사는 단위 4,281개 통과·6개 skip, 타입·린트·모바일 61개·OpenAPI 대조를 포함해 통과했습니다. 합성 API를 쓰는 실제 Next.js·Chromium의 375px 흐름은 고객 3개·인증 1개를 재시도 없이 통과했습니다. 게시·보류·실패·재방문, 질문 답변 접수 뒤 응답 유실과 같은 키 재확인, Case 새 조회를 확인했고 캡처를 직접 읽었습니다. 이 브라우저의 답변 API는 메모리 대역입니다.
+
+W 선택 통합과 전체 게이트의 현재 상태는 공통 인계의 `runs/r5-reminders-20261019/` 후보를 따릅니다. 0357~0359는 소유 시험 DB에서만 실행했고 DEV/E2E는 0343을 유지합니다. 실제 Agent·모델·수신 trace·외부 공급자, run 없는 due 알림·보고 선호·긴급 보호·알려진 과거 영수증 대사·물리 반환/파기는 미검증입니다. 이번 자료를 F014/F061 전체 인수로 세지 않습니다.
+
+### PLAN71 native 실행·재확인 표시의 실제 원장 대조
+
+`test/integration/test_manager_native_execution_read_model_pg.py`는 실제 PG와 점주 HTTP GET에서 native 재확인 목적·소비자 정상/지연/미연결·미래/기한 경과, 내부 효과의 상세/목록 표시, 메모만 있는 경우, 서로 다른 두 예약, 읽는 도중 Case 개정과 membership 철회를 검사합니다. 첫 RED는 본문 실패 7개·통과 1개였습니다. 보완 뒤 11개가 통과했습니다. 단위·어휘 계약 68개도 통과했으며 전체 인수를 뜻하지 않습니다.
+
+`tmp/native-read-model-mutations-v1.json`의 기준선·복원 뒤 PG는 각각 11개 통과, 준비 오류·skip 0개입니다. native 목적 누락·실제 효과 무시·결과 메모를 실행으로 오인·Case 버전 무시·membership 재검증 누락·서로 다른 예약 충돌 숨김의 변이 6개를 모두 의도한 본문 실패로 검출했습니다. 보호 소스 605개를 매회 복원했고 적용 SQL은 변이하지 않았습니다.
+
+`pnpm run e2e:native-read-model`은 지정한 기존 합성 native Case를 실제 API/RLS·DB로 읽고, Next.js BFF와 375px Chromium에서 실행 표시·미완료·실제 약속 ID·기록된 결과·재방문을 확인합니다. 인증과 onboarding bootstrap은 대역이며 worker·모델·업무 생성은 실행하지 않습니다. production membership 조회의 행 잠금 때문에 DB read-only transaction은 사용할 수 없으며 HTTP GET 허용 목록으로 제한합니다. 2026-10-19 L45는 인증 1개·고객 흐름 1개가 26.7초에 통과했습니다. 최초 시험 기동 실패는 read-only transaction과 SELECT FOR SHARE 충돌이며 제품 동작 실패와 구분합니다.
+
+L45의 원래 trace 수신 누락 4개와 원래 API 표시 오류, 보완 뒤 같은 원장 GET·브라우저, 소유 합성 약속 정리의 근거는 `docs/release/plan71/runs/r3b-r5-20261016/inventory-traces/semantic-review-L45-v1.json`과 주변 자료입니다. 합성 약속은 검토 뒤 실제 takeover API로 취소했으므로 이 브라우저 재실행에는 조건에 맞는 별도 소유 합성 Case를 지정해야 합니다. 같은 모델 업무를 자동 재실행하지 않습니다. 전체 게이트·R3-B 미결 경계·F014 실제 모델 알림과 전체 R4/R5는 별도입니다.
+
+### PLAN71 F056 교체된 결제 키의 폐기 복구
+
+0360은 새 카드 활성화와 같은 트랜잭션에 이전 키·폐기 상태·시도 수·재시도 시각을 저장합니다. 적용 뒤 발견한 CHECK의 NULL 허용 공백은 새 0361로 막았고 이미 적용한 0360은 수정하지 않았습니다. 현재 키와 폐기 대상이 같으면 호출하지 않습니다. 폐기 예약·완료 이력이 있는 키는 등록 응답에 다시 나타나도 활성화하지 않고 기존 키와 UNKNOWN 상태를 유지합니다. 실제 점주 상태 조회가 UNKNOWN을 반환하므로 기존 카드 변경 화면의 확인 중 경로를 따릅니다.
+
+기존 반복 청구 job의 run-once가 저장된 폐기 의도를 재개합니다. 새 청구 활성화가 꺼져 있어도 이미 맡긴 폐기는 재개하며 완료한 키·5분 재시도 간격·동일 작업의 중복 호출을 확인합니다. 삭제는 10초 제한이고 승인 요청의 60초 이상 제한은 유지합니다. subscription과 operation 잠금 안에서 현재 키·작업 상태를 다시 확인하며 두 worker의 실제 잠금 대기를 관측했습니다. 폐기 결과를 DB에 기록하기 전에 프로세스가 종료되면, 이미 커밋된 의도와 같은 대상의 삭제 재시도로 복구합니다.
+
+첫 PG 반례 3개가 실패했고 새 복구와 기존 교체 검사는 10개 통과했습니다. 확장한 22개도 통과했습니다. 더 넓은 기존 호출처 검사는 58개 통과·1개 실패였고, 모든 HTTP client에 승인용 60초 제한을 요구하던 대역을 역할별로 보완한 뒤 해당 1개가 통과했습니다. 이 묶음을 새 전체 59개 통과로 바꾸지 않습니다. 새 복구 10개 기준선·복원 뒤 10개가 통과했고 의도 누락·재활성화·현재 키 삭제·직접/목록 간격 누락·동시 잠금 누락·job 삭제 연결 누락의 변이 7개를 검출했습니다. 571개 소스를 복원했고 SQL은 변이하지 않았습니다.
+
+키를 경로에 그대로 넣는 반례 3개는 처음 실패했습니다. 전체 키를 한 경로 값으로 인코딩한 뒤 관련 driver·job 단위 117개가 통과했습니다. 인코딩 제거 변이도 3개 본문 실패로 검출했고 복원 뒤 3개 통과·573개 소스 복원을 확인했습니다. 최종 Stage 정적 검사는 서식 2599개·mypy 966개를 포함해 통과했습니다. 실제 PG와 루프백 HTTP 모의 공급자를 사용했으며 실제 Toss·모델·Agent trace·운영 job 배포/스케줄 수신은 검증하지 않았습니다. 이전 키가 저장되지 않은 과거 미확인 기록의 안전한 복원, 늦은 등록 응답/해지의 별도 폐기 복구와 전체 F056/R5 인수는 남습니다.
+
+### Native 알림 수신 설정과 이전 스키마의 등록 경계 보완 (2026-10-19)
+
+하네스·API 묶음은 1929개 통과·2개 skip·11개 subtest 통과 뒤 native InAppNotifyDriver의 수신거부 공급자 누락 1개를 검출했습니다. 실제 PG 반례는 실패 3개·통과 2개였으며, 새 화면 경계 반례 1개도 실패했습니다.
+
+매니저 질문·인계는 기존 업무지시(task_assigned)/inapp 설정을 같은 DB 연결·트랜잭션에서 조회합니다. 다른 주제의 거부를 합산하지 않습니다. 거부 시 질문은 유지하고 알림 게시·발송 횟수 차감 없이 opt_out 사유를 저장합니다. 조회 오류는 savepoint를 복원한 뒤 기존 fail-open 정책을 유지합니다. 신규 0362는 이 사유와 NULL 거부를 CHECK로 강제하며 이전 스키마에서는 게시를 주장하지 않습니다. 기존 적용 SQL은 변경하지 않았습니다. 긴급 알림의 별도 보호 정책과 옛 전체 주제 합산 배선의 검토는 이 보완에 합산하지 않습니다.
+
+결제 등록은 0360~0361의 필드·제약이 준비돼 있어야 공급자를 호출합니다. 준비되지 않으면 새 의도·키 발급 없이 HTTP 503을 반환하며 구독 해지는 허용합니다. 공개 테이블을 바꾸지 않고 별도 스키마의 이전 구조로 검사했습니다. 실제 DEV/E2E의 카드 등록이나 공급자를 실행한 것은 아닙니다.
+
+확장 PG 42개가 177.08초에 통과했습니다. 수신 설정/주제 무시·보류 이력 누락·거부를 게시 실패로 오인·조회 실패 savepoint 누락·스키마 확인 전 키 발급·native 스키마 표식 무시의 변이 7개를 본문 실패로 검출하고 633개 보호 소스를 복원했습니다. 기준선·복원 뒤 반례는 각각 6개 통과, 준비 오류·skip 0개입니다. 적용 SQL은 변이하지 않았습니다. API 단위 907개와 subtest 11개가 통과했습니다. 최종 정적 검사는 서식 2604개·mypy 967개를 포함해 통과했습니다.
+
+화면 경계 단위 21개, 표준 웹 4282개 통과·기존 skip 6개, 모바일 61개·타입·린트·mock 가드·OpenAPI 대조가 통과했습니다. 기존 브라우저 스위트는 실제 합성 PG의 공개 DTO를 쓰는 로컬 API 대역과 Chromium에서 인증 1개·고객 4개가 35.2초에 통과했습니다. 수신거부 문구·질문 유지·재방문·375px 가로 넘침을 확인하고 캡처를 직접 읽었습니다. 브라우저의 인증·API는 대역이며 실제 모델·Agent 수신 trace·운영 전달/배포는 미검증입니다.
+
+
+### F014 질문 종료 묶음과 사실 입력 대기 (2026-10-19)
+
+test/unit/agents/test_manager_terminal_batch.py는 LangChain/Deep Agents 실제 그래프에서 종료 질문과 같은 묶음의 후속 도구를 검사합니다. 종료 영수증 없는 권한 거절과 독립 오류는 유지하며, 동기/비동기 경로의 실행 생략 응답·호출 ID·성공 오인·추가 모델/쓰기 없음·durable END를 확인합니다. 기존 운영 runner와 도메인·어휘 계약을 포함한 108개가 통과했습니다. 도메인은 사실 입력 대기만 waiting_for_facts로 분리하며 실제 실패·취소·완료는 숨기지 않습니다.
+
+test/integration/test_manager_native_execution_read_model_pg.py에 실제 질문 커밋 뒤 점주 HTTP 상세/목록의 waiting_for_facts·retry NONE·미완료 검사를 추가했습니다. native 알림·현재 권한·운영 종료 복구를 포함한 관련 PG 51개가 445.101초에 오류·skip 없이 통과했습니다. 기존의 11개 PG 기록은 그 시점의 이력입니다.
+
+docs/release/plan71/runs/r5-reminders-20261019/native-terminal-mutations-v1.json의 변이 9개를 모두 본문 실패로 검출했습니다. 기준선·복원 뒤 각각 15개 통과이며 보호 소스 611개·적용 SQL 불변을 확인했습니다. N2 실제 trace 51건은 질문·앱 게시와 함께 종료 오류를 드러냈고, N3 실제 trace 78건은 일반 답변/재확인 경로로 끝났습니다. 둘을 수정 후 F014 전체 인수로 합산하지 않습니다. 별도 N4에서 실제 모델·도구 정의·수신 trace·DB·화면·답변 재개를 검토하며 전체 게이트도 남습니다.
+
+
+#### N4 실제 모델과 모바일 답변 재개 후속 근거
+
+native-notify-flow-review-v1.json은 초기 모델 9회와 재개 6회, 수신 trace 61+38건을 같은 Case·질문·응답·원장·화면에 연결합니다. 모바일 질문/답변 저장은 인증 1개·고객 1개가 37.5초에, 실제 재개 결과 재방문은 인증 1개·고객 1개가 28.4초에 통과했습니다. 인증·onboarding과 사실은 합성이며 API/RLS·제품 runtime·모델·선택된 sink는 실제입니다. 기존 scheduler tick은 수동으로 제한 실행했고 상시 운영 worker 인수가 아닙니다.
+
+정상 질문 중지의 cancelled를 tool_failure로 분류하는 자동 coverage 경고는 native-cancel-coverage-diagnostic-v1.json의 미결입니다. 실제 모델은 질문을 단독 호출했으며 같은 묶음 재현은 결정론 그래프/변이와 구분합니다. 누계 비용 원장은 7990원/10000원이고 합성 미래 예약은 점주 takeover API로 닫았습니다. 전체 게이트와 전체 F014/R5·R3/R4·앞선 실제 인수는 완료로 표시하지 않습니다.
+
+### 실제 Agent와 3D 매니저 대화 연결 (2026-10-23)
+
+새 `test/integration/test_margin_task_activation_pg.py`는 접수된 F05 읽기·제안 업무가 서명된 접수 시각과 같은 매장·Case로 한 번만 실행되는지 검사합니다. 정상 접수와 누락 복구, app/RLS 주체, 외부 outbox 없음이 대상입니다. 도메인 `test/unit/domain/test_manager_agent_followup.py`와 재개 입력 `test/unit/infrastructure/test_manager_confirmation_source.py`는 외부 효과 제한과 확인받은 업무 버전 보존을 검사합니다.
+
+실제 DeepSeek 합성 업무 한 건의 메시지→조회·계산→결과 저장→검증용 점주 확인→완료→3D 표시를 확인했습니다. 모델 19회·비용 기록 185원, 수신 trace 이벤트 130개를 DB·모델 입력/응답·점주 API·화면과 대조했습니다. 점주 확인을 검증자가 공개 UI에서 수행했으므로 완전 자율 운영 인수는 아닙니다. 실제/대역 경계와 실패·복구는 [구현 및 검증 기록](docs/release/plan71/runs/manager-avatar-live-20261023/implementation.md)을 따릅니다.
+
+웹 전체 4,369개·브라우저 핵심 흐름 6개·build·정적 검사를 통과했습니다. 전체 표준 게이트는 첫 실패로 종료했고, 이후 하네스에서 드러난 계약·문서 연결을 보완한 관련 286개가 통과했습니다. 이 수를 전체 표준 게이트 완료로 합산하지 않습니다.
+
+### B2C 업무 흐름의 채팅·GUI 공통 저장과 실행 (2026-10-25)
+
+예약·모의 실행·독립 worker의 후속 인수는 [별도 실행 근거](docs/release/plan71/runs/b2c-workflow-background-20261025/acceptance.md)를 따릅니다. 이 문단의 이전 수동 실행 근거를 자동 예약의 통과로 세지 않습니다. `test_store_workflow_schedules_pg.py`는 활성 버전·달력 회차·중복 접수·권한 철회를, `test_store_workflow_trials_pg.py`는 합성 입력·별도 이력·외부 효과 부재를 검사합니다. `test_store_workflow_worker_pg.py`와 controller 검사는 선택 범위·lease·현재 프로세스·중지·재시작·실제 factory 조립을 검사합니다. 실제 실행의 인수에는 브라우저 종료 후 예약 실행, 수신 trace와 DB·API·화면 결과 대조가 추가로 필요합니다.
+
+모델에는 시험 영수증과 실행 서버 상태를 전달합니다. 상세 시험 노드 출력은 DB와 API에 보존합니다. 실제 실패에서 나온 `worker` 신원 키 오탐과 중첩 깊이 초과를 보안 회귀로 검사하며, 개인정보 판정이나 최대 깊이를 완화하지 않습니다. 정적·대역 검사의 통과와 실모델 인수는 위 별도 근거에서 구분합니다.
+
+`test/unit/domain/test_store_workflow.py`, `test/unit/agents/test_store_workflow_graph.py`와 `test/integration/test_store_workflow*_pg.py`는 정의·배치 버전, DAG 검사, 매장 격리, 충돌·재시도, 원래 실행 버전 보존과 실제 계산·저장을 검사합니다. `test_manager_workflow_commands_pg.py`는 기존 매니저의 원문·현재 권한·lease와 공통 저장 서비스를 연결합니다. 도구의 완료 답변은 실제 run 결과 저장 뒤에만 발행합니다.
+
+웹의 `ManagerConversationSurface.workflow-prepare.test.tsx`와 `e2e/workflow-studio/first-send.spec.ts`는 빈 화면의 자연어 첫 요청에서도 초안 저장 영수증을 받은 뒤 같은 업무 ID·버전으로 전송하는지 검사합니다. 실패·응답 유실은 입력과 명령 ID를 보존하며, 중복 클릭·다른 매장으로 이동·기존 Task 대상은 별도로 검사합니다. 최종 HTTP 대역 브라우저 5개가 통과했습니다. 실제 API의 GUI 배치 저장과 모델 실행 결과 화면 대조는 별도 증거입니다.
+
+실제 공급자 모델 5회에서 초안 저장, 수동 마진 실행, 저장 내용의 후속 확인을 관찰했습니다. 합성 매출 100,000원·직접 원재료비 30,000원의 마진 70,000원·70%를 DB·API·화면과 대조했습니다. 원래 저작 run은 초안을 저장했지만 평가 호출 한도로 최종 답변을 보내지 못했습니다. 후속 성공을 그 실패의 성공으로 바꾸지 않습니다. 수신 trace·모델 입력/출력·비용과 실제/대역 경계는 [구현 기록](docs/release/plan71/runs/b2c-workflow-live-20261025/implementation.md)과 [인수 대조](docs/release/plan71/runs/b2c-workflow-live-20261025/acceptance.md)를 따릅니다.
+
+전체 v11은 17,294개 통과·21개 실패였습니다. 후속으로 누락 API의 기존 기능 플래그를 연결하고, 오래된 대역·trace sink 시험 환경·수집 시각에 의존한 인증 검사·QA 목록·타입 검사 범위를 보완했습니다. 과거 R5의 수신 미확인 원본 2개는 성공으로 바꾸지 않고 정확한 실패를 검출하는 음성 회귀로 유지합니다. 새 0373과 `test_staff_invitation_wage_erasure_pg.py`는 실제 직원 삭제 시 초대에 남던 임금 사본만 정리하며, 감사 행·다른 직원/테넌트·미수락 조건과 롤백을 검증합니다. 이 보완의 관련 PG 17개가 통과했습니다.
+
+최종 전체 판정은 위 구현 기록의 입력 고정·`verify:full` 결과를 따릅니다. 수동 마진 경로 외 자동 예약 소비자, 별도 trial, 발주·결제·외부 발송, 온보딩·운영 배포와 기존 PLAN71의 미결 인수는 완료로 합산하지 않습니다.
+
+### PLAN76 P1 Agent Server factory (2026-11-03)
+
+`test/unit/agents/test_server_graph_factories.py`는 신뢰된 공급자·인증 범위·현재 권위와 기존 5개 builder의 도구 schema·지시문·middleware·권한·하위 Agent 조립을 대조합니다. 공급자 없는 기동 거절, 기존 포트의 UUID 자료형과 서버 주입 saver에 기존 manager serializer가 자동 적용되지 않는 차이도 회귀로 유지합니다.
+
+`test/integration/agents/test_plan76_local_server.py`는 명시적인 loopback 합성 Agent Server에서만 실행합니다. `STOREOS_P1_SERVER_URL=http://127.0.0.1:20276`가 없으면 8개를 건너뛰며, 기본 전체 검사에서 서버 실행 인수로 합산하지 않습니다. 실제 API·queue·checkpoint·SSE와 고정 응답 모델·대역 업무 포트를 구분합니다. 5개 schema, 조회, 승인 대기·재개·반복 재개, dossier 고정 입력 거절, replay 표 재사용 거절, 모델 실패·복구와 중지 후 도구 호출 차단을 로컬 trace·저장 상태와 대조합니다.
+
+근거와 남은 P2·P3·P4·P7 범위는 [P1 검증 기록](docs/release/plan76/p1/REPORT_p1_20261103.md)을 따릅니다. 실제 모델·업무 DB·운영 배포·개인정보 저장/보존 인수나 기존 PLAN71 완료를 뜻하지 않습니다.

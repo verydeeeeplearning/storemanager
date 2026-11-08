@@ -101,6 +101,26 @@ def f02_stack(pg_admin, app_conn_factory):
     return TestClient(app), service, identities
 
 
+def _stored_manual_check(pg_admin, *, submitted_by: str = STAFF) -> str:
+    """서버가 보관한 점검 사진 한 장(업로드 드라이버가 남기는 행과 같은 모양)."""
+    check_id = str(uuid4())
+    pg_admin.execute(
+        "INSERT INTO manual_checks(id,tenant_id,store_id,manual_id,submitted_by,"
+        "photo_object_path,captured_at,content_sha256,status) "
+        "VALUES (%s,%s,%s,'fridge-manual',%s,%s,%s,%s,'received')",
+        (
+            check_id,
+            DB_TENANT_A,
+            DB_STORE_A,
+            submitted_by,
+            f"{DB_TENANT_A}/{check_id}.jpg",
+            NOW - timedelta(minutes=2),
+            "a" * 64,
+        ),
+    )
+    return check_id
+
+
 def test_f02_template_evidence_preview_and_normal_close_loop(f02_stack, pg_admin):
     client, service, identities = f02_stack
     created = client.post(
@@ -153,16 +173,15 @@ def test_f02_template_evidence_preview_and_normal_close_loop(f02_stack, pg_admin
     assert detail.json()["data"]["templateSha256"] == template["contentSha256"]
     assert detail.json()["data"]["items"][0]["label"] == "냉장고 온도 확인"
 
+    photo_check = _stored_manual_check(pg_admin)
     photo = client.post(
         f"/v1/operations/sessions/{session_id}/items/fridge-temperature/evidence",
         headers=_auth("staff"),
         params={"storeId": DB_STORE_A},
         json={
             "expectedVersion": 2,
-            "evidenceRef": "object:operation-photo-1",
+            "evidenceRef": f"manual-check:{photo_check}",
             "kind": "photo",
-            "observedAt": (NOW - timedelta(minutes=2)).isoformat(),
-            "contentSha256": "a" * 64,
             "targetStatus": "uncertain",
             "deterministicCheckRefs": ["check:file-integrity:ok"],
             "retentionUntil": (NOW + timedelta(days=30)).isoformat(),
@@ -225,7 +244,7 @@ def test_f02_template_evidence_preview_and_normal_close_loop(f02_stack, pg_admin
     )
     assert unavailable.status_code == 422
 
-    completed = client.post(
+    acknowledged = client.post(
         f"/v1/operations/sessions/{session_id}/items/fridge-temperature/evidence",
         headers=_auth("staff"),
         params={"storeId": DB_STORE_A},
@@ -235,10 +254,22 @@ def test_f02_template_evidence_preview_and_normal_close_loop(f02_stack, pg_admin
             "kind": "acknowledgment",
             "observedAt": (NOW - timedelta(minutes=1)).isoformat(),
             "contentSha256": "b" * 64,
-            "targetStatus": "done",
-            "visionJudgmentRef": "vision:operation-rubric-1",
-            "visionConfidence": 0.95,
+            "targetStatus": "uncertain",
             "retentionUntil": (NOW + timedelta(days=30)).isoformat(),
+        },
+    )
+    assert acknowledged.status_code == 200
+    # 🔒 사진 항목은 직원이 완료로 보낼 수 없다. 점주의 판정만 항목을 완료한다.
+    completed = client.post(
+        f"/v1/operations/sessions/{session_id}/items/fridge-temperature/evidence-decisions",
+        headers=_auth("owner"),
+        params={"storeId": DB_STORE_A},
+        json={
+            "expectedVersion": 4,
+            "evidenceRef": f"manual-check:{photo_check}",
+            "decision": "pass",
+            "note": "냉장고 온도계가 읽힙니다.",
+            "idempotencyKey": "f02-decision-0001",
         },
     )
     assert completed.status_code == 200

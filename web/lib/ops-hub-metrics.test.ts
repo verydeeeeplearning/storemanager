@@ -84,6 +84,7 @@ function exceptions(overrides: Partial<AttendanceExceptionsView> = {}): Attendan
       },
     ],
     normalHiddenCount: 18,
+    managerEnteredCount: null,
     ...overrides,
   };
 }

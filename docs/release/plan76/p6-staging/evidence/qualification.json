@@ -1,0 +1,18 @@
+{
+  "terraform_cli": "1.15.8",
+  "google_provider": "6.50.0",
+  "terraform_mock_plan_cases": 16,
+  "targeted_unit_passed": 41,
+  "targeted_unit_skipped": 1,
+  "related_regression_passed": 731,
+  "pg_contract_passed": 3,
+  "pg_role": "pg_admin",
+  "host_dispatcher_off_exit": 2,
+  "unapproved_cloud_readiness_exit": 2,
+  "executable_digest": "sha256:26b923540d6b2dc2650ff4570e63eab3922d3ff0d9f0c404d43aee21ec205e03",
+  "required_bundle_files": 10,
+  "actual_container_build_verified": false,
+  "actual_cloud_provisioned": false,
+  "actual_agent_business_trace_reviewed_in_this_bundle": false,
+  "boundary": "Definition, packaging/hash and DB contract qualification. Prior live model traces belong to P6-C code; do not relabel them as this bundle/Cloud acceptance."
+}

@@ -1,0 +1,30 @@
+[
+  {
+    "path": "test/unit/agents/test_manager_authorized_action_choice.py",
+    "sha256": "DEA8CD8F959EC8120CD461A4EF5882BD44682DD58809D4BCB865E6C70A6CFB3D"
+  },
+  {
+    "path": "test/unit/agents/test_manager_case_followup_tools.py",
+    "sha256": "736C36BD55AB42AAC5B607D0B56F6174E3B65C4381213872443719B46305E1B3"
+  },
+  {
+    "path": "test/unit/api/test_manager_operational_result_api.py",
+    "sha256": "E7A1E25114EDDC59709C47F8EDBDEEE8ED892A32FA229C3E6F38144963244FA7"
+  },
+  {
+    "path": "test/unit/infrastructure/test_manager_agent_case_notes.py",
+    "sha256": "ACFFB2A18642B9A56BE980ECDD2A453D577CDAEEDBC839C5EEFE87A605ED9EA3"
+  },
+  {
+    "path": "test/unit/test_qa_screen_manifest.py",
+    "sha256": "ADCEDC7106B8C65EE6AE0E05565784EE1BB0223BF0DAAD33D64F699BC3FDFC27"
+  },
+  {
+    "path": "e2e/qa/screens.manifest.ts",
+    "sha256": "2ED8FCFAA72F59FA9A2D94E704AD668E2086479572D4A228EC74498FB885F918"
+  },
+  {
+    "path": "e2e/qa/frontend/smoke.spec.ts",
+    "sha256": "C7E3E098DBE459A4F25A6A1EFDA799188F2251AC7B69A7B394A75BE56E6C9380"
+  }
+]

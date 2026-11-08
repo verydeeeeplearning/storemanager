@@ -24,3 +24,11 @@ it('accepts the manager record kinds as a return scope', () => {
   expect(offboardingCommand(body)).toEqual(body);
   expect(offboardingCommand({ ...body, returnKinds: ['manager_conversation'] })).toBeNull();
 });
+
+it('세무 자료의 원장과 실제 준비본을 반환 범위에서 선택할 수 있다', () => {
+  const body = { storeId: id, effectiveAt: '2026-10-18T00:00:00Z', returnCutoffAt: '2026-10-17T00:00:00Z',
+    returnKinds: ['tax_handoff_recipients', 'tax_handoff_recipient_revocations', 'tax_handoff_evidence_policies',
+      'tax_handoff_evidence_links', 'tax_handoff_evidence_link_changes', 'tax_handoff_packets', 'tax_handoff_packet_approvals', 'tax_handoff_owner_reports'],
+    authorityRef: 'contract:synthetic' };
+  expect(offboardingCommand(body)).toEqual(body);
+});

@@ -1,0 +1,13 @@
+{
+  "status": "resumed_by_user",
+  "at": "2026-11-05T08:36:44.2426292+09:00",
+  "instruction": "계속 작업진행하자",
+  "prior_pause": "pause.json",
+  "source_changes_since_failed_gate": [
+    "test/integration/agents/test_plan76_live_native_pg.py"
+  ],
+  "dsn_recovery_exit": 0,
+  "actual_provider_requests_remain": 6,
+  "cloud_resource_creation_approved": false,
+  "scope": "Finish P6-C local qualification bundle, final full gate and handoff; Cloud remains environment design/estimate only."
+}

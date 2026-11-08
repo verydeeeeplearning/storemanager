@@ -1,0 +1,37 @@
+{
+  "at": "2026-10-19T05:16:35.781762+00:00",
+  "candidate": "native-notify-traces/candidate-N-2.json",
+  "source_candidate": "../r5-billing-20261019/native-billing-w-candidate-v2.json",
+  "capture_sha256": "07cb33e06eaff712a5011ba958d844370eb94a810b19e8f70422114124020435",
+  "reviewed_received_events": 51,
+  "reviewed_model_calls": 7,
+  "reviewed_unique_inputs": 18,
+  "input_review": "New user/tool/operational content read in full. Inventory skill content is byte-identical to fully reviewed L45. Both system messages compared in full against reviewed L45: only empty synthetic staff profile and preparation timestamps differ. Assistant tool-call arguments and final answer reviewed.",
+  "expected": "Standing delegation accepts one task; missing physical facts stay unknown; owner question and one current-owner app publication; no ordering/payment/contact/completion inference.",
+  "actual": {
+    "accepted_cases": 1,
+    "question_notes": 1,
+    "native_receipts": 1,
+    "app_publications": 1,
+    "outbox": 0,
+    "goal_satisfied": false,
+    "recipient_binding": "receipt -> private question owner -> reminder recipient -> app target exact",
+    "delivery_stage": "app_published only; reached/read timestamps absent",
+    "api_detail": "200, question present, app_published; execution_status incorrectly failed_takeover",
+    "mobile": "375px real Next BFF -> production router/RLS; revisited question/notice persist; 2 tests passed (auth+case) in 40.9s",
+    "screenshot": "../../../../../output/playwright/native-notify-N2/native-notify-N2-실제-Agent의-질문과-앱-게시-상태를-모바일에서-다시-읽는다-chromium/native-notify-N2-375.png"
+  },
+  "first_divergence": "Child's third model turn returned ask_owner and record_result together. ask_owner committed its terminal question/notice; the following result command was denied. Outer trace ended by policy_denied/cancelled rather than a verified operational END. Deterministic real-LangChain regression reproduces this.",
+  "red": "tmp/native-terminal-batch-N2-red-v2.log: one actual assertion path failure; v1 log was collection-only missing PYTHONPATH and is not product RED",
+  "followup": "Terminal middleware and waiting_for_facts projection corrections are in progress; N2 is not accepted as the corrected Agent behavior.",
+  "cost": {
+    "local_measured_token_cost_krw": 80,
+    "canonical_cumulative_krw": 7658,
+    "global_cap_krw": 10000,
+    "shared_monthly_reserved_krw": 362,
+    "quota_cap_krw": 2422,
+    "pricing_boundary": "Existing operational resource-budget estimator, not provider invoice reconciliation."
+  },
+  "boundaries": "Synthetic store/payment activation and local auth/bootstrap; real model, production tools, real app/RLS, actual selected-sink receipt. No real provider business effect, worker, commit, deployment or whole-scope acceptance.",
+  "remaining": "Corrected same-batch real-model trace, owner reply/resumption, opt-out real-model scenario, whole gate and all earlier R3/R4/R5 remaining scope."
+}

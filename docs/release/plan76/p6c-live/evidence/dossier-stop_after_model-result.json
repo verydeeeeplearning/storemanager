@@ -1,0 +1,83 @@
+{
+  "run_id": "15aecc14-54e8-5dc4-b717-6436a8d25c03",
+  "parent_run_id": "8e992e96-ccd8-5e27-b79e-a78a750e4420",
+  "status": "cancelled",
+  "case_id": "dc8363c3-1932-497d-95a2-c16aafc9fb91",
+  "visible": {
+    "data": {
+      "case_id": "dc8363c3-1932-497d-95a2-c16aafc9fb91",
+      "store_id": "aaaaaaaa-1111-1111-1111-111111111111",
+      "opportunity_id": "62000000-0000-0000-0000-0000000000f1",
+      "source_ref": "https://official.example/dossier-currency",
+      "source_version": "ec0b9a5230999a7bf5d22836a190f5aeb096aef8a6a4332b1cc4a2af3e253666",
+      "current_source_version": "ec0b9a5230999a7bf5d22836a190f5aeb096aef8a6a4332b1cc4a2af3e253666",
+      "source_changed": false,
+      "goal_ref": "goal:grant-preparation:web-entry",
+      "purpose": "grant_application_preparation",
+      "consent_ref": "consent:72000000-0000-0000-0000-0000000000f1",
+      "retention_until": "2026-12-04T16:16:24.087676+09:00",
+      "retention_expired": false,
+      "deadline": "2027-01-03T23:59:59.999999+09:00",
+      "deadline_passed": false,
+      "state": "dossier_researching",
+      "questions": [
+        {
+          "field": "employee_count",
+          "reason_ref": "reason:grant-eligibility:employee_count",
+          "expected_schema_ref": "safe-fact-schema:employee_count.v1",
+          "answer_ref": "safe-fact:dossier-answer:dc8363c3-1932-497d-95a2-c16aafc9fb91:employee_count:sha256:0306c0c6707c3c0bb3f3f836ae510a59cd44b145ccb7c5766fc463e8775a4cf8",
+          "answered": true
+        }
+      ],
+      "document_candidates": [],
+      "deep_agent_job_ref": "deep-agent-job:15aecc14-54e8-5dc4-b717-6436a8d25c03",
+      "deep_agent_job_status": "cancelled",
+      "artifacts": [],
+      "manual_submission": null,
+      "supplements": [],
+      "result": null,
+      "version": 3,
+      "created_at": "2026-07-14T21:00:00+09:00",
+      "updated_at": "2026-07-14T21:00:00+09:00",
+      "submission_capability": "USER_MANUAL_ONLY",
+      "external_effect_count": 0,
+      "parent_preparation": null,
+      "fact_eligibility_status": "pass",
+      "rejected_result": null,
+      "next_preparations": [],
+      "preparation_context": {
+        "source_version": "ec0b9a5230999a7bf5d22836a190f5aeb096aef8a6a4332b1cc4a2af3e253666",
+        "deadline": "2027-01-03T23:59:59.999999+09:00"
+      }
+    },
+    "primary_capability_id": "mon03",
+    "contributing_capability_refs": [],
+    "delivery_evidence_level": "LOCAL_INTEGRATED",
+    "data_source_mode": "LIVE",
+    "source_evidence": [
+      {
+        "source_ref": "grants_catalog:bizinfo",
+        "source_mode": "LIVE",
+        "observed_at": "2026-07-14T21:00:00+09:00",
+        "watermark": "grants_catalog:62000000-0000-0000-0000-0000000000f1:ec0b9a5230999a7bf5d22836a190f5aeb096aef8a6a4332b1cc4a2af3e253666",
+        "freshness": {
+          "source_mode": "LIVE",
+          "observed_at": "2026-07-14T21:00:00+09:00",
+          "watermark": "grants_catalog:62000000-0000-0000-0000-0000000000f1:ec0b9a5230999a7bf5d22836a190f5aeb096aef8a6a4332b1cc4a2af3e253666",
+          "stale_after": "2026-08-13T21:00:00+09:00",
+          "is_stale": false,
+          "missing_fields": [],
+          "completeness_ratio": 1.0
+        }
+      }
+    ],
+    "effect_capability": "PROPOSAL_ONLY",
+    "available_actions": [
+      "prepare_next_round",
+      "cancel"
+    ],
+    "projection_as_of": "2026-07-14T21:00:00+09:00"
+  },
+  "native_run_id": "01a1a56b-1a4b-7c13-95bd-d66cd9ed4145",
+  "result_ref": "3d27b5cd-9171-5a2f-a220-26c5ebadfeee"
+}

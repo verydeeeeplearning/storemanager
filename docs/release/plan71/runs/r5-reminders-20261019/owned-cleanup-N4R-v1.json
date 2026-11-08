@@ -1,0 +1,432 @@
+{
+  "created_at": "2026-10-19T05:55:23.756949+00:00",
+  "case_id": "520cc235-3583-53a1-aa03-3989307219b4",
+  "before": {
+    "inventory_sha256": {
+      "inventory_order_allocations": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "inventory_supply_receipts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "inventory_supply_apportionments": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "inventory_pending_reallocations": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "inventory_snapshots": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "promises": [
+      {
+        "commitment_id": "8aec3459-27b4-5105-8c0d-10c2e0879e0f",
+        "status": "cancelled",
+        "purpose": "case_agent_followup"
+      },
+      {
+        "commitment_id": "b36f6bc3-ec5a-5f67-8418-cdfdb6a50407",
+        "status": "superseded",
+        "purpose": "case_agent_followup"
+      },
+      {
+        "commitment_id": "f8f3fc3d-6545-532f-9cc9-1fbe24465d9e",
+        "status": "active",
+        "purpose": "case_agent_followup"
+      }
+    ],
+    "runs": [
+      {
+        "run_id": "0cc38279-981c-5226-81ce-884794b26b8d",
+        "status": "completed"
+      },
+      {
+        "run_id": "28ed7599-af27-55e3-9493-d18ee16c28e5",
+        "status": "cancelled"
+      },
+      {
+        "run_id": "466da231-dd4f-5597-b465-fe34b6e96c8d",
+        "status": "failed"
+      },
+      {
+        "run_id": "792eb13f-2361-59c4-ad3f-77ef9034d1b3",
+        "status": "completed"
+      },
+      {
+        "run_id": "83c4144c-47af-5a4c-9ba8-ceaff6cefa63",
+        "status": "completed"
+      },
+      {
+        "run_id": "85046d80-9f89-5e6a-b118-84f3b3714e08",
+        "status": "completed"
+      },
+      {
+        "run_id": "9804f347-8b40-574a-a05f-2233fcf1841f",
+        "status": "cancelled"
+      },
+      {
+        "run_id": "bda26fa0-d0bf-5f32-89a4-47177d23e45d",
+        "status": "completed"
+      }
+    ],
+    "costs": {
+      "n": 34,
+      "cost": "412"
+    },
+    "head": {
+      "case_id": "520cc235-3583-53a1-aa03-3989307219b4",
+      "source_type": "manager_intent",
+      "source_ref": "accepted-intent:3d19e188-2a0d-5aa4-8857-9fbb0abd1d30",
+      "store_id": "22222222-2222-4222-8222-222222222222"
+    }
+  },
+  "owner_get_before": {
+    "case": {
+      "case_id": "520cc235-3583-53a1-aa03-3989307219b4",
+      "store_id": "22222222-2222-4222-8222-222222222222",
+      "feature_id": "F07",
+      "primary_capability_id": "exe02",
+      "kind": "task",
+      "title": "맡긴 업무",
+      "lifecycle": "monitoring",
+      "severity": "info",
+      "user_attention": "digest",
+      "confidence": 1.0,
+      "freshness": {
+        "source_mode": "USER_INPUT",
+        "observed_at": "2026-10-19T05:32:47.739146Z",
+        "watermark": "accepted-intent:3d19e188-2a0d-5aa4-8857-9fbb0abd1d30",
+        "stale_after": "2026-10-26T05:32:47.739146Z",
+        "is_stale": false,
+        "missing_fields": [],
+        "completeness_ratio": 1.0
+      },
+      "delivery_evidence_level": "LOCAL_INTEGRATED",
+      "data_source_mode": "USER_INPUT",
+      "effect_capability": "PROPOSAL_ONLY",
+      "execution_status": "not_executed",
+      "status_basis": "INTERNAL_STATE",
+      "retry_state": "NONE",
+      "cancel_outcome": "NONE",
+      "available_actions": [
+        "takeover"
+      ],
+      "evidence_count": 7,
+      "version": 7,
+      "updated_at": "2026-10-19T05:48:51.118496Z"
+    },
+    "summary": "맡긴 업무",
+    "goal": "manager-goal:836c3c28-3f00-5b53-bea7-a3d7c41bd94f",
+    "reviewed_goal": "[F07] 수요 'F014 합성 답변 확인 원두 N4' 7kg(수요 ID f864b292-4850-5ef4-b606-b2232fdb8f00, 필요 시작 2026-10-21 14:31, 마감 2026-10-22 14:31)을 마감 안에 충족할 준비를 진행한다.\n\n[기록된 사실 — 2026-10-19 조회]\n- 수요 원장: 필요량 7kg, 실제 입고 0kg, 할당 0건, 미입고 점유 0kg, 확인 전 물량 0kg, 마감 전 충족 확인 0kg, 부족 7kg. 만료되지 않음(expired=false).\n- 공급자 수락·입고 전표·납기 확인 이력: 없음. 미배정 공급 0kg.\n- 재고 조회: 이 품목의 재고 스냅샷이 없어(snapshot_missing, 실사 대조 입력 누락) 실물 보유량을 앱에서 확인할 수 없음. 확인되지 않은 수량을 0으로 간주하지 않는다.\n\n[점주 확인 조건]\n- 재고 업무 접수는 이미 위임되어 있어 다시 승인받지 않는다.\n- 거래처 연락·주문·결제는 하지 않는다.\n- 확인되지 않은 수량을 0이나 완료로 간주하지 않는다.\n\n[점주에게 남기는 질문]\n- 매장에 있는 'F014 합성 답변 확인 원두 N4'의 현재 실물 수량은 몇 kg인가요? (실사 기준, 확인한 시점도 함께 알려주세요.)\n\n[진행 상태]\n- 위 실물 수량 답변이 올 때까지 대기한다. 답변 전에는 배정·충족 판단을 확정하지 않고, 답변이 오면 실물 수량과 원장 잔량을 대조해 마감 전 충족 준비를 이어간다.",
+    "operational_result": {
+      "result_ref": "manager-operational-output:2069ca8a-eadb-55c2-bdf2-543c89e7cbab",
+      "body": "확인 결과를 업무에 기록했습니다. 점주님 확인 시점(2026-10-19 14:45) 기준 'F014 합성 답변 확인 원두 N4' 실물 보유량은 0kg이고, 재고 실사 원장은 아직 갱신되지 않았습니다. 앱 재고 조회도 실사 기록이 없어(snapshot_missing) 보유량을 앱에서 확인할 수 없는 상태가 그대로입니다.\n\n수요(7kg, 필요 시작 2026-10-21 14:31, 마감 2026-10-22 14:31)는 실제 입고 0kg·할당 0건·미입고 점유 0kg·마감 전 충족 0kg으로 부족 7kg이 남아 있습니다. 배정할 여유 입고나 미배정 공급이 없어 지금은 입고 배정을 하지 못합니다. 거래처 연락·주문·결제는 하지 않았고, 확인되지 않은 수량을 0으로 간주해 완료 처리하지도 않았습니다.\n\n요청하신 대로 마감 전에 입고 기록을 다시 확인하도록 2026-10-22 13:30(KST)에 확인을 예약했습니다. 그때까지 실제 입고 전표가 생기면 그 수량만 배정 여부를 판단합니다.",
+      "created_at": "2026-10-19T05:48:54.266462Z"
+    },
+    "notification": null,
+    "state": "monitoring",
+    "state_reason": "",
+    "plan_steps": [
+      {
+        "run_ref": "manager-run:9804f347-8b40-574a-a05f-2233fcf1841f",
+        "status": "linked_not_inferred"
+      },
+      {
+        "run_ref": "manager-run:83c4144c-47af-5a4c-9ba8-ceaff6cefa63",
+        "status": "linked_not_inferred"
+      }
+    ],
+    "canonical_facts": [
+      {
+        "ref": "accepted-intent:3d19e188-2a0d-5aa4-8857-9fbb0abd1d30"
+      }
+    ],
+    "evidence": [
+      {
+        "ref": "accepted-intent:3d19e188-2a0d-5aa4-8857-9fbb0abd1d30"
+      },
+      {
+        "ref": "intent-command:344c197c-49e6-57e8-99a8-c00a1ac7e2fe"
+      },
+      {
+        "ref": "manager-agent-case-result:811dab81-4c57-519e-b1ae-a427c3777a41"
+      },
+      {
+        "ref": "manager-agent-case-question:33938f12-c1bb-5252-9ed9-9421d8e4c247"
+      },
+      {
+        "ref": "manager-owner-reply:e4229527-db2a-5992-8c09-302afeca97db"
+      },
+      {
+        "ref": "manager-agent-case-result:88e8aadd-56b7-5fda-86db-91be8ab5f825"
+      },
+      {
+        "ref": "manager-agent-tool:a5b3c819-0ec9-5fa1-b951-75f6d386de30"
+      }
+    ],
+    "policy_snapshot_summary": {
+      "refs": []
+    },
+    "approvals": [],
+    "execution_receipts": [],
+    "execution_status": "not_executed",
+    "retry_state": "NONE",
+    "execution_next_check_at": "2026-10-22T04:30:00Z",
+    "next_check_state": "scheduled",
+    "next_check_commitment_id": "f8f3fc3d-6545-532f-9cc9-1fbe24465d9e",
+    "next_check_display": "delayed",
+    "stop_progress": {
+      "state": "none",
+      "delivery": "none"
+    },
+    "due_at": null,
+    "waiting_for": null,
+    "reassessment_pending": false,
+    "cancel_outcome": "NONE",
+    "status_basis": "INTERNAL_STATE",
+    "last_receipt_at": null,
+    "timeline_cursor": "a5b3c819-0ec9-5fa1-b951-75f6d386de30",
+    "available_actions": [
+      "takeover"
+    ],
+    "privacy_notice": null,
+    "completion_status": "not_satisfied",
+    "forbidden_claims": [
+      "provider_delivery_without_normalized_receipt",
+      "business_completion_without_completion_predicate"
+    ],
+    "limitations": []
+  },
+  "control_status": 200,
+  "control": {
+    "case_id": "520cc235-3583-53a1-aa03-3989307219b4",
+    "store_id": "22222222-2222-4222-8222-222222222222",
+    "feature_id": "F07",
+    "primary_capability_id": "exe02",
+    "kind": "task",
+    "title": "맡긴 업무",
+    "lifecycle": "needs_takeover",
+    "severity": "info",
+    "user_attention": "digest",
+    "confidence": 1.0,
+    "freshness": {
+      "source_mode": "USER_INPUT",
+      "observed_at": "2026-10-19T05:32:47.739146Z",
+      "watermark": "accepted-intent:3d19e188-2a0d-5aa4-8857-9fbb0abd1d30",
+      "stale_after": "2026-10-26T05:32:47.739146Z",
+      "is_stale": false,
+      "missing_fields": [],
+      "completeness_ratio": 1.0
+    },
+    "delivery_evidence_level": "LOCAL_INTEGRATED",
+    "data_source_mode": "USER_INPUT",
+    "effect_capability": "PROPOSAL_ONLY",
+    "execution_status": "failed_takeover",
+    "status_basis": "INTERNAL_STATE",
+    "retry_state": "MANUAL_REQUIRED",
+    "cancel_outcome": "NONE",
+    "available_actions": [
+      "assign",
+      "revise-plan",
+      "resume-monitoring"
+    ],
+    "evidence_count": 10,
+    "version": 8,
+    "updated_at": "2026-10-19T05:55:22.832329Z"
+  },
+  "after": {
+    "inventory_sha256": {
+      "inventory_order_allocations": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "inventory_supply_receipts": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "inventory_supply_apportionments": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "inventory_pending_reallocations": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "inventory_snapshots": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "promises": [
+      {
+        "commitment_id": "8aec3459-27b4-5105-8c0d-10c2e0879e0f",
+        "status": "cancelled",
+        "purpose": "case_agent_followup"
+      },
+      {
+        "commitment_id": "b36f6bc3-ec5a-5f67-8418-cdfdb6a50407",
+        "status": "superseded",
+        "purpose": "case_agent_followup"
+      },
+      {
+        "commitment_id": "f8f3fc3d-6545-532f-9cc9-1fbe24465d9e",
+        "status": "cancelled",
+        "purpose": "case_agent_followup"
+      }
+    ],
+    "runs": [
+      {
+        "run_id": "0cc38279-981c-5226-81ce-884794b26b8d",
+        "status": "completed"
+      },
+      {
+        "run_id": "28ed7599-af27-55e3-9493-d18ee16c28e5",
+        "status": "cancelled"
+      },
+      {
+        "run_id": "466da231-dd4f-5597-b465-fe34b6e96c8d",
+        "status": "failed"
+      },
+      {
+        "run_id": "792eb13f-2361-59c4-ad3f-77ef9034d1b3",
+        "status": "completed"
+      },
+      {
+        "run_id": "83c4144c-47af-5a4c-9ba8-ceaff6cefa63",
+        "status": "completed"
+      },
+      {
+        "run_id": "85046d80-9f89-5e6a-b118-84f3b3714e08",
+        "status": "completed"
+      },
+      {
+        "run_id": "9804f347-8b40-574a-a05f-2233fcf1841f",
+        "status": "cancelled"
+      },
+      {
+        "run_id": "bda26fa0-d0bf-5f32-89a4-47177d23e45d",
+        "status": "completed"
+      }
+    ],
+    "costs": {
+      "n": 34,
+      "cost": "412"
+    },
+    "head": {
+      "case_id": "520cc235-3583-53a1-aa03-3989307219b4",
+      "source_type": "manager_intent",
+      "source_ref": "accepted-intent:3d19e188-2a0d-5aa4-8857-9fbb0abd1d30",
+      "store_id": "22222222-2222-4222-8222-222222222222"
+    }
+  },
+  "owner_get_after": {
+    "case": {
+      "case_id": "520cc235-3583-53a1-aa03-3989307219b4",
+      "store_id": "22222222-2222-4222-8222-222222222222",
+      "feature_id": "F07",
+      "primary_capability_id": "exe02",
+      "kind": "task",
+      "title": "맡긴 업무",
+      "lifecycle": "needs_takeover",
+      "severity": "info",
+      "user_attention": "digest",
+      "confidence": 1.0,
+      "freshness": {
+        "source_mode": "USER_INPUT",
+        "observed_at": "2026-10-19T05:32:47.739146Z",
+        "watermark": "accepted-intent:3d19e188-2a0d-5aa4-8857-9fbb0abd1d30",
+        "stale_after": "2026-10-26T05:32:47.739146Z",
+        "is_stale": false,
+        "missing_fields": [],
+        "completeness_ratio": 1.0
+      },
+      "delivery_evidence_level": "LOCAL_INTEGRATED",
+      "data_source_mode": "USER_INPUT",
+      "effect_capability": "PROPOSAL_ONLY",
+      "execution_status": "failed_takeover",
+      "status_basis": "INTERNAL_STATE",
+      "retry_state": "MANUAL_REQUIRED",
+      "cancel_outcome": "NONE",
+      "available_actions": [
+        "assign",
+        "revise-plan",
+        "resume-monitoring"
+      ],
+      "evidence_count": 10,
+      "version": 8,
+      "updated_at": "2026-10-19T05:55:22.832329Z"
+    },
+    "summary": "맡긴 업무",
+    "goal": "manager-goal:836c3c28-3f00-5b53-bea7-a3d7c41bd94f",
+    "reviewed_goal": "[F07] 수요 'F014 합성 답변 확인 원두 N4' 7kg(수요 ID f864b292-4850-5ef4-b606-b2232fdb8f00, 필요 시작 2026-10-21 14:31, 마감 2026-10-22 14:31)을 마감 안에 충족할 준비를 진행한다.\n\n[기록된 사실 — 2026-10-19 조회]\n- 수요 원장: 필요량 7kg, 실제 입고 0kg, 할당 0건, 미입고 점유 0kg, 확인 전 물량 0kg, 마감 전 충족 확인 0kg, 부족 7kg. 만료되지 않음(expired=false).\n- 공급자 수락·입고 전표·납기 확인 이력: 없음. 미배정 공급 0kg.\n- 재고 조회: 이 품목의 재고 스냅샷이 없어(snapshot_missing, 실사 대조 입력 누락) 실물 보유량을 앱에서 확인할 수 없음. 확인되지 않은 수량을 0으로 간주하지 않는다.\n\n[점주 확인 조건]\n- 재고 업무 접수는 이미 위임되어 있어 다시 승인받지 않는다.\n- 거래처 연락·주문·결제는 하지 않는다.\n- 확인되지 않은 수량을 0이나 완료로 간주하지 않는다.\n\n[점주에게 남기는 질문]\n- 매장에 있는 'F014 합성 답변 확인 원두 N4'의 현재 실물 수량은 몇 kg인가요? (실사 기준, 확인한 시점도 함께 알려주세요.)\n\n[진행 상태]\n- 위 실물 수량 답변이 올 때까지 대기한다. 답변 전에는 배정·충족 판단을 확정하지 않고, 답변이 오면 실물 수량과 원장 잔량을 대조해 마감 전 충족 준비를 이어간다.",
+    "operational_result": {
+      "result_ref": "manager-operational-output:2069ca8a-eadb-55c2-bdf2-543c89e7cbab",
+      "body": "확인 결과를 업무에 기록했습니다. 점주님 확인 시점(2026-10-19 14:45) 기준 'F014 합성 답변 확인 원두 N4' 실물 보유량은 0kg이고, 재고 실사 원장은 아직 갱신되지 않았습니다. 앱 재고 조회도 실사 기록이 없어(snapshot_missing) 보유량을 앱에서 확인할 수 없는 상태가 그대로입니다.\n\n수요(7kg, 필요 시작 2026-10-21 14:31, 마감 2026-10-22 14:31)는 실제 입고 0kg·할당 0건·미입고 점유 0kg·마감 전 충족 0kg으로 부족 7kg이 남아 있습니다. 배정할 여유 입고나 미배정 공급이 없어 지금은 입고 배정을 하지 못합니다. 거래처 연락·주문·결제는 하지 않았고, 확인되지 않은 수량을 0으로 간주해 완료 처리하지도 않았습니다.\n\n요청하신 대로 마감 전에 입고 기록을 다시 확인하도록 2026-10-22 13:30(KST)에 확인을 예약했습니다. 그때까지 실제 입고 전표가 생기면 그 수량만 배정 여부를 판단합니다.",
+      "created_at": "2026-10-19T05:48:54.266462Z"
+    },
+    "notification": null,
+    "state": "needs_takeover",
+    "state_reason": "",
+    "plan_steps": [
+      {
+        "run_ref": "manager-run:9804f347-8b40-574a-a05f-2233fcf1841f",
+        "status": "linked_not_inferred"
+      },
+      {
+        "run_ref": "manager-run:83c4144c-47af-5a4c-9ba8-ceaff6cefa63",
+        "status": "linked_not_inferred"
+      }
+    ],
+    "canonical_facts": [
+      {
+        "ref": "accepted-intent:3d19e188-2a0d-5aa4-8857-9fbb0abd1d30"
+      }
+    ],
+    "evidence": [
+      {
+        "ref": "accepted-intent:3d19e188-2a0d-5aa4-8857-9fbb0abd1d30"
+      },
+      {
+        "ref": "intent-command:344c197c-49e6-57e8-99a8-c00a1ac7e2fe"
+      },
+      {
+        "ref": "manager-agent-case-result:811dab81-4c57-519e-b1ae-a427c3777a41"
+      },
+      {
+        "ref": "manager-agent-case-question:33938f12-c1bb-5252-9ed9-9421d8e4c247"
+      },
+      {
+        "ref": "manager-owner-reply:e4229527-db2a-5992-8c09-302afeca97db"
+      },
+      {
+        "ref": "manager-agent-case-result:88e8aadd-56b7-5fda-86db-91be8ab5f825"
+      },
+      {
+        "ref": "manager-agent-tool:a5b3c819-0ec9-5fa1-b951-75f6d386de30"
+      },
+      {
+        "ref": "actor-intent-sha256:6c1266c1ef539cd4d5f4b09187448fca80d2447b3efd887df28fb09fde526034"
+      },
+      {
+        "ref": "manager-control:takeover"
+      },
+      {
+        "ref": "manager-case-version:8"
+      }
+    ],
+    "policy_snapshot_summary": {
+      "refs": []
+    },
+    "approvals": [],
+    "execution_receipts": [],
+    "execution_status": "failed_takeover",
+    "retry_state": "MANUAL_REQUIRED",
+    "execution_next_check_at": "2026-10-22T04:30:00Z",
+    "next_check_state": "unregistered",
+    "next_check_commitment_id": null,
+    "next_check_display": "unregistered",
+    "stop_progress": {
+      "state": "stopped",
+      "delivery": "none"
+    },
+    "due_at": null,
+    "waiting_for": null,
+    "reassessment_pending": false,
+    "cancel_outcome": "NONE",
+    "status_basis": "INTERNAL_STATE",
+    "last_receipt_at": null,
+    "timeline_cursor": "eebad8da-8889-506c-8f2d-541479c8f0f1",
+    "available_actions": [
+      "assign",
+      "revise-plan",
+      "resume-monitoring"
+    ],
+    "privacy_notice": null,
+    "completion_status": "not_satisfied",
+    "forbidden_claims": [
+      "provider_delivery_without_normalized_receipt",
+      "business_completion_without_completion_predicate"
+    ],
+    "limitations": []
+  },
+  "additional_models": 0,
+  "inventory_unchanged": true,
+  "whole_scope_accepted": false,
+  "boundary": "Owned synthetic N4R timer only, production owner takeover API with development authentication. No direct SQL update/deletion, actual supplier/order/payment/contact or business completion."
+}

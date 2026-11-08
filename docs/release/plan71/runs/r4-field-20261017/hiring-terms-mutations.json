@@ -1,0 +1,89 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 32,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "reaccept_overwrites_hire_date",
+      "file": "src/infrastructure/api/invitations.py",
+      "detected": true,
+      "tests": 32,
+      "failed_tests": [
+        "test_a_second_invitation_keeps_the_first_hire_date"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "reaccept_can_clear_minor",
+      "file": "src/infrastructure/api/invitations.py",
+      "detected": true,
+      "tests": 32,
+      "failed_tests": [
+        "test_a_second_invitation_cannot_clear_the_minor_flag"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "wage_erased_by_wageless_invitation",
+      "file": "src/infrastructure/api/invitations.py",
+      "detected": true,
+      "tests": 32,
+      "failed_tests": [
+        "test_a_second_invitation_keeps_the_confirmed_wage_unless_the_owner_sets_a_new_one"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "owner_date_never_replaces_existing",
+      "file": "src/infrastructure/api/invitations.py",
+      "detected": true,
+      "tests": 32,
+      "failed_tests": [
+        "test_the_invitation_carries_the_confirmed_hire_date_and_wage_into_the_staff_row",
+        "test_the_invitee_cannot_replace_the_confirmed_hire_date",
+        "test_a_second_invitation_keeps_the_first_hire_date",
+        "test_a_second_invitation_cannot_clear_the_minor_flag",
+        "test_a_second_invitation_keeps_the_confirmed_wage_unless_the_owner_sets_a_new_one"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "different_submitted_date_ignored",
+      "file": "src/infrastructure/api/invitations.py",
+      "detected": true,
+      "tests": 32,
+      "failed_tests": [
+        "test_the_invitee_cannot_replace_the_confirmed_hire_date"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "missing_date_defaults_silently",
+      "file": "src/infrastructure/api/invitations.py",
+      "detected": true,
+      "tests": 32,
+      "failed_tests": [
+        "test_an_invitation_without_a_confirmed_hire_date_still_needs_the_invitee_date"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "manager_may_set_terms",
+      "file": "src/infrastructure/api/invitations.py",
+      "detected": false,
+      "tests": 32,
+      "failed_tests": [],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/infrastructure/api/invitations.py": "fad7ea79d6ee3fb4ac6c42a57c34d38ae47656a9a0bc1ffee5dfbb35a8ffe3a0",
+    "test/integration/test_staff_hiring_terms_pg.py": "c573a9af0d0e9d9d9d1dd759a3da772b1ad51479677d947d677974da89c8db17",
+    "test/integration/test_staff_invitations_pg.py": "568887b8aad0c292a9d02c4a88b6c1bc0e1570dfb4e132d07fe4df8935c4ba48"
+  }
+}

@@ -1,0 +1,84 @@
+import json
+import os
+import shutil
+import subprocess
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = Path(__file__).resolve().parent
+PLAN = OUT / 'approved-trial.json'
+trial = json.loads(PLAN.read_text('utf-8-sig'))
+GCLOUD = shutil.which('gcloud.cmd')
+TF = shutil.which('terraform')
+assert GCLOUD and TF
+project = trial['project_id']
+assert project.startswith('storeos-p76-stg-261105-') and len(project) <= 30
+
+def save():
+    PLAN.write_text(json.dumps(trial, ensure_ascii=False, indent=2), 'utf-8')
+
+def gcloud(*args, timeout=900):
+    result = subprocess.run([GCLOUD, *args, '--quiet'], cwd=ROOT, capture_output=True, text=True,
+                            encoding='utf-8', timeout=timeout,
+                            env=os.environ | {'CLOUDSDK_CORE_DISABLE_PROMPTS':'1','PYTHONUTF8':'1'})
+    if result.returncode:
+        raise RuntimeError(result.stderr[-5000:])
+    return result.stdout
+
+def terraform(*args):
+    token = gcloud('auth','print-access-token').strip()
+    env = os.environ | {'GOOGLE_OAUTH_ACCESS_TOKEN':token, 'TF_DATA_DIR':str(OUT/'terraform-data'),
+                        'TF_IN_AUTOMATION':'1','TF_INPUT':'0'}
+    env.pop('TF_LOG',None)
+    name = args[0]
+    with (OUT / ('terraform-' + name + '.log')).open('w',encoding='utf-8') as stream:
+        code = subprocess.run([TF,'-chdir='+str(ROOT/'infra/terraform/envs/staging'),*args],
+                              cwd=ROOT, env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=1200).returncode
+    if code:
+        raise RuntimeError('terraform ' + name + ' failed; inspect its local log')
+
+actual = json.loads(gcloud('projects','describe',project,'--format=json'))
+assert actual['projectId']==project and actual['labels']['trial']==trial['trial_id']
+assert actual['lifecycleState']=='ACTIVE'
+trial['project_number']=actual['projectNumber']
+(OUT/'new-project.json').write_text(json.dumps(actual,indent=2),'utf-8')
+trial['billing_clock_started_at']=datetime.now(UTC).isoformat()
+trial['expires_at']=(datetime.now(UTC)+timedelta(hours=2)).isoformat()
+save()
+print('Linking approved billing account to the new trial project.',flush=True)
+gcloud('billing','projects','link',project,'--billing-account='+trial['billing_account_id'])
+(OUT/'billing-link.json').write_text(gcloud('billing','projects','describe',project,'--format=json'),'utf-8')
+print('Enabling APIs only on the new trial project.',flush=True)
+gcloud('services','enable','serviceusage.googleapis.com','cloudresourcemanager.googleapis.com',
+       'compute.googleapis.com','iam.googleapis.com','iamcredentials.googleapis.com',
+       'artifactregistry.googleapis.com','run.googleapis.com','secretmanager.googleapis.com',
+       'servicenetworking.googleapis.com','sqladmin.googleapis.com','storage.googleapis.com','--project='+project)
+trial['state_bucket']=project+'-tfstate'
+save()
+print('Preparing separate Seoul state bucket.',flush=True)
+gcloud('storage','buckets','create','gs://'+trial['state_bucket'],'--project='+project,
+       '--location=asia-northeast3','--uniform-bucket-level-access','--public-access-prevention','--soft-delete-duration=0')
+gcloud('storage','buckets','update','gs://'+trial['state_bucket'],'--versioning')
+tfvars={'provision':True,'project_id':project,'project_number':trial['project_number'],
+        'approval':{'gcp_contact':True,'resource_create':True,'budget_ref':trial['approval_ref'],
+                    'trial_ref':trial['trial_id'],'expires_at':trial['expires_at'],'cleanup_ref':trial['approval_ref']},
+        'runtime':{'enabled':False,'migration_enabled':False,'execution_enabled':False}}
+(OUT/'trial.tfvars.json').write_text(json.dumps(tfvars,indent=2),'utf-8')
+print('Initializing and preparing the real provider plan; no SQL apply yet.',flush=True)
+terraform('init','-reconfigure','-input=false','-lockfile=readonly','-backend-config=bucket='+trial['state_bucket'])
+terraform('plan','-input=false','-var-file='+str(OUT/'trial.tfvars.json'),'-out='+str(OUT/'base.tfplan'))
+token = gcloud('auth','print-access-token').strip()
+env = os.environ | {'GOOGLE_OAUTH_ACCESS_TOKEN':token,'TF_DATA_DIR':str(OUT/'terraform-data')}
+result = subprocess.run([TF,'-chdir='+str(ROOT/'infra/terraform/envs/staging'),'show','-json',str(OUT/'base.tfplan')],
+                        capture_output=True,text=True,encoding='utf-8',env=env,check=True)
+(OUT/'base-plan.json').write_text(result.stdout,'utf-8')
+plan = json.loads(result.stdout)
+changes=[{'address':r['address'],'type':r['type'],'actions':r['change']['actions']} for r in plan['resource_changes']]
+assert all(row['actions'] in (['create'],['no-op'],['read']) for row in changes)
+assert not any(row['type'] in {'google_cloud_run_v2_service','google_cloud_run_v2_job','google_sql_user'} for row in changes)
+(OUT/'base-plan-summary.json').write_text(json.dumps(changes,indent=2),'utf-8')
+trial['base_plan_prepared_at']=datetime.now(UTC).isoformat()
+save()
+print(json.dumps({'project_id':project,'project_number':trial['project_number'],'expires_at':trial['expires_at'],
+                  'create_count':sum(r['actions']==['create'] for r in changes),'sql_applied':False},ensure_ascii=False),flush=True)

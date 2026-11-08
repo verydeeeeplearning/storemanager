@@ -11,6 +11,7 @@
  */
 import { describeStop, measureFocusRings, MIN_FOCUS_CONTRAST } from '../fixtures/focus-ring';
 import { expect, test } from '../fixtures/seed-state';
+import { contrast } from '../../web/lib/contrast';
 
 /*
   🔒 **정거장 하한을 화면마다 적는다.** 이것이 이 spec 의 양성 대조다 — Tab 이 안 먹었거나
@@ -66,7 +67,7 @@ for (const { path: surface, minStops } of SURFACES) {
   });
 }
 
-test('포커스 링이 놓이는 면은 다섯 가지뿐이다 — 새 면이 생기면 대비를 다시 재라', async ({ page }) => {
+test('공통 작업 공간을 포함한 여섯 바탕에서 포커스 대비를 유지한다', async ({ page }) => {
   /*
     🔒 이 검사가 지키는 사실: `--focus-ring` 값은 **링이 실제로 놓이는 면 전부**에 대해
        골랐다(2026-09-14 팔레트 되돌림 뒤 재측정 최소 7.40:1). 새 틴트 배경이 생기면 그 계산이 낡는다 — 여기서 먼저 빨개져야
@@ -79,11 +80,17 @@ test('포커스 링이 놓이는 면은 다섯 가지뿐이다 — 새 면이 �
     'rgb(238, 240, 243)',  // --rail-bg
     'rgb(254, 226, 226)',  // --st-error-bg (긴급 카드)
     'rgb(251, 239, 233)',  // --brand-bg
+    'rgb(243, 244, 246)',  // --st-sys-bg: shared workspace canvas
   ]);
 
   const seen = new Set<string>();
   for (const surface of ['/today', '/ops', '/store', '/settings/policy', '/onboarding']) {
     await page.goto(surface);
+    const tokens = await page.evaluate(() => {
+      const style = getComputedStyle(document.documentElement);
+      return { ring: style.getPropertyValue('--focus-ring').trim(), canvas: style.getPropertyValue('--st-sys-bg').trim() };
+    });
+    expect(contrast(tokens.ring, tokens.canvas)).toBeGreaterThanOrEqual(MIN_FOCUS_CONTRAST);
     const { checked, stops } = await measureFocusRings(page);
     expect(checked, `${surface} 에서 탭 정거장을 못 찾았다`).toBeGreaterThan(2);
     for (const stop of stops) seen.add(stop.surfaceRgb);

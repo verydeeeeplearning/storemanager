@@ -1,0 +1,83 @@
+{
+  "boundary": "Isolated scratch source. HTTP fixtures only for browser/integration. No real backend writes or model calls.",
+  "unit": {
+    "files": 23,
+    "passed": 217,
+    "new_prepare_cases": 9,
+    "exit": 0
+  },
+  "web_types_exit": 0,
+  "browser_types_exit": 0,
+  "targeted_lint_exit": 0,
+  "browser": {
+    "startTime": "2026-10-24T19:22:43.183Z",
+    "duration": 20606.121,
+    "expected": 2,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "request_evidence": [
+    "fixture-request-order.json",
+    "fixture-idempotent-retry.json"
+  ],
+  "patch_check_exit": 0,
+  "owned_preview": "33391 started and stopped; original 33381 untouched",
+  "original_source_check": "original-source-unchanged.json",
+  "full_release_gate": "Not run in scratch; parent must apply after source freeze and run required gates.",
+  "final_task_priority": {
+    "unit_files": 4,
+    "passed": 20,
+    "new_prepare_cases": 10,
+    "unit_exit": 0,
+    "web_types_exit": 0,
+    "lint_exit": 0,
+    "upstream_exclusion": "targetCaseId is undefined whenever workflowContext exists; selectedWorkflow and draftContent already exclude active Task targets. No upstream behavior changed.",
+    "defensive_guard": "Task target excludes local workflow selection, preparation, and durable workflow metadata spread."
+  },
+  "production_build": {
+    "default": {
+      "command": "pnpm --dir web build",
+      "exit": 1,
+      "reason": "Turbopack refuses dependency junction outside scratch filesystem root",
+      "log": "production-build.log"
+    },
+    "webpack": {
+      "command": "pnpm --dir web build --webpack",
+      "exit": 0,
+      "compiled": true,
+      "typescript": true,
+      "static_pages": 86,
+      "build_id": "YGc--zJ1waeUOTxf9nJ9E",
+      "log": "production-build-webpack-final.log"
+    },
+    "webpack_before_page_fixes": {
+      "command": "pnpm --dir web build --webpack",
+      "exit": 1,
+      "compiled": true,
+      "reason": "Existing unchanged ManagerPage optional default props is incompatible with generated production PageProps",
+      "source": "web/app/manager/page.tsx:29",
+      "source_sha256": "4e58ee1c6cfcf0b9c9cdbd49d87f2fc6af4dc318e5980fade850b719ce4ca0de",
+      "original_identical": true,
+      "log": "production-build-webpack.log"
+    },
+    "webpack_after_manager_fix": {
+      "exit": 1,
+      "compiled": true,
+      "reason": "Same existing whole-props default error in WorkPage",
+      "log": "production-build-webpack-page-fix.log"
+    }
+  },
+  "source_manifest": "final-web-source-manifest.json",
+  "final_page_contract": {
+    "files": 6,
+    "tests": 33,
+    "unit_exit": 0,
+    "web_types_exit": 0,
+    "lint_exit": 0,
+    "log": "final-page-contract-validation.log",
+    "caller_inventory": "Only ManagerPage() direct test needed {}; two WorkPage direct calls already supplied objects. Whole-props defaults removed; optional searchParams unchanged."
+  },
+  "final_patch_file_count": 8,
+  "final_source_manifest": "final-web-source-manifest.json"
+}

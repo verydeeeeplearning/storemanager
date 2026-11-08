@@ -31,9 +31,15 @@ from src.infrastructure.billing.collection_worker import (  # noqa: E402
     PostgresCollectionAuthorizationStore,
     RecurringBillingWorker,
 )
+from src.infrastructure.billing.key_revocations import PostgresBillingKeyRevocations  # noqa: E402
 from src.infrastructure.billing.policy import PostgresBillingPolicyStore  # noqa: E402
 from src.infrastructure.billing.recurring import PostgresRecurringBillingService  # noqa: E402
+from src.infrastructure.drivers.payment_gateway import BillingKeyPaymentGateway  # noqa: E402
 from src.infrastructure.drivers.recurring_billing import TossRecurringChargeGateway  # noqa: E402
+from src.infrastructure.drivers.toss_billing import (  # noqa: E402
+    TOSS_API_BASE_URL,
+    TossBillingKeyTransport,
+)
 
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
@@ -170,16 +176,23 @@ def main(argv: Sequence[str] | None = None, *, environ: Mapping[str, str] | None
         gateway = TossRecurringChargeGateway(
             secret_key=key, authorizations=store, base_url=base_url
         )
+        key_transport = TossBillingKeyTransport(
+            secret_key=key, base_url=base_url or TOSS_API_BASE_URL
+        )
         try:
+            cleanup = PostgresBillingKeyRevocations(
+                connect, BillingKeyPaymentGateway(key_transport).cancel
+            ).run_once(limit=args.limit)
             worker = RecurringBillingWorker(
                 connect,
                 PostgresRecurringBillingService(connect, gateway),
                 collection_enabled=enabled == "1",
             )
             result = worker.run_once(limit=args.limit)
-            print(json.dumps(asdict(result)))
-            return 1 if result.errors or result.unresolved else 0
+            print(json.dumps({**asdict(result), "key_revocations": asdict(cleanup)}))
+            return 1 if result.errors or result.unresolved or cleanup.unresolved else 0
         finally:
+            key_transport.client.close()
             gateway.close()
     except Exception as exc:  # noqa: BLE001 - DSNs/keys/provider URLs must not reach job logs
         print(json.dumps({"error": "billing_worker_failed", "kind": type(exc).__name__}))

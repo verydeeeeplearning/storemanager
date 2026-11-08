@@ -1,0 +1,98 @@
+{
+  "at": "2026-10-19T10:15:51.845395+00:00",
+  "stage_root": "C:\\Users\\aquap\\.codex\\worktrees\\plan71-tax-recovery\\내 가게 매니저",
+  "owned_sources": [
+    "src/domain/value_objects/driver_data.py",
+    "src/domain/entities/grant.py",
+    "test/harness/test_domain_import_order.py"
+  ],
+  "source_sha256": {
+    "src/domain/value_objects/driver_data.py": "c8b2364f62316195563bceb7b8d5f93f8ddbbab9876be3911b2cf909f9c96c2d",
+    "src/domain/entities/grant.py": "c765b0adea867dced9dfe06ca52a49f62b0663f9ed0c60a799c311238addf3ae",
+    "test/harness/test_domain_import_order.py": "cfdcc1f6620d2725696df9749c5ded9db6d3ba5da23befe476d988c99dfd9629"
+  },
+  "base_w_sha256": {
+    "src/domain/value_objects/driver_data.py": "a88a7b227ca2e58354a90bdb1cff569e4a3a5c9c1774ba4a9ab1b32efaf9d379",
+    "src/domain/entities/grant.py": "6d8fb507a21b9d6123007e0f44d884e9b1ad0922aa9e649f6282d04ace75b9c1",
+    "test/harness/test_domain_import_order.py": "41a5056a871f80c302d22e139bdf8fbafa60ed4528f9c79c4d95a58708cd5104"
+  },
+  "trigger": "W full v3 failed after5176passed when the actual installed replay server cold-imported the product container; circular driver_data→entities.grant→entities.write→ports.adapters→driver_data.",
+  "change": "Move the existing shared axis tuple into driver_data value objects and preserve the entities.grant public re-export; extend the existing cold-import sentinel with the two actual failing entry points. No new module or parser.",
+  "public_tuple_and_order_unchanged": true,
+  "public_reexport_same_object": true,
+  "red": {
+    "tests": 1,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  "unit_harness": {
+    "tests": 38,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "actual_pg": {
+    "tests": 25,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "versions": {
+    "langgraph": "1.2.11",
+    "langgraph-cli": "0.4.33",
+    "langgraph-api": "0.13.3",
+    "langchain": "1.3.15",
+    "deepagents": "0.7.5"
+  },
+  "actual_installed_http": "Boot, 401without grant, schema/thread/read-only run/state200, other grant404, forbidden assistant/stateless runs403, one-use replay rejection and current membership revocation401.",
+  "work_effect_counts_unchanged": [
+    "graph_runs",
+    "outbox",
+    "agent_store",
+    "agent_wakeup_commitments",
+    "manager_cases"
+  ],
+  "actual_server_log": {
+    "path": "C:\\Users\\aquap\\AppData\\Local\\Temp\\pytest-of-aquap\\pytest-6270\\test_installed_server_enforces0\\server.log",
+    "sha256": "15484d81eea090e95f9e485b55a910bfcebe0ebbb162fc87878b630694e00f80"
+  },
+  "earlier_setup_failure": "Server PG v1 used a governance DB name and correctly hit the isolated-evaluation ledger guard. A fresh owned storeos_plan71_eval_cold_import_20261019 DB was used for v2 without changing that guard.",
+  "static": "Passed Ruff/check-format2603 and mypy967 source files.",
+  "boundary": "Actual installed LangGraph server/HTTP and local PG; synthetic ScriptedChatModel/read sources, tracing disabled and no paid provider keys. This is bootstrap/replay verification, not live-model operator or received Agent trace acceptance.",
+  "model_calls_to_paid_provider": 0,
+  "actual_model_cost_krw": 8109,
+  "native_additional_reservation_krw": 55,
+  "w_644_unchanged": true,
+  "w_integrated": false,
+  "combined_candidate_integrated": false,
+  "whole_accepted": false,
+  "archive": {
+    "path": "cold-import-stage-v1.zip",
+    "sha256": "39738f33af60072247a0fe55180f103b4bcea8fe0d25708f55f4c4747150dae3",
+    "entries": {
+      "source/src/domain/value_objects/driver_data.py": "c8b2364f62316195563bceb7b8d5f93f8ddbbab9876be3911b2cf909f9c96c2d",
+      "W-base/src/domain/value_objects/driver_data.py": "a88a7b227ca2e58354a90bdb1cff569e4a3a5c9c1774ba4a9ab1b32efaf9d379",
+      "source/src/domain/entities/grant.py": "c765b0adea867dced9dfe06ca52a49f62b0663f9ed0c60a799c311238addf3ae",
+      "W-base/src/domain/entities/grant.py": "6d8fb507a21b9d6123007e0f44d884e9b1ad0922aa9e649f6282d04ace75b9c1",
+      "source/test/harness/test_domain_import_order.py": "cfdcc1f6620d2725696df9749c5ded9db6d3ba5da23befe476d988c99dfd9629",
+      "W-base/test/harness/test_domain_import_order.py": "41a5056a871f80c302d22e139bdf8fbafa60ed4528f9c79c4d95a58708cd5104",
+      "stage-evidence/tmp/cold-import-checkpoint-v1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stage-evidence/tmp/cold-import-entry-green-v1.log": "9ef56ee9dc2ba70440409d7312449d0f94a8d8796fa7c273933f6ceac008c697",
+      "stage-evidence/tmp/cold-import-entry-green-v1.xml": "0c78d24673c1ef789e0eac658909c48fbdf3655c006bdc0bf7a7404d8b88ad7d",
+      "stage-evidence/tmp/cold-import-entry-red-v1.log": "2cb656fb36a5c5963d7bbdc7f4ce317720c80e14ab8a8a839622a40e0774d67a",
+      "stage-evidence/tmp/cold-import-entry-red-v1.xml": "e75d62b9f6880791b880aebbeef589d919918fe5477485ae5747e957c05d1f56",
+      "stage-evidence/tmp/cold-import-eval-db-created-v1.json": "05b2d05f766cb495ec924cc8ddf65c87400984a667d3692817d7fe1ca1a709ca",
+      "stage-evidence/tmp/cold-import-server-pg-v1.log": "91cf79cee6c2753b06a900c574e8f129bbda9e21aadc9c844e6fd9bcc4487375",
+      "stage-evidence/tmp/cold-import-server-pg-v1.xml": "65dbaebb966d3bebe75b02938ffe9c528bd8fdb57a8e8ee8802b1ddedf298b8b",
+      "stage-evidence/tmp/cold-import-server-pg-v2.log": "3b3ee889154f25455f5f25a513ed5d526e1fc192c8077dd4ddb04a860e58edce",
+      "stage-evidence/tmp/cold-import-server-pg-v2.xml": "97dbbd37f7c45f0a21a23c8ab47ed0403a49b0d8a6f973194a7ec7fd00d16235",
+      "stage-evidence/tmp/cold-import-server-versions-v1.log": "aec8ed901b78e5f07a5a03fdbcba2a3fed62b5941de939dd710e8fbc8ff74bd9",
+      "stage-evidence/tmp/cold-import-stage-static-v1.log": "0349529d1ba2a8076266eaf7f041d16dd03bddc99fe4225ad8eeba207c37ddc2",
+      "actual-sdk-server/server.log": "15484d81eea090e95f9e485b55a910bfcebe0ebbb162fc87878b630694e00f80",
+      "actual-sdk-server/langgraph.json": "d3d975ea63d7f44ae4fb20cf9b5eb8c3f1fced97704941ae13cae6322b3dd69b",
+      "W-failure/native-billing-w-full-failures-v3.jsonl": "70a16897ef538190d7965e17237295e5bb546378b4041959a2067c5dcd501bda",
+      "tools/archive_cold_import_stage_v1.py.txt": "d47a59eb7363863a1dfc6b58541dd0cec6197e5763c0034aa260b021f7a6804f"
+    }
+  }
+}

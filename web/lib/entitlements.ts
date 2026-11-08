@@ -65,6 +65,24 @@ export function featureLabel(feature: string): string {
   return FEATURE_LABEL[feature] ?? feature;
 }
 
+// Describe the destination's existing read/preview scope without promising external execution.
+const FEATURE_SUMMARY: Record<string, string> = {
+  F01: '확인할 일과 매니저의 처리 상태를 확인합니다.',
+  F02: '점검 항목의 수행 상태와 예외를 확인합니다.',
+  F03: '직원 근무 일정과 빈자리를 확인합니다.',
+  F04: '출퇴근 기록과 정정 요청을 확인합니다.',
+  F05: '상품의 직접 원가와 마진을 확인합니다.',
+  F06: '지원사업 공고와 적합 여부를 확인합니다.',
+  F07: '재고 상태와 발주 후보를 확인합니다.',
+  F08: '고객 문의와 답변 초안을 확인합니다.',
+  F09: '접수된 사고와 처리 상태를 확인합니다.',
+  F10: '캠페인 기회와 미리보기를 확인합니다.',
+};
+
+export function featureSummary(feature: string): string | null {
+  return FEATURE_SUMMARY[feature] ?? null;
+}
+
 /**
  * 기능 코드 → 허브 카드 아이콘 (2026-08-26).
  *

@@ -1,0 +1,11 @@
+{
+  "at": "2026-10-24T23:36:16.471935+00:00",
+  "scanned_text_files": 152,
+  "credential_names": [
+    "DEEPSEEK_API_KEY",
+    "LANGFUSE_PUBLIC_KEY",
+    "LANGFUSE_SECRET_KEY"
+  ],
+  "findings": [],
+  "boundary": "Exact known provider/collector credential-value scan of local text evidence only; values are never printed. Not a general DLP or binary/cookie scan."
+}

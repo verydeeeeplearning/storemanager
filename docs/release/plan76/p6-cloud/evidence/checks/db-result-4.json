@@ -1,0 +1,39 @@
+{
+  "attempt": 4,
+  "execution": "projects/storeos-p76-stg-261105-7abde5/locations/asia-northeast3/jobs/storeos-stg-db-qualification/executions/storeos-stg-db-qualification-6l99h",
+  "operation_error": null,
+  "observation": {
+    "purpose": "readonly_connection_checks",
+    "production_migration_complete": false,
+    "executable_digest": "sha256:fea02c49fba06a219677c6e6f4a76a5e4f0e5ec1d360b10d2f940478e9be6763",
+    "server_version": "16.15",
+    "schema_migrations": 155,
+    "scram_verified": true,
+    "admin_role": [
+      "postgres",
+      false,
+      false
+    ],
+    "pending_owner_create_privilege": false,
+    "app_privileges": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "app_catalog_read": false,
+    "tls": {
+      "enabled": true,
+      "version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384"
+    },
+    "unscoped_store_rows": 0,
+    "store_rls_flags": [
+      true,
+      true
+    ]
+  },
+  "finished_at": "2026-11-05T05:40:12.880047+00:00",
+  "boundary": "Real Cloud Run/private Cloud SQL component probe; no Agent model/tool business or full API readiness."
+}

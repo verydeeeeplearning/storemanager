@@ -56,6 +56,20 @@ def _at(cron: str, automation_id: str = "a1") -> ScheduledAutomation:
     return ScheduledAutomation(automation_id=automation_id, cron_expr=cron, store_id="s1")
 
 
+def test_utc_and_kst_midnight_use_the_same_existing_local_minute_key():
+    from datetime import UTC, timedelta, timezone
+
+    utc = datetime(2026, 11, 2, 15, 0, tzinfo=UTC)
+    kst = utc.astimezone(timezone(timedelta(hours=9)))
+    events = []
+    for moment in (utc, kst, kst.replace(tzinfo=None)):
+        scheduler, fired = _scheduler({"t1": [_at("0 0 3 11 *")]}, moment=moment)
+        assert scheduler.run_once()["fired"] == 1
+        events.append(fired[0])
+    assert len({event.event_id for event in events}) == 1
+    assert len({event.payload_hash for event in events}) == 1
+
+
 def test_only_due_automations_fire() -> None:
     """🚨 본문 — 걸리는 것만 발화한다."""
     scheduler, fired = _scheduler({"t1": [_at("0 9 * * *", "due"), _at("0 10 * * *", "later")]})

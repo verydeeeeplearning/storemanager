@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "purpose": "Reproduction inputs and expected outcomes; not additional executed tests or Cloud acceptance",
+  "actual_executable_digest": "sha256:fea02c49fba06a219677c6e6f4a76a5e4f0e5ec1d360b10d2f940478e9be6763",
+  "environment": {
+    "postgres_version": "16.15",
+    "migration_administrator_superuser": false,
+    "migration_administrator_bypassrls": false,
+    "app_superuser": false,
+    "app_bypassrls": false,
+    "app_catalog_access": false,
+    "synthetic_only": true,
+    "model_requests": 0,
+    "source_inputs": "db-job-definition-role-fix.json; preserve production flags and real role semantics; never reuse deleted project or expired approval"
+  },
+  "cases": [
+    {
+      "id": "existing-app-credential-rotation",
+      "status": "fixed-and-observed",
+      "failure_execution": "storeos-stg-db-qualification-pvf5g",
+      "verification_execution": "storeos-stg-db-qualification-6l99h",
+      "expected": [
+        "Strong app credential rotates without restating superuser/replication/bypass attributes",
+        "Any of the five elevated app attributes is rejected before credential mutation",
+        "SCRAM verifier is confirmed by the migration administrator; app cannot read pg_authid"
+      ],
+      "evidence": [
+        "app-role-red.log",
+        "affected-final.log",
+        "db-result-2-reviewed.json",
+        "db-result-4.json"
+      ]
+    },
+    {
+      "id": "managed-administrator-full-schema-history",
+      "status": "unresolved",
+      "failure_execution": "storeos-stg-db-qualification-fh6cx",
+      "actual": "155 migrations applied; 0156 ownership transfer rejected with schema app privilege error",
+      "expected": [
+        "All 324 existing migration files apply or are checksum-verified without a superuser or BYPASSRLS",
+        "A rerun applies zero additional files",
+        "Existing migration checksums remain immutable",
+        "Restricted function-owner roles remain NOLOGIN/NOSUPERUSER/NOBYPASSRLS and do not retain schema CREATE after migration",
+        "Without the independent LAB01 approval, the production CLI still rejects LAB rule promotion after schema preparation"
+      ],
+      "evidence": [
+        "db-logs-3.json",
+        "db-result-3.json",
+        "db-result-4.json"
+      ],
+      "primary_contract": "https://www.postgresql.org/docs/16/sql-alterfunction.html"
+    },
+    {
+      "id": "tenant-memory-health-initialization",
+      "status": "unresolved",
+      "failure_execution": "storeos-stg-db-qualification-fh6cx",
+      "actual": "Synthetic tenant insert rolled back because initialize_soft_memory_retention_health violated forced RLS",
+      "expected": [
+        "Canonical tenant creation succeeds and initializes exactly its own memory-health row",
+        "Two synthetic tenants can each store and read their own store data; cross-tenant reads and writes are rejected",
+        "RLS and FORCE RLS remain enabled; app and definer roles do not gain superuser or BYPASSRLS",
+        "Unauthorized product/API tenant scope changes and direct writes remain rejected; the trusted backend's per-transaction GUC setup is not an authorization grant",
+        "The normal API and persistence path can satisfy the guard without a manual seed or disabled trigger"
+      ],
+      "evidence": [
+        "db-logs-3.json"
+      ],
+      "boundary": "The read-only fourth execution confirms TLS/role settings and empty reads; it does not satisfy this positive tenant scenario"
+    },
+    {
+      "id": "bounded-trial-cleanup",
+      "status": "billable-resources-cleared-project-deletion-pending",
+      "actual": "SQL/Run/Registry/Secrets/backups/buckets zero, billing disabled; Terraform destroy failed on producer connection code 9; project DELETE_REQUESTED",
+      "expected": [
+        "Only new approved trial resources are removed and existing projects/P0 remain untouched",
+        "Billing disconnect and zero active resource inventories are separately verified",
+        "Service networking and permanent project deletion remain pending until actual receipt confirms them",
+        "Do not undelete or reattach billing merely to force a successful cleanup marker"
+      ],
+      "evidence": [
+        "cleanup-final.json",
+        "terraform-cleanup-destroy.log"
+      ]
+    }
+  ]
+}

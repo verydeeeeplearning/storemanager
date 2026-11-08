@@ -37,6 +37,12 @@ export interface QaScreen {
   route: string;
   /** 기대하는 `<title>` 조각. `null` 이면 리다이렉트를 기대한다. */
   title: string | null;
+  /** 제목을 선언하지 않는 화면만 루트 레이아웃의 기본 제목을 명시적으로 상속한다. */
+  titleSource?: 'layout';
+  /** 개발 도구도 실 라우트로 검사하되 제품 화면과 구분한다. */
+  surface?: 'development';
+  /** 공통 제목을 상속하는 화면의 실제 신원을 확인한다. */
+  heading?: string;
   /** 리다이렉트 기대 — 도착지 URL 패턴. */
   redirectTo?: RegExp;
   /** 세션 없이 열어야 하는 화면(로그인 등). `session` 보다 우선한다. */
@@ -105,6 +111,11 @@ export const QA_SCREENS: readonly QaScreen[] = [
   },
   { route: '/cases/[caseId]', title: '운영 케이스', seedKey: 'customerCaseId', blockedBy: 'graph_runs 0행(BUG-QA-001) — 실 매니저 케이스를 만들 수 없다. 폴백만 확인한다' },
   { route: '/consent-terms', title: '약관 동의' },
+  {
+    route: '/dev/manager-motion', title: '마이파이소', titleSource: 'layout',
+    surface: 'development', heading: '매니저 동작 확인',
+    note: '개발 전용 동작 재생 화면이며 운영 빌드에서는 notFound로 닫힌다',
+  },
   { route: '/invite/[token]', title: '초대 수락', seedKey: 'invitationToken', note: '점주 세션으로 연다 — 수락까지 하지 않는다(멤버십을 바꾸면 뒤 테스트의 출발 상태가 달라진다)' },
   { route: '/login', title: '로그인', anonymous: true, note: '세션이 있으면 분기할 수 있으므로 **비로그인**으로 연다' },
   { route: '/notifications', title: '알림함' },
@@ -161,7 +172,7 @@ export const QA_SCREENS: readonly QaScreen[] = [
   { route: '/settings/settlement', title: '정산·입금 확인' },
   { route: '/settings/stores', title: '업장 관리' },
   { route: '/settings/tax-handoff', title: '세무 전달 파일' },
-  { route: '/store', title: '매장' },
+  { route: '/store', title: '우리 가게' },
   { route: '/store/campaigns', title: '캠페인' },
   { route: '/store/grants', title: '지원사업' },
   { route: '/store/grants/[opportunityId]', title: '공고', seedKey: 'grantOpportunityId' },
@@ -181,6 +192,7 @@ export const QA_SCREENS: readonly QaScreen[] = [
     seedKey: 'orderProposalId',
     blockedBy: 'SQL 로 심은 행이다 — 제품(에이전트)이 만드는 행과 같다는 보장이 없다',
   },
+  { route: '/store/workflows', title: '업무 방식' },
   // 🔒 PLAN_61 P6.13 — 임시로 심은 기준을 점주가 자기 것으로 만드는 자리. `/ops` 에서 눌린다.
   { route: '/standards', title: '기준 확인' },
   { route: '/promotions', title: '에이전트에게 맡기기' },

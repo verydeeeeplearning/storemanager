@@ -1,0 +1,5 @@
+{
+  "command": "uv run --frozen --no-sync pytest -m awaiting_impl --collect-only",
+  "exit": 5,
+  "boundary": "collection only; live keys and flags removed; DB/KP blocked"
+}

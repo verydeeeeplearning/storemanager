@@ -16,6 +16,7 @@ from src.domain.value_objects.settlement import (
     DepositEntry,
     EntryKind,
     ExpectedSettlementEntry,
+    StoredCorrection,
     StoredDeposit,
     StoredExpectation,
 )
@@ -48,9 +49,28 @@ class LedgerSlice:
 
     expectations: tuple[StoredExpectation, ...]
     deposits: tuple[StoredDeposit, ...]
+    corrections: tuple[StoredCorrection, ...] = ()
 
 
 class SettlementLedgerStore(Protocol):
+    def correct_entry(
+        self,
+        actor: SettlementActor,
+        *,
+        store_id: str,
+        target_entry_id: str,
+        reason: str,
+        replacement: ExpectedSettlementEntry | DepositEntry | None,
+        entry_id: str,
+        recorded_at: datetime,
+    ) -> RecordedEntry:
+        """원본을 보존하고 대체 또는 철회 행을 원자적으로 추가합니다.
+
+        같은 대상·내용·사유의 재전송은 같은 영수증을 반환합니다. 분기 정정은 거절하며,
+        원천·참조·통화·종류를 유지합니다. 철회된 행은 다시 정정할 수 없습니다.
+        """
+        ...
+
     def resolve_expected_cutoff(
         self, actor: SettlementActor, *, store_id: str, source_label_key: str, source_ref: str
     ) -> int:
@@ -104,5 +124,8 @@ class SettlementLedgerStore(Protocol):
     def read_range(
         self, actor: SettlementActor, *, store_id: str, date_from: date, date_to: date
     ) -> LedgerSlice:
-        """영업일 범위와 겹치는 정산 행, 그 정산 행에 연결된 입금 행, 범위 안에 입금된 행."""
+        """영업일과 연결된 모든 행을 반환하며 일부 행의 합계를 전체로 표시하지 않습니다.
+
+        조회 한도를 넘으면 SettlementRejected(READ_LIMIT_EXCEEDED)를 발생시킵니다.
+        """
         ...

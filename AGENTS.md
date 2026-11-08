@@ -10,12 +10,12 @@
 
 기술 선택 전 [2026-10-15 점검](docs/design/langchain-ecosystem-audit-20261015.md)과 [생태계 규약](docs/agents/langchain-ecosystem.md)을 읽고 설치본·lock·공식 release를 다시 확인합니다. 옛 스킬 예시보다 설치본·현재 공식 문서가 우선합니다.
 
-**최신 인계:** [다른 PC에서 이어가기 · 2026-10-17](docs/release/plan71/HANDOFF_next_agent_20261017.md). 아래 이전 상태보다 우선합니다.
+**최신 인계:** [2026-10-19](docs/release/plan71/HANDOFF_next_agent_20261019.md). 아래 이력보다 우선합니다.
 
 
 ## 현재 인수인계 — 모든 Agent가 작업 전에 읽습니다
 
-[최신 공통 인계](docs/release/plan71/HANDOFF_next_agent_20261017.md)에서 후보·증거·사용자 결정·남은 일을 확인합니다. 도구별 인계를 만들지 않습니다.
+[최신 공통 인계](docs/release/plan71/HANDOFF_next_agent_20261019.md)에서 후보·증거·사용자 결정·남은 일을 확인합니다. 도구별 인계를 만들지 않습니다.
 
 - PLAN71은 제품 기능 64개와 공통 기반 7개를 유지합니다. 현재 R0~R5 재설계는 최신 인계, 이전 PLAN70 진행은 [10월 11일 인계](docs/release/plan71/HANDOFF_next_agent_20261011.md), 기능 인수는 [실행 대장](docs/release/plan71/implementation-status.json)을 따릅니다. 근거 없이 범위를 줄이거나 완료로 표시하지 않습니다.
 - 현재 구현은 이 브랜치의 checkout에 있습니다. 이전 W 절대경로는 실행 이력입니다.
@@ -33,6 +33,7 @@
 | 코드를 고친다(TDD 사이클·품질 게이트·자가검증) | `docs/HARNESS_PROTOCOL.md` | 9.6KB |
 | 다음 구현 작업을 결정한다 | `docs/plans/PLAN_00_index.md` §1.1 → `docs/plans/PLAN_25_phase1_wbs.md` | — |
 | PLAN71 전체 적용을 구현한다 | `docs/plans/PLAN_71_adlc_engine_product_completion.md` → `docs/release/plan71/HANDOFF_next_agent_20261011.md` | — |
+| PLAN76 전환(커밋·배포·비용 별도 승인) | `docs/release/plan76/HANDOFF_next_agent_20261101.md` | — |
 | PLAN_70 Phase 8 남은 작업(보류 5개 표 제거, 8.7 질문 패널 흡수)을 이어받는다 | `docs/plans/PLAN_70_autonomous_manager_agent.md` → `docs/release/plan71/HANDOFF_next_agent_20261011.md` | — |
 | PLAN68 옛 단계 파이프라인의 **이력**을 본다(코드는 PLAN_70 Phase 8 이 제거했다) | `docs/release/plan68/HANDOFF_next_agent_20261005.md` | — |
 | 백엔드 커널 구현에 착수한다(현재 상태·차단 항목·사람 개입) | `docs/agents/execution-status.md` | 12KB |
@@ -42,8 +43,8 @@
 | 회의록을 쓰거나 액션아이템을 추출한다 | `docs/agents/team-and-meetings.md` | 1.7KB |
 | 계획서·주석의 `[[슬러그]]` 인용이 무엇을 주장하는지 확인한다 | `docs/agents/memory-index.md` | 19KB |
 | 테스트 마커·RED 스텁 인벤토리를 확인한다 | `TESTING.md` | 102KB |
-| GCP 배포를 이어받는다 | `docs/operations/HANDOFF_20260904_계정교체.md` | — |
-| 옛 계정(`orchardlab1`) 시절의 배포 이력을 본다 | `docs/operations/HANDOFF_20260819_GCP배포.md` | — |
+| GCP 배포를 이어받는다 | `docs/operations/GCP_ENVIRONMENT_STATUS.md` | — |
+| 옛 계정(`retired-operator`) 시절의 배포 이력을 본다 | `docs/operations/HANDOFF_20260819_GCP배포.md` | — |
 
 ⚠️ **`docs/agents/e2e-control.md` 는 크다.** 전체를 읽지 않아도 된다. 그 파일 머리말의 표에서
 필요한 절(§A~§E)만 고른 뒤 `grep -n` 으로 제목을 찾아 그 범위만 읽는다.

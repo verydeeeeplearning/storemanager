@@ -1,0 +1,9 @@
+{
+  "checked_at": "2026-11-03T04:01:42.840493+00:00",
+  "free_deployments_used": 1,
+  "trace_usage_rows": [],
+  "data_planes_http_status": 403,
+  "data_plane_response_keys": [
+    "error"
+  ]
+}

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CaseNotificationNotice } from '@/components/CaseNotificationNotice';
 
 import { displayDateTime } from '@/lib/display-date';
 import { DataTable, Stat, StatGrid } from '@/components/ui/primitives';
@@ -107,6 +108,7 @@ export function BriefingRows({
                   <small className="tbl-sub">{impact}</small>
                 ) : null}
                 {work ? <small className="tbl-sub">{work}</small> : null}
+                <CaseNotificationNotice notification={item.notification} />
               </>
             ),
             store: storeDisplayName(item),
@@ -202,6 +204,31 @@ export function BriefingBoard({ briefing }: { briefing: ManagerBriefing | null }
           </p>
         </div>
       </header>
+      <p className="briefing-normal" data-attention={scope.attentionStoreCount > 0}>
+        <strong>{scopeSentence(scope)}</strong>
+        {/*
+          🔴 **"얼마나 줄였는지" 를 여기서 처음으로 말한다.** 백엔드는
+             `suppressed_nonurgent_decision_count` 를 계산해 실어 보내는데 렌더하는 코드가
+             web 전체에 0건이었다 — 줄여 준다는 주장이 화면 밖에 있었다.
+        */}
+        <span>{foldedSentence(scope) ?? '접어 둔 항목은 없습니다'}</span>
+        {briefing.connection_warnings.length > 0 && (
+          <span role="status">연결 경고 {briefing.connection_warnings.length}건</span>
+        )}
+      </p>
+      <section className="briefing-section" aria-labelledby="decision-title">
+        <h3 id="decision-title">내 결정이 필요한 일</h3>
+        <BriefingRows items={sections.decisions} empty="지금 결정할 일은 없습니다." />
+      </section>
+      <section className="briefing-section" aria-labelledby="progress-title">
+        <h3 id="progress-title">자동으로 처리 중</h3>
+        <BriefingRows items={sections.inProgress} caption="자동 처리 중인 항목" empty="지금 처리 중인 일은 없습니다." />
+      </section>
+      {sections.waiting.length > 0 && <section className="briefing-section" aria-labelledby="waiting-title">
+        <h3 id="waiting-title">준비·응답·결과 확인</h3>
+        <p className="reg-hint">아래 일은 실제 실행·완료 여부를 개별 상태에서 확인해 주세요.</p>
+        <BriefingRows items={sections.waiting} caption="다음 단계 확인이 필요한 항목" empty="" />
+      </section>}
       {/*
         🔴 **지표가 헤더의 좁은 컬럼 안에 있었다** (PLAN_55 Phase C · 실측 2026-08-25).
            `.briefing-heading` 이 `minmax(0,1fr) auto` 라 `.stats` 의 `auto-fit` 이 132px
@@ -236,31 +263,6 @@ export function BriefingBoard({ briefing }: { briefing: ManagerBriefing | null }
           />
         </StatGrid>
       </div>
-      <p className="briefing-normal">
-        <strong>{scopeSentence(scope)}</strong>
-        {/*
-          🔴 **"얼마나 줄였는지" 를 여기서 처음으로 말한다.** 백엔드는
-             `suppressed_nonurgent_decision_count` 를 계산해 실어 보내는데 렌더하는 코드가
-             web 전체에 0건이었다 — 줄여 준다는 주장이 화면 밖에 있었다.
-        */}
-        <span>{foldedSentence(scope) ?? '접어 둔 항목은 없습니다'}</span>
-        {briefing.connection_warnings.length > 0 && (
-          <span role="status">연결 경고 {briefing.connection_warnings.length}건</span>
-        )}
-      </p>
-      <section className="briefing-section" aria-labelledby="decision-title">
-        <h3 id="decision-title">내 결정이 필요한 일</h3>
-        <BriefingRows items={sections.decisions} empty="지금 결정할 일은 없습니다." />
-      </section>
-      <section className="briefing-section" aria-labelledby="progress-title">
-        <h3 id="progress-title">자동으로 처리 중</h3>
-        <BriefingRows items={sections.inProgress} caption="자동 처리 중인 항목" empty="지금 처리 중인 일은 없습니다." />
-      </section>
-      {sections.waiting.length > 0 && <section className="briefing-section" aria-labelledby="waiting-title">
-        <h3 id="waiting-title">준비·응답·결과 확인</h3>
-        <p className="reg-hint">아래 일은 실제 실행·완료 여부를 개별 상태에서 확인해 주세요.</p>
-        <BriefingRows items={sections.waiting} caption="다음 단계 확인이 필요한 항목" empty="" />
-      </section>}
     </section>
   );
 }

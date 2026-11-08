@@ -17,6 +17,7 @@ function target(method: string, parts: string[], query: URLSearchParams): Target
   const request = `${base}/${parts[1]}`;
   if (method === 'GET' && parts.length === 2) return { path: request };
   if (method === 'POST' && parts.length === 3) {
+    if (parts[2] === 'replacement') return { path: `${request}/replacement`, parse: emptyReturnCommand };
     if (['approve', 'activate'].includes(parts[2])) return { path: `${request}/${parts[2] === 'activate' ? 'effective' : 'approve'}`, parse: emptyReturnCommand };
     if (parts[2] === 'artifacts') return { path: `${request}/artifacts`, parse: preparationCommand };
     if (parts[2] === 'exported') return { path: `${request}/exported`, parse: returnReceiptCommand, receipt: true };

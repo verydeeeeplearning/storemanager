@@ -38,7 +38,7 @@ def test_third_authorized_choice_skips_handler_and_reaches_actual_durable_end(as
             authority_context={**ctx.identity.authority_context, "manager_case_id": str(uuid4())},
         ),
     )
-    observed, handlers = [], []
+    observed, handlers, artifacts = [], [], []
     terminal = []
 
     def choose(name, arguments, selection_id, call_id):
@@ -50,8 +50,12 @@ def test_third_authorized_choice_skips_handler_and_reaches_actual_durable_end(as
 
     def record_result(*args):
         handlers.append(args)
+        artifact = f"manager-agent-case-result:{uuid4()}"
+        artifacts.append(artifact)
         return SimpleNamespace(
-            version=len(handlers) + 1, lifecycle=SimpleNamespace(value="monitoring")
+            version=len(handlers) + 1,
+            lifecycle=SimpleNamespace(value="monitoring"),
+            evidence_refs=("source:original", artifact),
         )
 
     tools = build_manager_case_tools(
@@ -91,14 +95,19 @@ def test_third_authorized_choice_skips_handler_and_reaches_actual_durable_end(as
     initial = {"messages": [SystemMessage("실제 접수된 업무 확인")]}
     context = StoreOsContext(StoreId("store-001"))
     if asynchronous:
-        asyncio.run(graph.ainvoke(initial, config, context=context))
+        result = asyncio.run(graph.ainvoke(initial, config, context=context))
     else:
-        graph.invoke(initial, config, context=context)
+        result = graph.invoke(initial, config, context=context)
     assert len(model.calls) == 3 and len(handlers) == 2
     assert [item[2:] for item in observed] == [(f"saved-choice-{i}", f"call-{i}") for i in range(3)]
     state = graph.get_state(config)
     assert state.created_at and not state.next and not state.tasks
     assert len(gateway.audit) == 6
+    recorded = [
+        json.loads(message.content) for message in result["messages"] if message.type == "tool"
+    ]
+    assert [message["artifact_ref"] for message in recorded[:2]] == artifacts
+    assert recorded[2] == {"status": "needs_takeover", "case_version": 4}
 
 
 @pytest.mark.parametrize("denial", ["schema", "allowlist", "quota", "identity"])

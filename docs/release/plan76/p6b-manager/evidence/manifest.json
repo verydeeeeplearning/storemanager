@@ -1,0 +1,178 @@
+{
+  "attempts/native-all.jsonl": {
+    "sha256": "39935ca75010651ecfc1624dc62a309df218f3753d59952f98c70e50ba4a51c4",
+    "bytes": 1996046
+  },
+  "attempts/rpc-all.jsonl": {
+    "sha256": "41acf7d4a5bc150ac3a66e6c1e6c4b21bfb673effc29cb558424c7a21f44d5b3",
+    "bytes": 234681
+  },
+  "bootstrap_pg.py.txt": {
+    "sha256": "5cc58beebb7d32983f62af728da9ac539d0c3c288fd5e0c0e345301c3d8057cd",
+    "bytes": 1728
+  },
+  "checks/composition-qualified.log": {
+    "sha256": "4027d8634f8cd50ac0afb2907e925a2960d97780be2f138ece71662cbd3d355a",
+    "bytes": 1686
+  },
+  "checks/docs-final.log": {
+    "sha256": "fce5613900951296b3889c1a00b86d9361593abe58bf49364fcf684dd25c57aa",
+    "bytes": 1365
+  },
+  "checks/docs-readback.log": {
+    "sha256": "c04dae21f00b7ad64fd071cbac3a5bec9f411a58f179b75df22bd67659d05fd9",
+    "bytes": 1349
+  },
+  "checks/donor-fixed.log": {
+    "sha256": "8a7b657f004172d15a82bed2208049b71b577e2dee828ec801ba84927ea81891",
+    "bytes": 472
+  },
+  "checks/full-gate-donor-failure.log": {
+    "sha256": "54536c7b447a06e6761cf454a723f778a7647a66c7ea9ca34e5710caead21686",
+    "bytes": 5696
+  },
+  "checks/full-gate.log": {
+    "sha256": "4d99a7b566828ead07cab7f4896e374198a76fefa8af169ad0342381e2f8b638",
+    "bytes": 122887
+  },
+  "checks/native-normal-first.log": {
+    "sha256": "a9511903baeea633db65e336b51347891b440809d2079e5c05e25ea6ffd0effc",
+    "bytes": 6012
+  },
+  "checks/native-qualified-2.log": {
+    "sha256": "1d86170be3e0939c2efd33f74a5f77ffb312354829958a53999edf092fa30f11",
+    "bytes": 5851
+  },
+  "checks/native-qualified-3.log": {
+    "sha256": "e2f819cee986b05c1162819b3b31e51569d188ea1b86e0ff68703126de68c63e",
+    "bytes": 5220
+  },
+  "checks/native-qualified-4.log": {
+    "sha256": "5d5d168f325adaa2c2594cda53d43fe00c437df0996606c9ee6ad88e1aa73919",
+    "bytes": 948
+  },
+  "checks/owner-pg-2.log": {
+    "sha256": "3e0f0efa72dca37feb77a487e1f122d1021cac0f3a58edd8bb72ecf143202dea",
+    "bytes": 4204
+  },
+  "checks/owner-pg-5.log": {
+    "sha256": "49b6b285c01da5ae5dcb1838908428ccbb53d9a9c96dd062e2819007036230be",
+    "bytes": 3596
+  },
+  "checks/owner-pg-6.log": {
+    "sha256": "cfaf63bd3f3d685ff6ea5ab36b0c7ac5f42df259b94daf73180a8d401ffda951",
+    "bytes": 4600
+  },
+  "checks/owner-pg.log": {
+    "sha256": "0634825f71f5184de15e02a65765f4639751ca9cbf5c1d0580e313814f854daf",
+    "bytes": 3682
+  },
+  "checks/pg-native-qualified.log": {
+    "sha256": "153dbd264c37e871682bb451db9a4a44c983a2a5bb49463612a0ce27099d33db",
+    "bytes": 4097
+  },
+  "checks/pg-regressions.log": {
+    "sha256": "72fe24454f0c7b9577e83993ed60780bb60318039a847fa1e2b9d96f5579140c",
+    "bytes": 1684
+  },
+  "checks/plan-readback.log": {
+    "sha256": "7d0472f4db2056881e85f5a4c7521c73525cea5821260751ee8d962da5e158b7",
+    "bytes": 816
+  },
+  "checks/postgres-readback.log": {
+    "sha256": "3677439d61d0c58b09253f07360f79a6c13c2d89f32826aee63ec300785d64d5",
+    "bytes": 549
+  },
+  "checks/postgres-stop.log": {
+    "sha256": "0e78d11a69f9742e5fd8ebd36d1f43e136f87d5e8251a90f3bd289e6505df245",
+    "bytes": 76
+  },
+  "checks/red.log": {
+    "sha256": "1b0bf98da6504125f9bb381a604f447ca6e29919057baa83575cea85252a35c3",
+    "bytes": 1148
+  },
+  "checks/related-unit.log": {
+    "sha256": "d3c93df0d0b13ea462bde321468511066da799309c43b49deed7c3fac6c64cb6",
+    "bytes": 1383
+  },
+  "checks/static-2.log": {
+    "sha256": "21edc8ef2d63d1c95446ba27cc1c5574c976092b9ffaee605bd6fe5000d486c8",
+    "bytes": 335
+  },
+  "checks/static-final.log": {
+    "sha256": "18a9bd282056774b2d2938806ff16668ec460fd51d833f8092a9c06b27e03b77",
+    "bytes": 335
+  },
+  "closeout.json": {
+    "sha256": "3e93bbdaa52b5575fc58060894a933d96e7127d8a7aaaa9056a8bd792682154e",
+    "bytes": 871
+  },
+  "delta-sources.zip": {
+    "sha256": "8e395f12e028a06211f724c17aaaca63ea3a3f1787e0d7952f7a1f139cec3c2e",
+    "bytes": 59179
+  },
+  "full-gate-donor-failure.json": {
+    "sha256": "49ccf2ef50ffa200feac5b8b8da6cd2844334ddbb9e08cb0031fbcabc41de1e6",
+    "bytes": 2759034
+  },
+  "full-gate-summary.json": {
+    "sha256": "6b08a81f24042c5224a624eac369d52b2b529946c97a5a12db7c84b72f6a4227",
+    "bytes": 448
+  },
+  "full-gate.json": {
+    "sha256": "f9eb211458cdfdebe3234bc16b31a6ef46377bdc56d45d29db064b227307259e",
+    "bytes": 2759034
+  },
+  "intake.json": {
+    "sha256": "b03209e4a556ca6052414fcfedecb4cdecce08dbe07e3dbaa96ce8d749b1d7f8",
+    "bytes": 2249
+  },
+  "launch_servers.py.txt": {
+    "sha256": "0313d2adb4bd4ba280ca34425d669c1bcc897718bca6806c103a5bc26398132a",
+    "bytes": 2097
+  },
+  "normal-result.json": {
+    "sha256": "df2eed0c0c13eba5fc22e206551eaf1fe09abd2ec7d784fa4e6609cf8003ab9f",
+    "bytes": 4484
+  },
+  "postgres-provenance.json": {
+    "sha256": "ca991b7749ed04add90b698c6f66c2cccfc83f8d0229d83fad3eb7d23531a706",
+    "bytes": 402
+  },
+  "restart_servers.ps1.txt": {
+    "sha256": "10c8edcab35ca9dce3b3afd279a768893d4ad10898a3de02b0b985eb7358482e",
+    "bytes": 1476
+  },
+  "review_evidence.py.txt": {
+    "sha256": "011ef2324466c6cbef6dde52356f5980c77ef3e7a6ec140e9d61461639d1fb67",
+    "bytes": 5588
+  },
+  "rpc-trace.jsonl": {
+    "sha256": "1a914bfa90819b29ac3acbd5d433ed66dfcf88b746e28aaa3c779741bcd11bc8",
+    "bytes": 58267
+  },
+  "run_full_gate.py.txt": {
+    "sha256": "36fbd7ae9ba728f3b58494613f12da1d756631a9f91da207392db34ed23eaa9e",
+    "bytes": 4536
+  },
+  "stop_after_model-result.json": {
+    "sha256": "b857d7f8cbfcdaf5e155dc55f1b67359b616bfeb76bc4437ca17ff7e08bba5e5",
+    "bytes": 1679
+  },
+  "stop_servers.ps1.txt": {
+    "sha256": "47903bd509c707fbb382e7b1eb8ce00fd0587ae5d7f1fdbe747ec8b4913d19e9",
+    "bytes": 1450
+  },
+  "trace-review.json": {
+    "sha256": "162b9c69ad05ce4ca8ec2a6c20e9f62cd361f6e48cf40eb58a23842d5cb07d1c",
+    "bytes": 2631
+  },
+  "traces.jsonl": {
+    "sha256": "4c71cf698e7543f06aa2ed1d4ae72d0936fa2f9db8302b0dbdd2bbf1825111ae",
+    "bytes": 624294
+  },
+  "worker-passes.log": {
+    "sha256": "9b5d6d5f534eb3eb0563423dce9fab4cc87d738b1d3a10b19a8987158da11279",
+    "bytes": 17526
+  }
+}

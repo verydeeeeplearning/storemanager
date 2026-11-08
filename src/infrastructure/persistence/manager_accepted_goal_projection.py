@@ -18,6 +18,60 @@ class PostgresManagerAcceptedGoals:
     def __init__(self, conn_factory: Callable[[], Any]) -> None:
         self._access = PostgresManagerRepositoryAccess(conn_factory)
 
+    def interaction_available(self, identity: ProductIdentity, case: ManagerCase) -> bool:
+        if case.store_id is None or not (
+            case.source_ref.startswith("accepted-intent:")
+            or case.source_type in {"manager_native_round", "manager_derived_task"}
+        ):
+            return False
+        scope = ManagerWorkScope(case.tenant_id, case.store_id)
+        actor = self._access.resolve_human(identity, scope=scope)
+        with self._access.session(scope, actor) as cur:
+            cur.execute(
+                "SELECT 1 FROM manager_cases c "
+                "JOIN LATERAL app.manager_task_origin("
+                "c.tenant_id,c.store_id,c.case_id,%s) o ON true "
+                "WHERE c.tenant_id=%s AND c.store_id=%s AND c.case_id=%s AND c.version=%s",
+                (identity.actor_id, case.tenant_id, case.store_id, case.case_id, case.version),
+            )
+            return len(cur.fetchall()) == 1
+
+    def conversation_context(
+        self, identity: ProductIdentity, case: ManagerCase
+    ) -> dict[str, str] | None:
+        if case.store_id is None or not (
+            case.source_ref.startswith("accepted-intent:")
+            or case.source_type in {"manager_native_round", "manager_derived_task"}
+        ):
+            return None
+        scope = ManagerWorkScope(case.tenant_id, case.store_id)
+        actor = self._access.resolve_human(identity, scope=scope)
+        with self._access.session(scope, actor) as cur:
+            cur.execute(
+                "SELECT m.conversation_id,m.message_id,c.store_id FROM manager_cases c "
+                "JOIN LATERAL app.manager_task_origin("
+                "c.tenant_id,c.store_id,c.case_id,%s) o ON true "
+                "JOIN agent_conversation_messages m ON m.tenant_id=c.tenant_id "
+                "AND m.message_id=o.source_message_id AND m.role='user' "
+                "JOIN agent_conversations v ON v.tenant_id=m.tenant_id "
+                "AND v.conversation_id=m.conversation_id "
+                "WHERE c.tenant_id=%s AND c.case_id=%s AND c.store_id=%s AND c.version=%s "
+                "AND v.owner_actor_id=%s AND v.expires_at>clock_timestamp() "
+                "AND EXISTS(SELECT 1 FROM agent_conversation_stores cs "
+                "WHERE cs.tenant_id=v.tenant_id AND cs.conversation_id=v.conversation_id "
+                "AND cs.store_id=c.store_id) FOR SHARE OF c",
+                (
+                    identity.actor_id,
+                    case.tenant_id,
+                    case.case_id,
+                    case.store_id,
+                    case.version,
+                    identity.actor_id,
+                ),
+            )
+            rows = cur.fetchall()
+            return {key: str(value) for key, value in rows[0].items()} if len(rows) == 1 else None
+
     def read(self, identity: ProductIdentity, case: ManagerCase) -> str | None:
         if case.store_id is None or not case.goal_ref.startswith(
             ("accepted-intent:", "manager-goal:")

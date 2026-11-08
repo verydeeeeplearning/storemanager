@@ -1,0 +1,58 @@
+{
+  "at": "2026-10-23 04:51:03.441394+00:00",
+  "phase": 2,
+  "settings": {
+    "mode": "live",
+    "trace_sink": "langfuse",
+    "langfuse_host": "http://localhost:3001",
+    "decision_mode": "off",
+    "max_turns": 12,
+    "business_day": "2026-10-22",
+    "model": "deepseek-v4-flash",
+    "max_output_tokens_per_call": 8192,
+    "shared_monthly_cap_krw": 1000,
+    "provider_max_retries": 0,
+    "port": 55574
+  },
+  "before": {
+    "at": "2026-10-23T04:51:00.872031+00:00",
+    "runs": [
+      {
+        "run_id": "f2f0f5ff-060d-5996-b72f-df8602c086da",
+        "status": "completed",
+        "capability": "mgr01"
+      }
+    ],
+    "cases": [
+      {
+        "case_id": "e3c8a911-5048-56a1-a96c-8d43fabe997c",
+        "title": "맡긴 업무",
+        "lifecycle": "detected",
+        "version": 1
+      }
+    ],
+    "messages": {
+      "n": 2
+    },
+    "budget": {
+      "monthly_model_budget_krw": 1000
+    },
+    "costs": [
+      {
+        "status": "settled",
+        "n": 6,
+        "reserved": "251",
+        "actual": "51"
+      }
+    ],
+    "outbox_count": 0
+  },
+  "source": {
+    "repo_root": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저",
+    "runner_module": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\내 가게 매니저\\src\\infrastructure\\agents\\manager_runner.py",
+    "sha256_16": {
+      "src/infrastructure/agents/tools/manager_margin_grounding.py": "51c46e193206bc64",
+      "src/infrastructure/agents/manager_runner.py": "95752ceda9a5d4c6"
+    }
+  }
+}

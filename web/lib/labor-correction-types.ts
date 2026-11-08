@@ -36,11 +36,21 @@ export type AttendanceExceptionItem = {
    * 기록 행이 있는 예외는 `null` 이다. 후보는 원본 기록 행이 없어 정정 요청이 이어지지 않는다.
    */
   candidateBasis?: string | null;
+  /** 후보의 확정 근무 id. 기록을 여는 요청에 이 값만 싣는다. 기록 행이 있는 예외는 `null`. */
+  shiftId?: string | null;
+  /** 퇴근을 누르지 않은 출근 세션 후보의 세션 id. 닫는 요청의 경로에만 쓴다. */
+  sessionId?: string | null;
+  /** 세션 후보의 출근 시각(서버 값). */
+  actualIn?: string | null;
+  /** 점주가 직접 입력했거나 닫은 기록이면 그 출처. 직원이 찍은 기록은 `null`. */
+  provenance?: { kind: 'direct_input' | 'forgotten_clock_out'; enteredBy: string; reason: string | null } | null;
 };
 
 export type AttendanceExceptionsView = {
   exceptions: AttendanceExceptionItem[];
   normalHiddenCount: number;
+  /** 기간 안에서 점주가 직접 입력하거나 닫은 근태 기록 수. 서버가 없으면 `null`. */
+  managerEnteredCount: number | null;
 };
 
 /** deterministic_basis → 사실 서술 + 확인 요청 (확정·과실 표현 금지, PLAN_40C §4.4). */
@@ -56,6 +66,10 @@ function factLine(
   if (type === 'missing_in_or_record' && candidateBasis === 'committed_shift_without_record') {
     // 결근이라고 쓰지 않는다. 근무 일정만 있고 기록이 없다는 사실과 확인 요청이다.
     return '확정 근무가 있었는데 출퇴근 기록이 없어요 · 사실 확인이 필요해요';
+  }
+  if (type === 'clock_out_missing') {
+    // 무단 이탈로 쓰지 않는다. 출근만 있고 퇴근이 없다는 사실과 입력 요청이다.
+    return '출근만 기록되고 퇴근이 없어요 · 퇴근 시각을 입력해 닫아 주세요';
   }
   if (type === 'missing_in_or_record') return '출퇴근 기록이 없어요 · 사실 확인이 필요해요';
   if (type === 'confirmed_absence') return '사람 확인을 거친 결근 기록이에요';
@@ -90,6 +104,24 @@ export function parseAttendanceExceptions(value: unknown): AttendanceExceptionsV
       correction = { id, state, version, approvalContract: 'A2' };
     }
     const candidateBasis = string(row.candidate_basis);
+    const shiftRef = string(row.shift_ref);
+    const sessionRef = string(row.session_ref);
+    const sessionId =
+      candidateBasis === 'clock_session_without_clock_out' && sessionRef?.startsWith('state:work_sessions:')
+        ? sessionRef.slice('state:work_sessions:'.length)
+        : null;
+    let provenance: AttendanceExceptionItem['provenance'] = null;
+    if (row.entry_provenance !== null && row.entry_provenance !== undefined) {
+      if (!record(row.entry_provenance)) return null;
+      const kind = string(row.entry_provenance.kind);
+      const enteredBy = string(row.entry_provenance.entered_by);
+      if ((kind !== 'direct_input' && kind !== 'forgotten_clock_out') || !enteredBy) return null;
+      provenance = { kind, enteredBy, reason: string(row.entry_provenance.reason) };
+    }
+    const shiftId =
+      candidateBasis !== null && shiftRef?.startsWith('state:shifts:')
+        ? shiftRef.slice('state:shifts:'.length)
+        : null;
     exceptions.push({
       recordRef,
       workDate,
@@ -103,9 +135,13 @@ export function parseAttendanceExceptions(value: unknown): AttendanceExceptionsV
       payrollImpact: row.payroll_impact === true,
       correction,
       candidateBasis,
+      shiftId,
+      sessionId,
+      actualIn: string(row.actual_in),
+      provenance,
     });
   }
-  return { exceptions, normalHiddenCount: hidden };
+  return { exceptions, normalHiddenCount: hidden, managerEnteredCount: integer(data.manager_entered_count) };
 }
 
 export type CorrectionEventItem = {

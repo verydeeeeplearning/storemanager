@@ -11,7 +11,7 @@
 # 생성은 PLAN_62 Phase 1 의 수동 절차이고, 지금은 사용자 결정(D62-12)으로 보류돼 있다.
 terraform {
   backend "gcs" {
-    bucket = "store-os-tfstate"
+    # Supply bucket explicitly with terraform init -backend-config=...
     prefix = "envs/prod"
   }
 }

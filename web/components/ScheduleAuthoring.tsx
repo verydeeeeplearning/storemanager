@@ -16,6 +16,12 @@ import {
   type AssignmentDraft,
   type AuthoringOutcome,
 } from '@/lib/schedule-authoring';
+import { ScheduleObjectionsPanel } from '@/components/ScheduleObjectionsPanel';
+import { StaffingDemandEditor } from '@/components/StaffingDemandEditor';
+import {
+  parseAcknowledgementStatus,
+  type AcknowledgementStatus,
+} from '@/lib/schedule-acknowledgement-status';
 import { memberLabel, parseAssignableMembers, type AssignableMember } from '@/lib/staff-tasks';
 
 /**
@@ -52,6 +58,9 @@ export function ScheduleAuthoring({
   const [result, setResult] = useState<Outcome>(null);
   const [revisionLoad, setRevisionLoad] = useState<'none' | 'loading' | 'ready' | 'failed'>('none');
   const [revisionReloads, setRevisionReloads] = useState(0);
+  const [ackStatus, setAckStatus] = useState<
+    { kind: 'none' } | { kind: 'failed' } | { kind: 'ok'; status: AcknowledgementStatus }
+  >({ kind: 'none' });
   const pendingDraft = useRef<{ signature: string; key: string } | null>(null);
 
   const open = weeksWithoutCycle(weeks, cycles);
@@ -78,6 +87,34 @@ export function ScheduleAuthoring({
     })();
     return () => controller.abort();
   }, [storeId, selected, revision, revisionReloads]);
+
+  // 공개된 근무표가 있는 주기는 직원 확인 현황을 읽는다. 읽기 실패를 '확인 0명'으로 그리지 않는다.
+  useEffect(() => {
+    if (!selected || !revision) {
+      setAckStatus({ kind: 'none' });
+      return;
+    }
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch(`/api/schedules/cycles/${selected.id}/acknowledgements`, {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        const payload = response.ok ? await response.json().catch(() => null) : null;
+        if (controller.signal.aborted) return;
+        if (payload === null) {
+          setAckStatus(response.ok ? { kind: 'none' } : { kind: 'failed' });
+          return;
+        }
+        const parsed = parseAcknowledgementStatus(payload);
+        setAckStatus(parsed ? { kind: 'ok', status: parsed } : { kind: 'failed' });
+      } catch {
+        if (!controller.signal.aborted) setAckStatus({ kind: 'failed' });
+      }
+    })();
+    return () => controller.abort();
+  }, [selected, revision]);
 
   useEffect(() => {
     // 🔒 배정 대상은 **상류가 준 사람만**이다. 이름을 손으로 적게 하면 사용자는 100%
@@ -197,6 +234,9 @@ export function ScheduleAuthoring({
         </div>
       )}
 
+      <h3 className="sched-authoring-step">필요 인원</h3>
+      <StaffingDemandEditor storeId={storeId} />
+
       <h3 className="sched-authoring-step">2. 초안 만들기</h3>
       {selected === null ? (
         <p className="reg-hint">
@@ -221,6 +261,37 @@ export function ScheduleAuthoring({
             </div>
           ) : null}
 
+          {ackStatus.kind === 'ok' ? (
+            <div className="reg-hint" data-testid="ack-status">
+              <b>직원 확인 {ackStatus.status.acknowledgedCount}/{ackStatus.status.recipients.length}명</b>
+              {' · '}현재 공개본({ackStatus.status.draftVersion}판) 기준입니다. 확인은 직원이 내용을 봤다는
+              기록이며 승인이 아닙니다.
+              {ackStatus.status.pendingCount > 0 ? (
+                <ul>
+                  {ackStatus.status.recipients
+                    .filter((row) => !row.acknowledged)
+                    .map((row) => {
+                      const member = members.find((each) => each.assigneeId === row.staffId);
+                      return <li key={row.staffId}>{member ? memberLabel(member) : row.staffId} · 아직 확인 전</li>;
+                    })}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
+          {revision && selected ? (
+            <ScheduleObjectionsPanel
+              cycleId={selected.id}
+              staffName={(staffId) => {
+                const member = members.find((each) => each.assigneeId === staffId);
+                return member ? memberLabel(member) : staffId;
+              }}
+            />
+          ) : null}
+          {ackStatus.kind === 'failed' ? (
+            <p className="shell-warn" role="status">
+              직원 확인 현황을 불러오지 못했습니다. 확인 0명으로 추정하지 않습니다.
+            </p>
+          ) : null}
           {revision ? <p className="reg-hint">새 승인이 집행될 때까지 기존 확정 근무는 유지됩니다. 기존 배정을 고쳐 변경 초안을 만드세요.</p> : null}
           {revisionLoad === 'loading' ? <p role="status" aria-busy="true">기존 배정을 불러오는 중입니다.</p> : null}
           {revisionLoad === 'failed' ? <div className="shell-warn" role="status">기존 배정을 불러오지 못했습니다. 변경 초안을 만들기 전에 다시 확인해 주세요.

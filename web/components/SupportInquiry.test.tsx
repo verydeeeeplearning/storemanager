@@ -175,4 +175,44 @@ describe('support recipient and store boundaries', () => {
     view.rerender(<SupportInquiry role="owner" actorId="owner-a" storeId={A} />);
     await waitFor(() => expect((screen.getByLabelText('제목') as HTMLInputElement).value).toBe('A 초안'));
   });
+
+  it('lets only the sender reopen a closed case, with the reason as the message', async () => {
+    const closed = { ...thread, status: 'closed', version: 5 };
+    const posts: Array<{ url: string; body: Record<string, unknown> }> = [];
+    const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') {
+        posts.push({ url, body: JSON.parse(String(init.body)) });
+        return new Response(JSON.stringify({ item: { ...thread, status: 'reopened', version: 6 } }));
+      }
+      return new Response(JSON.stringify(
+        url.includes('/SUP-') ? { item: closed } : { items: [closed] },
+      ));
+    });
+    vi.stubGlobal('fetch', fetcher);
+    render(<SupportInquiry role="staff" actorId="staff-a" storeId={A} />);
+    fireEvent.click(await screen.findByRole('button', { name: /SUP-ABCDEF123456/ }));
+    const button = await screen.findByRole('button', { name: '다시 열기' });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.change(screen.getByLabelText('다시 여는 이유'), {
+      target: { value: '아직 해결되지 않았습니다.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '다시 열기' }));
+
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0].url).toBe(`/api/inquiries/SUP-ABCDEF123456/reopen?storeId=${A}`);
+    expect(posts[0].body).toMatchObject({ expectedVersion: 5, message: '아직 해결되지 않았습니다.' });
+    expect(typeof posts[0].body.idempotencyKey).toBe('string');
+  });
+
+  it('does not offer reopening to someone who did not send the case', async () => {
+    const closed = { ...thread, status: 'closed', version: 5 };
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(
+      url.includes('/SUP-') ? { item: closed } : { items: [closed] },
+    ))));
+    render(<SupportInquiry role="owner" actorId="owner-a" storeId={A} />);
+    fireEvent.click(await screen.findByRole('button', { name: /SUP-ABCDEF123456/ }));
+    await screen.findByText(/현재 상태: 종결/);
+    expect(screen.queryByRole('button', { name: '다시 열기' })).toBeNull();
+  });
 });

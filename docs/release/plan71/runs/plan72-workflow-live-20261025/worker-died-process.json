@@ -1,0 +1,1 @@
+{"budget_limits": {"max_cost_krw": 100, "max_output_tokens": 24576, "max_output_tokens_per_call": 2048, "max_turns": 12}, "nonce": "5dd7ed2f-f628-42fc-a68d-e40c98521c51", "pid": 70064, "status": "running", "store_ids": ["22222222-2222-4222-8222-222222222222"], "tenant_id": "11111111-1111-1111-1111-111111111111", "workflow_ids": ["acb1f859-26ca-4a9d-82a4-1e9493969f15"]}

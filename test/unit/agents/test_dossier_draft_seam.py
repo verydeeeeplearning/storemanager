@@ -30,6 +30,12 @@ class _Storage:
         self.puts.append((key, data, content_type))
         return key
 
+    def get(self, key: str) -> bytes:
+        for saved_key, data, _ in self.puts:
+            if saved_key == key:
+                return data
+        raise KeyError(key)
+
     def signed_url(self, key: str, *, ttl_s: int = 3600) -> str:
         return f"https://example/{key}"
 
@@ -66,6 +72,15 @@ def test_the_draft_body_goes_to_storage_and_only_a_ref_comes_back() -> None:
     assert result.output_digest in key, "digest가 키에 없으면 동일 본문이 덮어써진다"
     assert content_type == "application/json"
     assert json.loads(data.decode())["claim"] == "요건 3항 충족"
+
+
+def test_remote_result_materializes_without_starting_a_local_graph():
+    storage = _Storage()
+    runner, graph = _runner({}, storage)
+    result = runner.materialize(_JOB, {"structured_response": {"claim": "remote"}})
+    assert not graph.seen
+    assert result.result_ref.startswith("storage:t-1/")
+    assert len(storage.puts) == 1
 
 
 def test_the_frozen_projection_is_what_the_model_sees() -> None:

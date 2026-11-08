@@ -1,0 +1,94 @@
+import json
+import re
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+root=Path(__file__).resolve().parents[2]
+out=Path(__file__).resolve().parent
+folder=root/'docs/release/plan76/p6-cloud/evidence'
+gate=json.loads((folder/'full-gate.json').read_text('utf-8'))
+assert gate['status']=='passed' and gate['exit']==0 and gate['source_unchanged'] and gate['docs_unchanged']
+cleanup=json.loads((out/'cleanup-final.json').read_text('utf-8'))
+assert not any(cleanup['remaining_before_project_delete'].values())
+assert cleanup['billing_after_cleanup']['billingEnabled'] is False
+assert cleanup['project_lifecycle_after_cleanup']=='DELETE_REQUESTED' and cleanup['within_approved_window']
+assert cleanup['backups_after_removal']==[] and cleanup['buckets_remaining']==[]
+log=re.sub(r'\x1b\[[0-9;]*m','',(out/'full-gate.log').read_text('utf-8'))
+def warnings(text):
+    return {'pool_stop_messages':text.count("couldn't stop thread"),
+            'closed_logging_stream_messages':text.count('ValueError: I/O operation on closed file.'),
+            'jsdom_navigation_messages':text.count('Not implemented: navigation to another Document')}
+previous_log=(root/'docs/release/plan76/p6-image/evidence/checks/full-gate.log').read_text('utf-8')
+review={'image_baseline':warnings(previous_log),'cloud_final':warnings(log),
+        'same_patterns':warnings(previous_log)==warnings(log),
+        'boundary':'Existing test warning comparison, not repaired or interpreted as an Agent execution failure.'}
+(folder/'warning-review.json').write_text(json.dumps(review,indent=2),'utf-8')
+results=re.findall(r'^\d+ passed, .*? in .+$',log,re.M)
+assert len(results)==2
+web=re.search(r'\bTests\s+(\d+) passed \| (\d+) skipped',log)
+assert web
+kst=timezone(timedelta(hours=9))
+finish=datetime.fromisoformat(gate['finished_at']).astimezone(kst).strftime('%Y-%m-%d %H:%M:%S KST')
+clean_finish=datetime.fromisoformat(cleanup['finished_at']).astimezone(kst).strftime('%Y-%m-%d %H:%M:%S KST')
+sources,docs=len(gate['source_after']),len(gate['docs_after'])
+summary=(f'전체 `pnpm run verify:full`은 **{finish}**에 exit 0으로 끝났습니다. '
+ f'소스·설정 **{sources:,}개**(staging README 포함), Markdown **{docs}개**가 검사 전후 같았습니다. '
+ f'백엔드: `{results[0]}`. 보안: `{results[1]}`. 웹은 {web[1]} passed·{web[2]} skipped입니다. '
+ '정적 검사·타입·Node·모바일·OpenAPI·웹 빌드도 통과했습니다. '
+ '일반 검사에서는 Docker opt-in·실모델 key/live flag를 제거하고 DB/KP는 loopback 9번 포트로 차단했습니다. '
+ '별도 실제 Docker 2개와 Cloud 진단 4회를 일반 suite의 skip과 구분합니다. Cloud 운영 인수는 미완료입니다.')
+clean=(f'**{clean_finish}**에 시험 결제 연결을 해제하고 프로젝트 삭제를 요청했습니다. '
+ 'SQL·Cloud Run 서비스/Job·Registry·Secret의 잔여는 각각 0개, 자동 백업 1개 제거 후 0개, 버킷도 0개였습니다. '
+ '상태 버킷의 이전 version까지 제거했습니다. 승인된 2시간 안에 이 조치를 마쳤으며 Dedicated와 새 모델 요청은 0회입니다. 실제 청구 확정액은 조회하지 못했습니다. '
+ '**Terraform destroy는 성공이 아닙니다.** SQL API 잔여가 0인 상태에서도 서비스 네트워크 연결 삭제가 producer 사용 중(code 9)으로 거절됐습니다. '
+ '삭제된 프로젝트의 영구 삭제와 내부 네트워크 정리 완료는 미확인입니다. 프로젝트는 `DELETE_REQUESTED`, 결제는 `billingEnabled=false`로 재조회했습니다. '
+ '프로젝트 복구·재결제·이전 state 재사용은 하지 않습니다. 기존 프로젝트·무료 P0는 변경하지 않았고 Docker 엔진·로컬 이미지는 남겼습니다.')
+
+report=root/'docs/release/plan76/p6-cloud/REPORT_trial_20261105.md'
+text=report.read_text('utf-8').replace('실제 Cloud DB 부분 검증·수정, 시험 정리와 전체 검사 진행, 운영 인수 미완료','실제 Cloud DB 부분 검증·수정 전체 게이트 통과, 운영 인수·영구 삭제 미완료',1)
+marker='\n## 5. 정리와 묶음 검사\n'
+assert marker in text
+text=text.replace('\n## 5. 정리와 묶음 검사\n',
+    '\n0156의 소유권 전환 대상 역할은 실제 조회에서 schema CREATE 권한이 false였습니다. '
+    '[PostgreSQL의 소유권 전환 계약](https://www.postgresql.org/docs/16/sql-alterfunction.html)도 새 소유자에게 해당 권한을 요구합니다. '
+    '기존 SQL의 임시 권한 부여·회수와 적용 파일 checksum 보존을 함께 검토해야 합니다. '
+    '[재현 입력과 기대 결과](evidence/checks/managed-pg-regression-cases.json)에 미해결 사례를 보존했습니다. 이는 추가 실행 통과 수가 아닌 후속 회귀 명세입니다.\n\n## 5. 정리와 묶음 검사\n',1)
+text=text.split(marker)[0]+marker+'\n'+clean+'\n\n'+summary+'''\n\n[고정 입력·종료](evidence/full-gate.json), [전체 로그](evidence/checks/full-gate.log), [Cloud 읽기 전용 결과](evidence/checks/db-result-4.json), [정리 재조회](evidence/checks/cleanup-final.json), [기존 경고 비교](evidence/warning-review.json), [최종 재조회와 증분 bundle](evidence/closeout.json)을 보존합니다. 결과 문서는 전체 검사 종료 뒤에만 갱신했습니다. 이전 image 묶음 기준의 증분이며 전체 저장소 사본이 아닙니다.
+
+관리형 DB의 0156/초기화 RLS 실패, 운영 API·Dedicated·실제 Agent 업무·Cloud 암호화/TTL/복구·사용자 화면 인수는 남아 있습니다. 일반 suite의 통과가 이 실제 실패를 해결했다는 뜻은 아닙니다.
+'''
+report.write_text(text,'utf-8')
+
+handoff=root/'docs/release/plan76/HANDOFF_next_agent_20261101.md'
+text=handoff.read_text('utf-8').replace('실제 Cloud DB 부분 검증·수정, 정리·전체 검사 진행, 운영 인수 미완료','실제 Cloud DB 부분 검증·수정 게이트 통과, 운영 인수·영구 삭제 미완료',1)
+marker='\n> **진행 중인 서울 Cloud 시험 (2026-11-05):**'
+assert marker in text
+closed=('\n> **최신 서울 Cloud 시험 묶음 종료 (2026-11-05):** '+summary+'\n\n'+clean+
+ '\n\n먼저 [실제 시험](p6-cloud/REPORT_trial_20261105.md), [고정 입력](p6-cloud/evidence/full-gate.json), [최종 재조회](p6-cloud/evidence/closeout.json)를 읽습니다. '
+ '운영 인수는 미완료입니다. 다음 구현은 관리형 PG에서 0156의 함수 소유권 이전과 tenant 초기화 RLS를 보완하고 전체 migration·두 tenant 정상 저장/격리·재시작을 확인하는 것입니다. '
+ '노무 검토 서명도 아직 없으며 운영 manifest·인증·adapter·API/Dedicated·배포된 Agent/사용자 결과·P7과 PLAN71 잔여를 유지합니다. '
+ '최신 코드 hash fea02c…는 migration script 수정으로 바뀌었으므로 이전 c53dc0… manifest/run과 섞지 않습니다. '
+ '새 GCP 생성·배포는 종료된 시험을 중복 생성하거나 기간을 초기화하는 방식으로 재개하지 않습니다. 아래 생성/정리 중 문단은 각 시점의 이력입니다.\n')
+text=text.replace(marker,closed+marker.replace('진행 중인','승인된'),1)
+handoff.write_text(text,'utf-8')
+
+plan=root/'docs/plans/PLAN_76_langsmith_agent_platform_migration.md'
+text=plan.read_text('utf-8').replace('실제 Cloud DB 부분 검증·관리형 계정/IAM 수정, 전체 게이트 준비(2026-11-05)','실제 Cloud DB 부분 검증·계정/IAM 수정 전체 게이트 통과(2026-11-05)',1)
+text=text.replace('현재 시험 정리와 수정 묶음 검사를 진행합니다.','시험 과금 자원은 제거·결제 해제했고 수정 묶음 전체 게이트가 통과했습니다. 내부 네트워크/프로젝트 영구 삭제는 미확인입니다.',1)
+text=text.replace('## Risk Assessment',f'  - [x] Cloud 시험 수정 묶음 종료: 전체 exit 0, 입력 {sources:,}개·문서 {docs}개 전후 동일입니다. 과금 자원/backup/버킷 0·결제 해제·프로젝트 삭제 요청을 확인했습니다. Terraform destroy의 네트워크 실패와 0156/RLS·운영/Agent 인수 미완료는 별도 잔여입니다.\n\n## Risk Assessment',1)
+plan.write_text(text,'utf-8')
+
+index=root/'docs/plans/PLAN_00_index.md'
+lines=index.read_text('utf-8').splitlines()
+pos=next(i for i,line in enumerate(lines) if line.startswith('| PLAN_76 |'))
+lines[pos]=(f'| PLAN_76 | Accepted | 실제 서울 Cloud DB TLS/SCRAM·제한 권한, IAM/계정 수정, mock 18·단위 41·Docker 2·전체 exit 0, 입력 {sources:,}·문서 {docs} 동일 · W 미커밋 | Blocking | '
+ '관리형 DB 0156 소유권·tenant 초기화 RLS·노무 검토 서명·운영 manifest/API·Dedicated/Agent/P7 인수, 네트워크/프로젝트 영구 삭제 | '
+ '[Cloud 시험](../release/plan76/p6-cloud/REPORT_trial_20261105.md), [PLAN_76](PLAN_76_langsmith_agent_platform_migration.md) | '
+ '시험 과금 자원/backup/버킷 0·결제 해제·프로젝트 삭제 요청. Terraform destroy 네트워크 실패. 새 모델/Dedicated 0, P0/다른 환경 제한 유지 | 2026-11-05 |')
+index.write_text('\n'.join(lines)+'\n','utf-8')
+
+gcp=root/'docs/operations/GCP_ENVIRONMENT_STATUS.md'
+text=gcp.read_text('utf-8').replace('새 프로젝트 `storeos-p76-stg-261105-7abde5`만 예외로 생성했고 현재 정리 중입니다.',
+ '새 프로젝트 `storeos-p76-stg-261105-7abde5`만 예외로 생성했습니다. 시험 DB·Job·Registry·Secret·백업·버킷의 잔여 0과 결제 해제, 프로젝트 `DELETE_REQUESTED`를 확인했습니다. Terraform destroy는 서비스 네트워크 연결 사용 중(code 9)으로 실패했으므로 내부 네트워크/프로젝트 영구 삭제는 미확인입니다.',1)
+gcp.write_text(text,'utf-8')
+print(json.dumps({'finished_kst':finish,'source_count':sources,'markdown_count':docs,'backend':results[0],'security':results[1],'cloud_acceptance_complete':False},ensure_ascii=False),flush=True)

@@ -1,0 +1,49 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 1,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "make_purge_policy_permissive",
+      "file": "test/integration/test_agent_store_pg.py",
+      "detected": true,
+      "tests": 1,
+      "failed_tests": [
+        "test_agent_store_isolation_is_enforced_by_rls_not_by_the_adapter"
+      ],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "TESTING.md": "df2a5db5431c14963a7186c936b8955a8511fd01ae62d622b43b15fb7af2a8eb",
+    "e2e/tests/plan71-settlement-withdrawals.spec.ts": "55029b99acfee3e929127c9487f97efa9744ded29c326e1077d6b952a6c0980c",
+    "src/application/use_cases/settlement_ledger.py": "030a5364494e589bee45779c97ed5b81103c5c896ba4bc64098b14304533899e",
+    "src/domain/interfaces/ports/settlement_ledger.py": "33b927880aad1fc6a3fd9216eaa443445fc658d7f7deb3beb3f4f08f9b6ded3b",
+    "src/domain/services/settlement_reconciliation.py": "c3ddbfd52867f5b3bac89473db6a38e757e511d048f47dcc47374013d3adad8e",
+    "src/domain/value_objects/settlement.py": "5a5c30e992e8a5c80e3fa94be5219272be4a8f2a1b8647f3402d88e7a94de325",
+    "src/infrastructure/api/settlement_ledger.py": "d694d3490baf24ff7c835ccdd3302b3a4b71118638771be5628f54eac9de10c4",
+    "src/infrastructure/governance/return_artifact.py": "90822a842b79daf93dfbe55ce506220484bd90ed4ef1aae93a62dd7fdf99d25e",
+    "src/infrastructure/persistence/migrations/0353_p71_settlement_corrections.sql": "40189039c24e4c5c434457ca4bb3d149c9860ea05a9b1441adefd22772566671",
+    "src/infrastructure/persistence/settlement_ledger_repository.py": "c05e5fd5e8b2c06aad35a05eaa9efbb615bc476ba56b5e8a1a036fcfb31a4e80",
+    "test/integration/test_agent_store_pg.py": "d815d76461d806c924baa9b843305d6d6f1dcee4cec8d2cda3b96ba96e0447bf",
+    "test/integration/test_settlement_corrections_pg.py": "ed2dfc110b1fe28fabd795212ab17b60699fd7f2a6ef46f229a4a92b72d72853",
+    "test/integration/test_settlement_ledger_governance_pg.py": "bc197064301cb52ea063b6b7d7b814c7225d72e792a316e33021048058d6d2be",
+    "test/integration/test_settlement_read_limit_pg.py": "193f53739cd6cfd5b09721847f5c8db63928b3c8fb712f21c889f79c56be63a5",
+    "test/unit/api/test_settlement_ledger_contract.py": "84b2ff881a75b2b85c61cc28f3123588c0b13f6b128efeca173962788e021573",
+    "test/unit/domain/test_runtime_contracts.py": "f26a7e965ce85cacf27e3532672276082e74080930992a9c44046f08494437f1",
+    "web/app/api/finance/settlement-corrections/route.ts": "de3e3cbe981863fccdd4edebeb55a9b65c97025dc236c1fb6cb88ace6e969607",
+    "web/components/SettlementCorrectionForm.tsx": "b49fbdab3ebca947b11e4a0910d6fbbf39fda8166efa852a0ed780d8fa404ad8",
+    "web/components/SettlementWorkspace.test.tsx": "91d9bb633307bfccb479db8b5277a1f47127a046da8fed916d2583db25aece5b",
+    "web/components/SettlementWorkspace.tsx": "06d25a95674f418a45df4da2a4da622032a7bc1f125aebfae6d35734e4a06562",
+    "web/lib/api/generated.ts": "41f41f19923ea0433afe5a7e8b4df070c824e0e9e78ffed54f81ed3ad87072df",
+    "web/lib/settlement-bff.test.ts": "e4fce655b1ba0937823671b72bc6343026a08c20a5df61ef6a67aaad9d1118b9",
+    "web/lib/settlement-bff.ts": "d5cc2ed9a66d55e4cdc7434ad1d563a952a216c22eb925428a5b8bc5453bf8a0",
+    "web/lib/settlement.test.ts": "1066f57ae3c0813fe2e57500c0bb8764aa87903924a0bd93c7c11614df18f8f5",
+    "web/lib/settlement.ts": "450856f9e3390f8160179549dc011e7bdebb05fb7a70eb5ff86855d70833fe29"
+  }
+}

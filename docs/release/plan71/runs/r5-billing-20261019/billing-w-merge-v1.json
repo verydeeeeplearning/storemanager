@@ -1,0 +1,53 @@
+{
+  "created_at": "2026-10-19T03:17:00.430177+00:00",
+  "source_checkpoint": "billing-stage-checkpoint-v1.json",
+  "owned_sources": [
+    "src/infrastructure/api/onboarding.py",
+    "src/infrastructure/billing/key_revocations.py",
+    "src/infrastructure/persistence/migrations/0360_billing_key_revocation_recovery.sql",
+    "src/infrastructure/persistence/migrations/0361_billing_key_revocation_null_guard.sql",
+    "scripts/workers/run_recurring_billing.py",
+    "scripts/dev/local_fake_toss.py",
+    "test/integration/test_billing_key_revocation_recovery_pg.py",
+    "test/integration/test_recurring_billing_local_run_pg.py",
+    "test/integration/test_billing_worker_pg.py",
+    "test/unit/test_local_fake_toss.py",
+    "src/infrastructure/drivers/toss_billing.py",
+    "test/unit/drivers/test_toss_billing_transport.py"
+  ],
+  "w_before_sha256": {
+    "src/infrastructure/api/onboarding.py": "94068c1d5fa16a2ed34da0ca177c729fe1a1afaa3c3d16d7c8a4268e36b847d7",
+    "src/infrastructure/billing/key_revocations.py": null,
+    "src/infrastructure/persistence/migrations/0360_billing_key_revocation_recovery.sql": null,
+    "src/infrastructure/persistence/migrations/0361_billing_key_revocation_null_guard.sql": null,
+    "scripts/workers/run_recurring_billing.py": "8b1f35633634eee271d06fc61ba5ac682445f5e4fb3c295959634dbd2b16ad8b",
+    "scripts/dev/local_fake_toss.py": "031646525f3de7a4115c9481dda1a05015e09e6550a162b100a7040836c464fa",
+    "test/integration/test_billing_key_revocation_recovery_pg.py": null,
+    "test/integration/test_recurring_billing_local_run_pg.py": "a627434225cefb8239ccfb2697e4439c4e09e60404f6b1adb29608b3e3db1a71",
+    "test/integration/test_billing_worker_pg.py": "caf1ae6af3cbc2487086bc91586aaa47c1de7b75d77bd17fe491217653d81a3d",
+    "test/unit/test_local_fake_toss.py": "26aa909f74a9ee58d171603871b753324a29fbad3cfef0ad2a0bbb2afaf2d6f0",
+    "src/infrastructure/drivers/toss_billing.py": "46adf34840f2160678f0798e5e36fe7157fccc0b5af5ddef771db1c9b1996059",
+    "test/unit/drivers/test_toss_billing_transport.py": "39cc6bea78282be72f4e1eed76b2db9c23f3a017cdd21677c36ce6ef68973936"
+  },
+  "w_after_sha256": {
+    "src/infrastructure/api/onboarding.py": "dc524e647918f9de819298b4f416424a8074ce2f9b05484b4c883855098c7205",
+    "src/infrastructure/billing/key_revocations.py": "0ab433f582f06e209d7368b45d25ed7a9476377ca46526b28878d406cdff2ac6",
+    "src/infrastructure/persistence/migrations/0360_billing_key_revocation_recovery.sql": "3c3383fec0eb086ff41c6c3d2e94bd24d5f15e811221125aea265727a62e68a0",
+    "src/infrastructure/persistence/migrations/0361_billing_key_revocation_null_guard.sql": "b3a08ae35bfd3c54c16e5b855bc15e1b7cca26d32ab52b8f6be9ea209a8788c1",
+    "scripts/workers/run_recurring_billing.py": "3feed4d07de039ca0ee523a16acfc9fcc952a3a4f89136fb12ebf87d255d4543",
+    "scripts/dev/local_fake_toss.py": "24c7da4995fdf50f538010e352eadc5e6e921712ff76438a77b4a050baaa4a73",
+    "test/integration/test_billing_key_revocation_recovery_pg.py": "09d1813d381c2bb7db967f4d8d3bcd9ce116251d8d5394a4e14d5403863e89aa",
+    "test/integration/test_recurring_billing_local_run_pg.py": "fe3193d18cab9be00e161939edd94c6d8ce219aa4205f9d34aca450978d6d5bf",
+    "test/integration/test_billing_worker_pg.py": "f37b4159cd6605d34d8de0dca2bceaa4b967ea0dd35b4ebc0db2a64f0c80e123",
+    "test/unit/test_local_fake_toss.py": "7895fc0c287746d7e4b538c96154e1edd8e17c0c6e57108695725723b5f0cefb",
+    "src/infrastructure/drivers/toss_billing.py": "3e0b8e61d465bc43101c1ac65d2179bbd1c58d698b225a0dc274dbe8204c42cc",
+    "test/unit/drivers/test_toss_billing_transport.py": "be467730db9119e58d0864b0673a4429cec8308433a19d01886e20d3eda8e54c"
+  },
+  "prior_614_drift": [
+    "TESTING.md",
+    "src/infrastructure/api/onboarding.py"
+  ],
+  "outside_owned_sources_preserved": true,
+  "stage_testing_appended_without_overwriting_w_read_model_section": true,
+  "accepted": false
+}

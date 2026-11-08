@@ -1,0 +1,50 @@
+{
+  "project_id": "acp-demo-2026",
+  "started_at": "2026-11-05T23:27:29.385602+00:00",
+  "services": [
+    {
+      "name": "projects/acp-demo-2026/locations/asia-northeast3/services/acp-dev-worker",
+      "etag": "\"CMrrlNUGEICS-Sk/cHJvamVjdHMvYWNwLWRlbW8tMjAyNi9sb2NhdGlvbnMvYXNpYS1ub3J0aGVhc3QzL3NlcnZpY2VzL2FjcC1kZXYtd29ya2Vy\"",
+      "backup": "acp-dev-worker.dpapi",
+      "encrypted_backup_sha256": "89b39c3f29d21a11dea1d3e798b3ad4991bbb04deda7348f73c3783585293d01",
+      "dpapi_current_user_verified": true,
+      "delete_operation": "projects/acp-demo-2026/locations/asia-northeast3/operations/9136d08e-1c30-4336-8e82-13089b8ac189",
+      "delete_completed": true,
+      "get_after_delete_status": 404
+    },
+    {
+      "name": "projects/acp-demo-2026/locations/asia-northeast3/services/acp-dev-gateway",
+      "etag": "\"CPzqlNUGEIjE8rIC/cHJvamVjdHMvYWNwLWRlbW8tMjAyNi9sb2NhdGlvbnMvYXNpYS1ub3J0aGVhc3QzL3NlcnZpY2VzL2FjcC1kZXYtZ2F0ZXdheQ\"",
+      "backup": "acp-dev-gateway.dpapi",
+      "encrypted_backup_sha256": "5fa8ce9158064ffcb5fb4c1a61bef889888fc1c571ce25a0f7b56ceb1d30a565",
+      "dpapi_current_user_verified": true,
+      "delete_operation": "projects/acp-demo-2026/locations/asia-northeast3/operations/c409a175-3a00-42d7-9fdd-58a5c5319c50",
+      "delete_completed": true,
+      "get_after_delete_status": 404
+    },
+    {
+      "name": "projects/acp-demo-2026/locations/asia-northeast3/services/acp-dev-console",
+      "etag": "\"CN7qlNUGELjs1fAB/cHJvamVjdHMvYWNwLWRlbW8tMjAyNi9sb2NhdGlvbnMvYXNpYS1ub3J0aGVhc3QzL3NlcnZpY2VzL2FjcC1kZXYtY29uc29sZQ\"",
+      "backup": "acp-dev-console.dpapi",
+      "encrypted_backup_sha256": "74e9d37161985da55196c1e6f44bc294624afdb36fe65ba8f71847437b54de58",
+      "dpapi_current_user_verified": true,
+      "delete_operation": "projects/acp-demo-2026/locations/asia-northeast3/operations/0f0a71d3-4e0a-4915-afbb-a1e6c426e2ab",
+      "delete_completed": true,
+      "get_after_delete_status": 404
+    },
+    {
+      "name": "projects/acp-demo-2026/locations/asia-northeast3/services/acp-dev-identity",
+      "etag": "\"CKbrlNUGEPCFz4MB/cHJvamVjdHMvYWNwLWRlbW8tMjAyNi9sb2NhdGlvbnMvYXNpYS1ub3J0aGVhc3QzL3NlcnZpY2VzL2FjcC1kZXYtaWRlbnRpdHk\"",
+      "backup": "acp-dev-identity.dpapi",
+      "encrypted_backup_sha256": "13a1ca6d05161c396117dd968f5e10d2f015aa7316c3ba04b1efbdf8a4cacb6a",
+      "dpapi_current_user_verified": true,
+      "delete_operation": "projects/acp-demo-2026/locations/asia-northeast3/operations/7cd35471-9be3-4baf-a56f-64b895c10348",
+      "delete_completed": true,
+      "get_after_delete_status": 404
+    }
+  ],
+  "database_deleted": false,
+  "vm_deleted": false,
+  "remaining_cloud_run_services": 0,
+  "finished_at": "2026-11-05T23:27:39.674625+00:00"
+}

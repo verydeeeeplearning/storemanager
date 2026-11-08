@@ -1,0 +1,84 @@
+{
+  "at": "2026-10-25 12:14:13.965426+00:00",
+  "workflow": {
+    "workflow_id": "acb1f859-26ca-4a9d-82a4-1e9493969f15",
+    "store_id": "22222222-2222-4222-8222-222222222222",
+    "draft_revision": 1,
+    "active_revision": null,
+    "layout_revision": 1,
+    "state": "draft",
+    "title": "재고 부족 확인 · 합성 매장",
+    "definition": {
+      "edges": [],
+      "nodes": [
+        {
+          "id": "start",
+          "type": "start",
+          "label": "시작",
+          "parameters": {}
+        }
+      ],
+      "title": "재고 부족 확인 · 합성 매장",
+      "trigger": {
+        "kind": "manual"
+      },
+      "schema_version": 1
+    },
+    "layout": {
+      "positions": []
+    },
+    "semantic_digest": "cec1a18d99b6de27369d68e0ddaaa6dc66fc244243d75a071a15ce00ab62d583",
+    "validation": {
+      "valid": false,
+      "issues": [
+        {
+          "code": "branches",
+          "path": "nodes.start",
+          "message": "다음 단계와 조건의 두 경로를 확인해 주세요."
+        },
+        {
+          "code": "missing_stage",
+          "path": "nodes",
+          "message": "자료 확인 단계를 추가해 주세요."
+        },
+        {
+          "code": "missing_stage",
+          "path": "nodes",
+          "message": "금액 계산 단계를 추가해 주세요."
+        },
+        {
+          "code": "missing_stage",
+          "path": "nodes",
+          "message": "결과 확인 단계를 추가해 주세요."
+        },
+        {
+          "code": "missing_stage",
+          "path": "nodes",
+          "message": "결과 알려 주기 단계를 추가해 주세요."
+        }
+      ]
+    },
+    "updated_at": "2026-10-25T12:14:13.902392+00:00",
+    "control_version": 0,
+    "cancellation_epoch": 0,
+    "schedule": {
+      "next_due_at": null,
+      "timezone": null,
+      "activation_command_id": null,
+      "last_error": null,
+      "last_checked_at": null
+    }
+  },
+  "conversation": {
+    "conversation_id": "86c2f5aa-d186-45cd-a45a-176383bdc03d",
+    "version": 1,
+    "last_sequence": 0
+  },
+  "digest": "sha256:a81b33bf22a66b563628879729246dd56bbd06dbee7b617ba47698ada806d245",
+  "financial": {
+    "cap": 1700,
+    "reserved": 1321,
+    "actual": 313
+  },
+  "boundary": "55578 copy; actual API/PG/RLS, detached worker, DeepSeek, existing Langfuse; synthetic identity and facts; Decision mode off as in the evaluation environment."
+}

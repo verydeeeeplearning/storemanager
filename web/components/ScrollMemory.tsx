@@ -24,40 +24,76 @@ import { useEffect } from 'react';
  */
 export function ScrollMemory() {
   const pathname = usePathname();
+  return <ElementScrollMemory containerId="pos-content" storageKey={`pos-scroll:${pathname}`} />;
+}
 
+export function ElementScrollMemory({ containerId, storageKey, ready = true, followLatest = false, anchorId }: {
+  containerId: string; storageKey: string; ready?: boolean; followLatest?: boolean; anchorId?: string;
+}) {
   useEffect(() => {
-    const el = document.getElementById('pos-content');
-    if (!el) return;
-    const key = `pos-scroll:${pathname}`;
-
-    const saved = Number(sessionStorage.getItem(key) ?? '');
-    if (Number.isFinite(saved) && saved > 0) {
-      /*
-        🔒 **한 프레임 뒤에 놓는다.** 마운트 시점에는 본문이 아직 자기 높이를 갖지 못해
-           `scrollTop` 을 넣어도 상한에서 잘린다(0 이 된다). 레이아웃이 끝난 뒤가 맞다.
-      */
-      requestAnimationFrame(() => {
-        el.scrollTop = saved;
-      });
-    }
-
-    // 🔒 스크롤마다 쓰지 않는다 — 한 번 내릴 때 수십 번 발생한다. 마지막 값만 남기면 된다.
+    const el = document.getElementById(containerId);
+    if (!el || !ready) return;
+    let saved: string | null = null;
+    let tail = followLatest;
+    try {
+      saved = sessionStorage.getItem(storageKey);
+      if (saved !== null) tail = sessionStorage.getItem(`${storageKey}:tail`) === '1';
+    } catch { /* Scroll positions are optional; blocked storage must not close the app. */ }
+    const offset = saved !== null && Number.isFinite(Number(saved)) && Number(saved) >= 0 ? Number(saved) : 0;
+    let restoring = true;
+    let anchorResolved = false;
+    let moving = false;
     let frame = 0;
-    const onScroll = () => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        sessionStorage.setItem(key, String(el.scrollTop));
-      });
+    let moveFrame = 0;
+    const persist = () => {
+      try {
+        sessionStorage.setItem(storageKey, String(restoring ? offset : el.scrollTop));
+        sessionStorage.setItem(`${storageKey}:tail`, tail ? '1' : '0');
+      } catch { /* Position metadata can be discarded without losing message drafts. */ }
     };
+    const position = () => {
+      const anchor = anchorId && !anchorResolved ? document.getElementById(anchorId) : null;
+      if (anchor && el.contains(anchor)) {
+        el.scrollTop += anchor.getBoundingClientRect().top - el.getBoundingClientRect().top;
+        anchor.focus({ preventScroll: true });
+        anchorResolved = true; restoring = false; tail = false;
+        return;
+      }
+      if (!restoring && !(followLatest && tail)) return;
+      moving = true;
+      const max = Math.max(0, el.scrollHeight - el.clientHeight);
+      el.scrollTop = followLatest && tail ? max : Math.min(offset, max);
+      if (tail || offset <= max || !followLatest) restoring = false;
+      if (moveFrame) cancelAnimationFrame(moveFrame);
+      moveFrame = requestAnimationFrame(() => { moving = false; moveFrame = 0; });
+    };
+    const interact = () => { restoring = false; moving = false; tail = false; };
+    const onScroll = () => {
+      if (!moving) { restoring = false; tail = el.scrollHeight - el.clientHeight - el.scrollTop < 48; }
+      if (frame) return;
+      frame = requestAnimationFrame(() => { frame = 0; persist(); });
+    };
+    frame = requestAnimationFrame(() => { frame = 0; position(); });
     el.addEventListener('scroll', onScroll, { passive: true });
+    el.addEventListener('wheel', interact, { passive: true });
+    el.addEventListener('touchstart', interact, { passive: true });
+    el.addEventListener('pointerdown', interact, { passive: true });
+    el.addEventListener('keydown', interact);
+    const observer = followLatest && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(position) : null;
+    observer?.observe(el);
+    if (el.firstElementChild) observer?.observe(el.firstElementChild);
     return () => {
       el.removeEventListener('scroll', onScroll);
+      el.removeEventListener('wheel', interact);
+      el.removeEventListener('touchstart', interact);
+      el.removeEventListener('pointerdown', interact);
+      el.removeEventListener('keydown', interact);
+      observer?.disconnect();
       if (frame) cancelAnimationFrame(frame);
-      // 🔒 떠나기 직전 값을 한 번 더 굳힌다 — 마지막 프레임이 취소되면 그 값이 사라진다.
-      sessionStorage.setItem(key, String(el.scrollTop));
+      if (moveFrame) cancelAnimationFrame(moveFrame);
+      persist();
     };
-  }, [pathname]);
+  }, [containerId, storageKey, ready, followLatest, anchorId]);
 
   return null;
 }

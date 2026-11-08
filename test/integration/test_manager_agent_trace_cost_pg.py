@@ -106,7 +106,6 @@ def ledger(env, run_id):
 def answer_script():
     return [
         ("", (ModelToolCall("manager_answer", {"text": "확인했습니다."}, "answer-one"),)),
-        ("확인 결과를 대화에 저장했습니다.", ()),
     ]
 
 

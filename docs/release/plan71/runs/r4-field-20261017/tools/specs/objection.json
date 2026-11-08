@@ -1,0 +1,56 @@
+{
+ "out": "docs/release/plan71/runs/r4-field-20261017/schedule-objection-mutations-b.json",
+ "tests": [
+  "test/integration/test_schedule_objection_pg.py"
+ ],
+ "mutations": [
+  {
+   "name": "content_hash_not_checked",
+   "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+   "old": "digest, shifts = self._view(cur, identity, publication)\n                if not hmac.compare_digest(digest, command.expected_content_sha256):\n                    raise ScheduleAcknowledgementConflict(\"participant content changed\")",
+   "new": "digest, shifts = self._view(cur, identity, publication)"
+  },
+  {
+   "name": "foreign_assignment_allowed",
+   "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+   "old": "if (\n                    command.assignment_id is not None\n                    and command.assignment_id not in own_assignments\n                ):",
+   "new": "if False:"
+  },
+  {
+   "name": "replay_reason_not_compared",
+   "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+   "old": "                        or prior[\"reason\"] != command.reason\n",
+   "new": ""
+  },
+  {
+   "name": "staff_may_answer",
+   "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+   "old": "        if identity.role not in _MANAGER_ROLES:\n            raise PermissionDenied(\"objections are answered by a schedule manager role\")\n",
+   "new": ""
+  },
+  {
+   "name": "old_version_looks_current",
+   "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+   "old": "(o.draft_version=cycle.confirmed_version) AS is_current",
+   "new": "TRUE AS is_current"
+  },
+  {
+   "name": "participant_list_not_scoped_to_actor",
+   "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+   "old": "AND o.actor_id=%s \"\n                    \"ORDER BY o.created_at DESC,o.objection_id LIMIT 200\",\n                    (identity.tenant_id, store_id, identity.actor_id),",
+   "new": "AND %s IS NOT NULL \"\n                    \"ORDER BY o.created_at DESC,o.objection_id LIMIT 200\",\n                    (identity.tenant_id, store_id, identity.actor_id),"
+  },
+  {
+   "name": "answer_store_scope_unchecked",
+   "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+   "old": "                require_store_in_scope(cur, identity, str(objection[\"store_id\"]))\n",
+   "new": ""
+  },
+  {
+   "name": "list_store_scope_unchecked",
+   "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+   "old": "                require_store_in_scope(cur, identity, str(cycle[\"store_id\"]))\n                cur.execute(\n                    self._OBJECTION_SELECT",
+   "new": "                cur.execute(\n                    self._OBJECTION_SELECT"
+  }
+ ]
+}

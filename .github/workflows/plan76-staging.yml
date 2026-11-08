@@ -1,0 +1,38 @@
+name: plan76-staging-offline
+
+on:
+  pull_request:
+    paths:
+      - "infra/terraform/envs/staging/**"
+      - "deploy/langsmith/staging-plan.json"
+      - ".github/workflows/plan76-staging.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mock-plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CHECKPOINT_DISABLE: "1"
+      TF_IN_AUTOMATION: "1"
+      TF_DATA_DIR: ${{ runner.temp }}/storeos-plan76-staging
+      # A missing credential path makes accidental real provider use fail closed.
+      GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/storeos-no-gcp-credentials.json
+    defaults:
+      run:
+        working-directory: infra/terraform/envs/staging
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: "1.15.8"
+          terraform_wrapper: false
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false -lockfile=readonly -no-color
+      - run: terraform validate -no-color
+      - run: terraform test -no-color

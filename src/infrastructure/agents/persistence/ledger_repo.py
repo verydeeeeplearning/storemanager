@@ -87,6 +87,11 @@ def serialize_delivery(record: DeliveryRecord) -> dict[str, Any]:
         "status": record.status.value,
         "attempted_at": record.attempted_at.isoformat(),
         "detail": record.detail,
+        "delivery_stage": record.delivery_stage.value
+        if record.delivery_stage is not None
+        else None,
+        "receipt_ref": record.receipt_ref,
+        "retry_at": record.retry_at.isoformat() if record.retry_at is not None else None,
     }
 
 

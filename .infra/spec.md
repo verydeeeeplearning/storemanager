@@ -1,3 +1,5 @@
+> 현재 운영 환경은 미지정 상태입니다. 이전 환경 폐쇄와 새 배포 조건은 [운영 환경 상태](../docs/operations/GCP_ENVIRONMENT_STATUS.md)를 따릅니다.
+
 ---
 name: store-os-devops-autoloop
 version: 2
@@ -77,7 +79,7 @@ handoff:
 | F-07 | 활성 GCP API | artifactregistry·cloudscheduler·cloudresourcemanager·compute·iam·iamcredentials·run·secretmanager·serviceusage·sts **뿐** | `bootstrap-production.sh:257-271` | L1 |
 | F-08 | 런타임 시크릿 | 13개 **정확 일치** 강제 — 추가·누락 시 배포 실패 | `backend-deploy.yml:247-262` | L1 |
 | F-09 | 알림 | Discord webhook 3개(배포결과·PR/push·TODO). 런타임 장애 알림 0건 | `backend-deploy.yml:719`, `discord-notify.yml`, `todo-digest.yml` | L1 |
-| F-10 | 관측 | LangSmith 켜짐(`store-os-prod`), OTel exporter 존재하나 `OTEL_EXPORTER_OTLP_ENDPOINT` 미설정=no-op | `backend-deploy.yml:537`, `otel_exporter.py:53`, `.env.example:161` | L1 |
+| F-10 | 관측 | LangSmith 켜짐(`retired-project`), OTel exporter 존재하나 `OTEL_EXPORTER_OTLP_ENDPOINT` 미설정=no-op | `backend-deploy.yml:537`, `otel_exporter.py:53`, `.env.example:161` | L1 |
 | F-11 | CI 게이트 | ruff·format·mypy·pytest(+cov)·security·readiness·manifest / typecheck·vitest·build·Playwright | `backend-tests.yml`, `e2e.yml` | L1 |
 | F-12 | 롤백 경계 | 스냅샷 캡처·자동 복원 있으나 digest-less 리비전 삭제 후 **forward-only** | `backend-deploy.yml:403,625-717` | L1 |
 | F-13 | 리전 | `asia-northeast3`(GCP 서울). PLAN_34 §0.3의 "ap-northeast-2"는 AWS 표기 오류 | `backend-deploy.yml:27` vs `PLAN_34:56` | L1 |
@@ -124,7 +126,7 @@ handoff:
 
 | 항목 | 값 |
 |---|---|
-| 타깃 클라우드 | GCP (`store-os-prod`, 계정·WIF 기존) |
+| 타깃 클라우드 | GCP (`retired-project`, 계정·WIF 기존) |
 | 리전·데이터 주권 | `asia-northeast3` 서울 고정. PII 국내 거주(F-13·F-15) |
 | 규제 | 개인정보보호법(PIPA). **로그·스택트레이스를 GitHub Issue에 싣는 것은 국외 이전 소지** → §9 [OPEN-04] |
 | 예산 상한 | **$50/월** (기존 Cloud Run·Supabase 비용과 별도) |
@@ -818,7 +820,7 @@ main 머지 시 변경 경로를 분류한다. **하나라도 "수동"에 걸리
 - [ ] **[OPEN-02]** 저장소 공개여부·CI 분 잔량 확인 → 비용 확정
 - [ ] **[OPEN-04]** PII 국외이전 판단을 PLAN_25 W0.4 트랙에 올렸다 → W5 본문 정책 확정
 - [ ] **[OPEN-07]** `src/infrastructure/outbox/worker.py`의 DLQ 처리에서 로그 방출 여부 확인 → W2 범위 확정
-- [ ] GCP 프로젝트(`store-os-prod`) 편집 권한과 `gh` CLI 인증이 있다
+- [ ] GCP 프로젝트(`retired-project`) 편집 권한과 `gh` CLI 인증이 있다
 - [ ] 로컬에서 `pytest -m "not awaiting_impl"`·`ruff check .`·`mypy src`가 통과한다 (기준선 확보)
 - [ ] 이 스펙의 사인오프 여부를 결정했다 (`status: draft` → `signed-off`)
 

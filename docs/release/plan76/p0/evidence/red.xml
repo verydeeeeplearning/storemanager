@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="3" failures="0" skipped="0" tests="3" time="0.521" timestamp="2026-11-03T10:57:10.585763+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="" name="deploy.langsmith.p0_probe.tests.test_auth" time="0.000"><error message="collection failure">ImportError while importing test module 'C:\Users\aquap\.codex\worktrees\plan70-phase6\내 가게 매니저\deploy\langsmith\p0_probe\tests\test_auth.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+..\..\..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\importlib\__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+deploy\langsmith\p0_probe\tests\test_auth.py:8: in &lt;module&gt;
+    import auth as probe_auth
+E   ModuleNotFoundError: No module named 'auth'</error></testcase><testcase classname="" name="deploy.langsmith.p0_probe.tests.test_probe_graph" time="0.000"><error message="collection failure">ImportError while importing test module 'C:\Users\aquap\.codex\worktrees\plan70-phase6\내 가게 매니저\deploy\langsmith\p0_probe\tests\test_probe_graph.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+..\..\..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\importlib\__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+deploy\langsmith\p0_probe\tests\test_probe_graph.py:8: in &lt;module&gt;
+    from probe_graph import build_graph
+E   ModuleNotFoundError: No module named 'probe_graph'</error></testcase><testcase classname="" name="deploy.langsmith.p0_probe.tests.test_summarize" time="0.000"><error message="collection failure">ImportError while importing test module 'C:\Users\aquap\.codex\worktrees\plan70-phase6\내 가게 매니저\deploy\langsmith\p0_probe\tests\test_summarize.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+..\..\..\..\AppData\Roaming\uv\python\cpython-3.13-windows-x86_64-none\Lib\importlib\__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+deploy\langsmith\p0_probe\tests\test_summarize.py:6: in &lt;module&gt;
+    from summarize import split_cold_start, summarize
+E   ModuleNotFoundError: No module named 'summarize'</error></testcase></testsuite></testsuites>

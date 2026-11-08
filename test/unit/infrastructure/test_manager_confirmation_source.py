@@ -397,6 +397,9 @@ def test_model_input_describes_the_verified_current_confirmation_without_actor_a
     view = json.loads(operational.load_input(context))
     assert calls == ["current", "verified-proof"]
     assert view["source_event"] == MANAGER_COMPLETION_CONFIRMATION_SOURCE
+    assert "complete_case" in view["instruction"]
+    assert "record_result" in view["instruction"]
+    assert "확인받은 업무 버전" in view["instruction"]
     assert view["completion_confirmation"] == {
         "attestation_id": proof.attestation_id,
         "contract_hash": proof.contract_hash,

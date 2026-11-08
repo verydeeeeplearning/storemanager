@@ -1,0 +1,512 @@
+[
+  {
+    "at": "2026-10-23T08:58:12.305Z",
+    "label": "답변을 기다리고 있어요",
+    "motion": "waiting",
+    "state": "acknowledge"
+  },
+  {
+    "at": "2026-10-23T08:58:12.388Z",
+    "label": "답변을 기다리고 있어요",
+    "motion": "waiting",
+    "state": "acknowledge"
+  },
+  {
+    "at": "2026-10-23T08:58:12.471Z",
+    "label": "답변을 기다리고 있어요",
+    "motion": "waiting",
+    "state": "acknowledge"
+  },
+  {
+    "at": "2026-10-23T08:58:12.563Z",
+    "label": "답변을 기다리고 있어요",
+    "motion": "waiting",
+    "state": "acknowledge"
+  },
+  {
+    "at": "2026-10-23T08:58:12.656Z",
+    "label": "답변을 기다리고 있어요",
+    "motion": "waiting",
+    "state": "acknowledge"
+  },
+  {
+    "at": "2026-10-23T08:58:12.756Z",
+    "label": "답변을 기다리고 있어요",
+    "motion": "waiting",
+    "state": "acknowledge"
+  },
+  {
+    "at": "2026-10-23T08:58:12.864Z",
+    "label": "답변을 기다리고 있어요",
+    "motion": "waiting",
+    "state": "acknowledge"
+  },
+  {
+    "at": "2026-10-23T08:58:12.963Z",
+    "label": "답변을 기다리고 있어요",
+    "motion": "waiting",
+    "state": "acknowledge"
+  },
+  {
+    "at": "2026-10-23T08:58:13.054Z",
+    "label": "답변을 기다리고 있어요",
+    "motion": "waiting",
+    "state": "acknowledge"
+  },
+  {
+    "at": "2026-10-23T08:58:13.146Z",
+    "label": "답변을 기다리고 있어요",
+    "motion": "waiting",
+    "state": "acknowledge"
+  },
+  {
+    "at": "2026-10-23T08:58:13.235Z",
+    "label": "답변을 기다리고 있어요",
+    "motion": "waiting",
+    "state": "acknowledge"
+  },
+  {
+    "at": "2026-10-23T08:58:13.326Z",
+    "label": "답변을 기다리고 있어요",
+    "motion": "waiting",
+    "state": "acknowledge"
+  },
+  {
+    "at": "2026-10-23T08:58:13.404Z",
+    "label": "답변을 기다리고 있어요",
+    "motion": "waiting",
+    "state": "acknowledge"
+  },
+  {
+    "at": "2026-10-23T08:58:13.506Z",
+    "label": "답변을 기다리고 있어요",
+    "motion": "waiting",
+    "state": "acknowledge"
+  },
+  {
+    "at": "2026-10-23T08:58:13.592Z",
+    "label": "답변을 기다리고 있어요",
+    "motion": "waiting",
+    "state": "acknowledge"
+  },
+  {
+    "at": "2026-10-23T08:58:13.667Z",
+    "label": "답변을 기다리고 있어요",
+    "motion": "waiting",
+    "state": "acknowledge"
+  },
+  {
+    "at": "2026-10-23T08:58:13.754Z",
+    "label": "답변을 기다리고 있어요",
+    "motion": "waiting",
+    "state": "acknowledge"
+  },
+  {
+    "at": "2026-10-23T08:58:13.848Z",
+    "label": "답변을 기다리고 있어요",
+    "motion": "waiting",
+    "state": "acknowledge"
+  },
+  {
+    "at": "2026-10-23T08:58:13.938Z",
+    "label": "답변을 기다리고 있어요",
+    "motion": "waiting",
+    "state": "acknowledge"
+  },
+  {
+    "at": "2026-10-23T08:58:14.043Z",
+    "label": "답변을 기다리고 있어요",
+    "motion": "waiting",
+    "state": "acknowledge"
+  },
+  {
+    "at": "2026-10-23T08:58:14.141Z",
+    "label": "답변을 기다리고 있어요",
+    "motion": "waiting",
+    "state": "acknowledge"
+  },
+  {
+    "at": "2026-10-23T08:58:14.239Z",
+    "label": "답변을 기다리고 있어요",
+    "motion": "waiting",
+    "state": "acknowledge"
+  },
+  {
+    "at": "2026-10-23T08:58:14.368Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:14.464Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:14.561Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:14.661Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:14.754Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:14.847Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:14.944Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:15.022Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:15.120Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:15.214Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:15.329Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:15.410Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:15.478Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:15.578Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:15.655Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:15.766Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:15.877Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:15.999Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:16.104Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:16.220Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:16.399Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:16.517Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:16.645Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:16.758Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:16.877Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:16.978Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:17.096Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:17.210Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:17.319Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:17.435Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:17.554Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:17.664Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:17.757Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:17.870Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:18.014Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:18.137Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:18.275Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:18.414Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:18.554Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:18.703Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:18.856Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:18.970Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:19.071Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:19.181Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:19.284Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:19.401Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:19.494Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:19.590Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:19.684Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:19.795Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:19.888Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:19.993Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:20.089Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:20.199Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:20.309Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:20.419Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:20.520Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:20.622Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:20.722Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:20.856Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:20.961Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:21.082Z",
+    "label": "답변을 준비하고 있어요",
+    "motion": "waiting",
+    "state": "working"
+  },
+  {
+    "at": "2026-10-23T08:58:21.220Z",
+    "label": "완료 확인 · 맡긴 업무",
+    "motion": "reply",
+    "state": "completed"
+  }
+]

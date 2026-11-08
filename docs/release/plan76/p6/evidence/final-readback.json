@@ -1,0 +1,28 @@
+{
+  "at": "2026-11-03T22:23:32.144937+00:00",
+  "head": "c87dc5a99ac2b3d7e78eb6ff5e8bd5374ffac0c5",
+  "source_count": 10276,
+  "full_exit": 0,
+  "full_source_unchanged": true,
+  "source_drift_after_doc_updates": [],
+  "source_paths_unchanged": true,
+  "owned_source_files": 8,
+  "locks_unchanged": true,
+  "agent_source_unchanged_from_p5": true,
+  "broken_p6_document_links": [],
+  "targets_configured": false,
+  "new_native_product_qualification_runs": 0,
+  "paid_model_calls": 0,
+  "cloud_mutations": 0,
+  "teardown_logging_errors": 32,
+  "post_docs_checks_passed": 9,
+  "source_bundle_matches_current_files": true,
+  "source_unchanged_after_docs_checks": true,
+  "owned_evaluation_ports_listening": {
+    "3000": false,
+    "20288": false,
+    "20389": false
+  },
+  "final_checked_at": "2026-11-03T22:25:14.825959+00:00",
+  "source_bundle_sha256": "c576c5cedc7008767cdd1bc363d390e649ca4c900219d2da68add95dbb576cfa"
+}

@@ -1,0 +1,16 @@
+{
+  "api": {
+    "local_tag": "codex/storeos-plan76-api:20261105-redeploy1",
+    "image_id": "sha256:b92dcfbfa48474af3fe3cdcb2507028b809b3274826a77b5146283d42803be26",
+    "architecture": "amd64",
+    "executable_digest": "sha256:7b99800abce7acadbf4a07777d0dbe3aea1ea88297889dc4f6fe5044f30c1bee"
+  },
+  "ingest": {
+    "local_tag": "codex/storeos-plan76-ingest:20261105-redeploy1",
+    "image_id": "sha256:f5acd06ec8bf4fbdf752a0a5d5f100d101fdcad591a69e1bb66c9ab9332acf69",
+    "architecture": "amd64",
+    "executable_digest": "sha256:7b99800abce7acadbf4a07777d0dbe3aea1ea88297889dc4f6fe5044f30c1bee"
+  },
+  "current_source_digest": "sha256:7b99800abce7acadbf4a07777d0dbe3aea1ea88297889dc4f6fe5044f30c1bee",
+  "cloud_registry_push_performed": false
+}

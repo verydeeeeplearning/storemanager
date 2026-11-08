@@ -792,3 +792,85 @@ def test_a_crash_after_a_fact_response_ledger_write_does_not_strand_the_manager_
 
     assert retried.status_code == 200 and retried.json()["version"] == 4
     assert _manager_lifecycle(pg_admin, case_id) == "assessing"
+
+
+def _draft_body(case_version: int, channel: str = "google", **extra) -> dict[str, object]:
+    return {
+        "expectedVersion": case_version,
+        "channel": channel,
+        "brandVoiceVersion": "brand:v1",
+        "bodyRef": "redacted-reply:42:v1",
+        "bodySha256": "a" * 64,
+        "factualClaimRefs": ["fact:opening-hours:v3"],
+        "policyWarnings": [],
+        "modelOrRuleVersion": "gro01:reply:v1",
+        "createdAt": "2026-07-14T10:00:00+09:00",
+        **extra,
+    }
+
+
+def test_a_reply_draft_cannot_be_written_for_an_internal_fact_channel(client):
+    opened = client.post("/v1/customer-cases", headers=_auth("owner"), json=_intake_payload())
+    case_id = opened.json()["item"]["caseId"]
+    requested = client.post(
+        f"/v1/customer-cases/{case_id}/fact-requests",
+        headers=_auth("owner"),
+        params={"storeId": DB_STORE_A},
+        json={
+            "expectedVersion": 1,
+            "requestedFrom": "staff",
+            "questionBundleRef": "redacted:fact-questions:review-42:v1",
+            "purposeRef": "purpose:customer-response-grounding",
+            "occurredAt": "2026-07-14T09:05:00+09:00",
+        },
+    )
+    version = requested.json()["item"]["version"]
+
+    internal = client.post(
+        f"/v1/customer-cases/{case_id}/drafts",
+        headers=_auth("owner"),
+        params={"storeId": DB_STORE_A},
+        json=_draft_body(version, channel="internal_fact_request:staff"),
+    )
+    assert internal.status_code == 422, internal.text
+    # Control: the same draft for the customer's own channel is accepted, so the refusal above
+    # is about the internal channel and not about the case state or the draft body.
+    customer = client.post(
+        f"/v1/customer-cases/{case_id}/drafts",
+        headers=_auth("owner"),
+        params={"storeId": DB_STORE_A},
+        json=_draft_body(version),
+    )
+    assert customer.status_code == 200, customer.text
+
+
+def test_a_manual_publish_must_name_the_channel_its_draft_was_written_for(client):
+    payload = {**_intake_payload(), "channelRef": "google"}
+    opened = client.post("/v1/customer-cases", headers=_auth("owner"), json=payload)
+    case_id = opened.json()["item"]["caseId"]
+    drafted = client.post(
+        f"/v1/customer-cases/{case_id}/drafts",
+        headers=_auth("owner"),
+        params={"storeId": DB_STORE_A},
+        json=_draft_body(1),
+    )
+    version = drafted.json()["item"]["version"]
+
+    def attest(channel: str):
+        return client.post(
+            f"/v1/customer-cases/{case_id}/manual-publish-attestations",
+            headers=_auth("owner"),
+            params={"storeId": DB_STORE_A},
+            json={
+                "expectedVersion": version,
+                "channel": channel,
+                "publishedAt": "2026-07-14T11:00:00+09:00",
+                "externalReference": f"{channel}-ui:manual:42",
+                "draftVersion": 1,
+                "action": "response",
+            },
+        )
+
+    other = attest("naver")
+    assert other.status_code in (409, 422), other.text
+    assert attest("google").status_code == 200

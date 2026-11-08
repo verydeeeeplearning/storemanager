@@ -1,0 +1,38 @@
+import json
+import os
+import secrets
+import socket
+import subprocess
+import sys
+from pathlib import Path
+
+root=Path(__file__).resolve().parents[2]
+scratch=Path(__file__).resolve().parent
+runtime=scratch/'runtime';runtime.mkdir(exist_ok=True)
+for port in [20288,20389]:
+    with socket.socket() as probe:
+        assert probe.connect_ex(('127.0.0.1',port))!=0,f'port already owned: {port}'
+env=os.environ.copy()
+for name in list(env):
+    if name in {'DATABASE_URL','STOREOS_APP_DSN','STOREOS_STATE_DB_DSN','LANGSMITH_API_KEY','LANGCHAIN_API_KEY','OPENAI_API_KEY','ANTHROPIC_API_KEY','DEEPSEEK_API_KEY','TAVILY_API_KEY'}:
+        env.pop(name,None)
+env.update(PYTHONUTF8='1',PYTHONPATH=str(root),UV_PROJECT_ENVIRONMENT=str(root/'tmp/plan76-p2-20261103/venv'),UV_NO_SYNC='true',
+    STOREOS_P6B_MANAGER_EVAL='1',STOREOS_P6B_SCRATCH=str(scratch),LANGGRAPH_AES_KEY=secrets.token_hex(16),
+    LANGGRAPH_DISABLE_FILE_PERSISTENCE='true',LANGGRAPH_CLI_NO_ANALYTICS='1',APP_ENV='dev',
+    LANGSMITH_TRACING='false',LANGSMITH_TRACING_V2='false',LANGCHAIN_TRACING='false',LANGCHAIN_TRACING_V2='false',STOREOS_TRACE_SINK='none')
+config=json.loads((root/'agents/langgraph.json').read_text('utf-8'))
+config['graphs']={'manager':config['graphs']['manager']}
+config['auth']['path']='test.support.plan76_p6b_native:auth'
+path=scratch/'langgraph.local.json';path.write_text(json.dumps(config),'utf-8')
+commands={
+    'seoul':['uv','run','--project',str(root),'--frozen','--no-sync','uvicorn','test.support.plan76_p6b_seoul:app','--host','127.0.0.1','--port','20389'],
+    'native':['uv','run','--project',str(root),'--frozen','--no-sync','python',str(root/'tmp/plan76-p5-20261103/run_agent.py'),str(path)],
+}
+pids={}
+for name,command in commands.items():
+    log=(scratch/(name+'-server.log')).open('w',encoding='utf-8')
+    process=subprocess.Popen(command,cwd=runtime,env=env,stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW)
+    pids[name]=process.pid
+    log.close()
+(scratch/'server-pids.json').write_text(json.dumps(pids),'utf-8')
+print(json.dumps(pids))

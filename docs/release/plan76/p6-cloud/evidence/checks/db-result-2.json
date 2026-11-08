@@ -1,0 +1,11 @@
+{
+  "attempt": 2,
+  "execution": "projects/storeos-p76-stg-261105-7abde5/locations/asia-northeast3/jobs/storeos-stg-db-qualification/executions/storeos-stg-db-qualification-pvf5g",
+  "operation_error": {
+    "code": 10,
+    "message": "Task storeos-stg-db-qualification-pvf5g-task0 failed with exit code: 1 and message: The container exited with an error."
+  },
+  "observation": null,
+  "finished_at": "2026-11-05T05:26:50.291712+00:00",
+  "boundary": "Real Cloud Run/private Cloud SQL component probe; no Agent model/tool business or full API readiness."
+}

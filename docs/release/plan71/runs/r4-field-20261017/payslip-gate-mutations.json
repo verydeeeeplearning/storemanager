@@ -1,0 +1,118 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 9,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "hide_gate_always_open",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 9,
+      "failed_tests": [
+        "test_without_an_expert_review_the_created_draft_carries_no_amounts",
+        "test_without_an_expert_review_no_management_role_can_list_amounts[owner]",
+        "test_without_an_expert_review_no_management_role_can_list_amounts[manager]",
+        "test_without_an_expert_review_no_management_role_can_list_amounts[auditor]",
+        "test_a_review_that_does_not_match_the_stored_rules_keeps_amounts_hidden"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "staff_also_gated",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 9,
+      "failed_tests": [
+        "test_a_staff_member_still_reads_their_own_payslip"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "amount_field_left_visible",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 9,
+      "failed_tests": [
+        "test_without_an_expert_review_the_created_draft_carries_no_amounts",
+        "test_without_an_expert_review_no_management_role_can_list_amounts[owner]",
+        "test_without_an_expert_review_no_management_role_can_list_amounts[manager]",
+        "test_without_an_expert_review_no_management_role_can_list_amounts[auditor]",
+        "test_a_review_that_does_not_match_the_stored_rules_keeps_amounts_hidden"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "hidden_flag_dropped",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 9,
+      "failed_tests": [
+        "test_without_an_expert_review_the_created_draft_carries_no_amounts",
+        "test_without_an_expert_review_no_management_role_can_list_amounts[owner]",
+        "test_without_an_expert_review_no_management_role_can_list_amounts[manager]",
+        "test_without_an_expert_review_no_management_role_can_list_amounts[auditor]",
+        "test_a_review_that_does_not_match_the_stored_rules_keeps_amounts_hidden"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "create_route_skips_gate",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 9,
+      "failed_tests": [
+        "test_without_an_expert_review_the_created_draft_carries_no_amounts",
+        "test_a_review_that_does_not_match_the_stored_rules_keeps_amounts_hidden"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "gate_ignores_bundle_failure",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": false,
+      "tests": 9,
+      "failed_tests": [],
+      "setup_errors": []
+    },
+    {
+      "mutation": "rate_not_started_allowed",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 9,
+      "failed_tests": [
+        "test_a_rate_set_that_does_not_cover_the_payslip_month_is_refused"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "rate_ended_allowed",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 9,
+      "failed_tests": [
+        "test_a_rate_set_that_ended_before_the_payslip_month_is_refused"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "rate_check_skipped",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 9,
+      "failed_tests": [
+        "test_a_rate_set_that_does_not_cover_the_payslip_month_is_refused",
+        "test_a_rate_set_that_ended_before_the_payslip_month_is_refused"
+      ],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/infrastructure/api/operations.py": "4a3323974e7e4a462137be4a069675857ee1d0dde5949b9618c1919376163375",
+    "test/integration/test_payslip_amount_gate_pg.py": "0d1a88e8d821dd28941a4d67926318fdc662115406543dab937b99f65e8e4f13"
+  }
+}

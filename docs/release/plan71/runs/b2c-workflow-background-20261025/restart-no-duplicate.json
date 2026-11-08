@@ -1,0 +1,28 @@
+{
+  "at": "2026-10-25 01:09:35.866625+00:00",
+  "worker": {
+    "budget_limits": {
+      "max_cost_krw": 100,
+      "max_output_tokens": 16384,
+      "max_output_tokens_per_call": 2048,
+      "max_turns": 8
+    },
+    "nonce": "2d5f2904-cf31-4970-9df3-40a6bda7dd42",
+    "pid": 11272,
+    "status": "running",
+    "store_ids": [
+      "22222222-2222-4222-8222-222222222222"
+    ],
+    "tenant_id": "11111111-1111-1111-1111-111111111111",
+    "workflow_ids": [
+      "d7cdee0d-2c2a-43f7-8843-0509c01436a4"
+    ]
+  },
+  "same_single_run_id": "cb888d34-d049-4f7f-b8f5-76b4dd8dbc38",
+  "financial_unchanged": {
+    "cap": 1400,
+    "reserved": 1321,
+    "actual": 313
+  },
+  "old_runs_cases_outbox_unchanged": true
+}

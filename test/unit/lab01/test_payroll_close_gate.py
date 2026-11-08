@@ -122,6 +122,46 @@ class TestApprovedCorrectionProvenance:
         assert gate.approved_corrections_unproven is False  # type: ignore[attr-defined]
 
 
+class TestAppliedCorrectionSet:
+    """The drafts' own record of applied corrections replaces the blanket hiding rule."""
+
+    def test_amounts_are_exposable_when_the_drafts_applied_exactly_the_approved_set(self) -> None:
+        gate = _gate(
+            corrections=[{"id": "c1", "correction_state": "approved", "staff_id": "s1"}],
+            applied_correction_ids=["c1"],
+        )
+        assert gate.approved_corrections_unproven is False  # type: ignore[attr-defined]
+        assert gate.amounts_exposable is True  # type: ignore[attr-defined]
+
+    def test_a_newly_approved_correction_the_drafts_did_not_apply_hides_amounts(self) -> None:
+        gate = _gate(
+            corrections=[
+                {"id": "c1", "correction_state": "approved", "staff_id": "s1"},
+                {"id": "c2", "correction_state": "approved", "staff_id": "s1"},
+            ],
+            applied_correction_ids=["c1"],
+        )
+        assert gate.approved_corrections_unproven is True  # type: ignore[attr-defined]
+        assert gate.amounts_exposable is False  # type: ignore[attr-defined]
+
+    def test_a_correction_the_drafts_applied_but_that_is_no_longer_approved_hides_amounts(
+        self,
+    ) -> None:
+        gate = _gate(
+            corrections=[{"id": "c1", "correction_state": "disputed", "staff_id": "s1"}],
+            applied_correction_ids=["c1"],
+        )
+        assert gate.approved_corrections_unproven is True  # type: ignore[attr-defined]
+        assert gate.amounts_exposable is False  # type: ignore[attr-defined]
+
+    def test_drafts_that_applied_nothing_are_fine_when_nothing_is_approved(self) -> None:
+        gate = _gate(
+            corrections=[{"id": "c1", "correction_state": "pending", "staff_id": "s1"}],
+            applied_correction_ids=[],
+        )
+        assert gate.approved_corrections_unproven is False  # type: ignore[attr-defined]
+
+
 class TestCorrectionPartitionAndWarnings:
     def test_unresolved_covers_pending_and_disputed_only(self) -> None:
         rows: list[Row] = [

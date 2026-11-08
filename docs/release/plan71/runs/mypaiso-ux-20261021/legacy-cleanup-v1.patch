@@ -1,0 +1,1702 @@
+--- a/DESIGN.md
++++ b/DESIGN.md
+@@ -100,7 +100,7 @@
+ 
+ 밝은 회색 바탕에 흰 대화 면과 옅은 파란 사용자 말풍선을 놓습니다. 둥근 입력창과 간결한 탐색으로 대화와 다음 행동을 쉽게 찾도록 구성합니다. 캐릭터와 아바타는 사용하지 않습니다.
+ 
+-2026-10-22 사용자는 기존 MyPAISO 기능을 유지하면서 모든 점주 화면을 매니저 중심의 UI/UX로 통합하도록 지시했습니다. 이 시각 기준과 `manager-` 토큰을 공통 `AppShell`에 적용합니다. `AgentOwnerShell`은 같은 셸을 호출하는 호환 진입점입니다. 실제 구현은 [공통 셸](web/components/AppShell.tsx), [공통 메뉴](web/components/WorkspaceNavigation.tsx), [오른쪽 대화](web/components/ManagerConversationPanel.tsx), [공통 CSS](web/app/globals.css)를 따릅니다. 기능의 상태 의미색·권한·오류·입력 검증을 유지합니다.
++2026-10-22 사용자는 기존 MyPAISO 기능을 유지하면서 모든 점주 화면을 매니저 중심의 UI/UX로 통합하도록 지시했습니다. 모든 운영 화면은 `AppShell`을 사용하고, 본문과 오른쪽 대화는 `workspace-shell` 스타일을 공유합니다. 별도 매니저 셸과 부유 대화 버튼은 제거했습니다. 실제 구현은 [공통 셸](web/components/AppShell.tsx), [공통 메뉴](web/components/WorkspaceNavigation.tsx), [오른쪽 대화](web/components/ManagerConversationPanel.tsx), [공통 CSS](web/app/globals.css)를 따릅니다. 기능의 상태 의미색·권한·오류·입력 검증을 유지합니다.
+ 
+ **Key Characteristics:**
+ 
+--- a/web/app/cases/[caseId]/page.tsx
++++ b/web/app/cases/[caseId]/page.tsx
+@@ -1,92 +1,92 @@
+-import type { Metadata } from 'next';
+-import { notFound } from 'next/navigation';
+-
+-import { AppShell } from '@/components/AppShell';
+-import { AgentOwnerShell } from '@/components/AgentOwnerShell';
+-import { BackLink } from '@/components/BackLink';
+-import { ManagerCaseDetailSurface } from '@/components/ManagerCaseDetailSurface';
+-import { getVerifiedIdentity } from '@/lib/auth';
+-import { managerCaseId } from '@/lib/manager-bff';
+-import { loadManagerCase, probeManagerConversations } from '@/lib/manager-server';
+-import { managerShellGate } from '@/app/manager/shell-gate';
+-import { loadShellIdentity } from '@/lib/shell-identity';
+-import { loadStoreContext } from '@/lib/store-context-server';
+-import { managerReturnContext, managerReturnHref } from '@/lib/manager-return-context';
+-
+-/**
+- * 운영 케이스 상세 — `/today` 브리핑에서 케이스 제목을 눌러 들어오는 화면.
+- *
+- * 🔒 **셸이 바뀌면 안 된다.** 이전에는 구 `AppNav` 로 렌더되고 "오늘의 운영으로" 가
+- *    `/owner`(구 표면)로 되돌렸다. 점주 입장에서는 브리핑을 눌렀을 뿐인데 내비가 바뀌고
+- *    돌아가는 길이 다른 제품으로 이어진 셈이다. 두 셸 다 정상 렌더되므로 빌드·타입체크·
+- *    E2E 로는 드러나지 않는다 — `lib/surfaces.test.ts` 센서가 이 화면의 셸을 고정한다.
+- *
+- * 🔒 `active="today"` 인 이유: 이 화면은 nav 항목이 아니라 **오늘에서 파생된 상세**다.
+- *    레일에서 아무것도 선택돼 있지 않으면 사용자는 자기가 어디서 왔는지 잃는다.
+- */
+-
+-export const dynamic = 'force-dynamic';
+-export const metadata: Metadata = { title: '운영 케이스' };
+-
+-type Props = {
+-  params: Promise<{ caseId: string }>;
+-  searchParams: Promise<{ from?: string }>;
+-};
+-
+-export default async function ManagerCasePage({ params, searchParams }: Props) {
+-  const caseId = managerCaseId((await params).caseId);
+-  if (!caseId) notFound();
+-  const from = (await searchParams).from;
+-  const fromWork = from === 'work';
+-  const fromManager = from === 'manager';
+-  const [identity, shellIdentity, { stores, selected: shellStore }] = await Promise.all([
+-    getVerifiedIdentity(),
+-    loadShellIdentity(),
+-    loadStoreContext(),
+-  ]);
+-  const bundle = await loadManagerCase(identity, caseId);
+-  /*
+-    🔴 **화면에 보이는 유일한 매장명이 틀린 매장이었다** (리뷰 A-04). 이 케이스는
+-       `/today` 에서 `수성점 · 마진 분석` 으로 소개되는데 상세 본문에는 매장명이 0건이고,
+-       셸 전환기의 `광안점` 만 보였다. 앱은 이 케이스가 수성점 것임을 알고 있었다 —
+-       기능 화면으로 점프하면 수성점으로 바꾼다. **아는데 말하지 않았다.**
+-    🔒 이름은 **스위처와 같은 출처**(`loadStoreContext().stores`)에서 뽑는다. 케이스 DTO 는
+-       `store_id` 만 싣고 이름은 없다 — 새 필드를 요구하는 대신 이미 가진 목록으로 푼다.
+-       그래야 셸이 부르는 이름과 이 화면이 부르는 이름이 갈릴 수 없다.
+-  */
+-  const caseStoreId = bundle?.detail.case.store_id ?? null;
+-  const caseStoreName = caseStoreId
+-    ? (stores.find((entry) => entry.id === caseStoreId)?.name ?? null)
+-    : null;
+-
+-  const content = <>
+-      {/* 🔴 **가장 자주 밟는 하위 화면인데 되돌아가는 링크가 없었다** (리뷰 A-05).
+-          브라우저 뒤로가기는 스크롤 위치를 복원하지 않는다 — 스크롤 컨테이너가
+-          `main.pos-content` 라 브라우저 기본 복원이 걸리지 않기 때문이다. */}
+-      <BackLink href={fromManager ? managerReturnHref(managerReturnContext(bundle?.detail.conversation_context)) : fromWork ? '/manager/work' : '/today'} label={fromManager ? '매니저 대화' : fromWork ? '맡긴 일' : '오늘'} />
+-      {bundle ? (
+-        <ManagerCaseDetailSurface
+-          bundle={bundle}
+-          storeName={caseStoreName}
+-          shellStoreId={shellStore?.id ?? null}
+-        />
+-      ) : (
+-        <section className="briefing-unavailable" role="status" aria-label="케이스 연결 상태">
+-          {/* 🔒 화면 문구는 한국어다 — 영문 eyebrow 는 렌더에 성공하므로 테스트가 못 잡는다. */}
+-          <p className="eyebrow">케이스 연결 대기</p>
+-          <h1>케이스를 불러오지 못했습니다</h1>
+-          <p>접근 권한, 매장 범위 또는 운영 API 연결을 확인해 주세요. 존재 여부는 별도로 노출하지 않습니다.</p>
+-        </section>
+-      )}
+-    </>;
+-  if (fromManager || fromWork) {
+-    const gate = await managerShellGate(await probeManagerConversations());
+-    if (gate.kind !== 'closed') return <AgentOwnerShell active={fromManager ? 'manager' : 'work'}
+-      title="업무 상세" subtitle={caseStoreName ?? '맡긴 업무의 진행과 결과'} role={gate.role} degraded={gate.degraded}>
+-      {content}
+-    </AgentOwnerShell>;
+-  }
+-  return <AppShell active="today" title="운영 케이스" subtitle="오늘에서 열린 상세" identity={shellIdentity}>
+-    {content}
+-  </AppShell>;
+-}
++import type { Metadata } from 'next';
++import { notFound } from 'next/navigation';
++
++import { AppShell } from '@/components/AppShell';
++
++import { BackLink } from '@/components/BackLink';
++import { ManagerCaseDetailSurface } from '@/components/ManagerCaseDetailSurface';
++import { getVerifiedIdentity } from '@/lib/auth';
++import { managerCaseId } from '@/lib/manager-bff';
++import { loadManagerCase, probeManagerConversations } from '@/lib/manager-server';
++import { managerShellGate } from '@/app/manager/shell-gate';
++import { loadShellIdentity } from '@/lib/shell-identity';
++import { loadStoreContext } from '@/lib/store-context-server';
++import { managerReturnContext, managerReturnHref } from '@/lib/manager-return-context';
++
++/**
++ * 운영 케이스 상세 — `/today` 브리핑에서 케이스 제목을 눌러 들어오는 화면.
++ *
++ * 🔒 **셸이 바뀌면 안 된다.** 이전에는 구 `AppNav` 로 렌더되고 "오늘의 운영으로" 가
++ *    `/owner`(구 표면)로 되돌렸다. 점주 입장에서는 브리핑을 눌렀을 뿐인데 내비가 바뀌고
++ *    돌아가는 길이 다른 제품으로 이어진 셈이다. 두 셸 다 정상 렌더되므로 빌드·타입체크·
++ *    E2E 로는 드러나지 않는다 — `lib/surfaces.test.ts` 센서가 이 화면의 셸을 고정한다.
++ *
++ * 🔒 `active="today"` 인 이유: 이 화면은 nav 항목이 아니라 **오늘에서 파생된 상세**다.
++ *    레일에서 아무것도 선택돼 있지 않으면 사용자는 자기가 어디서 왔는지 잃는다.
++ */
++
++export const dynamic = 'force-dynamic';
++export const metadata: Metadata = { title: '운영 케이스' };
++
++type Props = {
++  params: Promise<{ caseId: string }>;
++  searchParams: Promise<{ from?: string }>;
++};
++
++export default async function ManagerCasePage({ params, searchParams }: Props) {
++  const caseId = managerCaseId((await params).caseId);
++  if (!caseId) notFound();
++  const from = (await searchParams).from;
++  const fromWork = from === 'work';
++  const fromManager = from === 'manager';
++  const [identity, shellIdentity, { stores, selected: shellStore }] = await Promise.all([
++    getVerifiedIdentity(),
++    loadShellIdentity(),
++    loadStoreContext(),
++  ]);
++  const bundle = await loadManagerCase(identity, caseId);
++  /*
++    🔴 **화면에 보이는 유일한 매장명이 틀린 매장이었다** (리뷰 A-04). 이 케이스는
++       `/today` 에서 `수성점 · 마진 분석` 으로 소개되는데 상세 본문에는 매장명이 0건이고,
++       셸 전환기의 `광안점` 만 보였다. 앱은 이 케이스가 수성점 것임을 알고 있었다 —
++       기능 화면으로 점프하면 수성점으로 바꾼다. **아는데 말하지 않았다.**
++    🔒 이름은 **스위처와 같은 출처**(`loadStoreContext().stores`)에서 뽑는다. 케이스 DTO 는
++       `store_id` 만 싣고 이름은 없다 — 새 필드를 요구하는 대신 이미 가진 목록으로 푼다.
++       그래야 셸이 부르는 이름과 이 화면이 부르는 이름이 갈릴 수 없다.
++  */
++  const caseStoreId = bundle?.detail.case.store_id ?? null;
++  const caseStoreName = caseStoreId
++    ? (stores.find((entry) => entry.id === caseStoreId)?.name ?? null)
++    : null;
++
++  const content = <>
++      {/* 🔴 **가장 자주 밟는 하위 화면인데 되돌아가는 링크가 없었다** (리뷰 A-05).
++          브라우저 뒤로가기는 스크롤 위치를 복원하지 않는다 — 스크롤 컨테이너가
++          `main.pos-content` 라 브라우저 기본 복원이 걸리지 않기 때문이다. */}
++      <BackLink href={fromManager ? managerReturnHref(managerReturnContext(bundle?.detail.conversation_context)) : fromWork ? '/manager/work' : '/today'} label={fromManager ? '매니저 대화' : fromWork ? '맡긴 일' : '오늘'} />
++      {bundle ? (
++        <ManagerCaseDetailSurface
++          bundle={bundle}
++          storeName={caseStoreName}
++          shellStoreId={shellStore?.id ?? null}
++        />
++      ) : (
++        <section className="briefing-unavailable" role="status" aria-label="케이스 연결 상태">
++          {/* 🔒 화면 문구는 한국어다 — 영문 eyebrow 는 렌더에 성공하므로 테스트가 못 잡는다. */}
++          <p className="eyebrow">케이스 연결 대기</p>
++          <h1>케이스를 불러오지 못했습니다</h1>
++          <p>접근 권한, 매장 범위 또는 운영 API 연결을 확인해 주세요. 존재 여부는 별도로 노출하지 않습니다.</p>
++        </section>
++      )}
++    </>;
++  if (fromManager || fromWork) {
++    const gate = await managerShellGate(await probeManagerConversations());
++    if (gate.kind !== 'closed') return <AppShell active={fromManager ? 'manager' : 'work'}
++      title="업무 상세" subtitle={caseStoreName ?? '맡긴 업무의 진행과 결과'} identity={{ initial: '', role: gate.role }} degraded={gate.degraded}>
++      {content}
++    </AppShell>;
++  }
++  return <AppShell active="today" title="운영 케이스" subtitle="오늘에서 열린 상세" identity={shellIdentity}>
++    {content}
++  </AppShell>;
++}
+--- a/web/app/globals.css
++++ b/web/app/globals.css
+@@ -998,14 +998,7 @@
+       있다" 를 사실로 읽는다 — 문서상 사실이지 화면의 사실이 아니다.
+    ⚠️ 되살릴 때는 `Block` 을 **실제로 쓰는 화면과 함께** 되살려라. 소비자 없는 선택지는
+       다시 죽는다([[readers-without-a-writer]]). */
+-/* 🔴 **아래 여백이 입구 자리를 비워 둔다** (PLAN_58 A1). 우하단 입구는 `fixed` 라
+-   본문 위에 뜬다 — 실측에서 `elementsFromPoint` 가 입구 밑에 `TD.tbl` 을 보고했다.
+-   표 마지막 줄의 `자세히 보기` 가 정확히 그 자리이므로, 여백이 없으면 **끝까지 스크롤해도
+-   닿지 않는 행**이 생긴다. `.pos-content` 가 독립 스크롤하므로 이 여백은 바닥에
+-   닿았을 때만 보인다.
+-   ⚠️ 입구 높이(`--touch-min`)와 그 아래 여백(`--s-5`)을 **같은 값으로** 유지해야 한다 —
+-      한쪽만 바꾸면 다시 겹친다. */
+-.pos-content { min-height: 0; padding: var(--s-4) 20px calc(var(--touch-min) + var(--s-5) + var(--s-4)); overflow: hidden auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-content: start; }
++.pos-content { min-height: 0; padding: var(--s-4) 20px; overflow: hidden auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-content: start; }
+ .pos-content > * { min-width: 0; }
+ 
+ /* PoS 4:3 (1024×768) — 레일 72px 아이콘 전용.
+@@ -1053,7 +1046,7 @@
+   .pos-nav a .pos-nav-label { position: static; width: auto; height: auto; margin: 0; padding: 0; overflow: hidden; clip: auto; clip-path: none; white-space: nowrap; }
+   .pos-main { height: auto; min-height: 100vh; }
+   /* 탭바가 본문 위에 뜨므로 그만큼 바닥을 비운다 — 안 그러면 마지막 행이 영영 안 닿는다. */
+-  .pos-content { padding-bottom: calc(var(--tabbar-h) + var(--touch-min) + var(--s-5)); }
++  .pos-content { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--s-5)); }
+ }
+ 
+ /* 유예·잠금 배너 (PLAN_49 M1.3) — 🔒 잠금은 예외색, 체험은 브랜드 틴트.
+@@ -1984,59 +1977,10 @@
+    가 잡아 줬다. 남의 컴포넌트 클래스를 빌리면 그 컴포넌트가 죽을 때 조용히 따라 깨진다. */
+ .bulkbar-sp { flex: 1 1 auto; }
+ 
+-/* ── AlertBanner — 긴급 ───────────────────────────────────────────────────── */
+-
+-
+-/* ═══════════════════════════════════════════════════════════════════════════
+-   매니저 입구 (PLAN70 Phase 8 8.7 2단계)
+-
+-   질문 패널과 그 스타일을 지우고 그 자리(우하단)에 '매니저에게 물어보기' 링크를 둔다.
+-   링크는 매니저 대화(`/manager`)를 연다. 화면 안에서 답하지 않으므로 패널 카드·근거 표·
+-   입력창 스타일은 없다.
+-
+-   🔒 **라벨이 본체다.** 라벨 없는 원형 버블은 무엇을 물을 수 있는지 알려 주지 않는다.
+-      아이콘만 남기는 폭은 없고, 좁은 폭에서는 라벨 폭만 줄인다.
+-   🔒 `--brand` 위에 흰 글자를 얹지 않는다(3.12:1, AA 미달). 면과 글자를 겸하는 것은
+-      `--brand-dark`(5.16:1) 뿐이며, `brand-tokens.test.ts` 가 이것을 강제한다.
+-   ═══════════════════════════════════════════════════════════════════════════ */
+-
+-.mgr-ask-entry { position: fixed; right: var(--s-5); bottom: var(--s-5); z-index: 41; display: flex; align-items: center; gap: var(--s-2); min-height: var(--touch-min); padding: 0 var(--s-5) 0 var(--s-3); color: var(--on-brand); font-size: var(--t-sm); font-weight: var(--w-title); text-align: left; text-decoration: none; background: var(--brand-dark); border: 0; border-radius: var(--r-md); box-shadow: var(--e-1); cursor: pointer; }
+-/* 🔒 hover 로만 드러나는 정보를 만들지 않는다 — PoS 터치 패널에는 hover 가 없다.
+-   여기서 바뀌는 것은 깊이뿐이고, 라벨은 처음부터 전부 보인다. */
+-.mgr-ask-entry:hover { box-shadow: var(--e-2); }
+-.mgr-ask-entry:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+-/* 🔴 포커스된 조작요소를 덮고 있을 때 비켜선다 (리뷰 D-02 · WCAG 2.2 AA 2.4.11).
+-   🔒 `visibility: hidden` 이 아니라 투명이다 — 숨기면 탭 순서에서 빠져 **다시 포커스를
+-      줄 수 없고**, 그러면 영원히 안 돌아온다. 투명해도 포커스는 받을 수 있고, 받는
+-      순간 비켜설 이유가 없어져 되돌아온다. */
+-.mgr-ask-entry[data-yield='true'] { opacity: 0; pointer-events: none; }
+-.mgr-ask-entry[data-yield='true']:focus-visible { opacity: 1; pointer-events: auto; }
+-.mgr-ask-entry-icon { flex: 0 0 auto; display: grid; place-items: center; width: 32px; height: 32px; color: var(--brand-dark); background: var(--on-brand); border-radius: var(--r-pill); }
+-.mgr-ask-entry-icon svg { width: 18px; height: 18px; }
+-.mgr-ask-entry-label { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+-
+ /* 진행 중 표시 — 숨쉬는 점. 메뉴 이동 표시(`.pos-nav-pending`)와 로딩 문장(`.surface-state--busy`)이
+    함께 쓴다. 질문 패널이 처음 만들었으나 패널이 사라진 뒤에도 이 둘이 쓴다. */
+ @keyframes busy-breathe { 0%, 100% { opacity: .25; transform: scale(.7); } 50% { opacity: 1; transform: scale(1); } }
+ 
+-/* ── PoS 4:3 · 모바일 ─────────────────────────────────────────────────────── */
+-@media (max-width: 1199px) {
+-  /* 좁은 폭에서 줄어드는 것은 라벨 폭뿐이다. 입구 자체는 모든 폭에 남는다. */
+-  .mgr-ask-entry-label { max-width: 180px; }
+-}
+-
+-@media (max-width: 520px) {
+-  /* 🔒 입구는 남기고 가장자리 여백만 줄인다 — 기능이 도달 불가가 되면 안 된다. */
+-  .mgr-ask-entry { right: var(--s-3); bottom: var(--s-3); padding: 0 var(--s-3); }
+-  /* 🔴 **라벨을 지우면 라벨 없는 원형 버블이 된다.** 무엇을 물을 수 있는지 안 알려 주는
+-     형태다(375px 실측 2026-08-26). 지우지 말고 **줄인다**. */
+-  .mgr-ask-entry-label { max-width: 148px; }
+-}
+-
+-/* 🔴 **하단 탭바가 생겼으므로 입구가 그 위로 올라가야 한다** (PLAN_59 Phase 2 · DC-01).
+-   ⚠️ 이 블록은 위 두 미디어 쿼리(1199 · 520) **뒤에** 있어야 한다. 앞에 두면 같은
+-      특정도라 나중 규칙이 이기고, 520 블록의 `bottom: var(--s-3)` 이 입구를 **탭바
+-      밑에** 깐다 — 렌더는 성공하고 센서도 통과하는데 사람 눈에는 입구가 반쯤 가려진다. */
+ @media (max-width: 768px) {
+   /* 🔴 **매장 이름이 `수` 한 글자로 잘렸다** (375px 실측 2026-08-26). 스위처를 헤더로
+      옮기며(Phase 2) 제목과 같은 줄에 뒀는데, 둘 다 `min-width: 0` 이라 좁아지면 스위처가
+@@ -2044,7 +1988,6 @@
+      (A-02·A-04 가 요구한 바로 그 범위 표시다).
+      🔒 스위처는 안 줄이고, 대신 부제를 접는다 — 화면 이름은 `h1` 과 하단 탭에 이미 있다. */
+   .pos-head-store { flex: 0 0 auto; max-width: 60%; }
+-  .mgr-ask-entry { bottom: calc(var(--tabbar-h) + var(--s-3)); }
+ }
+ 
+ /* PLAN68 U02~U04 매니저 대화 */
+@@ -2072,12 +2015,11 @@
+ .mgr-time { margin: 0; color: var(--sub); font-size: var(--t-caption); }
+ .mgr-message[data-role='user'] .mgr-time { color: var(--sub-on-tint); }
+ 
+-/* PLAN68 U02 점주 Agent-first 셸. 레이아웃은 `.pos-*` 를 그대로 쓰고 셸 고유 줄만 둔다.
++/* 공통 운영 셸의 역할·매장 범위와 장애 안내입니다.
+    🔒 역할과 매장은 헤더에 남는다. 768px 이하 탭바에는 계정 줄이 들어가지 않기 때문이다. */
+-.agent-shell-scope { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); margin: 0; color: var(--sub); font-size: var(--t-sm); }
+-.agent-shell-scope b { color: var(--ink); font-weight: var(--w-strong); }
+-.agent-shell-scope a { display: inline-flex; align-items: center; min-height: var(--touch-min); }
+-.agent-shell-degraded { margin: 0; padding: var(--s-2) 20px; border-bottom: 1px solid var(--line); color: var(--st-error-fg); font-size: var(--t-sm); background: var(--st-error-bg); }
++.workspace-scope { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); margin: 0; color: var(--sub); font-size: var(--t-sm); }
++.workspace-scope b { color: var(--ink); font-weight: var(--w-strong); }
++.workspace-degraded { margin: 0; padding: var(--s-2) 20px; border-bottom: 1px solid var(--line); color: var(--st-error-fg); font-size: var(--t-sm); background: var(--st-error-bg); }
+ .manager-entry { margin: 0 0 var(--s-4); }
+ .manager-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); margin-bottom: var(--s-5); min-width: 0; }
+ .manager-panel h2 { margin: 0; font-size: var(--t-h3); }
+@@ -2089,10 +2031,10 @@
+ .manager-context-links { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+ .approval-pick { display: inline-flex; align-items: center; justify-content: center; min-width: var(--touch-min); min-height: var(--touch-min); cursor: pointer; }
+ @media (max-width: 768px) {
+-  .agent-owner-shell .pos-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-2) var(--s-3); }
+-  .agent-owner-shell .pos-head-title { min-width: 0; }
+-  .agent-owner-shell .pos-head-store { grid-column: 2; grid-row: 1; max-width: none; }
+-  .agent-shell-scope { grid-column: 1 / -1; gap: var(--s-1) var(--s-3); }
++  .workspace-shell .pos-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-2) var(--s-3); }
++  .workspace-shell .pos-head-title { min-width: 0; }
++  .workspace-shell .pos-head-store { grid-column: 2; grid-row: 1; max-width: none; }
++  .workspace-scope { grid-column: 1 / -1; gap: var(--s-1) var(--s-3); }
+ }
+ .tbl--stacked { --table-min-width: 0px; min-width: var(--table-min-width); }
+ @media (max-width: 768px) {
+@@ -2113,10 +2055,10 @@
+   .dossier-summary .kv-list { grid-template-columns: minmax(0, 1fr); }
+   .dossier-summary .kv { flex-direction: column; align-items: stretch; gap: var(--s-1); }
+   .dossier-summary .kv-v { overflow-wrap: anywhere; }
+-  .agent-owner-shell .pos-head { display: flex; flex-wrap: wrap; }
+-  .agent-owner-shell .pos-head-title { flex: 1 1 100%; }
+-  .agent-owner-shell .pos-head-store { order: 1; flex: 0 1 auto; min-width: 0; max-width: 100%; }
+-  .agent-owner-shell .agent-shell-scope { order: 2; flex: 1 1 auto; min-width: 0; }
++  .workspace-shell .pos-head { display: flex; flex-wrap: wrap; }
++  .workspace-shell .pos-head-title { flex: 1 1 100%; }
++  .workspace-shell .pos-head-store { order: 1; flex: 0 1 auto; min-width: 0; max-width: 100%; }
++  .workspace-shell .workspace-scope { order: 2; flex: 1 1 auto; min-width: 0; }
+ }
+ 
+ .staff-contact-message {
+@@ -2138,42 +2080,42 @@
+ .staff-contact-message h3 { font-size: var(--t-body); margin: 0 0 var(--s-2); }
+ .staff-contact-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+ 
+-/* Muse 공개 UI의 중성 면·대화 위계. 매니저 셸에만 적용합니다. */
+-.agent-owner-shell { --rail: 200px; color: var(--ink); background: var(--st-sys-bg); }
+-.agent-owner-shell ::selection { color: var(--ink); background: var(--st-user-bg); }
+-.agent-owner-shell :is(textarea, input) { caret-color: var(--ink); }
+-.agent-owner-shell .pos-rail { padding: var(--s-5) var(--s-3); background: var(--paper); border-color: var(--line); }
+-.agent-owner-shell .pos-brand { padding: var(--s-3); }
+-.agent-owner-shell .pos-brand-text { font-size: var(--t-h3); letter-spacing: -.04em; }
+-.agent-owner-shell .pos-nav { gap: var(--s-2); margin-top: var(--s-7); }
+-.agent-owner-shell .pos-nav a { gap: var(--s-3); padding: var(--s-3); color: var(--sub-on-tint); border-radius: var(--r-md); }
+-.agent-owner-shell .pos-nav a:hover { color: var(--ink); background: var(--line); }
+-.agent-owner-shell .pos-nav a[aria-expanded='true'] { color: var(--ink); background: transparent; text-decoration: underline; }
+-.agent-owner-shell .pos-nav a[data-active='true'] { color: var(--ink); background: var(--line); }
+-.agent-owner-shell .pos-nav a[data-active='true']::before { top: 18px; bottom: 18px; left: 0; background: var(--ink); }
+-.agent-owner-shell .pos-main { display: flex; flex-direction: column; height: 100dvh; background: var(--st-sys-bg); }
+-.agent-owner-shell .pos-head { flex: 0 0 auto; padding: var(--s-4) var(--s-6); background: var(--st-sys-bg); border: 0; }
+-.agent-owner-shell .pos-head-title h1 { font-size: var(--t-h3); letter-spacing: -.03em; }
+-.agent-owner-shell .pos-head-title p { margin-top: var(--s-1); color: var(--sub-on-tint); }
+-.agent-owner-shell .agent-shell-scope { margin-left: auto; color: var(--sub-on-tint); }
+-.agent-owner-shell .pos-head-store { margin-left: 0; }
+-.agent-owner-shell .pos-storepick-current { min-width: 0; padding-inline: var(--s-4); border-radius: var(--r-lg); border-color: var(--line); box-shadow: none; }
+-.agent-owner-shell .pos-storepick-hint { color: var(--sub-on-tint); }
+-.agent-owner-shell .pos-content { flex: 1; gap: var(--s-5); padding: var(--s-5) var(--s-6) var(--s-6); scrollbar-color: var(--sub-on-tint) transparent; scrollbar-width: thin; }
+-.agent-owner-shell[data-surface='manager'] .pos-content { display: block; }
+-.agent-owner-shell .pos-content > :not(.manager-home) { width: min(100%, 960px); margin-inline: auto; }
+-.agent-owner-shell .button { border-radius: var(--r-md); background: var(--ink); border-color: var(--ink); color: var(--panel); box-shadow: none; }
+-.agent-owner-shell .button:hover { background: var(--st-sys-fg); }
+-.agent-owner-shell .button.secondary { background: var(--panel); color: var(--ink); border-color: var(--line); }
+-.agent-owner-shell .button.secondary:hover { background: var(--st-sys-bg); border-color: var(--sub-on-tint); }
+-.agent-owner-shell .button:disabled { color: var(--sub-on-tint); background: var(--st-sys-bg); border-color: var(--line); cursor: not-allowed; }
+-.agent-owner-shell .reg-hint { color: var(--sub-on-tint); }
+-.agent-owner-shell a { text-underline-offset: .25em; }
+-.agent-owner-shell :is(h2, h3) { letter-spacing: -.025em; text-wrap: balance; }
+-.agent-owner-shell .manager-panel { gap: var(--s-4); margin-bottom: 0; }
+-.agent-owner-shell .manager-panel h3 { margin-block: var(--s-5) var(--s-3); font-size: var(--t-lead); }
+-.manager-home { display: grid; grid-template-columns: minmax(0, 1fr) 280px; grid-template-rows: minmax(0, 1fr); align-items: start; gap: var(--s-6); width: min(100%, 1160px); height: 100%; margin-inline: auto; }
+-.manager-home-context { display: grid; gap: var(--s-5); min-width: 0; }
++/* 모든 운영 화면과 오른쪽 대화가 공유하는 중성 면·대화 위계입니다. */
++.workspace-shell { --rail: 200px; --sub: var(--sub-on-tint); --muted: var(--sub-on-tint); color: var(--ink); background: var(--st-sys-bg); }
++.workspace-shell ::selection { color: var(--ink); background: var(--st-user-bg); }
++.workspace-shell :is(textarea, input) { caret-color: var(--ink); }
++.workspace-shell .pos-rail { padding: var(--s-4) var(--s-3); background: var(--paper); border-color: var(--line); }
++.workspace-shell .pos-brand { padding: var(--s-3); }
++.workspace-shell .pos-brand-text { font-size: var(--t-h3); letter-spacing: -.04em; }
++.workspace-shell .pos-nav { gap: var(--s-1); margin-top: var(--s-7); }
++.workspace-shell .pos-nav a { min-height: var(--touch-min); gap: var(--s-3); padding: var(--s-3); color: var(--sub-on-tint); border-radius: var(--r-md); }
++.workspace-shell .pos-nav a:hover { color: var(--ink); background: var(--line); }
++.workspace-shell .pos-nav a[aria-expanded='true'] { color: var(--ink); background: transparent; text-decoration: underline; }
++.workspace-shell .pos-nav a[data-active='true'] { color: var(--ink); background: var(--line); }
++.workspace-shell .pos-nav a[data-active='true']::before { top: 18px; bottom: 18px; left: 0; background: var(--ink); }
++.workspace-shell .pos-main { display: flex; flex-direction: column; height: 100dvh; background: var(--st-sys-bg); }
++.workspace-shell .pos-head { flex: 0 0 auto; padding: var(--s-4) var(--s-6); background: var(--st-sys-bg); border: 0; }
++.workspace-shell .pos-head-title h1 { font-size: var(--t-h3); letter-spacing: -.03em; }
++.workspace-shell .pos-head-title p { margin-top: var(--s-1); color: var(--sub-on-tint); }
++.workspace-shell .workspace-scope { margin-left: auto; color: var(--sub-on-tint); }
++.workspace-shell .pos-head-store { margin-left: 0; }
++.workspace-shell .pos-storepick-current { min-width: 0; padding-inline: var(--s-4); border-radius: var(--r-lg); border-color: var(--line); box-shadow: none; }
++.workspace-shell .pos-storepick-hint { color: var(--sub-on-tint); }
++.workspace-shell .pos-content { flex: 1; gap: var(--s-5); padding: var(--s-5) var(--s-6) var(--s-6); scrollbar-color: var(--sub-on-tint) transparent; scrollbar-width: thin; }
++.workspace-shell[data-surface='manager'] .pos-content { display: block; }
++.workspace-shell .pos-content > :not(.manager-home) { width: 100%; max-width: none; margin-inline: auto; }
++.workspace-shell .button { border-radius: var(--r-md); background: var(--ink); border-color: var(--ink); color: var(--panel); box-shadow: none; }
++.workspace-shell .button:hover { background: var(--st-sys-fg); }
++.workspace-shell .button.secondary { background: var(--panel); color: var(--ink); border-color: var(--line); }
++.workspace-shell .button.secondary:hover { background: var(--st-sys-bg); border-color: var(--sub-on-tint); }
++.workspace-shell .button:disabled { color: var(--sub-on-tint); background: var(--st-sys-bg); border-color: var(--line); cursor: not-allowed; }
++.workspace-shell .reg-hint { color: var(--sub-on-tint); }
++.workspace-shell a { text-underline-offset: .25em; }
++.workspace-shell :is(h2, h3) { letter-spacing: -.025em; text-wrap: balance; }
++.workspace-shell .manager-panel { gap: var(--s-4); margin-bottom: 0; }
++.workspace-shell .manager-panel h3 { margin-block: var(--s-5) var(--s-3); font-size: var(--t-lead); }
++.manager-home { display: block; width: min(100%, 960px); height: 100%; margin-inline: auto; }
++.manager-home-context { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--s-5); width: 100%; min-width: 0; }
+ .manager-home-context > section { padding: var(--s-5); background: var(--panel); border-radius: var(--mgr-radius); }
+ .manager-home-context h2 { margin: 0; font-size: var(--t-lead); }
+ .manager-home-context .button { width: 100%; white-space: normal; }
+@@ -2185,7 +2127,7 @@
+ .manager-overview-counts dd { margin: 0; font-weight: var(--w-strong); font-variant-numeric: tabular-nums; }
+ .manager-overview-counts dd span { margin-left: var(--s-1); color: var(--sub-on-tint); font-weight: var(--w-body); }
+ .manager-context-link { display: flex; align-items: center; justify-content: space-between; min-height: var(--touch-min); border-top: 1px solid var(--line); font-size: var(--t-sm); }
+-.agent-owner-shell .mgr-conversation { display: flex; flex-direction: column; gap: var(--s-5); height: 100%; min-height: 0; min-width: 0; }
++.workspace-shell .mgr-conversation { display: flex; flex-direction: column; gap: var(--s-5); height: 100%; min-height: 0; min-width: 0; }
+ .mgr-conversation-body { flex: 1; display: flex; flex-direction: column; gap: var(--s-5); min-height: 0; padding: var(--s-1); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--sub-on-tint) transparent; }
+ .mgr-conversation-body > * { flex-shrink: 0; }
+ .mgr-conversation-content { display: flex; flex-direction: column; gap: var(--s-5); min-height: 100%; }
+@@ -2193,79 +2135,74 @@
+ .mgr-conversation-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-2); }
+ .mgr-conversation-heading h2 { margin: 0; font-size: var(--t-lead); font-weight: var(--w-strong); }
+ .mgr-compose-shortcut { display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--touch-min); color: var(--sub-on-tint); font-size: var(--t-sm); }
+-.agent-owner-shell .mgr-timeline { gap: var(--s-5); align-content: start; }
+-.agent-owner-shell .mgr-conversation-content > .mgr-timeline { flex: 1; padding-block: var(--s-2); }
+-.agent-owner-shell .mgr-message { max-width: min(90%, 65ch); gap: var(--s-3); padding: var(--s-4) var(--s-5); border: 0; border-radius: var(--mgr-radius); font-size: var(--t-lead); line-height: 1.65; box-shadow: var(--mgr-shadow); }
+-.agent-owner-shell .mgr-message[data-role='assistant'] { background: var(--panel); border-bottom-left-radius: var(--r-sm); }
+-.agent-owner-shell .mgr-message[data-role='user'] { color: var(--ink); background: var(--st-user-bg); border-bottom-right-radius: var(--r-sm); box-shadow: none; }
+-.agent-owner-shell .mgr-time { color: var(--sub-on-tint); font-size: var(--t-caption); }
+-.agent-owner-shell .mgr-status { color: var(--sub-on-tint); line-height: 1.6; }
+-.agent-owner-shell .mgr-message .button { font-size: var(--t-sm); white-space: normal; }
+-.agent-owner-shell .mgr-intent { padding: var(--s-4) 0; border: 0; border-top: 1px solid var(--line); border-radius: var(--r-sm); }
+-.agent-owner-shell .mgr-intent-facts { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); overflow-wrap: anywhere; }
+-.agent-owner-shell .mgr-composer { flex: 0 0 auto; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--s-2); padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--mgr-radius); background: var(--panel); box-shadow: var(--mgr-shadow); }
+-.agent-owner-shell .mgr-composer .field { grid-column: 1 / -1; padding: var(--s-2); margin: 0; }
+-.agent-owner-shell .mgr-composer .reg-hint { margin: 0; }
+-.agent-owner-shell .mgr-composer { max-height: calc(100% - 64px); overflow: auto; }
+-.agent-owner-shell .mgr-composer-mode { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s-2); }
+-.agent-owner-shell .mgr-composer-mode .reg-hint { grid-column: 1 / -1; margin: 0; }
++.workspace-shell .mgr-timeline { gap: var(--s-5); align-content: start; }
++.workspace-shell .mgr-conversation-content > .mgr-timeline { flex: 1; padding-block: var(--s-2); }
++.workspace-shell .mgr-message { max-width: min(90%, 65ch); gap: var(--s-3); padding: var(--s-4) var(--s-5); border: 0; border-radius: var(--mgr-radius); font-size: var(--t-lead); line-height: 1.65; box-shadow: var(--mgr-shadow); }
++.workspace-shell .mgr-message[data-role='assistant'] { background: var(--panel); border-bottom-left-radius: var(--r-sm); }
++.workspace-shell .mgr-message[data-role='user'] { color: var(--ink); background: var(--st-user-bg); border-bottom-right-radius: var(--r-sm); box-shadow: none; }
++.workspace-shell .mgr-time { color: var(--sub-on-tint); font-size: var(--t-caption); }
++.workspace-shell .mgr-status { color: var(--sub-on-tint); line-height: 1.6; }
++.workspace-shell .mgr-message .button { font-size: var(--t-sm); white-space: normal; }
++.workspace-shell .mgr-intent { padding: var(--s-4) 0; border: 0; border-top: 1px solid var(--line); border-radius: var(--r-sm); }
++.workspace-shell .mgr-intent-facts { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); overflow-wrap: anywhere; }
++.workspace-shell .mgr-composer { flex: 0 0 auto; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--s-2); padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--mgr-radius); background: var(--panel); box-shadow: var(--mgr-shadow); }
++.workspace-shell .mgr-composer .field { grid-column: 1 / -1; padding: var(--s-2); margin: 0; }
++.workspace-shell .mgr-composer .reg-hint { margin: 0; }
++.workspace-shell .mgr-composer { max-height: calc(100% - 64px); overflow: auto; }
++.workspace-shell .mgr-composer-mode { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s-2); }
++.workspace-shell .mgr-composer-mode .reg-hint { grid-column: 1 / -1; margin: 0; }
+ .mgr-composer-mode select, .mgr-task-interaction select { min-height: var(--touch-min); min-width: 0; width: 100%; max-width: 100%; padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); color: var(--ink); font: inherit; font-size: var(--mgr-input-size); }
+ .mgr-task-interaction { padding: var(--s-4); margin-block: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
+ .mgr-task-interaction label { display: block; margin-block-end: var(--s-2); }
+ .mgr-reply-preview { margin: var(--s-2) 0; padding: var(--s-2); max-height: 7.5em; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; background: var(--st-sys-bg); border-radius: var(--r-md); }
+ .mgr-reply-target p { margin-block: var(--s-1); }
+-.agent-owner-shell .mgr-reply-target { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); }
++.workspace-shell .mgr-reply-target { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); }
+ .mgr-reply-target > a { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--s-1); min-height: var(--touch-min); overflow-wrap: anywhere; font-size: var(--t-caption); }
+ .mgr-reply-target-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: var(--t-sm); }
+ .mgr-reply-cancel { width: var(--touch-min); padding: var(--s-2); display: grid; place-items: center; }
+-.agent-owner-shell .mgr-composer textarea { min-height: var(--touch-min); max-height: 240px; padding: var(--s-3); border: 0; border-radius: var(--r-lg); resize: vertical; background: var(--panel); color: var(--ink); font-size: var(--mgr-input-size); line-height: 1.5; }
+-.agent-owner-shell .mgr-composer textarea::placeholder { color: var(--sub-on-tint); opacity: 1; }
+-.agent-owner-shell .mgr-send { min-width: var(--touch-min); gap: var(--s-2); padding-inline: var(--s-4); }
+-.agent-owner-shell .mgr-notice { background: var(--panel); border-radius: var(--mgr-radius); }
+-.agent-owner-shell .mgr-questions { gap: var(--s-2); padding-block: var(--s-3); border-top: 1px solid var(--line); font-size: var(--t-sm); }
++.workspace-shell .mgr-composer textarea { min-height: var(--touch-min); max-height: 240px; padding: var(--s-3); border: 0; border-radius: var(--r-lg); resize: vertical; background: var(--panel); color: var(--ink); font-size: var(--mgr-input-size); line-height: 1.5; }
++.workspace-shell .mgr-composer textarea::placeholder { color: var(--sub-on-tint); opacity: 1; }
++.workspace-shell .mgr-send { min-width: var(--touch-min); gap: var(--s-2); padding-inline: var(--s-4); }
++.workspace-shell .mgr-notice { background: var(--panel); border-radius: var(--mgr-radius); }
++.workspace-shell .mgr-questions { gap: var(--s-2); padding-block: var(--s-3); border-top: 1px solid var(--line); font-size: var(--t-sm); }
+ .mgr-questions-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+-.agent-owner-shell .mgr-questions-heading h3 { margin: 0; font-size: var(--t-sm); font-weight: var(--w-strong); }
+-.agent-owner-shell .mgr-questions-heading .button { flex: 0 0 auto; padding: var(--s-2) var(--s-3); font-size: var(--t-sm); }
+-.agent-owner-shell .manager-work-list { gap: var(--s-3); }
+-.agent-owner-shell .manager-work-list li { gap: var(--s-2); padding: var(--s-4) var(--s-5); border: 0; border-radius: var(--mgr-radius); background: var(--panel); box-shadow: var(--mgr-shadow); }
+-.agent-owner-shell .manager-work-list a { font-weight: var(--w-strong); }
+-.agent-owner-shell .mgr-questions .manager-work-list li { padding: var(--s-4); box-shadow: none; }
+-.agent-owner-shell .mgr-welcome { justify-content: center; padding-block: var(--s-7); }
+-.agent-owner-shell .mgr-welcome h2 { max-width: 20ch; margin: 0; font-size: var(--t-h1); line-height: 1.4; font-weight: var(--w-strong); }
+-.agent-owner-shell .mgr-welcome .mgr-questions { margin-top: var(--s-6); }
++.workspace-shell .mgr-questions-heading h3 { margin: 0; font-size: var(--t-sm); font-weight: var(--w-strong); }
++.workspace-shell .mgr-questions-heading .button { flex: 0 0 auto; padding: var(--s-2) var(--s-3); font-size: var(--t-sm); }
++.workspace-shell .manager-work-list { gap: var(--s-3); }
++.workspace-shell .manager-work-list li { gap: var(--s-2); padding: var(--s-4) var(--s-5); border: 0; border-radius: var(--mgr-radius); background: var(--panel); box-shadow: var(--mgr-shadow); }
++.workspace-shell .manager-work-list a { font-weight: var(--w-strong); }
++.workspace-shell .mgr-questions .manager-work-list li { padding: var(--s-4); box-shadow: none; }
++.workspace-shell .mgr-welcome { justify-content: center; padding-block: var(--s-7); }
++.workspace-shell .mgr-welcome h2 { max-width: 20ch; margin: 0; font-size: var(--t-h1); line-height: 1.4; font-weight: var(--w-strong); }
++.workspace-shell .mgr-welcome .mgr-questions { margin-top: var(--s-6); }
+ @media (min-width: 769px) and (max-width: 1279px) {
+-  .agent-owner-shell { --rail: 168px; }
+-  .agent-owner-shell .pos-rail { align-items: stretch; }
+-  .agent-owner-shell .pos-brand-text, .agent-owner-shell .pos-nav-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
+-  .agent-owner-shell .pos-nav a { justify-content: flex-start; }
+-  .manager-home { display: flex; flex-direction: column; max-width: 720px; }
+-  .agent-owner-shell .mgr-conversation { flex: 0 0 100%; width: 100%; }
+-  .manager-home-context { flex: 0 0 auto; width: 100%; }
+-  .manager-home-context { grid-template-columns: repeat(2, minmax(0, 1fr)); }
++  .workspace-shell { --rail: 168px; }
++  .workspace-shell .pos-rail { align-items: stretch; }
++  .workspace-shell .pos-brand-text, .workspace-shell .pos-nav-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
++  .workspace-shell .pos-nav a { justify-content: flex-start; }
++  .workspace-shell .mgr-conversation { flex: 0 0 100%; width: 100%; }
+ }
+ @media (max-width: 768px) {
+-  .agent-owner-shell { --rail: 0px; }
+-  .agent-owner-shell .pos-main { height: 100dvh; min-height: 0; }
+-  .agent-owner-shell .pos-rail { padding: var(--s-2) var(--s-3) calc(var(--s-2) + env(safe-area-inset-bottom)); background: var(--st-sys-bg); border-top: 1px solid var(--line); }
+-  .agent-owner-shell .pos-nav { gap: var(--s-2); margin: 0; }
+-  .agent-owner-shell .pos-nav a { min-height: var(--touch-min); gap: var(--s-1); padding: var(--s-1) var(--s-2); border-radius: var(--r-md); }
+-  .agent-owner-shell .pos-nav a[data-active='true']::before { top: auto; bottom: 2px; left: calc(50% - 8px); right: auto; width: 16px; height: 2px; border-radius: var(--r-pill); }
+-  .agent-owner-shell .pos-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-2) var(--s-3); padding: var(--s-4); }
+-  .agent-owner-shell .pos-head-title { grid-column: 1; }
+-  .agent-owner-shell .pos-head-title p { max-width: 22ch; }
+-  .agent-owner-shell .pos-head-store { grid-column: 2; grid-row: 1; width: 100%; }
+-  .agent-owner-shell .agent-shell-scope { grid-column: 1 / -1; margin: 0; gap: var(--s-2); font-size: var(--t-caption); }
+-  .agent-owner-shell .agent-shell-scope a { margin-left: auto; }
+-  .agent-owner-shell .pos-content { gap: var(--s-5); padding: var(--s-3) var(--s-4) calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--s-7)); overflow: hidden auto; }
+-  .manager-home { display: flex; flex-direction: column; gap: var(--s-6); }
+-  .manager-home-context { flex: 0 0 auto; width: 100%; gap: var(--s-4); padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--s-5)); }
+-  .agent-owner-shell .mgr-conversation { flex: 0 0 100%; width: 100%; gap: var(--s-4); }
+-  .agent-owner-shell .mgr-message { max-width: 94%; padding: var(--s-3) var(--s-4); font-size: var(--t-body); }
+-  .agent-owner-shell .mgr-composer { padding: var(--s-2); }
+-  .agent-owner-shell .mgr-composer textarea { padding: var(--s-2); }
+-  .agent-owner-shell .mgr-send { padding-inline: var(--s-3); }
+-  .agent-owner-shell .mgr-welcome h2 { font-size: var(--t-h2); }
+-}
++  .workspace-shell { --rail: 0px; }
++  .workspace-shell .pos-main { height: 100dvh; min-height: 0; }
++  .workspace-shell .pos-rail { padding: var(--s-2) var(--s-2) calc(var(--s-2) + env(safe-area-inset-bottom)); background: var(--st-sys-bg); border-top: 1px solid var(--line); }
++  .workspace-shell .pos-nav { gap: var(--s-1); margin: 0; }
++  .workspace-shell .pos-nav a { min-height: var(--touch-min); gap: var(--s-1); padding: var(--s-1) var(--s-2); border-radius: var(--r-md); }
++  .workspace-shell .pos-nav a[data-active='true']::before { top: auto; bottom: 2px; left: calc(50% - 8px); right: auto; width: 16px; height: 2px; border-radius: var(--r-pill); }
++  .workspace-shell .pos-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-2) var(--s-3); padding: var(--s-4); }
++  .workspace-shell .pos-head-title { grid-column: 1; }
++  .workspace-shell .pos-head-title p { max-width: 22ch; }
++  .workspace-shell .pos-head-store { grid-column: 2; grid-row: 1; width: 100%; }
++  .workspace-shell .workspace-scope { grid-column: 1 / -1; margin: 0; gap: var(--s-2); font-size: var(--t-caption); }
++  .workspace-shell .pos-content { gap: var(--s-5); padding: var(--s-3) var(--s-4) calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--s-7)); overflow: hidden auto; }
++  .manager-home-context { gap: var(--s-4); }
++  .workspace-shell .mgr-conversation { flex: 0 0 100%; width: 100%; gap: var(--s-4); }
++  .workspace-shell .mgr-message { max-width: 94%; padding: var(--s-3) var(--s-4); font-size: var(--t-body); }
++  .workspace-shell .mgr-composer { padding: var(--s-2); }
++  .workspace-shell .mgr-composer textarea { padding: var(--s-2); }
++  .workspace-shell .mgr-send { padding-inline: var(--s-3); }
++  .workspace-shell .mgr-welcome h2 { font-size: var(--t-h2); }
++}
+ 
+ .mgr-activity-state,
+ .mgr-activity-actions {
+@@ -2281,7 +2218,6 @@
+ /* The workspace stays mounted while its conversation opens alongside it. */
+ .manager-panel-host { --manager-panel-width: clamp(360px, 36vw, 520px); }
+ .manager-panel-host[data-panel-wide='true'] { --manager-panel-width: clamp(520px, 52vw, 760px); }
+-.manager-panel-host[data-panel-open='true'] .mgr-ask-entry { visibility: hidden; }
+ .manager-chat-panel { position: fixed; inset: 0 0 0 auto; z-index: 45; display: flex; flex-direction: column; gap: 0; width: var(--manager-panel-width); max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; border-inline-start: 1px solid var(--line); border-radius: var(--r-lg) 0 0 var(--r-lg); color: var(--ink); background: var(--st-sys-bg); font: inherit; }
+ .manager-chat-panel:not([open]) { display: none; }
+ .manager-chat-panel::backdrop { background: color-mix(in srgb, var(--ink) 22%, transparent); }
+@@ -2311,13 +2247,6 @@
+ .workspace-menu .pos-nav { flex-direction: column; gap: var(--s-2); margin-top: var(--s-3); }
+ .workspace-menu .pos-nav a { flex-direction: row; justify-content: flex-start; min-height: var(--touch-min); }
+ .workspace-menu .pos-nav-label { position: static; width: auto; height: auto; clip-path: none; }
+-.workspace-shell { --sub: var(--sub-on-tint); --muted: var(--sub-on-tint); }
+-.workspace-shell .pos-content > :not(.manager-home) { width: 100%; max-width: none; }
+-.workspace-shell .manager-home { display: block; max-width: 960px; margin-inline: auto; }
+-.workspace-shell .manager-home-context { display: grid; width: 100%; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+-.workspace-shell .pos-rail { padding-block: var(--s-4); }
+-.workspace-shell .pos-nav { gap: var(--s-1); }
+-.workspace-shell .pos-nav a { min-height: var(--touch-min); }
+ .workspace-store-context { display: grid; gap: var(--s-4); padding-block: var(--s-5); border-top: 1px solid var(--line); }
+ .workspace-store-context > .button { justify-self: start; }
+ @media (min-width: 769px) and (max-width: 1199px) {
+@@ -2328,12 +2257,10 @@
+   .workspace-shell .pos-brand-text { position: static; width: auto; height: auto; clip-path: none; }
+ }
+ @media (max-width: 768px) {
+-  .workspace-shell .pos-rail { padding: var(--s-2) var(--s-2) calc(var(--s-2) + env(safe-area-inset-bottom)); }
+   .workspace-navigation > .pos-nav > li[data-mobile-primary='false'] { display: none; }
+   .workspace-more { display: block; }
+   .workspace-more > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-1); width: 100%; min-height: var(--touch-min); padding: var(--s-1); border: 0; border-radius: var(--r-md); background: transparent; color: var(--sub-on-tint); font: inherit; font-size: var(--t-caption); cursor: pointer; }
+   .workspace-more > button[data-active='true'] { color: var(--ink); background: var(--line); }
+   .workspace-shell .workspace-menu .pos-nav a { flex-direction: row; padding: var(--s-3); }
+-  .workspace-shell .manager-home-context { padding-bottom: 0; }
+   .manager-panel-expand { display: none; }
+ }
+--- a/web/app/manager/activity/page.tsx
++++ b/web/app/manager/activity/page.tsx
+@@ -1,5 +1,6 @@
+ import type { Metadata } from 'next';
+-import { AgentOwnerShell } from '@/components/AgentOwnerShell';
++import { BackLink } from '@/components/BackLink';
++import { AppShell } from '@/components/AppShell';
+ import { ManagerActivitySurface } from '@/components/ManagerActivitySurface';
+ import { probeManagerConversations } from '@/lib/manager-server';
+ import { loadStoreContext } from '@/lib/store-context-server';
+@@ -12,8 +13,9 @@
+   const [probe, { selected }] = await Promise.all([probeManagerConversations(), loadStoreContext()]);
+   const gate = await managerShellGate(probe);
+   if (gate.kind === 'closed') return gate.page;
+-  return <AgentOwnerShell active="work" title="활동 기록" subtitle="진행 중인 일과 다음 확인을 살펴봐요"
+-    role={gate.role} degraded={gate.degraded}>
++  return <AppShell active="work" title="활동 기록" subtitle="진행 중인 일과 다음 확인을 살펴봐요"
++    identity={{ initial: '', role: gate.role }} degraded={gate.degraded}>
++    <BackLink href="/manager/work" label="맡긴 일" />
+     <ManagerActivitySurface key={selected?.id ?? 'no-store'} store={selected} />
+-  </AgentOwnerShell>;
++  </AppShell>;
+ }
+--- a/web/app/manager/page.test.tsx
++++ b/web/app/manager/page.test.tsx
+@@ -1,34 +1,33 @@
+-import type { ReactNode } from 'react';
+-import { render, screen } from '@testing-library/react';
+-import { describe, expect, it, vi } from 'vitest';
+-
+-import { getVerifiedIdentity } from '@/lib/auth';
+-
+-import ManagerPage from './page';
+-
+-vi.mock('@/lib/auth', () => ({ getVerifiedIdentity: vi.fn() }));
+-vi.mock('@/lib/manager-server', () => ({
+-  loadManagerConversations: async () => ({ ok: true, page: { items: [] } }),
+-  loadManagerWork: async () => ({ ok: true, page: { items: [] } }),
+-}));
+-vi.mock('@/lib/store-context-server', () => ({
+-  loadStoreContext: async () => ({ selected: { id: 'store-one', name: '첫 매장' }, stores: [] }),
+-}));
+-vi.mock('./shell-gate', () => ({
+-  managerShellGate: async () => ({ kind: 'shell', role: '본사 관리자', degraded: false }),
+-}));
+-vi.mock('@/components/AgentOwnerShell', () => ({ AgentOwnerShell: ({ children }: { children: ReactNode }) => children }));
+-vi.mock('@/components/ManagerConversationSurface', () => ({ ManagerConversationSurface: () => <div>대화</div> }));
+-vi.mock('@/components/ManagerMemoryPanel', () => ({ ManagerMemoryPanel: () => <section aria-label="매장 기억">기억 보기</section> }));
+-vi.mock('@/components/ManagerGoalProgressPanel', () => ({ ManagerGoalProgressPanel: () => <section aria-label="목표 결과">목표 기준과 확인 결과</section> }));
+-
+-describe('manager page memory visibility', () => {
+-  it.each(['owner', 'hq_admin', 'store_manager'])('uses the verified %s role when the shell label is localized', async (role) => {
+-    vi.mocked(getVerifiedIdentity).mockResolvedValue({ actorId: 'actor', tenantId: 'tenant', role });
+-    render(await ManagerPage());
+-    expect(screen.getByRole('region', { name: '목표 결과' }).compareDocumentPosition(
+-      screen.getByRole('region', { name: '현재 매장 업무 요약' }),
+-    ) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+-    expect(screen.queryByRole('region', { name: '매장 기억' }) !== null).toBe(role !== 'store_manager');
+-  });
+-});
++import type { ReactNode } from 'react';
++import { render, screen } from '@testing-library/react';
++import { describe, expect, it, vi } from 'vitest';
++
++import { getVerifiedIdentity } from '@/lib/auth';
++
++import ManagerPage from './page';
++
++vi.mock('@/lib/auth', () => ({ getVerifiedIdentity: vi.fn() }));
++vi.mock('@/lib/manager-server', () => ({
++  loadManagerConversations: async () => ({ ok: true, page: { items: [] } }),
++  loadManagerWork: async () => ({ ok: true, page: { items: [] } }),
++}));
++vi.mock('@/lib/store-context-server', () => ({
++  loadStoreContext: async () => ({ selected: { id: 'store-one', name: '첫 매장' }, stores: [] }),
++}));
++vi.mock('./shell-gate', () => ({
++  managerShellGate: async () => ({ kind: 'shell', role: '본사 관리자', degraded: false }),
++}));
++vi.mock('@/components/AppShell', () => ({ AppShell: ({ children }: { children: ReactNode }) => children }));
++vi.mock('@/components/ManagerMemoryPanel', () => ({ ManagerMemoryPanel: () => <section aria-label="매장 기억">기억 보기</section> }));
++vi.mock('@/components/ManagerGoalProgressPanel', () => ({ ManagerGoalProgressPanel: () => <section aria-label="목표 결과">목표 기준과 확인 결과</section> }));
++
++describe('manager page memory visibility', () => {
++  it.each(['owner', 'hq_admin', 'store_manager'])('uses the verified %s role when the shell label is localized', async (role) => {
++    vi.mocked(getVerifiedIdentity).mockResolvedValue({ actorId: 'actor', tenantId: 'tenant', role });
++    render(await ManagerPage());
++    expect(screen.getByRole('region', { name: '목표 결과' }).compareDocumentPosition(
++      screen.getByRole('region', { name: '현재 매장 업무 요약' }),
++    ) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
++    expect(screen.queryByRole('region', { name: '매장 기억' }) !== null).toBe(role !== 'store_manager');
++  });
++});
+--- a/web/app/manager/page.tsx
++++ b/web/app/manager/page.tsx
+@@ -1,82 +1,82 @@
+-import type { Metadata } from 'next';
+-import Link from 'next/link';
+-
+-import { AgentOwnerShell } from '@/components/AgentOwnerShell';
+-import { ManagerMemoryPanel } from '@/components/ManagerMemoryPanel';
+-import { ManagerGoalProgressPanel } from '@/components/ManagerGoalProgressPanel';
+-import { ManagerInteractionDefault } from '@/components/ManagerTaskInteraction';
+-import { getVerifiedIdentity } from '@/lib/auth';
+-import { loadManagerConversations, loadManagerWork } from '@/lib/manager-server';
+-import { managerWorkView } from '@/lib/manager-work-view';
+-import { managerConversationLocation } from '@/lib/manager-return-context';
+-import { loadStoreContext } from '@/lib/store-context-server';
+-
+-import { managerShellGate } from './shell-gate';
+-
+-/**
+- * 매니저 대화 (PLAN68 U02~U04 · M1 텍스트).
+- *
+- * 🔒 메시지 처리 완료는 업무 접수가 아니다. 서버의 접수 결과와 Case 연결을 확인한
+- *    경우에만 업무 접수를 표시한다.
+- * 대화는 공통 오른쪽 패널에 열고, 기존 대화 복귀의 원문·업무 대상은 유지한다.
+- */
+-
+-export const dynamic = 'force-dynamic';
+-export const metadata: Metadata = { title: '매니저 대화' };
+-
+-export default async function ManagerPage({ searchParams }: {
+-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+-} = {}) {
+-  const returnContext = managerConversationLocation(await searchParams);
+-  const [storeContext, conversations, identity] = await Promise.all([
+-    loadStoreContext(),
+-    loadManagerConversations(returnContext?.conversation_id),
+-    getVerifiedIdentity(),
+-  ]);
+-  const gate = await managerShellGate(conversations);
+-  if (gate.kind === 'closed') return gate.page;
+-  const selected = returnContext ? storeContext.stores.find((item) => item.id === returnContext.store_id) ?? null : storeContext.selected;
+-  const work = selected ? managerWorkView(await loadManagerWork(selected.id)) : null;
+-  const privateKey = `${identity?.tenantId}:${identity?.actorId}:${identity?.role}:${selected?.id ?? 'none'}`;
+-  return (
+-    <AgentOwnerShell
+-      active="manager"
+-      title="매니저"
+-      subtitle="가게의 일을 함께 이어가는 대화"
+-      role={gate.role}
+-      // 대화 화면은 불러오기 실패를 자기 자리에서 구체적으로 알린다. 셸 안내를 겹치지 않는다.
+-      degraded={false}
+-      managerRequest={{ initial: conversations, store: selected ? { id: selected.id, name: selected.name } : null, location: returnContext }}
+-    >
+-      <div className="manager-home">
+-      {returnContext && selected && selected.id !== storeContext.selected?.id && <p className="mgr-notice" role="status">
+-        이 대화는 {selected.name} 기준입니다. 상단의 기본 선택 매장은 바꾸지 않았습니다.
+-      </p>}
+-      <aside className="manager-home-context" aria-label="가게 업무와 기억">
+-        {selected && <ManagerGoalProgressPanel key={`goals:${privateKey}`} store={selected} />}
+-        {selected && <ManagerInteractionDefault key={`default:${privateKey}`} storeId={selected.id} />}
+-        {work && <section className="manager-panel" aria-label="현재 매장 업무 요약">
+-          <h2>맡긴 일</h2>
+-          <p className="reg-hint">{selected?.name}</p>
+-          {work.kind === 'rows' ? <>
+-            <dl className="manager-overview-counts">
+-              <div><dt>확인·진행</dt><dd>{work.rows.filter((row) => row.section === 'progress').length}<span>건</span></dd></div>
+-              <div><dt>준비·대기</dt><dd>{work.rows.filter((row) => row.section === 'waiting').length}<span>건</span></dd></div>
+-              <div><dt>사람 판단</dt><dd>{work.rows.filter((row) => row.section === 'attention').length}<span>건</span></dd></div>
+-            </dl>
+-            <p className="reg-hint">최근 조회한 {work.rows.length}건 기준입니다.</p>
+-            {work.rows.some((row) => row.section === 'unknown') && <p>상태 확인이 필요한 업무가 있습니다.</p>}
+-          </> : <p role="status">{work.kind === 'closed' ? work.message : '맡긴 일의 현재 상태를 불러오지 못했습니다.'}</p>}
+-          <Link className="manager-context-link" href="/manager/work">맡긴 일과 다음 행동 보기</Link>
+-        </section>}
+-        {identity?.role === 'owner' || identity?.role === 'hq_admin' ? (
+-        <ManagerMemoryPanel
+-          key={`memory:${privateKey}`}
+-          store={selected ? { id: selected.id, name: selected.name } : null}
+-        />
+-        ) : null}
+-      </aside>
+-      </div>
+-    </AgentOwnerShell>
+-  );
+-}
++import type { Metadata } from 'next';
++import Link from 'next/link';
++
++import { AppShell } from '@/components/AppShell';
++import { ManagerMemoryPanel } from '@/components/ManagerMemoryPanel';
++import { ManagerGoalProgressPanel } from '@/components/ManagerGoalProgressPanel';
++import { ManagerInteractionDefault } from '@/components/ManagerTaskInteraction';
++import { getVerifiedIdentity } from '@/lib/auth';
++import { loadManagerConversations, loadManagerWork } from '@/lib/manager-server';
++import { managerWorkView } from '@/lib/manager-work-view';
++import { managerConversationLocation } from '@/lib/manager-return-context';
++import { loadStoreContext } from '@/lib/store-context-server';
++
++import { managerShellGate } from './shell-gate';
++
++/**
++ * 매니저 대화 (PLAN68 U02~U04 · M1 텍스트).
++ *
++ * 🔒 메시지 처리 완료는 업무 접수가 아니다. 서버의 접수 결과와 Case 연결을 확인한
++ *    경우에만 업무 접수를 표시한다.
++ * 대화는 공통 오른쪽 패널에 열고, 기존 대화 복귀의 원문·업무 대상은 유지한다.
++ */
++
++export const dynamic = 'force-dynamic';
++export const metadata: Metadata = { title: '매니저 대화' };
++
++export default async function ManagerPage({ searchParams }: {
++  searchParams?: Promise<Record<string, string | string[] | undefined>>;
++} = {}) {
++  const returnContext = managerConversationLocation(await searchParams);
++  const [storeContext, conversations, identity] = await Promise.all([
++    loadStoreContext(),
++    loadManagerConversations(returnContext?.conversation_id),
++    getVerifiedIdentity(),
++  ]);
++  const gate = await managerShellGate(conversations);
++  if (gate.kind === 'closed') return gate.page;
++  const selected = returnContext ? storeContext.stores.find((item) => item.id === returnContext.store_id) ?? null : storeContext.selected;
++  const work = selected ? managerWorkView(await loadManagerWork(selected.id)) : null;
++  const privateKey = `${identity?.tenantId}:${identity?.actorId}:${identity?.role}:${selected?.id ?? 'none'}`;
++  return (
++    <AppShell
++      active="manager"
++      title="매니저"
++      subtitle="가게의 일을 함께 이어가는 대화"
++      identity={{ initial: '', role: gate.role }}
++      // 대화 화면은 불러오기 실패를 자기 자리에서 구체적으로 알린다. 셸 안내를 겹치지 않는다.
++      degraded={false}
++      managerRequest={{ initial: conversations, store: selected ? { id: selected.id, name: selected.name } : null, location: returnContext }}
++    >
++      <div className="manager-home">
++      {returnContext && selected && selected.id !== storeContext.selected?.id && <p className="mgr-notice" role="status">
++        이 대화는 {selected.name} 기준입니다. 상단의 기본 선택 매장은 바꾸지 않았습니다.
++      </p>}
++      <aside className="manager-home-context" aria-label="가게 업무와 기억">
++        {selected && <ManagerGoalProgressPanel key={`goals:${privateKey}`} store={selected} />}
++        {selected && <ManagerInteractionDefault key={`default:${privateKey}`} storeId={selected.id} />}
++        {work && <section className="manager-panel" aria-label="현재 매장 업무 요약">
++          <h2>맡긴 일</h2>
++          <p className="reg-hint">{selected?.name}</p>
++          {work.kind === 'rows' ? <>
++            <dl className="manager-overview-counts">
++              <div><dt>확인·진행</dt><dd>{work.rows.filter((row) => row.section === 'progress').length}<span>건</span></dd></div>
++              <div><dt>준비·대기</dt><dd>{work.rows.filter((row) => row.section === 'waiting').length}<span>건</span></dd></div>
++              <div><dt>사람 판단</dt><dd>{work.rows.filter((row) => row.section === 'attention').length}<span>건</span></dd></div>
++            </dl>
++            <p className="reg-hint">최근 조회한 {work.rows.length}건 기준입니다.</p>
++            {work.rows.some((row) => row.section === 'unknown') && <p>상태 확인이 필요한 업무가 있습니다.</p>}
++          </> : <p role="status">{work.kind === 'closed' ? work.message : '맡긴 일의 현재 상태를 불러오지 못했습니다.'}</p>}
++          <Link className="manager-context-link" href="/manager/work">맡긴 일과 다음 행동 보기</Link>
++        </section>}
++        {identity?.role === 'owner' || identity?.role === 'hq_admin' ? (
++        <ManagerMemoryPanel
++          key={`memory:${privateKey}`}
++          store={selected ? { id: selected.id, name: selected.name } : null}
++        />
++        ) : null}
++      </aside>
++      </div>
++    </AppShell>
++  );
++}
+--- a/web/app/manager/responsibilities/page.tsx
++++ b/web/app/manager/responsibilities/page.tsx
+@@ -1,5 +1,6 @@
+ import type { Metadata } from 'next';
+-import { AgentOwnerShell } from '@/components/AgentOwnerShell';
++import { BackLink } from '@/components/BackLink';
++import { AppShell } from '@/components/AppShell';
+ import { ManagerResponsibilitiesSurface } from '@/components/ManagerResponsibilitiesSurface';
+ import { probeManagerConversations } from '@/lib/manager-server';
+ import { loadStoreContext } from '@/lib/store-context-server';
+@@ -12,8 +13,9 @@
+   const [probe, { selected }] = await Promise.all([probeManagerConversations(), loadStoreContext()]);
+   const gate = await managerShellGate(probe);
+   if (gate.kind === 'closed') return gate.page;
+-  return <AgentOwnerShell active="work" title="반복 책임" subtitle="정해진 간격마다 확인하는 일을 살펴보고 멈춰요"
+-    role={gate.role} degraded={gate.degraded}>
++  return <AppShell active="work" title="반복 책임" subtitle="정해진 간격마다 확인하는 일을 살펴보고 멈춰요"
++    identity={{ initial: '', role: gate.role }} degraded={gate.degraded}>
++    <BackLink href="/manager/work" label="맡긴 일" />
+     <ManagerResponsibilitiesSurface key={selected?.id ?? 'no-store'} store={selected} />
+-  </AgentOwnerShell>;
++  </AppShell>;
+ }
+--- a/web/app/manager/shell-gate.tsx
++++ b/web/app/manager/shell-gate.tsx
+@@ -31,7 +31,7 @@
+     return {
+       kind: 'closed',
+       page: (
+-        <AppShell active="manager" title="매니저" identity={shellIdentity} hideManagerEntry>
++        <AppShell active="manager" title="매니저" identity={shellIdentity} disableManagerPanel>
+           <section className="manager-panel" aria-labelledby="manager-closed-title">
+             <h2 id="manager-closed-title">매니저를 아직 쓸 수 없어요</h2>
+             <p>{MANAGER_CLOSED_MESSAGES[decision.reason]}</p>
+--- a/web/app/manager/work/page.tsx
++++ b/web/app/manager/work/page.tsx
+@@ -1,7 +1,7 @@
+ import type { Metadata } from 'next';
+ import Link from 'next/link';
+ 
+-import { AgentOwnerShell } from '@/components/AgentOwnerShell';
++import { AppShell } from '@/components/AppShell';
+ import { ManagerGoalProgressPanel } from '@/components/ManagerGoalProgressPanel';
+ import { displayDateTime } from '@/lib/display-date';
+ import { loadManagerWork, loadTodayBriefing, probeManagerConversations } from '@/lib/manager-server';
+@@ -32,11 +32,11 @@
+   const [loaded, briefing] = await Promise.all([loadManagerWork(selected?.id ?? null), loadTodayBriefing()]);
+   const work = managerWorkView(loaded, briefing ? [...briefing.decision_items, ...briefing.in_progress_items] : []);
+   return (
+-    <AgentOwnerShell
++    <AppShell
+       active="work"
+       title="맡긴 일"
+       subtitle="이번 업무의 상태를 확인해요"
+-      role={gate.role}
++      identity={{ initial: '', role: gate.role }}
+       // 업무 목록 장애는 셸 안내 1곳에만 표시한다.
+       degraded={gate.degraded || work.kind === 'failed'}
+     >
+@@ -78,6 +78,6 @@
+         <p className="reg-hint">반복 책임의 기간·중지 상태·최근 확인은 책임 목록에서 확인해 주세요.</p>
+         <Link href="/manager/responsibilities">계속 살피는 책임 보기</Link>
+       </section>
+-    </AgentOwnerShell>
++    </AppShell>
+   );
+ }
+--- a/web/components/AgentOwnerShell.test.tsx
++++ b/web/components/AgentOwnerShell.test.tsx
+@@ -1,100 +0,0 @@
+-/**
+- * 점주 Agent-first 셸 (PLAN68 U02).
+- *
+- * 🔒 목적지는 설계의 3개뿐이고, 현재 화면 하나만 `aria-current` 를 갖는다.
+- * 🔒 긴급 배너가 장애 안내보다 위에 있다. 장애 안내는 꺼진 기능 문구를 쓰지 않는다.
+- * 🔒 매니저 대화가 곧 대화 입구다. 매니저 입구(ManagerAskEntry)를 다시 올리지 않는다.
+- */
+-import { render, screen, within } from '@testing-library/react';
+-import { describe, expect, it, vi } from 'vitest';
+-
+-vi.mock('@/components/NavPending', () => ({ NavPending: () => null }));
+-vi.mock('@/components/ManagerSessionRefresh', () => ({ ManagerSessionRefresh: () => null }));
+-vi.mock('@/components/StoreSwitcher', () => ({
+-  StoreSwitcher: ({ selectedId }: { selectedId: string | null }) => (
+-    <span data-testid="store-switcher">{selectedId ?? 'none'}</span>
+-  ),
+-}));
+-vi.mock('@/components/StoreScopeNotice', () => ({ StoreScopeNotice: () => null }));
+-vi.mock('@/lib/manager-server', () => ({ loadTodayBriefing: async () => null }));
+-vi.mock('@/lib/store-context-server', () => ({
+-  loadStoreContext: async () => ({ stores: [], selected: null }),
+-}));
+-
+-import { AgentOwnerShellView } from './AgentOwnerShell';
+-import { briefingItem } from '@/test/briefing-fixture';
+-
+-const store = { id: 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa', name: '칠곡점' };
+-
+-function shell(overrides: Partial<Parameters<typeof AgentOwnerShellView>[0]> = {}) {
+-  return render(
+-    <AgentOwnerShellView
+-      active="manager"
+-      title="매니저"
+-      role="점주"
+-      stores={[]}
+-      selectedId={store.id}
+-      scope={store.name}
+-      urgent={[]}
+-      degraded={false}
+-      {...overrides}
+-    >
+-      <p>본문</p>
+-    </AgentOwnerShellView>,
+-  );
+-}
+-
+-describe('AgentOwnerShell', () => {
+-  it('shares all existing destinations with the manager and marks only the current one', () => {
+-    shell({ active: 'work' });
+-    const nav = screen.getByRole('navigation', { name: '주요 메뉴' });
+-    // 브랜드 링크를 뺀 목적지 목록만 센다.
+-    const links = within(within(nav).getAllByRole('list')[0]).getAllByRole('link');
+-    expect(links.map((link) => link.textContent)).toEqual(['매니저', '맡긴 일', '오늘', '알림함', '운영', '우리 가게', '등록 진행', '설정']);
+-    expect(links.filter((link) => link.getAttribute('aria-current') === 'page').map((link) => link.textContent)).toEqual(['맡긴 일']);
+-  });
+-
+-  it('starts with a skip link to the main landmark', () => {
+-    shell();
+-    const skip = screen.getAllByRole('link')[0];
+-    expect(skip.textContent).toBe('본문으로 건너뛰기');
+-    expect(skip.getAttribute('href')).toBe('#pos-content');
+-    expect(screen.getByRole('main').id).toBe('pos-content');
+-  });
+-
+-  it('keeps role and selected store at the top of the screen', () => {
+-    shell();
+-    const header = screen.getByRole('banner');
+-    expect(within(header).getByText('점주')).toBeTruthy();
+-    expect(within(header).getByText('칠곡점')).toBeTruthy();
+-  });
+-
+-  it('shows the scope label it is given instead of implying all stores', () => {
+-    shell({ selectedId: null, scope: '매장 정보를 불러오지 못했어요' });
+-    expect(within(screen.getByRole('banner')).getByText('매장 정보를 불러오지 못했어요')).toBeTruthy();
+-  });
+-
+-  it('keeps today in the same shared navigation', () => {
+-    shell();
+-    const back = within(screen.getByRole('navigation', { name: '주요 메뉴' })).getByRole('link', { name: '오늘' });
+-    expect(back.getAttribute('href')).toBe('/today');
+-  });
+-
+-  it('puts urgent cases above the backend failure notice', () => {
+-    shell({
+-      degraded: true,
+-      urgent: [briefingItem({ id: 'u1', case_id: 'c1', title: '냉장고 고장' })],
+-    });
+-    const alert = screen.getByRole('alert');
+-    const status = screen.getByRole('status');
+-    expect(alert.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+-    expect(status.textContent).toContain('불러오지 못했어요');
+-    expect(status.textContent).not.toContain('열리지 않은');
+-  });
+-
+-  it('does not show a failure notice when the backend answered', () => {
+-    shell();
+-    expect(screen.queryByRole('status')).toBeNull();
+-  });
+-
+-});
+--- a/web/components/AgentOwnerShell.tsx
++++ b/web/components/AgentOwnerShell.tsx
+@@ -1,24 +0,0 @@
+-import type { ReactNode } from 'react';
+-import { AppShell, AppShellView } from './AppShell';
+-import type { ManagerPanelRequest } from './ManagerConversationPanel';
+-import type { ManagerDestinationKey } from '@/lib/agent-entry-routing';
+-import type { ManagerBriefingItem } from '@/lib/manager-types';
+-import type { SwitchableStore } from '@/lib/store-context';
+-
+-type ShellProps = {
+-  active: ManagerDestinationKey; title: string; subtitle?: string; role: string;
+-  degraded: boolean; children: ReactNode; managerRequest?: ManagerPanelRequest;
+-};
+-
+-/** Compatibility entry for existing manager routes; the product has one owner shell. */
+-export async function AgentOwnerShell({ active, role, ...props }: ShellProps) {
+-  return <AppShell {...props} active={active === 'context' ? 'store' : active} identity={{ initial: '', role }} />;
+-}
+-
+-export function AgentOwnerShellView({ active, role, sessionKey, ...props }: ShellProps & {
+-  stores: readonly SwitchableStore[]; selectedId: string | null; scope: string;
+-  urgent: ManagerBriefingItem[]; sessionKey?: string;
+-}) {
+-  return <AppShellView {...props} active={active === 'context' ? 'store' : active} identity={{ initial: '', role }}
+-    sessionKey={sessionKey ?? `${role}:${props.selectedId}`} managerEnabled />;
+-}
+--- a/web/components/AppShell.test.tsx
++++ b/web/components/AppShell.test.tsx
+@@ -0,0 +1,95 @@
++import { render, screen, within } from '@testing-library/react';
++import { describe, expect, it, vi } from 'vitest';
++
++vi.mock('@/components/NavPending', () => ({ NavPending: () => null }));
++vi.mock('@/components/ManagerSessionRefresh', () => ({ ManagerSessionRefresh: () => null }));
++vi.mock('@/components/StoreSwitcher', () => ({
++  StoreSwitcher: ({ selectedId }: { selectedId: string | null }) => (
++    <span data-testid="store-switcher">{selectedId ?? 'none'}</span>
++  ),
++}));
++vi.mock('@/components/StoreScopeNotice', () => ({ StoreScopeNotice: () => null }));
++vi.mock('@/lib/manager-server', () => ({ loadTodayBriefing: async () => null }));
++vi.mock('@/lib/store-context-server', () => ({
++  loadStoreContext: async () => ({ stores: [], selected: null }),
++}));
++
++import { AppShellView } from './AppShell';
++import { briefingItem } from '@/test/briefing-fixture';
++
++const store = { id: 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa', name: '칠곡점' };
++
++function shell(overrides: Partial<Parameters<typeof AppShellView>[0]> = {}) {
++  return render(
++    <AppShellView
++      active="manager"
++      title="매니저"
++      identity={{ initial: '', role: '점주' }}
++      sessionKey="owner:store"
++      managerEnabled
++      stores={[]}
++      selectedId={store.id}
++      scope={store.name}
++      urgent={[]}
++      degraded={false}
++      {...overrides}
++    >
++      <p>본문</p>
++    </AppShellView>,
++  );
++}
++
++describe('AppShell', () => {
++  it('shares all existing destinations with the manager and marks only the current one', () => {
++    shell({ active: 'work' });
++    const nav = screen.getByRole('navigation', { name: '주요 메뉴' });
++    // 브랜드 링크를 뺀 목적지 목록만 센다.
++    const links = within(within(nav).getAllByRole('list')[0]).getAllByRole('link');
++    expect(links.map((link) => link.textContent)).toEqual(['매니저', '맡긴 일', '오늘', '알림함', '운영', '우리 가게', '등록 진행', '설정']);
++    expect(links.filter((link) => link.getAttribute('aria-current') === 'page').map((link) => link.textContent)).toEqual(['맡긴 일']);
++  });
++
++  it('starts with a skip link to the main landmark', () => {
++    shell();
++    const skip = screen.getAllByRole('link')[0];
++    expect(skip.textContent).toBe('본문으로 건너뛰기');
++    expect(skip.getAttribute('href')).toBe('#pos-content');
++    expect(screen.getByRole('main').id).toBe('pos-content');
++  });
++
++  it('keeps role and selected store at the top of the screen', () => {
++    shell();
++    const header = screen.getByRole('banner');
++    expect(within(header).getByText('점주')).toBeTruthy();
++    expect(within(header).getByText('칠곡점')).toBeTruthy();
++  });
++
++  it('shows the scope label it is given instead of implying all stores', () => {
++    shell({ selectedId: null, scope: '매장 정보를 불러오지 못했어요' });
++    expect(within(screen.getByRole('banner')).getByText('매장 정보를 불러오지 못했어요')).toBeTruthy();
++  });
++
++  it('keeps today in the same shared navigation', () => {
++    shell();
++    const back = within(screen.getByRole('navigation', { name: '주요 메뉴' })).getByRole('link', { name: '오늘' });
++    expect(back.getAttribute('href')).toBe('/today');
++  });
++
++  it('puts urgent cases above the backend failure notice', () => {
++    shell({
++      degraded: true,
++      urgent: [briefingItem({ id: 'u1', case_id: 'c1', title: '냉장고 고장' })],
++    });
++    const alert = screen.getByRole('alert');
++    const status = screen.getByRole('status');
++    expect(alert.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
++    expect(status.textContent).toContain('불러오지 못했어요');
++    expect(status.textContent).not.toContain('열리지 않은');
++  });
++
++  it('does not show a failure notice when the backend answered', () => {
++    shell();
++    expect(screen.queryByRole('status')).toBeNull();
++  });
++
++});
+--- a/web/components/AppShell.tsx
++++ b/web/components/AppShell.tsx
+@@ -8,7 +8,7 @@
+ import { StoreSwitcher } from './StoreSwitcher';
+ import { UrgentInterrupt } from './UrgentInterrupt';
+ import { DetailPane } from './ui/DetailPane';
+-import { showManagerAskEntry, managerScopeLabel } from '@/lib/agent-entry-routing';
++import { showManagerNavigation, managerScopeLabel } from '@/lib/agent-entry-routing';
+ import { getVerifiedIdentity } from '@/lib/auth';
+ import { triage } from '@/lib/briefing-triage';
+ import { loadTodayBriefing } from '@/lib/manager-server';
+@@ -20,22 +20,22 @@
+   active: WorkspaceNavKey; title: string; subtitle?: string;
+   identity: { initial: string; role: string };
+   banner?: ReactNode; detail?: ReactNode; detailTitle?: string;
+-  hideManagerEntry?: boolean; degraded?: boolean;
++  disableManagerPanel?: boolean; degraded?: boolean;
+   managerRequest?: ManagerPanelRequest;
+   children: ReactNode;
+ };
+ 
+ /** All owner destinations share navigation, store scope and the layout-owned conversation. */
+ export function AppShellView({ active, title, subtitle, identity, banner, detail, detailTitle,
+-  hideManagerEntry = false, degraded = false, managerRequest, children, stores, selectedId,
++  disableManagerPanel = false, degraded = false, managerRequest, children, stores, selectedId,
+   scope, urgent, sessionKey, managerEnabled }: ShellProps & {
+     stores: readonly SwitchableStore[]; selectedId: string | null; scope: string;
+     urgent: ManagerBriefingItem[]; sessionKey: string; managerEnabled: boolean;
+   }) {
+-  const enabled = managerEnabled && !hideManagerEntry;
++  const enabled = managerEnabled && !disableManagerPanel;
+   return <ManagerPanelScope scopeKey={sessionKey} store={stores.find((item) => item.id === selectedId) ?? null}
+     stores={stores} enabled={enabled} request={managerRequest}>
+-    <div className="pos-shell agent-owner-shell workspace-shell" data-workspace-shell data-detail={Boolean(detail)} data-surface={active}>
++    <div className="pos-shell workspace-shell" data-workspace-shell data-detail={Boolean(detail)} data-surface={active}>
+       <a className="pos-skip" href="#pos-content">본문으로 건너뛰기</a>
+       <ManagerSessionRefresh />
+       <div className="pos-rail">
+@@ -45,12 +45,12 @@
+       <div className="pos-main">
+         <header className="pos-head">
+           <div className="pos-head-title"><h1>{title}</h1>{subtitle ? <p>{subtitle}</p> : null}</div>
+-          <p className="agent-shell-scope"><b>{identity.role}</b><span>{scope}</span></p>
++          <p className="workspace-scope"><b>{identity.role}</b><span>{scope}</span></p>
+           <div className="pos-head-store"><StoreSwitcher stores={stores} selectedId={selectedId} /></div>
+         </header>
+         <UrgentInterrupt items={urgent} />
+         <Suspense fallback={null}><StoreScopeNotice stores={stores} selectedId={selectedId} /></Suspense>
+-        {degraded ? <p className="agent-shell-degraded" role="status">
++        {degraded ? <p className="workspace-degraded" role="status">
+           매니저 정보를 지금 불러오지 못했어요. 이미 맡긴 업무는 그대로 진행되며, 잠시 후 다시 확인해 주세요.
+         </p> : null}
+         {banner}
+@@ -68,6 +68,6 @@
+   return <AppShellView {...props} stores={stores} selectedId={selected?.id ?? null}
+     scope={managerScopeLabel(status !== null, stores.length, selected)}
+     urgent={triage(briefing).urgent}
+-    managerEnabled={showManagerAskEntry(session?.role)}
++    managerEnabled={showManagerNavigation(session?.role)}
+     sessionKey={`${session?.tenantId}:${session?.actorId}:${session?.role}:${selected?.id ?? 'none'}`} />;
+ }
+--- a/web/components/ManagerAskEntry.test.tsx
++++ b/web/components/ManagerAskEntry.test.tsx
+@@ -1,64 +0,0 @@
+-/**
+- * 매니저 입구 (PLAN70 Phase 8 8.7 2단계).
+- *
+- * 🔒 질문 패널 자리에 서는 것은 입력창이 아니라 매니저 대화(`/manager`)로 가는 링크다.
+- *    화면 안에서 답하지 않으므로 서버가 답을 만들 통로(`/api/assistant/*`)를 열지 않는다.
+- * 🔒 문구는 '매니저에게 물어보기' 하나다. 화면별 질문 문구를 다시 만들지 않는다.
+- */
+-import { fireEvent, render, screen } from '@testing-library/react';
+-import { describe, expect, it } from 'vitest';
+-
+-import { MANAGER_ASK_ENTRY_TEXT, ManagerAskEntry } from './ManagerAskEntry';
+-
+-describe('ManagerAskEntry', () => {
+-  it('링크 하나이고 매니저 대화로 간다', () => {
+-    render(<ManagerAskEntry />);
+-    const link = screen.getByRole('link', { name: '매니저에게 물어보기' });
+-    expect(link.getAttribute('href')).toBe('/manager');
+-    expect(MANAGER_ASK_ENTRY_TEXT).toBe('매니저에게 물어보기');
+-  });
+-
+-  it('입력창, 전송 버튼, 패널을 그리지 않는다', () => {
+-    const { container } = render(<ManagerAskEntry />);
+-    expect(container.querySelector('input, textarea, form, aside, [role="dialog"]')).toBeNull();
+-    expect(screen.queryByRole('button')).toBeNull();
+-  });
+-
+-  it('포커스된 조작요소를 덮으면 비켜서고, 입구에 포커스가 오면 돌아온다', () => {
+-    render(
+-      <div>
+-        <ManagerAskEntry />
+-        <button type="button">아래 조작요소</button>
+-      </div>,
+-    );
+-    const link = screen.getByRole('link', { name: '매니저에게 물어보기' });
+-    const other = screen.getByRole('button', { name: '아래 조작요소' });
+-    // jsdom 에는 레이아웃이 없으므로 겹침과 키보드 포커스를 직접 정한다.
+-    link.getBoundingClientRect = () => ({ left: 0, top: 0, right: 100, bottom: 40 }) as DOMRect;
+-    other.getBoundingClientRect = () => ({ left: 10, top: 10, right: 60, bottom: 30 }) as DOMRect;
+-    other.matches = (() => true) as unknown as typeof other.matches;
+-
+-    fireEvent.focusIn(other);
+-    expect(link.getAttribute('data-yield')).toBe('true');
+-
+-    fireEvent.focusIn(link);
+-    expect(link.getAttribute('data-yield')).toBeNull();
+-  });
+-
+-  it('겹치지 않는 조작요소에 포커스가 가도 비켜서지 않는다', () => {
+-    render(
+-      <div>
+-        <ManagerAskEntry />
+-        <button type="button">먼 조작요소</button>
+-      </div>,
+-    );
+-    const link = screen.getByRole('link', { name: '매니저에게 물어보기' });
+-    const other = screen.getByRole('button', { name: '먼 조작요소' });
+-    link.getBoundingClientRect = () => ({ left: 0, top: 0, right: 100, bottom: 40 }) as DOMRect;
+-    other.getBoundingClientRect = () => ({ left: 300, top: 300, right: 360, bottom: 330 }) as DOMRect;
+-    other.matches = (() => true) as unknown as typeof other.matches;
+-
+-    fireEvent.focusIn(other);
+-    expect(link.getAttribute('data-yield')).toBeNull();
+-  });
+-});
+--- a/web/components/ManagerAskEntry.tsx
++++ b/web/components/ManagerAskEntry.tsx
+@@ -1,96 +0,0 @@
+-'use client';
+-
+-/**
+- * 매니저 입구 — 모든 점주 화면 우하단의 '매니저에게 물어보기' (PLAN70 Phase 8 8.7 2단계).
+- *
+- * 기존 매니저 대화를 우측 패널로 연다. 패널이 없는 곳이나 새 탭 열기는 `/manager`로 간다.
+- * 입구 자체에는 별도 입력창·질문 분류·전송 경로가 없다.
+- *
+- * 🔒 **입구는 `AppShell` 이 소유한다.** 화면마다 붙이면 34개 중 하나는 반드시 잊는다
+- *    (`assistant-surfaces.test.ts`).
+- *
+- * 🔴 **포커스된 조작요소를 완전히 덮으면 비켜선다** (리뷰 D-02 · WCAG 2.2 AA 2.4.11).
+- *    우하단에 떠 있는 링크가 `position: fixed` 라 스크롤 중간에도 표의 조작요소를 덮는다.
+- *    마우스 클릭에는 반응하지 않고(`:focus-visible`), 키보드 포커스가 겹칠 때만 투명해진다.
+- *    투명해도 탭 순서에는 남아서, 포커스를 받으면 되돌아온다(`visibility: hidden` 은 쓰지 않는다).
+- */
+-
+-import { ManagerPanelLink } from '@/components/ManagerConversationPanel';
+-import { useEffect, useRef, useState } from 'react';
+-
+-import { Icon } from '@/components/Icon';
+-
+-export const MANAGER_ASK_ENTRY_TEXT = '매니저에게 물어보기';
+-
+-function overlaps(a: DOMRect, b: DOMRect): boolean {
+-  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+-}
+-
+-export function ManagerAskEntry() {
+-  const entryRef = useRef<HTMLAnchorElement>(null);
+-  const [yielded, setYielded] = useState(false);
+-
+-  useEffect(() => {
+-    const entry = entryRef.current;
+-    const rail = document.querySelector<HTMLElement>('.pos-rail');
+-    if (!entry || !rail) return;
+-    const position = () => {
+-      // Text enlargement can wrap tab labels. Use the actual bar rather than its minimum height.
+-      entry.style.bottom = window.innerWidth <= 768
+-        ? `calc(${rail.getBoundingClientRect().height}px + var(--s-3))` : '';
+-    };
+-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(position);
+-    observer?.observe(rail);
+-    window.addEventListener('resize', position);
+-    position();
+-    return () => { observer?.disconnect(); window.removeEventListener('resize', position); entry.style.bottom = ''; };
+-  }, []);
+-
+-  useEffect(() => {
+-    const onFocusIn = (event: FocusEvent) => {
+-      const entry = entryRef.current;
+-      const target = event.target;
+-      if (!entry || !(target instanceof HTMLElement)) return;
+-      if (entry === target || entry.contains(target)) {
+-        setYielded(false);
+-        return;
+-      }
+-      // `:focus-visible` 미지원 환경에서는 비켜서지 않는다.
+-      let keyboard = false;
+-      try {
+-        keyboard = target.matches(':focus-visible');
+-      } catch {
+-        keyboard = false;
+-      }
+-      if (!keyboard) {
+-        setYielded(false);
+-        return;
+-      }
+-      setYielded(overlaps(entry.getBoundingClientRect(), target.getBoundingClientRect()));
+-    };
+-    const onFocusOut = (event: FocusEvent) => {
+-      // 포커스가 문서 밖으로 나가면(`relatedTarget` 없음) 비켜설 이유가 없다.
+-      if (event.relatedTarget === null) setYielded(false);
+-    };
+-    window.addEventListener('focusin', onFocusIn);
+-    window.addEventListener('focusout', onFocusOut);
+-    return () => {
+-      window.removeEventListener('focusin', onFocusIn);
+-      window.removeEventListener('focusout', onFocusOut);
+-    };
+-  }, []);
+-
+-  return (
+-    <ManagerPanelLink
+-      ref={entryRef}
+-      href="/manager"
+-      className="mgr-ask-entry"
+-      data-yield={yielded ? 'true' : undefined}
+-    >
+-      <span className="mgr-ask-entry-icon">
+-        <Icon name="help" size={18} />
+-      </span>
+-      <span className="mgr-ask-entry-label">{MANAGER_ASK_ENTRY_TEXT}</span>
+-    </ManagerPanelLink>
+-  );
+-}
+--- a/web/components/ManagerConversationPanel.tsx
++++ b/web/components/ManagerConversationPanel.tsx
+@@ -130,7 +130,7 @@
+     if (open) heading.current?.focus({ preventScroll: true }); } } : null}>
+     <div className="manager-panel-host" data-panel-open={enabled && open} data-panel-wide={wide}>
+       {children}
+-      {enabled && <dialog ref={dialog} id="manager-conversation-panel" className="manager-chat-panel agent-owner-shell"
++      {enabled && <dialog ref={dialog} id="manager-conversation-panel" className="manager-chat-panel workspace-shell"
+         aria-labelledby="manager-panel-title" aria-modal={compact && open ? true : undefined}
+         onCancel={(event) => { event.preventDefault(); setOpen(false); }}
+         onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setOpen(false); } }}>
+--- a/web/components/WorkspaceNavigation.tsx
++++ b/web/components/WorkspaceNavigation.tsx
+@@ -5,18 +5,15 @@
+ import { Icon } from './Icon';
+ import { NavPending } from './NavPending';
+ import { ManagerPanelLink } from './ManagerConversationPanel';
+-import { primaryNav, type NavKey } from '@/lib/nav';
++import { managerNav, primaryNav, type NavKey } from '@/lib/nav';
+ 
+-export type WorkspaceNavKey = NavKey | 'manager' | 'work';
++export type WorkspaceNavKey = NavKey | typeof managerNav[number]['key'];
+ 
+ export function WorkspaceNavigation({ active, managerEnabled }: { active: WorkspaceNavKey; managerEnabled: boolean }) {
+   const popup = useRef<HTMLDivElement>(null);
+   const more = useRef<HTMLButtonElement>(null);
+   const items = [
+-    ...(managerEnabled ? [
+-      { key: 'manager', href: '/manager', label: '매니저', icon: 'home' as const },
+-      { key: 'work', href: '/manager/work', label: '맡긴 일', icon: 'check' as const },
+-    ] : []),
++    ...(managerEnabled ? managerNav : []),
+     ...primaryNav.map((item) => ({ ...item, label: item.key === 'store' ? '우리 가게' : item.label })),
+   ];
+   const mobile = new Set(managerEnabled ? ['manager', 'work', 'today', 'store'] : ['today', 'ops', 'store', 'notifications']);
+--- a/web/lib/agent-entry-routing.test.ts
++++ b/web/lib/agent-entry-routing.test.ts
+@@ -5,7 +5,7 @@
+   managerScopeLabel,
+   managerAvailability,
+   managerShellDecision,
+-  showManagerAskEntry,
++  showManagerNavigation,
+   showManagerEntry,
+ } from '@/lib/agent-entry-routing';
+ 
+@@ -71,21 +71,21 @@
+   });
+ });
+ 
+-describe('showManagerAskEntry', () => {
++describe('showManagerNavigation', () => {
+   it('shows the ask-the-manager entry to the roles that can use the manager conversation', () => {
+-    expect(showManagerAskEntry('owner')).toBe(true);
+-    expect(showManagerAskEntry('hq_admin')).toBe(true);
+-    expect(showManagerAskEntry('store_manager')).toBe(true);
++    expect(showManagerNavigation('owner')).toBe(true);
++    expect(showManagerNavigation('hq_admin')).toBe(true);
++    expect(showManagerNavigation('store_manager')).toBe(true);
+   });
+ 
+   it('hides it from staff, auditor, unknown roles and anonymous sessions', () => {
+     // staff 의 매장 조회는 없앴고 대체 경로도 만들지 않는다(사용자 결정 2026-10-12).
+-    expect(showManagerAskEntry('staff')).toBe(false);
+-    expect(showManagerAskEntry('auditor')).toBe(false);
+-    expect(showManagerAskEntry('platform_admin')).toBe(false);
+-    expect(showManagerAskEntry('')).toBe(false);
+-    expect(showManagerAskEntry(null)).toBe(false);
+-    expect(showManagerAskEntry(undefined)).toBe(false);
++    expect(showManagerNavigation('staff')).toBe(false);
++    expect(showManagerNavigation('auditor')).toBe(false);
++    expect(showManagerNavigation('platform_admin')).toBe(false);
++    expect(showManagerNavigation('')).toBe(false);
++    expect(showManagerNavigation(null)).toBe(false);
++    expect(showManagerNavigation(undefined)).toBe(false);
+   });
+ });
+ 
+--- a/web/lib/agent-entry-routing.ts
++++ b/web/lib/agent-entry-routing.ts
+@@ -62,15 +62,8 @@
+   return decision.kind === 'shell' && !decision.degraded;
+ }
+ 
+-/**
+- * 모든 점주 화면 우하단의 '매니저에게 물어보기' 입구를 보일 역할인가 (PLAN70 Phase 8 8.7).
+- *
+- * 🔒 매니저 대화를 쓸 수 있는 역할(`OWNER_ROLES`: owner, hq_admin, store_manager)에게만 보인다.
+- *    열림 여부는 여기서 묻지 않는다. 모든 화면이 대화 목록을 읽게 되므로, 닫힘 안내는 `/manager`
+- *    진입 판정(`managerShellGate`)이 맡는다. staff 의 매장 조회는 없앴고 대체 경로를 만들지 않는다
+- *    (사용자 결정 2026-10-12).
+- */
+-export function showManagerAskEntry(role: string | null | undefined): boolean {
++/** 공통 메뉴의 매니저·맡긴 일을 볼 역할입니다. 실제 이용 가능 여부는 서버 진입 판정이 확인합니다. */
++export function showManagerNavigation(role: string | null | undefined): boolean {
+   return !!role && OWNER_ROLES.has(role);
+ }
+ 
+@@ -89,8 +82,6 @@
+   return storeCount === 0 ? '등록된 매장이 없어요' : '매장을 선택하지 않았어요';
+ }
+ 
+-export type ManagerDestinationKey = 'manager' | 'work' | 'context';
+-
+ /**
+  * 셸이 닫힌 이유별 안내. 🔒 '다시 시도' 를 말하지 않는다. 닫힌 기능은 새로고침으로 열리지
+  * 않으므로, 기존 첫 화면으로 가는 길만 함께 준다(`feature-flags.ts` 와 같은 원칙).
+--- a/web/lib/assistant-surfaces.test.ts
++++ b/web/lib/assistant-surfaces.test.ts
+@@ -1,25 +1,4 @@
+-/**
+- * **매니저 입구가 어디에 뜨는가** (PLAN70 Phase 8 8.7 2단계 · 구 PLAN_55 Phase 5.C).
+- *
+- * 질문 패널(`AssistantPanel`, `/v1/assistant/*`)을 지우고 그 자리에 매니저 대화(`/manager`)로
+- * 가는 '매니저에게 물어보기' 링크를 두었다. 파일 이름은 이력을 위해 그대로 둔다.
+- *
+- * 🔴 왜 센서로 두나. v1 은 셸 분류 목록을 **손으로 세서 적었고 틀렸다**(36/29/11 → 실제
+- *    47/34/6). `/onboarding` 을 "셸 없음" 으로 분류했는데 그 화면은 `AppShell` 을 쓴다.
+- *    숫자가 틀리면 *"의도된 부재"* 목록도 함께 틀리고, 그러면 **빠진 화면과 뺀 화면이
+- *    구별되지 않는다.**
+- *
+- * 🔒 **전수 목록을 적지 않는다.** 34개를 나열하면 라우트 하나 추가할 때마다 이 파일이
+- *    바뀌어 머지 소음이 되고, 소음이 되면 목록이 죽는다(`register-gaps-as-sensors`).
+- *    대신 ① 셸 없는 소수를 **이름으로** 고정하고 ② 분류가 전부를 덮는지를 잰다.
+- *
+- * 🔒 **입구는 `AppShell` 이 소유한다** — 화면마다 붙이면 34개 중 하나는 반드시 잊는다.
+- *    그래서 이 파일은 "입구가 34곳에 있는가" 가 아니라 **"셸이 입구를 렌더하는가"** 를
+- *    잰다. 그것이 실제 불변식이고, 화면이 늘어도 저절로 따라온다.
+- *
+- * 🔒 **질문 패널을 되살리지 않는다.** 웹 어디에도 `AssistantPanel`, 질문 전송 모듈,
+- *    `/api/assistant` 라우트가 없어야 한다. 대화 입구는 매니저 대화 하나다.
+- */
++/** 모든 화면은 공통 운영 셸·직원 셸·로그인 전 화면 중 하나로 분류합니다. */
+ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+ import { join, relative } from 'node:path';
+ 
+@@ -57,11 +36,6 @@
+ const usesAppShell = (page: string) => APP_SHELL_MARKERS.some((m) => source(page).includes(m))
+   || page === 'manager/context/page.tsx' && source(page).includes("from '../../store/page'");
+ const usesStaffShell = (page: string) => source(page).includes('StaffShell');
+-/**
+- * PLAN68 U02 점주 Agent-first 셸. 매니저 대화가 곧 대화 입구이므로 입구를 따로 올리지 않는다.
+- * 🔒 닫힌 기능 안내는 `AppShell` 로 그리므로, 이 분류는 셸이 열린 화면에만 해당한다.
+- */
+-const usesAgentOwnerShell = (page: string) => source(page).includes('AgentOwnerShell');
+ 
+ describe('매니저 입구가 뜨는 자리', () => {
+   it('모든 화면이 셋 중 하나로 분류된다 — 미분류가 0이다', () => {
+@@ -71,7 +45,6 @@
+       (page) =>
+         !usesAppShell(page)
+         && !usesStaffShell(page)
+-        && !usesAgentOwnerShell(page)
+         && !INTENTIONALLY_SHELL_LESS.includes(page),
+     );
+     expect(
+@@ -90,7 +63,7 @@
+   it('의도된 부재 화면은 실제로 셸을 쓰지 않는다', () => {
+     // 🔴 v1 이 여기서 틀렸다 — `/onboarding` 을 부재로 적었는데 `AppShell` 을 쓴다.
+     const actuallyShelled = INTENTIONALLY_SHELL_LESS.filter(
+-      (page) => usesAppShell(page) || usesStaffShell(page) || usesAgentOwnerShell(page),
++      (page) => usesAppShell(page) || usesStaffShell(page),
+     );
+     expect(
+       actuallyShelled,
+@@ -104,25 +77,18 @@
+     expect(shell).toContain('<WorkspaceNavigation');
+     expect(shell).toContain('<ManagerPanelScope');
+     // 🔒 입구는 매니저 대화를 쓸 수 있는 역할(owner, hq_admin, store_manager)에게만 보인다.
+-    //    그 판정은 `agent-entry-routing.ts` 의 `showManagerAskEntry` 하나다.
+-    expect(shell).toContain('showManagerAskEntry(');
++    //    그 판정은 `agent-entry-routing.ts` 의 `showManagerNavigation` 하나다.
++    expect(shell).toContain('showManagerNavigation(');
+   });
+ 
+-  it('매니저 입구는 /manager 링크 하나이고 문구는 매니저에게 물어보기다', () => {
+-    const entry = readFileSync(join(process.cwd(), 'components', 'ManagerAskEntry.tsx'), 'utf8');
+-    expect(entry).toContain('href="/manager"');
+-    expect(entry).toContain('매니저에게 물어보기');
+-    // 입력창이나 질문 전송은 이 입구의 일이 아니다.
+-    expect(entry).not.toMatch(/<(input|textarea|form)|fetch\(|askAssistant/);
+-  });
+-
+-  it('매니저가 닫혀 있다는 안내 화면은 입구를 숨긴다 — 입구가 자기 자신으로 돌아오지 않는다', () => {
++  it('매니저 이용 불가 안내는 공통 메뉴를 유지하고 대화 패널을 열지 않는다', () => {
+     const gate = readFileSync(join(process.cwd(), 'app', 'manager', 'shell-gate.tsx'), 'utf8');
+-    expect(gate).toMatch(/<AppShell[^>]*hideManagerEntry/);
++    expect(gate).toMatch(/<AppShell[^>]*disableManagerPanel/);
+     const shell = readFileSync(join(process.cwd(), 'components', 'AppShell.tsx'), 'utf8');
+-    // 🔒 이 값은 입구를 더 숨길 뿐이다. 역할 판정(`showManagerAskEntry`)을 대신하지 않는다.
+-    expect(shell).toContain('managerEnabled && !hideManagerEntry');
+-    expect(shell).toContain('managerEnabled={showManagerAskEntry(session?.role)}');
++    // 패널 중지는 역할에 따른 메뉴 표시 판정을 대신하지 않습니다.
++    expect(shell).toContain('managerEnabled && !disableManagerPanel');
++    expect(shell).toContain('managerEnabled={showManagerNavigation(session?.role)}');
++    expect(shell).toContain('<WorkspaceNavigation active={active} managerEnabled={managerEnabled}');
+   });
+ 
+   it('질문 패널이 웹에서 사라졌다 — 되살아나지 않는다', () => {
+@@ -140,21 +106,6 @@
+     expect(shell).not.toMatch(/AssistantPanel|assistant-suggestions|assistant-transport/);
+   });
+ 
+-  it('매니저 셸은 입구를 따로 올리지 않는다', () => {
+-    // 🔒 같은 화면에 대화 버튼이 2개 생기면 어느 쪽이 업무를 맡기는지 알 수 없다.
+-    const shell = readFileSync(join(process.cwd(), 'components', 'AgentOwnerShell.tsx'), 'utf8');
+-    expect(shell).not.toMatch(/<(AssistantPanel|ManagerAskEntry)/);
+-    expect(ALL.filter(usesAgentOwnerShell)).toEqual([
+-      'cases/[caseId]/page.tsx', // 매니저 출처의 상세·복귀는 같은 셸을 유지합니다.
+-      // PLAN_70 6.8 활동 기록. 매니저 화면이므로 매니저 셸을 쓴다(D-27).
+-      'manager/activity/page.tsx',
+-      'manager/page.tsx',
+-      // PLAN_70 7.6 반복 책임 조회·중지. 매니저 화면이므로 매니저 셸을 쓴다.
+-      'manager/responsibilities/page.tsx',
+-      'manager/work/page.tsx',
+-    ]);
+-  });
+-
+   it('분류가 실제로 나뉜다 — 양성 대조', () => {
+     // 🔒 셋 다 0건이 아니어야 위 검사들이 공허하지 않다.
+     expect(ALL.length).toBeGreaterThan(40);
+--- a/web/lib/back-link.test.ts
++++ b/web/lib/back-link.test.ts
+@@ -3,7 +3,7 @@
+ 
+ import { describe, expect, it } from 'vitest';
+ 
+-import { primaryNav } from '@/lib/nav';
++import { managerNav, primaryNav } from '@/lib/nav';
+ 
+ /**
+  * **하위 화면에는 상위로 돌아가는 길이 있다** (PLAN_59 Phase 6 · 리뷰 A-05).
+@@ -64,16 +64,16 @@
+ /**
+  * 되돌아갈 상위가 **없는** 화면 = 레일이 직접 가리키는 **허브**들.
+  *
+- * 🔒 **손으로 적지 않는다.** 레일 목록(`primaryNav`)이 이미 무엇이 허브인지 안다 —
++ * 🔒 **손으로 적지 않는다.** 공통 메뉴 목록이 이미 무엇이 허브인지 안다 —
+  *    따로 적으면 레일에 항목이 하나 늘 때 두 곳을 고쳐야 하고, 한 곳만 고치면 새 허브가
+  *    *"되돌아가는 길이 없다"* 로 빨개진다([[sync-list-cannot-count-itself]]).
+  */
+-const HUBS = new Set<string>(primaryNav.map((item) => item.href));
++const HUBS = new Set<string>([...managerNav, ...primaryNav].map((item) => item.href));
+ 
+ describe('되돌아가기 링크 (리뷰 A-05)', () => {
+   const all = routes();
+   /*
+-    🔒 **셸 안에 사는 화면만 대상이다.** `/login`·`/invite/<token>`·`/onboarding/intro`·
++    🔒 **셸 안에 사는 화면만 대상이다.** `/login`·`/invite/<token>`·
+        `/consent-terms` 는 레일 없이 단독으로 서므로 돌아갈 허브가 없다. 그 사실을 손으로
+        적은 면제 목록이 아니라 **`<AppShell` 을 그리는가**로 판별한다 — 목록은 새 화면에
+        대해 아무 말을 못 하지만 이 조건은 한다.
+@@ -114,7 +114,7 @@
+     /*
+       🔒 위 단언이 **아무것도 안 세면서 초록**일 수 있다 — 셸 검사가 전부를 걸러 내면
+          `missing` 은 자동으로 `[]` 다. 그래서 대상 수를 함께 잰다.
+-      ⚠️ 셸 밖 화면(`/login`·`/onboarding/intro` 등)은 애초에 대상이 아니다.
++      ⚠️ 셸 밖 화면(`/login` 등)은 애초에 대상이 아니다.
+          그것들이 대상에 섞이면 여기서 먼저 빨개진다.
+ 
+       🔴 **`/[surface]` 는 2026-08-29 에 이쪽으로 넘어왔다** (PLAN_60 P6.2). 그전까지
+--- a/web/lib/design-tokens.test.ts
++++ b/web/lib/design-tokens.test.ts
+@@ -593,42 +593,6 @@
+   });
+ });
+ 
+-describe('떠 있는 진입점과 본문 여백', () => {
+-  /*
+-    🔴 우하단 진입점(`.mgr-ask-entry`)이 표의 **조작요소를 덮었다** (리뷰 C-11 · 1024×768 에서
+-       `자세히 보기`·`자세히` 버튼). 처방은 *"본문 아래 여백을 진입점 높이만큼"* 이고 그것은
+-       들어와 있다 — 그런데 **두 값의 관계가 어디에도 적혀 있지 않았다.**
+-
+-    🔒 진입점의 크기를 바꾸면 여백은 그대로 남고 그때부터 다시 덮는다. 그 실패는 **스크롤을
+-       끝까지 내렸을 때만** 보이므로 화면을 열어 보는 것으로는 안 잡힌다. 그래서 둘이
+-       **같은 토큰에서 나온다**를 못박는다.
+-
+-    ⚠️ 스크롤 *중간*의 덮음은 이 여백으로 못 막는다(`position: fixed`). 키보드 사용자에게는
+-       D-02 의 비켜서기(`data-yield`)가 답한다 — `ManagerAskEntry.test.tsx`.
+-  */
+-  it('🔴 본문 아래 여백이 진입점 크기에서 나온다', () => {
+-    const entry = ruleBody(css, '.mgr-ask-entry') ?? '';
+-    const content = ruleBody(css, '.pos-content') ?? '';
+-    expect(entry, '.mgr-ask-entry 규칙이 없다').not.toBe('');
+-    expect(content, '.pos-content 규칙이 없다').not.toBe('');
+-
+-    // 진입점이 쓰는 두 토큰(높이 · 바닥 여백)이 본문 여백 식에도 있어야 한다.
+-    for (const token of ['--touch-min', '--s-5']) {
+-      expect(entry, `진입점이 ${token} 을 안 쓴다 — 이 검사의 전제가 깨졌다`).toContain(token);
+-      expect(
+-        content,
+-        `본문 아래 여백이 ${token} 과 무관하다 — 진입점이 커지면 마지막 줄을 덮는다`,
+-      ).toContain(token);
+-    }
+-    expect(content, '아래 여백이 계산식이 아니다').toMatch(/padding:[^;]*calc\(/);
+-  });
+-
+-  it('🔒 위 검사가 공허하지 않다 — 규칙 조회가 아무거나 돌려주지 않는다 (대조)', () => {
+-    expect(ruleBody(css, '.no-such-floating-entry')).toBeNull();
+-    expect(ruleBody(css, '.mgr-ask-entry')).toBeTruthy();
+-  });
+-});
+-
+ /* ─────────────────────────────────────────────────────────────────────────────
+    점선 테두리 (PLAN_55 Phase C10)
+ 
+--- a/web/lib/nav.ts
++++ b/web/lib/nav.ts
+@@ -47,6 +47,12 @@
+   { key: 'settings', label: '설정', href: '/settings', screen: 'W-SET', icon: 'settings' },
+ ];
+ 
++/** 공통 운영 메뉴에 추가된 매니저 목적지입니다. */
++export const managerNav = [
++  { key: 'manager', href: '/manager', label: '매니저', icon: 'home' },
++  { key: 'work', href: '/manager/work', label: '맡긴 일', icon: 'check' },
++] as const;
++
+ /** 데모 `NAVITEMS` 순서 — 센서가 이 배열과 대조한다. */
+ export const NAV_ORDER: readonly NavKey[] = [
+   'today',

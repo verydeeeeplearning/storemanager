@@ -1,0 +1,50 @@
+{
+  "created_at": "2026-10-19T04:50:59.010589+00:00",
+  "loopback_port": 55572,
+  "database": "storeos_dev",
+  "original_dev_e2e_changed": false,
+  "canonical_real_spend_krw": 7578,
+  "real_spend_cap_krw": 10000,
+  "remaining_krw": 2422,
+  "private_synthetic_policy_previous_monthly_krw": 100000,
+  "private_synthetic_policy_monthly_krw": 2422,
+  "previous_1000000_upper_bound_not_expanded": true,
+  "per_run_upper_bound_krw": 4000,
+  "turn_upper_bound": 12,
+  "mechanism": "Existing reserve_monthly_budget_from_cursor; tenant/KST-month advisory lock and conservative shared run/runless reservation sum. No replacement budget loop or fabricated permanent spend.",
+  "probe_policy": "Synthetic test builder, quota-only; this is not full model/frozen-run policy qualification.",
+  "probe_requests": [
+    {
+      "requested_krw": 2421,
+      "allowed": true,
+      "reason": null
+    },
+    {
+      "requested_krw": 2,
+      "allowed": false,
+      "reason": "tenant monthly model budget exhausted"
+    },
+    {
+      "requested_krw": 1,
+      "allowed": true,
+      "reason": null
+    },
+    {
+      "requested_krw": 1,
+      "allowed": false,
+      "reason": "tenant monthly model budget exhausted"
+    }
+  ],
+  "probe_reserved_total_krw": 2422,
+  "probe_rolled_back": true,
+  "persisted_probe_reservations": 0,
+  "empty_runtime_counts": {
+    "graph_runs": 0,
+    "outbox": 0,
+    "model_budget_reservations": 0
+  },
+  "model_calls": 0,
+  "worker_started": false,
+  "seeding": "Only canonical local dev base seed; manager/operational fixture and actual trace are still pending.",
+  "next_guard": "Any live evaluator on this isolated DB must explicitly retain monthly cap at or below current remaining project cap; its default 1000000 would undo this narrower fixture cap. Recheck original caps, active jobs and actual cost before live execution."
+}

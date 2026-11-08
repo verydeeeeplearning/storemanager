@@ -1,0 +1,97 @@
+{
+  "synthetic": true,
+  "checks": [
+    {
+      "width": 1440,
+      "name": "conversation",
+      "viewport": 1440,
+      "scroll": 1440,
+      "overflowing": [],
+      "outside": [],
+      "violations": []
+    },
+    {
+      "width": 1440,
+      "name": "work",
+      "viewport": 1440,
+      "scroll": 1440,
+      "overflowing": [],
+      "outside": [],
+      "violations": []
+    },
+    {
+      "width": 1440,
+      "name": "context",
+      "viewport": 1440,
+      "scroll": 1440,
+      "overflowing": [],
+      "outside": [],
+      "violations": []
+    },
+    {
+      "width": 375,
+      "name": "conversation",
+      "viewport": 375,
+      "scroll": 375,
+      "overflowing": [],
+      "outside": [],
+      "violations": []
+    },
+    {
+      "width": 375,
+      "name": "work",
+      "viewport": 375,
+      "scroll": 375,
+      "overflowing": [],
+      "outside": [],
+      "violations": []
+    },
+    {
+      "width": 375,
+      "name": "context",
+      "viewport": 375,
+      "scroll": 375,
+      "overflowing": [],
+      "outside": [],
+      "violations": []
+    },
+    {
+      "width": 320,
+      "name": "conversation",
+      "viewport": 320,
+      "scroll": 320,
+      "overflowing": [],
+      "outside": [],
+      "violations": []
+    },
+    {
+      "width": 320,
+      "name": "work",
+      "viewport": 320,
+      "scroll": 320,
+      "overflowing": [],
+      "outside": [],
+      "violations": []
+    },
+    {
+      "width": 320,
+      "name": "context",
+      "viewport": 320,
+      "scroll": 320,
+      "overflowing": [],
+      "outside": [],
+      "violations": []
+    },
+    {
+      "interactions": [
+        "composer focus",
+        "Enter newline",
+        "send",
+        "reload",
+        "memory",
+        "bottom navigation hit targets"
+      ]
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,3615 @@
+{
+  "created_at": "2026-10-19T01:44:32.365666+00:00",
+  "kind": "read_only_local_schema_classification_inventory",
+  "head": "c87dc5a99ac2b3d7e78eb6ff5e8bd5374ffac0c5",
+  "source_sha256": {
+    "src/domain/services/governance.py": "85f63a1b78f7e825fe32d7584ef3b4bcbbc89ad549e773f6bac45b4ac12f61d6",
+    "src/infrastructure/governance/store.py": "c031db06e7cb73b922166bc63019e14ddfa8a0785ec7c76a446285d0c2a75719",
+    "src/infrastructure/governance/return_artifact.py": "5ba373ca085672c41c1974d8ba5c2b7708c962a788c7e22bca50641d3a8ddcd2",
+    "src/infrastructure/governance/manager_data.py": "b875b71c11bcde8bf41b457768107d6a570616586af70b287ecfb00dca7aedb2",
+    "test/harness/test_new_tables_are_governed_or_exempt.py": "93bc5f10f722ffee3847b5d52d334af57466a1d97fbc2752ca5beaa855864df6"
+  },
+  "database_metadata": {
+    "database": "storeos_plan71_eval_full_20261018",
+    "version": "PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "read_only": "on"
+  },
+  "public_base_tables": 309,
+  "directly_scoped_tables": 0,
+  "explicitly_registered_tables": 0,
+  "unregistered_tables": [],
+  "tables": [],
+  "foreign_key_edges": [
+    {
+      "child": "agent_accepted_intent_links",
+      "parent": "agent_accepted_intent_snapshots",
+      "constraint_name": "agent_accepted_intent_links_tenant_id_snapshot_id_fkey"
+    },
+    {
+      "child": "agent_accepted_intent_links",
+      "parent": "agent_intent_commands",
+      "constraint_name": "agent_accepted_intent_links_tenant_id_command_receipt_id_fkey"
+    },
+    {
+      "child": "agent_accepted_intent_links",
+      "parent": "graph_runs",
+      "constraint_name": "autonomous_link_run_fk"
+    },
+    {
+      "child": "agent_accepted_intent_links",
+      "parent": "manager_cases",
+      "constraint_name": "agent_accepted_intent_links_tenant_id_case_id_fkey"
+    },
+    {
+      "child": "agent_accepted_intent_snapshots",
+      "parent": "agent_intent_commands",
+      "constraint_name": "agent_accepted_intent_snapsho_tenant_id_command_receipt_id_fkey"
+    },
+    {
+      "child": "agent_accepted_intent_snapshots",
+      "parent": "graph_runs",
+      "constraint_name": "agent_accepted_intent_snapshots_tenant_id_producer_run_id_fkey"
+    },
+    {
+      "child": "agent_accepted_intent_snapshots",
+      "parent": "manager_cases",
+      "constraint_name": "agent_accepted_intent_snapshots_tenant_id_case_id_fkey"
+    },
+    {
+      "child": "agent_accepted_intent_snapshots",
+      "parent": "stores",
+      "constraint_name": "agent_accepted_intent_snapshots_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "agent_accepted_intent_snapshots",
+      "parent": "tenants",
+      "constraint_name": "agent_accepted_intent_snapshots_tenant_id_fkey"
+    },
+    {
+      "child": "agent_accepted_intent_snapshots",
+      "parent": "users",
+      "constraint_name": "agent_accepted_intent_snapshots_tenant_id_accepted_by_fkey"
+    },
+    {
+      "child": "agent_conversation_commands",
+      "parent": "agent_conversations",
+      "constraint_name": "agent_conversation_commands_tenant_id_conversation_id_owne_fkey"
+    },
+    {
+      "child": "agent_conversation_contents",
+      "parent": "agent_conversations",
+      "constraint_name": "agent_conversation_contents_tenant_id_conversation_id_owne_fkey"
+    },
+    {
+      "child": "agent_conversation_messages",
+      "parent": "agent_conversation_contents",
+      "constraint_name": "agent_conversation_messages_tenant_id_conversation_id_cont_fkey"
+    },
+    {
+      "child": "agent_conversation_messages",
+      "parent": "agent_conversation_stores",
+      "constraint_name": "manager_message_selected_store"
+    },
+    {
+      "child": "agent_conversation_messages",
+      "parent": "agent_conversations",
+      "constraint_name": "agent_conversation_messages_tenant_id_conversation_id_fkey"
+    },
+    {
+      "child": "agent_conversation_stores",
+      "parent": "agent_conversations",
+      "constraint_name": "agent_conversation_stores_tenant_id_conversation_id_fkey"
+    },
+    {
+      "child": "agent_conversation_stores",
+      "parent": "stores",
+      "constraint_name": "agent_conversation_stores_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "agent_conversations",
+      "parent": "tenants",
+      "constraint_name": "agent_conversations_tenant_id_fkey"
+    },
+    {
+      "child": "agent_conversations",
+      "parent": "users",
+      "constraint_name": "agent_conversations_tenant_id_owner_actor_id_fkey"
+    },
+    {
+      "child": "agent_intent_commands",
+      "parent": "graph_runs",
+      "constraint_name": "autonomous_command_run_fk"
+    },
+    {
+      "child": "agent_intent_commands",
+      "parent": "stores",
+      "constraint_name": "agent_intent_commands_tenant_id_signing_store_id_fkey"
+    },
+    {
+      "child": "agent_intent_commands",
+      "parent": "tenants",
+      "constraint_name": "agent_intent_commands_tenant_id_fkey"
+    },
+    {
+      "child": "agent_intent_commands",
+      "parent": "users",
+      "constraint_name": "agent_intent_commands_tenant_id_actor_id_fkey"
+    },
+    {
+      "child": "agent_intent_dismissals",
+      "parent": "agent_intent_drafts",
+      "constraint_name": "agent_intent_dismissals_tenant_id_intent_id_fkey"
+    },
+    {
+      "child": "agent_intent_dismissals",
+      "parent": "agent_intent_revisions",
+      "constraint_name": "agent_intent_dismissals_tenant_id_intent_id_draft_version_fkey"
+    },
+    {
+      "child": "agent_intent_drafts",
+      "parent": "agent_conversation_messages",
+      "constraint_name": "agent_intent_drafts_tenant_id_conversation_id_source_messa_fkey"
+    },
+    {
+      "child": "agent_intent_drafts",
+      "parent": "agent_conversations",
+      "constraint_name": "agent_intent_drafts_tenant_id_conversation_id_owner_actor__fkey"
+    },
+    {
+      "child": "agent_intent_drafts",
+      "parent": "agent_intent_revisions",
+      "constraint_name": "intent_current_revision_fk"
+    },
+    {
+      "child": "agent_intent_drafts",
+      "parent": "agent_manager_intent_proposals",
+      "constraint_name": "autonomous_intent_producer_fk"
+    },
+    {
+      "child": "agent_intent_revisions",
+      "parent": "agent_intent_drafts",
+      "constraint_name": "agent_intent_revisions_tenant_id_intent_id_fkey"
+    },
+    {
+      "child": "agent_manager_action_choices",
+      "parent": "agent_manager_case_tool_receipts",
+      "constraint_name": "agent_manager_action_choices_tenant_id_handover_receipt_id_fkey"
+    },
+    {
+      "child": "agent_manager_action_choices",
+      "parent": "graph_runs",
+      "constraint_name": "agent_manager_action_choices_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "agent_manager_action_choices",
+      "parent": "manager_cases",
+      "constraint_name": "agent_manager_action_choices_tenant_id_case_id_fkey"
+    },
+    {
+      "child": "agent_manager_action_choices",
+      "parent": "stores",
+      "constraint_name": "agent_manager_action_choices_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "agent_manager_action_choices",
+      "parent": "users",
+      "constraint_name": "agent_manager_action_choices_tenant_id_acting_for_actor_id_fkey"
+    },
+    {
+      "child": "agent_manager_case_notes",
+      "parent": "agent_manager_case_tool_receipts",
+      "constraint_name": "agent_manager_case_notes_tenant_id_receipt_id_fkey"
+    },
+    {
+      "child": "agent_manager_case_notes",
+      "parent": "manager_cases",
+      "constraint_name": "agent_manager_case_notes_tenant_id_case_id_fkey"
+    },
+    {
+      "child": "agent_manager_case_notes",
+      "parent": "stores",
+      "constraint_name": "agent_manager_case_notes_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "agent_manager_case_notes",
+      "parent": "users",
+      "constraint_name": "agent_manager_case_notes_tenant_id_owner_actor_id_fkey"
+    },
+    {
+      "child": "agent_manager_case_run_bindings",
+      "parent": "agent_accepted_intent_snapshots",
+      "constraint_name": "agent_manager_case_run_bindin_tenant_id_accepted_snapshot__fkey"
+    },
+    {
+      "child": "agent_manager_case_run_bindings",
+      "parent": "agent_manager_deadline_sources",
+      "constraint_name": "agent_manager_case_run_bindings_tenant_id_grant_alert_id_fkey"
+    },
+    {
+      "child": "agent_manager_case_run_bindings",
+      "parent": "agent_manager_derived_tasks",
+      "constraint_name": "case_run_binding_derived_fk"
+    },
+    {
+      "child": "agent_manager_case_run_bindings",
+      "parent": "agent_manager_morning_days",
+      "constraint_name": "case_run_binding_morning_fk"
+    },
+    {
+      "child": "agent_manager_case_run_bindings",
+      "parent": "agent_manager_native_rounds",
+      "constraint_name": "case_run_binding_round_fk"
+    },
+    {
+      "child": "agent_manager_case_run_bindings",
+      "parent": "graph_runs",
+      "constraint_name": "agent_manager_case_run_bindings_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "agent_manager_case_run_bindings",
+      "parent": "manager_cases",
+      "constraint_name": "agent_manager_case_run_bindings_tenant_id_case_id_fkey"
+    },
+    {
+      "child": "agent_manager_case_run_bindings",
+      "parent": "stores",
+      "constraint_name": "agent_manager_case_run_bindings_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "agent_manager_case_tool_receipts",
+      "parent": "graph_runs",
+      "constraint_name": "agent_manager_case_tool_receipts_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "agent_manager_case_tool_receipts",
+      "parent": "manager_cases",
+      "constraint_name": "agent_manager_case_tool_receipts_tenant_id_case_id_fkey"
+    },
+    {
+      "child": "agent_manager_case_tool_receipts",
+      "parent": "stores",
+      "constraint_name": "agent_manager_case_tool_receipts_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "agent_manager_case_tool_receipts",
+      "parent": "tenants",
+      "constraint_name": "agent_manager_case_tool_receipts_tenant_id_fkey"
+    },
+    {
+      "child": "agent_manager_case_tool_receipts",
+      "parent": "users",
+      "constraint_name": "agent_manager_case_tool_recei_tenant_id_acting_for_actor_i_fkey"
+    },
+    {
+      "child": "agent_manager_deadline_sources",
+      "parent": "grant_deadline_alerts",
+      "constraint_name": "agent_manager_deadline_source_tenant_id_store_id_grant_id__fkey"
+    },
+    {
+      "child": "agent_manager_deadline_sources",
+      "parent": "tenants",
+      "constraint_name": "agent_manager_deadline_sources_tenant_id_fkey"
+    },
+    {
+      "child": "agent_manager_decision_calls",
+      "parent": "graph_runs",
+      "constraint_name": "agent_manager_decision_calls_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "agent_manager_decision_calls",
+      "parent": "stores",
+      "constraint_name": "agent_manager_decision_calls_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "agent_manager_decision_calls",
+      "parent": "users",
+      "constraint_name": "agent_manager_decision_calls_tenant_id_acting_for_actor_id_fkey"
+    },
+    {
+      "child": "agent_manager_derived_tasks",
+      "parent": "manager_cases",
+      "constraint_name": "agent_manager_derived_tasks_tenant_id_child_case_id_fkey"
+    },
+    {
+      "child": "agent_manager_derived_tasks",
+      "parent": "manager_cases",
+      "constraint_name": "agent_manager_derived_tasks_tenant_id_parent_case_id_fkey"
+    },
+    {
+      "child": "agent_manager_derived_tasks",
+      "parent": "manager_demands",
+      "constraint_name": "agent_manager_derived_tasks_tenant_id_inventory_demand_id_fkey"
+    },
+    {
+      "child": "agent_manager_derived_tasks",
+      "parent": "stores",
+      "constraint_name": "agent_manager_derived_tasks_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "agent_manager_derived_tasks",
+      "parent": "users",
+      "constraint_name": "agent_manager_derived_tasks_tenant_id_acting_for_actor_id_fkey"
+    },
+    {
+      "child": "agent_manager_events",
+      "parent": "stores",
+      "constraint_name": "agent_manager_events_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "agent_manager_events",
+      "parent": "tenants",
+      "constraint_name": "agent_manager_events_tenant_id_fkey"
+    },
+    {
+      "child": "agent_manager_human_attestations",
+      "parent": "agent_accepted_intent_snapshots",
+      "constraint_name": "agent_manager_human_attestati_tenant_id_accepted_snapshot__fkey"
+    },
+    {
+      "child": "agent_manager_human_attestations",
+      "parent": "manager_cases",
+      "constraint_name": "agent_manager_human_attestations_tenant_id_case_id_fkey"
+    },
+    {
+      "child": "agent_manager_intent_proposals",
+      "parent": "agent_conversation_messages",
+      "constraint_name": "agent_manager_intent_proposal_tenant_id_conversation_id_so_fkey"
+    },
+    {
+      "child": "agent_manager_intent_proposals",
+      "parent": "agent_conversations",
+      "constraint_name": "agent_manager_intent_proposal_tenant_id_conversation_id_ow_fkey"
+    },
+    {
+      "child": "agent_manager_intent_proposals",
+      "parent": "graph_runs",
+      "constraint_name": "agent_manager_intent_proposals_tenant_id_producer_run_id_fkey"
+    },
+    {
+      "child": "agent_manager_message_publications",
+      "parent": "agent_conversation_messages",
+      "constraint_name": "agent_manager_message_publica_tenant_id_conversation_id_re_fkey"
+    },
+    {
+      "child": "agent_manager_message_publications",
+      "parent": "agent_conversation_messages",
+      "constraint_name": "agent_manager_message_publica_tenant_id_conversation_id_so_fkey"
+    },
+    {
+      "child": "agent_manager_message_publications",
+      "parent": "agent_conversations",
+      "constraint_name": "agent_manager_message_publica_tenant_id_conversation_id_ac_fkey"
+    },
+    {
+      "child": "agent_manager_message_publications",
+      "parent": "agent_manager_wakeups",
+      "constraint_name": "agent_manager_message_publications_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "agent_manager_morning_days",
+      "parent": "agent_manager_morning_settings",
+      "constraint_name": "agent_manager_morning_days_tenant_id_setting_id_fkey"
+    },
+    {
+      "child": "agent_manager_morning_days",
+      "parent": "manager_cases",
+      "constraint_name": "agent_manager_morning_days_tenant_id_child_case_id_fkey"
+    },
+    {
+      "child": "agent_manager_morning_days",
+      "parent": "stores",
+      "constraint_name": "agent_manager_morning_days_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "agent_manager_morning_days",
+      "parent": "users",
+      "constraint_name": "agent_manager_morning_days_tenant_id_acting_for_actor_id_fkey"
+    },
+    {
+      "child": "agent_manager_morning_settings",
+      "parent": "stores",
+      "constraint_name": "agent_manager_morning_settings_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "agent_manager_morning_settings",
+      "parent": "tenants",
+      "constraint_name": "agent_manager_morning_settings_tenant_id_fkey"
+    },
+    {
+      "child": "agent_manager_morning_settings",
+      "parent": "users",
+      "constraint_name": "agent_manager_morning_setting_tenant_id_basis_confirmed_by_fkey"
+    },
+    {
+      "child": "agent_manager_morning_settings",
+      "parent": "users",
+      "constraint_name": "agent_manager_morning_settings_tenant_id_changed_by_fkey"
+    },
+    {
+      "child": "agent_manager_native_responsibilities",
+      "parent": "agent_accepted_intent_snapshots",
+      "constraint_name": "agent_manager_native_responsibilitie_tenant_id_snapshot_id_fkey"
+    },
+    {
+      "child": "agent_manager_native_responsibilities",
+      "parent": "manager_cases",
+      "constraint_name": "agent_manager_native_responsibili_tenant_id_origin_case_id_fkey"
+    },
+    {
+      "child": "agent_manager_native_responsibilities",
+      "parent": "stores",
+      "constraint_name": "agent_manager_native_responsibilities_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "agent_manager_native_responsibilities",
+      "parent": "tenants",
+      "constraint_name": "agent_manager_native_responsibilities_tenant_id_fkey"
+    },
+    {
+      "child": "agent_manager_native_responsibilities",
+      "parent": "users",
+      "constraint_name": "agent_manager_native_responsibilitie_tenant_id_accepted_by_fkey"
+    },
+    {
+      "child": "agent_manager_native_responsibilities",
+      "parent": "users",
+      "constraint_name": "agent_manager_native_responsibilities_tenant_id_stopped_by_fkey"
+    },
+    {
+      "child": "agent_manager_native_rounds",
+      "parent": "agent_manager_native_responsibilities",
+      "constraint_name": "agent_manager_native_rounds_tenant_id_responsibility_id_fkey"
+    },
+    {
+      "child": "agent_manager_native_rounds",
+      "parent": "agent_wakeup_commitments",
+      "constraint_name": "agent_manager_native_rounds_tenant_id_commitment_id_fkey"
+    },
+    {
+      "child": "agent_manager_native_rounds",
+      "parent": "manager_cases",
+      "constraint_name": "agent_manager_native_rounds_tenant_id_child_case_id_fkey"
+    },
+    {
+      "child": "agent_manager_native_rounds",
+      "parent": "stores",
+      "constraint_name": "agent_manager_native_rounds_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "agent_manager_native_rounds",
+      "parent": "users",
+      "constraint_name": "agent_manager_native_rounds_tenant_id_acting_for_actor_id_fkey"
+    },
+    {
+      "child": "agent_manager_operational_outputs",
+      "parent": "agent_manager_case_run_bindings",
+      "constraint_name": "agent_manager_operational_outputs_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "agent_manager_operational_outputs",
+      "parent": "manager_cases",
+      "constraint_name": "agent_manager_operational_outputs_tenant_id_case_id_fkey"
+    },
+    {
+      "child": "agent_manager_question_replies",
+      "parent": "agent_manager_case_notes",
+      "constraint_name": "agent_manager_question_replies_tenant_id_note_id_fkey"
+    },
+    {
+      "child": "agent_manager_question_replies",
+      "parent": "manager_cases",
+      "constraint_name": "agent_manager_question_replies_tenant_id_case_id_fkey"
+    },
+    {
+      "child": "agent_manager_question_replies",
+      "parent": "stores",
+      "constraint_name": "agent_manager_question_replies_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "agent_manager_question_replies",
+      "parent": "users",
+      "constraint_name": "agent_manager_question_replies_tenant_id_owner_actor_id_fkey"
+    },
+    {
+      "child": "agent_manager_wakeups",
+      "parent": "agent_conversation_messages",
+      "constraint_name": "agent_manager_wakeups_tenant_id_message_id_fkey"
+    },
+    {
+      "child": "agent_manager_wakeups",
+      "parent": "agent_conversations",
+      "constraint_name": "agent_manager_wakeups_tenant_id_conversation_id_fkey"
+    },
+    {
+      "child": "agent_manager_wakeups",
+      "parent": "graph_runs",
+      "constraint_name": "agent_manager_wakeups_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "agent_manager_wakeups",
+      "parent": "stores",
+      "constraint_name": "agent_manager_wakeups_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "agent_manager_wakeups",
+      "parent": "tenants",
+      "constraint_name": "agent_manager_wakeups_tenant_id_fkey"
+    },
+    {
+      "child": "agent_manager_wakeups",
+      "parent": "users",
+      "constraint_name": "agent_manager_wakeups_tenant_id_acting_for_actor_id_fkey"
+    },
+    {
+      "child": "agent_message_processing",
+      "parent": "agent_conversation_messages",
+      "constraint_name": "agent_message_processing_tenant_id_conversation_id_message_fkey"
+    },
+    {
+      "child": "agent_message_processing",
+      "parent": "agent_conversation_messages",
+      "constraint_name": "agent_message_processing_tenant_id_conversation_id_result__fkey"
+    },
+    {
+      "child": "agent_responsibilities",
+      "parent": "delegation_policy_versions",
+      "constraint_name": "agent_responsibilities_tenant_id_policy_id_policy_version_fkey"
+    },
+    {
+      "child": "agent_responsibilities",
+      "parent": "stores",
+      "constraint_name": "agent_responsibilities_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "agent_responsibilities",
+      "parent": "tenants",
+      "constraint_name": "agent_responsibilities_tenant_id_fkey"
+    },
+    {
+      "child": "agent_responsibility_commands",
+      "parent": "agent_manager_events",
+      "constraint_name": "agent_responsibility_commands_tenant_id_event_id_fkey"
+    },
+    {
+      "child": "agent_responsibility_commands",
+      "parent": "agent_responsibilities",
+      "constraint_name": "agent_responsibility_commands_tenant_id_responsibility_id_fkey"
+    },
+    {
+      "child": "agent_responsibility_commands",
+      "parent": "stores",
+      "constraint_name": "agent_responsibility_commands_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "agent_responsibility_commands",
+      "parent": "tenants",
+      "constraint_name": "agent_responsibility_commands_tenant_id_fkey"
+    },
+    {
+      "child": "agent_soft_memories",
+      "parent": "agent_soft_memories",
+      "constraint_name": "agent_soft_memories_tenant_id_conflicts_with_fkey"
+    },
+    {
+      "child": "agent_soft_memories",
+      "parent": "approval_requests",
+      "constraint_name": "agent_soft_memories_tenant_id_approval_request_id_fkey"
+    },
+    {
+      "child": "agent_soft_memories",
+      "parent": "consent_records",
+      "constraint_name": "agent_soft_memories_tenant_id_consent_record_id_fkey"
+    },
+    {
+      "child": "agent_soft_memories",
+      "parent": "tenants",
+      "constraint_name": "agent_soft_memories_tenant_id_fkey"
+    },
+    {
+      "child": "agent_soft_memories",
+      "parent": "users",
+      "constraint_name": "agent_soft_memories_tenant_id_approved_by_fkey"
+    },
+    {
+      "child": "agent_soft_memories",
+      "parent": "users",
+      "constraint_name": "agent_soft_memories_tenant_id_user_id_fkey"
+    },
+    {
+      "child": "agent_soft_memory_events",
+      "parent": "agent_soft_memories",
+      "constraint_name": "agent_soft_memory_events_tenant_id_memory_id_fkey"
+    },
+    {
+      "child": "agent_soft_memory_events",
+      "parent": "tenants",
+      "constraint_name": "agent_soft_memory_events_tenant_id_fkey"
+    },
+    {
+      "child": "agent_soft_memory_events",
+      "parent": "users",
+      "constraint_name": "agent_soft_memory_events_tenant_id_user_id_fkey"
+    },
+    {
+      "child": "agent_source_event_receipts",
+      "parent": "stores",
+      "constraint_name": "agent_source_event_receipts_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "agent_source_event_receipts",
+      "parent": "tenants",
+      "constraint_name": "agent_source_event_receipts_tenant_id_fkey"
+    },
+    {
+      "child": "agent_store",
+      "parent": "tenants",
+      "constraint_name": "agent_store_tenant_id_fkey"
+    },
+    {
+      "child": "agent_tool_authorizations",
+      "parent": "graph_runs",
+      "constraint_name": "agent_tool_authorizations_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "agent_tool_authorizations",
+      "parent": "tenants",
+      "constraint_name": "agent_tool_authorizations_tenant_id_fkey"
+    },
+    {
+      "child": "agent_trace_baselines",
+      "parent": "tenants",
+      "constraint_name": "agent_trace_baselines_tenant_id_fkey"
+    },
+    {
+      "child": "agent_trajectory_events",
+      "parent": "agent_trace_baselines",
+      "constraint_name": "agent_trajectory_events_tenant_id_capability_baseline_ref_fkey"
+    },
+    {
+      "child": "agent_trajectory_events",
+      "parent": "graph_runs",
+      "constraint_name": "agent_trajectory_events_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "agent_trajectory_events",
+      "parent": "tenants",
+      "constraint_name": "agent_trajectory_events_tenant_id_fkey"
+    },
+    {
+      "child": "agent_wakeup_claims",
+      "parent": "agent_wakeup_commitments",
+      "constraint_name": "agent_wakeup_claims_tenant_id_commitment_id_fkey"
+    },
+    {
+      "child": "agent_wakeup_claims",
+      "parent": "graph_runs",
+      "constraint_name": "agent_wakeup_claims_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "agent_wakeup_commitments",
+      "parent": "agent_wakeup_commitments",
+      "constraint_name": "agent_wakeup_commitments_tenant_id_supersedes_id_fkey"
+    },
+    {
+      "child": "agent_wakeup_commitments",
+      "parent": "tenants",
+      "constraint_name": "agent_wakeup_commitments_tenant_id_fkey"
+    },
+    {
+      "child": "approval_requests",
+      "parent": "graph_runs",
+      "constraint_name": "approval_requests_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "approval_requests",
+      "parent": "stores",
+      "constraint_name": "approval_requests_store_fk"
+    },
+    {
+      "child": "approval_requests",
+      "parent": "tenants",
+      "constraint_name": "approval_requests_tenant_id_fkey"
+    },
+    {
+      "child": "approved_action_steps",
+      "parent": "approval_requests",
+      "constraint_name": "approved_action_steps_tenant_id_approval_request_id_fkey"
+    },
+    {
+      "child": "approved_action_steps",
+      "parent": "outbox",
+      "constraint_name": "approved_action_steps_tenant_id_aggregate_outbox_id_fkey"
+    },
+    {
+      "child": "approved_action_steps",
+      "parent": "tenants",
+      "constraint_name": "approved_action_steps_tenant_id_fkey"
+    },
+    {
+      "child": "attendance_correction_events",
+      "parent": "attendance_correction_events",
+      "constraint_name": "attendance_correction_events_tenant_id_supersedes_event_id_fkey"
+    },
+    {
+      "child": "attendance_correction_events",
+      "parent": "attendance_corrections",
+      "constraint_name": "attendance_correction_events_tenant_id_correction_id_fkey"
+    },
+    {
+      "child": "attendance_correction_events",
+      "parent": "tenants",
+      "constraint_name": "attendance_correction_events_tenant_id_fkey"
+    },
+    {
+      "child": "attendance_corrections",
+      "parent": "attendance_records",
+      "constraint_name": "attendance_corrections_tenant_id_store_id_original_attenda_fkey"
+    },
+    {
+      "child": "attendance_corrections",
+      "parent": "stores",
+      "constraint_name": "attendance_corrections_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "attendance_corrections",
+      "parent": "tenants",
+      "constraint_name": "attendance_corrections_tenant_id_fkey"
+    },
+    {
+      "child": "attendance_manual_entries",
+      "parent": "attendance_records",
+      "constraint_name": "attendance_manual_entries_attendance_id_fkey"
+    },
+    {
+      "child": "attendance_manual_entries",
+      "parent": "stores",
+      "constraint_name": "attendance_manual_entries_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "attendance_records",
+      "parent": "stores",
+      "constraint_name": "attendance_records_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "attendance_records",
+      "parent": "tenants",
+      "constraint_name": "attendance_records_tenant_id_fkey"
+    },
+    {
+      "child": "audit_log",
+      "parent": "tenants",
+      "constraint_name": "audit_log_tenant_id_fkey"
+    },
+    {
+      "child": "automation_inbox",
+      "parent": "stores",
+      "constraint_name": "automation_inbox_store_fk"
+    },
+    {
+      "child": "automation_inbox",
+      "parent": "tenants",
+      "constraint_name": "automation_inbox_tenant_id_fkey"
+    },
+    {
+      "child": "automation_registry",
+      "parent": "stores",
+      "constraint_name": "automation_registry_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "automation_registry",
+      "parent": "tenants",
+      "constraint_name": "automation_registry_tenant_id_fkey"
+    },
+    {
+      "child": "billing_charges",
+      "parent": "billing_subscriptions",
+      "constraint_name": "billing_charges_subscription_id_fkey"
+    },
+    {
+      "child": "billing_charges",
+      "parent": "tenants",
+      "constraint_name": "billing_charges_tenant_id_fkey"
+    },
+    {
+      "child": "billing_collection_authorizations",
+      "parent": "billing_period_charge_inputs",
+      "constraint_name": "billing_collection_authorizat_tenant_id_billing_period_bil_fkey"
+    },
+    {
+      "child": "billing_collection_dispatch_attempts",
+      "parent": "billing_collection_authorizations",
+      "constraint_name": "billing_collection_dispatch_a_tenant_id_billing_period_bil_fkey"
+    },
+    {
+      "child": "billing_period_charge_inputs",
+      "parent": "tenants",
+      "constraint_name": "billing_period_charge_inputs_tenant_id_fkey"
+    },
+    {
+      "child": "billing_policy_revisions",
+      "parent": "tenants",
+      "constraint_name": "billing_policy_revisions_tenant_id_fkey"
+    },
+    {
+      "child": "billing_store_lifecycle_events",
+      "parent": "stores",
+      "constraint_name": "billing_store_lifecycle_events_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "billing_store_lifecycle_events",
+      "parent": "tenants",
+      "constraint_name": "billing_store_lifecycle_events_tenant_id_fkey"
+    },
+    {
+      "child": "billing_subscription_operations",
+      "parent": "billing_subscriptions",
+      "constraint_name": "billing_subscription_operations_subscription_id_fkey"
+    },
+    {
+      "child": "billing_subscription_operations",
+      "parent": "tenants",
+      "constraint_name": "billing_subscription_operations_tenant_id_fkey"
+    },
+    {
+      "child": "billing_subscriptions",
+      "parent": "tenants",
+      "constraint_name": "billing_subscriptions_tenant_id_fkey"
+    },
+    {
+      "child": "campaign_inventory_unit_acknowledgements",
+      "parent": "campaign_opportunities",
+      "constraint_name": "campaign_inventory_unit_ackno_tenant_id_opportunity_id_sto_fkey"
+    },
+    {
+      "child": "campaign_inventory_unit_acknowledgements",
+      "parent": "stores",
+      "constraint_name": "campaign_inventory_unit_acknowledgement_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "campaign_inventory_unit_acknowledgements",
+      "parent": "tenants",
+      "constraint_name": "campaign_inventory_unit_acknowledgements_tenant_id_fkey"
+    },
+    {
+      "child": "campaign_observations",
+      "parent": "campaign_plan_versions",
+      "constraint_name": "campaign_observations_tenant_id_plan_version_id_store_id_c_fkey"
+    },
+    {
+      "child": "campaign_observations",
+      "parent": "manual_campaign_result_attestations",
+      "constraint_name": "campaign_observations_tenant_id_attestation_id_store_id_ca_fkey"
+    },
+    {
+      "child": "campaign_observations",
+      "parent": "tenants",
+      "constraint_name": "campaign_observations_tenant_id_fkey"
+    },
+    {
+      "child": "campaign_opportunities",
+      "parent": "stores",
+      "constraint_name": "campaign_opportunities_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "campaign_opportunities",
+      "parent": "tenants",
+      "constraint_name": "campaign_opportunities_tenant_id_fkey"
+    },
+    {
+      "child": "campaign_plan_versions",
+      "parent": "campaign_inventory_unit_acknowledgements",
+      "constraint_name": "campaign_plan_versions_inventory_unit_ack_fk"
+    },
+    {
+      "child": "campaign_plan_versions",
+      "parent": "campaign_opportunities",
+      "constraint_name": "campaign_plan_versions_tenant_id_opportunity_id_store_id_fkey"
+    },
+    {
+      "child": "campaign_plan_versions",
+      "parent": "campaigns",
+      "constraint_name": "campaign_plan_versions_tenant_id_campaign_id_store_id_fkey"
+    },
+    {
+      "child": "campaign_plan_versions",
+      "parent": "tenants",
+      "constraint_name": "campaign_plan_versions_tenant_id_fkey"
+    },
+    {
+      "child": "campaigns",
+      "parent": "customer_segments",
+      "constraint_name": "campaigns_segment_fk"
+    },
+    {
+      "child": "campaigns",
+      "parent": "stores",
+      "constraint_name": "campaigns_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "campaigns",
+      "parent": "tenants",
+      "constraint_name": "campaigns_tenant_id_fkey"
+    },
+    {
+      "child": "commercial_cost_allocations",
+      "parent": "commercial_cost_evidence",
+      "constraint_name": "commercial_cost_allocations_tenant_id_source_evidence_ref__fkey"
+    },
+    {
+      "child": "commercial_cost_allocations",
+      "parent": "tenants",
+      "constraint_name": "commercial_cost_allocations_tenant_id_fkey"
+    },
+    {
+      "child": "commercial_cost_evidence",
+      "parent": "tenants",
+      "constraint_name": "commercial_cost_evidence_tenant_id_fkey"
+    },
+    {
+      "child": "commercial_cost_reports",
+      "parent": "tenants",
+      "constraint_name": "commercial_cost_reports_tenant_id_fkey"
+    },
+    {
+      "child": "consent_current_projection",
+      "parent": "consent_event_history",
+      "constraint_name": "consent_current_projection_tenant_id_event_id_fkey"
+    },
+    {
+      "child": "consent_current_projection",
+      "parent": "tenants",
+      "constraint_name": "consent_current_projection_tenant_id_fkey"
+    },
+    {
+      "child": "consent_event_history",
+      "parent": "tenants",
+      "constraint_name": "consent_event_history_tenant_id_fkey"
+    },
+    {
+      "child": "consent_records",
+      "parent": "consent_event_history",
+      "constraint_name": "consent_records_current_event_fk"
+    },
+    {
+      "child": "consent_records",
+      "parent": "tenants",
+      "constraint_name": "consent_records_tenant_id_fkey"
+    },
+    {
+      "child": "consent_term_revisions",
+      "parent": "tenants",
+      "constraint_name": "consent_term_revisions_tenant_id_fkey"
+    },
+    {
+      "child": "customer_case_drafts",
+      "parent": "customer_cases",
+      "constraint_name": "customer_case_drafts_tenant_id_store_id_case_id_fkey"
+    },
+    {
+      "child": "customer_case_drafts",
+      "parent": "tenants",
+      "constraint_name": "customer_case_drafts_tenant_id_fkey"
+    },
+    {
+      "child": "customer_case_interactions",
+      "parent": "customer_cases",
+      "constraint_name": "customer_case_interactions_tenant_id_store_id_case_id_fkey"
+    },
+    {
+      "child": "customer_case_interactions",
+      "parent": "tenants",
+      "constraint_name": "customer_case_interactions_tenant_id_fkey"
+    },
+    {
+      "child": "customer_case_manual_attestations",
+      "parent": "customer_case_drafts",
+      "constraint_name": "customer_case_manual_attestat_tenant_id_case_id_draft_vers_fkey"
+    },
+    {
+      "child": "customer_case_manual_attestations",
+      "parent": "customer_cases",
+      "constraint_name": "customer_case_manual_attestatio_tenant_id_store_id_case_id_fkey"
+    },
+    {
+      "child": "customer_case_manual_attestations",
+      "parent": "tenants",
+      "constraint_name": "customer_case_manual_attestations_tenant_id_fkey"
+    },
+    {
+      "child": "customer_case_provider_receipts",
+      "parent": "customer_case_drafts",
+      "constraint_name": "customer_case_provider_receip_tenant_id_case_id_draft_vers_fkey"
+    },
+    {
+      "child": "customer_case_provider_receipts",
+      "parent": "customer_cases",
+      "constraint_name": "customer_case_provider_receipts_tenant_id_store_id_case_id_fkey"
+    },
+    {
+      "child": "customer_case_provider_receipts",
+      "parent": "tenants",
+      "constraint_name": "customer_case_provider_receipts_tenant_id_fkey"
+    },
+    {
+      "child": "customer_case_quarantine_refs",
+      "parent": "customer_case_interactions",
+      "constraint_name": "customer_case_quarantine_refs_tenant_id_store_id_case_id_i_fkey"
+    },
+    {
+      "child": "customer_case_quarantine_refs",
+      "parent": "tenants",
+      "constraint_name": "customer_case_quarantine_refs_tenant_id_fkey"
+    },
+    {
+      "child": "customer_case_resolutions",
+      "parent": "customer_cases",
+      "constraint_name": "customer_case_resolutions_tenant_id_store_id_case_id_fkey"
+    },
+    {
+      "child": "customer_case_resolutions",
+      "parent": "tenants",
+      "constraint_name": "customer_case_resolutions_tenant_id_fkey"
+    },
+    {
+      "child": "customer_cases",
+      "parent": "stores",
+      "constraint_name": "customer_cases_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "customer_cases",
+      "parent": "tenants",
+      "constraint_name": "customer_cases_tenant_id_fkey"
+    },
+    {
+      "child": "customer_profiles",
+      "parent": "stores",
+      "constraint_name": "customer_profiles_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "customer_profiles",
+      "parent": "tenants",
+      "constraint_name": "customer_profiles_tenant_id_fkey"
+    },
+    {
+      "child": "customer_segment_members",
+      "parent": "customer_profiles",
+      "constraint_name": "customer_segment_members_tenant_id_customer_id_fkey"
+    },
+    {
+      "child": "customer_segment_members",
+      "parent": "customer_segments",
+      "constraint_name": "customer_segment_members_tenant_id_segment_id_fkey"
+    },
+    {
+      "child": "customer_segment_members",
+      "parent": "tenants",
+      "constraint_name": "customer_segment_members_tenant_id_fkey"
+    },
+    {
+      "child": "customer_segments",
+      "parent": "stores",
+      "constraint_name": "customer_segments_store_fk"
+    },
+    {
+      "child": "customer_segments",
+      "parent": "tenants",
+      "constraint_name": "customer_segments_tenant_id_fkey"
+    },
+    {
+      "child": "declaration_acknowledgements",
+      "parent": "declaration_distribution_targets",
+      "constraint_name": "declaration_acknowledgements_tenant_id_distribution_id_sto_fkey"
+    },
+    {
+      "child": "declaration_distribution_targets",
+      "parent": "declaration_distributions",
+      "constraint_name": "declaration_distribution_targets_tenant_id_distribution_id_fkey"
+    },
+    {
+      "child": "declaration_distribution_targets",
+      "parent": "stores",
+      "constraint_name": "declaration_distribution_targets_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "declaration_distributions",
+      "parent": "operation_templates",
+      "constraint_name": "declaration_distributions_tenant_id_template_id_template_v_fkey"
+    },
+    {
+      "child": "declaration_distributions",
+      "parent": "tenants",
+      "constraint_name": "declaration_distributions_tenant_id_fkey"
+    },
+    {
+      "child": "deep_agent_job_events",
+      "parent": "deep_agent_jobs",
+      "constraint_name": "deep_agent_job_events_tenant_id_job_id_fkey"
+    },
+    {
+      "child": "deep_agent_job_events",
+      "parent": "tenants",
+      "constraint_name": "deep_agent_job_events_tenant_id_fkey"
+    },
+    {
+      "child": "deep_agent_jobs",
+      "parent": "graph_runs",
+      "constraint_name": "deep_agent_jobs_tenant_id_parent_run_id_fkey"
+    },
+    {
+      "child": "deep_agent_jobs",
+      "parent": "tenants",
+      "constraint_name": "deep_agent_jobs_tenant_id_fkey"
+    },
+    {
+      "child": "deep_agent_results",
+      "parent": "deep_agent_jobs",
+      "constraint_name": "deep_agent_results_tenant_id_job_id_fkey"
+    },
+    {
+      "child": "deep_agent_results",
+      "parent": "tenants",
+      "constraint_name": "deep_agent_results_tenant_id_fkey"
+    },
+    {
+      "child": "delegation_policy_revocations",
+      "parent": "tenants",
+      "constraint_name": "delegation_policy_revocations_tenant_id_fkey"
+    },
+    {
+      "child": "delegation_policy_versions",
+      "parent": "stores",
+      "constraint_name": "delegation_policy_versions_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "delegation_policy_versions",
+      "parent": "tenants",
+      "constraint_name": "delegation_policy_versions_tenant_id_fkey"
+    },
+    {
+      "child": "document_page_manifests",
+      "parent": "okf_ingest_jobs",
+      "constraint_name": "document_page_manifests_track_id_fkey"
+    },
+    {
+      "child": "document_page_manifests",
+      "parent": "tenants",
+      "constraint_name": "document_page_manifests_tenant_id_fkey"
+    },
+    {
+      "child": "document_revision_requests",
+      "parent": "tenants",
+      "constraint_name": "document_revision_requests_tenant_id_fkey"
+    },
+    {
+      "child": "driver_calls",
+      "parent": "outbox",
+      "constraint_name": "driver_calls_tenant_id_outbox_id_fkey"
+    },
+    {
+      "child": "driver_calls",
+      "parent": "tenants",
+      "constraint_name": "driver_calls_tenant_id_fkey"
+    },
+    {
+      "child": "eval_candidate_attestations",
+      "parent": "tenants",
+      "constraint_name": "eval_candidate_attestations_tenant_id_fkey"
+    },
+    {
+      "child": "eval_case_results",
+      "parent": "eval_golden_cases",
+      "constraint_name": "eval_case_results_tenant_id_golden_case_id_fkey"
+    },
+    {
+      "child": "eval_case_results",
+      "parent": "eval_runs",
+      "constraint_name": "eval_case_results_tenant_id_eval_run_id_fkey"
+    },
+    {
+      "child": "eval_case_results",
+      "parent": "graph_runs",
+      "constraint_name": "eval_case_results_tenant_id_source_run_id_fkey"
+    },
+    {
+      "child": "eval_case_results",
+      "parent": "tenants",
+      "constraint_name": "eval_case_results_tenant_id_fkey"
+    },
+    {
+      "child": "eval_datasets",
+      "parent": "eval_candidate_attestations",
+      "constraint_name": "eval_datasets_attestation_fk"
+    },
+    {
+      "child": "eval_datasets",
+      "parent": "tenants",
+      "constraint_name": "eval_datasets_tenant_id_fkey"
+    },
+    {
+      "child": "eval_experiment_evidence",
+      "parent": "eval_experiment_reviews",
+      "constraint_name": "eval_experiment_evidence_tenant_id_review_ref_fkey"
+    },
+    {
+      "child": "eval_experiment_evidence",
+      "parent": "eval_experiment_specs",
+      "constraint_name": "eval_experiment_evidence_tenant_id_experiment_id_fkey"
+    },
+    {
+      "child": "eval_experiment_evidence",
+      "parent": "eval_runs",
+      "constraint_name": "eval_experiment_evidence_tenant_id_baseline_eval_run_id_fkey"
+    },
+    {
+      "child": "eval_experiment_evidence",
+      "parent": "eval_runs",
+      "constraint_name": "eval_experiment_evidence_tenant_id_candidate_eval_run_id_fkey"
+    },
+    {
+      "child": "eval_experiment_evidence",
+      "parent": "tenants",
+      "constraint_name": "eval_experiment_evidence_tenant_id_fkey"
+    },
+    {
+      "child": "eval_experiment_reviews",
+      "parent": "eval_experiment_specs",
+      "constraint_name": "eval_experiment_reviews_tenant_id_experiment_id_fkey"
+    },
+    {
+      "child": "eval_experiment_reviews",
+      "parent": "tenants",
+      "constraint_name": "eval_experiment_reviews_tenant_id_fkey"
+    },
+    {
+      "child": "eval_experiment_specs",
+      "parent": "eval_datasets",
+      "constraint_name": "eval_experiment_specs_tenant_id_dataset_id_fkey"
+    },
+    {
+      "child": "eval_experiment_specs",
+      "parent": "model_versions",
+      "constraint_name": "eval_experiment_specs_tenant_id_capability_baseline_versio_fkey"
+    },
+    {
+      "child": "eval_experiment_specs",
+      "parent": "model_versions",
+      "constraint_name": "eval_experiment_specs_tenant_id_capability_candidate_versi_fkey"
+    },
+    {
+      "child": "eval_experiment_specs",
+      "parent": "tenants",
+      "constraint_name": "eval_experiment_specs_tenant_id_fkey"
+    },
+    {
+      "child": "eval_golden_case_scopes",
+      "parent": "eval_golden_cases",
+      "constraint_name": "eval_golden_case_scopes_tenant_id_golden_case_id_fkey"
+    },
+    {
+      "child": "eval_golden_case_scopes",
+      "parent": "stores",
+      "constraint_name": "eval_golden_case_scopes_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "eval_golden_case_scopes",
+      "parent": "tenants",
+      "constraint_name": "eval_golden_case_scopes_tenant_id_fkey"
+    },
+    {
+      "child": "eval_golden_cases",
+      "parent": "eval_datasets",
+      "constraint_name": "eval_golden_cases_tenant_id_dataset_id_fkey"
+    },
+    {
+      "child": "eval_golden_cases",
+      "parent": "tenants",
+      "constraint_name": "eval_golden_cases_tenant_id_fkey"
+    },
+    {
+      "child": "eval_run_evidence",
+      "parent": "eval_datasets",
+      "constraint_name": "eval_run_evidence_tenant_id_dataset_id_fkey"
+    },
+    {
+      "child": "eval_run_evidence",
+      "parent": "eval_runs",
+      "constraint_name": "eval_run_evidence_tenant_id_eval_run_id_fkey"
+    },
+    {
+      "child": "eval_run_evidence",
+      "parent": "tenants",
+      "constraint_name": "eval_run_evidence_tenant_id_fkey"
+    },
+    {
+      "child": "eval_runs",
+      "parent": "eval_datasets",
+      "constraint_name": "eval_runs_tenant_id_dataset_id_fkey"
+    },
+    {
+      "child": "eval_runs",
+      "parent": "model_versions",
+      "constraint_name": "eval_runs_candidate_version_fk"
+    },
+    {
+      "child": "eval_runs",
+      "parent": "tenants",
+      "constraint_name": "eval_runs_tenant_id_fkey"
+    },
+    {
+      "child": "forecast_evaluations",
+      "parent": "forecasts",
+      "constraint_name": "forecast_evaluations_tenant_id_forecast_id_store_id_fkey"
+    },
+    {
+      "child": "forecasts",
+      "parent": "stores",
+      "constraint_name": "forecasts_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "forecasts",
+      "parent": "tenants",
+      "constraint_name": "forecasts_tenant_id_fkey"
+    },
+    {
+      "child": "franchise_roadmaps",
+      "parent": "stores",
+      "constraint_name": "franchise_roadmaps_store_fk"
+    },
+    {
+      "child": "franchise_roadmaps",
+      "parent": "tenants",
+      "constraint_name": "franchise_roadmaps_tenant_id_fkey"
+    },
+    {
+      "child": "golden_eval_jobs",
+      "parent": "eval_datasets",
+      "constraint_name": "golden_eval_jobs_tenant_id_dataset_id_fkey"
+    },
+    {
+      "child": "golden_eval_jobs",
+      "parent": "eval_runs",
+      "constraint_name": "golden_eval_jobs_tenant_id_eval_run_id_fkey"
+    },
+    {
+      "child": "golden_eval_jobs",
+      "parent": "model_versions",
+      "constraint_name": "golden_eval_jobs_tenant_id_capability_candidate_version_fkey"
+    },
+    {
+      "child": "golden_eval_jobs",
+      "parent": "tenants",
+      "constraint_name": "golden_eval_jobs_tenant_id_fkey"
+    },
+    {
+      "child": "governance_purge_effects",
+      "parent": "governance_purge_items",
+      "constraint_name": "governance_purge_effects_item_id_fkey"
+    },
+    {
+      "child": "governance_purge_effects",
+      "parent": "governance_purge_requests",
+      "constraint_name": "governance_purge_effects_tenant_id_request_id_fkey"
+    },
+    {
+      "child": "governance_purge_effects",
+      "parent": "tenants",
+      "constraint_name": "governance_purge_effects_tenant_id_fkey"
+    },
+    {
+      "child": "governance_purge_items",
+      "parent": "governance_purge_requests",
+      "constraint_name": "governance_purge_items_tenant_id_request_id_fkey"
+    },
+    {
+      "child": "governance_purge_items",
+      "parent": "stores",
+      "constraint_name": "governance_purge_items_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "governance_purge_items",
+      "parent": "tenants",
+      "constraint_name": "governance_purge_items_tenant_id_fkey"
+    },
+    {
+      "child": "governance_purge_reconciliations",
+      "parent": "governance_purge_requests",
+      "constraint_name": "governance_purge_reconciliations_tenant_id_request_id_fkey"
+    },
+    {
+      "child": "governance_purge_reconciliations",
+      "parent": "tenants",
+      "constraint_name": "governance_purge_reconciliations_tenant_id_fkey"
+    },
+    {
+      "child": "governance_purge_requests",
+      "parent": "stores",
+      "constraint_name": "governance_purge_requests_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "governance_purge_requests",
+      "parent": "tenants",
+      "constraint_name": "governance_purge_requests_tenant_id_fkey"
+    },
+    {
+      "child": "governance_purge_tombstones",
+      "parent": "governance_purge_requests",
+      "constraint_name": "governance_purge_tombstones_tenant_id_request_id_fkey"
+    },
+    {
+      "child": "governance_purge_tombstones",
+      "parent": "stores",
+      "constraint_name": "governance_purge_tombstones_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "governance_purge_tombstones",
+      "parent": "tenants",
+      "constraint_name": "governance_purge_tombstones_tenant_id_fkey"
+    },
+    {
+      "child": "grant_application_sources",
+      "parent": "grant_dossier_cases",
+      "constraint_name": "grant_application_sources_tenant_id_store_id_case_id_fkey"
+    },
+    {
+      "child": "grant_application_sources",
+      "parent": "grants_catalog",
+      "constraint_name": "grant_application_sources_opportunity_id_fkey"
+    },
+    {
+      "child": "grant_applications",
+      "parent": "stores",
+      "constraint_name": "grant_applications_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "grant_applications",
+      "parent": "tenants",
+      "constraint_name": "grant_applications_tenant_id_fkey"
+    },
+    {
+      "child": "grant_deadline_alerts",
+      "parent": "stores",
+      "constraint_name": "grant_deadline_alerts_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "grant_deadline_alerts",
+      "parent": "tenants",
+      "constraint_name": "grant_deadline_alerts_tenant_id_fkey"
+    },
+    {
+      "child": "grant_deadline_sweeps",
+      "parent": "tenants",
+      "constraint_name": "grant_deadline_sweeps_tenant_id_fkey"
+    },
+    {
+      "child": "grant_dossier_answers",
+      "parent": "grant_dossier_cases",
+      "constraint_name": "grant_dossier_answers_tenant_id_store_id_case_id_fkey"
+    },
+    {
+      "child": "grant_dossier_answers",
+      "parent": "grant_dossier_questions",
+      "constraint_name": "grant_dossier_answers_tenant_id_case_id_field_name_fkey"
+    },
+    {
+      "child": "grant_dossier_artifacts",
+      "parent": "deep_agent_results",
+      "constraint_name": "grant_dossier_artifacts_tenant_id_deep_agent_job_id_fkey"
+    },
+    {
+      "child": "grant_dossier_artifacts",
+      "parent": "grant_dossier_cases",
+      "constraint_name": "grant_dossier_artifacts_tenant_id_store_id_case_id_fkey"
+    },
+    {
+      "child": "grant_dossier_cases",
+      "parent": "consent_records",
+      "constraint_name": "grant_dossier_cases_tenant_id_consent_record_id_fkey"
+    },
+    {
+      "child": "grant_dossier_cases",
+      "parent": "deep_agent_jobs",
+      "constraint_name": "grant_dossier_cases_tenant_id_deep_agent_job_id_fkey"
+    },
+    {
+      "child": "grant_dossier_cases",
+      "parent": "grants_catalog",
+      "constraint_name": "grant_dossier_cases_opportunity_id_fkey"
+    },
+    {
+      "child": "grant_dossier_cases",
+      "parent": "stores",
+      "constraint_name": "grant_dossier_cases_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "grant_dossier_cases",
+      "parent": "tenants",
+      "constraint_name": "grant_dossier_cases_tenant_id_fkey"
+    },
+    {
+      "child": "grant_dossier_document_candidates",
+      "parent": "grant_dossier_cases",
+      "constraint_name": "grant_dossier_document_candidat_tenant_id_store_id_case_id_fkey"
+    },
+    {
+      "child": "grant_dossier_document_selections",
+      "parent": "grant_dossier_cases",
+      "constraint_name": "grant_dossier_document_selectio_tenant_id_store_id_case_id_fkey"
+    },
+    {
+      "child": "grant_dossier_document_selections",
+      "parent": "grant_dossier_document_candidates",
+      "constraint_name": "grant_dossier_document_select_tenant_id_case_id_document_r_fkey"
+    },
+    {
+      "child": "grant_dossier_fact_values",
+      "parent": "grant_dossier_answers",
+      "constraint_name": "grant_dossier_fact_values_tenant_id_case_id_field_name_fkey"
+    },
+    {
+      "child": "grant_dossier_fact_values",
+      "parent": "grant_dossier_cases",
+      "constraint_name": "grant_dossier_fact_values_tenant_id_store_id_case_id_fkey"
+    },
+    {
+      "child": "grant_dossier_manual_attestations",
+      "parent": "grant_dossier_cases",
+      "constraint_name": "grant_dossier_manual_attestatio_tenant_id_store_id_case_id_fkey"
+    },
+    {
+      "child": "grant_dossier_preparations",
+      "parent": "grant_dossier_cases",
+      "constraint_name": "grant_dossier_preparations_tenant_id_store_id_child_case_i_fkey"
+    },
+    {
+      "child": "grant_dossier_preparations",
+      "parent": "grant_dossier_cases",
+      "constraint_name": "grant_dossier_preparations_tenant_id_store_id_parent_case__fkey"
+    },
+    {
+      "child": "grant_dossier_questions",
+      "parent": "grant_dossier_cases",
+      "constraint_name": "grant_dossier_questions_tenant_id_store_id_case_id_fkey"
+    },
+    {
+      "child": "grant_dossier_result_rejections",
+      "parent": "deep_agent_results",
+      "constraint_name": "grant_dossier_result_rejections_tenant_id_job_id_fkey"
+    },
+    {
+      "child": "grant_dossier_result_rejections",
+      "parent": "grant_dossier_cases",
+      "constraint_name": "grant_dossier_result_rejections_tenant_id_store_id_case_id_fkey"
+    },
+    {
+      "child": "grant_dossier_results",
+      "parent": "grant_dossier_cases",
+      "constraint_name": "grant_dossier_results_tenant_id_store_id_case_id_fkey"
+    },
+    {
+      "child": "grant_dossier_reviews",
+      "parent": "grant_dossier_artifacts",
+      "constraint_name": "grant_dossier_reviews_tenant_id_case_id_artifact_version_fkey"
+    },
+    {
+      "child": "grant_dossier_reviews",
+      "parent": "grant_dossier_cases",
+      "constraint_name": "grant_dossier_reviews_tenant_id_store_id_case_id_fkey"
+    },
+    {
+      "child": "grant_dossier_supplements",
+      "parent": "grant_dossier_cases",
+      "constraint_name": "grant_dossier_supplements_tenant_id_store_id_case_id_fkey"
+    },
+    {
+      "child": "grant_requirement_confirmations",
+      "parent": "grants_catalog",
+      "constraint_name": "grant_requirement_confirmations_opportunity_id_fkey"
+    },
+    {
+      "child": "grant_requirement_confirmations",
+      "parent": "stores",
+      "constraint_name": "grant_requirement_confirmations_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "grant_requirement_confirmations",
+      "parent": "tenants",
+      "constraint_name": "grant_requirement_confirmations_tenant_id_fkey"
+    },
+    {
+      "child": "grants_catalog_revisions",
+      "parent": "grants_catalog",
+      "constraint_name": "grants_catalog_revisions_catalog_id_fkey"
+    },
+    {
+      "child": "graph_checkpoints",
+      "parent": "graph_runs",
+      "constraint_name": "graph_checkpoints_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "graph_checkpoints",
+      "parent": "tenants",
+      "constraint_name": "graph_checkpoints_tenant_id_fkey"
+    },
+    {
+      "child": "graph_resumes",
+      "parent": "approval_requests",
+      "constraint_name": "graph_resumes_approval_request_id_fkey"
+    },
+    {
+      "child": "graph_resumes",
+      "parent": "approval_requests",
+      "constraint_name": "graph_resumes_tenant_id_approval_request_id_fkey"
+    },
+    {
+      "child": "graph_resumes",
+      "parent": "graph_runs",
+      "constraint_name": "graph_resumes_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "graph_resumes",
+      "parent": "tenants",
+      "constraint_name": "graph_resumes_tenant_id_fkey"
+    },
+    {
+      "child": "graph_runs",
+      "parent": "stores",
+      "constraint_name": "graph_runs_store_fk"
+    },
+    {
+      "child": "graph_runs",
+      "parent": "tenants",
+      "constraint_name": "graph_runs_tenant_id_fkey"
+    },
+    {
+      "child": "hq_work_plan_drafts",
+      "parent": "stores",
+      "constraint_name": "hq_work_plan_drafts_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "hq_work_plan_drafts",
+      "parent": "tenants",
+      "constraint_name": "hq_work_plan_drafts_tenant_id_fkey"
+    },
+    {
+      "child": "hq_work_plan_publications",
+      "parent": "declaration_distributions",
+      "constraint_name": "hq_work_plan_publications_tenant_id_distribution_id_fkey"
+    },
+    {
+      "child": "hq_work_plan_publications",
+      "parent": "hq_work_plan_reviews",
+      "constraint_name": "hq_work_plan_publications_tenant_id_review_id_draft_id_fkey"
+    },
+    {
+      "child": "hq_work_plan_publications",
+      "parent": "operation_templates",
+      "constraint_name": "hq_work_plan_publications_tenant_id_template_id_template_v_fkey"
+    },
+    {
+      "child": "hq_work_plan_reviews",
+      "parent": "hq_work_plan_drafts",
+      "constraint_name": "hq_work_plan_reviews_tenant_id_draft_id_fkey"
+    },
+    {
+      "child": "incident_closure_attestations",
+      "parent": "incidents",
+      "constraint_name": "incident_closure_attestations_tenant_id_store_id_incident__fkey"
+    },
+    {
+      "child": "incident_closure_attestations",
+      "parent": "tenants",
+      "constraint_name": "incident_closure_attestations_tenant_id_fkey"
+    },
+    {
+      "child": "incident_events",
+      "parent": "incidents",
+      "constraint_name": "incident_events_tenant_id_store_id_incident_id_fkey"
+    },
+    {
+      "child": "incident_events",
+      "parent": "tenants",
+      "constraint_name": "incident_events_tenant_id_fkey"
+    },
+    {
+      "child": "incident_facts",
+      "parent": "incidents",
+      "constraint_name": "incident_facts_tenant_id_store_id_incident_id_fkey"
+    },
+    {
+      "child": "incident_facts",
+      "parent": "tenants",
+      "constraint_name": "incident_facts_tenant_id_fkey"
+    },
+    {
+      "child": "incident_runbook_versions",
+      "parent": "tenants",
+      "constraint_name": "incident_runbook_versions_tenant_id_fkey"
+    },
+    {
+      "child": "incident_step_attestations",
+      "parent": "incidents",
+      "constraint_name": "incident_step_attestations_tenant_id_store_id_incident_id_fkey"
+    },
+    {
+      "child": "incident_step_attestations",
+      "parent": "tenants",
+      "constraint_name": "incident_step_attestations_tenant_id_fkey"
+    },
+    {
+      "child": "incidents",
+      "parent": "incident_runbook_versions",
+      "constraint_name": "incidents_tenant_id_runbook_id_runbook_version_fkey"
+    },
+    {
+      "child": "incidents",
+      "parent": "stores",
+      "constraint_name": "incidents_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "incidents",
+      "parent": "tenants",
+      "constraint_name": "incidents_tenant_id_fkey"
+    },
+    {
+      "child": "inner_model_results",
+      "parent": "graph_runs",
+      "constraint_name": "inner_model_results_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "inquiry_events",
+      "parent": "inquiry_threads",
+      "constraint_name": "inquiry_events_inquiry_fk"
+    },
+    {
+      "child": "inquiry_events",
+      "parent": "tenants",
+      "constraint_name": "inquiry_events_tenant_id_fkey"
+    },
+    {
+      "child": "inquiry_messages",
+      "parent": "inquiry_threads",
+      "constraint_name": "inquiry_messages_inquiry_fk"
+    },
+    {
+      "child": "inquiry_messages",
+      "parent": "tenants",
+      "constraint_name": "inquiry_messages_tenant_id_fkey"
+    },
+    {
+      "child": "inquiry_threads",
+      "parent": "stores",
+      "constraint_name": "inquiry_threads_store_fk"
+    },
+    {
+      "child": "inquiry_threads",
+      "parent": "tenants",
+      "constraint_name": "inquiry_threads_tenant_id_fkey"
+    },
+    {
+      "child": "inventory_delivery_promises",
+      "parent": "inventory_demand_specs",
+      "constraint_name": "inventory_delivery_promises_tenant_id_demand_id_fkey"
+    },
+    {
+      "child": "inventory_delivery_promises",
+      "parent": "inventory_order_allocations",
+      "constraint_name": "inventory_delivery_promises_tenant_id_allocation_id_fkey"
+    },
+    {
+      "child": "inventory_demand_specs",
+      "parent": "manager_demands",
+      "constraint_name": "inventory_demand_specs_tenant_id_demand_id_store_id_fkey"
+    },
+    {
+      "child": "inventory_items",
+      "parent": "stores",
+      "constraint_name": "inventory_items_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "inventory_items",
+      "parent": "tenants",
+      "constraint_name": "inventory_items_tenant_id_fkey"
+    },
+    {
+      "child": "inventory_movements",
+      "parent": "stores",
+      "constraint_name": "inventory_movements_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "inventory_order_allocations",
+      "parent": "inventory_demand_specs",
+      "constraint_name": "inventory_order_allocations_tenant_id_demand_id_fkey"
+    },
+    {
+      "child": "inventory_order_allocations",
+      "parent": "manager_demand_allocations",
+      "constraint_name": "inventory_order_allocations_tenant_id_allocation_id_fkey"
+    },
+    {
+      "child": "inventory_order_allocations",
+      "parent": "order_proposal_versions",
+      "constraint_name": "inventory_order_allocations_tenant_id_store_id_proposal_id_fkey"
+    },
+    {
+      "child": "inventory_order_reconciliations",
+      "parent": "inventory_order_allocations",
+      "constraint_name": "inventory_order_reconciliations_tenant_id_allocation_id_fkey"
+    },
+    {
+      "child": "inventory_order_reconciliations",
+      "parent": "manual_order_attestations",
+      "constraint_name": "inventory_order_reconciliations_tenant_id_attestation_id_fkey"
+    },
+    {
+      "child": "inventory_pending_reallocations",
+      "parent": "inventory_demand_specs",
+      "constraint_name": "inventory_pending_reallocations_tenant_id_demand_id_fkey"
+    },
+    {
+      "child": "inventory_pending_reallocations",
+      "parent": "inventory_demand_specs",
+      "constraint_name": "inventory_pending_reallocations_tenant_id_source_demand_id_fkey"
+    },
+    {
+      "child": "inventory_pending_reallocations",
+      "parent": "inventory_order_allocations",
+      "constraint_name": "inventory_pending_reallocatio_tenant_id_source_allocation__fkey"
+    },
+    {
+      "child": "inventory_pending_reallocations",
+      "parent": "inventory_pending_reallocations",
+      "constraint_name": "inventory_pending_reallocatio_tenant_id_previous_allocatio_fkey"
+    },
+    {
+      "child": "inventory_pending_reallocations",
+      "parent": "manager_cases",
+      "constraint_name": "inventory_pending_reallocations_tenant_id_case_id_fkey"
+    },
+    {
+      "child": "inventory_pending_reallocations",
+      "parent": "manager_demand_allocations",
+      "constraint_name": "inventory_pending_reallocations_tenant_id_allocation_id_fkey"
+    },
+    {
+      "child": "inventory_policies",
+      "parent": "stores",
+      "constraint_name": "inventory_policies_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "inventory_policies",
+      "parent": "tenants",
+      "constraint_name": "inventory_policies_tenant_id_fkey"
+    },
+    {
+      "child": "inventory_reallocation_settlements",
+      "parent": "inventory_demand_specs",
+      "constraint_name": "inventory_reallocation_settlements_tenant_id_demand_id_fkey"
+    },
+    {
+      "child": "inventory_reallocation_settlements",
+      "parent": "inventory_pending_reallocations",
+      "constraint_name": "inventory_reallocation_settlemen_tenant_id_reallocation_id_fkey"
+    },
+    {
+      "child": "inventory_reallocation_settlements",
+      "parent": "inventory_reservations",
+      "constraint_name": "inventory_reallocation_settle_tenant_id_reservation_id_sto_fkey"
+    },
+    {
+      "child": "inventory_reallocation_settlements",
+      "parent": "inventory_supplier_events",
+      "constraint_name": "inventory_reallocation_settle_tenant_id_source_supplier_ev_fkey"
+    },
+    {
+      "child": "inventory_reallocation_settlements",
+      "parent": "inventory_supply_receipts",
+      "constraint_name": "inventory_reallocation_settlem_tenant_id_source_receipt_id_fkey"
+    },
+    {
+      "child": "inventory_reallocation_settlements",
+      "parent": "manager_demand_allocations",
+      "constraint_name": "inventory_reallocation_settlements_tenant_id_allocation_id_fkey"
+    },
+    {
+      "child": "inventory_reservation_events",
+      "parent": "inventory_reservations",
+      "constraint_name": "inventory_reservation_events_tenant_id_reservation_id_stor_fkey"
+    },
+    {
+      "child": "inventory_reservations",
+      "parent": "stores",
+      "constraint_name": "inventory_reservations_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "inventory_snapshot_coverage",
+      "parent": "inventory_snapshots",
+      "constraint_name": "inventory_snapshot_coverage_tenant_id_snapshot_id_store_id_fkey"
+    },
+    {
+      "child": "inventory_snapshots",
+      "parent": "stores",
+      "constraint_name": "inventory_snapshots_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "inventory_snapshots",
+      "parent": "tenants",
+      "constraint_name": "inventory_snapshots_tenant_id_fkey"
+    },
+    {
+      "child": "inventory_stock_heads",
+      "parent": "stores",
+      "constraint_name": "inventory_stock_heads_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "inventory_supplier_events",
+      "parent": "inventory_order_allocations",
+      "constraint_name": "inventory_supplier_events_tenant_id_allocation_id_fkey"
+    },
+    {
+      "child": "inventory_supplier_events",
+      "parent": "manual_order_attestations",
+      "constraint_name": "inventory_supplier_events_tenant_id_attestation_id_fkey"
+    },
+    {
+      "child": "inventory_supply_apportionments",
+      "parent": "graph_runs",
+      "constraint_name": "inventory_supply_apportionment_tenant_id_created_by_run_id_fkey"
+    },
+    {
+      "child": "inventory_supply_apportionments",
+      "parent": "inventory_demand_specs",
+      "constraint_name": "inventory_supply_apportionments_tenant_id_demand_id_fkey"
+    },
+    {
+      "child": "inventory_supply_apportionments",
+      "parent": "inventory_reservations",
+      "constraint_name": "inventory_supply_apportionmen_tenant_id_reservation_id_sto_fkey"
+    },
+    {
+      "child": "inventory_supply_apportionments",
+      "parent": "inventory_supply_receipts",
+      "constraint_name": "inventory_supply_apportionment_tenant_id_source_receipt_id_fkey"
+    },
+    {
+      "child": "inventory_supply_apportionments",
+      "parent": "manager_cases",
+      "constraint_name": "inventory_supply_apportionments_tenant_id_case_id_fkey"
+    },
+    {
+      "child": "inventory_supply_apportionments",
+      "parent": "manager_demand_allocations",
+      "constraint_name": "inventory_supply_apportionments_tenant_id_allocation_id_fkey"
+    },
+    {
+      "child": "inventory_supply_receipts",
+      "parent": "inventory_demand_specs",
+      "constraint_name": "inventory_supply_receipts_tenant_id_demand_id_fkey"
+    },
+    {
+      "child": "inventory_supply_receipts",
+      "parent": "inventory_order_allocations",
+      "constraint_name": "inventory_supply_receipts_tenant_id_allocation_id_fkey"
+    },
+    {
+      "child": "inventory_supply_receipts",
+      "parent": "order_arrival_events",
+      "constraint_name": "inventory_supply_receipts_tenant_id_arrival_event_id_fkey"
+    },
+    {
+      "child": "labor_calcs",
+      "parent": "stores",
+      "constraint_name": "labor_calcs_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "labor_calcs",
+      "parent": "tenants",
+      "constraint_name": "labor_calcs_tenant_id_fkey"
+    },
+    {
+      "child": "location_scenarios",
+      "parent": "locations",
+      "constraint_name": "location_scenarios_tenant_id_location_id_fkey"
+    },
+    {
+      "child": "location_scenarios",
+      "parent": "stores",
+      "constraint_name": "location_scenarios_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "location_scenarios",
+      "parent": "tenants",
+      "constraint_name": "location_scenarios_tenant_id_fkey"
+    },
+    {
+      "child": "locations",
+      "parent": "stores",
+      "constraint_name": "locations_store_fk"
+    },
+    {
+      "child": "locations",
+      "parent": "tenants",
+      "constraint_name": "locations_tenant_id_fkey"
+    },
+    {
+      "child": "manager_case_events",
+      "parent": "manager_cases",
+      "constraint_name": "manager_case_events_tenant_id_case_id_fkey"
+    },
+    {
+      "child": "manager_case_events",
+      "parent": "tenants",
+      "constraint_name": "manager_case_events_tenant_id_fkey"
+    },
+    {
+      "child": "manager_case_links",
+      "parent": "manager_cases",
+      "constraint_name": "manager_case_links_tenant_id_case_id_fkey"
+    },
+    {
+      "child": "manager_case_links",
+      "parent": "tenants",
+      "constraint_name": "manager_case_links_tenant_id_fkey"
+    },
+    {
+      "child": "manager_cases",
+      "parent": "stores",
+      "constraint_name": "manager_cases_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "manager_cases",
+      "parent": "tenants",
+      "constraint_name": "manager_cases_tenant_id_fkey"
+    },
+    {
+      "child": "manager_demand_allocations",
+      "parent": "graph_runs",
+      "constraint_name": "manager_demand_allocations_tenant_id_created_by_run_id_fkey"
+    },
+    {
+      "child": "manager_demand_allocations",
+      "parent": "manager_demands",
+      "constraint_name": "manager_demand_allocations_tenant_id_demand_id_fkey"
+    },
+    {
+      "child": "manager_demand_allocations",
+      "parent": "stores",
+      "constraint_name": "manager_demand_allocations_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "manager_demands",
+      "parent": "graph_runs",
+      "constraint_name": "manager_demands_tenant_id_opened_by_run_id_fkey"
+    },
+    {
+      "child": "manager_demands",
+      "parent": "stores",
+      "constraint_name": "manager_demands_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "manager_goal_criteria_versions",
+      "parent": "manager_goals",
+      "constraint_name": "manager_goal_criteria_versions_tenant_id_goal_id_fkey"
+    },
+    {
+      "child": "manager_goal_criteria_versions",
+      "parent": "stores",
+      "constraint_name": "manager_goal_criteria_versions_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "manager_goal_criteria_versions",
+      "parent": "users",
+      "constraint_name": "manager_goal_criteria_version_tenant_id_acting_for_actor_i_fkey"
+    },
+    {
+      "child": "manager_goal_outcome_evaluations",
+      "parent": "manager_goal_criteria_versions",
+      "constraint_name": "manager_goal_outcome_evaluati_tenant_id_goal_id_criteria_v_fkey"
+    },
+    {
+      "child": "manager_goal_outcome_evaluations",
+      "parent": "stores",
+      "constraint_name": "manager_goal_outcome_evaluations_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "manager_goal_outcome_observations",
+      "parent": "manager_goals",
+      "constraint_name": "manager_goal_outcome_observations_tenant_id_goal_id_fkey"
+    },
+    {
+      "child": "manager_goal_outcome_observations",
+      "parent": "stores",
+      "constraint_name": "manager_goal_outcome_observations_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "manager_goal_plan_heads",
+      "parent": "manager_goals",
+      "constraint_name": "manager_goal_plan_heads_tenant_id_goal_id_fkey"
+    },
+    {
+      "child": "manager_goal_plan_heads",
+      "parent": "stores",
+      "constraint_name": "manager_goal_plan_heads_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "manager_goal_plan_revisions",
+      "parent": "graph_runs",
+      "constraint_name": "manager_goal_plan_revisions_tenant_id_adopted_run_id_fkey"
+    },
+    {
+      "child": "manager_goal_plan_revisions",
+      "parent": "manager_goals",
+      "constraint_name": "manager_goal_plan_revisions_tenant_id_goal_id_fkey"
+    },
+    {
+      "child": "manager_goal_plan_revisions",
+      "parent": "stores",
+      "constraint_name": "manager_goal_plan_revisions_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "manager_goal_plan_revisions",
+      "parent": "users",
+      "constraint_name": "manager_goal_plan_revisions_tenant_id_acting_for_actor_id_fkey"
+    },
+    {
+      "child": "manager_goal_plan_steps",
+      "parent": "agent_manager_derived_tasks",
+      "constraint_name": "manager_goal_plan_steps_tenant_id_task_id_fkey"
+    },
+    {
+      "child": "manager_goal_plan_steps",
+      "parent": "manager_goal_plan_revisions",
+      "constraint_name": "manager_goal_plan_steps_tenant_id_goal_id_added_in_revisio_fkey"
+    },
+    {
+      "child": "manager_goal_plan_steps",
+      "parent": "manager_goals",
+      "constraint_name": "manager_goal_plan_steps_tenant_id_goal_id_fkey"
+    },
+    {
+      "child": "manager_goals",
+      "parent": "agent_intent_commands",
+      "constraint_name": "manager_goals_tenant_id_command_receipt_id_fkey"
+    },
+    {
+      "child": "manager_goals",
+      "parent": "graph_runs",
+      "constraint_name": "manager_goals_tenant_id_producer_run_id_fkey"
+    },
+    {
+      "child": "manager_goals",
+      "parent": "stores",
+      "constraint_name": "manager_goals_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "manager_goals",
+      "parent": "users",
+      "constraint_name": "manager_goals_tenant_id_accepted_by_fkey"
+    },
+    {
+      "child": "manager_staff_contact_deferrals",
+      "parent": "approval_requests",
+      "constraint_name": "manager_staff_contact_deferra_tenant_id_approval_request_i_fkey"
+    },
+    {
+      "child": "manager_staff_contact_deferrals",
+      "parent": "approved_action_steps",
+      "constraint_name": "manager_staff_contact_deferrals_tenant_id_step_id_fkey"
+    },
+    {
+      "child": "manager_staff_contact_deferrals",
+      "parent": "stores",
+      "constraint_name": "manager_staff_contact_deferrals_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "manager_staff_contact_grants",
+      "parent": "approval_requests",
+      "constraint_name": "manager_staff_contact_grants_tenant_id_approval_request_id_fkey"
+    },
+    {
+      "child": "manager_staff_contact_grants",
+      "parent": "graph_runs",
+      "constraint_name": "manager_staff_contact_grants_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "manager_staff_contact_grants",
+      "parent": "manager_staff_contact_preparations",
+      "constraint_name": "manager_staff_contact_grants_tenant_id_preparation_id_fkey"
+    },
+    {
+      "child": "manager_staff_contact_grants",
+      "parent": "stores",
+      "constraint_name": "manager_staff_contact_grants_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "manager_staff_contact_grants",
+      "parent": "tenants",
+      "constraint_name": "manager_staff_contact_grants_tenant_id_fkey"
+    },
+    {
+      "child": "manager_staff_contact_preparations",
+      "parent": "agent_accepted_intent_snapshots",
+      "constraint_name": "manager_staff_contact_prepara_tenant_id_accepted_snapshot__fkey"
+    },
+    {
+      "child": "manager_staff_contact_preparations",
+      "parent": "graph_runs",
+      "constraint_name": "manager_staff_contact_preparations_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "manager_staff_contact_preparations",
+      "parent": "manager_cases",
+      "constraint_name": "manager_staff_contact_preparations_tenant_id_case_id_fkey"
+    },
+    {
+      "child": "manager_staff_contact_preparations",
+      "parent": "schedule_cycles",
+      "constraint_name": "manager_staff_contact_preparations_tenant_id_cycle_id_fkey"
+    },
+    {
+      "child": "manager_staff_contact_preparations",
+      "parent": "schedule_vacancies",
+      "constraint_name": "manager_staff_contact_preparations_tenant_id_vacancy_id_fkey"
+    },
+    {
+      "child": "manager_staff_contact_preparations",
+      "parent": "stores",
+      "constraint_name": "manager_staff_contact_preparations_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "manager_staff_contact_preparations",
+      "parent": "tenants",
+      "constraint_name": "manager_staff_contact_preparations_tenant_id_fkey"
+    },
+    {
+      "child": "manager_staff_contact_receipts",
+      "parent": "approval_requests",
+      "constraint_name": "manager_staff_contact_receipt_tenant_id_approval_request_i_fkey"
+    },
+    {
+      "child": "manager_staff_contact_receipts",
+      "parent": "approved_action_steps",
+      "constraint_name": "manager_staff_contact_receipts_tenant_id_step_id_fkey"
+    },
+    {
+      "child": "manager_staff_contact_receipts",
+      "parent": "graph_runs",
+      "constraint_name": "manager_staff_contact_receipts_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "manager_staff_contact_receipts",
+      "parent": "manager_cases",
+      "constraint_name": "manager_staff_contact_receipts_tenant_id_case_id_fkey"
+    },
+    {
+      "child": "manager_staff_contact_receipts",
+      "parent": "manager_staff_contact_preparations",
+      "constraint_name": "manager_staff_contact_receipts_tenant_id_preparation_id_fkey"
+    },
+    {
+      "child": "manager_staff_contact_receipts",
+      "parent": "notification_deliveries",
+      "constraint_name": "manager_staff_contact_receipts_tenant_id_notification_id_fkey"
+    },
+    {
+      "child": "manager_staff_contact_receipts",
+      "parent": "schedule_vacancies",
+      "constraint_name": "manager_staff_contact_receipts_tenant_id_vacancy_id_fkey"
+    },
+    {
+      "child": "manager_staff_contact_receipts",
+      "parent": "stores",
+      "constraint_name": "manager_staff_contact_receipts_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "manager_vacancy_contact_availability_observations",
+      "parent": "approved_action_steps",
+      "constraint_name": "manager_vacancy_contact_availability_obs_tenant_id_step_id_fkey"
+    },
+    {
+      "child": "manager_vacancy_contact_availability_observations",
+      "parent": "manager_vacancy_contact_receipts",
+      "constraint_name": "manager_vacancy_contact_availability__tenant_id_receipt_id_fkey"
+    },
+    {
+      "child": "manager_vacancy_contact_availability_observations",
+      "parent": "stores",
+      "constraint_name": "manager_vacancy_contact_availability_ob_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "manager_vacancy_contact_preparations",
+      "parent": "manager_cases",
+      "constraint_name": "manager_vacancy_contact_preparations_tenant_id_case_id_fkey"
+    },
+    {
+      "child": "manager_vacancy_contact_preparations",
+      "parent": "schedule_cycles",
+      "constraint_name": "manager_vacancy_contact_preparations_tenant_id_cycle_id_fkey"
+    },
+    {
+      "child": "manager_vacancy_contact_preparations",
+      "parent": "schedule_vacancies",
+      "constraint_name": "manager_vacancy_contact_preparations_tenant_id_vacancy_id_fkey"
+    },
+    {
+      "child": "manager_vacancy_contact_preparations",
+      "parent": "stores",
+      "constraint_name": "manager_vacancy_contact_preparations_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "manager_vacancy_contact_preparations",
+      "parent": "tenants",
+      "constraint_name": "manager_vacancy_contact_preparations_tenant_id_fkey"
+    },
+    {
+      "child": "manager_vacancy_contact_receipts",
+      "parent": "approval_requests",
+      "constraint_name": "manager_vacancy_contact_recei_tenant_id_approval_request_i_fkey"
+    },
+    {
+      "child": "manager_vacancy_contact_receipts",
+      "parent": "approved_action_steps",
+      "constraint_name": "manager_vacancy_contact_receipts_tenant_id_step_id_fkey"
+    },
+    {
+      "child": "manager_vacancy_contact_receipts",
+      "parent": "graph_runs",
+      "constraint_name": "manager_vacancy_contact_receipts_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "manager_vacancy_contact_receipts",
+      "parent": "manager_cases",
+      "constraint_name": "manager_vacancy_contact_receipts_tenant_id_case_id_fkey"
+    },
+    {
+      "child": "manager_vacancy_contact_receipts",
+      "parent": "manager_vacancy_contact_preparations",
+      "constraint_name": "manager_vacancy_contact_receipts_tenant_id_preparation_id_fkey"
+    },
+    {
+      "child": "manager_vacancy_contact_receipts",
+      "parent": "notification_deliveries",
+      "constraint_name": "manager_vacancy_contact_receipts_tenant_id_notification_id_fkey"
+    },
+    {
+      "child": "manager_vacancy_contact_receipts",
+      "parent": "schedule_vacancies",
+      "constraint_name": "manager_vacancy_contact_receipts_tenant_id_vacancy_id_fkey"
+    },
+    {
+      "child": "manager_vacancy_contact_receipts",
+      "parent": "stores",
+      "constraint_name": "manager_vacancy_contact_receipts_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "manager_vacancy_contact_runtime_links",
+      "parent": "graph_runs",
+      "constraint_name": "manager_vacancy_contact_runtime_links_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "manager_vacancy_contact_runtime_links",
+      "parent": "manager_vacancy_contact_preparations",
+      "constraint_name": "manager_vacancy_contact_runtime_l_tenant_id_preparation_id_fkey"
+    },
+    {
+      "child": "manager_vacancy_contact_runtime_links",
+      "parent": "stores",
+      "constraint_name": "manager_vacancy_contact_runtime_links_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "manager_vacancy_contact_runtime_links",
+      "parent": "tenants",
+      "constraint_name": "manager_vacancy_contact_runtime_links_tenant_id_fkey"
+    },
+    {
+      "child": "manual_campaign_result_attestations",
+      "parent": "campaign_plan_versions",
+      "constraint_name": "manual_campaign_result_attest_tenant_id_plan_version_id_st_fkey"
+    },
+    {
+      "child": "manual_campaign_result_attestations",
+      "parent": "tenants",
+      "constraint_name": "manual_campaign_result_attestations_tenant_id_fkey"
+    },
+    {
+      "child": "manual_check_judgments",
+      "parent": "manual_checks",
+      "constraint_name": "manual_check_judgments_tenant_id_manual_check_id_fkey"
+    },
+    {
+      "child": "manual_check_judgments",
+      "parent": "stores",
+      "constraint_name": "manual_check_judgments_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "manual_check_judgments",
+      "parent": "tenants",
+      "constraint_name": "manual_check_judgments_tenant_id_fkey"
+    },
+    {
+      "child": "manual_checks",
+      "parent": "stores",
+      "constraint_name": "manual_checks_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "manual_checks",
+      "parent": "tenants",
+      "constraint_name": "manual_checks_tenant_id_fkey"
+    },
+    {
+      "child": "manual_order_attestations",
+      "parent": "order_proposal_versions",
+      "constraint_name": "manual_order_attestations_tenant_id_store_id_proposal_id_p_fkey"
+    },
+    {
+      "child": "manual_order_attestations",
+      "parent": "tenants",
+      "constraint_name": "manual_order_attestations_tenant_id_fkey"
+    },
+    {
+      "child": "margin_exceptions",
+      "parent": "margin_snapshots",
+      "constraint_name": "margin_exceptions_tenant_id_snapshot_id_store_id_fkey"
+    },
+    {
+      "child": "margin_exceptions",
+      "parent": "tenants",
+      "constraint_name": "margin_exceptions_tenant_id_fkey"
+    },
+    {
+      "child": "margin_snapshots",
+      "parent": "stores",
+      "constraint_name": "margin_snapshots_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "margin_snapshots",
+      "parent": "tenants",
+      "constraint_name": "margin_snapshots_tenant_id_fkey"
+    },
+    {
+      "child": "menu_costs",
+      "parent": "stores",
+      "constraint_name": "menu_costs_store_fk"
+    },
+    {
+      "child": "menu_costs",
+      "parent": "tenants",
+      "constraint_name": "menu_costs_tenant_id_fkey"
+    },
+    {
+      "child": "menu_variable_costs",
+      "parent": "stores",
+      "constraint_name": "menu_variable_costs_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "menu_variable_costs",
+      "parent": "tenants",
+      "constraint_name": "menu_variable_costs_tenant_id_fkey"
+    },
+    {
+      "child": "model_budget_reconciliation_queue",
+      "parent": "tenant_monthly_model_budget_reservations",
+      "constraint_name": "model_budget_reconciliation_q_tenant_id_month_start_source_fkey"
+    },
+    {
+      "child": "model_budget_reconciliation_queue",
+      "parent": "tenants",
+      "constraint_name": "model_budget_reconciliation_queue_tenant_id_fkey"
+    },
+    {
+      "child": "model_budget_reservations",
+      "parent": "deep_agent_jobs",
+      "constraint_name": "model_budget_deep_agent_job_fk"
+    },
+    {
+      "child": "model_budget_reservations",
+      "parent": "graph_runs",
+      "constraint_name": "model_budget_reservations_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "model_budget_reservations",
+      "parent": "tenants",
+      "constraint_name": "model_budget_reservations_tenant_id_fkey"
+    },
+    {
+      "child": "model_spend_events",
+      "parent": "tenants",
+      "constraint_name": "model_spend_events_tenant_id_fkey"
+    },
+    {
+      "child": "model_versions",
+      "parent": "tenants",
+      "constraint_name": "model_versions_tenant_id_fkey"
+    },
+    {
+      "child": "notification_deliveries",
+      "parent": "tenants",
+      "constraint_name": "notification_deliveries_tenant_id_fkey"
+    },
+    {
+      "child": "notification_preferences",
+      "parent": "tenants",
+      "constraint_name": "notification_preferences_tenant_id_fkey"
+    },
+    {
+      "child": "notification_reminder_attempts",
+      "parent": "graph_runs",
+      "constraint_name": "notification_reminder_attempts_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "notification_reminder_attempts",
+      "parent": "notification_deliveries",
+      "constraint_name": "notification_reminder_attempts_notification_ref_fkey"
+    },
+    {
+      "child": "notification_reminder_attempts",
+      "parent": "outbox",
+      "constraint_name": "notification_reminder_attempts_outbox_ref_fkey"
+    },
+    {
+      "child": "notification_reminder_attempts",
+      "parent": "stores",
+      "constraint_name": "notification_reminder_attempts_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "notification_reminder_attempts",
+      "parent": "tenants",
+      "constraint_name": "notification_reminder_attempts_tenant_id_fkey"
+    },
+    {
+      "child": "okf_ingest_jobs",
+      "parent": "governance_purge_requests",
+      "constraint_name": "okf_ingest_jobs_governance_purge_request_id_fkey"
+    },
+    {
+      "child": "okf_ingest_jobs",
+      "parent": "okf_purge_admissions",
+      "constraint_name": "okf_ingest_jobs_purge_admission_id_fkey"
+    },
+    {
+      "child": "okf_ingest_jobs",
+      "parent": "tenants",
+      "constraint_name": "okf_ingest_jobs_tenant_id_fkey"
+    },
+    {
+      "child": "okf_purge_admission_receipts",
+      "parent": "okf_purge_admissions",
+      "constraint_name": "okf_purge_admission_receipts_admission_id_fkey"
+    },
+    {
+      "child": "okf_purge_admission_receipts",
+      "parent": "tenants",
+      "constraint_name": "okf_purge_admission_receipts_tenant_id_fkey"
+    },
+    {
+      "child": "okf_purge_admissions",
+      "parent": "governance_purge_requests",
+      "constraint_name": "okf_purge_admissions_governance_request_id_fkey"
+    },
+    {
+      "child": "okf_purge_admissions",
+      "parent": "tenants",
+      "constraint_name": "okf_purge_admissions_tenant_id_fkey"
+    },
+    {
+      "child": "okf_purge_receipts",
+      "parent": "tenants",
+      "constraint_name": "okf_purge_receipts_tenant_id_fkey"
+    },
+    {
+      "child": "okf_upload_events",
+      "parent": "tenants",
+      "constraint_name": "okf_upload_events_tenant_id_fkey"
+    },
+    {
+      "child": "operation_item_evidence",
+      "parent": "operation_session_items",
+      "constraint_name": "operation_item_evidence_tenant_id_store_id_session_id_item_fkey"
+    },
+    {
+      "child": "operation_notification_previews",
+      "parent": "operation_session_items",
+      "constraint_name": "operation_notification_previe_tenant_id_store_id_session_i_fkey"
+    },
+    {
+      "child": "operation_session_audit_events",
+      "parent": "operation_session_items",
+      "constraint_name": "operation_session_audit_event_tenant_id_store_id_session_i_fkey"
+    },
+    {
+      "child": "operation_session_items",
+      "parent": "operation_sessions",
+      "constraint_name": "operation_session_items_tenant_id_store_id_session_id_fkey"
+    },
+    {
+      "child": "operation_session_replacements",
+      "parent": "hq_work_plan_publications",
+      "constraint_name": "operation_session_replacements_tenant_id_draft_id_fkey"
+    },
+    {
+      "child": "operation_session_replacements",
+      "parent": "hq_work_plan_reviews",
+      "constraint_name": "operation_session_replacement_tenant_id_review_id_draft_id_fkey"
+    },
+    {
+      "child": "operation_session_replacements",
+      "parent": "operation_sessions",
+      "constraint_name": "operation_session_replacement_tenant_id_store_id_new_sessi_fkey"
+    },
+    {
+      "child": "operation_session_replacements",
+      "parent": "operation_sessions",
+      "constraint_name": "operation_session_replacement_tenant_id_store_id_old_sessi_fkey"
+    },
+    {
+      "child": "operation_sessions",
+      "parent": "operation_sessions",
+      "constraint_name": "operation_session_predecessor_scope"
+    },
+    {
+      "child": "operation_sessions",
+      "parent": "operation_templates",
+      "constraint_name": "operation_sessions_tenant_id_template_id_template_version__fkey"
+    },
+    {
+      "child": "operation_sessions",
+      "parent": "stores",
+      "constraint_name": "operation_sessions_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "operation_sessions",
+      "parent": "tenants",
+      "constraint_name": "operation_sessions_tenant_id_fkey"
+    },
+    {
+      "child": "operation_template_items",
+      "parent": "operation_templates",
+      "constraint_name": "operation_template_items_tenant_id_template_id_template_ve_fkey"
+    },
+    {
+      "child": "operation_templates",
+      "parent": "stores",
+      "constraint_name": "operation_templates_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "operation_templates",
+      "parent": "tenants",
+      "constraint_name": "operation_templates_tenant_id_fkey"
+    },
+    {
+      "child": "order_arrival_events",
+      "parent": "order_proposal_versions",
+      "constraint_name": "order_arrival_events_tenant_id_store_id_proposal_id_propos_fkey"
+    },
+    {
+      "child": "order_arrival_events",
+      "parent": "tenants",
+      "constraint_name": "order_arrival_events_tenant_id_fkey"
+    },
+    {
+      "child": "order_proposal_exports",
+      "parent": "order_proposal_versions",
+      "constraint_name": "order_proposal_exports_tenant_id_store_id_proposal_id_prop_fkey"
+    },
+    {
+      "child": "order_proposal_exports",
+      "parent": "tenants",
+      "constraint_name": "order_proposal_exports_tenant_id_fkey"
+    },
+    {
+      "child": "order_proposal_versions",
+      "parent": "orders",
+      "constraint_name": "order_proposal_versions_tenant_id_proposal_id_store_id_fkey"
+    },
+    {
+      "child": "order_proposal_versions",
+      "parent": "tenants",
+      "constraint_name": "order_proposal_versions_tenant_id_fkey"
+    },
+    {
+      "child": "orders",
+      "parent": "stores",
+      "constraint_name": "orders_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "orders",
+      "parent": "tenants",
+      "constraint_name": "orders_tenant_id_fkey"
+    },
+    {
+      "child": "outbox",
+      "parent": "approval_requests",
+      "constraint_name": "outbox_approval_request_id_fkey"
+    },
+    {
+      "child": "outbox",
+      "parent": "approval_requests",
+      "constraint_name": "outbox_tenant_id_approval_request_id_fkey"
+    },
+    {
+      "child": "outbox",
+      "parent": "graph_runs",
+      "constraint_name": "outbox_run_fk"
+    },
+    {
+      "child": "outbox",
+      "parent": "tenants",
+      "constraint_name": "outbox_tenant_id_fkey"
+    },
+    {
+      "child": "payslips",
+      "parent": "stores",
+      "constraint_name": "payslips_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "payslips",
+      "parent": "tenants",
+      "constraint_name": "payslips_tenant_id_fkey"
+    },
+    {
+      "child": "pending_writes",
+      "parent": "stores",
+      "constraint_name": "pending_writes_store_fk"
+    },
+    {
+      "child": "pos_connections",
+      "parent": "stores",
+      "constraint_name": "pos_connections_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "pos_connections",
+      "parent": "tenants",
+      "constraint_name": "pos_connections_tenant_id_fkey"
+    },
+    {
+      "child": "pos_reconciliation_links",
+      "parent": "pos_reconciliation_operations",
+      "constraint_name": "pos_reconciliation_links_tenant_id_operation_id_fkey"
+    },
+    {
+      "child": "pos_reconciliation_links",
+      "parent": "sales",
+      "constraint_name": "pos_reconciliation_links_tenant_id_corrected_sale_id_fkey"
+    },
+    {
+      "child": "pos_reconciliation_links",
+      "parent": "sales",
+      "constraint_name": "pos_reconciliation_links_tenant_id_original_sale_id_fkey"
+    },
+    {
+      "child": "pos_reconciliation_operations",
+      "parent": "pos_webhook_events",
+      "constraint_name": "pos_reconciliation_operations_tenant_id_provider_provider__fkey"
+    },
+    {
+      "child": "pos_reconciliation_operations",
+      "parent": "stores",
+      "constraint_name": "pos_reconciliation_operations_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "pos_reconciliation_operations",
+      "parent": "tenants",
+      "constraint_name": "pos_reconciliation_operations_tenant_id_fkey"
+    },
+    {
+      "child": "pos_webhook_events",
+      "parent": "pos_connections",
+      "constraint_name": "pos_webhook_events_connection_fk"
+    },
+    {
+      "child": "pos_webhook_events",
+      "parent": "stores",
+      "constraint_name": "pos_webhook_events_store_fk"
+    },
+    {
+      "child": "pos_webhook_events",
+      "parent": "tenants",
+      "constraint_name": "pos_webhook_events_tenant_id_fkey"
+    },
+    {
+      "child": "proactive_service_principal_audit",
+      "parent": "proactive_service_principals",
+      "constraint_name": "proactive_service_principal_audit_tenant_id_principal_id_fkey"
+    },
+    {
+      "child": "proactive_service_principal_audit",
+      "parent": "tenants",
+      "constraint_name": "proactive_service_principal_audit_tenant_id_fkey"
+    },
+    {
+      "child": "proactive_service_principals",
+      "parent": "tenants",
+      "constraint_name": "proactive_service_principals_tenant_id_fkey"
+    },
+    {
+      "child": "promotion_decisions",
+      "parent": "eval_runs",
+      "constraint_name": "promotion_decisions_tenant_id_eval_run_id_fkey"
+    },
+    {
+      "child": "promotion_decisions",
+      "parent": "tenants",
+      "constraint_name": "promotion_decisions_tenant_id_fkey"
+    },
+    {
+      "child": "promotion_proposals",
+      "parent": "eval_experiment_evidence",
+      "constraint_name": "promotion_experiment_evidence_fk"
+    },
+    {
+      "child": "promotion_proposals",
+      "parent": "eval_runs",
+      "constraint_name": "promotion_proposals_tenant_id_eval_run_id_fkey"
+    },
+    {
+      "child": "promotion_proposals",
+      "parent": "model_versions",
+      "constraint_name": "promotion_proposals_tenant_id_capability_candidate_version_fkey"
+    },
+    {
+      "child": "promotion_proposals",
+      "parent": "model_versions",
+      "constraint_name": "promotion_proposals_tenant_id_capability_known_good_versio_fkey"
+    },
+    {
+      "child": "promotion_proposals",
+      "parent": "tenants",
+      "constraint_name": "promotion_proposals_tenant_id_fkey"
+    },
+    {
+      "child": "redacted_summaries",
+      "parent": "stores",
+      "constraint_name": "redacted_summaries_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "redacted_summaries",
+      "parent": "tenants",
+      "constraint_name": "redacted_summaries_tenant_id_fkey"
+    },
+    {
+      "child": "review_connections",
+      "parent": "stores",
+      "constraint_name": "review_connections_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "review_connections",
+      "parent": "tenants",
+      "constraint_name": "review_connections_tenant_id_fkey"
+    },
+    {
+      "child": "review_replies",
+      "parent": "reviews",
+      "constraint_name": "review_replies_tenant_id_review_id_fkey"
+    },
+    {
+      "child": "review_replies",
+      "parent": "stores",
+      "constraint_name": "review_replies_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "review_replies",
+      "parent": "tenants",
+      "constraint_name": "review_replies_tenant_id_fkey"
+    },
+    {
+      "child": "review_webhook_events",
+      "parent": "review_connections",
+      "constraint_name": "review_webhook_events_tenant_id_connection_id_fkey"
+    },
+    {
+      "child": "review_webhook_events",
+      "parent": "tenants",
+      "constraint_name": "review_webhook_events_tenant_id_fkey"
+    },
+    {
+      "child": "reviews",
+      "parent": "stores",
+      "constraint_name": "reviews_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "reviews",
+      "parent": "tenants",
+      "constraint_name": "reviews_tenant_id_fkey"
+    },
+    {
+      "child": "runtime_canary_assignments",
+      "parent": "graph_runs",
+      "constraint_name": "runtime_canary_assignments_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "runtime_canary_assignments",
+      "parent": "tenants",
+      "constraint_name": "runtime_canary_assignments_tenant_id_fkey"
+    },
+    {
+      "child": "runtime_canary_evidence",
+      "parent": "model_versions",
+      "constraint_name": "runtime_canary_evidence_tenant_id_capability_candidate_ver_fkey"
+    },
+    {
+      "child": "runtime_canary_evidence",
+      "parent": "tenants",
+      "constraint_name": "runtime_canary_evidence_tenant_id_fkey"
+    },
+    {
+      "child": "runtime_canary_evidence_consumptions",
+      "parent": "promotion_proposals",
+      "constraint_name": "runtime_canary_evidence_consumptions_tenant_id_proposal_id_fkey"
+    },
+    {
+      "child": "runtime_canary_evidence_consumptions",
+      "parent": "runtime_canary_evidence",
+      "constraint_name": "runtime_canary_evidence_consumption_tenant_id_evidence_ref_fkey"
+    },
+    {
+      "child": "runtime_canary_evidence_consumptions",
+      "parent": "tenants",
+      "constraint_name": "runtime_canary_evidence_consumptions_tenant_id_fkey"
+    },
+    {
+      "child": "runtime_feedback_events",
+      "parent": "graph_runs",
+      "constraint_name": "runtime_feedback_events_tenant_id_source_run_id_fkey"
+    },
+    {
+      "child": "runtime_feedback_events",
+      "parent": "model_versions",
+      "constraint_name": "runtime_feedback_events_tenant_id_capability_candidate_ver_fkey"
+    },
+    {
+      "child": "runtime_feedback_events",
+      "parent": "stores",
+      "constraint_name": "runtime_feedback_events_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "runtime_feedback_events",
+      "parent": "tenants",
+      "constraint_name": "runtime_feedback_events_tenant_id_fkey"
+    },
+    {
+      "child": "sales",
+      "parent": "stores",
+      "constraint_name": "sales_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "sales",
+      "parent": "tenants",
+      "constraint_name": "sales_tenant_id_fkey"
+    },
+    {
+      "child": "sales_file_import_batches",
+      "parent": "stores",
+      "constraint_name": "sales_file_import_batches_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "sales_file_import_batches",
+      "parent": "tenants",
+      "constraint_name": "sales_file_import_batches_tenant_id_fkey"
+    },
+    {
+      "child": "sales_file_import_rows",
+      "parent": "sales_file_import_batches",
+      "constraint_name": "sales_file_import_rows_tenant_id_batch_id_fkey"
+    },
+    {
+      "child": "sales_file_import_rows",
+      "parent": "stores",
+      "constraint_name": "sales_file_import_rows_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "sandbox_execution_attempts",
+      "parent": "sandbox_executions",
+      "constraint_name": "sandbox_execution_attempts_tenant_id_execution_id_fkey"
+    },
+    {
+      "child": "sandbox_executions",
+      "parent": "graph_runs",
+      "constraint_name": "sandbox_executions_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "sandbox_executions",
+      "parent": "tenants",
+      "constraint_name": "sandbox_executions_tenant_id_fkey"
+    },
+    {
+      "child": "schedule_approval_preparations",
+      "parent": "schedule_cycles",
+      "constraint_name": "schedule_approval_preparations_tenant_id_cycle_id_fkey"
+    },
+    {
+      "child": "schedule_approval_preparations",
+      "parent": "schedule_draft_versions",
+      "constraint_name": "schedule_approval_preparations_tenant_id_draft_id_fkey"
+    },
+    {
+      "child": "schedule_approval_preparations",
+      "parent": "stores",
+      "constraint_name": "schedule_approval_preparations_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "schedule_approval_preparations",
+      "parent": "tenants",
+      "constraint_name": "schedule_approval_preparations_tenant_id_fkey"
+    },
+    {
+      "child": "schedule_approval_runtime_links",
+      "parent": "graph_runs",
+      "constraint_name": "schedule_approval_runtime_links_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "schedule_approval_runtime_links",
+      "parent": "schedule_approval_preparations",
+      "constraint_name": "schedule_approval_runtime_links_tenant_id_preparation_id_fkey"
+    },
+    {
+      "child": "schedule_approval_runtime_links",
+      "parent": "stores",
+      "constraint_name": "schedule_approval_runtime_links_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "schedule_approval_runtime_links",
+      "parent": "tenants",
+      "constraint_name": "schedule_approval_runtime_links_tenant_id_fkey"
+    },
+    {
+      "child": "schedule_availability_versions",
+      "parent": "schedule_cycles",
+      "constraint_name": "schedule_availability_versions_tenant_id_cycle_id_fkey"
+    },
+    {
+      "child": "schedule_availability_versions",
+      "parent": "staff",
+      "constraint_name": "schedule_availability_versions_tenant_id_staff_id_fkey"
+    },
+    {
+      "child": "schedule_availability_versions",
+      "parent": "stores",
+      "constraint_name": "schedule_availability_versions_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "schedule_availability_versions",
+      "parent": "tenants",
+      "constraint_name": "schedule_availability_versions_tenant_id_fkey"
+    },
+    {
+      "child": "schedule_confirmations",
+      "parent": "approval_requests",
+      "constraint_name": "schedule_confirmations_tenant_id_approval_request_id_fkey"
+    },
+    {
+      "child": "schedule_confirmations",
+      "parent": "graph_runs",
+      "constraint_name": "schedule_confirmations_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "schedule_confirmations",
+      "parent": "schedule_approval_preparations",
+      "constraint_name": "schedule_confirmations_tenant_id_preparation_id_fkey"
+    },
+    {
+      "child": "schedule_confirmations",
+      "parent": "schedule_cycles",
+      "constraint_name": "schedule_confirmations_tenant_id_cycle_id_fkey"
+    },
+    {
+      "child": "schedule_confirmations",
+      "parent": "schedule_draft_versions",
+      "constraint_name": "schedule_confirmations_tenant_id_draft_id_fkey"
+    },
+    {
+      "child": "schedule_confirmations",
+      "parent": "stores",
+      "constraint_name": "schedule_confirmations_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "schedule_confirmations",
+      "parent": "tenants",
+      "constraint_name": "schedule_confirmations_tenant_id_fkey"
+    },
+    {
+      "child": "schedule_cycles",
+      "parent": "stores",
+      "constraint_name": "schedule_cycles_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "schedule_cycles",
+      "parent": "tenants",
+      "constraint_name": "schedule_cycles_tenant_id_fkey"
+    },
+    {
+      "child": "schedule_draft_versions",
+      "parent": "schedule_cycles",
+      "constraint_name": "schedule_draft_versions_tenant_id_cycle_id_fkey"
+    },
+    {
+      "child": "schedule_draft_versions",
+      "parent": "stores",
+      "constraint_name": "schedule_draft_versions_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "schedule_draft_versions",
+      "parent": "tenants",
+      "constraint_name": "schedule_draft_versions_tenant_id_fkey"
+    },
+    {
+      "child": "schedule_objection_responses",
+      "parent": "schedule_participant_objections",
+      "constraint_name": "schedule_objection_responses_tenant_id_objection_id_fkey"
+    },
+    {
+      "child": "schedule_participant_acknowledgements",
+      "parent": "schedule_confirmations",
+      "constraint_name": "schedule_participant_acknowle_tenant_id_store_id_confirmat_fkey"
+    },
+    {
+      "child": "schedule_participant_acknowledgements",
+      "parent": "schedule_cycles",
+      "constraint_name": "schedule_participant_acknowledgements_tenant_id_cycle_id_fkey"
+    },
+    {
+      "child": "schedule_participant_objections",
+      "parent": "schedule_confirmations",
+      "constraint_name": "schedule_participant_objectio_tenant_id_store_id_confirmat_fkey"
+    },
+    {
+      "child": "schedule_participant_objections",
+      "parent": "schedule_cycles",
+      "constraint_name": "schedule_participant_objections_tenant_id_cycle_id_fkey"
+    },
+    {
+      "child": "schedule_vacancies",
+      "parent": "attendance_records",
+      "constraint_name": "schedule_vacancies_tenant_id_store_id_attendance_record_id_fkey"
+    },
+    {
+      "child": "schedule_vacancies",
+      "parent": "shifts",
+      "constraint_name": "schedule_vacancies_tenant_id_store_id_affected_shift_id_fkey"
+    },
+    {
+      "child": "schedule_vacancies",
+      "parent": "stores",
+      "constraint_name": "schedule_vacancies_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "schedule_vacancies",
+      "parent": "tenants",
+      "constraint_name": "schedule_vacancies_tenant_id_fkey"
+    },
+    {
+      "child": "schedule_vacancy_artifacts",
+      "parent": "schedule_vacancies",
+      "constraint_name": "schedule_vacancy_artifacts_tenant_id_vacancy_id_fkey"
+    },
+    {
+      "child": "schedule_vacancy_artifacts",
+      "parent": "stores",
+      "constraint_name": "schedule_vacancy_artifacts_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "schedule_vacancy_artifacts",
+      "parent": "tenants",
+      "constraint_name": "schedule_vacancy_artifacts_tenant_id_fkey"
+    },
+    {
+      "child": "settlement_ledger_entries",
+      "parent": "settlement_ledger_entries",
+      "constraint_name": "settlement_correction_target"
+    },
+    {
+      "child": "settlement_ledger_entries",
+      "parent": "stores",
+      "constraint_name": "settlement_ledger_entries_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "settlement_ledger_entries",
+      "parent": "tenants",
+      "constraint_name": "settlement_ledger_entries_tenant_id_fkey"
+    },
+    {
+      "child": "shifts",
+      "parent": "schedule_confirmations",
+      "constraint_name": "shifts_schedule_confirmation_fk"
+    },
+    {
+      "child": "shifts",
+      "parent": "stores",
+      "constraint_name": "shifts_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "shifts",
+      "parent": "tenants",
+      "constraint_name": "shifts_tenant_id_fkey"
+    },
+    {
+      "child": "shifts",
+      "parent": "users",
+      "constraint_name": "shifts_tenant_id_user_id_fkey"
+    },
+    {
+      "child": "social_posts",
+      "parent": "stores",
+      "constraint_name": "social_posts_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "social_posts",
+      "parent": "tenants",
+      "constraint_name": "social_posts_tenant_id_fkey"
+    },
+    {
+      "child": "soft_memory_retention_health",
+      "parent": "tenants",
+      "constraint_name": "soft_memory_retention_health_tenant_id_fkey"
+    },
+    {
+      "child": "staff",
+      "parent": "tenants",
+      "constraint_name": "staff_tenant_id_fkey"
+    },
+    {
+      "child": "staff_invitations",
+      "parent": "stores",
+      "constraint_name": "staff_invitations_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "staff_invitations",
+      "parent": "tenants",
+      "constraint_name": "staff_invitations_tenant_id_fkey"
+    },
+    {
+      "child": "staff_tasks",
+      "parent": "stores",
+      "constraint_name": "staff_tasks_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "staff_tasks",
+      "parent": "tenants",
+      "constraint_name": "staff_tasks_tenant_id_fkey"
+    },
+    {
+      "child": "standard_confirmations",
+      "parent": "operation_template_items",
+      "constraint_name": "standard_confirmations_tenant_id_template_id_template_vers_fkey"
+    },
+    {
+      "child": "standard_confirmations",
+      "parent": "stores",
+      "constraint_name": "standard_confirmations_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "standard_confirmations",
+      "parent": "tenants",
+      "constraint_name": "standard_confirmations_tenant_id_fkey"
+    },
+    {
+      "child": "standard_document_review_decisions",
+      "parent": "hq_work_plan_publications",
+      "constraint_name": "standard_document_review_deci_tenant_id_publication_draft__fkey"
+    },
+    {
+      "child": "standard_document_review_decisions",
+      "parent": "standard_revision_reviews",
+      "constraint_name": "standard_document_review_decisions_tenant_id_review_id_fkey"
+    },
+    {
+      "child": "standard_document_review_decisions",
+      "parent": "tenant_memberships",
+      "constraint_name": "standard_document_review_decisions_membership_id_fkey"
+    },
+    {
+      "child": "standard_document_sources",
+      "parent": "document_page_manifests",
+      "constraint_name": "standard_document_sources_tenant_id_track_id_fkey"
+    },
+    {
+      "child": "standard_document_sources",
+      "parent": "operation_template_items",
+      "constraint_name": "standard_document_sources_tenant_id_template_id_template_v_fkey"
+    },
+    {
+      "child": "standard_revision_reviews",
+      "parent": "document_revision_requests",
+      "constraint_name": "standard_revision_reviews_tenant_id_document_revision_id_fkey"
+    },
+    {
+      "child": "standard_revision_reviews",
+      "parent": "operation_template_items",
+      "constraint_name": "standard_revision_reviews_tenant_id_template_id_template_v_fkey"
+    },
+    {
+      "child": "standard_revision_reviews",
+      "parent": "tenants",
+      "constraint_name": "standard_revision_reviews_tenant_id_fkey"
+    },
+    {
+      "child": "standard_source_withdrawals",
+      "parent": "operation_template_items",
+      "constraint_name": "standard_source_withdrawals_tenant_id_template_id_template_fkey"
+    },
+    {
+      "child": "standard_source_withdrawals",
+      "parent": "tenants",
+      "constraint_name": "standard_source_withdrawals_tenant_id_fkey"
+    },
+    {
+      "child": "store_fixed_costs",
+      "parent": "stores",
+      "constraint_name": "store_fixed_costs_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "store_fixed_costs",
+      "parent": "tenants",
+      "constraint_name": "store_fixed_costs_tenant_id_fkey"
+    },
+    {
+      "child": "store_map_candidates",
+      "parent": "stores",
+      "constraint_name": "store_map_candidates_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "store_map_candidates",
+      "parent": "tenants",
+      "constraint_name": "store_map_candidates_tenant_id_fkey"
+    },
+    {
+      "child": "store_metrics",
+      "parent": "stores",
+      "constraint_name": "store_metrics_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "store_metrics",
+      "parent": "tenants",
+      "constraint_name": "store_metrics_tenant_id_fkey"
+    },
+    {
+      "child": "store_offboarding_events",
+      "parent": "store_offboarding_requests",
+      "constraint_name": "store_offboarding_events_tenant_id_request_id_fkey"
+    },
+    {
+      "child": "store_offboarding_events",
+      "parent": "stores",
+      "constraint_name": "store_offboarding_events_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "store_offboarding_events",
+      "parent": "tenants",
+      "constraint_name": "store_offboarding_events_tenant_id_fkey"
+    },
+    {
+      "child": "store_offboarding_manifest_items",
+      "parent": "store_offboarding_requests",
+      "constraint_name": "store_offboarding_manifest_items_tenant_id_request_id_fkey"
+    },
+    {
+      "child": "store_offboarding_manifest_items",
+      "parent": "stores",
+      "constraint_name": "store_offboarding_manifest_items_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "store_offboarding_manifest_items",
+      "parent": "tenants",
+      "constraint_name": "store_offboarding_manifest_items_tenant_id_fkey"
+    },
+    {
+      "child": "store_offboarding_requests",
+      "parent": "stores",
+      "constraint_name": "store_offboarding_requests_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "store_offboarding_requests",
+      "parent": "tenants",
+      "constraint_name": "store_offboarding_requests_tenant_id_fkey"
+    },
+    {
+      "child": "store_onboarding_events",
+      "parent": "stores",
+      "constraint_name": "store_onboarding_events_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "store_onboarding_events",
+      "parent": "tenants",
+      "constraint_name": "store_onboarding_events_tenant_id_fkey"
+    },
+    {
+      "child": "store_return_artifacts",
+      "parent": "store_offboarding_requests",
+      "constraint_name": "store_return_artifacts_tenant_id_request_id_fkey"
+    },
+    {
+      "child": "store_staffing_demand_versions",
+      "parent": "stores",
+      "constraint_name": "store_staffing_demand_versions_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "stores",
+      "parent": "tenants",
+      "constraint_name": "stores_tenant_id_fkey"
+    },
+    {
+      "child": "tax_handoff_document_sources",
+      "parent": "okf_ingest_jobs",
+      "constraint_name": "tax_handoff_document_sources_tenant_id_legacy_track_id_fkey"
+    },
+    {
+      "child": "tax_handoff_document_sources",
+      "parent": "tax_handoff_originals",
+      "constraint_name": "tax_handoff_document_sources_tenant_id_store_id_private_or_fkey"
+    },
+    {
+      "child": "tax_handoff_evidence_link_changes",
+      "parent": "tax_handoff_evidence_links",
+      "constraint_name": "tax_handoff_evidence_link_chan_tenant_id_store_id_link_ref_fkey"
+    },
+    {
+      "child": "tax_handoff_evidence_links",
+      "parent": "stores",
+      "constraint_name": "tax_handoff_evidence_links_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "tax_handoff_evidence_links",
+      "parent": "tax_handoff_document_sources",
+      "constraint_name": "tax_evidence_document_source_fkey"
+    },
+    {
+      "child": "tax_handoff_evidence_links",
+      "parent": "tenants",
+      "constraint_name": "tax_handoff_evidence_links_tenant_id_fkey"
+    },
+    {
+      "child": "tax_handoff_evidence_policies",
+      "parent": "stores",
+      "constraint_name": "tax_handoff_evidence_policies_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "tax_handoff_evidence_policies",
+      "parent": "tenants",
+      "constraint_name": "tax_handoff_evidence_policies_tenant_id_fkey"
+    },
+    {
+      "child": "tax_handoff_original_storage_attempts",
+      "parent": "tax_handoff_originals",
+      "constraint_name": "tax_handoff_original_storage__tenant_id_store_id_original__fkey"
+    },
+    {
+      "child": "tax_handoff_originals",
+      "parent": "stores",
+      "constraint_name": "tax_handoff_originals_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "tax_handoff_originals",
+      "parent": "tenants",
+      "constraint_name": "tax_handoff_originals_tenant_id_fkey"
+    },
+    {
+      "child": "tax_handoff_owner_reports",
+      "parent": "tax_handoff_packet_approvals",
+      "constraint_name": "tax_handoff_owner_reports_tenant_id_store_id_packet_ref_ap_fkey"
+    },
+    {
+      "child": "tax_handoff_packet_approvals",
+      "parent": "tax_handoff_packets",
+      "constraint_name": "tax_handoff_packet_approvals_tenant_id_store_id_packet_ref_fkey"
+    },
+    {
+      "child": "tax_handoff_packets",
+      "parent": "tax_handoff_evidence_policies",
+      "constraint_name": "tax_handoff_packets_tenant_id_store_id_policy_ref_fkey"
+    },
+    {
+      "child": "tax_handoff_packets",
+      "parent": "tax_handoff_recipients",
+      "constraint_name": "tax_handoff_packets_tenant_id_store_id_recipient_ref_fkey"
+    },
+    {
+      "child": "tax_handoff_packets",
+      "parent": "tenants",
+      "constraint_name": "tax_handoff_packets_tenant_id_fkey"
+    },
+    {
+      "child": "tax_handoff_recipient_revocations",
+      "parent": "tax_handoff_recipients",
+      "constraint_name": "tax_handoff_recipient_revocat_tenant_id_store_id_recipient_fkey"
+    },
+    {
+      "child": "tax_handoff_recipients",
+      "parent": "stores",
+      "constraint_name": "tax_handoff_recipients_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "tax_handoff_recipients",
+      "parent": "tenants",
+      "constraint_name": "tax_handoff_recipients_tenant_id_fkey"
+    },
+    {
+      "child": "telemetry",
+      "parent": "tenants",
+      "constraint_name": "telemetry_tenant_id_fkey"
+    },
+    {
+      "child": "tenant_daily_run_usage",
+      "parent": "tenants",
+      "constraint_name": "tenant_daily_run_usage_tenant_id_fkey"
+    },
+    {
+      "child": "tenant_memberships",
+      "parent": "stores",
+      "constraint_name": "tenant_memberships_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "tenant_memberships",
+      "parent": "tenants",
+      "constraint_name": "tenant_memberships_tenant_id_fkey"
+    },
+    {
+      "child": "tenant_monthly_model_budget_reservations",
+      "parent": "graph_runs",
+      "constraint_name": "tenant_monthly_model_budget_reservations_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "tenant_monthly_model_budget_reservations",
+      "parent": "stores",
+      "constraint_name": "tenant_monthly_model_budget_reservation_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "tenant_monthly_model_budget_reservations",
+      "parent": "tenants",
+      "constraint_name": "tenant_monthly_model_budget_reservations_tenant_id_fkey"
+    },
+    {
+      "child": "tenant_policies",
+      "parent": "tenants",
+      "constraint_name": "tenant_policies_tenant_id_fkey"
+    },
+    {
+      "child": "tenant_run_quota_charges",
+      "parent": "graph_runs",
+      "constraint_name": "tenant_run_quota_charges_tenant_id_run_id_fkey"
+    },
+    {
+      "child": "users",
+      "parent": "stores",
+      "constraint_name": "users_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "users",
+      "parent": "tenants",
+      "constraint_name": "users_tenant_id_fkey"
+    },
+    {
+      "child": "work_item_groundings",
+      "parent": "operation_template_items",
+      "constraint_name": "work_item_groundings_tenant_id_template_id_template_versio_fkey"
+    },
+    {
+      "child": "work_item_groundings",
+      "parent": "tenants",
+      "constraint_name": "work_item_groundings_tenant_id_fkey"
+    },
+    {
+      "child": "work_plan_gates",
+      "parent": "operation_templates",
+      "constraint_name": "work_plan_gates_tenant_id_template_id_template_version_fkey"
+    },
+    {
+      "child": "work_plan_gates",
+      "parent": "tenants",
+      "constraint_name": "work_plan_gates_tenant_id_fkey"
+    },
+    {
+      "child": "work_sessions",
+      "parent": "stores",
+      "constraint_name": "work_sessions_tenant_id_store_id_fkey"
+    },
+    {
+      "child": "work_sessions",
+      "parent": "tenants",
+      "constraint_name": "work_sessions_tenant_id_fkey"
+    }
+  ],
+  "business_rows_read": 0,
+  "schema_or_data_writes": 0,
+  "automatic_exemptions_added": 0,
+  "whole_feature_accepted": false,
+  "whole_goal_complete": false,
+  "boundary": "Catalog and source registrations only. SQL census mentions, parent FKs and manifest names do not prove actual return or purge; unregistered rows require individual classification and execution evidence."
+}

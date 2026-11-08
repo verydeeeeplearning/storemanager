@@ -18,6 +18,26 @@ import { storeBadge, type SwitchableStore } from '@/lib/store-context';
  * 🔴 **D10 으로 뺀 것**: 명의자 동의 대기(`CONSENT_PENDING`)·등록 충돌 카드. 둘 다
  *    소멸한 개념이라 그리면 폐기한 흐름이 되살아난다(`SPEC` §7.5).
  */
+
+/**
+ * 상호를 마지막 공백에서 나눠 **앞부분만** 줄인다(webapp-upgrade R11).
+ *
+ * 🔴 끝에서 줄이면 '빵굽는언니 성수점'과 '빵굽는언니 합정점'이 320px 에서 똑같이 '빵…'이 되어
+ *    지점을 가를 수 없었다. 지점을 가르는 말은 대개 마지막 낱말이므로 그 낱말을 남긴다.
+ *    공백이 없는 이름은 지금처럼 끝에서 줄인다. 전체 이름은 버튼의 `title` 이 갖는다.
+ */
+export function StoreName({ name }: { name: string }) {
+  const trimmed = name.trim();
+  const cut = trimmed.lastIndexOf(' ');
+  if (cut <= 0) return <span className="pos-storepick-name">{name}</span>;
+  return (
+    <span className="pos-storepick-name pos-storepick-name--split">
+      <span className="pos-storepick-name-head">{trimmed.slice(0, cut)}</span>{' '}
+      <span className="pos-storepick-name-tail">{trimmed.slice(cut + 1)}</span>
+    </span>
+  );
+}
+
 export function StoreSwitcher({
   stores,
   selectedId,
@@ -125,9 +145,10 @@ export function StoreSwitcher({
         className="pos-storepick-current"
         aria-expanded={open}
         disabled={pending}
+        title={selected.name}
         onClick={() => setOpen((value) => !value)}
       >
-        <span className="pos-storepick-name">{selected.name}</span>
+        <StoreName name={selected.name} />
         <span className={`state-badge state-badge--${badge.tone === 'done' ? 'done' : badge.tone === 'err' ? 'error' : 'wait'}`}>
           {badge.label}
         </span>
@@ -146,9 +167,10 @@ export function StoreSwitcher({
                   type="button"
                   aria-current={store.id === selectedId ? true : undefined}
                   disabled={pending}
+                  title={store.name}
                   onClick={() => switchTo(store.id)}
                 >
-                  <span className="pos-storepick-name">{store.name}</span>
+                  <StoreName name={store.name} />
                   <span className={`state-badge state-badge--${item.tone === 'done' ? 'done' : item.tone === 'err' ? 'error' : 'wait'}`}>
                     {item.label}
                   </span>

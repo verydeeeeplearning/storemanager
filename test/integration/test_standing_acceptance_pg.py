@@ -17,6 +17,7 @@ from uuid import uuid4
 
 import pytest
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 from src.domain.entities.autonomous_manager_intents import (
     AutonomousIntentDeclaration,
     AutonomousIntentKind,
@@ -449,3 +450,30 @@ def test_a_revocation_waits_for_the_acceptance_that_read_the_delegation(delegati
     assert not failures, failures
     assert still_waiting, "접수가 위임을 읽은 채 열려 있는데 철회가 확정되었다"
     assert revoked.is_set(), "접수가 끝난 뒤에는 철회가 확정되어야 한다"
+
+
+def test_first_task_mode_choice_does_not_silently_infer_from_delegation(delegating_env):
+    _, _, env, _, _ = delegating_env
+    access = env["access"]
+    write_policy(env, "F06", allowed=(GRANT,))
+    env["admin"].execute(
+        "INSERT INTO agent_store(tenant_id,namespace,key,value) VALUES(%s,%s,%s,%s)",
+        (
+            access.tenant_id,
+            ["manager_message_interaction", access.actor_id],
+            env["message"].message_id,
+            Jsonb(
+                {
+                    "owner_actor_id": access.actor_id,
+                    "mode": None,
+                    "choice_required": True,
+                    "expires_at": (datetime.now(UTC) + timedelta(hours=1)).isoformat(),
+                }
+            ),
+        ),
+    )
+    proposal = propose_through(delegating_env)
+    assert (
+        proposal.acceptance is None and proposal.acceptance_refusal == "interaction_choice_required"
+    )
+    assert not snapshot_rows(env)

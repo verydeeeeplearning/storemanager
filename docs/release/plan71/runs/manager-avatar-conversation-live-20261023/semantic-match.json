@@ -1,0 +1,7 @@
+{
+  "actual_user_input_matches": true,
+  "actual_model_output_matches_api_and_db": true,
+  "output_ref_matches_readable_model_output": true,
+  "tool_calls": 0,
+  "received_events": 8
+}

@@ -1,0 +1,79 @@
+{
+  "at": "2026-10-19T08:33:01.511634+00:00",
+  "root": "C:\\Users\\aquap\\.codex\\worktrees\\plan71-tax-recovery\\내 가게 매니저",
+  "owned_sources": [
+    "src/infrastructure/agents/model_seam.py",
+    "test/unit/agents/test_model_seam.py",
+    "test/integration/test_tick_gateway_budget_pg.py"
+  ],
+  "source_sha256": {
+    "src/infrastructure/agents/model_seam.py": "c34fef1f37cfc3dd1a07dfbbdcfb65e456d6ce99d4f19f777476ab36e4a1fd78",
+    "test/unit/agents/test_model_seam.py": "d4a326ae76f29d1e98341ba4b923fd3afce3b0fe8f4d09a648e88b5ab9b35048",
+    "test/integration/test_tick_gateway_budget_pg.py": "89d1c5b6c48e00f9edef1b60e49caa5fe0a8bd310b71be386ab4ec08f35ea179"
+  },
+  "base_w_sha256": {
+    "src/infrastructure/agents/model_seam.py": "1a22d664fa0b85dd5a7f7dd6561b2256abf6ed9643bd70217e659b1a80024764",
+    "test/unit/agents/test_model_seam.py": "3e96253b72a88172d4002edbd6e950de35af4b0eb88bb224a448317ce8d1f880",
+    "test/integration/test_tick_gateway_budget_pg.py": "9a207a326909c6214c86874124fd9529c75408d2aa095e365aaf4e53f33def37"
+  },
+  "w_644_frozen_sources_unchanged": true,
+  "trigger": "Actual N5's self-authored monthly-exhausted BLOCK became generic ModelCallBlocked/tool_error.",
+  "change": "Translate only that exact trusted BLOCK reason to existing BudgetExhausted. Existing outer classifier/queue persist budget_exhausted without retry or another provider call. Executed model output and other/disabled/suffixed reasons retain existing handling.",
+  "unit": {
+    "tests": 53,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "pg": {
+    "tests": 32,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "mutations": 3,
+  "restored_target_unit": {
+    "tests": 24,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "static": "Ruff/check-format 2601 and mypy 966 passed",
+  "quota_policy_or_schema_changed": false,
+  "native_evaluation_replayed": false,
+  "post_patch_received_agent_trace": false,
+  "stage_only": true,
+  "whole_accepted": false,
+  "scope": "Real PG assembly/gateway/queue with synthetic providers. No post-patch actual model/collector, user screen, or whole R5 acceptance.",
+  "cost_krw": 8109,
+  "archive": "monthly-budget-signal-stage-v1.zip",
+  "archive_sha256": "d2717bb06fb8c7d7bb4e7e709dfedf85598364cdb56947a2e023e617fb455640",
+  "entry_sha256": {
+    "base-w/src/infrastructure/agents/model_seam.py": "1a22d664fa0b85dd5a7f7dd6561b2256abf6ed9643bd70217e659b1a80024764",
+    "base-w/test/integration/test_tick_gateway_budget_pg.py": "9a207a326909c6214c86874124fd9529c75408d2aa095e365aaf4e53f33def37",
+    "base-w/test/unit/agents/test_model_seam.py": "3e96253b72a88172d4002edbd6e950de35af4b0eb88bb224a448317ce8d1f880",
+    "candidate/src/infrastructure/agents/model_seam.py": "c34fef1f37cfc3dd1a07dfbbdcfb65e456d6ce99d4f19f777476ab36e4a1fd78",
+    "candidate/test/integration/test_tick_gateway_budget_pg.py": "89d1c5b6c48e00f9edef1b60e49caa5fe0a8bd310b71be386ab4ec08f35ea179",
+    "candidate/test/unit/agents/test_model_seam.py": "d4a326ae76f29d1e98341ba4b923fd3afce3b0fe8f4d09a648e88b5ab9b35048",
+    "evidence/mutations/baseline.log": "1366931816a876d0a31a8ccb1907dc8a1820583feda4739b7d8230dd4df06343",
+    "evidence/mutations/baseline.xml": "caff2f1e3f3e8c695c4d2a7888557bcb56f38a4771bdf90847c6cf5821f39b50",
+    "evidence/mutations/budget_type_lost.log": "99a349513d51de77d2773cc2a4502db95a6f8210e46a896a61ad99b7abc5f0fe",
+    "evidence/mutations/budget_type_lost.xml": "129e9ddfd57890f06d827f3ce098d114609e8eb4279e58c3185a0660371457f8",
+    "evidence/mutations/executed_model_text_classifies_failure.log": "d3c780b9128e94e9b0372bf2159886ae9a9bc310a8c1e159f0576a06802819ed",
+    "evidence/mutations/executed_model_text_classifies_failure.xml": "e263cd49d3f04bd81f3da3e1371e75208df21c41290ddd73efe822b6c50967ae",
+    "evidence/mutations/untrusted_suffix_classified.log": "941977ed76ce4dcf4ba14d8775c55275d781b7e2d45eb6afa6b9efa78d02f459",
+    "evidence/mutations/untrusted_suffix_classified.xml": "013a709168b857a8c124ca6845c7a466be4903d15c36cfed3356aff8f7880fd6",
+    "evidence/tmp/monthly-budget-signal-mutations-driver-v1.log": "85026127f0ab23bbc992b93d24cdaa949c4e583d8cffaea27aa413af1485c897",
+    "evidence/tmp/monthly-budget-signal-mutations-spec-v1.json": "5b3f68ae3d9cbd4be11d47e417ea638af2f4635293085c5efe81b360137b6069",
+    "evidence/tmp/monthly-budget-signal-mutations-v1.json": "333846f31550fe22ae283ba12d6673f359e3e2d4b7f26e418d873b1f49e95919",
+    "evidence/tmp/monthly-budget-signal-pg-v1.log": "1779d4f6a16af86b52209641ec27593cf7eedced88bfeef64fa662950243f328",
+    "evidence/tmp/monthly-budget-signal-pg-v1.xml": "52079c9f953e5f33315b42cb4137481a1ddc3123a43510a94f80b1b1cf1f7191",
+    "evidence/tmp/monthly-budget-signal-red-v1.log": "1eb1a97c872f0229d66a14c6774cfb2d43221aa636e56e9b49852e9becf8f1ff",
+    "evidence/tmp/monthly-budget-signal-restored-v1.log": "d8325ed1b0583d9734a7277242752fa73d501d4225a1dab102735c59472506b5",
+    "evidence/tmp/monthly-budget-signal-restored-v1.xml": "15618b1891db23275853733447d8f8ea173d552822465da657eef43a8b8a4113",
+    "evidence/tmp/monthly-budget-signal-static-v1.log": "78751c94be55cf9cc2dca2f63835e6b616090166152ed526a2d6634325def331",
+    "evidence/tmp/monthly-budget-signal-unit-v1.log": "c9f1094dd894d836dcd3a662dd818dc2cb77fee4405e381cac0c97cf259043e4",
+    "evidence/tmp/monthly-budget-signal-unit-v1.xml": "da236ddf752e09a60486ca3f3005817d2b6664b0beb26831948fbb6d73c741c8",
+    "tools/mutrun.py": "6243bcd1215a2c351bbd06081c07d58a17106925b4dc517fa833d72f901b3d33"
+  }
+}

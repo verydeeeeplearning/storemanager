@@ -86,3 +86,48 @@ describe('InviteAccept — claim refresh lifecycle', () => {
     expect(refreshSession).not.toHaveBeenCalled();
   });
 });
+
+describe('InviteAccept — 점주가 확정한 입사일', () => {
+  it('입사일 입력칸을 보이지 않고 요청에도 입사일을 싣지 않는다', async () => {
+    isSupabaseConfigured.mockReturnValue(false);
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+      new Response(JSON.stringify({ tenantId: 't', requiresTokenRefresh: false }), { status: 200 }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    render(
+      <InviteAccept
+        token={TOKEN}
+        storeName="성수 1호점"
+        role="staff"
+        today={TODAY}
+        confirmedHireDate="2026-07-01"
+      />,
+    );
+    expect(screen.queryByLabelText('입사일')).toBeNull();
+    expect(screen.getByTestId('join-hire-confirmed').textContent).toContain('2026-07-01');
+
+    fireEvent.change(screen.getByLabelText('이름'), { target: { value: '박직원' } });
+    fireEvent.change(screen.getByLabelText('생년월일'), { target: { value: '1995-01-01' } });
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: '합류하기' }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    const sent = JSON.parse((fetchMock.mock.calls[0]?.[1] as RequestInit).body as string);
+    expect(sent).not.toHaveProperty('hireDate');
+  });
+
+  it('확정 입사일이 없으면 기존처럼 입사일을 입력받아 보낸다', async () => {
+    isSupabaseConfigured.mockReturnValue(false);
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+      new Response(JSON.stringify({ tenantId: 't', requiresTokenRefresh: false }), { status: 200 }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    render(<InviteAccept token={TOKEN} storeName="성수 1호점" role="staff" today={TODAY} />);
+    fillForm();
+    fireEvent.click(screen.getByRole('button', { name: '합류하기' }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    const sent = JSON.parse((fetchMock.mock.calls[0]?.[1] as RequestInit).body as string);
+    expect(sent.hireDate).toBe('2026-01-01');
+  });
+});

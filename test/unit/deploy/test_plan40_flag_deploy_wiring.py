@@ -122,7 +122,23 @@ def test_the_reviewed_production_posture_round_trips() -> None:
 # 사전에 들어간 2026-08-26 이후 한 번도 운영 목록에 오르지 않았고, 질문 버튼만 모든 화면에
 # 올라가 있었다.
 _CLOSED_IN_PRODUCTION: dict[str, tuple[str, str]] = {
+    "AGENT_REMOTE_DISPATCH": (
+        "실제 예약·입력·결과 소유자와 운영 조립 인수 전까지 닫는다",
+        "src/infrastructure/api/feature_flags.py|P76-DISPATCH-AUTH",
+    ),
+    "AGENT_REMOTE_PORTS": (
+        "실제 원천·모델/도구 원장과 운영 조립 인수 전까지 닫는다",
+        "src/infrastructure/api/feature_flags.py|P76-PORT-AUTH",
+    ),
+    "AGENT_REMOTE_EXECUTION": (
+        "실행 신원과 원천·영속 원장 및 실제 모델/업무 DB 인수 전까지 운영에서 닫는다",
+        "src/infrastructure/api/feature_flags.py|P76-EXEC-AUTH",
+    ),
     # 이름: (이유, 그 이유를 적은 코드 쪽 파일의 표지 문장)
+    "AGENT_REMOTE_STORE": (
+        "Agent 전용 실행 권한과 RLS 저장소 조립 인수 전까지 운영 목록에 넣지 않는다",
+        "src/infrastructure/api/feature_flags.py|P76-STORE-AUTH",
+    ),
     "AGENT_MANAGER_CONVERSATION": (
         "매니저 대화는 G68-PILOT 전까지 운영 목록에 넣지 않는다",
         "src/infrastructure/api/feature_flags.py|G68-PILOT",

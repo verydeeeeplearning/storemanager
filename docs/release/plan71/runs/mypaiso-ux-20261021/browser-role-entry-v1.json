@@ -1,0 +1,10 @@
+{
+  "boundary": "role entry UI only; synthetic backend does not establish DB isolation",
+  "results": [
+    {"role":"owner","path":"/manager","expected":"/manager","matched":true},
+    {"role":"hq_admin","path":"/manager","expected":"/manager","matched":true},
+    {"role":"store_manager","path":"/manager","expected":"/manager","matched":true},
+    {"role":"staff","path":"/work","expected":"/work","matched":true},
+    {"role":"unknown_role","path":"/login","expected":"/login","matched":true}
+  ]
+}

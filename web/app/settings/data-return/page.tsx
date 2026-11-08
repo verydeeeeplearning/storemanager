@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import { AppShell } from '@/components/AppShell';
 import { BackLink } from '@/components/BackLink';
 import { DataReturnWorkspace } from '@/components/DataReturnWorkspace';
+import { StoreScopedForm } from '@/components/StoreScopedForm';
+import { selectedStoreFirst } from '@/lib/store-context';
 import { getVerifiedIdentity } from '@/lib/auth';
 import { loadShellIdentity } from '@/lib/shell-identity';
 import { loadStoreContext } from '@/lib/store-context-server';
@@ -17,7 +19,9 @@ export default async function DataReturnPage() {
   if (!identity) redirect('/login');
   return <AppShell active="settings" title="이용 종료·자료 반환" subtitle="대상과 범위 검토 · 자료 준비 · 반환 확인" identity={shellIdentity}>
     <BackLink href="/settings" label="설정" />
-    <DataReturnWorkspace canManage={['owner', 'hq_admin'].includes(identity.role)}
-      stores={context.stores.map((store) => ({ id: store.id, name: store.name }))} />
+    <StoreScopedForm key={`${identity.tenantId}:${identity.actorId}:${identity.role}:${context.selected?.id ?? 'none'}`}>
+      <DataReturnWorkspace canManage={['owner', 'hq_admin'].includes(identity.role)}
+        stores={selectedStoreFirst(context.stores, context.selected?.id ?? null).map((store) => ({ id: store.id, name: store.name }))} />
+    </StoreScopedForm>
   </AppShell>;
 }

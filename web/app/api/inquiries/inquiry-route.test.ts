@@ -90,4 +90,31 @@ describe('support inquiry BFF lifecycle routes', () => {
     expect(new Headers(init.headers).get('authorization')).toBe('Bearer verified-token');
     expect(JSON.parse(init.body as string)).toEqual({ expectedVersion: 3, idempotencyKey: 'confirm-1' });
   });
+
+  it('forwards a reopen command only with a reason', async () => {
+    const upstream = vi.fn(async () => Response.json({ status: 'updated' }));
+    vi.stubGlobal('fetch', upstream);
+    const send = (body: unknown) =>
+      mutate(
+        request(`/api/inquiries/${caseNumber}/reopen?storeId=${storeId}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        }),
+        { params: Promise.resolve({ caseId: caseNumber, action: 'reopen' }) },
+      );
+
+    expect((await send({ expectedVersion: 5, idempotencyKey: 'reopen-1' })).status).toBe(422);
+    expect(upstream).not.toHaveBeenCalled();
+
+    const ok = await send({ expectedVersion: 5, idempotencyKey: 'reopen-1', message: '아직 안 됩니다' });
+    expect(ok.status).toBe(200);
+    const [url, init] = upstream.mock.calls[0] as unknown as [string, RequestInit];
+    expect(String(url)).toBe(
+      `https://api.example.test/v1/inquiries/${caseNumber}/reopen?storeId=${storeId}`,
+    );
+    expect(JSON.parse(init.body as string)).toEqual({
+      expectedVersion: 5, message: '아직 안 됩니다', idempotencyKey: 'reopen-1',
+    });
+  });
 });

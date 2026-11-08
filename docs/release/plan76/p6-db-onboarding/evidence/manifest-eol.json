@@ -1,0 +1,5 @@
+{
+  "attributes": "src/infrastructure/persistence/migrations/managed-pg-v1.json: text: set\nsrc/infrastructure/persistence/migrations/managed-pg-v1.json: eol: lf",
+  "crlf_checkout_cleaned_to_same_lf_blob": true,
+  "manifest_sha256": "160acf7122396947d9e30ca4969cebcc7f436ddb57ffd4776b23bf7e643b1fc3"
+}

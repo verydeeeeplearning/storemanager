@@ -73,6 +73,12 @@ def test_the_payslip_endpoint_bypasses_the_gate_and_has_no_web_consumer() -> Non
         "`list_payslips` 가 노출 판정을 읽기 시작했다. 좋은 소식이다 — 위 3단계를 따라 "
         "이 파일의 판정문을 함께 고쳐라."
     )
+    # 2026-10-17 (P71-F021): 관리 역할 경로는 마감 게이트를 탄다. 직원 본인 열람만 열려 있다.
+    route = source.split("def list_payslips_route(", 1)[1].split("@router.", 1)[0]
+    assert "payslip_amounts_exposable" in route, "관리 역할 명세서 목록이 노출 게이트를 우회한다"
+    assert 'identity.role == "staff"' in route, (
+        "직원 본인 열람 예외가 사라졌다 — 판단을 다시 받아라"
+    )
 
     # 🔒 위험이 현실이 되는 조건은 **소비자의 등장**이다. 경로 문자열을 웹 트리에서 찾는다.
     pattern = re.compile(r"/v1/labor/payslips|/api/labor/payslips")

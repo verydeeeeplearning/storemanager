@@ -1,0 +1,254 @@
+{
+  "name": "projects/storeos-p76n-261105-70fc55/locations/asia-northeast3/operations/a761f723-4234-4144-b2ca-ff65dcc9de0a",
+  "metadata": {
+    "@type": "type.googleapis.com/google.cloud.run.v2.Execution",
+    "name": "projects/storeos-p76n-261105-70fc55/locations/asia-northeast3/jobs/storeos-stg-migrate/executions/storeos-stg-migrate-x4bt2",
+    "uid": "5dd9d135-b91c-487b-b4b1-07355352f1d9",
+    "generation": "1",
+    "labels": {
+      "managed-by": "terraform"
+    },
+    "createTime": "2026-11-05T14:22:16.754975Z",
+    "completionTime": "2026-11-05T14:22:51.006108Z",
+    "updateTime": "2026-11-05T14:22:16.754975Z",
+    "launchStage": "GA",
+    "job": "storeos-stg-migrate",
+    "parallelism": 1,
+    "taskCount": 1,
+    "template": {
+      "containers": [
+        {
+          "image": "asia-northeast3-docker.pkg.dev/storeos-p76n-261105-70fc55/storeos-stg/api@sha256:a4c4a5815a50ee38f508f0ce09f4db6325cbba85c61147a69b2b6863ddf785db",
+          "command": [
+            "python"
+          ],
+          "args": [
+            "scripts/db/migrate_storeos.py"
+          ],
+          "env": [
+            {
+              "name": "STOREOS_TRIAL_EXPIRES_AT",
+              "value": "2026-11-05T16:05:16.521930+00:00"
+            },
+            {
+              "name": "APP_ENV",
+              "value": "prod"
+            },
+            {
+              "name": "STOREOS_DEPLOYMENT_SCOPE",
+              "value": "nonlabor-cloud-trial"
+            },
+            {
+              "name": "STOREOS_WORKSPACE_PROVISIONING_DSN",
+              "valueSource": {
+                "secretKeyRef": {
+                  "secret": "storeos-stg-storeos-workspace-provisioning-dsn",
+                  "version": "1"
+                }
+              }
+            },
+            {
+              "name": "STOREOS_PRODUCTION_MIGRATIONS",
+              "value": "1"
+            },
+            {
+              "name": "STOREOS_MIGRATION_DSN",
+              "valueSource": {
+                "secretKeyRef": {
+                  "secret": "storeos-stg-storeos-migration-dsn",
+                  "version": "1"
+                }
+              }
+            },
+            {
+              "name": "STOREOS_APP_DSN",
+              "valueSource": {
+                "secretKeyRef": {
+                  "secret": "storeos-stg-storeos-app-dsn",
+                  "version": "1"
+                }
+              }
+            }
+          ],
+          "resources": {
+            "limits": {
+              "cpu": "1",
+              "memory": "1Gi"
+            }
+          }
+        }
+      ],
+      "maxRetries": 0,
+      "timeout": "1200s",
+      "serviceAccount": "storeos-stg-migrate@storeos-p76n-261105-70fc55.iam.gserviceaccount.com",
+      "executionEnvironment": "EXECUTION_ENVIRONMENT_GEN2"
+    },
+    "conditions": [
+      {
+        "type": "Started",
+        "state": "CONDITION_SUCCEEDED",
+        "message": "Started deployed execution in 9.55s.",
+        "lastTransitionTime": "2026-11-05T14:22:35.466278Z"
+      },
+      {
+        "type": "Retry",
+        "state": "CONDITION_SUCCEEDED",
+        "message": "System will retry after 00:00 from lastTransitionTime for attempt 0.",
+        "lastTransitionTime": "2026-11-05T14:22:51.096986Z",
+        "severity": "INFO",
+        "reason": "IMMEDIATE_RETRY"
+      },
+      {
+        "type": "Completed",
+        "state": "CONDITION_SUCCEEDED",
+        "message": "Execution completed successfully in 22.95s.",
+        "lastTransitionTime": "2026-11-05T14:22:51.006108Z"
+      },
+      {
+        "type": "ContainerReady",
+        "state": "CONDITION_SUCCEEDED",
+        "message": "Imported container image in 8.72s.",
+        "lastTransitionTime": "2026-11-05T14:22:25.472055Z"
+      },
+      {
+        "type": "ResourcesAvailable",
+        "state": "CONDITION_SUCCEEDED",
+        "message": "Provisioned imported containers.",
+        "lastTransitionTime": "2026-11-05T14:22:25.913430Z"
+      }
+    ],
+    "observedGeneration": "1",
+    "succeededCount": 1,
+    "startTime": "2026-11-05T14:22:28.054433Z",
+    "logUri": "https://console.cloud.google.com/logs/viewer?project=storeos-p76n-261105-70fc55&advancedFilter=resource.type%3D%22cloud_run_job%22%0Aresource.labels.job_name%3D%22storeos-stg-migrate%22%0Aresource.labels.location%3D%22asia-northeast3%22%0Alabels.%22run.googleapis.com/execution_name%22%3D%22storeos-stg-migrate-x4bt2%22",
+    "satisfiesPzs": true,
+    "creator": "aquaphobian123@gmail.com",
+    "etag": "\"CJiistcGEJiCgOgC/cHJvamVjdHMvc3RvcmVvcy1wNzZuLTI2MTEwNS03MGZjNTUvbG9jYXRpb25zL2FzaWEtbm9ydGhlYXN0My9qb2JzL3N0b3Jlb3Mtc3RnLW1pZ3JhdGUvZXhlY3V0aW9ucy9zdG9yZW9zLXN0Zy1taWdyYXRlLXg0YnQy\""
+  },
+  "done": true,
+  "response": {
+    "@type": "type.googleapis.com/google.cloud.run.v2.Execution",
+    "name": "projects/storeos-p76n-261105-70fc55/locations/asia-northeast3/jobs/storeos-stg-migrate/executions/storeos-stg-migrate-x4bt2",
+    "uid": "5dd9d135-b91c-487b-b4b1-07355352f1d9",
+    "generation": "1",
+    "labels": {
+      "managed-by": "terraform"
+    },
+    "createTime": "2026-11-05T14:22:16.754975Z",
+    "completionTime": "2026-11-05T14:22:51.006108Z",
+    "updateTime": "2026-11-05T14:22:16.754975Z",
+    "launchStage": "GA",
+    "job": "storeos-stg-migrate",
+    "parallelism": 1,
+    "taskCount": 1,
+    "template": {
+      "containers": [
+        {
+          "image": "asia-northeast3-docker.pkg.dev/storeos-p76n-261105-70fc55/storeos-stg/api@sha256:a4c4a5815a50ee38f508f0ce09f4db6325cbba85c61147a69b2b6863ddf785db",
+          "command": [
+            "python"
+          ],
+          "args": [
+            "scripts/db/migrate_storeos.py"
+          ],
+          "env": [
+            {
+              "name": "STOREOS_TRIAL_EXPIRES_AT",
+              "value": "2026-11-05T16:05:16.521930+00:00"
+            },
+            {
+              "name": "APP_ENV",
+              "value": "prod"
+            },
+            {
+              "name": "STOREOS_DEPLOYMENT_SCOPE",
+              "value": "nonlabor-cloud-trial"
+            },
+            {
+              "name": "STOREOS_WORKSPACE_PROVISIONING_DSN",
+              "valueSource": {
+                "secretKeyRef": {
+                  "secret": "storeos-stg-storeos-workspace-provisioning-dsn",
+                  "version": "1"
+                }
+              }
+            },
+            {
+              "name": "STOREOS_PRODUCTION_MIGRATIONS",
+              "value": "1"
+            },
+            {
+              "name": "STOREOS_MIGRATION_DSN",
+              "valueSource": {
+                "secretKeyRef": {
+                  "secret": "storeos-stg-storeos-migration-dsn",
+                  "version": "1"
+                }
+              }
+            },
+            {
+              "name": "STOREOS_APP_DSN",
+              "valueSource": {
+                "secretKeyRef": {
+                  "secret": "storeos-stg-storeos-app-dsn",
+                  "version": "1"
+                }
+              }
+            }
+          ],
+          "resources": {
+            "limits": {
+              "cpu": "1",
+              "memory": "1Gi"
+            }
+          }
+        }
+      ],
+      "maxRetries": 0,
+      "timeout": "1200s",
+      "serviceAccount": "storeos-stg-migrate@storeos-p76n-261105-70fc55.iam.gserviceaccount.com",
+      "executionEnvironment": "EXECUTION_ENVIRONMENT_GEN2"
+    },
+    "conditions": [
+      {
+        "type": "Started",
+        "state": "CONDITION_SUCCEEDED",
+        "message": "Started deployed execution in 9.55s.",
+        "lastTransitionTime": "2026-11-05T14:22:35.466278Z"
+      },
+      {
+        "type": "Retry",
+        "state": "CONDITION_SUCCEEDED",
+        "message": "System will retry after 00:00 from lastTransitionTime for attempt 0.",
+        "lastTransitionTime": "2026-11-05T14:22:51.096986Z",
+        "severity": "INFO",
+        "reason": "IMMEDIATE_RETRY"
+      },
+      {
+        "type": "Completed",
+        "state": "CONDITION_SUCCEEDED",
+        "message": "Execution completed successfully in 22.95s.",
+        "lastTransitionTime": "2026-11-05T14:22:51.006108Z"
+      },
+      {
+        "type": "ContainerReady",
+        "state": "CONDITION_SUCCEEDED",
+        "message": "Imported container image in 8.72s.",
+        "lastTransitionTime": "2026-11-05T14:22:25.472055Z"
+      },
+      {
+        "type": "ResourcesAvailable",
+        "state": "CONDITION_SUCCEEDED",
+        "message": "Provisioned imported containers.",
+        "lastTransitionTime": "2026-11-05T14:22:25.913430Z"
+      }
+    ],
+    "observedGeneration": "1",
+    "succeededCount": 1,
+    "startTime": "2026-11-05T14:22:28.054433Z",
+    "logUri": "https://console.cloud.google.com/logs/viewer?project=storeos-p76n-261105-70fc55&advancedFilter=resource.type%3D%22cloud_run_job%22%0Aresource.labels.job_name%3D%22storeos-stg-migrate%22%0Aresource.labels.location%3D%22asia-northeast3%22%0Alabels.%22run.googleapis.com/execution_name%22%3D%22storeos-stg-migrate-x4bt2%22",
+    "satisfiesPzs": true,
+    "creator": "aquaphobian123@gmail.com",
+    "etag": "\"CJiistcGEJiCgOgC/cHJvamVjdHMvc3RvcmVvcy1wNzZuLTI2MTEwNS03MGZjNTUvbG9jYXRpb25zL2FzaWEtbm9ydGhlYXN0My9qb2JzL3N0b3Jlb3Mtc3RnLW1pZ3JhdGUvZXhlY3V0aW9ucy9zdG9yZW9zLXN0Zy1taWdyYXRlLXg0YnQy\""
+  }
+}

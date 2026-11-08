@@ -17,6 +17,8 @@ import { describe, expect, it } from 'vitest';
 const FILES = {
   banner: 'components/GraceBanner.tsx',
   intro: 'app/onboarding/intro/page.tsx',
+  // PLAN_74 — 첫 진입 단계형 안내. intro 화면의 문구 대부분이 여기로 옮겨 갔다.
+  guide: 'components/FirstRunGuide.tsx',
   dday: 'app/onboarding/dday/page.tsx',
   board: 'components/StoreRegistrationBoard.tsx',
   billing: 'components/BillingPanel.tsx',
@@ -88,7 +90,13 @@ describe('결제 패널 (PLAN_49 M3)', () => {
   });
 
   it('과금 단위를 정확히 말한다 [D1]', () => {
-    expect(billing).toContain('과금 단위는 매장');
+    // 2026-10-29 점주의 말로 바꿨다. 뜻(매장 단위 과금, 계정 단위 청구)은 그대로다.
+    expect(billing).toContain('요금은 매장 1곳마다 계산되고, 계정 하나로 청구됩니다');
+  });
+
+  it('🔒 결제만으로 등록이 확정된다고 말하지 않는다 — 결제 뒤 등록 확정을 따로 누른다', () => {
+    expect(billing).not.toContain('결제를 등록하면 매장 등록이 확정');
+    expect(billing).toContain('결제를 등록한 뒤 등록 진행 화면에서 등록을 확정하면');
   });
 });
 
@@ -120,11 +128,22 @@ describe('[D3] 유사 매장은 차단이 아니라 질문이다 (PLAN_49 M2)', 
   it('🔒 잠긴 확정 버튼은 해제 조건을 함께 말한다 (`42` §3)', () => {
     // 버튼만 흐리면 점주는 "왜 안 되는지"를 알 방법이 없다.
     expect(board).toContain('지도에서 위치를 먼저 확정해 주세요');
-    expect(board).toContain('결제를 등록하면 확정됩니다');
+    expect(board).toContain('결제를 등록한 뒤 확정할 수 있습니다');
   });
 
   it('🔒 서류를 요구하지 않는다고 말한다 [D10]', () => {
     expect(board).toContain('서류는 필요하지 않습니다');
+  });
+
+  it('🔒 첫 진입 안내도 같은 질문을 같은 말로 묻는다 (PLAN_74)', () => {
+    const guide = copyOf('guide');
+    expect(guide).toContain('이미 등록한 매장인가요?');
+    expect(guide).toContain('별도 매장입니다');
+    expect(guide).toMatch(/분점.*양수도/);
+    expect(guide).toContain('서류는 필요하지 않습니다');
+    for (const blocking of ['중복입니다', '등록할 수 없습니다', '이미 존재하는 매장']) {
+      expect(guide, `유사 매장을 차단으로 표현했다: ${blocking}`).not.toContain(blocking);
+    }
   });
 });
 

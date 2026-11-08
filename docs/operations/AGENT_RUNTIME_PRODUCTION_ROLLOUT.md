@@ -1,5 +1,7 @@
 # Agent Runtime Production Rollout
 
+현재 운영 환경 상태는 [GCP 운영 환경 상태](GCP_ENVIRONMENT_STATUS.md)를 먼저 확인합니다. 이전 고객 환경은 폐쇄했고 새 운영 프로젝트는 아직 지정하지 않았습니다.
+
 이 문서는 M0.1–M6 agent runtime을 `main`에서 production으로 올리는 실행 절차다. 배포는 자동 main
 push가 아니라 명시적 `workflow_dispatch`로만 시작한다. workflow는
 코드 품질 게이트, immutable image, migration, LangGraph checkpointer RLS, insert-only runtime
@@ -23,7 +25,7 @@ contract 이전 실패는 자동 rollback하고, contract 경계 이후는 아�
 
 다음 값은 코드가 추론하거나 임의 생성하면 안 되는 실제 계정·사업자 데이터다.
 
-- billing이 연결된 `store-os-prod` project에 자원과 IAM을 생성할 수 있는 GCP 사용자 인증
+- 승인된 새 프로젝트에 자원과 IAM을 생성할 수 있는 GCP 사용자 인증과 결제 연결
 - `verydeeeeplearning/storemanager` production environment variable을 설정할 수 있는 GitHub CLI 인증
 - 실제 private network와 중복되지 않는 Direct VPC subnet CIDR
 - 실제 Supabase project, owner user UUID, tenant/store/membership, tenant policy
@@ -50,6 +52,7 @@ GREEN 처리하지 않는다.
 Cloud Shell에서 이 저장소를 clone한 뒤 non-secret config만 작성한다.
 
 ```bash
+# 승인된 새 프로젝트 ID를 환경 변수 GCP_PROJECT_ID로 먼저 지정합니다.
 cp deploy/gcp/production.env.example deploy/gcp/production.env
 # production.env에 검토된 endpoint, sandbox policy, artifact/tenant route만 입력
 bash deploy/gcp/bootstrap-production.sh deploy/gcp/production.env --preflight-only
@@ -133,7 +136,7 @@ bootstrap script가 GitHub environment `production`을 만들고 아래 variable
 > 벤더명 `toss` 는 시크릿이 아니라 워크플로 runtime env 가 준다.
 
 ```text
-STOREOS_APP_DSN,DEEPSEEK_API_KEY,OPENAI_API_KEY,
+STOREOS_APP_DSN,STOREOS_WORKSPACE_PROVISIONING_DSN,DEEPSEEK_API_KEY,OPENAI_API_KEY,
 KP_APP_DATABASE_URL,TOOL_RECEIPT_HMAC_KEY,
 SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,SUPABASE_SERVICE_ROLE_KEY,
 LANGFUSE_SECRET_KEY,

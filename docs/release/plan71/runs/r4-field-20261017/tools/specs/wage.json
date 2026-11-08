@@ -1,0 +1,12 @@
+{
+ "out": "docs/release/plan71/runs/r4-field-20261017/payslip-wage-mutations.json",
+ "tests": ["test/integration/test_payslip_wage_pg.py"],
+ "mutations": [
+  {"name": "wage_check_removed", "file": "src/infrastructure/api/operations.py",
+   "old": "if confirmed is not None and int(confirmed) != hourly_wage:", "new": "if False:"},
+  {"name": "wage_check_requires_unconfirmed", "file": "src/infrastructure/api/operations.py",
+   "old": "if confirmed is not None and int(confirmed) != hourly_wage:", "new": "if int(confirmed or 0) != hourly_wage:"},
+  {"name": "wage_check_inverted", "file": "src/infrastructure/api/operations.py",
+   "old": "if confirmed is not None and int(confirmed) != hourly_wage:", "new": "if confirmed is not None and int(confirmed) == hourly_wage:"}
+ ]
+}

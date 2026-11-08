@@ -6,7 +6,7 @@ provider "google" {
   #    ADC 의 `quota_project_id` 를 자동으로 쓰지 않는다. 이 둘이 없으면 요청이 gcloud CLI
   #    자신의 프로젝트(`764086051850`)로 청구되고 `SERVICE_DISABLED` 로 거부된다.
   #
-  #    ⚠️ 증상이 원인을 닮지 않는다. API 는 `store-os-prod` 에 분명히 켜져 있는데도 응답은
+  #    ⚠️ 증상이 원인을 닮지 않는다. API 는 `approved-project` 에 분명히 켜져 있는데도 응답은
   #    "꺼져 있다" 이고, 오류에 찍히는 프로젝트 번호는 우리 것이 아니다. 2026-09-03 실측.
   user_project_override = true
   billing_project       = var.project_id
@@ -145,25 +145,26 @@ locals {
   #    2026-09-04). 값은 사람이 Secret Manager 에 넣는다. 벤더명(`toss`)은 시크릿이 아니라
   #    워크플로 runtime env 가 준다.
   runtime_secret_by_env = {
-    STOREOS_APP_DSN                 = "storeos-app-dsn"
-    DEEPSEEK_API_KEY                = "deepseek-api-key"
-    OPENAI_API_KEY                  = "openai-api-key"
-    KP_APP_DATABASE_URL             = "kp-app-database-url"
-    TOOL_RECEIPT_HMAC_KEY           = "tool-receipt-hmac-key"
-    SUPABASE_URL                    = "supabase-url"
-    SUPABASE_PUBLISHABLE_KEY        = "supabase-publishable-key"
-    SUPABASE_SERVICE_ROLE_KEY       = "supabase-service-role-key"
-    LANGFUSE_SECRET_KEY             = "langfuse-secret-key"
-    MCP_MANIFEST_JSON               = "mcp-manifest-json"
-    STOREOS_SCOPED_CREDENTIALS_JSON = "storeos-scoped-credentials-json"
-    SANDBOX_CONTROL_ENDPOINT        = "sandbox-control-endpoint"
-    OUTBOX_DISPATCH_HMAC_KEY        = "outbox-dispatch-hmac-key"
-    BIZINFO_CRTFC_KEY               = "bizinfo-crtfc-key"
-    AT_REST_KEY                     = "at-rest-key"
-    STOREOS_PHONE_HASH_PEPPER       = "storeos-phone-hash-pepper"
-    NAVER_CLIENT_ID                 = "naver-client-id"
-    NAVER_CLIENT_SECRET             = "naver-client-secret"
-    PAYMENT_GATEWAY_API_KEY         = "payment-gateway-api-key"
+    STOREOS_APP_DSN                    = "storeos-app-dsn"
+    STOREOS_WORKSPACE_PROVISIONING_DSN = "storeos-workspace-provisioning-dsn"
+    DEEPSEEK_API_KEY                   = "deepseek-api-key"
+    OPENAI_API_KEY                     = "openai-api-key"
+    KP_APP_DATABASE_URL                = "kp-app-database-url"
+    TOOL_RECEIPT_HMAC_KEY              = "tool-receipt-hmac-key"
+    SUPABASE_URL                       = "supabase-url"
+    SUPABASE_PUBLISHABLE_KEY           = "supabase-publishable-key"
+    SUPABASE_SERVICE_ROLE_KEY          = "supabase-service-role-key"
+    LANGFUSE_SECRET_KEY                = "langfuse-secret-key"
+    MCP_MANIFEST_JSON                  = "mcp-manifest-json"
+    STOREOS_SCOPED_CREDENTIALS_JSON    = "storeos-scoped-credentials-json"
+    SANDBOX_CONTROL_ENDPOINT           = "sandbox-control-endpoint"
+    OUTBOX_DISPATCH_HMAC_KEY           = "outbox-dispatch-hmac-key"
+    BIZINFO_CRTFC_KEY                  = "bizinfo-crtfc-key"
+    AT_REST_KEY                        = "at-rest-key"
+    STOREOS_PHONE_HASH_PEPPER          = "storeos-phone-hash-pepper"
+    NAVER_CLIENT_ID                    = "naver-client-id"
+    NAVER_CLIENT_SECRET                = "naver-client-secret"
+    PAYMENT_GATEWAY_API_KEY            = "payment-gateway-api-key"
   }
 
   runtime_secret_ids = sort(values(local.runtime_secret_by_env))
@@ -176,6 +177,7 @@ locals {
   #                          수집한다. 0건은 이 배치에서 정상이라 아무 신호도 나지 않는다.
   migration_extra_secret_ids = [
     "storeos-app-dsn",
+    "storeos-workspace-provisioning-dsn",
     "mcp-manifest-json",
     "bizinfo-crtfc-key",
   ]
@@ -360,6 +362,7 @@ module "runtime" {
   named_secret_ids = {
     migration_dsn   = "storeos-migration-dsn"
     app_dsn         = "storeos-app-dsn"
+    workspace_dsn   = "storeos-workspace-provisioning-dsn"
     lab_review_keys = "lab01-trusted-reviewer-keys"
     mcp_manifest    = "mcp-manifest-json"
     bizinfo_key     = "bizinfo-crtfc-key"

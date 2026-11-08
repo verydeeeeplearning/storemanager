@@ -1,0 +1,10 @@
+{
+  "approval_ref": "user-reply-call_2c729ad5bdea41da9d8a979b75616ada-20261104",
+  "recorded_at": "2026-11-04T07:03:27.179586+00:00",
+  "question": "실모델 검증 최대 $0.20, 최대 8회, 회당 응답 2048토큰, 자동 재시도 0회; Cloud 유료자원 별도",
+  "answer": "$0.20 한도로 실모델 검증 진행 (권장)",
+  "max_spend_usd": "0.20",
+  "max_provider_requests": 8,
+  "max_output_tokens": 2048,
+  "cloud_paid_resource_creation_approved": false
+}

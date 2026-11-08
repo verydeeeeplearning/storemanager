@@ -1,0 +1,27 @@
+{
+ "out": "docs/release/plan71/runs/r4-field-20261017/labor-records-governance-mutations.json",
+ "tests": ["test/harness/test_labor_records_governance_registration.py", "test/integration/test_labor_records_governance_pg.py"],
+ "mutations": [
+  {"name": "manifest_counts_wrong_table", "file": "src/infrastructure/governance/store.py",
+   "old": "\"SELECT count(*) AS count FROM attendance_manual_entries WHERE tenant_id=%s AND store_id=%s\",",
+   "new": "\"SELECT count(*) AS count FROM attendance_records WHERE tenant_id=%s AND store_id=%s\","},
+  {"name": "purge_ref_wrong_column", "file": "src/infrastructure/governance/store.py",
+   "old": "\"SELECT version::text AS resource_ref FROM store_staffing_demand_versions \"",
+   "new": "\"SELECT 'x'::text AS resource_ref FROM store_staffing_demand_versions \""},
+  {"name": "idempotency_key_returned", "file": "src/infrastructure/governance/return_artifact.py",
+   "old": "\"assignment_id,reason,created_at\",",
+   "new": "\"assignment_id,reason,idempotency_key,created_at\","},
+  {"name": "local_delete_registered", "file": "src/infrastructure/governance/store.py",
+   "old": "    \"settlement_ledger_entries\": \"settlement_ledger_entries\",",
+   "new": "    \"settlement_ledger_entries\": \"settlement_ledger_entries\",\n    \"attendance_manual_entries\": \"attendance_manual_entries\","},
+  {"name": "demand_slots_not_returned", "file": "src/infrastructure/governance/return_artifact.py",
+   "old": "\"version,slots,created_by,created_at\",",
+   "new": "\"version,created_by,created_at\","},
+  {"name": "fence_on_wrong_table", "file": "src/infrastructure/persistence/migrations/0352_p71_labor_records_governance.sql",
+   "old": "  BEFORE INSERT OR UPDATE ON public.attendance_manual_entries",
+   "new": "  BEFORE INSERT OR UPDATE ON public.zz_attendance_manual_entries"},
+  {"name": "web_label_missing", "file": "web/lib/data-return.ts",
+   "old": "  attendance_manual_entries: '점주가 직접 입력한 근태 기록과 사유',",
+   "new": "  attendance_manual_entry: '점주가 직접 입력한 근태 기록과 사유',"}
+ ]
+}

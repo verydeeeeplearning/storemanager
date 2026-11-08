@@ -1,0 +1,6 @@
+{
+  "checks": 14,
+  "scanned_files": 6256,
+  "result": "passed",
+  "boundary": "same sensor assertions, one shared read-only filesystem enumeration; full pytest follows"
+}

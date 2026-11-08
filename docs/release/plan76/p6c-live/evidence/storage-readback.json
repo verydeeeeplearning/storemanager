@@ -1,0 +1,66 @@
+{
+  "key": "11111111-1111-1111-1111-111111111111/dossier-drafts/5bb43b79-07f6-5035-ac15-a4a1878c6c2c/5d941a0957137dc3d43d47d98fcc1929caa6bd30be396395194ee5a680531e86.json",
+  "sha256": "5d941a0957137dc3d43d47d98fcc1929caa6bd30be396395194ee5a680531e86",
+  "content": {
+    "citations": [
+      "https://official.example/dossier-currency"
+    ],
+    "field_evidence_map": [
+      {
+        "evidence_ref": "safe-fact:store-profile:aaaaaaaa-1111-1111-1111-111111111111:biz_type:sha256:8c16992cd97b5ff67b68b744d13c7ffec7e09f5d6ac21f75dbba3ec38ab60e69",
+        "field": "biz_type"
+      },
+      {
+        "evidence_ref": "safe-fact:store-profile:aaaaaaaa-1111-1111-1111-111111111111:region:sha256:3b26a0e5825c7398d312d771dfab1f16ab2684baed5afa06478f4f0975d0aec0",
+        "field": "region"
+      },
+      {
+        "evidence_ref": "safe-fact:store-profile:aaaaaaaa-1111-1111-1111-111111111111:annual_revenue_krw:sha256:03e46b660ed6d688f8b5951626e238e95b195a47bb957e06955ad73ce1e2fc80",
+        "field": "annual_revenue_krw"
+      },
+      {
+        "evidence_ref": "safe-fact:dossier-answer:d5d16077-484d-405e-ab1a-09aa00a97e59:employee_count:sha256:b6a28085cd35a470d14c18101cd526716b7595c3ed5d58b5920a75c59ad75acc",
+        "field": "employee_count"
+      }
+    ],
+    "unresolved_conflicts": []
+  },
+  "field_previews": [
+    {
+      "field": "region",
+      "evidence_ref": "safe-fact:store-profile:aaaaaaaa-1111-1111-1111-111111111111:region:sha256:3b26a0e5825c7398d312d771dfab1f16ab2684baed5afa06478f4f0975d0aec0",
+      "value": "서울",
+      "source_kind": "store_profile",
+      "citation_ref": null,
+      "page_number": null,
+      "status": "available"
+    },
+    {
+      "field": "biz_type",
+      "evidence_ref": "safe-fact:store-profile:aaaaaaaa-1111-1111-1111-111111111111:biz_type:sha256:8c16992cd97b5ff67b68b744d13c7ffec7e09f5d6ac21f75dbba3ec38ab60e69",
+      "value": "음식점",
+      "source_kind": "store_profile",
+      "citation_ref": null,
+      "page_number": null,
+      "status": "available"
+    },
+    {
+      "field": "employee_count",
+      "evidence_ref": "safe-fact:dossier-answer:d5d16077-484d-405e-ab1a-09aa00a97e59:employee_count:sha256:b6a28085cd35a470d14c18101cd526716b7595c3ed5d58b5920a75c59ad75acc",
+      "value": "4",
+      "source_kind": "answer",
+      "citation_ref": null,
+      "page_number": null,
+      "status": "available"
+    },
+    {
+      "field": "annual_revenue_krw",
+      "evidence_ref": "safe-fact:store-profile:aaaaaaaa-1111-1111-1111-111111111111:annual_revenue_krw:sha256:03e46b660ed6d688f8b5951626e238e95b195a47bb957e06955ad73ce1e2fc80",
+      "value": "50000000",
+      "source_kind": "store_profile",
+      "citation_ref": null,
+      "page_number": null,
+      "status": "available"
+    }
+  ]
+}

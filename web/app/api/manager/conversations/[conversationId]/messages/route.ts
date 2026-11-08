@@ -1,6 +1,6 @@
 import {
   CONVERSATION_DETAILS,
-  conversationListQuery,
+  conversationMessagesQuery,
   conversationMessageMutation,
   managerResourceId,
 } from '@/lib/manager-conversation-bff';
@@ -15,7 +15,7 @@ type Context = { params: Promise<{ conversationId: string }> };
 
 export async function GET(request: Request, { params }: Context) {
   const conversationId = managerResourceId((await params).conversationId);
-  const query = conversationListQuery(new URL(request.url).searchParams);
+  const query = conversationMessagesQuery(new URL(request.url).searchParams);
   if (!conversationId || !query) return invalidManagerRequest('invalid_message_query', '대화 기록 요청이 올바르지 않습니다.');
   return proxyConversationGet(
     request,

@@ -1,0 +1,28 @@
+{
+  "status": "request_for_independent_review_not_approval",
+  "base_git_head": "c87dc5a99ac2b3d7e78eb6ff5e8bd5374ffac0c5",
+  "reviewed_commit_sha": null,
+  "review_target_sha256": "eafbcc3162faba8e0792355ddfab6563fbdfef21fcd7ee537dbc1e4a986ce64d",
+  "requirements": [
+    "lab01_calc_accuracy",
+    "lab01_eligibility_exposure"
+  ],
+  "files": {
+    "docs/release/lab01/2026-review-package.json": "84915cfa9346f46a006ced03f76f8727fe0c11b8b0ae7d8f8d9b79d6f62e9174",
+    "src/domain/entities/payroll.py": "e31700e42fb951ab2ca6ef582ca054e99b6cf60624ceebfaec17370ccb32badb",
+    "src/domain/services/labor_payroll.py": "12d8ec77350b81b4eb9dcb98b3fd19ce6ba7c207a62d19e27df4999560e5e6aa",
+    "src/domain/services/labor_eligibility.py": "d9cf5a5e36affb739f061fd2df7b0331062fad3ccfd6a0e835aa23653dc6a71c",
+    "src/domain/services/labor_headcount.py": "4b2fad207db47adcc665d74ae3dd21a8b32764f9b5a0ce8510f9805c9d6a8207",
+    "src/application/use_cases/run_payroll.py": "21851402fd83831caf862c11962c4c4b69475a922017869998ef33e01e4fa29b",
+    "src/application/use_cases/run_labor_eligibility.py": "5fa43dced60d4ff2843b9ffd87f48ad9c6ef537a2d159be0a53e6ef116911ba1",
+    "src/infrastructure/api/operations.py": "4cc8127df9cead95524978070d39ca49c1cd29f8ade9e95950a67fbc595d180e",
+    "src/infrastructure/persistence/lab01_rules.py": "a0b1cf997b1a74cf76e180aee49efd9853c7474372a521281a4174662e8c889f",
+    "src/infrastructure/persistence/migrations/0008_lab01.sql": "5451cc3ff2782a3fa439f45dd56e7d52aaac5015b9664ecc36d68d90707d3c4b",
+    "src/infrastructure/persistence/migrations/0013_lab01_calc_accuracy.sql": "1558b11d3ee4aa087ffeeb03cce7cf3d00f7c0797a395d8e218b51f4639d22dd",
+    "src/infrastructure/persistence/migrations/0037_lab01_review_provenance.sql": "0098d483598d49f3820afa40cf86df2074951cde0ca10656bc3a4ff7647c4fe5",
+    "src/infrastructure/persistence/seeds/labor_rate_set_2026.sql": "42333b049737d0379829b66b8f4b6c7ebe5f834d3b3f51cc5f6a0acfb1b70f9c",
+    "src/infrastructure/persistence/seeds/holiday_calendar_2026.sql": "e8a41eea854a480cc3c984eb462789b5723b883619b908f49289a952b6e211d6"
+  },
+  "contains_private_keys": false,
+  "contains_approval_signature": false
+}

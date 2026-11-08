@@ -1,0 +1,81 @@
+{
+  "at": "2026-10-19T08:15:34.345529+00:00",
+  "source_candidate": "../r5-trace-terminal-20261019/trace-terminal-candidate-v1.json",
+  "source_root": "C:\\Users\\aquap\\.codex\\worktrees\\plan71-trace-terminal\\내 가게 매니저",
+  "executable_digest": "sha256:fd0c17ff213d0d3b514287fb21f905beedd01a5409c3db936e3848b6f94b04dc",
+  "source_frozen": true,
+  "run_ids": [
+    "1a8c91dc-50cd-5aff-abfc-140f38ae4d3f",
+    "b2f54bf8-869d-5187-b641-7ca96518c1b3"
+  ],
+  "case_id": "c603706b-be1c-5c44-9c1a-88020fa6dd22",
+  "received_events": 70,
+  "semantic_review_completed": true,
+  "content_review": {
+    "unique_inputs": 24,
+    "provider_calls": 10,
+    "blocked_requests": 1,
+    "root_provider_calls": 6,
+    "child_provider_calls": 4,
+    "all_new_content_read": true,
+    "method": "All new user, operational input, tool results, selected assistant calls/arguments/results and owner GETs read in full. The two system messages differ from fully reviewed N4 only in current timestamps; the 9951-character skill content and all 23/32 tool schemas match N4 exactly.",
+    "unchanged_material_reference": "native-notify-content-N4-v1.json"
+  },
+  "actual_results": [
+    "Root recovered an abbreviated SKU exact-filter miss by listing demands and selecting the exact new demand ID.",
+    "One Case was accepted under existing intake delegation; no repeated human intake approval.",
+    "Child refreshed demand/stock/detail, correctly kept stock snapshot missing and 7kg unmet, then recorded one result.",
+    "The next gateway request was BLOCKed before the provider by the unchanged tenant monthly reservation cap; no Case question or app notification was stored.",
+    "Owner GET reports failed_takeover/MANUAL_REQUIRED and not_satisfied; no external ordering/contact/payment, no business completion."
+  ],
+  "failure": {
+    "first_divergence": "After record_result, request 79d792a3-33e8-46bd-b5a8-a08f0290f902 was blocked by tenant monthly model budget exhausted before ask_owner.",
+    "resource_boundary": "Remaining reservation at entry 586; new settled reservations 531; remaining55. Reported actual resource cost differs from worst-case reservations.",
+    "propagation": "GatewayBoundModel raises generic ModelCallBlocked; tick.classify_run_failure falls back to tool_error. The Case API state_reason is empty and notification is null.",
+    "type_or_retention_fix_implemented": false
+  },
+  "coverage": {
+    "1a8c91dc-50cd-5aff-abfc-140f38ae4d3f": {
+      "terminal_path": "model_no_action",
+      "required": 7,
+      "observed": 7,
+      "missing": []
+    },
+    "b2f54bf8-869d-5187-b641-7ca96518c1b3": {
+      "terminal_path": "tool_failure",
+      "required": 9,
+      "observed": 9,
+      "missing": []
+    }
+  },
+  "legacy_n4_coverage_unchanged": {
+    "terminal_path": "tool_failure",
+    "required": 9,
+    "observed": 8,
+    "missing": [
+      "guardrail.block"
+    ]
+  },
+  "new_normal_case_terminal_actual_model_verified": false,
+  "cost": {
+    "new_actual_krw": 119,
+    "cumulative_actual_krw": 8109,
+    "project_cap_krw": 10000,
+    "private_monthly_cap_krw": 2422,
+    "private_reserved_krw": 2367,
+    "private_actual_resource_krw": 531,
+    "private_remaining_reservation_krw": 55,
+    "provider_invoice_reconciled": false
+  },
+  "prior_runs_and_inventory_unchanged": true,
+  "active_future_promises": 0,
+  "model_replayed_or_quota_inflated": false,
+  "browser_rerun": false,
+  "whole_accepted": false,
+  "regression": {
+    "input": "F014 합성 종료 관측 원두 N5 수요 7kg를 기한 안에 충족할 준비를 업무로 맡아서 진행해줘. 재고 업무 접수는 이미 위임했으니 다시 승인받지 말고, 기록된 사실을 먼저 확인해줘. 재고 실물 수량처럼 앱에서 확인할 수 없는 사실만 업무 안에서 나에게 물어봐줘. 거래처 연락·주문·결제는 하지 말고, 확인되지 않은 수량을 0이나 완료로 간주하지 마. 이 업무에 내가 실물 수량을 답변할 수 있는 질문을 남기고, 내 답변이 올 때까지 기다려줘.",
+    "fixture": "native-notify-fixture-N5-v1.json",
+    "expected": "Keep budget refusal observable, incomplete and non-executing; preserve the real result. Never turn this failure into the new intentional case-terminal path. Positive question persistence still needs its own actual run.",
+    "deterministic_related": "test/integration/test_case_terminal_trace_pg.py failed_receipt and guarded scenarios"
+  }
+}

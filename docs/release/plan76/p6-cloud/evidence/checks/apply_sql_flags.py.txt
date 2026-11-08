@@ -1,0 +1,35 @@
+import json
+import os
+import shutil
+import subprocess
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+root=Path(__file__).resolve().parents[2]
+out=Path(__file__).resolve().parent
+path=out/'approved-trial.json'
+trial=json.loads(path.read_text('utf-8'))
+failure=json.loads((out/'db-result-1.json').read_text('utf-8'))['observation']
+assert failure['migration_error']['sqlstate']=='42501' and 'pg_authid' in failure['migration_error']['message']
+assert datetime.fromisoformat(trial['expires_at'])-datetime.now(UTC)>timedelta(minutes=40)
+token=subprocess.check_output([shutil.which('gcloud.cmd'),'auth','print-access-token','--quiet'],text=True,encoding='utf-8').strip()
+env=os.environ|{'GOOGLE_OAUTH_ACCESS_TOKEN':token,'TF_DATA_DIR':str(out/'terraform-data'),'TF_IN_AUTOMATION':'1','TF_INPUT':'0'}
+env.pop('TF_LOG',None)
+tf=[shutil.which('terraform'),'-chdir='+str(root/'infra/terraform/envs/staging')]
+with (out/'terraform-sql-flags-plan.log').open('w',encoding='utf-8') as log:
+    subprocess.run(tf+['plan','-input=false','-var-file='+str(out/'trial.tfvars.json'),'-out='+str(out/'sql-flags.tfplan')],env=env,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=600)
+plan=json.loads(subprocess.check_output(tf+['show','-json',str(out/'sql-flags.tfplan')],env=env,text=True,encoding='utf-8'))
+changed=[r for r in plan['resource_changes'] if r['change']['actions']!=['no-op']]
+assert len(changed)==1 and changed[0]['type']=='google_sql_database_instance' and changed[0]['change']['actions']==['update']
+after=changed[0]['change']['after']['settings'][0]
+assert after['ip_configuration'][0]['ipv4_enabled'] is False and after['ip_configuration'][0]['ssl_mode']=='ENCRYPTED_ONLY'
+assert {flag['name']:flag['value'] for flag in after['database_flags']}=={'cloudsql.pg_authid_select_role':'postgres','password_encryption':'scram-sha-256'}
+(out/'sql-flags-plan-summary.json').write_text(json.dumps({'address':changed[0]['address'],'actions':['update'],'flags':after['database_flags']},indent=2),'utf-8')
+print('Applying only the managed database verification flags; app grants unchanged.',flush=True)
+with (out/'terraform-sql-flags-apply.log').open('w',encoding='utf-8') as log:
+    result=subprocess.run(tf+['apply','-input=false',str(out/'sql-flags.tfplan')],env=env,stdout=log,stderr=subprocess.STDOUT,timeout=600)
+trial['sql_catalog_patch_exit']=result.returncode
+trial['sql_catalog_patch_finished_at']=datetime.now(UTC).isoformat()
+path.write_text(json.dumps(trial,indent=2),'utf-8')
+print(json.dumps({'sql_catalog_patch_exit':result.returncode}),flush=True)
+raise SystemExit(result.returncode)

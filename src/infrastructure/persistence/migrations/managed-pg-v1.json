@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "function_owners": [
+    "manager_decision_writer",
+    "document_source_witness"
+  ],
+  "variants": {
+    "0028_checkpoint_rls.sql": [
+      "25194dd68dfc05d7815d23509abdc926d31e1f775ca1c4a515cef39791d5969b",
+      []
+    ],
+    "0177_plan70_drop_unused_db_objects.sql": [
+      "71489488291f725a8f80edf234385f81eb5c40fadb9aed93a6740a0167a38f37",
+      [
+        "messages",
+        "sessions",
+        "break_glass_grants",
+        "tax_review_packages",
+        "sales_snapshots",
+        "payment_obligations"
+      ]
+    ],
+    "0178_plan70_drop_rendered_results.sql": [
+      "f61c1385511f3deb1203dc36f91adcf6fbd2bf08235e8738a2eeb46a27f43caa",
+      [
+        "rendered_results"
+      ]
+    ],
+    "0275_p71_drop_stage_triggers.sql": [
+      "8d8307398fd1dae5ecb110e62a4eafd5a9b82e8ccbfdebc5d738eaebc81d2149",
+      [
+        "agent_manager_message_run_requests",
+        "agent_manager_message_item_results",
+        "agent_message_interpretations",
+        "agent_manager_plan_results",
+        "agent_intent_publications",
+        "agent_intent_publication_items",
+        "agent_intent_families",
+        "agent_intent_correction_reservations",
+        "agent_intent_family_candidates",
+        "agent_intent_family_adoptions",
+        "agent_accepted_intent_family_provenance",
+        "agent_manager_recheck_results",
+        "agent_manager_reassessment_results",
+        "agent_responsibility_rounds",
+        "manager_reassign_heads",
+        "manager_reassign_requests",
+        "manager_reassign_audit"
+      ]
+    ],
+    "0279_p71_drop_stage_tables.sql": [
+      "4ae06d5b22bedd9d4899d4ba42d12948f23eabae1db1b4d461e15642afcfd1dd",
+      [
+        "agent_manager_message_run_requests",
+        "agent_manager_message_item_results",
+        "agent_message_interpretations",
+        "agent_manager_plan_results",
+        "agent_intent_publications",
+        "agent_intent_publication_items",
+        "agent_intent_families",
+        "agent_intent_correction_reservations",
+        "agent_intent_family_candidates",
+        "agent_intent_family_adoptions",
+        "agent_accepted_intent_family_provenance",
+        "agent_manager_recheck_results",
+        "agent_manager_reassessment_results",
+        "agent_responsibility_rounds",
+        "manager_reassign_heads",
+        "manager_reassign_requests",
+        "manager_reassign_audit"
+      ]
+    ],
+    "0291_p71_ledger_drop_tables.sql": [
+      "64e978619f7bd36e25b49cbc3d2696a9119e05a03463b7b01442f1f9b7042df0",
+      [
+        "agent_action_decisions",
+        "agent_action_heads",
+        "agent_decision_selections"
+      ]
+    ],
+    "0292_p71_work_evidence_drop_table.sql": [
+      "7cba8c5f2fddb8d31589ec3b6e4714a124958a5677826108a05364158769b8c7",
+      [
+        "agent_manager_work_evidence"
+      ]
+    ],
+    "0293_p71_writer_cleanup_responsibility_acceptance_drop.sql": [
+      "721e02d6fb468d7df01653bb47c62e71df92c5baa627a2c2f877996ff49db4c4",
+      [
+        "agent_accepted_responsibility_links",
+        "agent_accepted_responsibility_snapshots"
+      ]
+    ]
+  }
+}

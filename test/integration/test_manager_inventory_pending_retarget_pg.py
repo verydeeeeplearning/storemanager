@@ -12,7 +12,7 @@ from langchain_core.messages import AIMessage
 from src.application.use_cases.manager_agent_followups import ManagerAgentFollowups
 from src.domain.agents.value_objects.ids import StoreId
 from src.domain.entities.manager_inventory import InventoryReallocationRequest
-from src.domain.errors import IllegalTransition
+from src.domain.errors import FollowupLoopStopped, FollowupScheduleRejected, IllegalTransition
 from src.infrastructure.agents.context import StoreOsContext
 from src.infrastructure.agents.tools.manager_case_followups import build_manager_case_tools
 from src.infrastructure.api.internal_operations import (
@@ -236,6 +236,40 @@ def test_valid_time_before_result_is_retryable_without_a_second_inventory_move(p
     assert str(task["inventory_demand_id"]) == item.request.demand_id
     assert task["inventory_target_quantity"] == 7
     assert task["inventory_received_at_open"] == 0
+
+
+def test_a_check_before_any_inventory_move_is_not_told_to_record_a_missing_result(pending):
+    item = pending
+    ctx = operational(item, allowed=(ACTION,))
+    case_id = ctx.identity.authority_context["manager_case_id"]
+    with item.env["admin"].cursor() as cur:
+        due_at = db_now(cur) + timedelta(minutes=10)
+    with pytest.raises(IllegalTransition) as raised:
+        followups_for(item).schedule_check(ctx, case_id, due_at, "before-any-move")
+    assert not isinstance(raised.value, FollowupScheduleRejected)
+
+
+def test_a_second_check_in_the_same_run_is_not_asked_for_a_result_it_already_has(pending):
+    item = pending
+    first, child, target = assigned_late(item)
+    item.request = replace(item.request, demand_id=first)
+    ctx = operational(item, allowed=(ACTION,))
+    moved = item.service.reallocate(
+        ctx, InventoryReallocationRequest(child, target, Decimal(5)), "second-check-move"
+    )
+    assert moved["outcome"] == "reallocated"
+    case_id = ctx.identity.authority_context["manager_case_id"]
+    followups = followups_for(item)
+    followups.record_result(ctx, case_id, "미입고 5kg을 다시 배분했습니다.", "second-check-result")
+    with item.env["admin"].cursor() as cur:
+        first_due = db_now(cur) + timedelta(minutes=10)
+    followups.schedule_check(ctx, case_id, first_due, "second-check-first")
+    try:
+        followups.schedule_check(
+            ctx, case_id, first_due + timedelta(minutes=10), "second-check-again"
+        )
+    except FollowupLoopStopped:
+        pass
 
 
 def test_an_unrelated_goal_cannot_claim_the_assigned_share(pending):

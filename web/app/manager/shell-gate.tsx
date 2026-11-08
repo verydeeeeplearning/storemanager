@@ -31,7 +31,7 @@ export async function managerShellGate(
     return {
       kind: 'closed',
       page: (
-        <AppShell active="today" title="매니저" identity={shellIdentity} hideManagerEntry>
+        <AppShell active="manager" title="매니저" identity={shellIdentity} disableManagerPanel>
           <section className="manager-panel" aria-labelledby="manager-closed-title">
             <h2 id="manager-closed-title">매니저를 아직 쓸 수 없어요</h2>
             <p>{MANAGER_CLOSED_MESSAGES[decision.reason]}</p>

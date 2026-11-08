@@ -3,7 +3,7 @@
 /**
  * 앱 안에서 문맥을 바꾸기 전에 묻는 확인 (PLAN68 U03).
  *
- * `useUnsavedGuard` 는 새로고침·탭 닫기(`beforeunload`)만 막는다. 반면 매장 전환은 앱 안의
+ * `useUnsavedGuard` 는 새로고침·탭 닫기와 이 모듈의 매장 전환 확인에 함께 등록한다. 매장 전환은 앱 안의
  * 동작이라 그 사건이 일어나지 않는다. 그래서 전환을 일으키는 쪽(매장 스위처)이 바꾸기 전에
  * 이 모듈에 묻고, 잃을 것이 있는 화면(매니저 대화)이 무엇을 잃는지 문장으로 등록한다.
  *
@@ -34,6 +34,7 @@ export function isInAppLeave(event: MouseEvent, here: URL): boolean {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
   const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
   if (!(link instanceof HTMLAnchorElement)) return false;
+  if (link.dataset.managerPanelTrigger === 'true') return false;
   const target = link.getAttribute('target');
   if ((target && target !== '_self') || link.hasAttribute('download')) return false;
   const to = new URL(link.href, here);
@@ -42,9 +43,10 @@ export function isInAppLeave(event: MouseEvent, here: URL): boolean {
 
 /** 계속해도 되면 `true`. 잃을 것이 있으면 그 문장으로 한 번 묻고 답을 따른다. */
 export function confirmLeave(): boolean {
+  const messages = new Set<string>();
   for (const guard of guards) {
     const message = guard();
-    if (message) return globalThis.confirm(message);
+    if (message) messages.add(message);
   }
-  return true;
+  return messages.size === 0 || globalThis.confirm([...messages].join('\n\n'));
 }

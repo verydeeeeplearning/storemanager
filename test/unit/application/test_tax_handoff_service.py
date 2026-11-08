@@ -11,7 +11,7 @@ from datetime import UTC, date, datetime
 import pytest
 from src.application.use_cases.tax_handoff import TaxHandoffService
 from src.domain.errors import InvalidValue, PermissionDenied
-from src.domain.interfaces.ports.tax_handoff import TaxHandoffActor
+from src.domain.interfaces.ports import TaxHandoffActor
 from src.domain.services.tax_handoff import (
     DayFigures,
     HandoffInput,

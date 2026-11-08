@@ -1,0 +1,26 @@
+{
+  "at": "2026-10-19T04:59:01.734221+00:00",
+  "failed_run_retained": "466da231-dd4f-5597-b465-fe34b6e96c8d",
+  "failed_run_model_calls": 0,
+  "checkpoint_schema_and_app_get_tuple": "passed",
+  "setup_command": "scripts/db/setup_storeos_checkpointer.py; isolated 55572 only",
+  "settings": {
+    "mode": "live",
+    "trace_sink": "langfuse",
+    "langfuse_host": "http://localhost:3001",
+    "decision_mode": "off",
+    "max_turns": 12,
+    "business_day": "2026-10-18",
+    "model": "deepseek-v4-flash",
+    "max_output_tokens_per_call": 8192,
+    "max_output_tokens": 98304,
+    "max_cost_krw": 4000,
+    "provider_max_retries": 0,
+    "monthly_shared_cap_krw": 2422,
+    "private_port": 55572,
+    "actual_cost_before_krw": 7578.0
+  },
+  "v1_tool_sha256": "1a04ba443c7df0326891babfafc5e2663b9550e904b27c019ec419b14c62ec4c",
+  "next_attempt": "candidate-N-2.json; new conversation, unchanged input and fixture",
+  "model_calls": 0
+}

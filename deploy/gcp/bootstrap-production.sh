@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-readonly PROJECT_ID="store-os-prod"
+readonly PROJECT_ID="${GCP_PROJECT_ID:?GCP_PROJECT_ID must name an approved deployment project}"
 readonly REGION="asia-northeast3"
 readonly GITHUB_REPOSITORY="verydeeeeplearning/storemanager"
 readonly GITHUB_ENVIRONMENT="production"
-readonly VPC_NETWORK="store-os-prod"
-readonly VPC_SUBNET="store-os-prod-run"
+readonly VPC_NETWORK="${GCP_VPC_NETWORK:-mypaiso-prod}"
+readonly VPC_SUBNET="${GCP_VPC_SUBNET:-mypaiso-prod-run}"
 readonly ARTIFACT_REPOSITORY="store-os"
 readonly API_SERVICE="store-os-api"
 readonly WORKER_SERVICE="store-os-worker"
@@ -32,6 +32,7 @@ readonly SCHEDULER_SA_ID="store-os-scheduler"
 # ✅ PAYMENT_GATEWAY_API_KEY — 토스페이먼츠 시크릿 키 (B1 결정 2026-09-04). 맨 뒤에 더한다.
 readonly -a RUNTIME_SECRET_KEYS=(
   STOREOS_APP_DSN
+  STOREOS_WORKSPACE_PROVISIONING_DSN
   DEEPSEEK_API_KEY
   OPENAI_API_KEY
   KP_APP_DATABASE_URL
@@ -53,6 +54,7 @@ readonly -a RUNTIME_SECRET_KEYS=(
 )
 readonly -a RUNTIME_SECRET_IDS=(
   storeos-app-dsn
+  storeos-workspace-provisioning-dsn
   deepseek-api-key
   openai-api-key
   kp-app-database-url
@@ -76,6 +78,7 @@ readonly -a RUNTIME_SECRET_IDS=(
 #    migration SA 에 열어 줬는데, 위 배열에서 항목 하나를 빼자 `[9]` 가 다른 시크릿을
 #    가리켰다 — 첨자는 배열이 바뀌면 조용히 틀린다.
 readonly APP_DSN_SECRET_ID="storeos-app-dsn"
+readonly WORKSPACE_DSN_SECRET_ID="storeos-workspace-provisioning-dsn"
 readonly MCP_MANIFEST_SECRET_ID="mcp-manifest-json"
 readonly MIGRATION_SECRET_ID="storeos-migration-dsn"
 readonly KP_WRITER_SECRET_ID="kp-database-url"
@@ -503,6 +506,7 @@ ensure_secrets_and_access() {
     grant_secret_access "$secret_id" "$api_email"
   done
   grant_secret_access "$APP_DSN_SECRET_ID" "$migration_email"
+  grant_secret_access "$WORKSPACE_DSN_SECRET_ID" "$migration_email"
   grant_secret_access "$MCP_MANIFEST_SECRET_ID" "$migration_email"
   # 🔴 공고 인입 Job 은 **migration SA** 로 돈다(전역 행을 쓰므로 소유자 롤이 필요하다).
   #    위 루프는 api SA 에게만 열어 주므로, 이 한 줄이 없으면 Job 이 시크릿을 못 읽고

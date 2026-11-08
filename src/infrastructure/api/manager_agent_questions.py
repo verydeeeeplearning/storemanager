@@ -39,6 +39,7 @@ class ManagerQuestionReplyBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     store_id: UUID
     body: str = Field(strict=True, min_length=1, max_length=2000)
+    conversation_id: UUID | None = None
 
 
 class ManagerQuestionReplyDTO(BaseModel):
@@ -62,7 +63,9 @@ def create_manager_questions_router(
 
     @router.get("", response_model=ManagerAgentQuestionsPageDTO)
     def questions(
-        request: Request, store_id: Annotated[UUID, Query()]
+        request: Request,
+        store_id: Annotated[UUID, Query()],
+        case_id: Annotated[UUID | None, Query()] = None,
     ) -> ManagerAgentQuestionsPageDTO:
         if identity_resolver is None:
             raise HTTPException(503, detail="identity_not_configured")
@@ -73,14 +76,16 @@ def create_manager_questions_router(
             raise HTTPException(403, detail="forbidden")
         if service is None:
             raise HTTPException(503, detail="questions_not_configured")
-        if set(request.query_params) - {"store_id"}:
+        if set(request.query_params) - {"store_id", "case_id"}:
             raise HTTPException(422, detail="invalid_questions")
         try:
+            notes = (
+                service.list(identity, store_id=str(store_id), case_id=str(case_id))
+                if case_id is not None
+                else service.list(identity, store_id=str(store_id))
+            )
             return ManagerAgentQuestionsPageDTO(
-                items=[
-                    ManagerAgentQuestionDTO.model_validate(asdict(note))
-                    for note in service.list(identity, store_id=str(store_id))
-                ]
+                items=[ManagerAgentQuestionDTO.model_validate(asdict(note)) for note in notes]
             )
         except PermissionDenied as exc:
             raise HTTPException(403, detail="forbidden") from exc
@@ -110,6 +115,7 @@ def create_manager_questions_router(
                 store_id=str(body.store_id),
                 body=body.body,
                 idempotency_key=idempotency_key,
+                **({"conversation_id": str(body.conversation_id)} if body.conversation_id else {}),
             )
             return ManagerQuestionReplyDTO.model_validate(asdict(result))
         except PermissionDenied as exc:

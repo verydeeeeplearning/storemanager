@@ -20,6 +20,24 @@ def request():
     )
 
 
+def test_selected_task_context_refreshes_only_after_the_current_run_guard():
+    from src.infrastructure.agents.middleware.manager_reference_context import (
+        ManagerReferenceContextMiddleware,
+    )
+
+    calls, selected, seen = [], ["collaborative"], []
+    layer = ManagerReferenceContextMiddleware(
+        prepared_at=datetime(2026, 10, 21, tzinfo=UTC),
+        assert_runnable=lambda: calls.append("guard"),
+        task_context_loader=lambda: calls.append("task") or selected[0],
+    )
+    layer.wrap_model_call(request(), lambda value: seen.append(value))
+    assert calls == ["guard", "task"] and "collaborative" in seen[-1].system_message.text
+    selected[0] = "autonomous"
+    layer.wrap_model_call(request(), lambda value: seen.append(value))
+    assert "autonomous" in seen[-1].system_message.text
+
+
 def test_reference_context_uses_source_korean_date_and_fresh_approved_memory():
     from src.infrastructure.agents.middleware.manager_reference_context import (
         ManagerReferenceContextMiddleware,
@@ -61,6 +79,28 @@ def test_revoked_run_reads_no_memory_and_calls_no_model():
     with pytest.raises(PermissionDenied):
         layer.wrap_model_call(request(), lambda value: calls.append("model"))
     assert calls == []
+
+
+def test_task_interaction_is_refreshed_for_each_model_call_without_changing_authority():
+    from src.infrastructure.agents.middleware.manager_reference_context import (
+        ManagerReferenceContextMiddleware,
+    )
+
+    selected = ['{"mode":"collaborative","version":1}']
+    layer = ManagerReferenceContextMiddleware(
+        prepared_at=datetime.now(UTC),
+        assert_runnable=lambda: None,
+        interaction_loader=lambda: selected[0],
+    )
+    seen = []
+    layer.wrap_model_call(request(), lambda value: seen.append(value))
+    assert '"mode":"collaborative"' in seen[-1].system_message.text
+    selected[0] = '{"mode":"autonomous","version":2}'
+    layer.wrap_model_call(request(), lambda value: seen.append(value))
+    assert '"version":2' in seen[-1].system_message.text
+    assert '"mode":"collaborative"' not in seen[-1].system_message.text
+    assert "권한이나 예산을 늘리지" in seen[-1].system_message.text
+    assert seen[-1].messages == request().messages
 
 
 def test_current_delegations_are_read_fresh_on_every_model_call():

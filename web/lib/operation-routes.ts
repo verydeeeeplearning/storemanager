@@ -121,6 +121,13 @@ export function operationsPostTarget(parts: readonly string[]): OperationPostTar
         needsStoreId: true,
       };
     }
+    if (parts[4] === 'evidence-decisions') {
+      return {
+        path: `/v1/operations/sessions/${sessionId}/items/${itemId}/evidence-decisions`,
+        feature: 'operation-evidence-decision',
+        needsStoreId: true,
+      };
+    }
     if (parts[4] === 'waive') {
       return {
         path: `/v1/operations/sessions/${sessionId}/items/${itemId}/waive`,

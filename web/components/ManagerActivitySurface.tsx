@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { displayDateTime } from '@/lib/display-date';
 import { parseActivityPage, type ActivityRow } from '@/lib/manager-activity';
 
@@ -16,7 +16,8 @@ async function readActivity(storeId: string, after: string | null) {
   }
 }
 
-export function ManagerActivitySurface({ store }: { store: { id: string; name: string } | null }) {
+export function ManagerActivitySurface({ store, preview = false }: { store: { id: string; name: string } | null; preview?: boolean }) {
+  const titleId = useId();
   const [rows, setRows] = useState<ActivityRow[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const asOf = useRef<string | null>(null);
@@ -51,8 +52,8 @@ export function ManagerActivitySurface({ store }: { store: { id: string; name: s
   }, [storeId, apply]);
   if (!store) return <p className="reg-hint">활동 기록을 볼 매장을 선택해 주세요.</p>;
   return (
-    <section className="manager-panel" aria-labelledby="manager-activity-title">
-      <h2 id="manager-activity-title">{store.name} 활동</h2>
+    <section className="manager-panel" aria-labelledby={titleId}>
+      <h2 id={titleId}>{store.name} 활동</h2>
       <p className="reg-hint">최근 기록부터 보여요. 예정된 확인 시각은 따로 표시해요.</p>
       <button className="button secondary" type="button" disabled={busy} onClick={() => {
         setBusy(true); setError(null); void load();
@@ -63,7 +64,7 @@ export function ManagerActivitySurface({ store }: { store: { id: string; name: s
       {busy ? <p role="status" aria-busy="true">활동 기록을 불러오고 있어요.</p> : null}
       {!busy && !error && rows.length === 0 ? <p className="reg-hint">아직 표시할 활동 기록이 없어요.</p> : null}
       <ol className="manager-work-list">
-        {rows.map((row) => (
+        {(preview ? rows.slice(0, 3) : rows).map((row) => (
           <li key={row.key} data-kind={row.kind}>
             <p>{row.label}</p>
             <p className="reg-hint">기록 시각 · {displayDateTime(row.occurredAt) ?? '시각 확인 불가'}</p>
@@ -72,7 +73,8 @@ export function ManagerActivitySurface({ store }: { store: { id: string; name: s
           </li>
         ))}
       </ol>
-      {nextCursor ? <button className="button secondary" type="button" disabled={busy} onClick={() => {
+      {preview && <Link href="/manager/activity">전체 활동 기록 보기</Link>}
+      {!preview && nextCursor ? <button className="button secondary" type="button" disabled={busy} onClick={() => {
         setBusy(true); setError(null); void load(nextCursor);
       }}>
         이전 활동 더 보기

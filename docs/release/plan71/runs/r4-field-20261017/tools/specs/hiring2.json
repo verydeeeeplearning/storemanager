@@ -1,0 +1,13 @@
+{
+ "out": "docs/release/plan71/runs/r4-field-20261017/hiring-terms-mutations-b.json",
+ "tests": ["test/integration/test_staff_hiring_terms_pg.py"],
+ "mutations": [
+  {"name": "manager_may_set_terms", "file": "src/infrastructure/api/invitations.py",
+   "old": "if sets_terms and identity.role not in _TERMS_ROLES:", "new": "if False:"},
+  {"name": "confirmed_wage_not_copied", "file": "src/infrastructure/api/invitations.py",
+   "old": "                invitation.confirmed_hourly_wage_krw,\n                invitation.confirmed_hire_date is not None,",
+   "new": "                None,\n                invitation.confirmed_hire_date is not None,"},
+  {"name": "preview_hire_date_dropped", "file": "src/infrastructure/api/invitations.py",
+   "old": "            hireDate=invitation.confirmed_hire_date,\n        )", "new": "            hireDate=None,\n        )"}
+ ]
+}

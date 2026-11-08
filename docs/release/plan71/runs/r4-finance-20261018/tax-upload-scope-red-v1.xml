@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="1.365" timestamp="2026-10-18T21:47:38.014712+09:00" hostname="WIN-LD9DCRP3E9N"><testcase classname="test.unit.api.test_tax_evidence_upload_scope" name="test_same_bytes_are_idempotent_within_one_store_but_not_between_stores" time="0.004"><failure message="AssertionError: assert '7eaf0ddf-19a4-4295-92e0-c2673f035547' != '7eaf0ddf-19a4-4295-92e0-c2673f035547'">def test_same_bytes_are_idempotent_within_one_store_but_not_between_stores():
+        service, queue, identity = world()
+        first = service.upload(identity, command(FIRST))
+        repeated = service.upload(identity, command(FIRST))
+        second = service.upload(identity, command(SECOND))
+        assert first["trackId"] == repeated["trackId"]
+        assert first["contentHash"] == second["contentHash"]
+&gt;       assert first["trackId"] != second["trackId"]
+E       AssertionError: assert '7eaf0ddf-19a4-4295-92e0-c2673f035547' != '7eaf0ddf-19a4-4295-92e0-c2673f035547'
+
+test\unit\api\test_tax_evidence_upload_scope.py:77: AssertionError</failure></testcase><testcase classname="test.unit.api.test_tax_evidence_upload_scope" name="test_tenant_wide_original_does_not_replace_a_store_specific_upload" time="0.001"><failure message="AssertionError: assert '204db1a4-f77a-4486-8ecd-3d050ea833b1' != '204db1a4-f77a-4486-8ecd-3d050ea833b1'">def test_tenant_wide_original_does_not_replace_a_store_specific_upload():
+        service, queue, identity = world()
+        shared = service.upload(identity, command(None))
+        store = service.upload(identity, command(FIRST))
+        assert shared["contentHash"] == store["contentHash"]
+&gt;       assert shared["trackId"] != store["trackId"]
+E       AssertionError: assert '204db1a4-f77a-4486-8ecd-3d050ea833b1' != '204db1a4-f77a-4486-8ecd-3d050ea833b1'
+
+test\unit\api\test_tax_evidence_upload_scope.py:86: AssertionError</failure></testcase></testsuite></testsuites>

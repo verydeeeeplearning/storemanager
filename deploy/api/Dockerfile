@@ -15,10 +15,12 @@ COPY src /app/src
 COPY scripts/db/bootstrap_storeos_runtime.py /app/scripts/db/bootstrap_storeos_runtime.py
 COPY scripts/db/contract_runtime_executable_digest.py /app/scripts/db/contract_runtime_executable_digest.py
 COPY scripts/db/migrate_storeos.py /app/scripts/db/migrate_storeos.py
+COPY scripts/db/migration_compatibility.py /app/scripts/db/migration_compatibility.py
 # 🔴 이 줄이 없어서 공고 인입이 **이미지에 없었다** (PLAN_54 C9 Phase 7 실측).
 #    `scripts/` 는 파일 단위로만 복사되므로, Job 을 만들어도 실행 파일이 없다.
 COPY scripts/workers/refresh_agent_observations.py /app/scripts/workers/refresh_agent_observations.py
 COPY scripts/workers/run_automation_scheduler.py /app/scripts/workers/run_automation_scheduler.py
+COPY scripts/workers/run_agent_dispatcher.py /app/scripts/workers/run_agent_dispatcher.py
 COPY scripts/workers/run_dossier_worker.py /app/scripts/workers/run_dossier_worker.py
 COPY scripts/workers/run_grants_ingest.py /app/scripts/workers/run_grants_ingest.py
 COPY scripts/workers/run_recurring_billing.py /app/scripts/workers/run_recurring_billing.py
@@ -37,18 +39,21 @@ COPY docs/release/lab01 /app/docs/release/lab01
 COPY pyproject.toml uv.lock /app/
 COPY deploy/api/Dockerfile /app/deploy/api/Dockerfile
 
-FROM cgr.dev/chainguard/wolfi-base@sha256:02dab76bd852a70556b5b2002195c8a5fdab77d323c433bf6642aab080489795 AS runtime
+FROM cgr.dev/chainguard/wolfi-base@sha256:771146c2dfc880902a185f060c3db5571473c46b267edd98c3119c83068dfb61 AS runtime
 # The Debian runtime currently carries unfixed HIGH/CRITICAL OS CVEs.  Keep the
 # build toolchain in the disposable builder and install only the pinned CPython
 # runtime into a minimal Wolfi image.  The symlink preserves uv's absolute venv
 # interpreter target created in the builder stage.
-RUN apk add --no-cache python-3.12=3.12.13-r10 tzdata=2026c-r0 \
+# SQLite 3.54.1 is built against glibc 2.44. Keep its base ABI and package paired.
+RUN apk add --no-cache python-3.12=3.12.13-r10 sqlite-libs=3.54.1-r0 tzdata=2026c-r0 \
     && mkdir -p /usr/local/bin \
     && ln -s /usr/bin/python3.12 /usr/local/bin/python3
 COPY --from=builder --chown=65532:65532 /app /app
 ENV PATH="/app/.venv/bin:$PATH"
 USER 65532:65532
 WORKDIR /app
+# Catch rolling repository ABI drift during build, before an API import can fail.
+RUN python -c "import sqlite3, ssl; assert sqlite3.connect(':memory:').execute('SELECT 1').fetchone() == (1,); print(sqlite3.sqlite_version, ssl.OPENSSL_VERSION)"
 EXPOSE 8080
 # 컨테이너 헬스체크 = liveness
 HEALTHCHECK --interval=10s --timeout=3s --retries=5 \

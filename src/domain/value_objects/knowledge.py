@@ -33,7 +33,8 @@ class IngestStatus(StrEnum):
 class DocumentRef:
     """인입 대상 문서 참조 — 신원·테넌트격리·중복키·HITL-context (PLAN_32 §2.1 · D12).
 
-    content_hash=idempotency(중복 인입 차단). scope='global'은 법령 등 전역 지식. uploader_context는
+    content_hash는 원본 바이트의 해시이며 중복 키는 호출자가 현재 범위에 맞게 정한다.
+    scope='global'은 법령 등 전역 지식. uploader_context는
     업로더(store_mgr+)가 제공하는 신뢰 grounding(목적·도메인·용어집·엔티티힌트) — doc 본문은 여전히
     untrusted(D10 격리 유지). store_id는 다매장 테넌트의 매장 스코프(store_mgr는 자기 매장만).
     """

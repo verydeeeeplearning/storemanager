@@ -1,0 +1,18 @@
+{
+  "project_id": "storeos-p76-stg-261105-7abde5",
+  "started_at": "2026-11-05T05:20:25.544905+00:00",
+  "model_requests": 0,
+  "api_publicly_deployed": false,
+  "secret_versions": {
+    "STOREOS_MIGRATION_DSN": {
+      "secret": "storeos-stg-storeos-migration-dsn",
+      "version": "1"
+    },
+    "STOREOS_APP_DSN": {
+      "secret": "storeos-stg-storeos-app-dsn",
+      "version": "1"
+    }
+  },
+  "registry_image": "asia-northeast3-docker.pkg.dev/storeos-p76-stg-261105-7abde5/storeos-stg/api@sha256:18c6450dd4470289c049ea0b710e876acfd11610d02756a38f95d59540f232ac",
+  "job": "storeos-stg-db-qualification"
+}

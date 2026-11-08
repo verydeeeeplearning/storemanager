@@ -1,0 +1,1907 @@
+- generic [ref=e1] [box=0,-798,1440,16899]:
+  - generic [ref=e7] [box=0,-733,1440,16189]:
+    - navigation "페이지 콘텐츠" [ref=e8] [box=0,65,235,835]:
+      - list [ref=e11] [box=16,89,202,208]:
+        - listitem [ref=e12] [box=16,89,202,40]:
+          - link "Cloud SQL 가격 책정" [ref=e13] [cursor=pointer] [box=16,89,202,40]:
+            - /url: /sql/pricing#cloud-sql-pricing
+        - listitem [ref=e14] [box=16,137,202,64]:
+          - link "MySQL 및 PostgreSQL 가격 책정" [ref=e15] [cursor=pointer] [box=16,137,202,64]:
+            - /url: /sql/pricing#mysql-and-postgresql-pricing-1
+        - listitem [ref=e16] [box=16,209,202,40]:
+          - link "SQL Server 가격 책정" [ref=e17] [cursor=pointer] [box=16,209,202,40]:
+            - /url: /sql/pricing#sql-server-pricing-1
+        - listitem [ref=e18] [box=16,257,202,40]:
+          - link "다음 단계" [ref=e19] [cursor=pointer] [box=16,257,202,40]:
+            - /url: /sql/pricing#whats-next
+    - generic [ref=e22] [box=235,-673,1205,16041]:
+      - generic [ref=e25] [box=307,-673,1061,15717]:
+        - generic [ref=e29] [box=307,-673,1061,372]:
+          - heading "Cloud SQL 가격 책정" [level=2] [ref=e30] [box=307,-673,1061,36]
+          - generic [ref=e33] [box=307,-621,1061,320]:
+            - paragraph [ref=e2344] [box=307,-621,1061,48]: 계정을 만들어 실제 시나리오에서 Cloud SQL이 수행되는 방식을 평가할 수 있습니다. 신규 고객에게는 워크로드를 실행, 테스트, 배포하기 위해 Cloud SQL에 사용할 수 있는 $300의 무료 크레딧이 제공됩니다. 업그레이드하지 않으면 비용이 청구되지 않습니다.
+            - paragraph [ref=e2345] [box=307,-557,1061,24]:
+              - link "무료로 Cloud SQL 사용해 보기" [ref=e2346] [cursor=pointer] [box=307,-555,218,20]:
+                - /url: https://console.cloud.google.com/freetrial?redirectPath=/sql
+              - text: 에 등록하세요.
+            - paragraph [ref=e2347] [box=307,-517,1061,24]: 이 페이지에는 Cloud SQL의 가격 정보가 나와 있습니다.
+            - paragraph [ref=e2348] [box=307,-477,1061,72]:
+              - text: Cloud SQL은 Enterprise와 Enterprise Plus의
+              - link "두 가지 버전" [ref=e2349] [cursor=pointer] [box=627,-475,88,20]:
+                - /url: https://cloud.google.com/sql/docs/mysql/editions-intro
+              - text: 을 제공합니다. 이러한 버전은 다양한 수준의 가용성, 성능, 데이터 보호를 제공합니다. 각 버전의 vCPU 및 메모리 가격은 다릅니다. Cloud SQL Enterprise 버전과 Cloud SQL Enterprise Plus 버전은 MySQL용 Cloud SQL, PostgreSQL용 Cloud SQL, SQL Server용 Cloud SQL에서 지원됩니다.
+            - paragraph [ref=e2350] [box=307,-389,1061,24]: Cloud SQL 가격은 다음 인스턴스 유형에 따라 다릅니다.
+            - list [ref=e2351] [box=307,-349,1061,48]:
+              - listitem [ref=e2352] [box=347,-349,1021,24]:
+                - link "MySQL 및 PostgreSQL" [ref=e2353] [cursor=pointer] [box=347,-347,162,20]:
+                  - /url: /sql/pricing#mysql-and-postgresql-pricing-1
+              - listitem [ref=e2354] [box=347,-325,1021,24]:
+                - link "SQL Server" [ref=e2355] [cursor=pointer] [box=347,-323,82,20]:
+                  - /url: /sql/pricing#sql-server-pricing-1
+        - generic [ref=e46] [box=307,-265,1061,8396]:
+          - generic [ref=e49] [box=307,-265,1061,212]:
+            - heading "MySQL 및 PostgreSQL 가격 책정" [level=2] [ref=e50] [box=307,-265,1061,36]
+            - generic [ref=e53] [box=307,-213,1061,160]:
+              - paragraph [ref=e2356] [box=307,-213,1061,24]: Cloud SQL 가격은 다음 요금으로 구성됩니다.
+              - list [ref=e2357] [box=307,-173,1061,120]:
+                - listitem [ref=e2358] [box=347,-173,1021,24]:
+                  - link "CPU 및 메모리 가격 책정" [ref=e2359] [cursor=pointer] [box=347,-171,176,20]:
+                    - /url: /sql/pricing#cpu-and-memory-pricing-1
+                - listitem [ref=e2360] [box=347,-149,1021,24]:
+                  - link "스토리지 및 네트워킹 가격 책정" [ref=e2361] [cursor=pointer] [box=347,-147,224,20]:
+                    - /url: /sql/pricing#storage-and-network-pricing-1
+                - listitem [ref=e2362] [box=347,-125,1021,24]:
+                  - link "인스턴스 가격 책정" [ref=e2363] [cursor=pointer] [box=347,-123,136,20]:
+                    - /url: /sql/pricing#instance-pricing-1
+                - listitem [ref=e2364] [box=347,-101,1021,24]:
+                  - link "Cloud DNS 가격 책정" [ref=e2365] [cursor=pointer] [box=347,-99,151,20]:
+                    - /url: /sql/pricing#cloud-dns-pricing-1
+                - listitem [ref=e2366] [box=347,-77,1021,24]:
+                  - link "연장 지원 가격" [ref=e2367] [cursor=pointer] [box=347,-75,104,20]:
+                    - /url: /sql/pricing#extended-support-pricing-1
+          - generic [ref=e68] [box=307,-29,1061,444]:
+            - heading [level=3] [ref=e69] [box=307,-29,1061,36]:
+              - paragraph [ref=e2368] [box=307,-29,1061,36]: CPU 및 메모리 가격 책정
+            - generic [ref=e73] [box=307,23,1061,392]:
+              - paragraph [ref=e2369] [box=307,23,1061,96]: 전용 코어 인스턴스의 경우 원하는 CPU 수와 메모리 양(Enterprise 버전의 경우 CPU는 최대 96개, 메모리는 최대 624GiB, Enterprise Plus 버전의 경우 CPU는 최대 128개, 메모리는 최대 864GiB)을 선택합니다. SQL Server 인스턴스용 Cloud SQL Enterprise Plus 버전의 경우 성능 최적화 머신 (최대 128개의 CPU와 864GiB의 메모리)과 메모리 최적화 머신 (최대 16개의 CPU와 512GiB의 메모리) 중에서 선택할 수도 있습니다. CPU 및 메모리 가격은 인스턴스가 위치한 리전에 따라 다릅니다. 가격표의 드롭다운 메뉴에서 리전을 선택하세요.
+              - paragraph [ref=e2370] [box=307,135,1061,24]: 읽기 복제본 및 장애 조치 복제본은 독립 실행형 인스턴스와 동일한 요금이 부과됩니다.
+              - paragraph [ref=e2371] [box=307,175,1061,24]:
+                - emphasis [ref=e2372] [box=307,177,21,20]: HA
+                - text: 가격은 고가용성을 위해 구성된 인스턴스(리전 인스턴스라고도 함)에 적용됩니다.
+                - link "고가용성 자세히 알아보기" [ref=e2373] [cursor=pointer] [box=909,177,184,20]:
+                  - /url: https://cloud.google.com/sql/docs/mysql/high-availability
+              - paragraph [ref=e2374] [box=307,215,1061,72]:
+                - text: Cloud SQL은 또한 1년 또는 3년 기간 동안 특정 리전의 데이터베이스 인스턴스를 계속 사용하겠다는 약정의 대가로 대폭 할인된 가격을 제공하는 약정 사용 할인 (CUD)을 제공합니다. 이 페이지의 가격표에서 CUD 가격은 약정으로 표시됩니다. 이러한 약정에 대한 자세한 내용은
+                - link "약정 사용 할인" [ref=e2375] [cursor=pointer] [box=1194,241,104,20]:
+                  - /url: https://docs.cloud.google.com/sql/cud
+                - text: 을 참조하세요.
+              - paragraph [ref=e2376] [box=307,303,1061,24]: 아래 표에서 다음을 의미합니다.
+              - list [ref=e2377] [box=307,343,1061,72]:
+                - listitem [ref=e2378] [box=347,343,1021,24]: 드롭다운 메뉴에서 리전을 선택하여 해당 리전의 가격 확인
+                - listitem [ref=e2379] [box=347,367,1021,24]: 슬라이더를 사용하여 월별 또는 시간별 가격 선택
+                - listitem [ref=e2380] [box=347,391,1021,24]: 종량제, 1년, 3년 약정의 가격 책정 비교
+          - heading [level=3] [ref=e89] [box=307,439,1061,36]:
+            - paragraph [ref=e2381] [box=307,439,1061,36]: Enterprise 버전 - 범용 머신 시리즈
+          - generic [ref=e92] [box=307,499,1061,311]:
+            - generic [ref=e93] [box=307,499,1061,56]:
+              - combobox [active] [ref=e96] [cursor=pointer] [box=321,511,320,32]:
+                - generic [box=337,511,256,32]: Seoul (asia-northeast3)
+              - generic [ref=e98] [box=657,511,697,32]:
+                - generic [ref=e99] [box=965,511,172,32]:
+                  - text: 할인 옵션 표시
+                  - switch "Show discount options" [checked] [ref=e102] [cursor=pointer] [box=1085,511,52,32]
+                - radiogroup "Duration" [ref=e107] [box=1153,511,201,32]:
+                  - generic [ref=e108] [box=1170,511,184,32]:
+                    - radio "매시간" [checked] [ref=e109] [cursor=pointer] [box=1170,511,92,32]
+                    - radio "매월" [ref=e117] [cursor=pointer] [box=1262,511,92,32]
+            - region "Enterprise 버전 - 범용 머신 시리즈" [ref=e125] [box=307,555,1061,255]:
+              - table [ref=e126] [box=308,556,1059,253]:
+                - row [ref=e127] [box=308,556,1059,61]:
+                  - columnheader [ref=e128] [box=308,556,209,61]
+                  - columnheader [ref=e129] [box=517,556,238,61]:
+                    - generic [ref=e130] [box=531,570,210,32]:
+                      - paragraph [ref=e2382] [box=531,576,67,18]: 가격(USD)
+                      - superscript [ref=e132] [box=598,574,5,13]: "*"
+                      - button "tooltip" [ref=e134] [cursor=pointer] [box=603,570,32,32]:
+                        - generic [aria-hidden] [ref=e136] [box=609,576,20,20]: info
+                  - columnheader [ref=e138] [box=755,556,305,61]:
+                    - generic [ref=e139] [box=769,570,277,32]:
+                      - text: Cloud SQL CUD - 1 Year
+                      - superscript [ref=e140] [box=924,574,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=e142] [cursor=pointer] [box=971,570,32,32]:
+                        - generic [aria-hidden] [ref=e144] [box=977,576,20,20]: info
+                  - columnheader [ref=e146] [box=1060,556,307,61]:
+                    - generic [ref=e147] [box=1074,570,279,32]:
+                      - text: Cloud SQL CUD - 3 Year
+                      - superscript [ref=e148] [box=1231,574,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=e150] [cursor=pointer] [box=1278,570,32,32]:
+                        - generic [aria-hidden] [ref=e152] [box=1284,576,20,20]: info
+                - rowgroup [ref=e154] [box=308,617,1059,193]:
+                  - row [ref=e2383] [box=308,617,1059,49]:
+                    - cell [ref=e156] [box=308,617,209,49]:
+                      - paragraph [ref=e2384] [box=322,631,181,20]: vCPUs
+                    - cell "US$0.0537 / 1 hour" [ref=e2385] [box=517,617,238,49]
+                    - cell "US$0.040275 / 1 hour" [ref=e2386] [box=755,617,305,49]
+                    - cell "US$0.025776 / 1 hour" [ref=e2387] [box=1060,617,307,49]
+                  - row [ref=e2388] [box=308,665,1059,48]:
+                    - cell [ref=e162] [box=308,665,209,48]:
+                      - paragraph [ref=e2389] [box=322,679,181,20]: 메모리
+                    - cell "US$0.0091 / 1 gibibyte hour" [ref=e2390] [box=517,665,238,48]
+                    - cell "US$0.006825 / 1 gibibyte hour" [ref=e2391] [box=755,665,305,48]
+                    - cell "US$0.004368 / 1 gibibyte hour" [ref=e2392] [box=1060,665,307,48]
+                  - row [ref=e2393] [box=308,713,1059,48]:
+                    - cell [ref=e168] [box=308,713,209,48]:
+                      - paragraph [ref=e2394] [box=322,727,181,20]: HA vCPU
+                    - cell "US$0.1074 / 1 hour" [ref=e2395] [box=517,713,238,48]
+                    - cell "US$0.08055 / 1 hour" [ref=e2396] [box=755,713,305,48]
+                    - cell "US$0.051552 / 1 hour" [ref=e2397] [box=1060,713,307,48]
+                  - row [ref=e2398] [box=308,761,1059,48]:
+                    - cell [ref=e174] [box=308,761,209,48]:
+                      - paragraph [ref=e2399] [box=322,775,181,20]: HA 메모리
+                    - cell "US$0.0182 / 1 gibibyte hour" [ref=e2400] [box=517,761,238,48]
+                    - cell "US$0.01365 / 1 gibibyte hour" [ref=e2401] [box=755,761,305,48]
+                    - cell "US$0.008736 / 1 gibibyte hour" [ref=e2402] [box=1060,761,307,48]
+          - generic [ref=e179] [box=307,834,1061,40]:
+            - generic [ref=e180] [box=307,834,1061,20]:
+              - superscript [ref=e181] [box=307,834,5,13]: "*"
+              - text: 각 소비 모델에는 고유 ID가 있습니다. 소비 모델 할인을 받으려면 선택해야 할 수 있습니다. 자세히 알아보려면
+              - link "여기" [ref=e182] [cursor=pointer] [box=995,835,28,18]:
+                - /url: https://cloud.google.com/docs/cuds-multiprice#how-to-opt-in
+              - text: 를 클릭하세요.
+            - paragraph [ref=e2403] [box=307,854,1061,20]:
+              - text: USD 외의 통화로 지불하는 경우
+              - link "Cloud Platform SKU" [ref=e2404] [cursor=pointer] [box=507,855,124,18]:
+                - /url: https://cloud.google.com/skus/
+              - text: 에 해당 통화로 표기된 가격이 적용됩니다.
+          - heading [level=3] [ref=e188] [box=307,898,1061,36]:
+            - paragraph [ref=e2405] [box=307,898,1061,36]: Enterprise Edition - N4 머신 시리즈
+          - generic [ref=e191] [box=307,958,1061,311]:
+            - generic [ref=e192] [box=307,958,1061,56]:
+              - combobox [ref=e195] [cursor=pointer] [box=321,970,320,32]:
+                - generic [box=337,970,256,32]: Seoul (asia-northeast3)
+              - generic [ref=e197] [box=657,970,697,32]:
+                - generic [ref=e198] [box=965,970,172,32]:
+                  - text: 할인 옵션 표시
+                  - switch "Show discount options" [checked] [ref=e201] [cursor=pointer] [box=1085,970,52,32]
+                - radiogroup "Duration" [ref=e206] [box=1153,970,201,32]:
+                  - generic [ref=e207] [box=1170,970,184,32]:
+                    - radio "매시간" [checked] [ref=e208] [cursor=pointer] [box=1170,970,92,32]
+                    - radio "매월" [ref=e216] [cursor=pointer] [box=1262,970,92,32]
+            - region "Enterprise Edition - N4 머신 시리즈" [ref=e224] [box=307,1014,1061,255]:
+              - table [ref=e225] [box=308,1015,1059,253]:
+                - row [ref=e226] [box=308,1015,1059,61]:
+                  - columnheader [ref=e227] [box=308,1015,209,61]
+                  - columnheader [ref=e228] [box=517,1015,238,61]:
+                    - generic [ref=e229] [box=531,1029,210,32]:
+                      - paragraph [ref=e2406] [box=531,1035,67,18]: 가격(USD)
+                      - superscript [ref=e231] [box=598,1033,5,13]: "*"
+                      - button "tooltip" [ref=e233] [cursor=pointer] [box=603,1029,32,32]:
+                        - generic [aria-hidden] [ref=e235] [box=609,1035,20,20]: info
+                  - columnheader [ref=e237] [box=755,1015,305,61]:
+                    - generic [ref=e238] [box=769,1029,277,32]:
+                      - text: Cloud SQL CUD - 1 Year
+                      - superscript [ref=e239] [box=924,1033,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=e241] [cursor=pointer] [box=971,1029,32,32]:
+                        - generic [aria-hidden] [ref=e243] [box=977,1035,20,20]: info
+                  - columnheader [ref=e245] [box=1060,1015,307,61]:
+                    - generic [ref=e246] [box=1074,1029,279,32]:
+                      - text: Cloud SQL CUD - 3 Year
+                      - superscript [ref=e247] [box=1231,1033,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=e249] [cursor=pointer] [box=1278,1029,32,32]:
+                        - generic [aria-hidden] [ref=e251] [box=1284,1035,20,20]: info
+                - rowgroup [ref=e253] [box=308,1076,1059,193]:
+                  - row [ref=e2407] [box=308,1076,1059,49]:
+                    - cell [ref=e255] [box=308,1076,209,49]:
+                      - paragraph [ref=e2408] [box=322,1090,181,20]: vCPUs
+                    - cell "US$0.05369 / 1 hour" [ref=e2409] [box=517,1076,238,49]
+                    - cell "US$0.0402675 / 1 hour" [ref=e2410] [box=755,1076,305,49]
+                    - cell "US$0.0257712 / 1 hour" [ref=e2411] [box=1060,1076,307,49]
+                  - row [ref=e2412] [box=308,1124,1059,48]:
+                    - cell [ref=e261] [box=308,1124,209,48]:
+                      - paragraph [ref=e2413] [box=322,1138,181,20]: 메모리
+                    - cell "US$0.0091 / 1 gibibyte hour" [ref=e2414] [box=517,1124,238,48]
+                    - cell "US$0.006825 / 1 gibibyte hour" [ref=e2415] [box=755,1124,305,48]
+                    - cell "US$0.004368 / 1 gibibyte hour" [ref=e2416] [box=1060,1124,307,48]
+                  - row [ref=e2417] [box=308,1172,1059,48]:
+                    - cell [ref=e267] [box=308,1172,209,48]:
+                      - paragraph [ref=e2418] [box=322,1186,181,20]: HA vCPU
+                    - cell "US$0.10738 / 1 hour" [ref=e2419] [box=517,1172,238,48]
+                    - cell "US$0.080535 / 1 hour" [ref=e2420] [box=755,1172,305,48]
+                    - cell "US$0.0515424 / 1 hour" [ref=e2421] [box=1060,1172,307,48]
+                  - row [ref=e2422] [box=308,1220,1059,48]:
+                    - cell [ref=e273] [box=308,1220,209,48]:
+                      - paragraph [ref=e2423] [box=322,1234,181,20]: HA 메모리
+                    - cell "US$0.0182 / 1 gibibyte hour" [ref=e2424] [box=517,1220,238,48]
+                    - cell "US$0.01365 / 1 gibibyte hour" [ref=e2425] [box=755,1220,305,48]
+                    - cell "US$0.008736 / 1 gibibyte hour" [ref=e2426] [box=1060,1220,307,48]
+          - generic [ref=e278] [box=307,1293,1061,40]:
+            - generic [ref=e279] [box=307,1293,1061,20]:
+              - superscript [ref=e280] [box=307,1293,5,13]: "*"
+              - text: 각 소비 모델에는 고유 ID가 있습니다. 소비 모델 할인을 받으려면 선택해야 할 수 있습니다. 자세히 알아보려면
+              - link "여기" [ref=e281] [cursor=pointer] [box=995,1294,28,18]:
+                - /url: https://cloud.google.com/docs/cuds-multiprice#how-to-opt-in
+              - text: 를 클릭하세요.
+            - paragraph [ref=e2427] [box=307,1313,1061,20]:
+              - text: USD 외의 통화로 지불하는 경우
+              - link "Cloud Platform SKU" [ref=e2428] [cursor=pointer] [box=507,1314,124,18]:
+                - /url: https://cloud.google.com/skus/
+              - text: 에 해당 통화로 표기된 가격이 적용됩니다.
+          - heading [level=3] [ref=e287] [box=307,1357,1061,36]:
+            - paragraph [ref=e2429] [box=307,1357,1061,36]: Enterprise Plus 버전 - C4 머신 시리즈
+          - generic [ref=e290] [box=307,1417,1061,407]:
+            - generic [ref=e291] [box=307,1417,1061,56]:
+              - combobox [ref=e294] [cursor=pointer] [box=321,1429,320,32]:
+                - generic [box=337,1429,256,32]: Seoul (asia-northeast3)
+              - generic [ref=e296] [box=657,1429,697,32]:
+                - generic [ref=e297] [box=965,1429,172,32]:
+                  - text: 할인 옵션 표시
+                  - switch "Show discount options" [checked] [ref=e300] [cursor=pointer] [box=1085,1429,52,32]
+                - radiogroup "Duration" [ref=e305] [box=1153,1429,201,32]:
+                  - generic [ref=e306] [box=1170,1429,184,32]:
+                    - radio "매시간" [checked] [ref=e307] [cursor=pointer] [box=1170,1429,92,32]
+                    - radio "매월" [ref=e315] [cursor=pointer] [box=1262,1429,92,32]
+            - region "Enterprise Plus 버전 - C4 머신 시리즈" [ref=e323] [box=307,1473,1061,351]:
+              - table [ref=e324] [box=308,1474,1059,349]:
+                - row [ref=e325] [box=308,1474,1059,61]:
+                  - columnheader [ref=e326] [box=308,1474,204,61]
+                  - columnheader [ref=e327] [box=512,1474,272,61]:
+                    - generic [ref=e328] [box=526,1488,244,32]:
+                      - paragraph [ref=e2430] [box=526,1494,67,18]: 가격(USD)
+                      - superscript [ref=e330] [box=592,1492,5,13]: "*"
+                      - button "tooltip" [ref=e332] [cursor=pointer] [box=597,1488,32,32]:
+                        - generic [aria-hidden] [ref=e334] [box=603,1494,20,20]: info
+                  - columnheader [ref=e336] [box=783,1474,291,61]:
+                    - generic [ref=e337] [box=797,1488,263,32]:
+                      - text: Cloud SQL CUD - 1 Year
+                      - superscript [ref=e338] [box=952,1492,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=e340] [cursor=pointer] [box=999,1488,32,32]:
+                        - generic [aria-hidden] [ref=e342] [box=1005,1494,20,20]: info
+                  - columnheader [ref=e344] [box=1074,1474,293,61]:
+                    - generic [ref=e345] [box=1088,1488,265,32]:
+                      - text: Cloud SQL CUD - 3 Year
+                      - superscript [ref=e346] [box=1245,1492,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=e348] [cursor=pointer] [box=1292,1488,32,32]:
+                        - generic [aria-hidden] [ref=e350] [box=1298,1494,20,20]: info
+                - rowgroup [ref=e352] [box=308,1535,1059,289]:
+                  - row [ref=e2431] [box=308,1535,1059,49]:
+                    - cell [ref=e354] [box=308,1535,204,49]:
+                      - paragraph [ref=e2432] [box=322,1549,176,20]: vCPUs
+                    - cell "US$0.0702 / 1 hour" [ref=e2433] [box=512,1535,272,49]
+                    - cell "US$0.05265 / 1 hour" [ref=e2434] [box=783,1535,291,49]
+                    - cell "US$0.033696 / 1 hour" [ref=e2435] [box=1074,1535,293,49]
+                  - row [ref=e2436] [box=308,1583,1059,48]:
+                    - cell [ref=e360] [box=308,1583,204,48]:
+                      - paragraph [ref=e2437] [box=322,1597,176,20]: 메모리
+                    - cell "US$0.0117 / 1 gibibyte hour" [ref=e2438] [box=512,1583,272,48]
+                    - cell "US$0.008775 / 1 gibibyte hour" [ref=e2439] [box=783,1583,291,48]
+                    - cell "US$0.005616 / 1 gibibyte hour" [ref=e2440] [box=1074,1583,293,48]
+                  - row [ref=e2441] [box=308,1631,1059,48]:
+                    - cell [ref=e366] [box=308,1631,204,48]:
+                      - paragraph [ref=e2442] [box=322,1645,176,20]: HA vCPU
+                    - cell "US$0.1404 / 1 hour" [ref=e2443] [box=512,1631,272,48]
+                    - cell "US$0.1053 / 1 hour" [ref=e2444] [box=783,1631,291,48]
+                    - cell "US$0.067392 / 1 hour" [ref=e2445] [box=1074,1631,293,48]
+                  - row [ref=e2446] [box=308,1679,1059,48]:
+                    - cell [ref=e372] [box=308,1679,204,48]:
+                      - paragraph [ref=e2447] [box=322,1693,176,20]: HA 메모리
+                    - cell "US$0.0234 / 1 gibibyte hour" [ref=e2448] [box=512,1679,272,48]
+                    - cell "US$0.01755 / 1 gibibyte hour" [ref=e2449] [box=783,1679,291,48]
+                    - cell "US$0.011232 / 1 gibibyte hour" [ref=e2450] [box=1074,1679,293,48]
+                  - row [ref=e2451] [box=308,1727,1059,48]:
+                    - cell [ref=e378] [box=308,1727,204,48]:
+                      - paragraph [ref=e2452] [box=322,1741,176,20]: 데이터 캐시 스토리지
+                    - cell "US$0.000373973 / 1 gibibyte hour" [ref=e2453] [box=512,1727,272,48]
+                    - cell "-" [ref=e381] [box=783,1727,291,48]
+                    - cell "-" [ref=e382] [box=1074,1727,293,48]
+                  - row [ref=e2454] [box=308,1775,1059,48]:
+                    - cell [ref=e384] [box=308,1775,204,48]:
+                      - paragraph [ref=e2455] [box=322,1789,176,20]: HA 데이터 캐시 스토리지
+                    - cell "US$0.000747945 / 1 gibibyte hour" [ref=e2456] [box=512,1775,272,48]
+                    - cell "-" [ref=e387] [box=783,1775,291,48]
+                    - cell "-" [ref=e388] [box=1074,1775,293,48]
+          - generic [ref=e389] [box=307,1848,1061,40]:
+            - generic [ref=e390] [box=307,1848,1061,20]:
+              - superscript [ref=e391] [box=307,1848,5,13]: "*"
+              - text: 각 소비 모델에는 고유 ID가 있습니다. 소비 모델 할인을 받으려면 선택해야 할 수 있습니다. 자세히 알아보려면
+              - link "여기" [ref=e392] [cursor=pointer] [box=995,1849,28,18]:
+                - /url: https://cloud.google.com/docs/cuds-multiprice#how-to-opt-in
+              - text: 를 클릭하세요.
+            - paragraph [ref=e2457] [box=307,1868,1061,20]:
+              - text: USD 외의 통화로 지불하는 경우
+              - link "Cloud Platform SKU" [ref=e2458] [cursor=pointer] [box=507,1869,124,18]:
+                - /url: https://cloud.google.com/skus/
+              - text: 에 해당 통화로 표기된 가격이 적용됩니다.
+          - heading [level=3] [ref=e398] [box=307,1912,1061,36]:
+            - paragraph [ref=e2459] [box=307,1912,1061,36]: Enterprise Plus 버전 - N2 머신 시리즈
+          - generic [ref=e401] [box=307,1972,1061,407]:
+            - generic [ref=e402] [box=307,1972,1061,56]:
+              - combobox [ref=e405] [cursor=pointer] [box=321,1984,320,32]:
+                - generic [box=337,1984,256,32]: Seoul (asia-northeast3)
+              - generic [ref=e407] [box=657,1984,697,32]:
+                - generic [ref=e408] [box=965,1984,172,32]:
+                  - text: 할인 옵션 표시
+                  - switch "Show discount options" [checked] [ref=e411] [cursor=pointer] [box=1085,1984,52,32]
+                - radiogroup "Duration" [ref=e416] [box=1153,1984,201,32]:
+                  - generic [ref=e417] [box=1170,1984,184,32]:
+                    - radio "매시간" [checked] [ref=e418] [cursor=pointer] [box=1170,1984,92,32]
+                    - radio "매월" [ref=e426] [cursor=pointer] [box=1262,1984,92,32]
+            - region "Enterprise Plus 버전 - N2 머신 시리즈" [ref=e434] [box=307,2028,1061,351]:
+              - table [ref=e435] [box=308,2029,1059,349]:
+                - row [ref=e436] [box=308,2029,1059,61]:
+                  - columnheader [ref=e437] [box=308,2029,203,61]
+                  - columnheader [ref=e438] [box=511,2029,273,61]:
+                    - generic [ref=e439] [box=525,2043,245,32]:
+                      - paragraph [ref=e2460] [box=525,2049,67,18]: 가격(USD)
+                      - superscript [ref=e441] [box=592,2047,5,13]: "*"
+                      - button "tooltip" [ref=e443] [cursor=pointer] [box=597,2043,32,32]:
+                        - generic [aria-hidden] [ref=e445] [box=603,2049,20,20]: info
+                  - columnheader [ref=e447] [box=784,2029,291,61]:
+                    - generic [ref=e448] [box=798,2043,263,32]:
+                      - text: Cloud SQL CUD - 1 Year
+                      - superscript [ref=e449] [box=953,2047,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=e451] [cursor=pointer] [box=1000,2043,32,32]:
+                        - generic [aria-hidden] [ref=e453] [box=1006,2049,20,20]: info
+                  - columnheader [ref=e455] [box=1075,2029,292,61]:
+                    - generic [ref=e456] [box=1089,2043,264,32]:
+                      - text: Cloud SQL CUD - 3 Year
+                      - superscript [ref=e457] [box=1245,2047,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=e459] [cursor=pointer] [box=1293,2043,32,32]:
+                        - generic [aria-hidden] [ref=e461] [box=1299,2049,20,20]: info
+                - rowgroup [ref=e463] [box=308,2090,1059,289]:
+                  - row [ref=e2461] [box=308,2090,1059,49]:
+                    - cell [ref=e465] [box=308,2090,203,49]:
+                      - paragraph [ref=e2462] [box=322,2104,175,20]: vCPUs
+                    - cell "US$0.0698 / 1 hour" [ref=e2463] [box=511,2090,273,49]
+                    - cell "US$0.05235 / 1 hour" [ref=e2464] [box=784,2090,291,49]
+                    - cell "US$0.033504 / 1 hour" [ref=e2465] [box=1075,2090,292,49]
+                  - row [ref=e2466] [box=308,2138,1059,48]:
+                    - cell [ref=e471] [box=308,2138,203,48]:
+                      - paragraph [ref=e2467] [box=322,2152,175,20]: 메모리
+                    - cell "US$0.0118 / 1 gibibyte hour" [ref=e2468] [box=511,2138,273,48]
+                    - cell "US$0.00885 / 1 gibibyte hour" [ref=e2469] [box=784,2138,291,48]
+                    - cell "US$0.005664 / 1 gibibyte hour" [ref=e2470] [box=1075,2138,292,48]
+                  - row [ref=e2471] [box=308,2186,1059,48]:
+                    - cell [ref=e477] [box=308,2186,203,48]:
+                      - paragraph [ref=e2472] [box=322,2200,175,20]: HA vCPU
+                    - cell "US$0.1396 / 1 hour" [ref=e2473] [box=511,2186,273,48]
+                    - cell "US$0.1047 / 1 hour" [ref=e2474] [box=784,2186,291,48]
+                    - cell "US$0.067008 / 1 hour" [ref=e2475] [box=1075,2186,292,48]
+                  - row [ref=e2476] [box=308,2234,1059,48]:
+                    - cell [ref=e483] [box=308,2234,203,48]:
+                      - paragraph [ref=e2477] [box=322,2248,175,20]: HA 메모리
+                    - cell "US$0.0237 / 1 gibibyte hour" [ref=e2478] [box=511,2234,273,48]
+                    - cell "US$0.017775 / 1 gibibyte hour" [ref=e2479] [box=784,2234,291,48]
+                    - cell "US$0.011376 / 1 gibibyte hour" [ref=e2480] [box=1075,2234,292,48]
+                  - row [ref=e2481] [box=308,2282,1059,48]:
+                    - cell [ref=e489] [box=308,2282,203,48]:
+                      - paragraph [ref=e2482] [box=322,2296,175,20]: 데이터 캐시 스토리지
+                    - cell "US$0.000284932 / 1 gibibyte hour" [ref=e2483] [box=511,2282,273,48]
+                    - cell "-" [ref=e492] [box=784,2282,291,48]
+                    - cell "-" [ref=e493] [box=1075,2282,292,48]
+                  - row [ref=e2484] [box=308,2330,1059,48]:
+                    - cell [ref=e495] [box=308,2330,203,48]:
+                      - paragraph [ref=e2485] [box=322,2344,175,20]: HA 데이터 캐시 스토리지
+                    - cell "US$0.000569863 / 1 gibibyte hour" [ref=e2486] [box=511,2330,273,48]
+                    - cell "-" [ref=e498] [box=784,2330,291,48]
+                    - cell "-" [ref=e499] [box=1075,2330,292,48]
+          - generic [ref=e500] [box=307,2403,1061,40]:
+            - generic [ref=e501] [box=307,2403,1061,20]:
+              - superscript [ref=e502] [box=307,2403,5,13]: "*"
+              - text: 각 소비 모델에는 고유 ID가 있습니다. 소비 모델 할인을 받으려면 선택해야 할 수 있습니다. 자세히 알아보려면
+              - link "여기" [ref=e503] [cursor=pointer] [box=995,2404,28,18]:
+                - /url: https://cloud.google.com/docs/cuds-multiprice#how-to-opt-in
+              - text: 를 클릭하세요.
+            - paragraph [ref=e2487] [box=307,2423,1061,20]:
+              - text: USD 외의 통화로 지불하는 경우
+              - link "Cloud Platform SKU" [ref=e2488] [cursor=pointer] [box=507,2424,124,18]:
+                - /url: https://cloud.google.com/skus/
+              - text: 에 해당 통화로 표기된 가격이 적용됩니다.
+          - heading [level=3] [ref=e509] [box=307,2467,1061,36]:
+            - paragraph [ref=e2489] [box=307,2467,1061,36]: Enterprise Plus 버전 - C4A 머신 시리즈
+          - generic [ref=e512] [box=307,2527,1061,407]:
+            - generic [ref=e513] [box=307,2527,1061,56]:
+              - combobox [ref=e516] [cursor=pointer] [box=321,2539,320,32]:
+                - generic [box=337,2539,256,32]: Seoul (asia-northeast3)
+              - generic [ref=e518] [box=657,2539,697,32]:
+                - generic [ref=e519] [box=965,2539,172,32]:
+                  - text: 할인 옵션 표시
+                  - switch "Show discount options" [checked] [ref=e522] [cursor=pointer] [box=1085,2539,52,32]
+                - radiogroup "Duration" [ref=e527] [box=1153,2539,201,32]:
+                  - generic [ref=e528] [box=1170,2539,184,32]:
+                    - radio "매시간" [checked] [ref=e529] [cursor=pointer] [box=1170,2539,92,32]
+                    - radio "매월" [ref=e537] [cursor=pointer] [box=1262,2539,92,32]
+            - region "Enterprise Plus 버전 - C4A 머신 시리즈" [ref=e545] [box=307,2583,1061,351]:
+              - table [ref=e546] [box=308,2584,1059,349]:
+                - row [ref=e547] [box=308,2584,1059,61]:
+                  - columnheader [ref=e548] [box=308,2584,203,61]
+                  - columnheader [ref=e549] [box=511,2584,273,61]:
+                    - generic [ref=e550] [box=525,2598,245,32]:
+                      - paragraph [ref=e2490] [box=525,2604,67,18]: 가격(USD)
+                      - superscript [ref=e552] [box=592,2602,5,13]: "*"
+                      - button "tooltip" [ref=e554] [cursor=pointer] [box=597,2598,32,32]:
+                        - generic [aria-hidden] [ref=e556] [box=603,2604,20,20]: info
+                  - columnheader [ref=e558] [box=784,2584,291,61]:
+                    - generic [ref=e559] [box=798,2598,263,32]:
+                      - text: Cloud SQL CUD - 1 Year
+                      - superscript [ref=e560] [box=953,2602,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=e562] [cursor=pointer] [box=1000,2598,32,32]:
+                        - generic [aria-hidden] [ref=e564] [box=1006,2604,20,20]: info
+                  - columnheader [ref=e566] [box=1075,2584,292,61]:
+                    - generic [ref=e567] [box=1089,2598,264,32]:
+                      - text: Cloud SQL CUD - 3 Year
+                      - superscript [ref=e568] [box=1245,2602,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=e570] [cursor=pointer] [box=1293,2598,32,32]:
+                        - generic [aria-hidden] [ref=e572] [box=1299,2604,20,20]: info
+                - rowgroup [ref=e574] [box=308,2645,1059,289]:
+                  - row [ref=e2491] [box=308,2645,1059,49]:
+                    - cell [ref=e576] [box=308,2645,203,49]:
+                      - paragraph [ref=e2492] [box=322,2659,175,20]: vCPUs
+                    - cell "US$0.0698 / 1 hour" [ref=e2493] [box=511,2645,273,49]
+                    - cell "US$0.05235 / 1 hour" [ref=e2494] [box=784,2645,291,49]
+                    - cell "US$0.033504 / 1 hour" [ref=e2495] [box=1075,2645,292,49]
+                  - row [ref=e2496] [box=308,2693,1059,48]:
+                    - cell [ref=e582] [box=308,2693,203,48]:
+                      - paragraph [ref=e2497] [box=322,2707,175,20]: 메모리
+                    - cell "US$0.0118 / 1 gibibyte hour" [ref=e2498] [box=511,2693,273,48]
+                    - cell "US$0.00885 / 1 gibibyte hour" [ref=e2499] [box=784,2693,291,48]
+                    - cell "US$0.005664 / 1 gibibyte hour" [ref=e2500] [box=1075,2693,292,48]
+                  - row [ref=e2501] [box=308,2741,1059,48]:
+                    - cell [ref=e588] [box=308,2741,203,48]:
+                      - paragraph [ref=e2502] [box=322,2755,175,20]: HA vCPU
+                    - cell "US$0.1396 / 1 hour" [ref=e2503] [box=511,2741,273,48]
+                    - cell "US$0.1047 / 1 hour" [ref=e2504] [box=784,2741,291,48]
+                    - cell "US$0.067008 / 1 hour" [ref=e2505] [box=1075,2741,292,48]
+                  - row [ref=e2506] [box=308,2789,1059,48]:
+                    - cell [ref=e594] [box=308,2789,203,48]:
+                      - paragraph [ref=e2507] [box=322,2803,175,20]: HA 메모리
+                    - cell "US$0.0237 / 1 gibibyte hour" [ref=e2508] [box=511,2789,273,48]
+                    - cell "US$0.017775 / 1 gibibyte hour" [ref=e2509] [box=784,2789,291,48]
+                    - cell "US$0.011376 / 1 gibibyte hour" [ref=e2510] [box=1075,2789,292,48]
+                  - row [ref=e2511] [box=308,2837,1059,48]:
+                    - cell [ref=e600] [box=308,2837,203,48]:
+                      - paragraph [ref=e2512] [box=322,2851,175,20]: 데이터 캐시 스토리지
+                    - cell "US$0.000284932 / 1 gibibyte hour" [ref=e2513] [box=511,2837,273,48]
+                    - cell "-" [ref=e603] [box=784,2837,291,48]
+                    - cell "-" [ref=e604] [box=1075,2837,292,48]
+                  - row [ref=e2514] [box=308,2885,1059,48]:
+                    - cell [ref=e606] [box=308,2885,203,48]:
+                      - paragraph [ref=e2515] [box=322,2899,175,20]: HA 데이터 캐시 스토리지
+                    - cell "US$0.000569863 / 1 gibibyte hour" [ref=e2516] [box=511,2885,273,48]
+                    - cell "-" [ref=e609] [box=784,2885,291,48]
+                    - cell "-" [ref=e610] [box=1075,2885,292,48]
+          - generic [ref=e611] [box=307,2958,1061,40]:
+            - generic [ref=e612] [box=307,2958,1061,20]:
+              - superscript [ref=e613] [box=307,2958,5,13]: "*"
+              - text: 각 소비 모델에는 고유 ID가 있습니다. 소비 모델 할인을 받으려면 선택해야 할 수 있습니다. 자세히 알아보려면
+              - link "여기" [ref=e614] [cursor=pointer] [box=995,2959,28,18]:
+                - /url: https://cloud.google.com/docs/cuds-multiprice#how-to-opt-in
+              - text: 를 클릭하세요.
+            - paragraph [ref=e2517] [box=307,2978,1061,20]:
+              - text: USD 외의 통화로 지불하는 경우
+              - link "Cloud Platform SKU" [ref=e2518] [cursor=pointer] [box=507,2979,124,18]:
+                - /url: https://cloud.google.com/skus/
+              - text: 에 해당 통화로 표기된 가격이 적용됩니다.
+          - generic [ref=e619] [box=307,3022,1061,284]:
+            - heading [level=3] [ref=e620] [box=307,3022,1061,36]:
+              - paragraph [ref=e2519] [box=307,3022,1061,36]: 스토리지 및 네트워킹 가격 책정
+            - generic [ref=e624] [box=307,3074,1061,232]:
+              - paragraph [ref=e2520] [box=307,3074,1061,24]: 스토리지 및 네트워킹 가격은 인스턴스가 위치한 리전에 따라 다릅니다. 가격표의 드롭다운 메뉴에서 리전을 선택하세요.
+              - paragraph [ref=e2521] [box=307,3114,1061,24]:
+                - emphasis [ref=e2522] [box=307,3116,21,20]: HA
+                - text: 가격은 고가용성을 위해 구성된 인스턴스(리전 인스턴스라고도 함)에 적용됩니다.
+                - link "고가용성 자세히 알아보기" [ref=e2523] [cursor=pointer] [box=909,3116,184,20]:
+                  - /url: https://cloud.google.com/sql/docs/mysql/high-availability
+              - paragraph [ref=e2524] [box=307,3154,1061,72]: Hyperdisk Balanced를 사용하면 프로비저닝된 용량, IOPS, 처리량에 대해 별도로 요금이 청구됩니다. Hyperdisk 균형 볼륨을 삭제할 때까지 총 프로비저닝된 용량에 대한 요금이 청구됩니다. 매월 GiB당 요금이 청구됩니다. Hyperdisk 균형은 기준값 3,000 IOPS 및 140MBps 처리량을 초과하는 프로비저닝된 IOPS 및 프로비저닝된 처리량(MBps)에 대한 월간 요금을 청구합니다.
+              - paragraph [ref=e2525] [box=307,3242,1061,24]: "참고: 약정 사용 할인은 스토리지 또는 네트워크 가격에 적용되지 않습니다."
+              - paragraph [ref=e2526] [box=307,3282,1061,24]: 다음 표에서는 드롭다운 메뉴에서 리전을 선택하여 해당 리전에 대한 가격을 확인할 수 있습니다.
+          - heading [level=3] [ref=e635] [box=307,3330,1061,36]:
+            - paragraph [ref=e2527] [box=307,3330,1061,36]: 스토리지
+          - generic [ref=e638] [box=307,3390,1061,395]:
+            - generic [ref=e639] [box=307,3390,1061,56]:
+              - combobox [ref=e642] [cursor=pointer] [box=321,3402,320,32]:
+                - generic [box=337,3402,256,32]: Seoul (asia-northeast3)
+              - radiogroup "Duration" [ref=e645] [box=1170,3402,184,32]:
+                - generic [ref=e646] [box=1170,3402,184,32]:
+                  - radio "매시간" [checked] [ref=e647] [cursor=pointer] [box=1170,3402,92,32]
+                  - radio "매월" [ref=e655] [cursor=pointer] [box=1262,3402,92,32]
+            - region "스토리지" [ref=e663] [box=307,3446,1061,339]:
+              - table [ref=e664] [box=308,3447,1059,337]:
+                - row [ref=e665] [box=308,3447,1059,49]:
+                  - columnheader "항목" [ref=e666] [box=308,3447,472,49]
+                  - columnheader [ref=e668] [box=780,3447,587,49]:
+                    - paragraph [ref=e2528] [box=794,3461,559,20]: 가격(USD)
+                - rowgroup [ref=e671] [box=308,3496,1059,289]:
+                  - row [ref=e2529] [box=308,3496,1059,49]:
+                    - cell [ref=e673] [box=308,3496,472,49]:
+                      - paragraph [ref=e2530] [box=322,3510,444,20]: SSD 스토리지 용량
+                    - cell "US$0.00030274 / 1 gibibyte hour" [ref=e2531] [box=780,3496,587,49]
+                  - row [ref=e2532] [box=308,3544,1059,48]:
+                    - cell [ref=e677] [box=308,3544,472,48]:
+                      - paragraph [ref=e2533] [box=322,3558,444,20]: HDD 스토리지 용량
+                    - cell "US$0.000160274 / 1 gibibyte hour" [ref=e2534] [box=780,3544,587,48]
+                  - row [ref=e2535] [box=308,3592,1059,48]:
+                    - cell [ref=e681] [box=308,3592,472,48]:
+                      - paragraph [ref=e2536] [box=322,3606,444,20]: 백업 (사용됨)
+                    - cell "US$0.000142466 / 1 gibibyte hour" [ref=e2537] [box=780,3592,587,48]
+                  - row [ref=e2538] [box=308,3640,1059,48]:
+                    - cell [ref=e685] [box=308,3640,472,48]:
+                      - paragraph [ref=e2539] [box=322,3654,444,20]: Hyperdisk Balanced 용량
+                    - cell "US$0.000204795 / 1 gibibyte hour" [ref=e2540] [box=780,3640,587,48]
+                  - row [ref=e2541] [box=308,3688,1059,48]:
+                    - cell [ref=e689] [box=308,3688,472,48]:
+                      - paragraph [ref=e2542] [box=322,3702,444,20]: Hyperdisk Balanced IOPS
+                    - cell "US$0.000035616 / 1 hour" [ref=e2543] [box=780,3688,587,48]
+                  - row [ref=e2544] [box=308,3736,1059,48]:
+                    - cell [ref=e693] [box=308,3736,472,48]:
+                      - paragraph [ref=e2545] [box=322,3750,444,20]: Hyperdisk Balanced 처리량
+                    - cell "US$0.000142466 / 1 hour" [ref=e2546] [box=780,3736,587,48]
+          - paragraph [ref=e2547] [box=307,3809,1061,20]:
+            - text: USD 외의 통화로 지불하는 경우
+            - link "Cloud Platform SKU" [ref=e2548] [cursor=pointer] [box=507,3810,124,18]:
+              - /url: https://cloud.google.com/skus/
+            - text: 에 해당 통화로 표기된 가격이 적용됩니다.
+          - heading [level=3] [ref=e702] [box=307,3853,1061,36]:
+            - paragraph [ref=e2549] [box=307,3853,1061,36]: HA 스토리지
+          - generic [ref=e705] [box=307,3913,1061,395]:
+            - generic [ref=e706] [box=307,3913,1061,56]:
+              - combobox [ref=e709] [cursor=pointer] [box=321,3925,320,32]:
+                - generic [box=337,3925,256,32]: Seoul (asia-northeast3)
+              - radiogroup "Duration" [ref=e712] [box=1170,3925,184,32]:
+                - generic [ref=e713] [box=1170,3925,184,32]:
+                  - radio "매시간" [checked] [ref=e714] [cursor=pointer] [box=1170,3925,92,32]
+                  - radio "매월" [ref=e722] [cursor=pointer] [box=1262,3925,92,32]
+            - region "HA 스토리지" [ref=e730] [box=307,3969,1061,339]:
+              - table [ref=e731] [box=308,3970,1059,337]:
+                - row [ref=e732] [box=308,3970,1059,49]:
+                  - columnheader "항목" [ref=e733] [box=308,3970,499,49]
+                  - columnheader [ref=e735] [box=807,3970,560,49]:
+                    - paragraph [ref=e2550] [box=821,3984,532,20]: 가격(USD)
+                - rowgroup [ref=e738] [box=308,4019,1059,289]:
+                  - row [ref=e2551] [box=308,4019,1059,49]:
+                    - cell [ref=e740] [box=308,4019,499,49]:
+                      - paragraph [ref=e2552] [box=322,4033,471,20]: SSD 스토리지 용량
+                    - cell "US$0.000605479 / 1 gibibyte hour" [ref=e2553] [box=807,4019,560,49]
+                  - row [ref=e2554] [box=308,4067,1059,48]:
+                    - cell [ref=e744] [box=308,4067,499,48]:
+                      - paragraph [ref=e2555] [box=322,4081,471,20]: HDD 스토리지 용량
+                    - cell "US$0.000320548 / 1 gibibyte hour" [ref=e2556] [box=807,4067,560,48]
+                  - row [ref=e2557] [box=308,4115,1059,48]:
+                    - cell [ref=e748] [box=308,4115,499,48]:
+                      - paragraph [ref=e2558] [box=322,4129,471,20]: 백업 (사용됨)
+                    - cell "US$0.000142466 / 1 gibibyte hour" [ref=e2559] [box=807,4115,560,48]
+                  - row [ref=e2560] [box=308,4163,1059,48]:
+                    - cell [ref=e752] [box=308,4163,499,48]:
+                      - paragraph [ref=e2561] [box=322,4177,471,20]: Hyperdisk Balanced HA 용량
+                    - cell "US$0.000409589 / 1 gibibyte hour" [ref=e2562] [box=807,4163,560,48]
+                  - row [ref=e2563] [box=308,4211,1059,48]:
+                    - cell [ref=e756] [box=308,4211,499,48]:
+                      - paragraph [ref=e2564] [box=322,4225,471,20]: Hyperdisk Balanced HA IOPS
+                    - cell "US$0.000071233 / 1 hour" [ref=e2565] [box=807,4211,560,48]
+                  - row [ref=e2566] [box=308,4259,1059,48]:
+                    - cell [ref=e760] [box=308,4259,499,48]:
+                      - paragraph [ref=e2567] [box=322,4273,471,20]: Hyperdisk Balanced HA 처리량
+                    - cell "US$0.000284932 / 1 hour" [ref=e2568] [box=807,4259,560,48]
+          - paragraph [ref=e2569] [box=307,4332,1061,20]:
+            - text: USD 외의 통화로 지불하는 경우
+            - link "Cloud Platform SKU" [ref=e2570] [cursor=pointer] [box=507,4333,124,18]:
+              - /url: https://cloud.google.com/skus/
+            - text: 에 해당 통화로 표기된 가격이 적용됩니다.
+          - heading [level=3] [ref=e769] [box=307,4376,1061,36]:
+            - paragraph [ref=e2571] [box=307,4376,1061,36]: 네트워크
+          - generic [ref=e772] [box=307,4436,1061,327]:
+            - generic [ref=e773] [box=307,4436,1061,56]:
+              - combobox [ref=e776] [cursor=pointer] [box=321,4448,320,32]:
+                - generic [box=337,4448,256,32]: Seoul (asia-northeast3)
+              - radiogroup "Duration" [ref=e779] [box=1170,4448,184,32]:
+                - generic [ref=e780] [box=1170,4448,184,32]:
+                  - radio "매시간" [checked] [ref=e781] [cursor=pointer] [box=1170,4448,92,32]
+                  - radio "매월" [ref=e789] [cursor=pointer] [box=1262,4448,92,32]
+            - region "네트워크" [ref=e797] [box=307,4492,1061,271]:
+              - table [ref=e798] [box=308,4493,1059,269]:
+                - row [ref=e799] [box=308,4493,1059,49]:
+                  - columnheader "항목" [ref=e800] [box=308,4493,237,49]
+                  - columnheader [ref=e802] [box=545,4493,822,49]:
+                    - paragraph [ref=e2572] [box=559,4507,794,20]: 가격(USD)
+                - rowgroup [ref=e805] [box=308,4542,1059,221]:
+                  - row [ref=e806] [box=308,4542,1059,105]:
+                    - cell [ref=e807] [box=308,4542,237,105]:
+                      - paragraph [ref=e2573] [box=322,4556,209,20]: Cloud SQL로 가는 인그레스
+                    - cell [ref=e809] [box=545,4542,822,105]:
+                      - paragraph [ref=e2574] [box=559,4556,794,20]: 무료
+                      - paragraph [ref=e2575] [box=559,4592,794,40]:
+                        - text: "참고: 이그레스 요금이 소스에 부과될 수 있습니다. 예를 들어 Compute Engine에서 이그레스할 경우"
+                        - link "외부 IP 주소" [ref=e2576] [cursor=pointer] [box=1176,4593,79,18]:
+                          - /url: https://cloud.google.com/compute/all-pricing
+                        - text: 요율로 요금이 청구됩니다.
+                  - row [ref=e813] [box=308,4646,1059,68]:
+                    - cell [ref=e814] [box=308,4646,237,68]:
+                      - paragraph [ref=e2577] [box=322,4660,209,40]: Cloud SQL에서 송신되는 이그레스
+                    - cell [ref=e816] [box=545,4646,822,68]:
+                      - paragraph [ref=e2578] [box=559,4660,794,20]:
+                        - text: "Cloud SQL에서 송신되는 이그레스:"
+                        - link "네트워크 이그레스 가격 책정" [ref=e2579] [cursor=pointer] [box=781,4661,179,18]:
+                          - /url: /sql/pricing#network-egress-pricing-1
+                        - text: 참조
+                  - row [ref=e2580] [box=308,4714,1059,48]:
+                    - cell [ref=e820] [box=308,4714,237,48]:
+                      - paragraph [ref=e2581] [box=322,4728,209,20]: 유휴 상태의 IPv4 주소
+                    - cell "US$0.013 / 1 hour" [ref=e2582] [box=545,4714,822,48]
+          - paragraph [ref=e2583] [box=307,4787,1061,20]:
+            - text: USD 외의 통화로 지불하는 경우
+            - link "Cloud Platform SKU" [ref=e2584] [cursor=pointer] [box=507,4788,124,18]:
+              - /url: https://cloud.google.com/skus/
+            - text: 에 해당 통화로 표기된 가격이 적용됩니다.
+          - generic [ref=e828] [box=307,4831,1061,164]:
+            - heading [level=3] [ref=e829] [box=307,4831,1061,36]:
+              - paragraph [ref=e2585] [box=307,4831,1061,36]: 네트워크 이그레스 가격 책정
+            - generic [ref=e833] [box=307,4883,1061,112]:
+              - paragraph [ref=e2586] [box=307,4883,1061,48]: Cloud SQL 인스턴스에서 전송하는 네트워크 트래픽의 요금은 트래픽의 대상에 따라 달라지고, 일부 경우에는 파트너의 참여 여부에 따라 달라지기도 합니다.
+              - paragraph [ref=e2587] [box=307,4947,1061,48]: 인터넷 이그레스는 로컬 서버를 사용하여 Cloud SQL에서 데이터를 읽는 경우와 같이 Cloud SQL 인스턴스에서 Google 제품이 아닌 클라이언트로 보내는 네트워크 트래픽입니다.
+          - region "네트워크 이그레스 가격 책정" [ref=e837] [box=307,5019,1061,351]:
+            - table [ref=e838] [box=308,5020,1059,349]:
+              - row [ref=e839] [box=308,5020,1059,49]:
+                - columnheader [ref=e840] [box=308,5020,758,49]:
+                  - paragraph [ref=e2588] [box=322,5034,730,20]: 목적지
+                - columnheader [ref=e843] [box=1066,5020,301,49]:
+                  - paragraph [ref=e2589] [box=1080,5034,273,20]: 가격(USD)
+              - rowgroup [ref=e846] [box=308,5069,1059,301]:
+                - row [ref=e847] [box=308,5069,1059,121]:
+                  - cell [ref=e848] [box=308,5069,758,121]:
+                    - paragraph [ref=e2590] [box=322,5083,730,20]: Compute Engine 인스턴스 및 Cloud SQL 리전 간 복제본
+                  - cell [ref=e850] [box=1066,5069,301,121]:
+                    - paragraph [ref=e2591] [box=1080,5083,273,20]: "동일 리전 내: 무료"
+                    - paragraph [ref=e2592] [box=1080,5119,273,20]: "북미 내 리전 간: $0.12/GiB"
+                    - paragraph [ref=e2593] [box=1080,5155,273,20]: "북미 외 리전 간: $0.12/GiB"
+                - row [ref=e854] [box=308,5189,1059,84]:
+                  - cell [ref=e855] [box=308,5189,758,84]:
+                    - paragraph [ref=e2594] [box=322,5203,730,20]: Google 제품(Compute Engine 및 Cloud SQL 리전 간 복제본 트래픽 제외)
+                  - cell [ref=e857] [box=1066,5189,301,84]:
+                    - paragraph [ref=e2595] [box=1080,5203,273,20]: "대륙 내: 무료"
+                    - paragraph [ref=e2596] [box=1080,5239,273,20]: "대륙 간: $0.12/GiB"
+                - row [ref=e860] [box=308,5273,1059,48]:
+                  - cell [ref=e861] [box=308,5273,758,48]:
+                    - paragraph [ref=e2597] [box=322,5287,730,20]:
+                      - link "Cloud Interconnect" [ref=e2598] [cursor=pointer] [box=322,5288,121,18]:
+                        - /url: https://cloud.google.com/network-connectivity/docs/interconnect
+                      - text: 를 사용한 인터넷 이그레스
+                  - cell [ref=e864] [box=1066,5273,301,48]:
+                    - paragraph [ref=e2599] [box=1080,5287,273,20]: $0.05/GiB
+                - row [ref=e866] [box=308,5321,1059,48]:
+                  - cell [ref=e867] [box=308,5321,758,48]:
+                    - paragraph [ref=e2600] [box=322,5335,730,20]: 인터넷 이그레스(Cloud Interconnect를 사용하지 않는 경우)
+                  - cell [ref=e869] [box=1066,5321,301,48]:
+                    - paragraph [ref=e2601] [box=1080,5335,273,20]: $0.19/GiB
+          - paragraph [ref=e2602] [box=307,5394,1061,20]:
+            - text: USD 외의 통화로 지불하는 경우
+            - link "Cloud Platform SKU" [ref=e2603] [cursor=pointer] [box=507,5395,124,18]:
+              - /url: https://cloud.google.com/skus/
+            - text: 에 해당 통화로 표기된 가격이 적용됩니다.
+          - generic [ref=e876] [box=307,5438,1061,372]:
+            - heading [level=3] [ref=e877] [box=307,5438,1061,36]:
+              - paragraph [ref=e2604] [box=307,5438,1061,36]: 인스턴스 가격 책정
+            - generic [ref=e881] [box=307,5490,1061,320]:
+              - paragraph [ref=e2605] [box=307,5490,1061,48]: 인스턴스 가격은 공유 코어 인스턴스에만 적용됩니다. 최대 96개의 vCPU와 624GiB의 메모리를 사용할 수 있는 전용 코어 인스턴스는 코어 수와 메모리 양을 기준으로 요금이 청구됩니다.
+              - paragraph [ref=e2606] [box=307,5554,1061,48]: 인스턴스 가격은 인스턴스 실행 시간에 따라 초 단위로 청구됩니다 (활성화 정책은 ALWAYS로 설정됨). Cloud SQL은 사용량의 시간 단위 배율로 초를 사용합니다. 즉, 사용량에 해당하는 초가 청구 가능한 분 단위로 집계됩니다. 자세한 내용은 부분 초 단위 청구를 참조하세요.
+              - paragraph [ref=e2607] [box=307,5618,1061,24]:
+                - emphasis [ref=e2608] [box=307,5620,21,20]: HA
+                - text: 가격은 고가용성을 위해 구성된 인스턴스(리전 인스턴스라고도 함)에 적용됩니다.
+                - link "고가용성 자세히 알아보기" [ref=e2609] [cursor=pointer] [box=909,5620,184,20]:
+                  - /url: https://cloud.google.com/sql/docs/mysql/high-availability
+              - paragraph [ref=e2610] [box=307,5658,1061,24]: "참고: 인스턴스 가격에는 약정 사용 할인이 적용되지 않습니다."
+              - paragraph [ref=e2611] [box=307,5698,1061,24]: 다음 표에서는 다음과 같은 작업을 수행할 수 있습니다.
+              - list [ref=e2612] [box=307,5738,1061,72]:
+                - listitem [ref=e2613] [box=347,5738,1021,24]: 드롭다운 메뉴에서 리전을 선택하여 해당 리전의 가격 확인
+                - listitem [ref=e2614] [box=347,5762,1021,24]: 슬라이더를 사용하여 월별 또는 시간별 가격 선택
+                - listitem [ref=e2615] [box=347,5786,1021,24]: 사용하려는 머신 유형을 찾아 가격 책정 세부정보 확인
+          - generic [ref=e893] [box=307,5834,1061,299]:
+            - generic [ref=e894] [box=307,5834,1061,56]:
+              - combobox [ref=e897] [cursor=pointer] [box=321,5846,320,32]:
+                - generic [box=337,5846,256,32]: Seoul (asia-northeast3)
+              - radiogroup "Duration" [ref=e900] [box=1170,5846,184,32]:
+                - generic [ref=e901] [box=1170,5846,184,32]:
+                  - radio "매시간" [checked] [ref=e902] [cursor=pointer] [box=1170,5846,92,32]
+                  - radio "매월" [ref=e910] [cursor=pointer] [box=1262,5846,92,32]
+            - region "인스턴스 가격 책정" [ref=e918] [box=307,5890,1061,243]:
+              - table [ref=e919] [box=308,5891,1059,241]:
+                - row [ref=e920] [box=308,5891,1059,49]:
+                  - columnheader [ref=e921] [box=308,5891,212,49]:
+                    - paragraph [ref=e2616] [box=322,5905,184,20]: 공유 코어 머신 유형
+                  - columnheader [ref=e924] [box=520,5891,212,49]:
+                    - paragraph [ref=e2617] [box=534,5905,184,20]: 가상 CPU
+                  - columnheader [ref=e927] [box=732,5891,212,49]:
+                    - paragraph [ref=e2618] [box=746,5905,184,20]: RAM (GiB)
+                  - columnheader [ref=e930] [box=943,5891,212,49]:
+                    - paragraph [ref=e2619] [box=957,5905,184,20]: 최대 스토리지 용량
+                  - columnheader [ref=e933] [box=1155,5891,212,49]:
+                    - paragraph [ref=e2620] [box=1169,5905,184,20]: 가격(USD)
+                - rowgroup [ref=e936] [box=308,5940,1059,193]:
+                  - row [ref=e2621] [box=308,5940,1059,49]:
+                    - cell [ref=e938] [box=308,5940,212,49]:
+                      - paragraph [ref=e2622] [box=322,5954,184,20]: db-f1-micro*
+                    - cell [ref=e940] [box=520,5940,212,49]:
+                      - paragraph [ref=e2623] [box=534,5954,184,20]: 공유
+                    - cell [ref=e942] [box=732,5940,212,49]:
+                      - paragraph [ref=e2624] [box=746,5954,184,20]: "0.6"
+                    - cell [ref=e944] [box=943,5940,212,49]:
+                      - paragraph [ref=e2625] [box=957,5954,184,20]: 3,062 GiB
+                    - cell "US$0.0137 / 1 hour" [ref=e2626] [box=1155,5940,212,49]
+                  - row [ref=e2627] [box=308,5988,1059,48]:
+                    - cell [ref=e948] [box=308,5988,212,48]:
+                      - paragraph [ref=e2628] [box=322,6002,184,20]: db-g1-small*
+                    - cell [ref=e950] [box=520,5988,212,48]:
+                      - paragraph [ref=e2629] [box=534,6002,184,20]: 공유
+                    - cell [ref=e952] [box=732,5988,212,48]:
+                      - paragraph [ref=e2630] [box=746,6002,184,20]: "1.7"
+                    - cell [ref=e954] [box=943,5988,212,48]:
+                      - paragraph [ref=e2631] [box=957,6002,184,20]: 3,062 GiB
+                    - cell "US$0.0455 / 1 hour" [ref=e2632] [box=1155,5988,212,48]
+                  - row [ref=e2633] [box=308,6036,1059,48]:
+                    - cell [ref=e958] [box=308,6036,212,48]:
+                      - paragraph [ref=e2634] [box=322,6050,184,20]: HA db-f1-micro*
+                    - cell [ref=e960] [box=520,6036,212,48]:
+                      - paragraph [ref=e2635] [box=534,6050,184,20]: 공유
+                    - cell [ref=e962] [box=732,6036,212,48]:
+                      - paragraph [ref=e2636] [box=746,6050,184,20]: "0.6"
+                    - cell [ref=e964] [box=943,6036,212,48]:
+                      - paragraph [ref=e2637] [box=957,6050,184,20]: 3,062 GiB
+                    - cell "US$0.0273 / 1 hour" [ref=e2638] [box=1155,6036,212,48]
+                  - row [ref=e2639] [box=308,6084,1059,48]:
+                    - cell [ref=e968] [box=308,6084,212,48]:
+                      - paragraph [ref=e2640] [box=322,6098,184,20]: HA db-g1-small*
+                    - cell [ref=e970] [box=520,6084,212,48]:
+                      - paragraph [ref=e2641] [box=534,6098,184,20]: 공유
+                    - cell [ref=e972] [box=732,6084,212,48]:
+                      - paragraph [ref=e2642] [box=746,6098,184,20]: "1.7"
+                    - cell [ref=e974] [box=943,6084,212,48]:
+                      - paragraph [ref=e2643] [box=957,6098,184,20]: 3,062 GiB
+                    - cell "US$0.091 / 1 hour" [ref=e2644] [box=1155,6084,212,48]
+          - generic [ref=e977] [box=307,6157,1061,56]:
+            - paragraph [ref=e2645] [box=307,6157,1061,20]:
+              - text: USD 외의 통화로 지불하는 경우
+              - link "Cloud Platform SKU" [ref=e2646] [cursor=pointer] [box=507,6158,124,18]:
+                - /url: https://cloud.google.com/skus/
+              - text: 에 해당 통화로 표기된 가격이 적용됩니다.
+            - paragraph [ref=e2647] [box=307,6193,1061,20]:
+              - text: "*공유 CPU 머신 유형 (db-f1-micro 및 db-g1-small)은"
+              - link "Cloud SQL SLA" [ref=e2648] [cursor=pointer] [box=641,6194,97,18]:
+                - /url: https://cloud.google.com/sql/sla
+              - text: 에 포함되지 않습니다.
+          - generic [ref=e984] [box=307,6237,1061,204]:
+            - heading [level=3] [ref=e985] [box=307,6237,1061,36]:
+              - paragraph [ref=e2649] [box=307,6237,1061,36]: 부분 초 단위 청구
+            - generic [ref=e989] [box=307,6289,1061,152]:
+              - paragraph [ref=e2650] [box=307,6289,1061,24]: 밀리초 사용량은 초 단위로 올림됩니다. 사용량이 0.5초 미만(499ms 이하)인 경우 0으로 내림되며 청구 가능 사용량으로 합산되지 않습니다.
+              - paragraph [ref=e2651] [box=307,6329,1061,24]: 예를 들면 다음과 같습니다.
+              - list [ref=e2652] [box=307,6369,1061,72]:
+                - listitem [ref=e2653] [box=347,6369,1021,24]: 인스턴스를 499ms 동안 사용하면 해당 초에 대해서는 요금이 청구되지 않습니다.
+                - listitem [ref=e2654] [box=347,6393,1021,24]: 500ms 또는 1.49초 동안 인스턴스를 사용하면 두 경우 모두 1초에 대한 요금이 청구됩니다.
+                - listitem [ref=e2655] [box=347,6417,1021,24]: 인스턴스를 1.5초 또는 2.49초 동안 사용하면 두 경우 모두 2초에 대한 요금이 청구됩니다.
+          - generic [ref=e998] [box=307,6465,1061,204]:
+            - heading [level=3] [ref=e999] [box=307,6465,1061,36]:
+              - paragraph [ref=e2656] [box=307,6465,1061,36]: 서버리스 내보내기 가격 책정
+            - generic [ref=e1003] [box=307,6517,1061,152]:
+              - paragraph [ref=e2657] [box=307,6517,1061,24]: 서버리스 내보내기 가격은 인스턴스가 위치한 리전에 따라 다릅니다. 가격표의 드롭다운을 사용해 리전을 선택하세요.
+              - paragraph [ref=e2658] [box=307,6557,1061,72]: "참고: 약정 사용 할인은 서버리스 내보내기 가격에 적용되지 않습니다. Cloud SQL 인스턴스의 하위 집합을 자주 내보내는 경우 (예: 데이터베이스, 테이블 또는 쿼리 파라미터 사용) 기본 인스턴스에 대한 읽기 복제본을 만들고 해당 인스턴스에서 내보내기를 수행하는 것이 비용 효율적입니다. 내보내기가 데이터베이스에 미치는 영향을 방지하고, 각 내보내기가 아닌 읽기 복제본에 대해서만 비용을 지불하므로 비용을 절감할 수 있습니다."
+              - paragraph [ref=e2659] [box=307,6645,1061,24]: 다음 표에서는 드롭다운 메뉴에서 리전을 선택하여 해당 리전에 대한 가격을 확인할 수 있습니다.
+          - generic [ref=e1007] [box=307,6693,1061,155]:
+            - combobox [ref=e1011] [cursor=pointer] [box=321,6705,320,32]:
+              - generic [box=337,6705,256,32]: Seoul (asia-northeast3)
+            - region "서버리스 내보내기 가격 책정" [ref=e1013] [box=307,6749,1061,99]:
+              - table [ref=e1014] [box=308,6750,1059,97]:
+                - row [ref=e1015] [box=308,6750,1059,49]:
+                  - columnheader "항목" [ref=e1016] [box=308,6750,566,49]
+                  - columnheader [ref=e1018] [box=874,6750,493,49]:
+                    - paragraph [ref=e2660] [box=888,6764,465,20]: 가격(USD)
+                - rowgroup [ref=e1021] [box=308,6799,1059,49]:
+                  - row [ref=e2661] [box=308,6799,1059,49]:
+                    - cell [ref=e1023] [box=308,6799,566,49]:
+                      - paragraph [ref=e2662] [box=322,6813,538,20]: 서버리스 내보내기 가격 책정
+                    - cell "US$0.013 / 1 gibibyte" [ref=e2663] [box=874,6799,493,49]
+          - paragraph [ref=e2664] [box=307,6872,1061,40]: "참고: GiB당 가격은 오프로드 인스턴스의 디스크 크기를 기준으로 계산되며, 이는 기본 인스턴스의 디스크 크기와 동일합니다. 이 가격은 내보낸 데이터 양을 기준으로 하지 않습니다."
+          - generic [ref=e1030] [box=307,6936,1061,100]:
+            - heading [level=3] [ref=e1031] [box=307,6936,1061,36]:
+              - paragraph [ref=e2665] [box=307,6936,1061,36]: Cloud DNS 가격 책정
+            - paragraph [ref=e2666] [box=307,6988,1061,48]:
+              - text: Cloud DNS 가격 책정에 따라 매월 영역당 요금(영역의 사용 여부와 무관) 및 영역에 대한 쿼리 비용이 부과됩니다. 자세한 내용은
+              - link "Cloud DNS 가격 책정" [ref=e2667] [cursor=pointer] [box=1211,6990,151,20]:
+                - /url: https://cloud.google.com/dns/pricing
+              - text: 을 참조하세요.
+          - generic [ref=e1040] [box=307,7060,1061,436]:
+            - heading [level=3] [ref=e1041] [box=307,7060,1061,36]:
+              - paragraph [ref=e2668] [box=307,7060,1061,36]: 연장 지원 가격
+            - generic [ref=e1045] [box=307,7112,1061,384]:
+              - paragraph [ref=e2669] [box=307,7112,1061,48]: "참고: 2025년 2월 1일부터 2025년 4월 30일까지 Google에서는 연장 지원 요금이 면제됩니다. 2025년 5월 1일부터 지원 종료 (EOL)에 도달한 메이저 버전에서 실행되는 모든 인스턴스에 연장 지원 요금이 청구됩니다."
+              - paragraph [ref=e2670] [box=307,7176,1061,48]:
+                - text: 연장 지원 가격 책정은 연장 지원 중인 주 버전을 실행하는 Cloud SQL 인스턴스에 적용됩니다. Cloud SQL 주 버전의 연장 지원 타임라인은
+                - link "데이터베이스 버전 정책 문서" [ref=e2671] [cursor=pointer] [box=307,7178,1053,44]:
+                  - /url: https://cloud.google.com/sql/docs/db-versions
+                - text: 를 참고하세요.
+              - paragraph [ref=e2672] [box=307,7240,1061,96]:
+                - text: 전용 코어 인스턴스의 경우 연장 지원은 시간당 vCPU당 가격이 책정되며 인스턴스가 실행되는 모든 초에 대해 요금이 청구됩니다. 공유 코어 인스턴스의 경우 연장 지원은 인스턴스당 시간당 가격이 책정되며 인스턴스가 실행되는 매초마다 요금이 청구됩니다. 연장 지원은 일반 인스턴스 가격 책정 외에 추가로 청구됩니다. 자세한 내용은
+                - link "부분 초 단위 청구" [ref=e2673] [cursor=pointer] [box=551,7290,124,20]:
+                  - /url: /sql/pricing#billing-on-partial-seconds
+                - text: 를 참조하세요. 가격은 인스턴스가 위치한 리전에 따라 다릅니다. 가격표의 드롭다운 메뉴에서 리전을 선택하세요.
+              - paragraph [ref=e2674] [box=307,7352,1061,24]: 읽기 복제본은 독립 실행형 인스턴스와 동일한 요금이 부과됩니다.
+              - paragraph [ref=e2675] [box=307,7392,1061,24]:
+                - text: HA 가격은 고가용성을 위해 구성된 인스턴스(리전 인스턴스라고도 함)에 적용됩니다.
+                - link "고가용성 자세히 알아보기" [ref=e2676] [cursor=pointer] [box=909,7394,184,20]:
+                  - /url: https://cloud.google.com/sql/docs/mysql/high-availability
+              - paragraph [ref=e2677] [box=307,7432,1061,24]: "참고: 약정 사용 할인은 확장 지원 가격에 적용되지 않습니다."
+              - paragraph [ref=e2678] [box=307,7472,1061,24]: 다음 표에서는 드롭다운 메뉴에서 리전을 선택하여 해당 리전에 대한 가격을 확인할 수 있습니다.
+          - generic [ref=e1056] [box=307,7520,1061,395]:
+            - generic [ref=e1057] [box=307,7520,1061,56]:
+              - combobox [ref=e1060] [cursor=pointer] [box=321,7532,320,32]:
+                - generic [box=337,7532,256,32]: Seoul (asia-northeast3)
+              - radiogroup "Duration" [ref=e1063] [box=1170,7532,184,32]:
+                - generic [ref=e1064] [box=1170,7532,184,32]:
+                  - radio "매시간" [checked] [ref=e1065] [cursor=pointer] [box=1170,7532,92,32]
+                  - radio "매월" [ref=e1073] [cursor=pointer] [box=1262,7532,92,32]
+            - region "연장 지원 가격" [ref=e1081] [box=307,7576,1061,339]:
+              - table [ref=e1082] [box=308,7577,1059,337]:
+                - row [ref=e1083] [box=308,7577,1059,49]:
+                  - columnheader [ref=e1084] [box=308,7577,340,49]:
+                    - paragraph [ref=e2679] [box=322,7591,312,20]: 연장 지원 가격
+                  - columnheader [ref=e1087] [box=648,7577,378,49]:
+                    - paragraph [ref=e2680] [box=662,7591,350,20]: 1년 차 및 2년 차 가격 (USD)
+                  - columnheader [ref=e1090] [box=1027,7577,340,49]:
+                    - paragraph [ref=e2681] [box=1041,7591,312,20]: 3년 차 가격 (USD)
+                - rowgroup [ref=e1093] [box=308,7626,1059,289]:
+                  - row [ref=e2682] [box=308,7626,1059,49]:
+                    - cell [ref=e1095] [box=308,7626,340,49]:
+                      - paragraph [ref=e2683] [box=322,7640,312,20]: vCPUs
+                    - cell "US$0.091 / 1 hour" [ref=e2684] [box=648,7626,378,49]
+                    - cell "US$0.182 / 1 hour" [ref=e2685] [box=1027,7626,340,49]
+                  - row [ref=e2686] [box=308,7674,1059,48]:
+                    - cell [ref=e1100] [box=308,7674,340,48]:
+                      - paragraph [ref=e2687] [box=322,7688,312,20]: HA vCPU
+                    - cell "US$0.182 / 1 hour" [ref=e2688] [box=648,7674,378,48]
+                    - cell "US$0.364 / 1 hour" [ref=e2689] [box=1027,7674,340,48]
+                  - row [ref=e2690] [box=308,7722,1059,48]:
+                    - cell [ref=e1105] [box=308,7722,340,48]:
+                      - paragraph [ref=e2691] [box=322,7736,312,20]: db-f1-micro
+                    - cell "US$0.0234 / 1 hour" [ref=e2692] [box=648,7722,378,48]
+                    - cell "US$0.0455 / 1 hour" [ref=e2693] [box=1027,7722,340,48]
+                  - row [ref=e2694] [box=308,7770,1059,48]:
+                    - cell [ref=e1110] [box=308,7770,340,48]:
+                      - paragraph [ref=e2695] [box=322,7784,312,20]: HA db-f1-micro
+                    - cell "US$0.0455 / 1 hour" [ref=e2696] [box=648,7770,378,48]
+                    - cell "US$0.091 / 1 hour" [ref=e2697] [box=1027,7770,340,48]
+                  - row [ref=e2698] [box=308,7818,1059,48]:
+                    - cell [ref=e1115] [box=308,7818,340,48]:
+                      - paragraph [ref=e2699] [box=322,7832,312,20]: db-g1-small
+                    - cell "US$0.0455 / 1 hour" [ref=e2700] [box=648,7818,378,48]
+                    - cell "US$0.091 / 1 hour" [ref=e2701] [box=1027,7818,340,48]
+                  - row [ref=e2702] [box=308,7866,1059,48]:
+                    - cell [ref=e1120] [box=308,7866,340,48]:
+                      - paragraph [ref=e2703] [box=322,7880,312,20]: HA db-g1-small
+                    - cell "US$0.091 / 1 hour" [ref=e2704] [box=648,7866,378,48]
+                    - cell "US$0.182 / 1 hour" [ref=e2705] [box=1027,7866,340,48]
+          - paragraph [ref=e2706] [box=307,7939,1061,20]: 연장 지원 가격
+          - generic [ref=e1128] [box=307,7983,1061,148]:
+            - heading [level=3] [ref=e1129] [box=307,7983,1061,36]:
+              - paragraph [ref=e2707] [box=307,7983,1061,36]: Cloud SQL 무료 체험판
+            - paragraph [ref=e2708] [box=307,8035,1061,96]:
+              - text: Cloud SQL 무료 체험을 통해 실제 시나리오에서 Cloud SQL의 성능을 평가하고 체험 기간 동안 Cloud SQL 기능과 성능을 무료로 사용해 볼 수 있습니다. 자세한 내용은
+              - link "Cloud SQL 무료 체험판 문서 페이지" [ref=e2709] [cursor=pointer] [box=435,8061,254,20]:
+                - /url: https://cloud.google.com/sql/docs/mysql/free-trial-instance
+              - text: 를 참조하세요. 무료 체험판 인스턴스에서 유료 인스턴스로 업그레이드하면 무료 체험 기간이 지난 후에도 리소스를 계속 사용하고 무료 체험판 제한을 없앨 수 있습니다. 무료 체험판을 유료 인스턴스로 업그레이드하기로 선택한 경우 이 페이지의 가격 책정에 따라 요금이 청구됩니다.
+        - generic [ref=e1136] [box=307,8167,1061,6693]:
+          - generic [ref=e1139] [box=307,8167,1061,188]:
+            - heading "SQL Server 가격 책정" [level=2] [ref=e1140] [box=307,8167,1061,36]
+            - generic [ref=e1143] [box=307,8219,1061,136]:
+              - paragraph [ref=e2710] [box=307,8219,1061,24]: SQL Server용 Cloud SQL은 다음 요금으로 구성됩니다.
+              - list [ref=e2711] [box=307,8259,1061,96]:
+                - listitem [ref=e2712] [box=347,8259,1021,24]:
+                  - link "CPU 및 메모리 가격 책정" [ref=e2713] [cursor=pointer] [box=347,8261,176,20]:
+                    - /url: /sql/pricing#cpu-and-memory-pricing
+                - listitem [ref=e2714] [box=347,8283,1021,24]:
+                  - link "스토리지 및 네트워킹 가격 책정" [ref=e2715] [cursor=pointer] [box=347,8285,224,20]:
+                    - /url: /sql/pricing#storage-and-networking-2
+                - listitem [ref=e2716] [box=347,8307,1021,24]:
+                  - link "라이선스" [ref=e2717] [cursor=pointer] [box=347,8309,64,20]:
+                    - /url: /sql/pricing#licensing-2
+                - listitem [ref=e2718] [box=347,8331,1021,24]:
+                  - link "Cloud DNS 가격 책정" [ref=e2719] [cursor=pointer] [box=347,8333,151,20]:
+                    - /url: /sql/pricing#cloud-dns-pricing-2
+          - generic [ref=e1156] [box=307,8379,1061,420]:
+            - heading [level=3] [ref=e1157] [box=307,8379,1061,36]:
+              - paragraph [ref=e2720] [box=307,8379,1061,36]: CPU 및 메모리 가격 책정
+            - generic [ref=e1161] [box=307,8431,1061,368]:
+              - paragraph [ref=e2721] [box=307,8431,1061,72]: 전용 코어 인스턴스의 경우 원하는 CPU 수와 메모리 양(CPU는 최대 96개, 메모리는 최대 624GiB)을 선택합니다. Cloud SQL Enterprise Plus 버전 인스턴스의 경우 성능 최적화 머신 (최대 128개의 CPU와 864GiB의 메모리)과 메모리 최적화 머신 (최대 16개의 CPU와 512GiB의 메모리) 중에서 선택할 수 있습니다. CPU 및 메모리 가격은 인스턴스가 위치한 리전에 따라 다릅니다. 가격표의 드롭다운 메뉴에서 리전을 선택하세요.
+              - paragraph [ref=e2722] [box=307,8519,1061,24]: 읽기 복제본 및 장애 조치 복제본은 독립 실행형 인스턴스와 동일한 요금이 부과됩니다.
+              - paragraph [ref=e2723] [box=307,8559,1061,24]:
+                - emphasis [ref=e2724] [box=307,8561,21,20]: HA
+                - text: 가격은 고가용성을 위해 구성된 인스턴스(리전 인스턴스라고도 함)에 적용됩니다.
+                - link "고가용성 자세히 알아보기" [ref=e2725] [cursor=pointer] [box=909,8561,184,20]:
+                  - /url: https://cloud.google.com/sql/docs/mysql/high-availability
+              - paragraph [ref=e2726] [box=307,8599,1061,72]:
+                - text: Cloud SQL은 또한 1년 또는 3년 기간 동안 특정 리전의 데이터베이스 인스턴스를 계속 사용하겠다는 약정의 대가로 대폭 할인된 가격을 제공하는 약정 사용 할인 (CUD)을 제공합니다. 이 페이지의 가격표에서 CUD 가격은 약정으로 표시됩니다. 이러한 약정에 대한 자세한 내용은
+                - link "약정 사용 할인" [ref=e2727] [cursor=pointer] [box=1194,8625,104,20]:
+                  - /url: https://docs.cloud.google.com/sql/cud
+                - text: 을 참조하세요.
+              - paragraph [ref=e2728] [box=307,8687,1061,24]: 아래 표에서 다음을 의미합니다.
+              - list [ref=e2729] [box=307,8727,1061,72]:
+                - listitem [ref=e2730] [box=347,8727,1021,24]: 드롭다운 메뉴에서 리전을 선택하여 해당 리전의 가격 확인
+                - listitem [ref=e2731] [box=347,8751,1021,24]: 슬라이더를 사용하여 월별 또는 시간별 가격 선택
+                - listitem [ref=e2732] [box=347,8775,1021,24]: 종량제, 1년, 3년 약정의 가격 책정 비교
+          - heading [level=3] [ref=e1177] [box=307,8823,1061,36]:
+            - paragraph [ref=e2733] [box=307,8823,1061,36]: Enterprise 버전 범용 머신 시리즈
+          - generic [ref=e1180] [box=307,8883,1061,311]:
+            - generic [ref=e1181] [box=307,8883,1061,56]:
+              - combobox [ref=e1184] [cursor=pointer] [box=321,8895,320,32]:
+                - generic [box=337,8895,256,32]: Seoul (asia-northeast3)
+              - generic [ref=e1186] [box=657,8895,697,32]:
+                - generic [ref=e1187] [box=965,8895,172,32]:
+                  - text: 할인 옵션 표시
+                  - switch "Show discount options" [checked] [ref=e1190] [cursor=pointer] [box=1085,8895,52,32]
+                - radiogroup "Duration" [ref=e1195] [box=1153,8895,201,32]:
+                  - generic [ref=e1196] [box=1170,8895,184,32]:
+                    - radio "매시간" [checked] [ref=e1197] [cursor=pointer] [box=1170,8895,92,32]
+                    - radio "매월" [ref=e1205] [cursor=pointer] [box=1262,8895,92,32]
+            - region "Enterprise 버전 범용 머신 시리즈" [ref=e1213] [box=307,8939,1061,255]:
+              - table [ref=e1214] [box=308,8940,1059,253]:
+                - row [ref=e1215] [box=308,8940,1059,61]:
+                  - columnheader [ref=e1216] [box=308,8940,209,61]
+                  - columnheader [ref=e1217] [box=517,8940,238,61]:
+                    - generic [ref=e1218] [box=531,8954,210,32]:
+                      - paragraph [ref=e2734] [box=531,8960,67,18]: 가격(USD)
+                      - superscript [ref=e1220] [box=598,8958,5,13]: "*"
+                      - button "tooltip" [ref=e1222] [cursor=pointer] [box=603,8954,32,32]:
+                        - generic [aria-hidden] [ref=e1224] [box=609,8960,20,20]: info
+                  - columnheader [ref=e1226] [box=755,8940,305,61]:
+                    - generic [ref=e1227] [box=769,8954,277,32]:
+                      - text: Cloud SQL CUD - 1 Year
+                      - superscript [ref=e1228] [box=924,8958,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=e1230] [cursor=pointer] [box=971,8954,32,32]:
+                        - generic [aria-hidden] [ref=e1232] [box=977,8960,20,20]: info
+                  - columnheader [ref=e1234] [box=1060,8940,307,61]:
+                    - generic [ref=e1235] [box=1074,8954,279,32]:
+                      - text: Cloud SQL CUD - 3 Year
+                      - superscript [ref=e1236] [box=1231,8958,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=e1238] [cursor=pointer] [box=1278,8954,32,32]:
+                        - generic [aria-hidden] [ref=e1240] [box=1284,8960,20,20]: info
+                - rowgroup [ref=e1242] [box=308,9001,1059,193]:
+                  - row [ref=e2735] [box=308,9001,1059,49]:
+                    - cell [ref=e1244] [box=308,9001,209,49]:
+                      - paragraph [ref=e2736] [box=322,9015,181,20]: vCPUs
+                    - cell "US$0.0537 / 1 hour" [ref=e2737] [box=517,9001,238,49]
+                    - cell "US$0.040275 / 1 hour" [ref=e2738] [box=755,9001,305,49]
+                    - cell "US$0.025776 / 1 hour" [ref=e2739] [box=1060,9001,307,49]
+                  - row [ref=e2740] [box=308,9049,1059,48]:
+                    - cell [ref=e1250] [box=308,9049,209,48]:
+                      - paragraph [ref=e2741] [box=322,9063,181,20]: 메모리
+                    - cell "US$0.0091 / 1 gibibyte hour" [ref=e2742] [box=517,9049,238,48]
+                    - cell "US$0.006825 / 1 gibibyte hour" [ref=e2743] [box=755,9049,305,48]
+                    - cell "US$0.004368 / 1 gibibyte hour" [ref=e2744] [box=1060,9049,307,48]
+                  - row [ref=e2745] [box=308,9097,1059,48]:
+                    - cell [ref=e1256] [box=308,9097,209,48]:
+                      - paragraph [ref=e2746] [box=322,9111,181,20]: HA vCPU
+                    - cell "US$0.10738 / 1 hour" [ref=e2747] [box=517,9097,238,48]
+                    - cell "US$0.080535 / 1 hour" [ref=e2748] [box=755,9097,305,48]
+                    - cell "US$0.0515424 / 1 hour" [ref=e2749] [box=1060,9097,307,48]
+                  - row [ref=e2750] [box=308,9145,1059,48]:
+                    - cell [ref=e1262] [box=308,9145,209,48]:
+                      - paragraph [ref=e2751] [box=322,9159,181,20]: HA 메모리
+                    - cell "US$0.0182 / 1 gibibyte hour" [ref=e2752] [box=517,9145,238,48]
+                    - cell "US$0.01365 / 1 gibibyte hour" [ref=e2753] [box=755,9145,305,48]
+                    - cell "US$0.008736 / 1 gibibyte hour" [ref=e2754] [box=1060,9145,307,48]
+          - generic [ref=e1267] [box=307,9218,1061,40]:
+            - generic [ref=e1268] [box=307,9218,1061,20]:
+              - superscript [ref=e1269] [box=307,9218,5,13]: "*"
+              - text: 각 소비 모델에는 고유 ID가 있습니다. 소비 모델 할인을 받으려면 선택해야 할 수 있습니다. 자세히 알아보려면
+              - link "여기" [ref=e1270] [cursor=pointer] [box=995,9219,28,18]:
+                - /url: https://cloud.google.com/docs/cuds-multiprice#how-to-opt-in
+              - text: 를 클릭하세요.
+            - paragraph [ref=e2755] [box=307,9238,1061,20]:
+              - text: USD 외의 통화로 지불하는 경우
+              - link "Cloud Platform SKU" [ref=e2756] [cursor=pointer] [box=507,9239,124,18]:
+                - /url: https://cloud.google.com/skus/
+              - text: 에 해당 통화로 표기된 가격이 적용됩니다.
+          - heading [level=3] [ref=e1276] [box=307,9282,1061,36]:
+            - paragraph [ref=e2757] [box=307,9282,1061,36]: Enterprise 버전 - N4 머신 시리즈
+          - generic [ref=e1279] [box=307,9342,1061,311]:
+            - generic [ref=e1280] [box=307,9342,1061,56]:
+              - combobox [ref=e1283] [cursor=pointer] [box=321,9354,320,32]:
+                - generic [box=337,9354,256,32]: Seoul (asia-northeast3)
+              - generic [ref=e1285] [box=657,9354,697,32]:
+                - generic [ref=e1286] [box=965,9354,172,32]:
+                  - text: 할인 옵션 표시
+                  - switch "Show discount options" [checked] [ref=e1289] [cursor=pointer] [box=1085,9354,52,32]
+                - radiogroup "Duration" [ref=e1294] [box=1153,9354,201,32]:
+                  - generic [ref=e1295] [box=1170,9354,184,32]:
+                    - radio "매시간" [checked] [ref=e1296] [cursor=pointer] [box=1170,9354,92,32]
+                    - radio "매월" [ref=e1304] [cursor=pointer] [box=1262,9354,92,32]
+            - region "Enterprise 버전 - N4 머신 시리즈" [ref=e1312] [box=307,9398,1061,255]:
+              - table [ref=e1313] [box=308,9399,1059,253]:
+                - row [ref=e1314] [box=308,9399,1059,61]:
+                  - columnheader [ref=e1315] [box=308,9399,209,61]
+                  - columnheader [ref=e1316] [box=517,9399,238,61]:
+                    - generic [ref=e1317] [box=531,9413,210,32]:
+                      - paragraph [ref=e2758] [box=531,9419,67,18]: 가격(USD)
+                      - superscript [ref=e1319] [box=598,9417,5,13]: "*"
+                      - button "tooltip" [ref=e1321] [cursor=pointer] [box=603,9413,32,32]:
+                        - generic [aria-hidden] [ref=e1323] [box=609,9419,20,20]: info
+                  - columnheader [ref=e1325] [box=755,9399,305,61]:
+                    - generic [ref=e1326] [box=769,9413,277,32]:
+                      - text: Cloud SQL CUD - 1 Year
+                      - superscript [ref=e1327] [box=924,9417,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=e1329] [cursor=pointer] [box=971,9413,32,32]:
+                        - generic [aria-hidden] [ref=e1331] [box=977,9419,20,20]: info
+                  - columnheader [ref=e1333] [box=1060,9399,307,61]:
+                    - generic [ref=e1334] [box=1074,9413,279,32]:
+                      - text: Cloud SQL CUD - 3 Year
+                      - superscript [ref=e1335] [box=1231,9417,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=e1337] [cursor=pointer] [box=1278,9413,32,32]:
+                        - generic [aria-hidden] [ref=e1339] [box=1284,9419,20,20]: info
+                - rowgroup [ref=e1341] [box=308,9460,1059,193]:
+                  - row [ref=e2759] [box=308,9460,1059,49]:
+                    - cell [ref=e1343] [box=308,9460,209,49]:
+                      - paragraph [ref=e2760] [box=322,9474,181,20]: vCPUs
+                    - cell "US$0.05369 / 1 hour" [ref=e2761] [box=517,9460,238,49]
+                    - cell "US$0.0402675 / 1 hour" [ref=e2762] [box=755,9460,305,49]
+                    - cell "US$0.0257712 / 1 hour" [ref=e2763] [box=1060,9460,307,49]
+                  - row [ref=e2764] [box=308,9508,1059,48]:
+                    - cell [ref=e1349] [box=308,9508,209,48]:
+                      - paragraph [ref=e2765] [box=322,9522,181,20]: 메모리
+                    - cell "US$0.0091 / 1 gibibyte hour" [ref=e2766] [box=517,9508,238,48]
+                    - cell "US$0.006825 / 1 gibibyte hour" [ref=e2767] [box=755,9508,305,48]
+                    - cell "US$0.004368 / 1 gibibyte hour" [ref=e2768] [box=1060,9508,307,48]
+                  - row [ref=e2769] [box=308,9556,1059,48]:
+                    - cell [ref=e1355] [box=308,9556,209,48]:
+                      - paragraph [ref=e2770] [box=322,9570,181,20]: HA vCPU
+                    - cell "US$0.10738 / 1 hour" [ref=e2771] [box=517,9556,238,48]
+                    - cell "US$0.080535 / 1 hour" [ref=e2772] [box=755,9556,305,48]
+                    - cell "US$0.0515424 / 1 hour" [ref=e2773] [box=1060,9556,307,48]
+                  - row [ref=e2774] [box=308,9604,1059,48]:
+                    - cell [ref=e1361] [box=308,9604,209,48]:
+                      - paragraph [ref=e2775] [box=322,9618,181,20]: HA 메모리
+                    - cell "US$0.0182 / 1 gibibyte hour" [ref=e2776] [box=517,9604,238,48]
+                    - cell "US$0.01365 / 1 gibibyte hour" [ref=e2777] [box=755,9604,305,48]
+                    - cell "US$0.008736 / 1 gibibyte hour" [ref=e2778] [box=1060,9604,307,48]
+          - generic [ref=e1366] [box=307,9677,1061,40]:
+            - generic [ref=e1367] [box=307,9677,1061,20]:
+              - superscript [ref=e1368] [box=307,9677,5,13]: "*"
+              - text: 각 소비 모델에는 고유 ID가 있습니다. 소비 모델 할인을 받으려면 선택해야 할 수 있습니다. 자세히 알아보려면
+              - link "여기" [ref=e1369] [cursor=pointer] [box=995,9678,28,18]:
+                - /url: https://cloud.google.com/docs/cuds-multiprice#how-to-opt-in
+              - text: 를 클릭하세요.
+            - paragraph [ref=e2779] [box=307,9697,1061,20]:
+              - text: USD 외의 통화로 지불하는 경우
+              - link "Cloud Platform SKU" [ref=e2780] [cursor=pointer] [box=507,9698,124,18]:
+                - /url: https://cloud.google.com/skus/
+              - text: 에 해당 통화로 표기된 가격이 적용됩니다.
+          - heading [level=3] [ref=e1375] [box=307,9741,1061,36]:
+            - paragraph [ref=e2781] [box=307,9741,1061,36]: Enterprise Plus 버전 - C4 머신 시리즈
+          - generic [ref=e1378] [box=307,9801,1061,407]:
+            - generic [ref=e1379] [box=307,9801,1061,56]:
+              - combobox [ref=e1382] [cursor=pointer] [box=321,9813,320,32]:
+                - generic [box=337,9813,256,32]: Seoul (asia-northeast3)
+              - generic [ref=e1384] [box=657,9813,697,32]:
+                - generic [ref=e1385] [box=965,9813,172,32]:
+                  - text: 할인 옵션 표시
+                  - switch "Show discount options" [checked] [ref=e1388] [cursor=pointer] [box=1085,9813,52,32]
+                - radiogroup "Duration" [ref=e1393] [box=1153,9813,201,32]:
+                  - generic [ref=e1394] [box=1170,9813,184,32]:
+                    - radio "매시간" [checked] [ref=e1395] [cursor=pointer] [box=1170,9813,92,32]
+                    - radio "매월" [ref=e1403] [cursor=pointer] [box=1262,9813,92,32]
+            - region "Enterprise Plus 버전 - C4 머신 시리즈" [ref=e1411] [box=307,9857,1061,351]:
+              - table [ref=e1412] [box=308,9858,1059,349]:
+                - row [ref=e1413] [box=308,9858,1059,61]:
+                  - columnheader [ref=e1414] [box=308,9858,204,61]
+                  - columnheader [ref=e1415] [box=512,9858,272,61]:
+                    - generic [ref=e1416] [box=526,9872,244,32]:
+                      - paragraph [ref=e2782] [box=526,9878,67,18]: 가격(USD)
+                      - superscript [ref=e1418] [box=592,9876,5,13]: "*"
+                      - button "tooltip" [ref=e1420] [cursor=pointer] [box=597,9872,32,32]:
+                        - generic [aria-hidden] [ref=e1422] [box=603,9878,20,20]: info
+                  - columnheader [ref=e1424] [box=783,9858,291,61]:
+                    - generic [ref=e1425] [box=797,9872,263,32]:
+                      - text: Cloud SQL CUD - 1 Year
+                      - superscript [ref=e1426] [box=952,9876,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=e1428] [cursor=pointer] [box=999,9872,32,32]:
+                        - generic [aria-hidden] [ref=e1430] [box=1005,9878,20,20]: info
+                  - columnheader [ref=e1432] [box=1074,9858,293,61]:
+                    - generic [ref=e1433] [box=1088,9872,265,32]:
+                      - text: Cloud SQL CUD - 3 Year
+                      - superscript [ref=e1434] [box=1245,9876,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=e1436] [cursor=pointer] [box=1292,9872,32,32]:
+                        - generic [aria-hidden] [ref=e1438] [box=1298,9878,20,20]: info
+                - rowgroup [ref=e1440] [box=308,9919,1059,289]:
+                  - row [ref=e2783] [box=308,9919,1059,49]:
+                    - cell [ref=e1442] [box=308,9919,204,49]:
+                      - paragraph [ref=e2784] [box=322,9933,176,20]: vCPUs
+                    - cell "US$0.0702 / 1 hour" [ref=e2785] [box=512,9919,272,49]
+                    - cell "US$0.05265 / 1 hour" [ref=e2786] [box=783,9919,291,49]
+                    - cell "US$0.033696 / 1 hour" [ref=e2787] [box=1074,9919,293,49]
+                  - row [ref=e2788] [box=308,9967,1059,48]:
+                    - cell [ref=e1448] [box=308,9967,204,48]:
+                      - paragraph [ref=e2789] [box=322,9981,176,20]: 메모리
+                    - cell "US$0.0117 / 1 gibibyte hour" [ref=e2790] [box=512,9967,272,48]
+                    - cell "US$0.008775 / 1 gibibyte hour" [ref=e2791] [box=783,9967,291,48]
+                    - cell "US$0.005616 / 1 gibibyte hour" [ref=e2792] [box=1074,9967,293,48]
+                  - row [ref=e2793] [box=308,10015,1059,48]:
+                    - cell [ref=e1454] [box=308,10015,204,48]:
+                      - paragraph [ref=e2794] [box=322,10029,176,20]: HA vCPU
+                    - cell "US$0.1404 / 1 hour" [ref=e2795] [box=512,10015,272,48]
+                    - cell "US$0.1053 / 1 hour" [ref=e2796] [box=783,10015,291,48]
+                    - cell "US$0.067392 / 1 hour" [ref=e2797] [box=1074,10015,293,48]
+                  - row [ref=e2798] [box=308,10063,1059,48]:
+                    - cell [ref=e1460] [box=308,10063,204,48]:
+                      - paragraph [ref=e2799] [box=322,10077,176,20]: HA 메모리
+                    - cell "US$0.0234 / 1 gibibyte hour" [ref=e2800] [box=512,10063,272,48]
+                    - cell "US$0.01755 / 1 gibibyte hour" [ref=e2801] [box=783,10063,291,48]
+                    - cell "US$0.011232 / 1 gibibyte hour" [ref=e2802] [box=1074,10063,293,48]
+                  - row [ref=e2803] [box=308,10111,1059,48]:
+                    - cell [ref=e1466] [box=308,10111,204,48]:
+                      - paragraph [ref=e2804] [box=322,10125,176,20]: 데이터 캐시 스토리지
+                    - cell "US$0.000373973 / 1 gibibyte hour" [ref=e2805] [box=512,10111,272,48]
+                    - cell "-" [ref=e1469] [box=783,10111,291,48]
+                    - cell "-" [ref=e1470] [box=1074,10111,293,48]
+                  - row [ref=e2806] [box=308,10159,1059,48]:
+                    - cell [ref=e1472] [box=308,10159,204,48]:
+                      - paragraph [ref=e2807] [box=322,10173,176,20]: HA 데이터 캐시 스토리지
+                    - cell "US$0.000747945 / 1 gibibyte hour" [ref=e2808] [box=512,10159,272,48]
+                    - cell "-" [ref=e1475] [box=783,10159,291,48]
+                    - cell "-" [ref=e1476] [box=1074,10159,293,48]
+          - generic [ref=e1477] [box=307,10232,1061,40]:
+            - generic [ref=e1478] [box=307,10232,1061,20]:
+              - superscript [ref=e1479] [box=307,10232,5,13]: "*"
+              - text: 각 소비 모델에는 고유 ID가 있습니다. 소비 모델 할인을 받으려면 선택해야 할 수 있습니다. 자세히 알아보려면
+              - link "여기" [ref=e1480] [cursor=pointer] [box=995,10233,28,18]:
+                - /url: https://cloud.google.com/docs/cuds-multiprice#how-to-opt-in
+              - text: 를 클릭하세요.
+            - paragraph [ref=e2809] [box=307,10252,1061,20]:
+              - text: USD 외의 통화로 지불하는 경우
+              - link "Cloud Platform SKU" [ref=e2810] [cursor=pointer] [box=507,10253,124,18]:
+                - /url: https://cloud.google.com/skus/
+              - text: 에 해당 통화로 표기된 가격이 적용됩니다.
+          - heading [level=3] [ref=e1486] [box=307,10296,1061,36]:
+            - paragraph [ref=e2811] [box=307,10296,1061,36]: Enterprise Plus 버전 - N2 머신 시리즈
+          - generic [ref=e1489] [box=307,10356,1061,407]:
+            - generic [ref=e1490] [box=307,10356,1061,56]:
+              - combobox [ref=e1493] [cursor=pointer] [box=321,10368,320,32]:
+                - generic [box=337,10368,256,32]: Seoul (asia-northeast3)
+              - generic [ref=e1495] [box=657,10368,697,32]:
+                - generic [ref=e1496] [box=965,10368,172,32]:
+                  - text: 할인 옵션 표시
+                  - switch "Show discount options" [checked] [ref=e1499] [cursor=pointer] [box=1085,10368,52,32]
+                - radiogroup "Duration" [ref=e1504] [box=1153,10368,201,32]:
+                  - generic [ref=e1505] [box=1170,10368,184,32]:
+                    - radio "매시간" [checked] [ref=e1506] [cursor=pointer] [box=1170,10368,92,32]
+                    - radio "매월" [ref=e1514] [cursor=pointer] [box=1262,10368,92,32]
+            - region "Enterprise Plus 버전 - N2 머신 시리즈" [ref=e1522] [box=307,10412,1061,351]:
+              - table [ref=e1523] [box=308,10413,1059,349]:
+                - row [ref=e1524] [box=308,10413,1059,61]:
+                  - columnheader [ref=e1525] [box=308,10413,203,61]
+                  - columnheader [ref=e1526] [box=511,10413,273,61]:
+                    - generic [ref=e1527] [box=525,10427,245,32]:
+                      - paragraph [ref=e2812] [box=525,10433,67,18]: 가격(USD)
+                      - superscript [ref=e1529] [box=592,10431,5,13]: "*"
+                      - button "tooltip" [ref=e1531] [cursor=pointer] [box=597,10427,32,32]:
+                        - generic [aria-hidden] [ref=e1533] [box=603,10433,20,20]: info
+                  - columnheader [ref=e1535] [box=784,10413,291,61]:
+                    - generic [ref=e1536] [box=798,10427,263,32]:
+                      - text: Cloud SQL CUD - 1 Year
+                      - superscript [ref=e1537] [box=953,10431,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=e1539] [cursor=pointer] [box=1000,10427,32,32]:
+                        - generic [aria-hidden] [ref=e1541] [box=1006,10433,20,20]: info
+                  - columnheader [ref=e1543] [box=1075,10413,292,61]:
+                    - generic [ref=e1544] [box=1089,10427,264,32]:
+                      - text: Cloud SQL CUD - 3 Year
+                      - superscript [ref=e1545] [box=1245,10431,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=e1547] [cursor=pointer] [box=1293,10427,32,32]:
+                        - generic [aria-hidden] [ref=e1549] [box=1299,10433,20,20]: info
+                - rowgroup [ref=e1551] [box=308,10474,1059,289]:
+                  - row [ref=e2813] [box=308,10474,1059,49]:
+                    - cell [ref=e1553] [box=308,10474,203,49]:
+                      - paragraph [ref=e2814] [box=322,10488,175,20]: vCPUs
+                    - cell "US$0.0698 / 1 hour" [ref=e2815] [box=511,10474,273,49]
+                    - cell "US$0.05235 / 1 hour" [ref=e2816] [box=784,10474,291,49]
+                    - cell "US$0.033504 / 1 hour" [ref=e2817] [box=1075,10474,292,49]
+                  - row [ref=e2818] [box=308,10522,1059,48]:
+                    - cell [ref=e1559] [box=308,10522,203,48]:
+                      - paragraph [ref=e2819] [box=322,10536,175,20]: 메모리
+                    - cell "US$0.0118 / 1 gibibyte hour" [ref=e2820] [box=511,10522,273,48]
+                    - cell "US$0.00885 / 1 gibibyte hour" [ref=e2821] [box=784,10522,291,48]
+                    - cell "US$0.005664 / 1 gibibyte hour" [ref=e2822] [box=1075,10522,292,48]
+                  - row [ref=e2823] [box=308,10570,1059,48]:
+                    - cell [ref=e1565] [box=308,10570,203,48]:
+                      - paragraph [ref=e2824] [box=322,10584,175,20]: HA vCPU
+                    - cell "US$0.1396 / 1 hour" [ref=e2825] [box=511,10570,273,48]
+                    - cell "US$0.1047 / 1 hour" [ref=e2826] [box=784,10570,291,48]
+                    - cell "US$0.067008 / 1 hour" [ref=e2827] [box=1075,10570,292,48]
+                  - row [ref=e2828] [box=308,10618,1059,48]:
+                    - cell [ref=e1571] [box=308,10618,203,48]:
+                      - paragraph [ref=e2829] [box=322,10632,175,20]: HA 메모리
+                    - cell "US$0.0237 / 1 gibibyte hour" [ref=e2830] [box=511,10618,273,48]
+                    - cell "US$0.017775 / 1 gibibyte hour" [ref=e2831] [box=784,10618,291,48]
+                    - cell "US$0.011376 / 1 gibibyte hour" [ref=e2832] [box=1075,10618,292,48]
+                  - row [ref=e2833] [box=308,10666,1059,48]:
+                    - cell [ref=e1577] [box=308,10666,203,48]:
+                      - paragraph [ref=e2834] [box=322,10680,175,20]: 데이터 캐시 스토리지
+                    - cell "US$0.000284932 / 1 gibibyte hour" [ref=e2835] [box=511,10666,273,48]
+                    - cell "-" [ref=e1580] [box=784,10666,291,48]
+                    - cell "-" [ref=e1581] [box=1075,10666,292,48]
+                  - row [ref=e2836] [box=308,10714,1059,48]:
+                    - cell [ref=e1583] [box=308,10714,203,48]:
+                      - paragraph [ref=e2837] [box=322,10728,175,20]: HA 데이터 캐시 스토리지
+                    - cell "US$0.000569863 / 1 gibibyte hour" [ref=e2838] [box=511,10714,273,48]
+                    - cell "-" [ref=e1586] [box=784,10714,291,48]
+                    - cell "-" [ref=e1587] [box=1075,10714,292,48]
+          - generic [ref=e1588] [box=307,10787,1061,40]:
+            - generic [ref=e1589] [box=307,10787,1061,20]:
+              - superscript [ref=e1590] [box=307,10787,5,13]: "*"
+              - text: 각 소비 모델에는 고유 ID가 있습니다. 소비 모델 할인을 받으려면 선택해야 할 수 있습니다. 자세히 알아보려면
+              - link "여기" [ref=e1591] [cursor=pointer] [box=995,10788,28,18]:
+                - /url: https://cloud.google.com/docs/cuds-multiprice#how-to-opt-in
+              - text: 를 클릭하세요.
+            - paragraph [ref=e2839] [box=307,10807,1061,20]:
+              - text: USD 외의 통화로 지불하는 경우
+              - link "Cloud Platform SKU" [ref=e2840] [cursor=pointer] [box=507,10808,124,18]:
+                - /url: https://cloud.google.com/skus/
+              - text: 에 해당 통화로 표기된 가격이 적용됩니다.
+          - heading [level=3] [ref=e1597] [box=307,10851,1061,36]:
+            - paragraph [ref=e2841] [box=307,10851,1061,36]: Enterprise Plus 버전 - 메모리 최적화 N2 머신 시리즈
+          - generic [ref=e1600] [box=307,10911,1061,407]:
+            - generic [ref=e1601] [box=307,10911,1061,56]:
+              - combobox [ref=e1604] [cursor=pointer] [box=321,10923,320,32]:
+                - generic [box=337,10923,256,32]: Seoul (asia-northeast3)
+              - generic [ref=e1606] [box=657,10923,697,32]:
+                - generic [ref=e1607] [box=965,10923,172,32]:
+                  - text: 할인 옵션 표시
+                  - switch "Show discount options" [checked] [ref=e1610] [cursor=pointer] [box=1085,10923,52,32]
+                - radiogroup "Duration" [ref=e1615] [box=1153,10923,201,32]:
+                  - generic [ref=e1616] [box=1170,10923,184,32]:
+                    - radio "매시간" [checked] [ref=e1617] [cursor=pointer] [box=1170,10923,92,32]
+                    - radio "매월" [ref=e1625] [cursor=pointer] [box=1262,10923,92,32]
+            - region "Enterprise Plus 버전 - 메모리 최적화 N2 머신 시리즈" [ref=e1633] [box=307,10967,1061,351]:
+              - table [ref=e1634] [box=308,10968,1059,349]:
+                - row [ref=e1635] [box=308,10968,1059,61]:
+                  - columnheader [ref=e1636] [box=308,10968,203,61]
+                  - columnheader [ref=e1637] [box=511,10968,273,61]:
+                    - generic [ref=e1638] [box=525,10982,245,32]:
+                      - paragraph [ref=e2842] [box=525,10988,67,18]: 가격(USD)
+                      - superscript [ref=e1640] [box=592,10986,5,13]: "*"
+                      - button "tooltip" [ref=e1642] [cursor=pointer] [box=597,10982,32,32]:
+                        - generic [aria-hidden] [ref=e1644] [box=603,10988,20,20]: info
+                  - columnheader [ref=e1646] [box=784,10968,291,61]:
+                    - generic [ref=e1647] [box=798,10982,263,32]:
+                      - text: Cloud SQL CUD - 1 Year
+                      - superscript [ref=e1648] [box=953,10986,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=e1650] [cursor=pointer] [box=1000,10982,32,32]:
+                        - generic [aria-hidden] [ref=e1652] [box=1006,10988,20,20]: info
+                  - columnheader [ref=e1654] [box=1075,10968,292,61]:
+                    - generic [ref=e1655] [box=1089,10982,264,32]:
+                      - text: Cloud SQL CUD - 3 Year
+                      - superscript [ref=e1656] [box=1245,10986,5,13]: "*"
+                      - text: (USD)
+                      - button "tooltip" [ref=e1658] [cursor=pointer] [box=1293,10982,32,32]:
+                        - generic [aria-hidden] [ref=e1660] [box=1299,10988,20,20]: info
+                - rowgroup [ref=e1662] [box=308,11029,1059,289]:
+                  - row [ref=e2843] [box=308,11029,1059,49]:
+                    - cell [ref=e1664] [box=308,11029,203,49]:
+                      - paragraph [ref=e2844] [box=322,11043,175,20]: vCPUs
+                    - cell "US$0.0698 / 1 hour" [ref=e2845] [box=511,11029,273,49]
+                    - cell "US$0.05235 / 1 hour" [ref=e2846] [box=784,11029,291,49]
+                    - cell "US$0.033504 / 1 hour" [ref=e2847] [box=1075,11029,292,49]
+                  - row [ref=e2848] [box=308,11077,1059,48]:
+                    - cell [ref=e1670] [box=308,11077,203,48]:
+                      - paragraph [ref=e2849] [box=322,11091,175,20]: 메모리
+                    - cell "US$0.0209 / 1 gibibyte hour" [ref=e2850] [box=511,11077,273,48]
+                    - cell "US$0.015675 / 1 gibibyte hour" [ref=e2851] [box=784,11077,291,48]
+                    - cell "US$0.010032 / 1 gibibyte hour" [ref=e2852] [box=1075,11077,292,48]
+                  - row [ref=e2853] [box=308,11125,1059,48]:
+                    - cell [ref=e1676] [box=308,11125,203,48]:
+                      - paragraph [ref=e2854] [box=322,11139,175,20]: HA vCPU
+                    - cell "US$0.1396 / 1 hour" [ref=e2855] [box=511,11125,273,48]
+                    - cell "US$0.1047 / 1 hour" [ref=e2856] [box=784,11125,291,48]
+                    - cell "US$0.067008 / 1 hour" [ref=e2857] [box=1075,11125,292,48]
+                  - row [ref=e2858] [box=308,11173,1059,48]:
+                    - cell [ref=e1682] [box=308,11173,203,48]:
+                      - paragraph [ref=e2859] [box=322,11187,175,20]: HA 메모리
+                    - cell "US$0.0419 / 1 gibibyte hour" [ref=e2860] [box=511,11173,273,48]
+                    - cell "US$0.031425 / 1 gibibyte hour" [ref=e2861] [box=784,11173,291,48]
+                    - cell "US$0.020112 / 1 gibibyte hour" [ref=e2862] [box=1075,11173,292,48]
+                  - row [ref=e2863] [box=308,11221,1059,48]:
+                    - cell [ref=e1688] [box=308,11221,203,48]:
+                      - paragraph [ref=e2864] [box=322,11235,175,20]: 데이터 캐시 스토리지
+                    - cell "US$0.000284932 / 1 gibibyte hour" [ref=e2865] [box=511,11221,273,48]
+                    - cell "-" [ref=e1691] [box=784,11221,291,48]
+                    - cell "-" [ref=e1692] [box=1075,11221,292,48]
+                  - row [ref=e2866] [box=308,11269,1059,48]:
+                    - cell [ref=e1694] [box=308,11269,203,48]:
+                      - paragraph [ref=e2867] [box=322,11283,175,20]: HA 데이터 캐시 스토리지
+                    - cell "US$0.000569863 / 1 gibibyte hour" [ref=e2868] [box=511,11269,273,48]
+                    - cell "-" [ref=e1697] [box=784,11269,291,48]
+                    - cell "-" [ref=e1698] [box=1075,11269,292,48]
+          - generic [ref=e1699] [box=307,11342,1061,40]:
+            - generic [ref=e1700] [box=307,11342,1061,20]:
+              - superscript [ref=e1701] [box=307,11342,5,13]: "*"
+              - text: 각 소비 모델에는 고유 ID가 있습니다. 소비 모델 할인을 받으려면 선택해야 할 수 있습니다. 자세히 알아보려면
+              - link "여기" [ref=e1702] [cursor=pointer] [box=995,11343,28,18]:
+                - /url: https://cloud.google.com/docs/cuds-multiprice#how-to-opt-in
+              - text: 를 클릭하세요.
+            - paragraph [ref=e2869] [box=307,11362,1061,20]:
+              - text: USD 외의 통화로 지불하는 경우
+              - link "Cloud Platform SKU" [ref=e2870] [cursor=pointer] [box=507,11363,124,18]:
+                - /url: https://cloud.google.com/skus/
+              - text: 에 해당 통화로 표기된 가격이 적용됩니다.
+          - generic [ref=e1707] [box=307,11406,1061,284]:
+            - heading [level=3] [ref=e1708] [box=307,11406,1061,36]:
+              - paragraph [ref=e2871] [box=307,11406,1061,36]: 스토리지 및 네트워킹 가격 책정
+            - generic [ref=e1712] [box=307,11458,1061,232]:
+              - paragraph [ref=e2872] [box=307,11458,1061,24]: 스토리지 및 네트워킹 가격은 인스턴스가 위치한 리전에 따라 다릅니다. 가격표의 드롭다운 메뉴에서 리전을 선택하세요.
+              - paragraph [ref=e2873] [box=307,11498,1061,24]:
+                - emphasis [ref=e2874] [box=307,11500,21,20]: HA
+                - text: 가격은 고가용성을 위해 구성된 인스턴스(리전 인스턴스라고도 함)에 적용됩니다.
+                - link "고가용성 자세히 알아보기" [ref=e2875] [cursor=pointer] [box=909,11500,184,20]:
+                  - /url: https://cloud.google.com/sql/docs/mysql/high-availability
+              - paragraph [ref=e2876] [box=307,11538,1061,72]: Hyperdisk Balanced를 사용하면 프로비저닝된 용량, IOPS, 처리량에 대해 별도로 요금이 청구됩니다. Hyperdisk 균형 볼륨을 삭제할 때까지 총 프로비저닝된 용량에 대한 요금이 청구됩니다. 매월 GiB당 요금이 청구됩니다. Hyperdisk 균형은 기준값 3,000 IOPS 및 140MBps 처리량을 초과하는 프로비저닝된 IOPS 및 프로비저닝된 처리량(MBps)에 대한 월간 요금을 청구합니다.
+              - paragraph [ref=e2877] [box=307,11626,1061,24]: "참고: 약정 사용 할인은 스토리지 또는 네트워크 가격에 적용되지 않습니다."
+              - paragraph [ref=e2878] [box=307,11666,1061,24]: 다음 표에서는 드롭다운 메뉴에서 리전을 선택하여 해당 리전에 대한 가격을 확인할 수 있습니다.
+          - heading [level=3] [ref=e1723] [box=307,11714,1061,36]:
+            - paragraph [ref=e2879] [box=307,11714,1061,36]: 스토리지
+          - generic [ref=e1726] [box=307,11774,1061,347]:
+            - generic [ref=e1727] [box=307,11774,1061,56]:
+              - combobox [ref=e1730] [cursor=pointer] [box=321,11786,320,32]:
+                - generic [box=337,11786,256,32]: Seoul (asia-northeast3)
+              - radiogroup "Duration" [ref=e1733] [box=1170,11786,184,32]:
+                - generic [ref=e1734] [box=1170,11786,184,32]:
+                  - radio "매시간" [checked] [ref=e1735] [cursor=pointer] [box=1170,11786,92,32]
+                  - radio "매월" [ref=e1743] [cursor=pointer] [box=1262,11786,92,32]
+            - region "스토리지" [ref=e1751] [box=307,11830,1061,291]:
+              - table [ref=e1752] [box=308,11831,1059,289]:
+                - row [ref=e1753] [box=308,11831,1059,49]:
+                  - columnheader "항목" [ref=e1754] [box=308,11831,472,49]
+                  - columnheader [ref=e1756] [box=780,11831,587,49]:
+                    - paragraph [ref=e2880] [box=794,11845,559,20]: 가격(USD)
+                - rowgroup [ref=e1759] [box=308,11880,1059,241]:
+                  - row [ref=e2881] [box=308,11880,1059,49]:
+                    - cell [ref=e1761] [box=308,11880,472,49]:
+                      - paragraph [ref=e2882] [box=322,11894,444,20]: SSD 스토리지 용량
+                    - cell "US$0.000605479 / 1 gibibyte hour" [ref=e2883] [box=780,11880,587,49]
+                  - row [ref=e2884] [box=308,11928,1059,48]:
+                    - cell [ref=e1765] [box=308,11928,472,48]:
+                      - paragraph [ref=e2885] [box=322,11942,444,20]: 백업 (사용됨)
+                    - cell "US$0.000142466 / 1 gibibyte hour" [ref=e2886] [box=780,11928,587,48]
+                  - row [ref=e2887] [box=308,11976,1059,48]:
+                    - cell [ref=e1769] [box=308,11976,472,48]:
+                      - paragraph [ref=e2888] [box=322,11990,444,20]: Hyperdisk Balanced 용량
+                    - cell "US$0.000204795 / 1 gibibyte hour" [ref=e2889] [box=780,11976,587,48]
+                  - row [ref=e2890] [box=308,12024,1059,48]:
+                    - cell [ref=e1773] [box=308,12024,472,48]:
+                      - paragraph [ref=e2891] [box=322,12038,444,20]: Hyperdisk Balanced IOPS
+                    - cell "US$0.000035616 / 1 hour" [ref=e2892] [box=780,12024,587,48]
+                  - row [ref=e2893] [box=308,12072,1059,48]:
+                    - cell [ref=e1777] [box=308,12072,472,48]:
+                      - paragraph [ref=e2894] [box=322,12086,444,20]: Hyperdisk Balanced 처리량
+                    - cell "US$0.000142466 / 1 hour" [ref=e2895] [box=780,12072,587,48]
+          - paragraph [ref=e2896] [box=307,12145,1061,20]:
+            - text: USD 외의 통화로 지불하는 경우
+            - link "Cloud Platform SKU" [ref=e2897] [cursor=pointer] [box=507,12146,124,18]:
+              - /url: https://cloud.google.com/skus/
+            - text: 에 해당 통화로 표기된 가격이 적용됩니다.
+          - heading [level=3] [ref=e1786] [box=307,12189,1061,36]:
+            - paragraph [ref=e2898] [box=307,12189,1061,36]: HA 스토리지
+          - generic [ref=e1789] [box=307,12249,1061,347]:
+            - generic [ref=e1790] [box=307,12249,1061,56]:
+              - combobox [ref=e1793] [cursor=pointer] [box=321,12261,320,32]:
+                - generic [box=337,12261,256,32]: Seoul (asia-northeast3)
+              - radiogroup "Duration" [ref=e1796] [box=1170,12261,184,32]:
+                - generic [ref=e1797] [box=1170,12261,184,32]:
+                  - radio "매시간" [checked] [ref=e1798] [cursor=pointer] [box=1170,12261,92,32]
+                  - radio "매월" [ref=e1806] [cursor=pointer] [box=1262,12261,92,32]
+            - region "HA 스토리지" [ref=e1814] [box=307,12305,1061,291]:
+              - table [ref=e1815] [box=308,12306,1059,289]:
+                - row [ref=e1816] [box=308,12306,1059,49]:
+                  - columnheader "항목" [ref=e1817] [box=308,12306,499,49]
+                  - columnheader [ref=e1819] [box=807,12306,560,49]:
+                    - paragraph [ref=e2899] [box=821,12320,532,20]: 가격(USD)
+                - rowgroup [ref=e1822] [box=308,12355,1059,241]:
+                  - row [ref=e2900] [box=308,12355,1059,49]:
+                    - cell [ref=e1824] [box=308,12355,499,49]:
+                      - paragraph [ref=e2901] [box=322,12369,471,20]: SSD 스토리지 용량
+                    - cell "US$0.000605479 / 1 gibibyte hour" [ref=e2902] [box=807,12355,560,49]
+                  - row [ref=e2903] [box=308,12403,1059,48]:
+                    - cell [ref=e1828] [box=308,12403,499,48]:
+                      - paragraph [ref=e2904] [box=322,12417,471,20]: 백업 (사용됨)
+                    - cell "US$0.000142466 / 1 gibibyte hour" [ref=e2905] [box=807,12403,560,48]
+                  - row [ref=e2906] [box=308,12451,1059,48]:
+                    - cell [ref=e1832] [box=308,12451,499,48]:
+                      - paragraph [ref=e2907] [box=322,12465,471,20]: Hyperdisk Balanced HA 용량
+                    - cell "US$0.000409589 / 1 gibibyte hour" [ref=e2908] [box=807,12451,560,48]
+                  - row [ref=e2909] [box=308,12499,1059,48]:
+                    - cell [ref=e1836] [box=308,12499,499,48]:
+                      - paragraph [ref=e2910] [box=322,12513,471,20]: Hyperdisk Balanced HA IOPS
+                    - cell "US$0.000071233 / 1 hour" [ref=e2911] [box=807,12499,560,48]
+                  - row [ref=e2912] [box=308,12547,1059,48]:
+                    - cell [ref=e1840] [box=308,12547,499,48]:
+                      - paragraph [ref=e2913] [box=322,12561,471,20]: Hyperdisk Balanced HA 처리량
+                    - cell "US$0.000284932 / 1 hour" [ref=e2914] [box=807,12547,560,48]
+          - paragraph [ref=e2915] [box=307,12620,1061,20]:
+            - text: USD 외의 통화로 지불하는 경우
+            - link "Cloud Platform SKU" [ref=e2916] [cursor=pointer] [box=507,12621,124,18]:
+              - /url: https://cloud.google.com/skus/
+            - text: 에 해당 통화로 표기된 가격이 적용됩니다.
+          - heading [level=3] [ref=e1849] [box=307,12664,1061,36]:
+            - paragraph [ref=e2917] [box=307,12664,1061,36]: 네트워크
+          - generic [ref=e1852] [box=307,12724,1061,327]:
+            - generic [ref=e1853] [box=307,12724,1061,56]:
+              - combobox [ref=e1856] [cursor=pointer] [box=321,12736,320,32]:
+                - generic [box=337,12736,256,32]: Seoul (asia-northeast3)
+              - radiogroup "Duration" [ref=e1859] [box=1170,12736,184,32]:
+                - generic [ref=e1860] [box=1170,12736,184,32]:
+                  - radio "매시간" [checked] [ref=e1861] [cursor=pointer] [box=1170,12736,92,32]
+                  - radio "매월" [ref=e1869] [cursor=pointer] [box=1262,12736,92,32]
+            - region "네트워크" [ref=e1877] [box=307,12780,1061,271]:
+              - table [ref=e1878] [box=308,12781,1059,269]:
+                - row [ref=e1879] [box=308,12781,1059,49]:
+                  - columnheader "항목" [ref=e1880] [box=308,12781,237,49]
+                  - columnheader [ref=e1882] [box=545,12781,822,49]:
+                    - paragraph [ref=e2918] [box=559,12795,794,20]: 가격(USD)
+                - rowgroup [ref=e1885] [box=308,12830,1059,221]:
+                  - row [ref=e1886] [box=308,12830,1059,105]:
+                    - cell [ref=e1887] [box=308,12830,237,105]:
+                      - paragraph [ref=e2919] [box=322,12844,209,20]: Cloud SQL로 가는 인그레스
+                    - cell [ref=e1889] [box=545,12830,822,105]:
+                      - paragraph [ref=e2920] [box=559,12844,794,20]: 무료
+                      - paragraph [ref=e2921] [box=559,12880,794,40]:
+                        - text: "참고: 이그레스 요금이 소스에 부과될 수 있습니다. 예를 들어 Compute Engine에서 이그레스할 경우"
+                        - link "외부 IP 주소" [ref=e2922] [cursor=pointer] [box=1176,12881,79,18]:
+                          - /url: https://cloud.google.com/compute/all-pricing
+                        - text: 요율로 요금이 청구됩니다.
+                  - row [ref=e1893] [box=308,12934,1059,68]:
+                    - cell [ref=e1894] [box=308,12934,237,68]:
+                      - paragraph [ref=e2923] [box=322,12948,209,40]: Cloud SQL에서 송신되는 이그레스
+                    - cell [ref=e1896] [box=545,12934,822,68]:
+                      - paragraph [ref=e2924] [box=559,12948,794,20]:
+                        - text: "Cloud SQL에서 송신되는 이그레스:"
+                        - link "네트워크 이그레스 가격 책정" [ref=e2925] [cursor=pointer] [box=781,12949,179,18]:
+                          - /url: /sql/pricing#network-egress-pricing-2
+                        - text: 참조
+                  - row [ref=e2926] [box=308,13002,1059,48]:
+                    - cell [ref=e1900] [box=308,13002,237,48]:
+                      - paragraph [ref=e2927] [box=322,13016,209,20]: 유휴 상태의 IPv4 주소
+                    - cell "US$0.013 / 1 hour" [ref=e2928] [box=545,13002,822,48]
+          - paragraph [ref=e2929] [box=307,13075,1061,20]:
+            - text: USD 외의 통화로 지불하는 경우
+            - link "Cloud Platform SKU" [ref=e2930] [cursor=pointer] [box=507,13076,124,18]:
+              - /url: https://cloud.google.com/skus/
+            - text: 에 해당 통화로 표기된 가격이 적용됩니다.
+          - generic [ref=e1908] [box=307,13119,1061,164]:
+            - heading [level=3] [ref=e1909] [box=307,13119,1061,36]:
+              - paragraph [ref=e2931] [box=307,13119,1061,36]: 네트워크 이그레스 가격 책정
+            - generic [ref=e1913] [box=307,13171,1061,112]:
+              - paragraph [ref=e2932] [box=307,13171,1061,48]: Cloud SQL 인스턴스에서 전송하는 네트워크 트래픽의 요금은 트래픽의 대상에 따라 달라지고, 일부 경우에는 파트너의 참여 여부에 따라 달라지기도 합니다.
+              - paragraph [ref=e2933] [box=307,13235,1061,48]: 인터넷 이그레스는 로컬 서버를 사용하여 Cloud SQL에서 데이터를 읽는 경우와 같이 Cloud SQL 인스턴스에서 Google 제품이 아닌 클라이언트로 보내는 네트워크 트래픽입니다.
+          - region "네트워크 이그레스 가격 책정" [ref=e1917] [box=307,13307,1061,351]:
+            - table [ref=e1918] [box=308,13308,1059,349]:
+              - row [ref=e1919] [box=308,13308,1059,49]:
+                - columnheader [ref=e1920] [box=308,13308,715,49]:
+                  - paragraph [ref=e2934] [box=322,13322,687,20]: 목적지
+                - columnheader [ref=e1923] [box=1023,13308,344,49]:
+                  - paragraph [ref=e2935] [box=1037,13322,316,20]: 가격(USD)
+              - rowgroup [ref=e1926] [box=308,13357,1059,301]:
+                - row [ref=e1927] [box=308,13357,1059,121]:
+                  - cell [ref=e1928] [box=308,13357,715,121]:
+                    - paragraph [ref=e2936] [box=322,13371,687,20]: Compute Engine 인스턴스
+                  - cell [ref=e1930] [box=1023,13357,344,121]:
+                    - paragraph [ref=e2937] [box=1037,13371,316,20]: "동일 리전 내: 무료"
+                    - paragraph [ref=e2938] [box=1037,13407,316,20]: "북미 내 리전 간: $0.12/GiB"
+                    - paragraph [ref=e2939] [box=1037,13443,316,20]: "북미 외 리전 간: $0.12/GiB"
+                - row [ref=e1934] [box=308,13477,1059,84]:
+                  - cell [ref=e1935] [box=308,13477,715,84]:
+                    - paragraph [ref=e2940] [box=322,13491,687,20]: Google 제품(Compute Engine 제외)
+                  - cell [ref=e1937] [box=1023,13477,344,84]:
+                    - paragraph [ref=e2941] [box=1037,13491,316,20]: "대륙 내: 무료"
+                    - paragraph [ref=e2942] [box=1037,13527,316,20]: "대륙 간: $0.12/GiB"
+                - row [ref=e1940] [box=308,13561,1059,48]:
+                  - cell [ref=e1941] [box=308,13561,715,48]:
+                    - paragraph [ref=e2943] [box=322,13575,687,20]:
+                      - link "Cloud Interconnect" [ref=e2944] [cursor=pointer] [box=322,13576,121,18]:
+                        - /url: https://cloud.google.com/network-connectivity/docs/interconnect
+                      - text: 를 사용한 인터넷 이그레스
+                  - cell [ref=e1944] [box=1023,13561,344,48]:
+                    - paragraph [ref=e2945] [box=1037,13575,316,20]: $0.05/GiB
+                - row [ref=e1946] [box=308,13609,1059,48]:
+                  - cell [ref=e1947] [box=308,13609,715,48]:
+                    - paragraph [ref=e2946] [box=322,13623,687,20]: 인터넷 이그레스(Cloud Interconnect를 사용하지 않는 경우)
+                  - cell [ref=e1949] [box=1023,13609,344,48]:
+                    - paragraph [ref=e2947] [box=1037,13623,316,20]: $0.19/GiB
+          - paragraph [ref=e2948] [box=307,13682,1061,20]:
+            - text: USD 외의 통화로 지불하는 경우
+            - link "Cloud Platform SKU" [ref=e2949] [cursor=pointer] [box=507,13683,124,18]:
+              - /url: https://cloud.google.com/skus/
+            - text: 에 해당 통화로 표기된 가격이 적용됩니다.
+          - generic [ref=e1956] [box=307,13726,1061,220]:
+            - heading [level=3] [ref=e1957] [box=307,13726,1061,36]:
+              - paragraph [ref=e2950] [box=307,13726,1061,36]: 라이선스
+            - generic [ref=e1961] [box=307,13778,1061,168]:
+              - paragraph [ref=e2951] [box=307,13778,1061,48]: 인스턴스 및 리소스 가격 책정 외에도 SQL Server에는 라이선스 구성요소가 있습니다. 고가용성 또는 리전 인스턴스에서는 활성 리소스의 단일 라이선스에 대한 비용만 발생합니다.
+              - paragraph [ref=e2952] [box=307,13842,1061,24]: "참고: 관리형 서비스인 Cloud SQL은 BYOL (사용자 라이선스 사용)을 지원하지 않습니다."
+              - paragraph [ref=e2953] [box=307,13882,1061,24]:
+                - text: 인스턴스 생성에 대해
+                - link "여기" [ref=e2954] [cursor=pointer] [box=463,13884,32,20]:
+                  - /url: https://cloud.google.com/sql/docs/mysql/instance-settings
+                - text: 에서 자세히 알아보세요.
+              - paragraph [ref=e2955] [box=307,13922,1061,24]: "참고: 라이선스에는 약정 사용 할인이 적용되지 않습니다."
+          - region "라이선스" [ref=e1968] [box=307,13970,1061,243]:
+            - table [ref=e1969] [box=308,13971,1059,241]:
+              - row [ref=e1970] [box=308,13971,1059,49]:
+                - columnheader [ref=e1971] [box=308,13971,530,49]:
+                  - paragraph [ref=e2956] [box=322,13985,502,20]: 라이선스
+                - columnheader [ref=e1974] [box=838,13971,530,49]:
+                  - paragraph [ref=e2957] [box=852,13985,502,20]: 코어 시간당 가격 (USD)
+              - rowgroup [ref=e1977] [box=308,14020,1059,193]:
+                - row [ref=e1978] [box=308,14020,1059,49]:
+                  - cell [ref=e1979] [box=308,14020,530,49]:
+                    - paragraph [ref=e2958] [box=322,14034,502,20]: Enterprise
+                  - cell [ref=e1981] [box=838,14020,530,49]:
+                    - paragraph [ref=e2959] [box=852,14034,502,20]: $0.47
+                - row [ref=e1983] [box=308,14068,1059,48]:
+                  - cell [ref=e1984] [box=308,14068,530,48]:
+                    - paragraph [ref=e2960] [box=322,14082,502,20]: 표준
+                  - cell [ref=e1986] [box=838,14068,530,48]:
+                    - paragraph [ref=e2961] [box=852,14082,502,20]: $0.13
+                - row [ref=e1988] [box=308,14116,1059,48]:
+                  - cell [ref=e1989] [box=308,14116,530,48]:
+                    - paragraph [ref=e2962] [box=322,14130,502,20]: 웹
+                  - cell [ref=e1991] [box=838,14116,530,48]:
+                    - paragraph [ref=e2963] [box=852,14130,502,20]: $0.01134
+                - row [ref=e1993] [box=308,14164,1059,48]:
+                  - cell [ref=e1994] [box=308,14164,530,48]:
+                    - paragraph [ref=e2964] [box=322,14178,502,20]: Express
+                  - cell [ref=e1996] [box=838,14164,530,48]:
+                    - paragraph [ref=e2965] [box=852,14178,502,20]: $0
+          - generic [ref=e2002] [box=307,14237,1061,160]:
+            - paragraph [ref=e2966] [box=307,14237,1061,72]: Microsoft SQL Server 라이선스에 따라 인스턴스의 가상 CPU마다 하나씩 코어 라이선스가 할당되어야 하며, 인스턴스당 최소 4개의 코어 라이선스가 할당되어야 합니다. vCPU가 4개 미만인 인스턴스의 경우 이 요구사항을 충족하기 위해 라이선스 요율의 4배에 해당하는 금액이 SQL Server 요금으로 부과됩니다. vCPU가 4개 이상인 인스턴스에서는 vCPU 수와 일치하는 SQL Server 라이선스 수에 따른 요금이 청구됩니다.
+            - paragraph [ref=e2967] [box=307,14325,1061,72]:
+              - link "동시 멀티스레딩 (SMT)" [ref=e2968] [cursor=pointer] [box=307,14327,163,20]:
+                - /url: https://cloud.google.com/sql/docs/sqlserver/create-instance#smt-create-instance
+              - text: 을 중지하면 코어당 가상 CPU (vCPU) 수가 2개에서 1개로 감소되어 SQL Server 라이선스 비용이 줄어들 수 있습니다. SMT를 사용 중지해도 SQL Server의 컴퓨팅 엔진 가격은 변경되지 않습니다. SQL Server CPU 구성에 정의된 vCPU 수에 따라 요금이 청구됩니다. 다음 예시는 SMT를 사용 중지할 때 결제에 미치는 영향을 보여줍니다.
+          - region "Pricing Table 12" [ref=e2007] [box=307,14421,1061,215]:
+            - table [ref=e2008] [box=308,14422,1059,213]:
+              - row [ref=e2009] [box=308,14422,1059,69]:
+                - columnheader [ref=e2010] [box=308,14422,180,69]:
+                  - paragraph [ref=e2969] [box=322,14446,152,20]: 사용자
+                - columnheader [ref=e2013] [box=488,14422,206,69]:
+                  - paragraph [ref=e2970] [box=502,14436,178,40]: "SMT: 사용 설정 또는 사용 중지"
+                - columnheader [ref=e2016] [box=694,14422,180,69]:
+                  - paragraph [ref=e2971] [box=708,14446,152,20]: 인스턴스의 vCPU 수
+                - columnheader [ref=e2019] [box=874,14422,277,69]:
+                  - paragraph [ref=e2972] [box=888,14436,249,40]: SQL Server 라이선스 비용이 계산되는 vCPU 수
+                - columnheader [ref=e2022] [box=1152,14422,216,69]:
+                  - paragraph [ref=e2973] [box=1166,14436,188,40]: 컴퓨팅 요금이 계산되는 vCPU 수
+              - rowgroup [ref=e2025] [box=308,14491,1059,145]:
+                - row [ref=e2026] [box=308,14491,1059,49]:
+                  - cell [ref=e2027] [box=308,14491,180,49]:
+                    - paragraph [ref=e2974] [box=322,14505,152,20]: 사용자1
+                  - cell [ref=e2029] [box=488,14491,206,49]:
+                    - paragraph [ref=e2975] [box=502,14505,178,20]: 사용
+                  - cell [ref=e2031] [box=694,14491,180,49]:
+                    - paragraph [ref=e2976] [box=708,14505,152,20]: "8"
+                  - cell [ref=e2033] [box=874,14491,277,49]:
+                    - paragraph [ref=e2977] [box=888,14505,249,20]: "8"
+                  - cell [ref=e2035] [box=1152,14491,216,49]:
+                    - paragraph [ref=e2978] [box=1166,14505,188,20]: "8"
+                - row [ref=e2037] [box=308,14539,1059,48]:
+                  - cell [ref=e2038] [box=308,14539,180,48]:
+                    - paragraph [ref=e2979] [box=322,14553,152,20]: 사용자 2
+                  - cell [ref=e2040] [box=488,14539,206,48]:
+                    - paragraph [ref=e2980] [box=502,14553,178,20]: 사용 중지됨
+                  - cell [ref=e2042] [box=694,14539,180,48]:
+                    - paragraph [ref=e2981] [box=708,14553,152,20]: "8"
+                  - cell [ref=e2044] [box=874,14539,277,48]:
+                    - paragraph [ref=e2982] [box=888,14553,249,20]: "4"
+                  - cell [ref=e2046] [box=1152,14539,216,48]:
+                    - paragraph [ref=e2983] [box=1166,14553,188,20]: "8"
+                - row [ref=e2048] [box=308,14587,1059,48]:
+                  - cell [ref=e2049] [box=308,14587,180,48]:
+                    - paragraph [ref=e2984] [box=322,14601,152,20]: 사용자 3
+                  - cell [ref=e2051] [box=488,14587,206,48]:
+                    - paragraph [ref=e2985] [box=502,14601,178,20]: 사용 중지됨
+                  - cell [ref=e2053] [box=694,14587,180,48]:
+                    - paragraph [ref=e2986] [box=708,14601,152,20]: "6"
+                  - cell [ref=e2055] [box=874,14587,277,48]:
+                    - paragraph [ref=e2987] [box=888,14601,249,20]: "4"
+                  - cell [ref=e2057] [box=1152,14587,216,48]:
+                    - paragraph [ref=e2988] [box=1166,14601,188,20]: "6"
+          - generic [ref=e2059] [box=307,14660,1061,76]:
+            - paragraph [ref=e2989] [box=307,14660,1061,40]: SMT를 사용 중지했음에도 불구하고 User3의 SQL Server 라이선스 요금은 4개의 vCPU에 대해 계산됩니다. SQL Server 라이선스에는 인스턴스의 가상 CPU마다 코어 라이선스를 할당해야 하며, 인스턴스당 최소 4개의 코어가 필요하기 때문입니다.
+            - paragraph [ref=e2990] [box=307,14716,1061,20]: SQL Server 인스턴스 라이선스의 최소 요금은 1분부터 시작됩니다. 1분 후에는 1초 단위로 SQL Server 인스턴스 라이선스 요금이 청구됩니다.
+          - generic [ref=e2064] [box=307,14760,1061,100]:
+            - heading [level=3] [ref=e2065] [box=307,14760,1061,36]:
+              - paragraph [ref=e2991] [box=307,14760,1061,36]: Cloud DNS 가격 책정
+            - paragraph [ref=e2992] [box=307,14812,1061,48]:
+              - text: Cloud DNS 가격 책정에 따라 매월 영역당 요금(영역의 사용 여부와 무관) 및 영역에 대한 쿼리 비용이 부과됩니다. 자세한 내용은
+              - link "Cloud DNS 가격 책정" [ref=e2993] [cursor=pointer] [box=1211,14814,151,20]:
+                - /url: https://cloud.google.com/dns/pricing
+              - text: 을 참조하세요.
+        - generic [ref=e2075] [box=307,14896,1061,148]:
+          - heading "다음 단계" [level=2] [ref=e2076] [box=307,14896,1061,36]
+          - list [ref=e2994] [box=307,14948,1061,96]:
+            - listitem [ref=e2995] [box=347,14948,1021,24]:
+              - link "가격 책정 개요 문서" [ref=e2996] [cursor=pointer] [box=347,14950,140,20]:
+                - /url: https://cloud.google.com/pricing
+              - text: 참조하기
+            - listitem [ref=e2997] [box=347,14972,1021,24]:
+              - link "가격 계산기" [ref=e2998] [cursor=pointer] [box=347,14974,84,20]:
+                - /url: https://cloud.google.com/products/calculator
+              - text: 사용해 보기
+            - listitem [ref=e2999] [box=347,14996,1021,24]:
+              - link "인스턴스 설정" [ref=e3000] [cursor=pointer] [box=347,14998,100,20]:
+                - /url: https://cloud.google.com/sql/docs/mysql/instance-settings
+              - text: 에 대해 자세히 알아보기
+            - listitem [ref=e3001] [box=347,15020,1021,24]:
+              - link "고가용성 구성" [ref=e3002] [cursor=pointer] [box=347,15022,100,20]:
+                - /url: https://cloud.google.com/sql/docs/mysql/high-availability
+              - text: 에 대해 자세히 알아보기
+      - generic [ref=e2093] [box=343,15168,989,164]:
+        - heading "커스텀 견적 요청" [level=2] [ref=e2095] [box=343,15168,989,36]
+        - generic [ref=e2097] [box=343,15220,989,112]:
+          - generic [ref=e2098] [box=343,15220,989,48]: Google Cloud의 사용한 만큼만 지불하는 가격 책정 방식을 사용하면 사용한 서비스에 대한 요금만 지불하면 됩니다. 영업팀에 문의하여 조직에 대한 커스텀 견적을 받아 보세요.
+          - generic [ref=e2102] [cursor=pointer] [box=763,15284,148,48]:
+            - generic [aria-hidden] [ref=e2103] [box=787,15298,100,20]: 영업팀에 문의
+            - link "영업팀에 문의" [ref=e2104] [box=763,15284,148,48]:
+              - /url: https://cloud.google.com/contact?direct=true
+  - banner [ref=e2105] [box=0,0,1440,65]:
+    - generic [ref=e2108] [box=0,0,1440,65]:
+      - link [ref=e2110] [cursor=pointer] [box=16,25,123,20]:
+        - /url: https://cloud.google.com/
+        - img "Google Cloud" [ref=e2111] [box=16,25,123,20]
+      - generic [ref=e2112] [box=159,0,955,65]:
+        - navigation [ref=e2115] [box=159,0,883,65]:
+          - text: chevron_left
+          - link "개요" [ref=e2117] [cursor=pointer] [box=179,0,26,65]:
+            - /url: https://cloud.google.com/why-google-cloud
+          - link "솔루션" [ref=e2119] [cursor=pointer] [box=225,0,39,65]:
+            - /url: https://cloud.google.com/solutions
+          - link "제품" [ref=e2121] [cursor=pointer] [box=283,0,26,65]:
+            - /url: https://cloud.google.com/products
+          - link "가격 책정" [ref=e2123] [cursor=pointer] [box=329,0,55,65]:
+            - /url: https://cloud.google.com/pricing
+          - link "리소스" [ref=e2125] [cursor=pointer] [box=404,0,39,65]:
+            - /url: https://cloud.google.com/docs/get-started
+          - text: chevron_right
+          - link "문의하기" [ref=e2127] [cursor=pointer] [box=451,1,72,64]:
+            - /url: https://cloud.google.com/contact
+        - generic [ref=e2131] [box=1066,15,48,36]:
+          - generic [aria-hidden] [box=1078,21,24,24]:
+            - generic [aria-hidden] [box=1078,21,24,24]: 
+          - textbox "Search" [ref=e2132] [box=1066,15,48,36]
+      - generic [ref=e2133] [box=1134,0,78,65]:
+        - link "Docs" [ref=e2135] [cursor=pointer] [box=1134,8,32,49]:
+          - /url: https://cloud.google.com/docs
+        - link "지원" [ref=e2137] [cursor=pointer] [box=1186,8,26,49]:
+          - /url: https://cloud.google.com/support-hub
+      - link "로그인" [ref=e2140] [cursor=pointer] [box=1224,15,55,36]:
+        - /url: https://accounts.google.com/AccountChooser?continue=https://cloud.google.com/sql/pricing&hl=ko&prompt=select_account&service=cloudconsole
+      - generic [ref=e2145] [cursor=pointer] [box=1290,15,134,36]:
+        - generic [aria-hidden] [ref=e2146] [box=1306,21,102,24]: 무료로 시작하기
+        - link "무료로 시작하기" [ref=e2147] [box=1290,9,134,48]:
+          - /url: https://console.cloud.google.com/freetrial
+  - contentinfo [ref=e2148] [box=0,15456,1440,645]:
+    - generic [ref=e2149] [box=0,15456,1440,645]:
+      - navigation "Footer Links" [ref=e2151] [box=24,15457,1392,559]:
+        - list [ref=e2152] [box=24,15457,1392,559]:
+          - listitem [ref=e2153] [box=24,15481,259,511]:
+            - heading "Google을 선택해야 하는 이유" [level=3] [ref=e2154] [box=24,15482,259,26]
+            - list [ref=e2155] [box=24,15512,259,320]:
+              - listitem [ref=e2156] [box=24,15512,259,32]:
+                - link "Google Cloud 선택" [ref=e2157] [cursor=pointer] [box=24,15512,113,32]:
+                  - /url: https://cloud.google.com/why-google-cloud
+              - listitem [ref=e2158] [box=24,15544,259,32]:
+                - link "신뢰 및 보안" [ref=e2159] [cursor=pointer] [box=24,15544,71,32]:
+                  - /url: https://cloud.google.com/trust-center
+              - listitem [ref=e2160] [box=24,15576,259,32]:
+                - link "최신 인프라 클라우드" [ref=e2161] [cursor=pointer] [box=24,15576,123,32]:
+                  - /url: https://cloud.google.com/solutions/modern-infrastructure
+              - listitem [ref=e2162] [box=24,15608,259,32]:
+                - link "멀티 클라우드" [ref=e2163] [cursor=pointer] [box=24,15608,81,32]:
+                  - /url: https://cloud.google.com/multicloud
+              - listitem [ref=e2164] [box=24,15640,259,32]:
+                - link "글로벌 인프라" [ref=e2165] [cursor=pointer] [box=24,15640,81,32]:
+                  - /url: https://cloud.google.com/infrastructure
+              - listitem [ref=e2166] [box=24,15672,259,32]:
+                - link "위치" [ref=e2167] [cursor=pointer] [box=24,15672,26,32]:
+                  - /url: https://cloud.google.com/about/locations
+              - listitem [ref=e2168] [box=24,15704,259,32]:
+                - link "고객 및 우수사례" [ref=e2169] [cursor=pointer] [box=24,15704,97,32]:
+                  - /url: https://cloud.google.com/customers
+              - listitem [ref=e2170] [box=24,15736,259,32]:
+                - link "애널리스트 보고서" [ref=e2171] [cursor=pointer] [box=24,15736,107,32]:
+                  - /url: https://cloud.google.com/analyst-reports
+              - listitem [ref=e2172] [box=24,15768,259,32]:
+                - link "백서" [ref=e2173] [cursor=pointer] [box=24,15768,26,32]:
+                  - /url: https://cloud.google.com/whitepapers
+              - listitem [ref=e2174] [box=24,15800,259,32]:
+                - link "블로그" [ref=e2175] [cursor=pointer] [box=24,15800,39,32]:
+                  - /url: https://cloud.google.com/blog/ko
+          - listitem [ref=e2176] [box=307,15481,259,511]:
+            - heading "제품 및 가격 책정" [level=3] [ref=e2177] [box=307,15482,259,26]
+            - list [ref=e2178] [box=307,15512,259,96]:
+              - listitem [ref=e2179] [box=307,15512,259,32]:
+                - link "Google Cloud 가격 책정" [ref=e2180] [cursor=pointer] [box=307,15512,142,32]:
+                  - /url: https://cloud.google.com/pricing
+              - listitem [ref=e2181] [box=307,15544,259,32]:
+                - link "Google Workspace 가격 책정" [ref=e2182] [cursor=pointer] [box=307,15544,176,32]:
+                  - /url: https://workspace.google.com/pricing.html
+              - listitem [ref=e2183] [box=307,15576,259,32]:
+                - link "모든 제품 보기" [ref=e2184] [cursor=pointer] [box=307,15576,84,32]:
+                  - /url: https://cloud.google.com/products
+          - listitem [ref=e2185] [box=590,15481,259,511]:
+            - heading "솔루션" [level=3] [ref=e2186] [box=590,15482,259,26]
+            - list [ref=e2187] [box=590,15512,259,352]:
+              - listitem [ref=e2188] [box=590,15512,259,32]:
+                - link "인프라 현대화" [ref=e2189] [cursor=pointer] [box=590,15512,81,32]:
+                  - /url: https://cloud.google.com/solutions/infrastructure-modernization/
+              - listitem [ref=e2190] [box=590,15544,259,32]:
+                - link "데이터베이스" [ref=e2191] [cursor=pointer] [box=590,15544,77,32]:
+                  - /url: https://cloud.google.com/solutions/databases
+              - listitem [ref=e2192] [box=590,15576,259,32]:
+                - link "애플리케이션 현대화" [ref=e2193] [cursor=pointer] [box=590,15576,119,32]:
+                  - /url: https://cloud.google.com/solutions/application-modernization
+              - listitem [ref=e2194] [box=590,15608,259,32]:
+                - link "스마트 분석" [ref=e2195] [cursor=pointer] [box=590,15608,68,32]:
+                  - /url: https://cloud.google.com/solutions/data-analytics-and-ai
+              - listitem [ref=e2196] [box=590,15640,259,32]:
+                - link "인공지능" [ref=e2197] [cursor=pointer] [box=590,15640,52,32]:
+                  - /url: https://cloud.google.com/solutions/ai
+              - listitem [ref=e2198] [box=590,15672,259,32]:
+                - link "보안" [ref=e2199] [cursor=pointer] [box=590,15672,26,32]:
+                  - /url: https://cloud.google.com/solutions/security
+              - listitem [ref=e2200] [box=590,15704,259,32]:
+                - link "생산성 및 작업 방식의 혁신" [ref=e2201] [cursor=pointer] [box=590,15704,156,32]:
+                  - /url: https://workspace.google.com/enterprise
+              - listitem [ref=e2202] [box=590,15736,259,32]:
+                - link "업종별 솔루션" [ref=e2203] [cursor=pointer] [box=590,15736,81,32]:
+                  - /url: https://cloud.google.com/solutions/#industry-solutions
+              - listitem [ref=e2204] [box=590,15768,259,32]:
+                - link "DevOps 솔루션" [ref=e2205] [cursor=pointer] [box=590,15768,90,32]:
+                  - /url: https://cloud.google.com/devops
+              - listitem [ref=e2206] [box=590,15800,259,32]:
+                - link "중소기업용 솔루션" [ref=e2207] [cursor=pointer] [box=590,15800,107,32]:
+                  - /url: https://cloud.google.com/solutions#section-14
+              - listitem [ref=e2208] [box=590,15832,259,32]:
+                - link "모든 솔루션 보기" [ref=e2209] [cursor=pointer] [box=590,15832,97,32]:
+                  - /url: https://cloud.google.com/solutions
+          - listitem [ref=e2210] [box=874,15481,259,511]:
+            - heading "리소스" [level=3] [ref=e2211] [box=874,15482,259,26]
+            - list [ref=e2212] [box=874,15512,259,480]:
+              - listitem [ref=e2213] [box=874,15512,259,32]:
+                - link "Google Cloud 제휴 프로그램" [ref=e2214] [cursor=pointer] [box=874,15512,168,32]:
+                  - /url: https://cloud.google.com/affiliate-program
+              - listitem [ref=e2215] [box=874,15544,259,32]:
+                - link "Google Cloud 문서" [ref=e2216] [cursor=pointer] [box=874,15544,113,32]:
+                  - /url: https://docs.cloud.google.com/
+              - listitem [ref=e2217] [box=874,15576,259,32]:
+                - link "Google Cloud 빠른 시작" [ref=e2218] [cursor=pointer] [box=874,15576,142,32]:
+                  - /url: https://docs.cloud.google.com/docs/get-started/
+              - listitem [ref=e2219] [box=874,15608,259,32]:
+                - link "Google Cloud Marketplace" [ref=e2220] [cursor=pointer] [box=874,15608,164,32]:
+                  - /url: https://cloud.google.com/marketplace
+              - listitem [ref=e2221] [box=874,15640,259,32]:
+                - link "클라우드 컴퓨팅 알아보기" [ref=e2222] [cursor=pointer] [box=874,15640,149,32]:
+                  - /url: https://cloud.google.com/discover
+              - listitem [ref=e2223] [box=874,15672,259,32]:
+                - link "지원" [ref=e2224] [cursor=pointer] [box=874,15672,26,32]:
+                  - /url: https://cloud.google.com/support-hub
+              - listitem [ref=e2225] [box=874,15704,259,32]:
+                - link "코드 샘플" [ref=e2226] [cursor=pointer] [box=874,15704,55,32]:
+                  - /url: https://docs.cloud.google.com/docs/samples
+              - listitem [ref=e2227] [box=874,15736,259,32]:
+                - link "클라우드 아키텍처 센터" [ref=e2228] [cursor=pointer] [box=874,15736,136,32]:
+                  - /url: https://docs.cloud.google.com/architecture
+              - listitem [ref=e2229] [box=874,15768,259,32]:
+                - link "학습" [ref=e2230] [cursor=pointer] [box=874,15768,26,32]:
+                  - /url: https://cloud.google.com/learn/training
+              - listitem [ref=e2231] [box=874,15800,259,32]:
+                - link "빌더 허브" [ref=e2232] [cursor=pointer] [box=874,15800,55,32]:
+                  - /url: https://me.developers.google.com
+              - listitem [ref=e2233] [box=874,15832,259,32]:
+                - link "인증" [ref=e2234] [cursor=pointer] [box=874,15832,26,32]:
+                  - /url: https://cloud.google.com/learn/certification
+              - listitem [ref=e2235] [box=874,15864,259,32]:
+                - link "Google Developers" [ref=e2236] [cursor=pointer] [box=874,15864,117,32]:
+                  - /url: https://developers.google.com
+              - listitem [ref=e2237] [box=874,15896,259,32]:
+                - link "Google Cloud for Startups" [ref=e2238] [cursor=pointer] [box=874,15896,161,32]:
+                  - /url: https://cloud.google.com/startup
+              - listitem [ref=e2239] [box=874,15928,259,32]:
+                - link "시스템 상태" [ref=e2240] [cursor=pointer] [box=874,15928,68,32]:
+                  - /url: https://status.cloud.google.com
+              - listitem [ref=e2241] [box=874,15960,259,32]:
+                - link "출시 노트" [ref=e2242] [cursor=pointer] [box=874,15960,55,32]:
+                  - /url: https://docs.cloud.google.com/release-notes
+          - listitem [ref=e2243] [box=1157,15481,259,511]:
+            - heading "참여" [level=3] [ref=e2244] [box=1157,15482,259,26]
+            - list [ref=e2245] [box=1157,15512,259,416]:
+              - listitem [ref=e2246] [box=1157,15512,259,32]:
+                - link "영업팀에 문의" [ref=e2247] [cursor=pointer] [box=1157,15512,81,32]:
+                  - /url: https://cloud.google.com/contact
+              - listitem [ref=e2248] [box=1157,15544,259,32]:
+                - link "파트너 찾기" [ref=e2249] [cursor=pointer] [box=1157,15544,68,32]:
+                  - /url: https://cloud.google.com/partners
+              - listitem [ref=e2250] [box=1157,15576,259,32]:
+                - link "파트너 되기" [ref=e2251] [cursor=pointer] [box=1157,15576,68,32]:
+                  - /url: https://cloud.google.com/partners/become-a-partner
+              - listitem [ref=e2252] [box=1157,15608,259,32]:
+                - link "이벤트" [ref=e2253] [cursor=pointer] [box=1157,15608,39,32]:
+                  - /url: https://cloud.google.com/events
+              - listitem [ref=e2254] [box=1157,15640,259,32]:
+                - link "팟캐스트" [ref=e2255] [cursor=pointer] [box=1157,15640,52,32]:
+                  - /url: https://cloud.google.com/podcasts
+              - listitem [ref=e2256] [box=1157,15672,259,32]:
+                - link "Developer Center" [ref=e2257] [cursor=pointer] [box=1157,15672,107,32]:
+                  - /url: https://cloud.google.com/developers
+              - listitem [ref=e2258] [box=1157,15704,259,32]:
+                - link "보도자료 코너" [ref=e2259] [cursor=pointer] [box=1157,15704,81,32]:
+                  - /url: https://www.googlecloudpresscorner.com
+              - listitem [ref=e2260] [box=1157,15736,259,32]:
+                - link "Google Cloud의 YouTube 채널" [ref=e2261] [cursor=pointer] [box=1157,15736,184,32]:
+                  - /url: https://www.youtube.com/googlecloud
+              - listitem [ref=e2262] [box=1157,15768,259,32]:
+                - link "Google Cloud Tech의 YouTube 채널" [ref=e2263] [cursor=pointer] [box=1157,15768,217,32]:
+                  - /url: https://www.youtube.com/googlecloudplatform
+              - listitem [ref=e2264] [box=1157,15800,259,32]:
+                - link "Twitter 팔로우" [ref=e2265] [cursor=pointer] [box=1157,15800,85,32]:
+                  - /url: https://twitter.com/googlecloud
+              - listitem [ref=e2266] [box=1157,15832,259,32]:
+                - link "사용자 연구 참여" [ref=e2267] [cursor=pointer] [box=1157,15832,97,32]:
+                  - /url: https://userresearch.google.com/?reserved=1&utm_source=website&Q_Language=en&utm_medium=own_srch&utm_campaign=CloudWebFooter&utm_term=0&utm_content=0&productTag=clou&campaignDate=jul19&pType=devel&referral_code=jk212693
+              - listitem [ref=e2268] [box=1157,15864,259,32]:
+                - link "Google Cloud 채용 정보" [ref=e2269] [cursor=pointer] [box=1157,15864,142,32]:
+                  - /url: https://careers.google.com/cloud
+              - listitem [ref=e2270] [box=1157,15896,259,32]:
+                - link "Google Cloud 커뮤니티" [ref=e2271] [cursor=pointer] [box=1157,15896,139,32]:
+                  - /url: https://discuss.google.dev/c/google-cloud/14
+      - navigation "Utility links" [ref=e2273] [box=24,16017,1392,84]:
+        - list [ref=e2274] [box=24,16041,1246,36]:
+          - listitem [ref=e2275] [box=24,16051,73,16]:
+            - link "Google 정보" [ref=e2276] [cursor=pointer] [box=24,16051,73,16]:
+              - /url: https://about.google
+          - listitem [ref=e2277] [box=105,16051,114,16]:
+            - text: "|"
+            - link "개인정보처리방침" [ref=e2278] [cursor=pointer] [box=117,16051,103,16]:
+              - /url: https://policies.google.com/privacy
+          - listitem [ref=e2279] [box=228,16051,79,16]:
+            - text: "|"
+            - link "사이트 약관" [ref=e2280] [cursor=pointer] [box=239,16051,68,16]:
+              - /url: https://policies.google.com/terms
+          - listitem [ref=e2281] [box=315,16051,124,16]:
+            - text: "|"
+            - link "Google Cloud 약관" [ref=e2282] [cursor=pointer] [box=327,16051,113,16]:
+              - /url: https://cloud.google.com/product-terms
+          - text: "|"
+          - listitem [ref=e2283] [box=589,16051,230,16]:
+            - text: "|"
+            - 'link "Google의 기후 행동 30년: 동참하기" [ref=e2284] [cursor=pointer] [box=613,16051,206,16]':
+              - /url: https://cloud.google.com/sustainability
+          - listitem [ref=e2285] [box=969,16041,302,36]:
+            - generic [ref=e2286] [box=985,16049,194,20]: Google Cloud 뉴스레터 구독하기
+            - generic [ref=e2290] [cursor=pointer] [box=1194,16041,76,36]:
+              - text: 구독
+              - link "구독" [ref=e2291] [box=1194,16035,76,48]:
+                - /url: https://cloud.google.com/newsletter
+        - combobox "Language Selector" [ref=e2295] [cursor=pointer] [box=1286,16041,130,36]:
+          - generic [aria-hidden] [ref=e2296] [box=1297,16047,24,24]: language
+          - generic [box=1329,16041,39,36]: ‪한국어‬

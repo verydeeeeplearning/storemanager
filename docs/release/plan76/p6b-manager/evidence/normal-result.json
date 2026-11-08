@@ -1,0 +1,142 @@
+{
+  "run_id": "10b6039c-bb03-5fb2-b2ad-26123ef2aed2",
+  "mode": "normal",
+  "native": {
+    "run_id": "10b6039c-bb03-5fb2-b2ad-26123ef2aed2",
+    "delivery": "submitted",
+    "thread_id": "00a8c1fa-4887-5026-9cb2-e746b9858fbf",
+    "stopped": false,
+    "native_run_id": "01a1a42f-9346-7670-866a-55abbd1c5aa7",
+    "native_status": "success",
+    "next": [],
+    "tasks": [],
+    "messages": [
+      {
+        "content": "오늘 메뉴 원가를 확인해 주세요.",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "human",
+        "name": null,
+        "id": "353300a3-3fe2-461d-a965-92a837b988ba"
+      },
+      {
+        "content": "",
+        "additional_kwargs": {
+          "invalid_tool_calls": [],
+          "usage_metadata": {
+            "input_tokens": 120,
+            "output_tokens": 45,
+            "total_tokens": 165
+          }
+        },
+        "response_metadata": {},
+        "type": "ai",
+        "name": null,
+        "id": "lc_run--01a1a42f-b2c2-79a1-b138-9b86ddddf909-0",
+        "tool_calls": [
+          {
+            "name": "draft_grant_match",
+            "args": {
+              "grant_external_id": "synthetic-grant",
+              "draft_fields": {
+                "summary": "synthetic",
+                "eligibility_basis": "synthetic",
+                "next_steps": "synthetic"
+              }
+            },
+            "id": "draft-1",
+            "type": "tool_call"
+          }
+        ],
+        "invalid_tool_calls": [],
+        "usage_metadata": null
+      },
+      {
+        "content": "state:grant_applications:64a4e281-c49c-4f3a-aaad-1da9ce4690f5",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "tool",
+        "name": "draft_grant_match",
+        "id": "94f6b539-6777-409b-a320-10b8b7909eb3",
+        "tool_call_id": "draft-1",
+        "artifact": null,
+        "status": "success"
+      },
+      {
+        "content": "synthetic draft stored",
+        "additional_kwargs": {
+          "invalid_tool_calls": [],
+          "usage_metadata": {
+            "input_tokens": 120,
+            "output_tokens": 45,
+            "total_tokens": 165
+          }
+        },
+        "response_metadata": {},
+        "type": "ai",
+        "name": null,
+        "id": "lc_run--01a1a42f-cc31-7860-9976-b8d844b7556c-0",
+        "tool_calls": [],
+        "invalid_tool_calls": [],
+        "usage_metadata": null
+      }
+    ],
+    "structured_response": null
+  },
+  "final": {
+    "run_id": "10b6039c-bb03-5fb2-b2ad-26123ef2aed2",
+    "thread_id": "00a8c1fa-4887-5026-9cb2-e746b9858fbf",
+    "delivery": "submitted",
+    "native_run_id": "01a1a42f-9346-7670-866a-55abbd1c5aa7",
+    "native_status": "success",
+    "business_status": "completed",
+    "stopped": false,
+    "result_ref": "3e3840ce-bb15-5c70-9604-b7b9d59611d1",
+    "result_message_id": "a10593d4-ef25-57cf-9a45-e301a8fee01e"
+  },
+  "visible": {
+    "items": [
+      {
+        "message_id": "5acbd892-d49f-4e57-ae60-78c8d784dbd7",
+        "client_message_id": "7a29e2a9-0262-44f7-9e83-6878f0af863e",
+        "target_case_id": null,
+        "selected_workflow_id": null,
+        "expected_workflow_revision": null,
+        "workflow_run_id": null,
+        "sequence": 1,
+        "role": "user",
+        "text": "오늘 메뉴 원가를 확인해 주세요.",
+        "created_at": "2026-11-04T10:31:52.632653+09:00",
+        "processing": {
+          "status": "completed",
+          "result_message_id": "a10593d4-ef25-57cf-9a45-e301a8fee01e",
+          "error_code": null
+        },
+        "agent_running": false
+      },
+      {
+        "message_id": "a10593d4-ef25-57cf-9a45-e301a8fee01e",
+        "client_message_id": "a10593d4-ef25-57cf-9a45-e301a8fee01e",
+        "target_case_id": null,
+        "selected_workflow_id": null,
+        "expected_workflow_revision": null,
+        "workflow_run_id": null,
+        "sequence": 2,
+        "role": "assistant",
+        "text": "synthetic draft stored",
+        "created_at": "2026-11-04T10:33:30.264930+09:00",
+        "processing": null,
+        "agent_running": false
+      }
+    ],
+    "next_cursor": null,
+    "has_previous": false,
+    "processing_delayed": false
+  },
+  "database": {
+    "status": "completed",
+    "run_version": 2,
+    "receipt": "3e3840ce-bb15-5c70-9604-b7b9d59611d1",
+    "publication_count": 1
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "record": {
+    "run_id": "47c1fd61-0572-4e29-a93d-57335ed130d8",
+    "tenant_id": "11111111-1111-4111-8111-111111111111",
+    "store_id": "44444444-4444-4444-8444-444444444444",
+    "actor_id": "22222222-2222-4222-8222-222222222222",
+    "graph": "manager",
+    "run_version": 1,
+    "source_ref": "synthetic:work:47c1fd61-0572-4e29-a93d-57335ed130d8",
+    "input_expires_at": "2026-11-03T15:33:56.907575+00:00",
+    "input_sha256": "1d4da4402797196851a479eaa90b9a9c62885b35944ff34378e779f47dc2a72a",
+    "stopped": false,
+    "authority_sha256": ""
+  },
+  "final": {
+    "run_id": "47c1fd61-0572-4e29-a93d-57335ed130d8",
+    "delivery": "submitted",
+    "thread_id": "df6d0717-b90c-58da-b63b-8aa0e5d5c7df",
+    "stopped": false,
+    "native_run_id": "01a1a1df-4e80-7260-9948-9e9a0b8b829b",
+    "native_status": "success",
+    "next": [],
+    "tasks": [],
+    "messages": [
+      {
+        "content": "synthetic grant draft",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "human",
+        "name": null,
+        "id": "fa3c8e85-5f40-4826-ae25-b795b93af690"
+      },
+      {
+        "content": "",
+        "additional_kwargs": {
+          "invalid_tool_calls": [],
+          "usage_metadata": {
+            "input_tokens": 120,
+            "output_tokens": 45,
+            "total_tokens": 165
+          }
+        },
+        "response_metadata": {},
+        "type": "ai",
+        "name": null,
+        "id": "lc_run--01a1a1df-5422-7f32-80ba-a2fb7e558891-0",
+        "tool_calls": [
+          {
+            "name": "draft_grant_match",
+            "args": {
+              "grant_external_id": "synthetic-grant",
+              "draft_fields": {
+                "summary": "synthetic",
+                "eligibility_basis": "synthetic",
+                "next_steps": "synthetic"
+              }
+            },
+            "id": "draft-1",
+            "type": "tool_call"
+          }
+        ],
+        "invalid_tool_calls": [],
+        "usage_metadata": null
+      },
+      {
+        "content": "state:grant_applications:a5d84648-2cbc-4cac-b064-d21287ac3f9a",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "tool",
+        "name": "draft_grant_match",
+        "id": "c034db63-20b0-4d5a-b77a-881f50b2f851",
+        "tool_call_id": "draft-1",
+        "artifact": null,
+        "status": "success"
+      },
+      {
+        "content": "synthetic draft stored",
+        "additional_kwargs": {
+          "invalid_tool_calls": [],
+          "usage_metadata": {
+            "input_tokens": 120,
+            "output_tokens": 45,
+            "total_tokens": 165
+          }
+        },
+        "response_metadata": {},
+        "type": "ai",
+        "name": null,
+        "id": "lc_run--01a1a1df-54ec-7c01-9ec3-668868b185eb-0",
+        "tool_calls": [],
+        "invalid_tool_calls": [],
+        "usage_metadata": null
+      }
+    ],
+    "structured_response": null
+  },
+  "business": {
+    "run_id": "47c1fd61-0572-4e29-a93d-57335ed130d8",
+    "mode": "lost_native_ack",
+    "kind": "manager",
+    "receipt": "synthetic-result:23966c74-37cf-533e-8e28-4268997dd878",
+    "status": "completed",
+    "last_seen": "2026-11-03T23:45:41.201832",
+    "ack_lost": 0,
+    "answers": [
+      [
+        "synthetic draft stored",
+        "remote-result:23966c74-37cf-533e-8e28-4268997dd878"
+      ]
+    ],
+    "provider_calls": 2,
+    "dossier_results": [],
+    "artifacts": []
+  }
+}

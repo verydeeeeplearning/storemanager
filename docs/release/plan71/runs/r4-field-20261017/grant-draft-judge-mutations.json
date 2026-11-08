@@ -1,0 +1,69 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 14,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "judge_never_refuses",
+      "file": "src/infrastructure/runtime/tool_execution.py",
+      "detected": true,
+      "tests": 14,
+      "failed_tests": [
+        "test_a_grant_whose_requirements_were_not_read_is_never_drafted_as_eligible",
+        "test_a_grant_with_only_some_requirement_axes_read_is_not_drafted"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "unread_axes_treated_as_read",
+      "file": "src/infrastructure/runtime/tool_execution.py",
+      "detected": true,
+      "tests": 14,
+      "failed_tests": [
+        "test_a_grant_whose_requirements_were_not_read_is_never_drafted_as_eligible",
+        "test_a_grant_with_only_some_requirement_axes_read_is_not_drafted"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "notice_biz_type_ignored",
+      "file": "src/infrastructure/runtime/tool_execution.py",
+      "detected": true,
+      "tests": 14,
+      "failed_tests": [
+        "test_a_grant_whose_notice_restricts_the_store_out_is_not_drafted"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "axis_filter_dropped",
+      "file": "src/infrastructure/runtime/tool_execution.py",
+      "detected": true,
+      "tests": 14,
+      "failed_tests": [
+        "test_a_grant_with_only_some_requirement_axes_read_is_not_drafted"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "employee_limits_ignored",
+      "file": "src/infrastructure/runtime/tool_execution.py",
+      "detected": true,
+      "tests": 14,
+      "failed_tests": [
+        "test_a_grant_that_needs_more_employees_than_the_store_has_is_not_drafted"
+      ],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/infrastructure/runtime/tool_execution.py": "f6f546c8f6305f27a143e7e235ae233770f792e679daf569450f98018bdec16a",
+    "test/integration/test_agent_tool_execution_pg.py": "bb34ad508f928f57edd0f42d4128ab5722779e14a563cfcec8c3ee2b1221eacf",
+    "test/unit/kernel/test_tool_execution.py": "1431f7ab81051796756123856807fde6bbb7a92a509a98bf0ec1e93ce88132d3"
+  }
+}

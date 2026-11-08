@@ -76,11 +76,26 @@ class GraphDossierDraft:
 
     def __call__(self, job: Mapping[str, Any]) -> DossierDraftResult:
         state = self.graph_for(job).invoke(_projection_input(job))
+        return self.materialize(job, state)
+
+    def materialize(self, job: Mapping[str, Any], state: Any) -> DossierDraftResult:
+        """완료된 Native 상태도 같은 저장·digest·provenance 계약을 사용합니다."""
         text = _draft_text(state)
         digest = draft_digest(text)
         # 🔑 키에 tenant를 앞세운다 — StoragePort 계약이 tenant prefix를 요구한다(PLAN_02).
         key = f"{job['tenant_id']}/{self.key_prefix}/{job['job_id']}/{digest}.json"
-        self.storage.put(key, text.encode("utf-8"), content_type=_CONTENT_TYPE)
+        payload = text.encode("utf-8")
+        try:
+            existing = self.storage.get(key)
+        except LookupError:
+            try:
+                self.storage.put(key, payload, content_type=_CONTENT_TYPE)
+            except FileExistsError:
+                existing = self.storage.get(key)
+            else:
+                existing = payload
+        if existing != payload:
+            raise InvalidValue("content-addressed dossier object differs from its completed draft")
         return DossierDraftResult(
             result_ref=f"storage:{key}",
             output_digest=digest,

@@ -1,0 +1,148 @@
+"""Actual-PG counterexamples; one mutation at a time and exact byte restoration."""
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from datetime import UTC, datetime
+from pathlib import Path
+
+root = Path.cwd()
+assert root == Path('C:/Users/aquap/.codex/worktrees/plan70-phase6/내 가게 매니저')
+assert os.environ['STOREOS_TEST_ADMIN_DSN'].endswith(':55570/storeos')
+evidence = root/'docs/release/plan71/runs/r4-finance-20261018/tax-packet-pg-mutations-v3.json'
+assert not evidence.exists()
+prior = json.loads((evidence.parent/'tax-packet-w-candidate-v1.json').read_text(encoding='utf8'))
+paths = set(prior['source_sha256']) | {
+    'src/infrastructure/composition/tax_handoff.py',
+    'src/infrastructure/persistence/tax_handoff_packets.py',
+    'src/infrastructure/persistence/migrations/0354_p71_tax_handoff_packets.sql',
+    'src/domain/services/governance.py',
+    'src/infrastructure/governance/store.py',
+    'src/infrastructure/governance/return_artifact.py',
+}
+originals = {name:(root/name).read_bytes() for name in sorted(paths)}
+hashes = {name:hashlib.sha256(data).hexdigest() for name,data in originals.items()}
+repo = 'src/infrastructure/persistence/tax_handoff_packets.py'
+governance = 'src/infrastructure/governance/return_artifact.py'
+test_file = 'test/integration/test_tax_handoff_packets_pg.py'
+
+def run(tag, names):
+    log = root/f'tmp/tax-packet-pg-mut-{tag}.log'
+    xml = root/f'tmp/tax-packet-pg-mut-{tag}.xml'
+    with log.open('w',encoding='utf8') as output:
+        proc = subprocess.run([sys.executable,'-m','pytest',*[f'{test_file}::{n}' for n in names],
+                               f'--junitxml={xml}'],cwd=root,stdout=output,stderr=subprocess.STDOUT)
+    tree = ET.parse(xml)
+    cases = tree.findall('.//testcase')
+    return {'exit':proc.returncode,'tests':len(cases),
+            'failures':[c.attrib['name'] for c in cases if c.find('failure') is not None],
+            'setup_errors':[c.attrib['name'] for c in cases if c.find('error') is not None],
+            'skipped':[c.attrib['name'] for c in cases if c.find('skipped') is not None],
+            'log':str(log.relative_to(root)),'junit':str(xml.relative_to(root))}
+
+mutations = [
+    ('current_membership',repo,'require_store_in_scope(cur, identity, store_id)','pass',
+     'test_packet_access_uses_current_membership_instead_of_the_resolvers_old_role'),
+    ('recipient_revocation',repo,
+     '        if recipient.revoked_at is not None:\n            raise IllegalTransition("tax recipient was revoked")',
+     '        if False:\n            raise IllegalTransition("tax recipient was revoked")',
+     'test_current_recipient_policy_and_paid_access_are_rechecked[recipient]'),
+    ('stored_digest',repo,
+     'if (packet.content_sha256, len(content), packet.fingerprint) != (\n            row["content_sha256"],\n            row["byte_size"],\n            row["fingerprint"],\n        ):',
+     'if False:', 'test_corrupt_stored_bytes_are_not_served_or_overwritten'),
+    ('storage_confirmation',repo,
+     '            self._read_blob(row)\n        except Exception as exc:',
+     '            pass\n        except Exception as exc:',
+     'test_unverified_storage_write_cannot_mark_the_packet_ready'),
+    ('financial_snapshot',repo,
+     'self._storage_required()\n        with self._cursor(actor, store_id, snapshot=True) as cur:',
+     'self._storage_required()\n        with self._cursor(actor, store_id, snapshot=False) as cur:',
+     'test_financial_source_is_one_snapshot_even_if_later_days_change'),
+    ('frozen_recovery',repo,
+     '_SOURCE.validate_json(json.dumps(snapshot["handoff"]), strict=True)',
+     'self._source.load(actor, store_id=store_id, period_start=period_start, period_end=period_end)',
+     'test_missing_blob_is_rebuilt_from_frozen_financial_source'),
+]
+text = originals[governance].decode('utf8').replace('\r\n','\n')
+start = text.index('        if (\n',text.index('def capture_tax_packets('))
+stop = text.index('            raise GovernanceConflict("tax packet bytes differ',start)
+mutations.append(('returned_digest',governance,text[start:stop],
+                  '        if False:\n',
+                  'test_packet_governance_returns_exact_bytes_and_holds_unimplemented_physical_purge'))
+
+current = originals[repo].decode('utf8').replace('\r\n','\n')
+start = current.index('    @contextmanager\n    def _cursor(')
+stop = current.index('    @staticmethod\n    def _recipient(',start)
+late_snapshot = '''    @contextmanager
+    def _cursor(self, actor: TaxHandoffActor, store_id: str, *, snapshot: bool = False) -> Iterator[Any]:
+        with self._connect() as conn, conn.transaction():
+            if snapshot:
+                conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+            GucTenantScope(actor.tenant_id,actor_id=actor.actor_id,actor_role=actor.role).apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                if actor.role not in {"owner","hq_admin"} or (actor.store_id is not None and actor.store_id != store_id):
+                    raise PermissionDenied("tax original packets require the verified owner scope")
+                identity=ProductIdentity(actor.tenant_id,actor.actor_id,cast(ProductRole,actor.role),actor.store_id)
+                require_store_in_scope(cur,identity,store_id)
+                require_store_feature(cur,identity,store_id,feature="F05")
+                cur.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",(f"tax-handoff:{actor.tenant_id}",))
+                yield cur
+
+'''
+mutations.append(('snapshot_before_lock',repo,current[start:stop],late_snapshot,
+                  'test_simultaneous_same_request_converges_to_one_original_packet'))
+text = originals[governance].decode('utf8').replace('\r\n','\n')
+start = text.index('            if original is None or (',text.index('def capture_tax_packets('))
+stop = text.index('                raise GovernanceConflict("tax packet original source access changed")',start)
+mutations.append(('returned_original_access',governance,text[start:stop],
+                  '            if False:\n',
+                  'test_returned_packet_cannot_restore_originals_after_source_access_changes[store]'))
+
+result = {'at':datetime.now(UTC).isoformat(),'source_sha256':hashes,'mutations':[],
+          'boundary':'actual loopback PG; synthetic identity and in-memory object storage; no model calls'}
+
+def save():
+    evidence.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+
+def restore():
+    for name,data in originals.items():
+        if (root/name).read_bytes()!=data:
+            (root/name).write_bytes(data)
+    assert all(hashlib.sha256((root/name).read_bytes()).hexdigest()==digest for name,digest in hashes.items())
+
+targets = [m[4] for m in mutations]
+save()
+try:
+    partial=json.loads((evidence.parent/'tax-packet-pg-mutations-v2.json').read_text(encoding='utf8'))
+    assert partial['source_sha256']==hashes and partial['all_sources_restored']
+    assert len(partial['mutations'])==4 and all(m['detected'] and not m['setup_errors'] for m in partial['mutations'])
+    assert [m['name'] for m in partial['mutations']]==[m[0] for m in mutations[:4]]
+    result['carried_forward_from']='tax-packet-pg-mutations-v2.json'
+    result['mutations']=partial['mutations']
+    result['baseline']=partial['baseline'];save()
+    assert result['baseline']['exit']==0 and result['baseline']['tests']==len(targets),result['baseline']
+    for name,path,old,new,target in mutations[4:]:
+        source = originals[path].decode('utf8').replace('\r\n','\n')
+        assert source.count(old)==1,(name,source.count(old))
+        changed=source.replace(old,new)
+        compile(changed,path,'exec')
+        if b'\r\n' in originals[path]: changed=changed.replace('\n','\r\n')
+        (root/path).write_bytes(changed.encode('utf8'))
+        try:
+            outcome=run(name+'-v3',[target])
+        finally:
+            restore()
+        outcome.update(name=name,file=path,old=old,new=new,all_files_restored=True)
+        outcome['detected']=(outcome['exit']==1 and outcome['tests']==1 and outcome['failures']==[target]
+                             and not outcome['setup_errors'] and not outcome['skipped'])
+        result['mutations'].append(outcome);save()
+        print(name,outcome['detected'],flush=True)
+        assert outcome['detected'],outcome
+    result['restored']=run('restored-v3',targets)
+    assert result['restored']['exit']==0 and result['restored']['tests']==len(targets)
+finally:
+    restore()
+    result['all_sources_restored']=True
+    save()

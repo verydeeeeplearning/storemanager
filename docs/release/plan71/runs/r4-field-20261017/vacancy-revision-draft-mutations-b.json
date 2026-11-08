@@ -1,0 +1,26 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 14,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "stale_reply_accepted",
+      "file": "src/infrastructure/api/schedules.py",
+      "detected": true,
+      "tests": 14,
+      "failed_tests": [
+        "test_a_new_reply_after_the_selection_means_the_selection_no_longer_stands"
+      ],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/infrastructure/api/schedules.py": "46974905c3f963449dfcfedc46ab9a8038dfb93250af5a6e3b589a6f69280f50",
+    "test/integration/test_vacancy_revision_draft_pg.py": "bae7d3aeedfdb6aeca55b96743dc0a790a35d20d25a4dcdd512d973aa02cc243"
+  }
+}

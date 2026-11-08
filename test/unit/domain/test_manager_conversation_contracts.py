@@ -331,3 +331,61 @@ def test_retirement_invalidates_live_claim_and_preserves_terminal_history():
     assert retire_message_processing(completed, reason="retention_expired", now=NOW) is completed
     with pytest.raises(InvalidValue):
         retire_message_processing(pending(), reason="model_requested", now=NOW)
+
+
+def test_existing_task_message_cannot_also_declare_a_new_task_choice():
+    content = PreparedConversationContent("content:1", "a" * 64, "retention:1", NOW)
+    message = ConversationMessage(
+        TENANT,
+        CONVERSATION,
+        MESSAGE,
+        CLIENT,
+        1,
+        "user",
+        content,
+        NOW,
+        target_case_id=str(UUID(int=30)),
+    )
+    assert message.target_case_id == str(UUID(int=30))
+    for changes in (
+        {"target_case_id": "invented"},
+        {"interaction_mode": "autonomous"},
+        {"interaction_choice_required": True},
+        {"role": "assistant"},
+    ):
+        with pytest.raises(InvalidValue):
+            replace(message, **changes)
+
+
+def test_pending_message_keeps_its_exact_task_and_excludes_reply_target():
+    from src.domain.entities.manager_conversation_draft import (
+        ConversationDraft,
+        ConversationReplyTarget,
+        PendingConversationSend,
+    )
+
+    target = str(UUID(int=30))
+    pending_send = PendingConversationSend(
+        CLIENT, "send:one", "이 업무는 알아서 진행해 주세요.", 1, target_case_id=target
+    )
+    draft = ConversationDraft(
+        CONVERSATION,
+        "수정 중",
+        (pending_send,),
+        STORE,
+        None,
+        1,
+        NOW,
+        NOW + timedelta(hours=1),
+        target_case_id=target,
+    )
+    assert draft.pending[0].target_case_id == draft.target_case_id
+    for changes in (
+        {"target_case_id": "invented"},
+        {"interaction_mode": "autonomous"},
+        {"interaction_choice_required": True},
+    ):
+        with pytest.raises(InvalidValue):
+            replace(pending_send, **changes)
+    with pytest.raises(InvalidValue):
+        replace(draft, reply_target=ConversationReplyTarget("facts", MESSAGE, target, STORE))

@@ -6,7 +6,7 @@
 # → 승격)는 동일하게 유지한다.
 #
 # ⚠️ `workflow_dispatch` 전용이다. 사인오프 전 자동 발화 금지.
-name: web-deploy
+name: web-deploy-legacy-cloud-run-disabled
 
 on:
   workflow_dispatch:
@@ -21,11 +21,13 @@ permissions:
 
 jobs:
   gate:
+    # PLAN76 H9 moves the web app to Vercel. Keep the old rollback path as history.
+    if: ${{ false }}
     uses: ./.github/workflows/e2e.yml
 
   deploy:
     needs: gate
-    if: ${{ needs.gate.result == 'success' }}
+    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     # 🔴 **이 레포에서 environment 시크릿/변수는 읽히지 않는다** (2026-08-19 실측).

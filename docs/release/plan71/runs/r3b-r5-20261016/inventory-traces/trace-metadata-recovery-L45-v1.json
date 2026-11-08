@@ -1,0 +1,63 @@
+{
+  "created_at": "2026-10-19T02:10:27.950188+00:00",
+  "only_persisted_metadata_events": true,
+  "events": [
+    {
+      "run_id": "b31ee17d-0218-565f-8f39-e2585cc30a6b",
+      "span_id": "8a102a7da6b7cc3776cc8cbb19f6f05e",
+      "event_name": "agent.run",
+      "event_seq": 1,
+      "occurred_at": "2026-10-19T02:04:16.187962+00:00"
+    },
+    {
+      "run_id": "b31ee17d-0218-565f-8f39-e2585cc30a6b",
+      "span_id": "9a8b9eb74ec1288c65b48b5769b0b02f",
+      "event_name": "agent.step",
+      "event_seq": 2,
+      "occurred_at": "2026-10-19T02:04:16.222814+00:00"
+    },
+    {
+      "run_id": "b31ee17d-0218-565f-8f39-e2585cc30a6b",
+      "span_id": "a64b22ad6daca9a5038174adf4ec3cc9",
+      "event_name": "privacy.policy_decision",
+      "event_seq": 3,
+      "occurred_at": "2026-10-19T02:04:19.095552+00:00"
+    },
+    {
+      "run_id": "b31ee17d-0218-565f-8f39-e2585cc30a6b",
+      "span_id": "7bcfcb1521e4eedef3ddefae7d8f84f1",
+      "event_name": "redaction.apply",
+      "event_seq": 4,
+      "occurred_at": "2026-10-19T02:04:19.105014+00:00"
+    }
+  ],
+  "transport_id_preserved": true,
+  "payload_or_usage_invented": false,
+  "nonpersisted_nonexported_service_version": "explicitly unknown; no claim to original value",
+  "original_builder_zero_latency_rule": "These four event sites carry no usage; end equals persisted start.",
+  "business_or_model_replay": false,
+  "trajectory_append": false,
+  "actual_model_calls": 0,
+  "finished_at": "2026-10-19T02:10:29.739056+00:00",
+  "force_flushed": true,
+  "new_delivery_counts": {
+    "succeeded": 4,
+    "failed": 0
+  },
+  "received_before": {
+    "trace:b31ee17d-0218-565f-8f39-e2585cc30a6b": 30,
+    "trace:d0e8dbe5-cab0-5697-8845-7d52a28fc4e8": 48
+  },
+  "received_after": {
+    "trace:b31ee17d-0218-565f-8f39-e2585cc30a6b": 34,
+    "trace:d0e8dbe5-cab0-5697-8845-7d52a28fc4e8": 48
+  },
+  "all_original_event_ids_received": true,
+  "original_local_event_count": 82,
+  "initial_export_failure_preserved": {
+    "succeeded": 78,
+    "failed": 4
+  },
+  "whole_agent_acceptance": false,
+  "full_content_review": "pending"
+}

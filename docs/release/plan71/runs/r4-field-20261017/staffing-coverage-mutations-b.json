@@ -1,0 +1,26 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 21,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "different_shortfalls_merged",
+      "file": "src/domain/services/staffing_coverage.py",
+      "detected": true,
+      "tests": 21,
+      "failed_tests": [
+        "test_neighbouring_segments_with_different_shortfalls_stay_separate"
+      ],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/domain/services/staffing_coverage.py": "449b601196e789a9bc15b033ded02e4faf4d1d684ae2c89ab9b17463c02f131e",
+    "test/unit/domain/test_staffing_coverage.py": "c5f598e0d272569695426149574efceb7bb7d77fa3fd870e1c868d8ff0a6e8a1"
+  }
+}

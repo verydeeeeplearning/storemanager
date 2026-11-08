@@ -35,7 +35,7 @@ import {
   label,
 } from '@/lib/case-labels';
 import { featureLabel } from '@/lib/entitlements';
-import type { ManagerBriefingItem } from '@/lib/manager-types';
+import type { ManagerBriefingItem, ManagerCaseNotification } from '@/lib/manager-types';
 
 /** 기한이 지났나 · 임박했나 · 아직 여유가 있나. */
 export type InboxDueState = 'overdue' | 'soon' | 'later';
@@ -51,6 +51,7 @@ export type InboxDue = {
 export type InboxSeverity = { readonly label: string; readonly tone: string };
 
 export type InboxItemView = {
+  readonly notification?: ManagerCaseNotification | null;
   readonly id: string;
   readonly caseId: string;
   readonly title: string;
@@ -136,6 +137,7 @@ export function inboxItemView(item: ManagerBriefingItem, nowIso: string): InboxI
     retry: optional(RETRY_LABEL, item.retry_state),
     cancel: optional(CANCEL_LABEL, item.cancel_outcome),
     delivery: optional(DELIVERY_STAGE_LABEL, item.agent_note_delivery_stage),
+    notification: item.notification ?? null,
     // 🔒 실행 쪽 예정이 더 구체적이다 — 있으면 그것을 쓴다.
     nextCheckAt: item.next_check_state === 'scheduled' || item.next_check_state === 'overdue'
       ? item.execution_next_check_at ?? item.next_check_at ?? null

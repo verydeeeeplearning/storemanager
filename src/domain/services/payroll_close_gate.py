@@ -117,8 +117,14 @@ def evaluate_payroll_close_gate(
     signed_approval_file_sha256: str | None = None,
     signed_reviewer_key_id: str | None = None,
     signed_reviewed_by: str | None = None,
+    applied_correction_ids: Collection[str] | None = None,
 ) -> PayrollCloseGate:
-    """급여 마감 초안의 노출 경계를 판정한다(I/O 없음)."""
+    """급여 마감 초안의 노출 경계를 판정한다(I/O 없음).
+
+    `applied_correction_ids` 는 현재 명세서 revision 들이 입력에 반영한 정정이다. 주어지면 승인된
+    정정 집합과 정확히 같을 때만 반영된 것으로 본다. 정정이 승인 뒤 이의로 바뀐 경우처럼 반영한
+    정정이 더는 승인 상태가 아닐 때도 재계산이 필요하다. 주어지지 않으면 옛 규칙을 따른다.
+    """
     requirement_status = {
         requirement: signed_requirements.get(requirement) is True
         for requirement in sorted(required_requirements)
@@ -134,9 +140,17 @@ def evaluate_payroll_close_gate(
     expert_ready = all(requirement_status.values()) and persisted_rules_ready
     # 레거시 payslip은 정정 참조를 영속하지 않는다. 버전 있는 provenance가 생기기 전까지는
     # 승인된 정정이 하나라도 있으면 금액을 숨긴다(과거 계산이 그 정정을 반영했다는 증거 없음).
-    approved_corrections_unproven = bool(
-        has_payslips and any(row["correction_state"] == "approved" for row in corrections)
-    )
+    if applied_correction_ids is None:
+        approved_corrections_unproven = bool(
+            has_payslips and any(row["correction_state"] == "approved" for row in corrections)
+        )
+    else:
+        approved_ids = {
+            str(row["id"]) for row in corrections if row["correction_state"] == "approved"
+        }
+        approved_corrections_unproven = bool(
+            has_payslips and approved_ids != {str(item) for item in applied_correction_ids}
+        )
     return PayrollCloseGate(
         requirement_status=requirement_status,
         persisted_rules_ready=persisted_rules_ready,

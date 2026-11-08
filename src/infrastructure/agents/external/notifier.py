@@ -17,6 +17,7 @@ from typing import TextIO
 from src.domain.agents.entities.judgment import JudgmentCandidate
 from src.domain.agents.errors import NotifierError
 from src.domain.agents.value_objects.ids import CaseId, StoreId
+from src.domain.value_objects.driver_data import DeliveryResult
 
 
 class ConsoleNotifier:
@@ -25,7 +26,9 @@ class ConsoleNotifier:
     def __init__(self, *, stream: TextIO | None = None) -> None:
         self._stream = stream
 
-    def send(self, store_id: StoreId, case_id: CaseId, candidate: JudgmentCandidate) -> None:
+    def send(
+        self, store_id: StoreId, case_id: CaseId, candidate: JudgmentCandidate
+    ) -> DeliveryResult:
         stream = self._stream if self._stream is not None else sys.stdout
         line = (
             f"[알림] store={store_id.value} case={case_id.value} "
@@ -36,3 +39,9 @@ class ConsoleNotifier:
         except OSError as exc:
             msg = f"콘솔 채널에 쓰지 못했습니다: {exc}"
             raise NotifierError(msg) from exc
+        return DeliveryResult(
+            status="unknown",
+            channel="console",
+            target_id=store_id.value,
+            detail="console_only",
+        )

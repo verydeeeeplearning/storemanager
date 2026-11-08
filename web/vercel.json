@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "regions": ["icn1"],
+  "git": { "deploymentEnabled": false },
+  "buildCommand": "node scripts/check-deployment.mjs && pnpm build"
+}

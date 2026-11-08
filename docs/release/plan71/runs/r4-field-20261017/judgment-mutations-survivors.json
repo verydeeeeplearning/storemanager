@@ -1,0 +1,64 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 28,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "py_future_photo_allowed",
+      "target": "src/infrastructure/api/operation_sessions.py",
+      "detected": false,
+      "exit": 0,
+      "tests": 28,
+      "failed_tests": [],
+      "first_failure": null,
+      "setup_errors": []
+    },
+    {
+      "mutation": "sql_judge_role_unchecked",
+      "target": "src/infrastructure/persistence/migrations/0344_p71_server_judged_photo_evidence.sql",
+      "detected": true,
+      "exit": 1,
+      "tests": 28,
+      "failed_tests": [
+        "test_the_database_refuses_a_photo_item_completed_by_a_judgment_the_server_did_not_issue"
+      ],
+      "first_failure": "Failed: DID NOT RAISE InsufficientPrivilege",
+      "setup_errors": []
+    },
+    {
+      "mutation": "sql_judge_inactive_accepted",
+      "target": "src/infrastructure/persistence/migrations/0344_p71_server_judged_photo_evidence.sql",
+      "detected": true,
+      "exit": 1,
+      "tests": 28,
+      "failed_tests": [
+        "test_the_database_refuses_a_pass_by_someone_who_is_no_longer_an_active_manager"
+      ],
+      "first_failure": "Failed: DID NOT RAISE InsufficientPrivilege",
+      "setup_errors": []
+    },
+    {
+      "mutation": "sql_old_assignment_photo_accepted",
+      "target": "src/infrastructure/persistence/migrations/0344_p71_server_judged_photo_evidence.sql",
+      "detected": true,
+      "exit": 1,
+      "tests": 28,
+      "failed_tests": [
+        "test_the_database_counts_only_the_photo_of_the_current_assignment"
+      ],
+      "first_failure": "Failed: DID NOT RAISE InsufficientPrivilege",
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/infrastructure/api/operation_sessions.py": "9d0fcf5a3be8b28556052e2614c2f7f474386f19f1fbbfb913928f3f52f0f805",
+    "src/infrastructure/persistence/migrations/0344_p71_server_judged_photo_evidence.sql": "b3163bc9bfd6669d061ed708649a3eceeb15d7863a6bc5f18a9c5ee1dcd06100",
+    "test/integration/test_operation_session_server_judgment_pg.py": "00c7125c3e19a2f3b5833a9663e292b71a8dc50561ba7b8894e87f57cbb74727"
+  },
+  "applied_migrations_touched": false
+}

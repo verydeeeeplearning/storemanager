@@ -50,6 +50,7 @@ from src.infrastructure.persistence.manager_agent_operational_sources import (
     bind_operational_actor,
 )
 from src.infrastructure.persistence.manager_case_repository import PostgresManagerCaseRepository
+from src.infrastructure.persistence.manager_interaction import initialize_child_task_interaction
 from src.infrastructure.persistence.manager_native_responsibilities import (
     PARENT_COLUMNS,
     decode_native_responsibility,
@@ -247,6 +248,14 @@ class PostgresManagerNativeRounds:
                 now,
                 parent.expires_at,
             ),
+        )
+        initialize_child_task_interaction(
+            cur,
+            access,
+            store_id=parent.store_id,
+            parent_case_id=parent.origin_case_id,
+            child_case_id=child.case_id,
+            expires_at=parent.expires_at,
         )
         origin_hash = source_payload_hash(
             {

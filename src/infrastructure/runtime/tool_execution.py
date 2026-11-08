@@ -18,7 +18,7 @@ from src.application.use_cases.match_and_draft import GrantCandidate, match_and_
 from src.application.use_cases.notify_attendance import notify_attendance
 from src.application.use_cases.okf_retrieval import RetrieveKnowledgeUseCase
 from src.domain.entities.attendance import AttendanceRecord, WorkSession
-from src.domain.entities.grant import Grant, TenantProfile
+from src.domain.entities.grant import ELIGIBILITY_AXES, Grant, TenantProfile
 from src.domain.entities.shift import Availability, StaffingDemand, StaffProfile, TimeWindow
 from src.domain.errors import InvalidValue
 from src.domain.interfaces.ports import (
@@ -31,6 +31,7 @@ from src.domain.interfaces.ports import (
     ToolDecision,
     ToolResult,
 )
+from src.domain.services.grant_match import GrantProfileFacts, explain_eligibility
 from src.domain.services.manager_workload_catalog import MANAGER_TOOL_NAMES, MANAGER_WORKLOAD_ROUTES
 from src.domain.services.safe_model_data import sanitize_model_data, sanitize_model_text
 from src.domain.value_objects.attendance import AttendanceStatus
@@ -152,6 +153,19 @@ def _datetime(value: Any, name: str) -> datetime:
     if parsed.tzinfo is not None:
         raise InvalidValue(f"{name} must be store-local without timezone")
     return parsed
+
+
+def _count_or_none(value: object) -> int | None:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        return None
+    return value
+
+
+def _extracted_axes(value: object) -> frozenset[str]:
+    """공고에서 요건을 읽었다고 표시된 축. 열이 없거나 비어 있으면 읽지 못한 것이다."""
+    if not isinstance(value, list | tuple | set | frozenset):
+        return frozenset()
+    return frozenset(axis for axis in value if axis in ELIGIBILITY_AXES)
 
 
 def _first(rows: list[Row], label: str) -> Row:
@@ -586,13 +600,29 @@ class ToolExecutionRegistry:
         grant = Grant(
             external_id=grant_id,
             title=_text(catalog.get("title"), "grant.title", limit=500),
-            eligible_biz_types=(),
+            eligible_biz_types=(str(catalog["biz_type"]),) if catalog.get("biz_type") else (),
             eligible_regions=(str(catalog["region"]),) if catalog.get("region") else (),
-            max_revenue_krw=None,
+            max_revenue_krw=_count_or_none(catalog.get("max_revenue_krw")),
             apply_end=catalog.get("apply_end"),
             source_url=_text(catalog.get("source_url"), "grant.source_url", limit=2_000),
             confidence=float(catalog.get("confidence") or 0),
+            min_employee_count=_count_or_none(catalog.get("min_employee_count")),
+            max_employee_count=_count_or_none(catalog.get("max_employee_count")),
+            extracted_axes=_extracted_axes(catalog.get("requirement_axes_extracted")),
         )
+        # 공고에서 요건을 읽지 못한 축은 '제한 없음'이 아니라 '모름'이다. 매장이 4축 모두 공고
+        # 안에 든다고 알려진 경우에만 초안을 만든다. 점주의 원문 확인은 점주 화면의 몫이다.
+        assessment = explain_eligibility(
+            GrantProfileFacts(
+                biz_type=profile.biz_type,
+                region=profile.region,
+                annual_revenue_krw=profile.annual_revenue_krw,
+                employee_count=profile.employee_count,
+            ),
+            grant,
+        )
+        if assessment.status != "pass":
+            raise InvalidValue("grant requirements are not fully read or the store is not eligible")
         input_hash = _hash(
             {
                 "grant": grant_id,

@@ -1,0 +1,7 @@
+{
+  "started_at": "2026-11-04T23:46:15.779797+00:00",
+  "finished_at": "2026-11-04T23:56:13.745004+00:00",
+  "exit": 0,
+  "log": "tmp/plan76-p6c-live-20261104/harness-recovery-20261105.log",
+  "boundary": "Full architecture/convention harness; keys and live flags removed; no inference/Cloud calls."
+}

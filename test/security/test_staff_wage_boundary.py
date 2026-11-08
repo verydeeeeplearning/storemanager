@@ -240,6 +240,7 @@ def test_a_wage_never_survives_the_trace_redaction_boundary() -> None:
         envelope,
         {
             "hourly_wage_krw": _WAGE,
+            "confirmed_hourly_wage_krw": _WAGE,
             "hourlyWage": _WAGE,
             "monthly_salary_krw": 2_400_000,
             "estimated_labor_cost_krw": 1_085_600,
@@ -248,6 +249,7 @@ def test_a_wage_never_survives_the_trace_redaction_boundary() -> None:
     )
     payload = export["payload"]
     assert payload["hourly_wage_krw"] == "[REDACTED]"
+    assert payload["confirmed_hourly_wage_krw"] == "[REDACTED]"
     assert payload["hourlyWage"] == "[REDACTED]"
     assert payload["monthly_salary_krw"] == "[REDACTED]"
     # 🥇 양성 대조 — 합계와 건수는 개인을 가리키지 않으므로 지우지 않는다.
@@ -258,42 +260,97 @@ def test_a_wage_never_survives_the_trace_redaction_boundary() -> None:
 # ── ④ 파기 ────────────────────────────────────────────────────────────────────
 
 
-def test_deleting_the_staff_row_takes_the_wage_with_it(pg_admin) -> None:
-    """🔒 **사본이 남지 않는다.** 시급이 `staff` 밖에도 저장돼 있으면 파기가 반쪽이 된다.
-
-    🥇 열거가 아니라 **데이터**로 확인한다 — 컬럼 이름을 세는 대신, 지운 뒤 스키마 전체에서
-       그 금액을 되찾아 본다(`[[readers-without-a-writer]]` 의 교훈).
-    """
-    pg_admin.execute("INSERT INTO tenants(id,name) VALUES (%s,'A')", (DB_TENANT_A,))
-    staff_row_id = str(uuid4())
+def _wage_staff(pg_admin, tenant, subject):
+    row_id = str(uuid4())
     pg_admin.execute(
         "INSERT INTO staff(id,tenant_id,staff_id,name,hourly_wage_krw,created_at) "
-        "VALUES (%s,%s,'gone','떠난 직원',%s,now())",
-        (staff_row_id, DB_TENANT_A, _WAGE),
+        "VALUES (%s,%s,%s,'합성 직원',%s,now())",
+        (row_id, tenant, subject, _WAGE),
     )
-    pg_admin.execute("DELETE FROM staff WHERE id=%s", (staff_row_id,))
+    return row_id
+
+
+def _wage_invitation(pg_admin, tenant, store, subject=None):
+    return pg_admin.execute(
+        "INSERT INTO staff_invitations(id,tenant_id,store_id,role,token_hash,invited_by,"
+        "invitee_label,expires_at,status,accepted_by,accepted_at,confirmed_hire_date,"
+        "confirmed_hourly_wage_krw) VALUES(%s,%s,%s,'staff',%s,'issuer','합성 초대',"
+        "now()+interval '7 days',%s,%s,%s,'2026-07-01',%s) RETURNING *",
+        (
+            str(uuid4()),
+            tenant,
+            store,
+            uuid4().hex * 2,
+            "accepted" if subject else "pending",
+            subject,
+            datetime.now(UTC) if subject else None,
+            _WAGE,
+        ),
+    ).fetchone()
+
+
+def _wage_copy_scope(pg_admin):
+    pg_admin.execute(
+        "INSERT INTO tenants(id,name) VALUES (%s,'A'),(%s,'B')",
+        (DB_TENANT_A, DB_TENANT_B),
+    )
+    extra_store = str(uuid4())
+    for tenant, store in (
+        (DB_TENANT_A, DB_STORE_A),
+        (DB_TENANT_A, extra_store),
+        (DB_TENANT_B, DB_STORE_B),
+    ):
+        pg_admin.execute(
+            "INSERT INTO stores(id,tenant_id,name) VALUES(%s,%s,'합성 매장')", (store, tenant)
+        )
+    target = _wage_staff(pg_admin, DB_TENANT_A, "gone")
+    _wage_staff(pg_admin, DB_TENANT_A, "other-person")
+    _wage_staff(pg_admin, DB_TENANT_B, "gone")
+    copies = [
+        _wage_invitation(pg_admin, DB_TENANT_A, store, "gone")
+        for store in (DB_STORE_A, extra_store)
+    ]
+    preserved = [
+        _wage_invitation(pg_admin, DB_TENANT_A, extra_store, "other-person"),
+        _wage_invitation(pg_admin, DB_TENANT_B, DB_STORE_B, "gone"),
+        _wage_invitation(pg_admin, DB_TENANT_A, DB_STORE_A),
+    ]
+    return {"target": target, "copies": copies, "preserved": preserved, "extra_store": extra_store}
+
+
+def test_deleting_the_staff_row_takes_the_wage_with_it(pg_admin, app_conn_factory) -> None:
+    """개인 임금의 저장 위치를 확인하고, 삭제 대상자의 실제 사본만 지웁니다."""
+    scope = _wage_copy_scope(pg_admin)
+    with app_conn_factory() as conn, conn.transaction():
+        GucTenantScope(DB_TENANT_A).apply(conn)
+        conn.execute("DELETE FROM staff WHERE id=%s", (scope["target"],))
 
     columns = pg_admin.execute(
         "SELECT table_name, column_name FROM information_schema.columns "
         "WHERE table_schema='public' AND (column_name LIKE %s OR column_name LIKE %s)",
         ("%wage%", "%salary%"),
     ).fetchall()
-    # 🔒 **개인** 시급을 담는 표는 `staff` 하나여야 한다 — 사본이 있으면 파기가 반쪽이다.
-    #
-    # ⚠️ 처음엔 *"임금 컬럼이 있는 표는 staff 뿐"* 으로 적었다가 `labor_rate_set` 에 걸렸다.
-    #    그것은 **법정 최저임금**(`minimum_wage_hourly`)이라 개인 정보가 아니고 사람과
-    #    묶여 있지도 않다 — 지울 대상이 아니다. 검사가 넓으면 무관한 것이 걸리고,
-    #    그러면 다음 사람은 **단언을 지우는 쪽으로** 고친다(`[[red-gate-hides-defects]]`).
-    #    그래서 예외를 이름이 아니라 **이유**로 적는다.
+    # 초대의 확정 시급도 개인정보입니다. 미수락 조건은 필요하며, 수락된 사본은 함께 지웁니다.
     _NOT_PERSONAL = {("labor_rate_set", "minimum_wage_hourly")}  # 공표된 법정 요율
     personal = {
         (row["table_name"], row["column_name"])
         for row in columns
         if (row["table_name"], row["column_name"]) not in _NOT_PERSONAL
     }
-    assert personal == {("staff", "hourly_wage_krw")}, personal
-
-    remaining = pg_admin.execute(
-        "SELECT count(*) AS n FROM staff WHERE hourly_wage_krw=%s", (_WAGE,)
-    ).fetchone()["n"]
-    assert remaining == 0
+    assert personal == {
+        ("staff", "hourly_wage_krw"),
+        ("staff_invitations", "confirmed_hourly_wage_krw"),
+    }, personal
+    assert (
+        pg_admin.execute("SELECT id FROM staff WHERE id=%s", (scope["target"],)).fetchone() is None
+    )
+    for before in scope["copies"]:
+        after = pg_admin.execute(
+            "SELECT * FROM staff_invitations WHERE id=%s", (before["id"],)
+        ).fetchone()
+        assert after == {**before, "confirmed_hourly_wage_krw": None}
+    for before in scope["preserved"]:
+        after = pg_admin.execute(
+            "SELECT * FROM staff_invitations WHERE id=%s", (before["id"],)
+        ).fetchone()
+        assert after == before

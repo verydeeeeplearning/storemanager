@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { primaryNav } from '@/lib/nav';
+import { managerNav, primaryNav } from '@/lib/nav';
 
 /**
  * **하위 화면에는 상위로 돌아가는 길이 있다** (PLAN_59 Phase 6 · 리뷰 A-05).
@@ -64,16 +64,16 @@ const SHELLS = ['FeatureScreenShell', 'CaseDetailShell'] as const;
 /**
  * 되돌아갈 상위가 **없는** 화면 = 레일이 직접 가리키는 **허브**들.
  *
- * 🔒 **손으로 적지 않는다.** 레일 목록(`primaryNav`)이 이미 무엇이 허브인지 안다 —
+ * 🔒 **손으로 적지 않는다.** 공통 메뉴 목록이 이미 무엇이 허브인지 안다 —
  *    따로 적으면 레일에 항목이 하나 늘 때 두 곳을 고쳐야 하고, 한 곳만 고치면 새 허브가
  *    *"되돌아가는 길이 없다"* 로 빨개진다([[sync-list-cannot-count-itself]]).
  */
-const HUBS = new Set<string>(primaryNav.map((item) => item.href));
+const HUBS = new Set<string>([...managerNav, ...primaryNav].map((item) => item.href));
 
 describe('되돌아가기 링크 (리뷰 A-05)', () => {
   const all = routes();
   /*
-    🔒 **셸 안에 사는 화면만 대상이다.** `/login`·`/invite/<token>`·`/onboarding/intro`·
+    🔒 **셸 안에 사는 화면만 대상이다.** `/login`·`/invite/<token>`·
        `/consent-terms` 는 레일 없이 단독으로 서므로 돌아갈 허브가 없다. 그 사실을 손으로
        적은 면제 목록이 아니라 **`<AppShell` 을 그리는가**로 판별한다 — 목록은 새 화면에
        대해 아무 말을 못 하지만 이 조건은 한다.
@@ -114,7 +114,7 @@ describe('되돌아가기 링크 (리뷰 A-05)', () => {
     /*
       🔒 위 단언이 **아무것도 안 세면서 초록**일 수 있다 — 셸 검사가 전부를 걸러 내면
          `missing` 은 자동으로 `[]` 다. 그래서 대상 수를 함께 잰다.
-      ⚠️ 셸 밖 화면(`/login`·`/onboarding/intro` 등)은 애초에 대상이 아니다.
+      ⚠️ 셸 밖 화면(`/login` 등)은 애초에 대상이 아니다.
          그것들이 대상에 섞이면 여기서 먼저 빨개진다.
 
       🔴 **`/[surface]` 는 2026-08-29 에 이쪽으로 넘어왔다** (PLAN_60 P6.2). 그전까지

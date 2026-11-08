@@ -18,6 +18,14 @@ PLAN40_FEATURE_FLAGS = frozenset(
         "KNOWLEDGE_CORPUS_UPLOAD",
         # PLAN_68 — 매니저 대화·intent 확정 표면. 배포 자세에는 G68-PILOT 전까지 넣지 않는다.
         "AGENT_MANAGER_CONVERSATION",
+        # P76-STORE-AUTH: Agent 전용 실행 권한·RLS 조립 인수 전까지 운영 목록에 넣지 않는다.
+        "AGENT_REMOTE_STORE",
+        # P76-EXEC-AUTH: 신원·원천·원장·실제 모델/업무 DB 인수 전까지 운영에서 닫는다.
+        "AGENT_REMOTE_EXECUTION",
+        # P76-PORT-AUTH: 실제 원천·모델/도구 원장·운영 조립 인수 전까지 닫는다.
+        "AGENT_REMOTE_PORTS",
+        # P76-DISPATCH-AUTH: 실제 예약·입력·결과 소유자와 운영 조립 인수 전까지 닫는다.
+        "AGENT_REMOTE_DISPATCH",
         "F02_OPERATION_SESSIONS",
         "F03_SCHEDULE_CYCLES",
         "F03_VACANCY_COORDINATION",
@@ -67,11 +75,26 @@ def required_plan40_flag(method: str, path: str) -> str | None:
 
     verb = method.upper()
     normalized = "/" + path.strip("/")
+    if normalized.startswith("/v1/agent-runtime"):
+        return "AGENT_REMOTE_PORTS"
+    if normalized.startswith("/v1/manager/agent-executions"):
+        return "AGENT_REMOTE_EXECUTION"
+
+    if normalized.startswith("/v1/agent-store"):
+        return "AGENT_REMOTE_STORE"
 
     # 🔒 PLAN_68 대화와 intent 확정은 하나의 기능이다. 대화만 열리고 확정이 닫히면
     #    사용자는 초안을 볼 수 있지만 확정하지 못한다. 따라서 두 접두사를 같은 플래그로 잠근다.
+    # 대화와 GUI의 workflow 편집 및 개인 대화 모드도 같은 기능을 여는 플래그를 따른다.
     if normalized.startswith(
-        ("/v1/manager/conversations", "/v1/manager/intents", "/v1/manager/memories")
+        (
+            "/v1/manager/conversations",
+            "/v1/manager/intents",
+            "/v1/manager/memories",
+            "/v1/manager/workflows",
+            "/v1/manager/workflow-capabilities",
+            "/v1/manager/interaction-default",
+        )
     ):
         return "AGENT_MANAGER_CONVERSATION"
     if normalized.startswith("/v1/manager/briefings"):
@@ -87,8 +110,14 @@ def required_plan40_flag(method: str, path: str) -> str | None:
     # PLAN_70 Phase 6·7 — 활동 기록, 에이전트 질문, 목표 진척은 업무를 읽는 표면이다.
     # 업무 목록과 같은 민감도이므로 같은 플래그로 잠근다. 매핑 없이 두면 배포 자세가 이 경로를
     # 보증하지 않는다.
+    # 산출물 의견 조회·답변도 질문 표면과 같은 플래그를 따른다.
     if normalized.startswith(
-        ("/v1/manager/activity", "/v1/manager/questions", "/v1/manager/goals")
+        (
+            "/v1/manager/activity",
+            "/v1/manager/questions",
+            "/v1/manager/goals",
+            "/v1/manager/feedback",
+        )
     ):
         return "MANAGER_CASES_READ"
     # PLAN_70 Phase 7 — 반복 책임의 조회·중지는 대화에서 접수한 책임의 후속 표면이다. 접수를 여는
@@ -131,7 +160,17 @@ def required_plan40_flag(method: str, path: str) -> str | None:
         return "F03_VACANCY_COORDINATION"
     if normalized.startswith("/v1/schedules"):
         return "F03_SCHEDULE_CYCLES"
-    if normalized.startswith(("/v1/attendance/corrections", "/v1/attendance/exceptions")):
+    # 점주가 근태 예외를 처리하는 하위 경로도 같은 문 뒤다(P71-F020). 기록 열기와 퇴근 시각
+    # 입력은 예외 목록에서 이어지는 쓰기이므로 목록보다 덜 잠겨서는 안 된다. 끝에 `/`를 둔
+    # 접두사라 직원 출퇴근 표면(`/v1/attendance/sessions` 자체)은 그대로 열려 있다.
+    if normalized.startswith(
+        (
+            "/v1/attendance/corrections",
+            "/v1/attendance/exceptions",
+            "/v1/attendance/records/",
+            "/v1/attendance/sessions/",
+        )
+    ):
         return "F04_ATTENDANCE_CORRECTIONS"
     # 🔴 **접두사를 기능 전체로 넓혔다** (2026-08-29, 진단 A12). 이 줄이 오래
     #    `"/v1/labor/close"` 였는데 형제 라우트 `/v1/labor/payslips`

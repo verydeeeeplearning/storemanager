@@ -1,0 +1,10 @@
+{
+  "at": "2026-10-24T16:00:52.362602+00:00",
+  "status": "interrupted",
+  "reason": "Stop frozen failing candidate before repairing missing workflow-studio suite/script registration and observed frontend terminal-failure synchronization gap.",
+  "observed_failures": 3,
+  "progress_last_shown": "8%",
+  "pytest_summary_emitted": false,
+  "log": "tmp/workflow-full-gate-v5.log",
+  "all_own_pytest_processes_confirmed_stopped": true
+}

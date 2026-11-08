@@ -1,0 +1,189 @@
+{
+  "at": "2026-10-18T07:32:26.578550+00:00",
+  "source_sha256": {
+    "TESTING.md": "484121b144670b7a9b1220cae09f697d4be73787cc6c0af8cc43bb6fada75e86",
+    "src/application/use_cases/tax_handoff.py": "08577b26eb1a80f7d581b9135da094bba5cfe5e85f2f198cc1f2af76151623d4",
+    "src/application/use_cases/tax_handoff_packets.py": "acb5ba4be882910dea02580583be9a7bca79895d0899dbfce155562a973e5406",
+    "src/domain/interfaces/ports/__init__.py": "eb31929eeea1781d362fef41a812391bb5d236123900ca2dee4b64be8179130f",
+    "src/domain/interfaces/ports/tax_handoff.py": "a99f3c402ed0faa3c71f365fdc359d39b42fdc5d03bf70e4cdff780f53800e8b",
+    "src/domain/services/governance.py": "1e85d5aefd5a31cefa7e974cd23bce22936aae0fc8c02c7d8558820280974097",
+    "src/domain/services/tax_handoff_packet.py": "a6d5d65f30d80d88b12c93c67e40f7fd83ef927691202f56c191ee2f9c987061",
+    "src/domain/value_objects/tax_handoff_packet.py": "043c19f71764468b75728fe6d08e79df7c6a1b52ab6ff45a6241f3dbb6e86863",
+    "src/infrastructure/api/main.py": "d8c22b5a4973621fa0fbfe6b0eb5bbbfc1e961a7b6d4c259089b62ec3213baaa",
+    "src/infrastructure/api/tax_handoff.py": "ce75ddc8e374830e62538e18ec931d3232421b6c8c87d237fb959f68bfe7139f",
+    "src/infrastructure/api/tax_handoff_packets.py": "8de385760e67b183e9aaa00dabff13603e6c9ac9fdac95ef867349897495fe75",
+    "src/infrastructure/composition/tax_handoff.py": "d818b0672fd6f34f6158e565d6993328d325b7e7cc64e8c0b285687d12a2576f",
+    "src/infrastructure/governance/return_artifact.py": "e171f93d419464892588b4c23de7331ddd339eab97bb258b700f6af6900e6fdb",
+    "src/infrastructure/governance/store.py": "da062795603c720ad862447be83a4bede2c43f3d7f3e5f499325137758c642af",
+    "src/infrastructure/persistence/migrations/0354_p71_tax_handoff_packets.sql": "453dd5e99d3bb3f68b2c605f64236ae71c86e297c12d96148bf729b9ad555274",
+    "src/infrastructure/persistence/tax_handoff_packets.py": "99f92af17793fe2895ede2d56da9a9fd12fc3ce2c382b0d81a57fff9a4981f01",
+    "src/infrastructure/persistence/tax_handoff_repository.py": "561cbf800f4fd3b33bd5d328961bcc16de393737ce98b6e508f2eaf269fb75e9",
+    "test/conftest.py": "09a4dd71c197a63b8182808b8d78f7a5a6aa47244c1556a2625d3561a5537236",
+    "test/integration/test_agent_store_pg.py": "d815d76461d806c924baa9b843305d6d6f1dcee4cec8d2cda3b96ba96e0447bf",
+    "test/integration/test_tax_handoff_packets_pg.py": "663113bd0c04c82a3c2d2b21291aba5aae3221ab105bb0d09e253b2b52b03182",
+    "test/unit/api/test_tax_handoff_packets_contract.py": "8b176242e1afd655dd1c6d2a9cf28f55f1248366e1abfbf44e2427e635ea82e4",
+    "test/unit/application/test_tax_handoff_packets.py": "942ed2502030f0b10519cb56237484893f82b1e0cb2032b8aacb8c6d1e9fc7da",
+    "test/unit/application/test_tax_handoff_service.py": "9239004acccca0597fbd9cd54fa7e5e9eaca0baf5cef60e0dbc23b6c5c5045b0",
+    "test/unit/domain/test_runtime_contracts.py": "6b9a37ee74b9232380a314e928c7defcff14f7ef337806fa1b2d8bd3516ed59a",
+    "test/unit/domain/test_tax_handoff_packet.py": "56595f18bef0d2c0f161b0385fdd9a6933936c1a7bf1fcfea6bb49e5803b746b",
+    "test/unit/domain/test_tax_handoff_packet_bundle.py": "174d1ff8ca47dac3b1e0c9f4cc5aaeb8f4c606af4192dda647abbd2171b0c5ac"
+  },
+  "mutations": [
+    {
+      "exit": 1,
+      "tests": 1,
+      "failures": [
+        "test_packet_access_uses_current_membership_instead_of_the_resolvers_old_role"
+      ],
+      "setup_errors": [],
+      "skipped": [],
+      "log": "tmp\\tax-packet-pg-mut-current_membership-v1.log",
+      "junit": "tmp\\tax-packet-pg-mut-current_membership-v1.xml",
+      "name": "current_membership",
+      "file": "src/infrastructure/persistence/tax_handoff_packets.py",
+      "old": "require_store_in_scope(cur, identity, store_id)",
+      "new": "pass",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 1,
+      "failures": [
+        "test_current_recipient_policy_and_paid_access_are_rechecked[recipient]"
+      ],
+      "setup_errors": [],
+      "skipped": [],
+      "log": "tmp\\tax-packet-pg-mut-recipient_revocation-v1.log",
+      "junit": "tmp\\tax-packet-pg-mut-recipient_revocation-v1.xml",
+      "name": "recipient_revocation",
+      "file": "src/infrastructure/persistence/tax_handoff_packets.py",
+      "old": "        if recipient.revoked_at is not None:\n            raise IllegalTransition(\"tax recipient was revoked\")",
+      "new": "        if False:\n            raise IllegalTransition(\"tax recipient was revoked\")",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 1,
+      "failures": [
+        "test_corrupt_stored_bytes_are_not_served_or_overwritten"
+      ],
+      "setup_errors": [],
+      "skipped": [],
+      "log": "tmp\\tax-packet-pg-mut-stored_digest-v1.log",
+      "junit": "tmp\\tax-packet-pg-mut-stored_digest-v1.xml",
+      "name": "stored_digest",
+      "file": "src/infrastructure/persistence/tax_handoff_packets.py",
+      "old": "if (packet.content_sha256, len(content), packet.fingerprint) != (\n            row[\"content_sha256\"],\n            row[\"byte_size\"],\n            row[\"fingerprint\"],\n        ):",
+      "new": "if False:",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 1,
+      "failures": [
+        "test_unverified_storage_write_cannot_mark_the_packet_ready"
+      ],
+      "setup_errors": [],
+      "skipped": [],
+      "log": "tmp\\tax-packet-pg-mut-storage_confirmation-v1.log",
+      "junit": "tmp\\tax-packet-pg-mut-storage_confirmation-v1.xml",
+      "name": "storage_confirmation",
+      "file": "src/infrastructure/persistence/tax_handoff_packets.py",
+      "old": "            self._read_blob(row)\n        except Exception as exc:",
+      "new": "            pass\n        except Exception as exc:",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 1,
+      "failures": [
+        "test_financial_source_is_one_snapshot_even_if_later_days_change"
+      ],
+      "setup_errors": [],
+      "skipped": [],
+      "log": "tmp\\tax-packet-pg-mut-financial_snapshot-v1.log",
+      "junit": "tmp\\tax-packet-pg-mut-financial_snapshot-v1.xml",
+      "name": "financial_snapshot",
+      "file": "src/infrastructure/persistence/tax_handoff_packets.py",
+      "old": "with self._cursor(actor, store_id, snapshot=True) as cur:",
+      "new": "with self._cursor(actor, store_id, snapshot=False) as cur:",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 1,
+      "failures": [
+        "test_missing_blob_is_rebuilt_from_frozen_financial_source"
+      ],
+      "setup_errors": [],
+      "skipped": [],
+      "log": "tmp\\tax-packet-pg-mut-frozen_recovery-v1.log",
+      "junit": "tmp\\tax-packet-pg-mut-frozen_recovery-v1.xml",
+      "name": "frozen_recovery",
+      "file": "src/infrastructure/persistence/tax_handoff_packets.py",
+      "old": "_SOURCE.validate_json(json.dumps(snapshot[\"handoff\"]), strict=True)",
+      "new": "self._source.load(actor, store_id=store_id, period_start=period_start, period_end=period_end)",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 1,
+      "failures": [
+        "test_packet_governance_returns_exact_bytes_and_holds_unimplemented_physical_purge"
+      ],
+      "setup_errors": [],
+      "skipped": [],
+      "log": "tmp\\tax-packet-pg-mut-returned_digest-v1.log",
+      "junit": "tmp\\tax-packet-pg-mut-returned_digest-v1.xml",
+      "name": "returned_digest",
+      "file": "src/infrastructure/governance/return_artifact.py",
+      "old": "        if (\n            not isinstance(content, bytes)\n            or len(content) != row[\"byte_size\"]\n            or hashlib.sha256(content).hexdigest() != row[\"content_sha256\"]\n        ):\n",
+      "new": "        if False:\n",
+      "all_files_restored": true,
+      "detected": true
+    },
+    {
+      "exit": 1,
+      "tests": 1,
+      "failures": [
+        "test_simultaneous_same_request_converges_to_one_original_packet"
+      ],
+      "setup_errors": [],
+      "skipped": [],
+      "log": "tmp\\tax-packet-pg-mut-snapshot_before_lock-v1.log",
+      "junit": "tmp\\tax-packet-pg-mut-snapshot_before_lock-v1.xml",
+      "name": "snapshot_before_lock",
+      "file": "src/infrastructure/persistence/tax_handoff_packets.py",
+      "old": "    @contextmanager\n    def _cursor(\n        self, actor: TaxHandoffActor, store_id: str, *, snapshot: bool = False\n    ) -> Iterator[Any]:\n        with self._connect() as conn:\n            if snapshot:\n                # 잠금을 얻은 뒤 snapshot을 시작해야 앞선 준비본과 사용량이 보인다.\n                conn.autocommit = True\n                conn.execute(\n                    \"SELECT pg_advisory_lock(hashtextextended(%s,0))\",\n                    (f\"tax-handoff:{actor.tenant_id}\",),\n                )\n            try:\n                with conn.transaction():\n                    if snapshot:\n                        conn.execute(\"SET TRANSACTION ISOLATION LEVEL REPEATABLE READ\")\n                    GucTenantScope(\n                        actor.tenant_id, actor_id=actor.actor_id, actor_role=actor.role\n                    ).apply(conn)\n                    with conn.cursor(row_factory=dict_row) as cur:\n                        if actor.role not in {\"owner\", \"hq_admin\"} or (\n                            actor.store_id is not None and actor.store_id != store_id\n                        ):\n                            raise PermissionDenied(\n                                \"tax original packets require the verified owner scope\"\n                            )\n                        identity = ProductIdentity(\n                            actor.tenant_id,\n                            actor.actor_id,\n                            cast(ProductRole, actor.role),\n                            actor.store_id,\n                        )\n                        require_store_in_scope(cur, identity, store_id)\n                        require_store_feature(cur, identity, store_id, feature=\"F05\")\n                        if not snapshot:\n                            cur.execute(\n                                \"SELECT pg_advisory_xact_lock(hashtextextended(%s,0))\",\n                                (f\"tax-handoff:{actor.tenant_id}\",),\n                            )\n                        yield cur\n            finally:\n                if snapshot:\n                    conn.execute(\n                        \"SELECT pg_advisory_unlock(hashtextextended(%s,0))\",\n                        (f\"tax-handoff:{actor.tenant_id}\",),\n                    )\n\n",
+      "new": "    @contextmanager\n    def _cursor(self, actor: TaxHandoffActor, store_id: str, *, snapshot: bool = False) -> Iterator[Any]:\n        with self._connect() as conn, conn.transaction():\n            if snapshot:\n                conn.execute(\"SET TRANSACTION ISOLATION LEVEL REPEATABLE READ\")\n            GucTenantScope(actor.tenant_id,actor_id=actor.actor_id,actor_role=actor.role).apply(conn)\n            with conn.cursor(row_factory=dict_row) as cur:\n                if actor.role not in {\"owner\",\"hq_admin\"} or (actor.store_id is not None and actor.store_id != store_id):\n                    raise PermissionDenied(\"tax original packets require the verified owner scope\")\n                identity=ProductIdentity(actor.tenant_id,actor.actor_id,cast(ProductRole,actor.role),actor.store_id)\n                require_store_in_scope(cur,identity,store_id)\n                require_store_feature(cur,identity,store_id,feature=\"F05\")\n                cur.execute(\"SELECT pg_advisory_xact_lock(hashtextextended(%s,0))\",(f\"tax-handoff:{actor.tenant_id}\",))\n                yield cur\n\n",
+      "all_files_restored": true,
+      "detected": true
+    }
+  ],
+  "boundary": "actual loopback PG; synthetic identity and in-memory object storage; no model calls",
+  "baseline": {
+    "exit": 0,
+    "tests": 8,
+    "failures": [],
+    "setup_errors": [],
+    "skipped": [],
+    "log": "tmp\\tax-packet-pg-mut-baseline-v1.log",
+    "junit": "tmp\\tax-packet-pg-mut-baseline-v1.xml"
+  },
+  "restored": {
+    "exit": 0,
+    "tests": 8,
+    "failures": [],
+    "setup_errors": [],
+    "skipped": [],
+    "log": "tmp\\tax-packet-pg-mut-restored-v1.log",
+    "junit": "tmp\\tax-packet-pg-mut-restored-v1.xml"
+  },
+  "all_sources_restored": true
+}

@@ -1,0 +1,1096 @@
+{
+  "at": "2026-10-25 01:13:46.342595+00:00",
+  "financial": {
+    "cap": 1400,
+    "reserved": 1321,
+    "actual": 313
+  },
+  "workflow": {
+    "workflow_id": "d7cdee0d-2c2a-43f7-8843-0509c01436a4",
+    "store_id": "22222222-2222-4222-8222-222222222222",
+    "draft_revision": 3,
+    "active_revision": 3,
+    "layout_revision": 1,
+    "state": "paused",
+    "title": "일일 매출·직접원가 마진 점검",
+    "definition": {
+      "edges": [
+        {
+          "id": "e_start_read",
+          "branch": "next",
+          "source": "start",
+          "target": "read_margin"
+        },
+        {
+          "id": "e_read_calc",
+          "branch": "next",
+          "source": "read_margin",
+          "target": "calc_margin"
+        },
+        {
+          "id": "e_calc_verify",
+          "branch": "next",
+          "source": "calc_margin",
+          "target": "verify_source"
+        },
+        {
+          "id": "e_verify_notify",
+          "branch": "next",
+          "source": "verify_source",
+          "target": "notify_app"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "start",
+          "type": "start",
+          "label": "시작",
+          "parameters": {}
+        },
+        {
+          "id": "read_margin",
+          "type": "read",
+          "label": "어제 매출·직접 원재료비 확인",
+          "parameters": {
+            "source": "store_margin"
+          }
+        },
+        {
+          "id": "calc_margin",
+          "type": "calculate",
+          "label": "직접원가 마진 계산",
+          "parameters": {
+            "operation": "direct_cost_margin"
+          }
+        },
+        {
+          "id": "verify_source",
+          "type": "verify",
+          "label": "원천 대조",
+          "parameters": {
+            "check": "source_reconciliation"
+          }
+        },
+        {
+          "id": "notify_app",
+          "type": "notify",
+          "label": "앱 결과 알림",
+          "parameters": {
+            "channel": "in_app"
+          }
+        }
+      ],
+      "title": "일일 매출·직접원가 마진 점검",
+      "trigger": {
+        "kind": "daily",
+        "time": "10:05",
+        "timezone": "Asia/Seoul",
+        "weekdays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "schema_version": 1
+    },
+    "layout": {
+      "positions": []
+    },
+    "semantic_digest": "b7a63c69b1558b33d14532eac83e614305d57a469d04efd930bdbaf79f6ad425",
+    "validation": {
+      "valid": true,
+      "issues": []
+    },
+    "updated_at": "2026-10-25T01:11:41.486897+00:00",
+    "control_version": 4,
+    "cancellation_epoch": 2,
+    "schedule": {
+      "next_due_at": null,
+      "timezone": "Asia/Seoul",
+      "activation_command_id": "128b04c2-a1f4-4a3c-a219-c5529c1dde44",
+      "last_error": null,
+      "last_checked_at": "2026-10-25T01:11:41.483503+00:00"
+    }
+  },
+  "trials": {
+    "trials": [
+      {
+        "trial_id": "8b037b06-4a3c-48e0-9c26-2f91b3b2a1be",
+        "workflow_id": "d7cdee0d-2c2a-43f7-8843-0509c01436a4",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "revision": 3,
+        "semantic_digest": "b7a63c69b1558b33d14532eac83e614305d57a469d04efd930bdbaf79f6ad425",
+        "definition": {
+          "edges": [
+            {
+              "id": "e_start_read",
+              "branch": "next",
+              "source": "start",
+              "target": "read_margin"
+            },
+            {
+              "id": "e_read_calc",
+              "branch": "next",
+              "source": "read_margin",
+              "target": "calc_margin"
+            },
+            {
+              "id": "e_calc_verify",
+              "branch": "next",
+              "source": "calc_margin",
+              "target": "verify_source"
+            },
+            {
+              "id": "e_verify_notify",
+              "branch": "next",
+              "source": "verify_source",
+              "target": "notify_app"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "start",
+              "type": "start",
+              "label": "시작",
+              "parameters": {}
+            },
+            {
+              "id": "read_margin",
+              "type": "read",
+              "label": "어제 매출·직접 원재료비 확인",
+              "parameters": {
+                "source": "store_margin"
+              }
+            },
+            {
+              "id": "calc_margin",
+              "type": "calculate",
+              "label": "직접원가 마진 계산",
+              "parameters": {
+                "operation": "direct_cost_margin"
+              }
+            },
+            {
+              "id": "verify_source",
+              "type": "verify",
+              "label": "원천 대조",
+              "parameters": {
+                "check": "source_reconciliation"
+              }
+            },
+            {
+              "id": "notify_app",
+              "type": "notify",
+              "label": "앱 결과 알림",
+              "parameters": {
+                "channel": "in_app"
+              }
+            }
+          ],
+          "title": "일일 매출·직접원가 마진 점검",
+          "trigger": {
+            "kind": "daily",
+            "time": "10:05",
+            "timezone": "Asia/Seoul",
+            "weekdays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "schema_version": 1
+        },
+        "input_snapshot": {
+          "stale": false,
+          "sales_krw": 100000,
+          "incomplete": true,
+          "direct_cost_krw": 30000
+        },
+        "runtime": "langgraph",
+        "runtime_version": "1.2.11",
+        "mode": "deterministic",
+        "simulation_only": true,
+        "status": "completed",
+        "steps": [
+          {
+            "output": {
+              "last": "start"
+            },
+            "node_id": "start",
+            "ordinal": 1,
+            "node_type": "start"
+          },
+          {
+            "output": {
+              "source": {
+                "data": {
+                  "totals_scope": "all_priced_sales",
+                  "missing_fields": [
+                    "synthetic_missing"
+                  ],
+                  "total_sales_krw": 100000,
+                  "calculation_status": "incomplete",
+                  "direct_cost_margin_rate": 0.7,
+                  "input_completeness_ratio": 0,
+                  "total_direct_cost_margin_krw": 70000,
+                  "total_direct_ingredient_cost_krw": 30000
+                },
+                "source_evidence": [
+                  {
+                    "freshness": {
+                      "is_stale": false
+                    },
+                    "watermark": "1",
+                    "source_ref": "synthetic:workflow-trial",
+                    "observed_at": "2026-10-24T12:00:00+09:00"
+                  }
+                ],
+                "projection_as_of": "2026-10-24T12:00:00+09:00"
+              },
+              "reason_codes": [
+                "incomplete_evidence"
+              ]
+            },
+            "node_id": "read_margin",
+            "ordinal": 2,
+            "node_type": "read"
+          },
+          {
+            "output": {
+              "margin": {
+                "total_sales_krw": 100000,
+                "direct_cost_margin_rate": 0.7,
+                "total_direct_cost_margin_krw": 70000,
+                "total_direct_ingredient_cost_krw": 30000
+              }
+            },
+            "node_id": "calc_margin",
+            "ordinal": 3,
+            "node_type": "calculate"
+          },
+          {
+            "output": {
+              "reason_codes": [
+                "incomplete_evidence"
+              ],
+              "simulated_verified": false
+            },
+            "node_id": "verify_source",
+            "ordinal": 4,
+            "node_type": "verify"
+          },
+          {
+            "output": {
+              "result": {
+                "margin": null,
+                "status": "withheld",
+                "source_refs": [
+                  "synthetic:workflow-trial"
+                ],
+                "reason_codes": [
+                  "incomplete_evidence"
+                ],
+                "business_date": "2026-10-24",
+                "simulated_verified": false,
+                "external_effect_count": 0
+              }
+            },
+            "node_id": "notify_app",
+            "ordinal": 5,
+            "node_type": "notify"
+          }
+        ],
+        "simulation_result": {
+          "margin": null,
+          "status": "withheld",
+          "message": "합성 자료로 시험한 결과입니다. 실제 가게의 운영 결과가 아닙니다.",
+          "source_refs": [
+            "synthetic:workflow-trial"
+          ],
+          "reason_codes": [
+            "incomplete_evidence"
+          ],
+          "business_date": "2026-10-24",
+          "simulated_verified": false,
+          "external_effect_count": 0
+        },
+        "error_code": null,
+        "business_date": "2026-10-24",
+        "created_at": "2026-10-25T01:11:39.565427+00:00"
+      },
+      {
+        "trial_id": "eeac7f34-b87e-436e-8a16-5aa73250c750",
+        "workflow_id": "d7cdee0d-2c2a-43f7-8843-0509c01436a4",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "revision": 3,
+        "semantic_digest": "b7a63c69b1558b33d14532eac83e614305d57a469d04efd930bdbaf79f6ad425",
+        "definition": {
+          "edges": [
+            {
+              "id": "e_start_read",
+              "branch": "next",
+              "source": "start",
+              "target": "read_margin"
+            },
+            {
+              "id": "e_read_calc",
+              "branch": "next",
+              "source": "read_margin",
+              "target": "calc_margin"
+            },
+            {
+              "id": "e_calc_verify",
+              "branch": "next",
+              "source": "calc_margin",
+              "target": "verify_source"
+            },
+            {
+              "id": "e_verify_notify",
+              "branch": "next",
+              "source": "verify_source",
+              "target": "notify_app"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "start",
+              "type": "start",
+              "label": "시작",
+              "parameters": {}
+            },
+            {
+              "id": "read_margin",
+              "type": "read",
+              "label": "어제 매출·직접 원재료비 확인",
+              "parameters": {
+                "source": "store_margin"
+              }
+            },
+            {
+              "id": "calc_margin",
+              "type": "calculate",
+              "label": "직접원가 마진 계산",
+              "parameters": {
+                "operation": "direct_cost_margin"
+              }
+            },
+            {
+              "id": "verify_source",
+              "type": "verify",
+              "label": "원천 대조",
+              "parameters": {
+                "check": "source_reconciliation"
+              }
+            },
+            {
+              "id": "notify_app",
+              "type": "notify",
+              "label": "앱 결과 알림",
+              "parameters": {
+                "channel": "in_app"
+              }
+            }
+          ],
+          "title": "일일 매출·직접원가 마진 점검",
+          "trigger": {
+            "kind": "daily",
+            "time": "10:05",
+            "timezone": "Asia/Seoul",
+            "weekdays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "schema_version": 1
+        },
+        "input_snapshot": {
+          "stale": false,
+          "sales_krw": 100000,
+          "incomplete": false,
+          "direct_cost_krw": 30000
+        },
+        "runtime": "langgraph",
+        "runtime_version": "1.2.11",
+        "mode": "deterministic",
+        "simulation_only": true,
+        "status": "completed",
+        "steps": [
+          {
+            "output": {
+              "last": "start"
+            },
+            "node_id": "start",
+            "ordinal": 1,
+            "node_type": "start"
+          },
+          {
+            "output": {
+              "source": {
+                "data": {
+                  "totals_scope": "all_priced_sales",
+                  "missing_fields": [],
+                  "total_sales_krw": 100000,
+                  "calculation_status": "complete",
+                  "direct_cost_margin_rate": 0.7,
+                  "input_completeness_ratio": 1,
+                  "total_direct_cost_margin_krw": 70000,
+                  "total_direct_ingredient_cost_krw": 30000
+                },
+                "source_evidence": [
+                  {
+                    "freshness": {
+                      "is_stale": false
+                    },
+                    "watermark": "1",
+                    "source_ref": "synthetic:workflow-trial",
+                    "observed_at": "2026-10-24T12:00:00+09:00"
+                  }
+                ],
+                "projection_as_of": "2026-10-24T12:00:00+09:00"
+              },
+              "reason_codes": []
+            },
+            "node_id": "read_margin",
+            "ordinal": 2,
+            "node_type": "read"
+          },
+          {
+            "output": {
+              "margin": {
+                "total_sales_krw": 100000,
+                "direct_cost_margin_rate": 0.7,
+                "total_direct_cost_margin_krw": 70000,
+                "total_direct_ingredient_cost_krw": 30000
+              }
+            },
+            "node_id": "calc_margin",
+            "ordinal": 3,
+            "node_type": "calculate"
+          },
+          {
+            "output": {
+              "reason_codes": [],
+              "simulated_verified": true
+            },
+            "node_id": "verify_source",
+            "ordinal": 4,
+            "node_type": "verify"
+          },
+          {
+            "output": {
+              "result": {
+                "margin": {
+                  "total_sales_krw": 100000,
+                  "direct_cost_margin_rate": 0.7,
+                  "total_direct_cost_margin_krw": 70000,
+                  "total_direct_ingredient_cost_krw": 30000
+                },
+                "status": "completed",
+                "source_refs": [
+                  "synthetic:workflow-trial"
+                ],
+                "reason_codes": [],
+                "business_date": "2026-10-24",
+                "simulated_verified": true,
+                "external_effect_count": 0
+              }
+            },
+            "node_id": "notify_app",
+            "ordinal": 5,
+            "node_type": "notify"
+          }
+        ],
+        "simulation_result": {
+          "margin": {
+            "total_sales_krw": 100000,
+            "direct_cost_margin_rate": 0.7,
+            "total_direct_cost_margin_krw": 70000,
+            "total_direct_ingredient_cost_krw": 30000
+          },
+          "status": "completed",
+          "message": "합성 자료로 시험한 결과입니다. 실제 가게의 운영 결과가 아닙니다.",
+          "source_refs": [
+            "synthetic:workflow-trial"
+          ],
+          "reason_codes": [],
+          "business_date": "2026-10-24",
+          "simulated_verified": true,
+          "external_effect_count": 0
+        },
+        "error_code": null,
+        "business_date": "2026-10-24",
+        "created_at": "2026-10-25T01:00:30.321856+00:00"
+      },
+      {
+        "trial_id": "58ede60a-6a54-450f-8b80-8463fadd2d7f",
+        "workflow_id": "d7cdee0d-2c2a-43f7-8843-0509c01436a4",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "revision": 2,
+        "semantic_digest": "b87651589cc92ab3e641da5f932477c641dc76fd4082da3d0bcf1d35c6743d62",
+        "definition": {
+          "edges": [
+            {
+              "id": "e_start_read",
+              "branch": "next",
+              "source": "start",
+              "target": "read_margin"
+            },
+            {
+              "id": "e_read_calc",
+              "branch": "next",
+              "source": "read_margin",
+              "target": "calc_margin"
+            },
+            {
+              "id": "e_calc_verify",
+              "branch": "next",
+              "source": "calc_margin",
+              "target": "verify_source"
+            },
+            {
+              "id": "e_verify_notify",
+              "branch": "next",
+              "source": "verify_source",
+              "target": "notify_app"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "start",
+              "type": "start",
+              "label": "시작",
+              "parameters": {}
+            },
+            {
+              "id": "read_margin",
+              "type": "read",
+              "label": "어제 매출·직접 원재료비 확인",
+              "parameters": {
+                "source": "store_margin"
+              }
+            },
+            {
+              "id": "calc_margin",
+              "type": "calculate",
+              "label": "직접원가 마진 계산",
+              "parameters": {
+                "operation": "direct_cost_margin"
+              }
+            },
+            {
+              "id": "verify_source",
+              "type": "verify",
+              "label": "원천 대조",
+              "parameters": {
+                "check": "source_reconciliation"
+              }
+            },
+            {
+              "id": "notify_app",
+              "type": "notify",
+              "label": "앱 결과 알림",
+              "parameters": {
+                "channel": "in_app"
+              }
+            }
+          ],
+          "title": "일일 매출·직접원가 마진 점검",
+          "trigger": {
+            "kind": "daily",
+            "time": "09:55",
+            "timezone": "Asia/Seoul",
+            "weekdays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "schema_version": 1
+        },
+        "input_snapshot": {
+          "stale": false,
+          "sales_krw": 100000,
+          "incomplete": false,
+          "direct_cost_krw": 30000
+        },
+        "runtime": "langgraph",
+        "runtime_version": "1.2.11",
+        "mode": "deterministic",
+        "simulation_only": true,
+        "status": "completed",
+        "steps": [
+          {
+            "output": {
+              "last": "start"
+            },
+            "node_id": "start",
+            "ordinal": 1,
+            "node_type": "start"
+          },
+          {
+            "output": {
+              "source": {
+                "data": {
+                  "totals_scope": "all_priced_sales",
+                  "missing_fields": [],
+                  "total_sales_krw": 100000,
+                  "calculation_status": "complete",
+                  "direct_cost_margin_rate": 0.7,
+                  "input_completeness_ratio": 1,
+                  "total_direct_cost_margin_krw": 70000,
+                  "total_direct_ingredient_cost_krw": 30000
+                },
+                "source_evidence": [
+                  {
+                    "freshness": {
+                      "is_stale": false
+                    },
+                    "watermark": "1",
+                    "source_ref": "synthetic:workflow-trial",
+                    "observed_at": "2026-10-24T12:00:00+09:00"
+                  }
+                ],
+                "projection_as_of": "2026-10-24T12:00:00+09:00"
+              },
+              "reason_codes": []
+            },
+            "node_id": "read_margin",
+            "ordinal": 2,
+            "node_type": "read"
+          },
+          {
+            "output": {
+              "margin": {
+                "total_sales_krw": 100000,
+                "direct_cost_margin_rate": 0.7,
+                "total_direct_cost_margin_krw": 70000,
+                "total_direct_ingredient_cost_krw": 30000
+              }
+            },
+            "node_id": "calc_margin",
+            "ordinal": 3,
+            "node_type": "calculate"
+          },
+          {
+            "output": {
+              "reason_codes": [],
+              "simulated_verified": true
+            },
+            "node_id": "verify_source",
+            "ordinal": 4,
+            "node_type": "verify"
+          },
+          {
+            "output": {
+              "result": {
+                "margin": {
+                  "total_sales_krw": 100000,
+                  "direct_cost_margin_rate": 0.7,
+                  "total_direct_cost_margin_krw": 70000,
+                  "total_direct_ingredient_cost_krw": 30000
+                },
+                "status": "completed",
+                "source_refs": [
+                  "synthetic:workflow-trial"
+                ],
+                "reason_codes": [],
+                "business_date": "2026-10-24",
+                "simulated_verified": true,
+                "external_effect_count": 0
+              }
+            },
+            "node_id": "notify_app",
+            "ordinal": 5,
+            "node_type": "notify"
+          }
+        ],
+        "simulation_result": {
+          "margin": {
+            "total_sales_krw": 100000,
+            "direct_cost_margin_rate": 0.7,
+            "total_direct_cost_margin_krw": 70000,
+            "total_direct_ingredient_cost_krw": 30000
+          },
+          "status": "completed",
+          "message": "합성 자료로 시험한 결과입니다. 실제 가게의 운영 결과가 아닙니다.",
+          "source_refs": [
+            "synthetic:workflow-trial"
+          ],
+          "reason_codes": [],
+          "business_date": "2026-10-24",
+          "simulated_verified": true,
+          "external_effect_count": 0
+        },
+        "error_code": null,
+        "business_date": "2026-10-24",
+        "created_at": "2026-10-25T00:50:54.217772+00:00"
+      }
+    ]
+  },
+  "runs": {
+    "runs": [
+      {
+        "run_id": "cb888d34-d049-4f7f-b8f5-76b4dd8dbc38",
+        "workflow_id": "d7cdee0d-2c2a-43f7-8843-0509c01436a4",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "revision": 3,
+        "trigger_kind": "schedule",
+        "activation_command_id": "3e5f57f2-b115-5beb-912f-8a9474d1263f",
+        "scheduled_for_at": "2026-10-25T01:05:00+00:00",
+        "coalesced_from_at": null,
+        "cancellation_epoch": 0,
+        "semantic_digest": "b7a63c69b1558b33d14532eac83e614305d57a469d04efd930bdbaf79f6ad425",
+        "business_date": "2026-10-24",
+        "status": "completed",
+        "conversation_id": "ec1a8f33-eb63-425f-97cb-a8b496e33e17",
+        "message_id": "19a92d59-a5ce-4e21-9fe2-6c1dcdeac856",
+        "agent_run_id": "388a83dc-cacb-5798-ad3b-47715eabf7f0",
+        "result": {
+          "margin": {
+            "total_sales_krw": 100000,
+            "direct_cost_margin_rate": 0.7,
+            "total_direct_cost_margin_krw": 70000,
+            "total_direct_ingredient_cost_krw": 30000
+          },
+          "status": "completed",
+          "message": "2026-10-24 직접 원재료비 기준 마진을 원천 자료와 대조했습니다.",
+          "delivery": "stored_in_app",
+          "verified": true,
+          "answer_text": "상품 직접원가 마진은 70000원입니다. 상품 직접원가 마진율은 0.7입니다.",
+          "source_refs": [
+            "sales:user_input:22222222-2222-4222-8222-222222222222:2026-10-24",
+            "menu_costs:user_input:22222222-2222-4222-8222-222222222222:2026-10-24"
+          ],
+          "reason_codes": [],
+          "answer_claims": [
+            {
+              "value": 70000,
+              "claim_key": "direct_cost_margin_krw",
+              "evidence_ref": "margin-day:2026-10-24"
+            },
+            {
+              "value": 0.7,
+              "claim_key": "direct_cost_margin_rate",
+              "evidence_ref": "margin-day:2026-10-24"
+            }
+          ],
+          "business_date": "2026-10-24",
+          "margin_projection": {
+            "data": {
+              "source_refs": [
+                "sales:user_input:22222222-2222-4222-8222-222222222222:2026-10-24",
+                "menu_costs:user_input:22222222-2222-4222-8222-222222222222:2026-10-24"
+              ],
+              "business_date": "2026-10-24",
+              "total_sales_krw": 100000,
+              "direct_cost_margin_rate": 0.7,
+              "total_direct_cost_margin_krw": 70000,
+              "total_direct_ingredient_cost_krw": 30000
+            },
+            "coverage": "complete",
+            "feature_id": "F05",
+            "missing_inputs": [],
+            "schema_version": "manager-work-context.v1"
+          },
+          "external_effect_count": 0
+        },
+        "error_code": null,
+        "created_at": "2026-10-25T01:05:00.504755+00:00",
+        "updated_at": "2026-10-25T01:05:08.595183+00:00",
+        "steps": [
+          {
+            "node_id": "start",
+            "node_type": "start",
+            "ordinal": 1,
+            "output": {
+              "last": "start"
+            }
+          },
+          {
+            "node_id": "read_margin",
+            "node_type": "read",
+            "ordinal": 2,
+            "output": {
+              "source": {
+                "data": {
+                  "lines": [
+                    {
+                      "name": "업무 흐름 검증용 합성 메뉴",
+                      "zone": "healthy",
+                      "menu_id": "workflow-synthetic-7186d7f7-9298-4fb8-a23d-7b24e2adcf5e",
+                      "sales_krw": 100000,
+                      "units_sold": 10,
+                      "cost_input_ref": "menu_cost:26392cd7-97b3-4aec-9fdd-eb356555c1e8",
+                      "sell_price_krw": 10000,
+                      "cost_basis_kind": "menu_cost",
+                      "sales_input_refs": [
+                        "sales:75588e66-4a95-4e8d-9921-79a6df64d3c3"
+                      ],
+                      "variable_cost_krw": null,
+                      "direct_cost_margin_krw": 70000,
+                      "contribution_margin_krw": null,
+                      "direct_cost_margin_rate": 0.7,
+                      "variable_cost_breakdown": null,
+                      "contribution_margin_rate": null,
+                      "direct_ingredient_cost_krw": 30000,
+                      "direct_ingredient_cost_per_unit_krw": 3000
+                    }
+                  ],
+                  "store_id": "22222222-2222-4222-8222-222222222222",
+                  "metric_name": "direct_cost_margin_krw",
+                  "contribution": null,
+                  "metric_label": "상품 직접 원재료비 기준 마진",
+                  "metric_scope": "sales_minus_direct_ingredient_cost",
+                  "totals_scope": "all_priced_sales",
+                  "business_date": "2026-10-24",
+                  "peer_baseline": null,
+                  "allowed_claims": [
+                    "break_even_estimate_from_declared_fixed_costs"
+                  ],
+                  "excluded_costs": [
+                    "labor",
+                    "rent",
+                    "utilities",
+                    "payment_fees",
+                    "delivery_fees",
+                    "tax",
+                    "depreciation",
+                    "settlement_adjustments"
+                  ],
+                  "included_costs": [
+                    "direct_ingredient_cost"
+                  ],
+                  "missing_fields": [],
+                  "total_sales_krw": 100000,
+                  "forbidden_claims": [
+                    "operating_profit",
+                    "settlement_complete",
+                    "cash_reconciled"
+                  ],
+                  "accuracy_warnings": [],
+                  "excluded_menu_ids": [],
+                  "sales_value_basis": "configured_sell_price_x_units_sold",
+                  "settlement_status": "unavailable",
+                  "calculation_status": "complete",
+                  "input_quality_score": 0.8,
+                  "external_effect_count": 0,
+                  "direct_cost_margin_rate": 0.7,
+                  "input_completeness_ratio": 1.0,
+                  "metric_definition_version": "f05.direct_cost_margin.v1",
+                  "total_direct_cost_margin_krw": 70000,
+                  "total_direct_ingredient_cost_krw": 30000
+                },
+                "source_evidence": [
+                  {
+                    "freshness": {
+                      "is_stale": false,
+                      "watermark": "sales:75588e66-4a95-4e8d-9921-79a6df64d3c3",
+                      "observed_at": "2026-10-24T15:37:59.113624Z",
+                      "source_mode": "USER_INPUT",
+                      "stale_after": "2026-10-25T15:37:59.113624Z",
+                      "missing_fields": [],
+                      "completeness_ratio": 1.0
+                    },
+                    "watermark": "sales:75588e66-4a95-4e8d-9921-79a6df64d3c3",
+                    "source_ref": "sales:user_input:22222222-2222-4222-8222-222222222222:2026-10-24",
+                    "observed_at": "2026-10-24T15:37:59.113624Z",
+                    "source_mode": "USER_INPUT"
+                  },
+                  {
+                    "freshness": {
+                      "is_stale": false,
+                      "watermark": "menu_costs:26392cd7-97b3-4aec-9fdd-eb356555c1e8",
+                      "observed_at": "2026-10-24T15:37:59.075879Z",
+                      "source_mode": "USER_INPUT",
+                      "stale_after": "2026-10-25T15:37:59.075879Z",
+                      "missing_fields": [],
+                      "completeness_ratio": 1.0
+                    },
+                    "watermark": "menu_costs:26392cd7-97b3-4aec-9fdd-eb356555c1e8",
+                    "source_ref": "menu_costs:user_input:22222222-2222-4222-8222-222222222222:2026-10-24",
+                    "observed_at": "2026-10-24T15:37:59.075879Z",
+                    "source_mode": "USER_INPUT"
+                  }
+                ],
+                "data_source_mode": "USER_INPUT",
+                "projection_as_of": "2026-10-25T01:05:08.277699Z",
+                "available_actions": [],
+                "effect_capability": "READ_ONLY",
+                "primary_capability_id": "mon02",
+                "delivery_evidence_level": "LOCAL_INTEGRATED",
+                "contributing_capability_refs": []
+              },
+              "reason_codes": []
+            }
+          },
+          {
+            "node_id": "calc_margin",
+            "node_type": "calculate",
+            "ordinal": 3,
+            "output": {
+              "margin": {
+                "total_sales_krw": 100000,
+                "direct_cost_margin_rate": 0.7,
+                "total_direct_cost_margin_krw": 70000,
+                "total_direct_ingredient_cost_krw": 30000
+              }
+            }
+          },
+          {
+            "node_id": "verify_source",
+            "node_type": "verify",
+            "ordinal": 4,
+            "output": {
+              "verified": true,
+              "reason_codes": []
+            }
+          },
+          {
+            "node_id": "notify_app",
+            "node_type": "notify",
+            "ordinal": 5,
+            "output": {
+              "result": {
+                "margin": {
+                  "total_sales_krw": 100000,
+                  "direct_cost_margin_rate": 0.7,
+                  "total_direct_cost_margin_krw": 70000,
+                  "total_direct_ingredient_cost_krw": 30000
+                },
+                "status": "completed",
+                "message": "2026-10-24 직접 원재료비 기준 마진을 원천 자료와 대조했습니다.",
+                "delivery": "stored_in_app",
+                "verified": true,
+                "answer_text": "상품 직접원가 마진은 70000원입니다. 상품 직접원가 마진율은 0.7입니다.",
+                "source_refs": [
+                  "sales:user_input:22222222-2222-4222-8222-222222222222:2026-10-24",
+                  "menu_costs:user_input:22222222-2222-4222-8222-222222222222:2026-10-24"
+                ],
+                "reason_codes": [],
+                "answer_claims": [
+                  {
+                    "value": 70000,
+                    "claim_key": "direct_cost_margin_krw",
+                    "evidence_ref": "margin-day:2026-10-24"
+                  },
+                  {
+                    "value": 0.7,
+                    "claim_key": "direct_cost_margin_rate",
+                    "evidence_ref": "margin-day:2026-10-24"
+                  }
+                ],
+                "business_date": "2026-10-24",
+                "margin_projection": {
+                  "data": {
+                    "source_refs": [
+                      "sales:user_input:22222222-2222-4222-8222-222222222222:2026-10-24",
+                      "menu_costs:user_input:22222222-2222-4222-8222-222222222222:2026-10-24"
+                    ],
+                    "business_date": "2026-10-24",
+                    "total_sales_krw": 100000,
+                    "direct_cost_margin_rate": 0.7,
+                    "total_direct_cost_margin_krw": 70000,
+                    "total_direct_ingredient_cost_krw": 30000
+                  },
+                  "coverage": "complete",
+                  "feature_id": "F05",
+                  "missing_inputs": [],
+                  "schema_version": "manager-work-context.v1"
+                },
+                "external_effect_count": 0
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "messages": {
+    "items": [
+      {
+        "message_id": "e3ef9e98-29e4-402a-b7d0-adb61b74b5b6",
+        "client_message_id": "1458d087-d996-482a-9ac8-3173da20459e",
+        "target_case_id": null,
+        "selected_workflow_id": "d7cdee0d-2c2a-43f7-8843-0509c01436a4",
+        "expected_workflow_revision": 1,
+        "workflow_run_id": null,
+        "sequence": 1,
+        "role": "user",
+        "text": "이 빈 업무 흐름을 어제 매출·직접 원재료비 확인, 직접원가 마진 계산, 원천 대조, 앱 결과 알림의 순서로 만들어 줘. 매일 한국 시간 09:49에 자동으로 하도록 설정해 줘. 저장한 흐름에 가정 매출 100000원과 직접원가 30000원, 영업일 2026-10-24로 먼저 모의 실행해 보고, 문제가 없으면 바로 이 방식으로 맡길게. 지금 실제 업무를 수동 실행하지는 마. 저장과 시험 결과, 다음 예약을 알려 줘.",
+        "created_at": "2026-10-25T00:45:20.210666Z",
+        "processing": {
+          "status": "failed",
+          "result_message_id": null,
+          "error_code": "agent_failed"
+        },
+        "agent_running": false
+      },
+      {
+        "message_id": "43301f16-c8a7-4dc4-aaab-5c3df31b4fd8",
+        "client_message_id": "6a03c103-04b6-4902-bf60-b1e1601fadbf",
+        "target_case_id": null,
+        "selected_workflow_id": "d7cdee0d-2c2a-43f7-8843-0509c01436a4",
+        "expected_workflow_revision": 1,
+        "workflow_run_id": null,
+        "sequence": 2,
+        "role": "user",
+        "text": "이 빈 업무 흐름을 어제 매출·직접 원재료비 확인, 직접원가 마진 계산, 원천 대조, 앱 결과 알림의 순서로 만들어 줘. 매일 한국 시간 09:55에 자동으로 하도록 설정해 줘. 저장한 흐름에 가정 매출 100000원과 직접원가 30000원, 영업일 2026-10-24로 먼저 모의 실행해 보고, 문제가 없으면 바로 이 방식으로 맡길게. 지금 실제 업무를 수동 실행하지는 마. 저장과 시험 결과, 다음 예약을 알려 줘.",
+        "created_at": "2026-10-25T00:50:31.239385Z",
+        "processing": {
+          "status": "failed",
+          "result_message_id": null,
+          "error_code": "agent_failed"
+        },
+        "agent_running": false
+      },
+      {
+        "message_id": "300c0322-334f-49b6-8fb3-c976b9be0990",
+        "client_message_id": "12d0a676-b315-4ea6-9215-422d2251df26",
+        "target_case_id": null,
+        "selected_workflow_id": "d7cdee0d-2c2a-43f7-8843-0509c01436a4",
+        "expected_workflow_revision": 2,
+        "workflow_run_id": null,
+        "sequence": 3,
+        "role": "user",
+        "text": "지금 저장된 매출·직접원가 업무의 단계는 그대로 두고, 매일 한국 시간 10:05에 자동 실행하도록 시간을 바꿔 줘. 가정 매출 100000원·직접원가 30000원, 영업일 2026-10-24로 새 버전을 모의 실행하고 결과가 맞으면 바로 운영에 적용해 줘. 지금 수동 실행은 하지 말고, 저장한 버전과 모의 결과, 실제 다음 예약을 확인해서 알려 줘.",
+        "created_at": "2026-10-25T01:00:12.368465Z",
+        "processing": {
+          "status": "failed",
+          "result_message_id": null,
+          "error_code": "agent_failed"
+        },
+        "agent_running": false
+      }
+    ],
+    "next_cursor": null,
+    "has_previous": false,
+    "processing_delayed": false
+  },
+  "worker": {
+    "status": "running",
+    "workflow_ids": [
+      "d7cdee0d-2c2a-43f7-8843-0509c01436a4"
+    ],
+    "last_poll_at": "2026-10-25T01:13:45.956576+00:00",
+    "last_success_at": "2026-10-25T01:13:45.956576+00:00",
+    "last_error": null
+  }
+}

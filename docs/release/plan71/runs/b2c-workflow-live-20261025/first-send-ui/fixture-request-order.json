@@ -1,0 +1,45 @@
+[
+  {
+    "path": "/api/manager/workflows",
+    "body": {
+      "definition": {
+        "schema_version": 1,
+        "title": "새 업무 방식",
+        "trigger": {
+          "kind": "manual"
+        },
+        "nodes": [
+          {
+            "id": "step_462d3b85658047eb8cd95257a495b249",
+            "type": "start",
+            "label": "시작하기",
+            "parameters": {}
+          }
+        ],
+        "edges": []
+      },
+      "layout": {
+        "positions": [
+          {
+            "node_id": "step_462d3b85658047eb8cd95257a495b249",
+            "x": 32,
+            "y": 32
+          }
+        ]
+      },
+      "command_id": "d1b4bc46-0bcf-45ff-ab8a-26e15380d79d"
+    }
+  },
+  {
+    "path": "/api/manager/conversations/dddddddd-dddd-4ddd-8ddd-dddddddddddd/messages",
+    "body": {
+      "client_message_id": "b256d7bc-5f34-4999-9b7b-479a83004a49",
+      "message": "매일 마감하고 오늘 매출이랑 재료비를 보고 얼마 남았는지 알려 줘.",
+      "expected_version": 1,
+      "idempotency_key": "manager-message-b256d7bc-5f34-4999-9b7b-479a83004a49",
+      "selected_store_id": "11111111-1111-4111-8111-111111111111",
+      "selected_workflow_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "expected_workflow_revision": 1
+    }
+  }
+]

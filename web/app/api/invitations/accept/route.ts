@@ -42,9 +42,10 @@ export async function POST(request: Request) {
   const hireDate = typeof body?.hireDate === 'string' ? body.hireDate : '';
   const selfConsentRef =
     typeof body?.selfConsentRef === 'string' ? body.selfConsentRef.trim().slice(0, 200) : '';
-  if (!name || !DATE.test(birthDate) || !DATE.test(hireDate) || !selfConsentRef) {
+  // 점주가 입사일을 확정한 초대에서는 입사일 없이 수락한다. 확정 여부는 서버가 판단한다.
+  if (!name || !DATE.test(birthDate) || (hireDate !== '' && !DATE.test(hireDate)) || !selfConsentRef) {
     return NextResponse.json(
-      { detail: '이름·생년월일·입사일과 동의가 모두 필요합니다.' },
+      { detail: '이름·생년월일과 동의가 모두 필요합니다.' },
       { status: 422 },
     );
   }
@@ -62,7 +63,12 @@ export async function POST(request: Request) {
         authorization: `Bearer ${session.accessToken}`,
         'content-type': 'application/json',
       },
-      body: JSON.stringify({ name, birthDate, hireDate, selfConsentRef }),
+      body: JSON.stringify({
+        name,
+        birthDate,
+        ...(hireDate ? { hireDate } : {}),
+        selfConsentRef,
+      }),
     },
   );
 

@@ -731,6 +731,8 @@ def save_response_draft(
     draft: ResponseDraftVersion,
 ) -> CustomerCase:
     _scope(case, expected_tenant_id, expected_store_id)
+    if not _is_customer_channel(draft.channel):
+        raise InvalidValue("a response draft must be written for a customer channel")
     if draft.version != len(case.drafts) + 1:
         raise IllegalTransition("response draft version must be contiguous")
     if any(item.draft_ref == draft.draft_ref for item in case.drafts):
@@ -751,8 +753,13 @@ def record_manual_publish_attestation(
     attestation: ManualPublishAttestation,
 ) -> CustomerCase:
     _scope(case, expected_tenant_id, expected_store_id)
-    if not any(draft.version == attestation.draft_version for draft in case.drafts):
+    drafted = next((d for d in case.drafts if d.version == attestation.draft_version), None)
+    if drafted is None:
         raise IllegalTransition("manual attestation must reference a stored draft version")
+    if drafted.channel != attestation.channel:
+        raise IllegalTransition(
+            "manual attestation must name the channel its draft was written for"
+        )
     if any(
         item.external_reference == attestation.external_reference
         for item in case.manual_publish_attestations

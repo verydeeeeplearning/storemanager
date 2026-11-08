@@ -1,0 +1,2228 @@
+{
+  "native_runs": 12,
+  "received_spans": 126,
+  "received_events": 256,
+  "event_counts": {
+    "chain_start": 106,
+    "chain_end": 98,
+    "model_start": 16,
+    "model_end": 14,
+    "tool_start": 4,
+    "tool_end": 4,
+    "model_error": 2,
+    "chain_error": 8,
+    "bound_tools": 4
+  },
+  "all_spans_closed": true,
+  "one_consumed_start_per_run": true,
+  "background_auth_without_user_bearer": true,
+  "client_auth_counts": {
+    "thread": 12,
+    "read": 41,
+    "start": 12,
+    "cancel": 2
+  },
+  "business_results_match": true,
+  "paid_model_calls": 0,
+  "product_drift_since_native_seal": [
+    "src/infrastructure/agent_execution/dispatch.py"
+  ],
+  "test_adjustments_after_initial_seal": [
+    "src/infrastructure/agent_execution/dispatch.py",
+    "test/integration/agents/test_plan76_background_server.py",
+    "test/support/plan76_p5_seoul.py",
+    "test/unit/agents/test_agent_dispatch.py"
+  ],
+  "incremental_product_change": "Stopped pending and unstarted sources now settle as cancellations. Corresponding unit RED/GREEN and actual two-case cancellation pass retained.",
+  "unstarted_cancellations_without_native_run": 1,
+  "qualification": "Twelve distinct scenarios verified: eight initial passes, two focused interrupt/version passes, two cancellation boundary passes. Extra observed runs are retained and reviewed.",
+  "boundary": "Actual Native SDK/server, separate dispatcher processes, P4 HTTP gateways/registry and existing result materializers. Synthetic model/source/lease/business owners, SQLite and local Storage. No real PG/cron activation/Cloud/model costs.",
+  "runs": [
+    {
+      "case": "approval",
+      "native_run_id": "01a1a1f2-833e-73d2-8205-9f3d59656e44",
+      "storeos_run_id": "f42718f7-cbc6-4954-85b2-119bfef14b28",
+      "result_ref": "docs/release/plan76/p5/evidence/local-server/approval.json",
+      "root_status": "chain_end",
+      "error": null,
+      "spans": [
+        "01a1a1f2-833e-73d2-8205-9f3d59656e44",
+        "01a1a1f2-8613-71d2-9d9c-99059f9e73c6",
+        "01a1a1f2-8616-7d51-932c-7dfd2cef9900",
+        "01a1a1f2-863b-7f70-8d09-5fdebbeb8c45",
+        "01a1a1f2-863e-7050-8da5-67015f9bc2ae",
+        "01a1a1f2-8655-7d51-b64d-4e571a3dbe5d",
+        "01a1a1f2-865d-73c3-b96b-e0472bc75cab"
+      ],
+      "models": [
+        {
+          "span": "01a1a1f2-8655-7d51-b64d-4e571a3dbe5d",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p5/evidence/local-server/prompts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt"
+            },
+            {
+              "content": "synthetic grant draft",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "c384d913-8a27-4ff5-9aea-ec3d9d4e77d3"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T15:06:28.312606+00:00",
+            "run_id": "01a1a1f2-8655-7d51-b64d-4e571a3dbe5d",
+            "generations": [
+              [
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a1f2-8655-7d51-b64d-4e571a3dbe5d-0",
+                  "tool_calls": [
+                    {
+                      "name": "agent_execute",
+                      "args": {
+                        "action": "synthetic",
+                        "detail": "fake only"
+                      },
+                      "id": "call-1",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        }
+      ],
+      "tools": [],
+      "native_status": "success",
+      "native_next": [
+        "HumanInTheLoopMiddleware.after_model"
+      ],
+      "native_tasks": [
+        {
+          "id": "8014629a-ec17-6ab6-7ae9-f1b387a641df",
+          "name": "HumanInTheLoopMiddleware.after_model",
+          "path": [
+            "__pregel_pull",
+            "HumanInTheLoopMiddleware.after_model"
+          ],
+          "error": null,
+          "interrupts": [
+            {
+              "id": "41d09cc2164e98fc80aa73ecdb27abc3",
+              "value": {
+                "action_requests": [
+                  {
+                    "name": "agent_execute",
+                    "args": {
+                      "action": "synthetic",
+                      "detail": "fake only"
+                    },
+                    "description": "Tool execution requires approval\n\nTool: agent_execute\nArgs: {'action': 'synthetic', 'detail': 'fake only'}"
+                  }
+                ],
+                "review_configs": [
+                  {
+                    "action_name": "agent_execute",
+                    "allowed_decisions": [
+                      "approve",
+                      "edit",
+                      "reject"
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "checkpoint": null,
+          "state": null,
+          "result": null
+        }
+      ],
+      "business_result": {
+        "run_id": "f42718f7-cbc6-4954-85b2-119bfef14b28",
+        "mode": "normal",
+        "kind": "concierge",
+        "receipt": null,
+        "status": "queued",
+        "last_seen": "2026-11-04T00:06:39.721915",
+        "ack_lost": 0,
+        "answers": [],
+        "provider_calls": 0,
+        "dossier_results": [],
+        "artifacts": []
+      },
+      "operations": [
+        {
+          "operation_id": "4c4a552d-7e66-5cef-bef4-0bdb50e32b75",
+          "run_id": "f42718f7-cbc6-4954-85b2-119bfef14b28",
+          "run_version": 1,
+          "action": "thread",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": null
+        },
+        {
+          "operation_id": "e487680d-6ca8-5d59-bd84-80ac2448e261",
+          "run_id": "f42718f7-cbc6-4954-85b2-119bfef14b28",
+          "run_version": 1,
+          "action": "read",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": false,
+          "consumed": false,
+          "native_run_id": null
+        },
+        {
+          "operation_id": "cb3218ca-1123-59f1-8d6d-7dd7f0f26404",
+          "run_id": "f42718f7-cbc6-4954-85b2-119bfef14b28",
+          "run_version": 1,
+          "action": "start",
+          "payload_hash": "9d8dc29c3f9046394877a3a26e784d3d60612f257892734a73d69f075e7d5aa5",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": "01a1a1f2-833e-73d2-8205-9f3d59656e44"
+        }
+      ]
+    },
+    {
+      "case": "budget",
+      "native_run_id": "01a1a1ed-2f22-7613-aaa4-3068be3087c7",
+      "storeos_run_id": "eaf3fe95-f1f7-43dc-9635-575445b63690",
+      "result_ref": "docs/release/plan76/p5/evidence/local-server/budget.json",
+      "root_status": "chain_error",
+      "error": "모델 호출이 게이트웨이에서 차단됐습니다: input token budget admission failed",
+      "spans": [
+        "01a1a1ed-2f22-7613-aaa4-3068be3087c7",
+        "01a1a1ed-3402-7a43-bdb1-e1ba01e23862",
+        "01a1a1ed-3408-7fb0-930f-c71b55d17dc0",
+        "01a1a1ed-340a-7863-bcb5-ea09b8ed06ad",
+        "01a1a1ed-340e-7f01-b012-0a494f68c92a",
+        "01a1a1ed-3426-7733-a147-77f12c592796",
+        "01a1a1ed-343e-77a2-be7d-40dbd2211aae",
+        "01a1a1ed-3441-7440-9a7d-24f71047d445",
+        "01a1a1ed-3450-7392-9268-bd6f31638336"
+      ],
+      "models": [
+        {
+          "span": "01a1a1ed-3450-7392-9268-bd6f31638336",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p5/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt"
+            },
+            {
+              "content": "synthetic grant draft",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "92db0c9e-9707-4f37-9140-9fbf66867469"
+            }
+          ],
+          "response": {
+            "event": "model_error",
+            "at": "2026-11-03T15:00:39.694608+00:00",
+            "run_id": "01a1a1ed-3450-7392-9268-bd6f31638336",
+            "error": "모델 호출이 게이트웨이에서 차단됐습니다: input token budget admission failed"
+          }
+        }
+      ],
+      "tools": [],
+      "native_status": "error",
+      "native_next": [
+        "model"
+      ],
+      "native_tasks": [
+        {
+          "id": "41a0b3eb-65f1-1e58-7f42-768bdde6c5a3",
+          "name": "model",
+          "path": [
+            "__pregel_pull",
+            "model"
+          ],
+          "error": "ModelCallBlocked('모델 호출이 게이트웨이에서 차단됐습니다: input token budget admission failed')",
+          "interrupts": [],
+          "checkpoint": null,
+          "state": null,
+          "result": null
+        }
+      ],
+      "business_result": {
+        "run_id": "eaf3fe95-f1f7-43dc-9635-575445b63690",
+        "mode": "budget",
+        "kind": "manager",
+        "receipt": "synthetic-result:4ed686f7-fcdc-521d-8b29-f3ccc3bf0e9e",
+        "status": "failed",
+        "last_seen": "2026-11-04T00:00:50.429373",
+        "ack_lost": 0,
+        "answers": [],
+        "provider_calls": 0,
+        "dossier_results": [],
+        "artifacts": []
+      },
+      "operations": [
+        {
+          "operation_id": "9523930b-83e0-5d92-a226-adade18db4ce",
+          "run_id": "eaf3fe95-f1f7-43dc-9635-575445b63690",
+          "run_version": 1,
+          "action": "thread",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": null
+        },
+        {
+          "operation_id": "8d6fb8fd-cfa0-5f93-9313-994c40a880c6",
+          "run_id": "eaf3fe95-f1f7-43dc-9635-575445b63690",
+          "run_version": 1,
+          "action": "read",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": false,
+          "consumed": false,
+          "native_run_id": null
+        },
+        {
+          "operation_id": "e8e9f023-7350-531f-a3f9-37f1bd368b35",
+          "run_id": "eaf3fe95-f1f7-43dc-9635-575445b63690",
+          "run_version": 1,
+          "action": "start",
+          "payload_hash": "e66325e977d6ffc7ca7e50fe37a9deb11bc80334efd2d6877773c6d19d9ce391",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": "01a1a1ed-2f22-7613-aaa4-3068be3087c7"
+        }
+      ]
+    },
+    {
+      "case": "dossier",
+      "native_run_id": "01a1a1ee-0b54-75d1-9b91-de5abb8c56cb",
+      "storeos_run_id": "f7617b02-51bd-498f-b94a-a44aa1bd8857",
+      "result_ref": "docs/release/plan76/p5/evidence/local-server/dossier.json",
+      "root_status": "chain_end",
+      "error": null,
+      "spans": [
+        "01a1a1ee-0b54-75d1-9b91-de5abb8c56cb",
+        "01a1a1ee-0e5d-7d61-b4ff-999c6bf16ff3",
+        "01a1a1ee-0e60-7f21-b175-46fa4cf421d9",
+        "01a1a1ee-0e64-7762-84ec-8b10c5974638",
+        "01a1a1ee-0e66-78a2-b477-7a13aa0e3b04",
+        "01a1a1ee-0e68-7363-a2a3-3933eec213ff"
+      ],
+      "models": [
+        {
+          "span": "01a1a1ee-0e68-7363-a2a3-3933eec213ff",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p5/evidence/local-server/prompts/5c27b2b6578cac746c9392fe3d3f8309a706cbc9aa33353085c046757c7c9896.txt"
+            },
+            {
+              "content": "{\"facts\": [{\"fact_ref\": \"safe-fact:p1\", \"value\": \"synthetic\"}]}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "8ac6b754-222d-4530-874e-6d4437004f28"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T15:01:38.489815+00:00",
+            "run_id": "01a1a1ee-0e68-7363-a2a3-3933eec213ff",
+            "generations": [
+              [
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a1ee-0e68-7363-a2a3-3933eec213ff-0",
+                  "tool_calls": [
+                    {
+                      "name": "MON03DossierDraft",
+                      "args": {
+                        "field_evidence_map": [
+                          {
+                            "field": "synthetic",
+                            "evidence_ref": "safe-fact:p1"
+                          }
+                        ],
+                        "citations": [
+                          "https://example.invalid/synthetic"
+                        ],
+                        "unresolved_conflicts": []
+                      },
+                      "id": "synthetic-dossier-1",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        }
+      ],
+      "tools": [],
+      "native_status": "success",
+      "native_next": [],
+      "native_tasks": [],
+      "business_result": {
+        "run_id": "f7617b02-51bd-498f-b94a-a44aa1bd8857",
+        "mode": "normal",
+        "kind": "dossier",
+        "receipt": "synthetic-result:41c0e460-3e87-5b7e-9068-e4195733dfeb",
+        "status": "completed",
+        "last_seen": "2026-11-04T00:01:44.857436",
+        "ack_lost": 0,
+        "answers": [],
+        "provider_calls": 0,
+        "dossier_results": [
+          {
+            "id": "f7617b02-51bd-498f-b94a-a44aa1bd8857",
+            "result_ref": "storage:11111111-1111-4111-8111-111111111111/dossier-drafts/f7617b02-51bd-498f-b94a-a44aa1bd8857/afa8ec4c7fe003fbf7d247d95e63d970397cff6434438696219c19597c72840a.json",
+            "output_digest": "afa8ec4c7fe003fbf7d247d95e63d970397cff6434438696219c19597c72840a",
+            "provenance_refs": [
+              "synthetic:dossier:f7617b02-51bd-498f-b94a-a44aa1bd8857"
+            ],
+            "tenant_id": "11111111-1111-4111-8111-111111111111"
+          }
+        ],
+        "artifacts": [
+          "objects/11111111-1111-4111-8111-111111111111/dossier-drafts/f7617b02-51bd-498f-b94a-a44aa1bd8857/afa8ec4c7fe003fbf7d247d95e63d970397cff6434438696219c19597c72840a.json"
+        ]
+      },
+      "operations": [
+        {
+          "operation_id": "9ed15514-3518-55c8-96ea-2ffd271929b8",
+          "run_id": "f7617b02-51bd-498f-b94a-a44aa1bd8857",
+          "run_version": 1,
+          "action": "thread",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": null
+        },
+        {
+          "operation_id": "345a5e8b-f553-5b5b-8ede-4b97f9d152cb",
+          "run_id": "f7617b02-51bd-498f-b94a-a44aa1bd8857",
+          "run_version": 1,
+          "action": "read",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": false,
+          "consumed": false,
+          "native_run_id": null
+        },
+        {
+          "operation_id": "7cc740b1-2849-5d32-a2e9-af3f87ab2bf5",
+          "run_id": "f7617b02-51bd-498f-b94a-a44aa1bd8857",
+          "run_version": 1,
+          "action": "start",
+          "payload_hash": "a9123a0b67dbb2f388c01309e88f5bcb135ff14ce6d30345132d4c81afe50ebe",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": "01a1a1ee-0b54-75d1-9b91-de5abb8c56cb"
+        }
+      ]
+    },
+    {
+      "case": "earlier-interrupt",
+      "native_run_id": "01a1a1ee-da24-7c23-aafa-8b74f9994e4e",
+      "storeos_run_id": "5f182a4d-07ee-4bd6-9c72-2e53c39bf4e7",
+      "result_ref": "docs/release/plan76/p5/evidence/local-server/earlier-interrupt.json",
+      "root_status": "chain_end",
+      "error": null,
+      "spans": [
+        "01a1a1ee-da24-7c23-aafa-8b74f9994e4e",
+        "01a1a1ee-dd58-7b61-bab4-5610ca8ba69c",
+        "01a1a1ee-dd5b-72e2-9b80-54019d9ab5c9",
+        "01a1a1ee-dd78-7591-8efd-91bf11a0b3aa",
+        "01a1a1ee-dd7a-7062-8067-6b16d4a0e062",
+        "01a1a1ee-dd8c-7113-a770-5d90344439f9",
+        "01a1a1ee-dd92-7080-817f-6ed440363989"
+      ],
+      "models": [
+        {
+          "span": "01a1a1ee-dd8c-7113-a770-5d90344439f9",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p5/evidence/local-server/prompts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt"
+            },
+            {
+              "content": "synthetic grant draft",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "9b6b5801-d5b5-4140-aff6-f0ed0d6fa272"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T15:02:28.494518+00:00",
+            "run_id": "01a1a1ee-dd8c-7113-a770-5d90344439f9",
+            "generations": [
+              [
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a1ee-dd8c-7113-a770-5d90344439f9-0",
+                  "tool_calls": [
+                    {
+                      "name": "agent_execute",
+                      "args": {
+                        "action": "synthetic",
+                        "detail": "fake only"
+                      },
+                      "id": "call-1",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        }
+      ],
+      "tools": [],
+      "native_status": "success",
+      "native_next": [
+        "HumanInTheLoopMiddleware.after_model"
+      ],
+      "native_tasks": [
+        {
+          "id": "9b04893e-9859-529b-6c8b-ccc4316353f2",
+          "name": "HumanInTheLoopMiddleware.after_model",
+          "path": [
+            "__pregel_pull",
+            "HumanInTheLoopMiddleware.after_model"
+          ],
+          "error": null,
+          "interrupts": [
+            {
+              "id": "1c8f0b6a2108c822c67fae6ef94d5a38",
+              "value": {
+                "action_requests": [
+                  {
+                    "name": "agent_execute",
+                    "args": {
+                      "action": "synthetic",
+                      "detail": "fake only"
+                    },
+                    "description": "Tool execution requires approval\n\nTool: agent_execute\nArgs: {'action': 'synthetic', 'detail': 'fake only'}"
+                  }
+                ],
+                "review_configs": [
+                  {
+                    "action_name": "agent_execute",
+                    "allowed_decisions": [
+                      "approve",
+                      "edit",
+                      "reject"
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "checkpoint": null,
+          "state": null,
+          "result": null
+        }
+      ],
+      "business_result": {
+        "run_id": "5f182a4d-07ee-4bd6-9c72-2e53c39bf4e7",
+        "mode": "normal",
+        "kind": "concierge",
+        "receipt": null,
+        "status": "queued",
+        "last_seen": "2026-11-04T00:07:03.217234",
+        "ack_lost": 0,
+        "answers": [],
+        "provider_calls": 0,
+        "dossier_results": [],
+        "artifacts": []
+      },
+      "operations": [
+        {
+          "operation_id": "675a2b13-1655-522a-93f9-2434542cfd9a",
+          "run_id": "5f182a4d-07ee-4bd6-9c72-2e53c39bf4e7",
+          "run_version": 1,
+          "action": "thread",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": null
+        },
+        {
+          "operation_id": "7145710c-8f67-59c7-8c65-88b2ec2f54f3",
+          "run_id": "5f182a4d-07ee-4bd6-9c72-2e53c39bf4e7",
+          "run_version": 1,
+          "action": "read",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": false,
+          "consumed": false,
+          "native_run_id": null
+        },
+        {
+          "operation_id": "b3c52b5b-58d7-5055-ad8b-0d7027713ba1",
+          "run_id": "5f182a4d-07ee-4bd6-9c72-2e53c39bf4e7",
+          "run_version": 1,
+          "action": "start",
+          "payload_hash": "9d8dc29c3f9046394877a3a26e784d3d60612f257892734a73d69f075e7d5aa5",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": "01a1a1ee-da24-7c23-aafa-8b74f9994e4e"
+        }
+      ]
+    },
+    {
+      "case": "lost_native_ack",
+      "native_run_id": "01a1a1ec-331b-7fe3-b1dc-17da20eb6004",
+      "storeos_run_id": "436353dc-21c1-4b28-ab77-bbae7ef9252e",
+      "result_ref": "docs/release/plan76/p5/evidence/local-server/lost_native_ack.json",
+      "root_status": "chain_end",
+      "error": null,
+      "spans": [
+        "01a1a1ec-331b-7fe3-b1dc-17da20eb6004",
+        "01a1a1ec-372b-76a3-aa59-3b81567e66d0",
+        "01a1a1ec-3731-7c21-811c-6e06e78bae9a",
+        "01a1a1ec-3734-74f2-87f6-a16a95d8327c",
+        "01a1a1ec-3738-7600-a9cd-6b7342ade1f8",
+        "01a1a1ec-374e-7091-a45d-c9acaa5d752f",
+        "01a1a1ec-3764-7e13-ab7a-a54bf481ade9",
+        "01a1a1ec-3767-7cb2-9e87-eda707298c56",
+        "01a1a1ec-3774-7a10-b556-20bea07f90b3",
+        "01a1a1ec-37ab-76d1-a78b-ddb6052be4ce",
+        "01a1a1ec-37ae-7243-a5b8-d752bd17b505",
+        "01a1a1ec-37c2-7c82-b5cd-7730b0ac486b",
+        "01a1a1ec-37f0-7f60-a21d-c9d2d42c6570",
+        "01a1a1ec-3804-7132-a8bc-8150c9a4508b",
+        "01a1a1ec-3807-7db1-89ee-cb405edbc1f7",
+        "01a1a1ec-3810-7210-9195-8bb9f9d05365",
+        "01a1a1ec-384e-7d23-bb06-79b3ec7ddd9e"
+      ],
+      "models": [
+        {
+          "span": "01a1a1ec-3774-7a10-b556-20bea07f90b3",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p5/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt"
+            },
+            {
+              "content": "synthetic grant draft",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "265dbcca-b6eb-40a3-916b-80b9056e7acb"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T14:59:34.949348+00:00",
+            "run_id": "01a1a1ec-3774-7a10-b556-20bea07f90b3",
+            "generations": [
+              [
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a1ec-3774-7a10-b556-20bea07f90b3-0",
+                  "tool_calls": [
+                    {
+                      "name": "draft_grant_match",
+                      "args": {
+                        "grant_external_id": "synthetic-grant",
+                        "draft_fields": {
+                          "summary": "synthetic",
+                          "eligibility_basis": "synthetic",
+                          "next_steps": "synthetic"
+                        }
+                      },
+                      "id": "draft-1",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": {
+                    "input_tokens": 120,
+                    "output_tokens": 45,
+                    "total_tokens": 165
+                  }
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "span": "01a1a1ec-3810-7210-9195-8bb9f9d05365",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p5/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt"
+            },
+            {
+              "content": "synthetic grant draft",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "265dbcca-b6eb-40a3-916b-80b9056e7acb"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a1a1ec-3774-7a10-b556-20bea07f90b3-0",
+              "tool_calls": [
+                {
+                  "name": "draft_grant_match",
+                  "args": {
+                    "grant_external_id": "synthetic-grant",
+                    "draft_fields": {
+                      "summary": "synthetic",
+                      "eligibility_basis": "synthetic",
+                      "next_steps": "synthetic"
+                    }
+                  },
+                  "id": "draft-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 120,
+                "output_tokens": 45,
+                "total_tokens": 165
+              }
+            },
+            {
+              "content": "state:grant_applications:b716aee2-565f-45f7-b600-0fb57d69b1ff",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "draft_grant_match",
+              "id": "f798a40b-fc51-4ade-b773-1dc935c7a748",
+              "tool_call_id": "draft-1",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T14:59:35.113879+00:00",
+            "run_id": "01a1a1ec-3810-7210-9195-8bb9f9d05365",
+            "generations": [
+              [
+                {
+                  "content": "synthetic draft stored",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a1ec-3810-7210-9195-8bb9f9d05365-0",
+                  "tool_calls": [],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": {
+                    "input_tokens": 120,
+                    "output_tokens": 45,
+                    "total_tokens": 165
+                  }
+                }
+              ]
+            ]
+          }
+        }
+      ],
+      "tools": [
+        {
+          "name": "draft_grant_match",
+          "arguments": {
+            "grant_external_id": "synthetic-grant",
+            "draft_fields": {
+              "summary": "synthetic",
+              "eligibility_basis": "synthetic",
+              "next_steps": "synthetic"
+            }
+          },
+          "result": {
+            "event": "tool_end",
+            "at": "2026-11-03T14:59:35.018538+00:00",
+            "run_id": "01a1a1ec-37c2-7c82-b5cd-7730b0ac486b",
+            "output": {
+              "content": "state:grant_applications:b716aee2-565f-45f7-b600-0fb57d69b1ff",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "draft_grant_match",
+              "id": null,
+              "tool_call_id": "draft-1",
+              "artifact": null,
+              "status": "success"
+            }
+          }
+        }
+      ],
+      "native_status": "success",
+      "native_next": [],
+      "native_tasks": [],
+      "business_result": {
+        "run_id": "436353dc-21c1-4b28-ab77-bbae7ef9252e",
+        "mode": "lost_native_ack",
+        "kind": "manager",
+        "receipt": "synthetic-result:31aa77fa-911b-58a9-aefe-5316a3962011",
+        "status": "completed",
+        "last_seen": "2026-11-03T23:59:44.365910",
+        "ack_lost": 0,
+        "answers": [
+          [
+            "synthetic draft stored",
+            "remote-result:31aa77fa-911b-58a9-aefe-5316a3962011"
+          ]
+        ],
+        "provider_calls": 2,
+        "dossier_results": [],
+        "artifacts": []
+      },
+      "operations": [
+        {
+          "operation_id": "8cf87c45-1269-537a-b4a2-b20821ea7372",
+          "run_id": "436353dc-21c1-4b28-ab77-bbae7ef9252e",
+          "run_version": 1,
+          "action": "thread",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": null
+        },
+        {
+          "operation_id": "4867b1b9-7f2c-5065-a03d-89781049855c",
+          "run_id": "436353dc-21c1-4b28-ab77-bbae7ef9252e",
+          "run_version": 1,
+          "action": "read",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": false,
+          "consumed": false,
+          "native_run_id": null
+        },
+        {
+          "operation_id": "ec98c3c2-1784-5c4e-9cfa-f79097acb35f",
+          "run_id": "436353dc-21c1-4b28-ab77-bbae7ef9252e",
+          "run_version": 1,
+          "action": "start",
+          "payload_hash": "e66325e977d6ffc7ca7e50fe37a9deb11bc80334efd2d6877773c6d19d9ce391",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": "01a1a1ec-331b-7fe3-b1dc-17da20eb6004"
+        }
+      ]
+    },
+    {
+      "case": "lost_projection_ack",
+      "native_run_id": "01a1a1ec-b4c1-7e82-a919-9a83ab4d4956",
+      "storeos_run_id": "16fe1739-9045-46bb-8dc3-c91009eefa4c",
+      "result_ref": "docs/release/plan76/p5/evidence/local-server/lost_projection_ack.json",
+      "root_status": "chain_end",
+      "error": null,
+      "spans": [
+        "01a1a1ec-b4c1-7e82-a919-9a83ab4d4956",
+        "01a1a1ec-b89d-7c21-bac9-e6833ffac19e",
+        "01a1a1ec-b8a3-7433-b825-0c7010dbbf7d",
+        "01a1a1ec-b8a7-71e3-95f7-bdc5e99b5403",
+        "01a1a1ec-b8ab-7363-b505-0a72bbc90cf2",
+        "01a1a1ec-b8c1-7ad3-8241-6de7f6d054e5",
+        "01a1a1ec-b8d7-7d71-b702-23f25a85a1d1",
+        "01a1a1ec-b8db-7e93-bb7b-d75443ccfbb6",
+        "01a1a1ec-b8ed-7982-a182-4badc8cace1c",
+        "01a1a1ec-b932-7152-a016-8b9b146f67d1",
+        "01a1a1ec-b935-7080-9f84-a9dc577f72f0",
+        "01a1a1ec-b94d-7783-ac03-296a32e6c75f",
+        "01a1a1ec-b980-70a0-898f-1e93a5af2222",
+        "01a1a1ec-b995-7c60-b07b-96b21fdac945",
+        "01a1a1ec-b998-7681-8cdc-ec88cec0f987",
+        "01a1a1ec-b9a1-7f21-a5ee-eb21800f65f7",
+        "01a1a1ec-b9e5-79b2-88e6-cde07d10dda4"
+      ],
+      "models": [
+        {
+          "span": "01a1a1ec-b8ed-7982-a182-4badc8cace1c",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p5/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt"
+            },
+            {
+              "content": "synthetic grant draft",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "31d75f33-0eb1-4f65-b59c-68b44d11b06d"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T15:00:08.108886+00:00",
+            "run_id": "01a1a1ec-b8ed-7982-a182-4badc8cace1c",
+            "generations": [
+              [
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a1ec-b8ed-7982-a182-4badc8cace1c-0",
+                  "tool_calls": [
+                    {
+                      "name": "draft_grant_match",
+                      "args": {
+                        "grant_external_id": "synthetic-grant",
+                        "draft_fields": {
+                          "summary": "synthetic",
+                          "eligibility_basis": "synthetic",
+                          "next_steps": "synthetic"
+                        }
+                      },
+                      "id": "draft-1",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": {
+                    "input_tokens": 120,
+                    "output_tokens": 45,
+                    "total_tokens": 165
+                  }
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "span": "01a1a1ec-b9a1-7f21-a5ee-eb21800f65f7",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p5/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt"
+            },
+            {
+              "content": "synthetic grant draft",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "31d75f33-0eb1-4f65-b59c-68b44d11b06d"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a1a1ec-b8ed-7982-a182-4badc8cace1c-0",
+              "tool_calls": [
+                {
+                  "name": "draft_grant_match",
+                  "args": {
+                    "grant_external_id": "synthetic-grant",
+                    "draft_fields": {
+                      "summary": "synthetic",
+                      "eligibility_basis": "synthetic",
+                      "next_steps": "synthetic"
+                    }
+                  },
+                  "id": "draft-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 120,
+                "output_tokens": 45,
+                "total_tokens": 165
+              }
+            },
+            {
+              "content": "state:grant_applications:ae5329f4-88c4-4aa6-b0f0-856eee061a7e",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "draft_grant_match",
+              "id": "f41099dd-758c-4575-8b7e-f5e90e81da92",
+              "tool_call_id": "draft-1",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T15:00:08.289163+00:00",
+            "run_id": "01a1a1ec-b9a1-7f21-a5ee-eb21800f65f7",
+            "generations": [
+              [
+                {
+                  "content": "synthetic draft stored",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a1ec-b9a1-7f21-a5ee-eb21800f65f7-0",
+                  "tool_calls": [],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": {
+                    "input_tokens": 120,
+                    "output_tokens": 45,
+                    "total_tokens": 165
+                  }
+                }
+              ]
+            ]
+          }
+        }
+      ],
+      "tools": [
+        {
+          "name": "draft_grant_match",
+          "arguments": {
+            "grant_external_id": "synthetic-grant",
+            "draft_fields": {
+              "summary": "synthetic",
+              "eligibility_basis": "synthetic",
+              "next_steps": "synthetic"
+            }
+          },
+          "result": {
+            "event": "tool_end",
+            "at": "2026-11-03T15:00:08.187585+00:00",
+            "run_id": "01a1a1ec-b94d-7783-ac03-296a32e6c75f",
+            "output": {
+              "content": "state:grant_applications:ae5329f4-88c4-4aa6-b0f0-856eee061a7e",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "draft_grant_match",
+              "id": null,
+              "tool_call_id": "draft-1",
+              "artifact": null,
+              "status": "success"
+            }
+          }
+        }
+      ],
+      "native_status": "success",
+      "native_next": [],
+      "native_tasks": [],
+      "business_result": {
+        "run_id": "16fe1739-9045-46bb-8dc3-c91009eefa4c",
+        "mode": "lost_projection_ack",
+        "kind": "manager",
+        "receipt": "synthetic-result:86870959-bf5a-5c56-8451-be7d302dcfba",
+        "status": "completed",
+        "last_seen": "2026-11-04T00:00:17.455082",
+        "ack_lost": 1,
+        "answers": [
+          [
+            "synthetic draft stored",
+            "remote-result:86870959-bf5a-5c56-8451-be7d302dcfba"
+          ]
+        ],
+        "provider_calls": 2,
+        "dossier_results": [],
+        "artifacts": []
+      },
+      "operations": [
+        {
+          "operation_id": "cb557fa6-af19-503e-971b-d4eb6586a64f",
+          "run_id": "16fe1739-9045-46bb-8dc3-c91009eefa4c",
+          "run_version": 1,
+          "action": "thread",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": null
+        },
+        {
+          "operation_id": "1c4dd8d4-baa5-5a94-9591-f0eea8e4cf68",
+          "run_id": "16fe1739-9045-46bb-8dc3-c91009eefa4c",
+          "run_version": 1,
+          "action": "read",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": false,
+          "consumed": false,
+          "native_run_id": null
+        },
+        {
+          "operation_id": "b1111875-c38a-5613-a663-86f6431989c4",
+          "run_id": "16fe1739-9045-46bb-8dc3-c91009eefa4c",
+          "run_version": 1,
+          "action": "start",
+          "payload_hash": "e66325e977d6ffc7ca7e50fe37a9deb11bc80334efd2d6877773c6d19d9ce391",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": "01a1a1ec-b4c1-7e82-a919-9a83ab4d4956"
+        }
+      ]
+    },
+    {
+      "case": "normal",
+      "native_run_id": "01a1a1eb-ac97-7942-a079-3e1a92e857e1",
+      "storeos_run_id": "5abe09d0-2e26-402d-866e-b997e86f1c60",
+      "result_ref": "docs/release/plan76/p5/evidence/local-server/normal.json",
+      "root_status": "chain_end",
+      "error": null,
+      "spans": [
+        "01a1a1eb-ac97-7942-a079-3e1a92e857e1",
+        "01a1a1eb-b1d5-75d3-bc84-eeb288f6b00d",
+        "01a1a1eb-b1dc-75f0-b80e-9fad014590bb",
+        "01a1a1eb-b1e0-71a3-b42b-384349ccb25b",
+        "01a1a1eb-b1e6-7823-95d2-5c0982128556",
+        "01a1a1eb-b1fb-76e2-9951-faacb176e5fa",
+        "01a1a1eb-b210-7780-84be-23c5237944e6",
+        "01a1a1eb-b213-78a1-b548-35fec222e650",
+        "01a1a1eb-b229-7ab3-8fad-3977630aa65e",
+        "01a1a1eb-b267-7b70-879c-75a99511d3aa",
+        "01a1a1eb-b26b-7a61-867e-6bab934e9a18",
+        "01a1a1eb-b27e-79b2-8be9-951723441c94",
+        "01a1a1eb-b2af-7712-8995-75771a1bb40b",
+        "01a1a1eb-b2c6-7e43-aeb0-02b3de7ea3ed",
+        "01a1a1eb-b2c9-7bf0-b634-503a6ad31ea4",
+        "01a1a1eb-b2d4-7732-91f9-a02f7ee2abe3",
+        "01a1a1eb-b319-7ff3-9fdb-6575db926760"
+      ],
+      "models": [
+        {
+          "span": "01a1a1eb-b229-7ab3-8fad-3977630aa65e",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p5/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt"
+            },
+            {
+              "content": "synthetic grant draft",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "28e45345-150d-4247-a60d-a80d6cd0ee79"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T14:59:00.833608+00:00",
+            "run_id": "01a1a1eb-b229-7ab3-8fad-3977630aa65e",
+            "generations": [
+              [
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a1eb-b229-7ab3-8fad-3977630aa65e-0",
+                  "tool_calls": [
+                    {
+                      "name": "draft_grant_match",
+                      "args": {
+                        "grant_external_id": "synthetic-grant",
+                        "draft_fields": {
+                          "summary": "synthetic",
+                          "eligibility_basis": "synthetic",
+                          "next_steps": "synthetic"
+                        }
+                      },
+                      "id": "draft-1",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": {
+                    "input_tokens": 120,
+                    "output_tokens": 45,
+                    "total_tokens": 165
+                  }
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "span": "01a1a1eb-b2d4-7732-91f9-a02f7ee2abe3",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p5/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt"
+            },
+            {
+              "content": "synthetic grant draft",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "28e45345-150d-4247-a60d-a80d6cd0ee79"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a1a1eb-b229-7ab3-8fad-3977630aa65e-0",
+              "tool_calls": [
+                {
+                  "name": "draft_grant_match",
+                  "args": {
+                    "grant_external_id": "synthetic-grant",
+                    "draft_fields": {
+                      "summary": "synthetic",
+                      "eligibility_basis": "synthetic",
+                      "next_steps": "synthetic"
+                    }
+                  },
+                  "id": "draft-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 120,
+                "output_tokens": 45,
+                "total_tokens": 165
+              }
+            },
+            {
+              "content": "state:grant_applications:d061cd39-08ad-4ea0-ab21-5ddee7905544",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "draft_grant_match",
+              "id": "9ad92e45-9022-4318-bbcb-5900f202601b",
+              "tool_call_id": "draft-1",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T14:59:01.011366+00:00",
+            "run_id": "01a1a1eb-b2d4-7732-91f9-a02f7ee2abe3",
+            "generations": [
+              [
+                {
+                  "content": "synthetic draft stored",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a1eb-b2d4-7732-91f9-a02f7ee2abe3-0",
+                  "tool_calls": [],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": {
+                    "input_tokens": 120,
+                    "output_tokens": 45,
+                    "total_tokens": 165
+                  }
+                }
+              ]
+            ]
+          }
+        }
+      ],
+      "tools": [
+        {
+          "name": "draft_grant_match",
+          "arguments": {
+            "grant_external_id": "synthetic-grant",
+            "draft_fields": {
+              "summary": "synthetic",
+              "eligibility_basis": "synthetic",
+              "next_steps": "synthetic"
+            }
+          },
+          "result": {
+            "event": "tool_end",
+            "at": "2026-11-03T14:59:00.906875+00:00",
+            "run_id": "01a1a1eb-b27e-79b2-8be9-951723441c94",
+            "output": {
+              "content": "state:grant_applications:d061cd39-08ad-4ea0-ab21-5ddee7905544",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "draft_grant_match",
+              "id": null,
+              "tool_call_id": "draft-1",
+              "artifact": null,
+              "status": "success"
+            }
+          }
+        }
+      ],
+      "native_status": "success",
+      "native_next": [],
+      "native_tasks": [],
+      "business_result": {
+        "run_id": "5abe09d0-2e26-402d-866e-b997e86f1c60",
+        "mode": "normal",
+        "kind": "manager",
+        "receipt": "synthetic-result:3fc6a31b-38c0-5876-be42-5d747104c21a",
+        "status": "completed",
+        "last_seen": "2026-11-03T23:59:12.886251",
+        "ack_lost": 0,
+        "answers": [
+          [
+            "synthetic draft stored",
+            "remote-result:3fc6a31b-38c0-5876-be42-5d747104c21a"
+          ]
+        ],
+        "provider_calls": 2,
+        "dossier_results": [],
+        "artifacts": []
+      },
+      "operations": [
+        {
+          "operation_id": "90315810-5776-5797-b06f-78afa93ff064",
+          "run_id": "5abe09d0-2e26-402d-866e-b997e86f1c60",
+          "run_version": 1,
+          "action": "thread",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": null
+        },
+        {
+          "operation_id": "eae099e2-6343-549c-a1ee-ae4ab3c493f1",
+          "run_id": "5abe09d0-2e26-402d-866e-b997e86f1c60",
+          "run_version": 1,
+          "action": "read",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": false,
+          "consumed": false,
+          "native_run_id": null
+        },
+        {
+          "operation_id": "29ceb9d9-52da-53c7-a5b9-2359779e218f",
+          "run_id": "5abe09d0-2e26-402d-866e-b997e86f1c60",
+          "run_version": 1,
+          "action": "start",
+          "payload_hash": "e66325e977d6ffc7ca7e50fe37a9deb11bc80334efd2d6877773c6d19d9ce391",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": "01a1a1eb-ac97-7942-a079-3e1a92e857e1"
+        }
+      ]
+    },
+    {
+      "case": "schedule",
+      "native_run_id": "01a1a1ee-841d-7310-a3a5-3e5cab40683e",
+      "storeos_run_id": "548a303a-45a4-57b7-bfdf-0569a57bb544",
+      "result_ref": "docs/release/plan76/p5/evidence/local-server/schedule.json",
+      "root_status": "chain_end",
+      "error": null,
+      "spans": [
+        "01a1a1ee-841d-7310-a3a5-3e5cab40683e",
+        "01a1a1ee-8898-7b91-ab7a-7ed7382b0300",
+        "01a1a1ee-889e-7de3-b7dc-398a3768f99e",
+        "01a1a1ee-88a1-7d62-94dd-46e08e25a86d",
+        "01a1a1ee-88a6-76e1-bbfa-c7fef2cf0a2e",
+        "01a1a1ee-88c2-7b01-9a8c-13f427d76cd4",
+        "01a1a1ee-88de-7b41-8f0b-d0da5ccf4b0c",
+        "01a1a1ee-88e1-7281-859f-52b2befb4da0",
+        "01a1a1ee-88ee-7130-96b0-bd88b87ce7d5",
+        "01a1a1ee-8933-75a1-8fdc-ad2b8cfec282",
+        "01a1a1ee-8937-7872-9f8e-3e7f7fcd8edc",
+        "01a1a1ee-8951-7673-bf30-555f989402c2",
+        "01a1a1ee-898b-77b1-a95e-762c07cc90d4",
+        "01a1a1ee-89a5-71c3-9587-f7a974892407",
+        "01a1a1ee-89a9-7831-b776-deefe13a9180",
+        "01a1a1ee-89b1-7bf0-9aea-89614499265b",
+        "01a1a1ee-89ee-7af0-bf92-e8e6207cb705"
+      ],
+      "models": [
+        {
+          "span": "01a1a1ee-88ee-7130-96b0-bd88b87ce7d5",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p5/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt"
+            },
+            {
+              "content": "synthetic grant draft",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "6cc496e5-7748-4adc-8a88-49ef6ab0ef68"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T15:02:06.891901+00:00",
+            "run_id": "01a1a1ee-88ee-7130-96b0-bd88b87ce7d5",
+            "generations": [
+              [
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a1ee-88ee-7130-96b0-bd88b87ce7d5-0",
+                  "tool_calls": [
+                    {
+                      "name": "draft_grant_match",
+                      "args": {
+                        "grant_external_id": "synthetic-grant",
+                        "draft_fields": {
+                          "summary": "synthetic",
+                          "eligibility_basis": "synthetic",
+                          "next_steps": "synthetic"
+                        }
+                      },
+                      "id": "draft-1",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": {
+                    "input_tokens": 120,
+                    "output_tokens": 45,
+                    "total_tokens": 165
+                  }
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "span": "01a1a1ee-89b1-7bf0-9aea-89614499265b",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p5/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt"
+            },
+            {
+              "content": "synthetic grant draft",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "6cc496e5-7748-4adc-8a88-49ef6ab0ef68"
+            },
+            {
+              "content": "",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "ai",
+              "name": null,
+              "id": "lc_run--01a1a1ee-88ee-7130-96b0-bd88b87ce7d5-0",
+              "tool_calls": [
+                {
+                  "name": "draft_grant_match",
+                  "args": {
+                    "grant_external_id": "synthetic-grant",
+                    "draft_fields": {
+                      "summary": "synthetic",
+                      "eligibility_basis": "synthetic",
+                      "next_steps": "synthetic"
+                    }
+                  },
+                  "id": "draft-1",
+                  "type": "tool_call"
+                }
+              ],
+              "invalid_tool_calls": [],
+              "usage_metadata": {
+                "input_tokens": 120,
+                "output_tokens": 45,
+                "total_tokens": 165
+              }
+            },
+            {
+              "content": "state:grant_applications:8a3cf921-f837-4ece-bef8-16720c2028b1",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "draft_grant_match",
+              "id": "586bcccd-91ba-4ac9-ba0d-a2dd7dad616e",
+              "tool_call_id": "draft-1",
+              "artifact": null,
+              "status": "success"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T15:02:07.080393+00:00",
+            "run_id": "01a1a1ee-89b1-7bf0-9aea-89614499265b",
+            "generations": [
+              [
+                {
+                  "content": "synthetic draft stored",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a1ee-89b1-7bf0-9aea-89614499265b-0",
+                  "tool_calls": [],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": {
+                    "input_tokens": 120,
+                    "output_tokens": 45,
+                    "total_tokens": 165
+                  }
+                }
+              ]
+            ]
+          }
+        }
+      ],
+      "tools": [
+        {
+          "name": "draft_grant_match",
+          "arguments": {
+            "grant_external_id": "synthetic-grant",
+            "draft_fields": {
+              "summary": "synthetic",
+              "eligibility_basis": "synthetic",
+              "next_steps": "synthetic"
+            }
+          },
+          "result": {
+            "event": "tool_end",
+            "at": "2026-11-03T15:02:06.982178+00:00",
+            "run_id": "01a1a1ee-8951-7673-bf30-555f989402c2",
+            "output": {
+              "content": "state:grant_applications:8a3cf921-f837-4ece-bef8-16720c2028b1",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "tool",
+              "name": "draft_grant_match",
+              "id": null,
+              "tool_call_id": "draft-1",
+              "artifact": null,
+              "status": "success"
+            }
+          }
+        }
+      ],
+      "native_status": "success",
+      "native_next": [],
+      "native_tasks": [],
+      "business_result": {
+        "run_id": "548a303a-45a4-57b7-bfdf-0569a57bb544",
+        "mode": "normal",
+        "kind": "manager",
+        "receipt": "synthetic-result:a7bcc4db-aa16-54df-bd88-4c874ddc966d",
+        "status": "completed",
+        "last_seen": "2026-11-04T00:02:18.608334",
+        "ack_lost": 0,
+        "answers": [
+          [
+            "synthetic draft stored",
+            "remote-result:a7bcc4db-aa16-54df-bd88-4c874ddc966d"
+          ]
+        ],
+        "provider_calls": 2,
+        "dossier_results": [],
+        "artifacts": []
+      },
+      "operations": [
+        {
+          "operation_id": "8a67ace0-3a28-5adf-bf7a-f5e47c2286ca",
+          "run_id": "548a303a-45a4-57b7-bfdf-0569a57bb544",
+          "run_version": 1,
+          "action": "thread",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": null
+        },
+        {
+          "operation_id": "fb1595ce-f67c-5162-a887-e1126a3b556e",
+          "run_id": "548a303a-45a4-57b7-bfdf-0569a57bb544",
+          "run_version": 1,
+          "action": "read",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": false,
+          "consumed": false,
+          "native_run_id": null
+        },
+        {
+          "operation_id": "cd482b17-0db3-5f93-b603-ee292c62eff7",
+          "run_id": "548a303a-45a4-57b7-bfdf-0569a57bb544",
+          "run_version": 1,
+          "action": "start",
+          "payload_hash": "e66325e977d6ffc7ca7e50fe37a9deb11bc80334efd2d6877773c6d19d9ce391",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": "01a1a1ee-841d-7310-a3a5-3e5cab40683e"
+        }
+      ]
+    },
+    {
+      "case": "stopped-interrupt",
+      "native_run_id": "01a1a21f-13a7-7ea3-8776-4b98068c1019",
+      "storeos_run_id": "6f472eb0-11d7-4cdb-bf76-9f8a88af362b",
+      "result_ref": "docs/release/plan76/p5/evidence/local-server/stopped-interrupt.json",
+      "root_status": "chain_end",
+      "error": null,
+      "spans": [
+        "01a1a21f-13a7-7ea3-8776-4b98068c1019",
+        "01a1a21f-1749-71e1-aeaa-eb0479585229",
+        "01a1a21f-174b-7931-912e-9208799bccb6",
+        "01a1a21f-175f-7e12-a9bd-420df86e1915",
+        "01a1a21f-1762-7461-97cd-98ce797ed54e",
+        "01a1a21f-1774-7b32-b8c2-1c06ebf7175e",
+        "01a1a21f-177a-7a20-9fb3-3961d7078ba7"
+      ],
+      "models": [
+        {
+          "span": "01a1a21f-1774-7b32-b8c2-1c06ebf7175e",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p5/evidence/local-server/prompts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt"
+            },
+            {
+              "content": "synthetic grant draft",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "aa0449e2-4cf0-4220-af4a-9f2ed3a5db1f"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T15:55:09.046516+00:00",
+            "run_id": "01a1a21f-1774-7b32-b8c2-1c06ebf7175e",
+            "generations": [
+              [
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a21f-1774-7b32-b8c2-1c06ebf7175e-0",
+                  "tool_calls": [
+                    {
+                      "name": "agent_execute",
+                      "args": {
+                        "action": "synthetic",
+                        "detail": "fake only"
+                      },
+                      "id": "call-1",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        }
+      ],
+      "tools": [],
+      "native_status": "success",
+      "native_next": [
+        "HumanInTheLoopMiddleware.after_model"
+      ],
+      "native_tasks": [
+        {
+          "id": "0b3507b4-b443-801e-b4bd-5ecdaead7caa",
+          "name": "HumanInTheLoopMiddleware.after_model",
+          "path": [
+            "__pregel_pull",
+            "HumanInTheLoopMiddleware.after_model"
+          ],
+          "error": null,
+          "interrupts": [
+            {
+              "id": "c3fb5d9f81bc2967274b6ee77fb91329",
+              "value": {
+                "action_requests": [
+                  {
+                    "name": "agent_execute",
+                    "args": {
+                      "action": "synthetic",
+                      "detail": "fake only"
+                    },
+                    "description": "Tool execution requires approval\n\nTool: agent_execute\nArgs: {'action': 'synthetic', 'detail': 'fake only'}"
+                  }
+                ],
+                "review_configs": [
+                  {
+                    "action_name": "agent_execute",
+                    "allowed_decisions": [
+                      "approve",
+                      "edit",
+                      "reject"
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "checkpoint": null,
+          "state": null,
+          "result": null
+        }
+      ],
+      "business_result": {
+        "run_id": "6f472eb0-11d7-4cdb-bf76-9f8a88af362b",
+        "mode": "normal",
+        "kind": "concierge",
+        "receipt": "synthetic-result:1a3d054c-f9da-5c72-8bb8-623a98cf2a28",
+        "status": "cancelled",
+        "last_seen": "2026-11-04T00:55:17.043508",
+        "ack_lost": 0,
+        "answers": [],
+        "provider_calls": 0,
+        "dossier_results": [],
+        "artifacts": []
+      },
+      "operations": [
+        {
+          "operation_id": "85d23def-0b02-5d68-98cb-69243c99361d",
+          "run_id": "6f472eb0-11d7-4cdb-bf76-9f8a88af362b",
+          "run_version": 1,
+          "action": "thread",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": null
+        },
+        {
+          "operation_id": "5bd6cfa8-c688-5860-8138-1aedb3916836",
+          "run_id": "6f472eb0-11d7-4cdb-bf76-9f8a88af362b",
+          "run_version": 1,
+          "action": "read",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": false,
+          "consumed": false,
+          "native_run_id": null
+        },
+        {
+          "operation_id": "9a76e0c9-84fb-5ba3-8f02-a079616384a4",
+          "run_id": "6f472eb0-11d7-4cdb-bf76-9f8a88af362b",
+          "run_version": 1,
+          "action": "start",
+          "payload_hash": "9d8dc29c3f9046394877a3a26e784d3d60612f257892734a73d69f075e7d5aa5",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": "01a1a21f-13a7-7ea3-8776-4b98068c1019"
+        },
+        {
+          "operation_id": "c80701ce-145c-536d-85f3-3434d09f38c6",
+          "run_id": "6f472eb0-11d7-4cdb-bf76-9f8a88af362b",
+          "run_version": 1,
+          "action": "cancel",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": null
+        }
+      ]
+    },
+    {
+      "case": "stop_after_model",
+      "native_run_id": "01a1a1ed-98ec-7d43-8f9e-906e3eb11209",
+      "storeos_run_id": "ad90274e-f0f2-4b79-b14f-8e4a8e9de15c",
+      "result_ref": "docs/release/plan76/p5/evidence/local-server/stop_after_model.json",
+      "root_status": "chain_error",
+      "error": "runtime call rejected",
+      "spans": [
+        "01a1a1ed-98ec-7d43-8f9e-906e3eb11209",
+        "01a1a1ed-9ccf-72c2-9b57-9dc006cf6c02",
+        "01a1a1ed-9cd2-7ca1-9159-6071083f1d23",
+        "01a1a1ed-9cd5-7c82-b4ce-65686d81fbdd",
+        "01a1a1ed-9cd8-75f2-885b-548d5c37f499",
+        "01a1a1ed-9cee-7d23-b8c7-2d0e3c9ecd84",
+        "01a1a1ed-9d01-71a2-9b38-4f9656a46e70",
+        "01a1a1ed-9d03-7f30-b453-20b035ecb5d2",
+        "01a1a1ed-9d0d-79d2-8ac8-cb5faaa21c67"
+      ],
+      "models": [
+        {
+          "span": "01a1a1ed-9d0d-79d2-8ac8-cb5faaa21c67",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p5/evidence/local-server/prompts/8dac16b5db49b25ef9113e3bead97016328b3b4e7a2e42b9d779ca8e2dcac9c1.txt"
+            },
+            {
+              "content": "synthetic grant draft",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "2dcc20aa-d5c8-4fa1-98da-9c67de495dc5"
+            }
+          ],
+          "response": {
+            "event": "model_error",
+            "at": "2026-11-03T15:01:06.501778+00:00",
+            "run_id": "01a1a1ed-9d0d-79d2-8ac8-cb5faaa21c67",
+            "error": "runtime call rejected"
+          }
+        }
+      ],
+      "tools": [],
+      "native_status": "error",
+      "native_next": [
+        "model"
+      ],
+      "native_tasks": [
+        {
+          "id": "bf9c3460-17fd-7956-abb1-40cbe370e43a",
+          "name": "model",
+          "path": [
+            "__pregel_pull",
+            "model"
+          ],
+          "error": "PermissionDenied('runtime call rejected')",
+          "interrupts": [],
+          "checkpoint": null,
+          "state": null,
+          "result": null
+        }
+      ],
+      "business_result": {
+        "run_id": "ad90274e-f0f2-4b79-b14f-8e4a8e9de15c",
+        "mode": "stop_after_model",
+        "kind": "manager",
+        "receipt": "synthetic-result:92f6ba55-b307-5ab0-9f47-39ff8f33d7f5",
+        "status": "cancelled",
+        "last_seen": "2026-11-04T00:01:13.791269",
+        "ack_lost": 0,
+        "answers": [],
+        "provider_calls": 1,
+        "dossier_results": [],
+        "artifacts": []
+      },
+      "operations": [
+        {
+          "operation_id": "cf690cec-43ed-52b1-bb12-800334041c0c",
+          "run_id": "ad90274e-f0f2-4b79-b14f-8e4a8e9de15c",
+          "run_version": 1,
+          "action": "thread",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": null
+        },
+        {
+          "operation_id": "371aa3c6-78cc-5814-ad8e-c1b1503855ad",
+          "run_id": "ad90274e-f0f2-4b79-b14f-8e4a8e9de15c",
+          "run_version": 1,
+          "action": "read",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": false,
+          "consumed": false,
+          "native_run_id": null
+        },
+        {
+          "operation_id": "ebaf37c1-3621-5402-8a30-c068dba79730",
+          "run_id": "ad90274e-f0f2-4b79-b14f-8e4a8e9de15c",
+          "run_version": 1,
+          "action": "start",
+          "payload_hash": "e66325e977d6ffc7ca7e50fe37a9deb11bc80334efd2d6877773c6d19d9ce391",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": "01a1a1ed-98ec-7d43-8f9e-906e3eb11209"
+        }
+      ]
+    },
+    {
+      "case": "version",
+      "native_run_id": "01a1a1f2-e1a5-7de3-960c-b4cd7aec1355",
+      "storeos_run_id": "d42fd672-635b-4952-8094-481c8312ba55",
+      "result_ref": "docs/release/plan76/p5/evidence/local-server/version.json",
+      "root_status": "chain_end",
+      "error": null,
+      "spans": [
+        "01a1a1f2-e1a5-7de3-960c-b4cd7aec1355",
+        "01a1a1f2-e5a6-7b62-9aba-a756063c44db",
+        "01a1a1f2-e5a9-7061-8cfa-8a7f676baf5f",
+        "01a1a1f2-e5ab-78c2-8023-9afd66dd97cd",
+        "01a1a1f2-e5af-72d1-a516-4644656dac5b",
+        "01a1a1f2-e5b1-7da0-80e7-1ec0ca5d74f5"
+      ],
+      "models": [
+        {
+          "span": "01a1a1f2-e5b1-7da0-80e7-1ec0ca5d74f5",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p5/evidence/local-server/prompts/5c27b2b6578cac746c9392fe3d3f8309a706cbc9aa33353085c046757c7c9896.txt"
+            },
+            {
+              "content": "{\"facts\": [{\"fact_ref\": \"safe-fact:p1\", \"value\": \"synthetic\"}]}",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "c0b5bf1f-8136-48ee-ae8a-cee04f5afd2c"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T15:06:55.747858+00:00",
+            "run_id": "01a1a1f2-e5b1-7da0-80e7-1ec0ca5d74f5",
+            "generations": [
+              [
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a1f2-e5b1-7da0-80e7-1ec0ca5d74f5-0",
+                  "tool_calls": [
+                    {
+                      "name": "MON03DossierDraft",
+                      "args": {
+                        "field_evidence_map": [
+                          {
+                            "field": "synthetic",
+                            "evidence_ref": "safe-fact:p1"
+                          }
+                        ],
+                        "citations": [
+                          "https://example.invalid/synthetic"
+                        ],
+                        "unresolved_conflicts": []
+                      },
+                      "id": "synthetic-dossier-1",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        }
+      ],
+      "tools": [],
+      "native_status": "success",
+      "native_next": [],
+      "native_tasks": [],
+      "business_result": {
+        "run_id": "d42fd672-635b-4952-8094-481c8312ba55",
+        "mode": "normal",
+        "kind": "dossier",
+        "receipt": null,
+        "status": "queued",
+        "last_seen": "2026-11-04T00:07:02.540329",
+        "ack_lost": 0,
+        "answers": [],
+        "provider_calls": 0,
+        "dossier_results": [],
+        "artifacts": []
+      },
+      "operations": [
+        {
+          "operation_id": "271ebf5a-4d6d-5f69-b837-0ff69cf8b0a9",
+          "run_id": "d42fd672-635b-4952-8094-481c8312ba55",
+          "run_version": 1,
+          "action": "thread",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": null
+        },
+        {
+          "operation_id": "de4404d9-fe55-57dc-93cb-d4ca630aefe7",
+          "run_id": "d42fd672-635b-4952-8094-481c8312ba55",
+          "run_version": 1,
+          "action": "read",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": false,
+          "consumed": false,
+          "native_run_id": null
+        },
+        {
+          "operation_id": "502d98a7-38de-51d8-9c30-b02e746a31cf",
+          "run_id": "d42fd672-635b-4952-8094-481c8312ba55",
+          "run_version": 1,
+          "action": "start",
+          "payload_hash": "a9123a0b67dbb2f388c01309e88f5bcb135ff14ce6d30345132d4c81afe50ebe",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": "01a1a1f2-e1a5-7de3-960c-b4cd7aec1355"
+        }
+      ]
+    },
+    {
+      "case": "observed-stopped-interrupt-ff2db3e7-4a2a-4439-b8cf-8133e6d03685",
+      "native_run_id": "01a1a218-5191-7550-b706-c4a51873d50a",
+      "storeos_run_id": "ff2db3e7-4a2a-4439-b8cf-8133e6d03685",
+      "result_ref": "docs/release/plan76/p5/evidence/local-server/observed-stopped-interrupt-ff2db3e7-4a2a-4439-b8cf-8133e6d03685.json",
+      "root_status": "chain_end",
+      "error": null,
+      "spans": [
+        "01a1a218-5191-7550-b706-c4a51873d50a",
+        "01a1a218-55a4-7f31-b0fa-c6cacfffdd24",
+        "01a1a218-55a7-7941-8a06-2249a61dd278",
+        "01a1a218-55bb-72d1-9278-33926caf7704",
+        "01a1a218-55be-7cb2-bbe5-599c44415196",
+        "01a1a218-55ce-7b01-8989-2ed2bb5f986c",
+        "01a1a218-55d3-7762-a4eb-4e402b81ed34"
+      ],
+      "models": [
+        {
+          "span": "01a1a218-55ce-7b01-8989-2ed2bb5f986c",
+          "inputs": [
+            {
+              "type": "system",
+              "content_ref": "docs/release/plan76/p5/evidence/local-server/prompts/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.txt"
+            },
+            {
+              "content": "synthetic grant draft",
+              "additional_kwargs": {},
+              "response_metadata": {},
+              "type": "human",
+              "name": null,
+              "id": "bc01f889-fc0c-442b-a0e3-74fc5f58b1e0"
+            }
+          ],
+          "response": {
+            "event": "model_end",
+            "at": "2026-11-03T15:47:46.255753+00:00",
+            "run_id": "01a1a218-55ce-7b01-8989-2ed2bb5f986c",
+            "generations": [
+              [
+                {
+                  "content": "",
+                  "additional_kwargs": {},
+                  "response_metadata": {},
+                  "type": "ai",
+                  "name": null,
+                  "id": "lc_run--01a1a218-55ce-7b01-8989-2ed2bb5f986c-0",
+                  "tool_calls": [
+                    {
+                      "name": "agent_execute",
+                      "args": {
+                        "action": "synthetic",
+                        "detail": "fake only"
+                      },
+                      "id": "call-1",
+                      "type": "tool_call"
+                    }
+                  ],
+                  "invalid_tool_calls": [],
+                  "usage_metadata": null
+                }
+              ]
+            ]
+          }
+        }
+      ],
+      "tools": [],
+      "native_status": "success",
+      "native_next": [
+        "HumanInTheLoopMiddleware.after_model"
+      ],
+      "native_tasks": [
+        {
+          "id": "4d41cb80-5cf7-f1f8-e224-e227f44d38fb",
+          "name": "HumanInTheLoopMiddleware.after_model",
+          "path": [
+            "__pregel_pull",
+            "HumanInTheLoopMiddleware.after_model"
+          ],
+          "error": null,
+          "interrupts": [
+            {
+              "id": "0ed7239bfe9cf65986278014163a9cf2",
+              "value": {
+                "action_requests": [
+                  {
+                    "name": "agent_execute",
+                    "args": {
+                      "action": "synthetic",
+                      "detail": "fake only"
+                    },
+                    "description": "Tool execution requires approval\n\nTool: agent_execute\nArgs: {'action': 'synthetic', 'detail': 'fake only'}"
+                  }
+                ],
+                "review_configs": [
+                  {
+                    "action_name": "agent_execute",
+                    "allowed_decisions": [
+                      "approve",
+                      "edit",
+                      "reject"
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "checkpoint": null,
+          "state": null,
+          "result": null
+        }
+      ],
+      "business_result": {
+        "run_id": "ff2db3e7-4a2a-4439-b8cf-8133e6d03685",
+        "mode": "normal",
+        "kind": "concierge",
+        "receipt": "synthetic-result:de03f9e3-e4a8-51c8-9f7d-9d6379082f6c",
+        "status": "cancelled",
+        "last_seen": "2026-11-04T00:47:54.114423",
+        "ack_lost": 0,
+        "answers": [],
+        "provider_calls": 0,
+        "dossier_results": [],
+        "artifacts": []
+      },
+      "operations": [
+        {
+          "operation_id": "d367ea0e-3659-5039-8890-3cf9e6773655",
+          "run_id": "ff2db3e7-4a2a-4439-b8cf-8133e6d03685",
+          "run_version": 1,
+          "action": "thread",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": null
+        },
+        {
+          "operation_id": "36bc1b00-cc3d-5cca-9c18-7ff59052066e",
+          "run_id": "ff2db3e7-4a2a-4439-b8cf-8133e6d03685",
+          "run_version": 1,
+          "action": "read",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": false,
+          "consumed": false,
+          "native_run_id": null
+        },
+        {
+          "operation_id": "7746690b-d4b0-5ffd-954a-2c45c580b869",
+          "run_id": "ff2db3e7-4a2a-4439-b8cf-8133e6d03685",
+          "run_version": 1,
+          "action": "start",
+          "payload_hash": "9d8dc29c3f9046394877a3a26e784d3d60612f257892734a73d69f075e7d5aa5",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": "01a1a218-5191-7550-b706-c4a51873d50a"
+        },
+        {
+          "operation_id": "a6f13c70-67be-5e54-9a73-7b2f5aa21381",
+          "run_id": "ff2db3e7-4a2a-4439-b8cf-8133e6d03685",
+          "run_version": 1,
+          "action": "cancel",
+          "payload_hash": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+          "issued_at": "2026-11-03T14:56:17.740531+00:00",
+          "expires_at": "2026-11-03T15:01:17.740531+00:00",
+          "sending": true,
+          "consumed": true,
+          "native_run_id": null
+        }
+      ]
+    }
+  ]
+}

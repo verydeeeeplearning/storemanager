@@ -22,7 +22,10 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.db.migrate_storeos import production_app_password  # noqa: E402
+from scripts.db.migrate_storeos import (  # noqa: E402
+    production_app_password,
+    production_workspace_password,
+)
 
 
 def _load_provisioner():
@@ -67,3 +70,18 @@ def test_dsn_requires_encrypted_transport() -> None:
     """인스턴스가 `ENCRYPTED_ONLY` 이므로 `sslmode` 가 빠지면 접속이 거부된다."""
     built = PROVISIONER.dsn(role="app", password="Aa1-xyz", host="10.0.0.1", database="storeos")
     assert built.endswith("?sslmode=require")
+
+
+def test_pre_migration_producer_supplies_the_dedicated_signup_credential(monkeypatch):
+    values = {}
+    monkeypatch.setattr(PROVISIONER, "ensure_database", lambda *_: None)
+    monkeypatch.setattr(PROVISIONER, "set_password", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(PROVISIONER, "put_secret", lambda name, value: values.update({name: value}))
+    PROVISIONER.stage_pre("10.0.0.1", "synthetic-token")
+    password = production_workspace_password(
+        {
+            "STOREOS_WORKSPACE_PROVISIONING_DSN": values["storeos-workspace-provisioning-dsn"],
+        }
+    )
+    assert password and values["storeos-workspace-provisioning-dsn"].endswith("?sslmode=require")
+    assert values["storeos-workspace-provisioning-dsn"] != values["storeos-app-dsn"]

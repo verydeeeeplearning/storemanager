@@ -8,6 +8,8 @@
  * E2E_MOCK=1 서버 훅(web/lib/onboarding-status-e2e.ts)이 seed 갈래(onboarding:*)별
  * 고정 fixture를 반환한다. fixture는 실제 파서를 통과해야만 렌더된다.
  */
+import type { Page } from '@playwright/test';
+
 import { expect, test } from '../fixtures/seed-state';
 
 const BANNER = 'status';
@@ -91,14 +93,14 @@ test('유사 매장은 차단이 아니라 1회 질문이다 [D3]', async ({ pag
   await seedTo('onboarding:trial');
   await page.goto('/onboarding');
 
-  const form = page.getByRole('region', { name: '매장 등록' });
+  const form = page.getByRole('region', { name: '매장 추가' });
 
   await test.step('서류를 요구하지 않는다 [D10]', async () => {
     await expect(form.getByText('서류는 필요하지 않습니다')).toBeVisible();
   });
 
   await test.step('입력 전에는 등록 버튼이 잠긴다', async () => {
-    await expect(form.getByRole('button', { name: '매장 등록' })).toBeDisabled();
+    await expect(form.getByRole('button', { name: '매장 추가' })).toBeDisabled();
   });
 });
 
@@ -112,16 +114,16 @@ test('첫 화면이 임시 워크스페이스의 법적 한계를 고지한다 [
   await expect(notice).toContainText('부여하지는 않습니다');
 });
 
-test('1차 내비 6개가 레일에 있고 현재 항목이 표시된다', async ({ page, seedTo }) => {
+test('매니저와 기존 기능이 같은 공통 메뉴에 있고 현재 항목이 표시된다', async ({ page, seedTo }) => {
   await seedTo('onboarding:trial');
   await page.goto('/today');
 
   const rail = page.getByRole('navigation', { name: '주요 메뉴' });
-  const links = rail.getByRole('link');
+  const links = rail.locator('> .pos-nav a');
 
-  await test.step('브랜드 링크 1 + 내비 6', async () => {
-    await expect(links).toHaveCount(7);
-    for (const label of ['오늘', '알림함', '운영', '매장', '등록 진행', '설정']) {
+  await test.step('매니저·맡긴 일과 기존 기능 여섯 개', async () => {
+    await expect(links).toHaveCount(8);
+    for (const label of ['매니저', '맡긴 일', '오늘', '알림함', '운영', '우리 가게', '등록 진행', '설정']) {
       await expect(rail.getByRole('link', { name: label, exact: true })).toBeVisible();
     }
   });
@@ -160,4 +162,65 @@ test('PoS 4:3(1024×768)에서도 접근성 이름이 남고 가로 스크롤이
     );
     expect(overflow, `${size.width}×${size.height}: 가로 스크롤 ${overflow}px`).toBeLessThanOrEqual(0);
   }
+});
+
+/**
+ * 대역 — PLAN_75 계약. 후보가 있으면 서버는 아직 매장을 만들지 않았다(`store: null`).
+ * `confirmedDistinct` 재요청에서만 만든다. 본문을 기록하려고 가로챈 것이며 실제 등록이 아니다.
+ */
+async function askBeforeCreate(page: Page) {
+  const bodies: Array<Record<string, unknown>> = [];
+  await page.route('**/api/onboarding/stores', async (route) => {
+    const body = route.request().postDataJSON() as Record<string, unknown>;
+    bodies.push(body);
+    await route.fulfill({
+      json: body.confirmedDistinct
+        ? { store: { id: 'e2e-new' }, similar: [] }
+        : { store: null, similar: [{ id: 'e2e-old', name: '성수점', address: '서울 성동구 성수동 1', reason: 'same_address' }] },
+    });
+  });
+  return bodies;
+}
+
+test.describe('등록 진행의 유사 매장 질문 (PLAN_75)', () => {
+  test.beforeEach(async ({ seedTo }) => {
+    await seedTo('onboarding:trial');
+  });
+
+  async function askOnBoard(page: Page) {
+    await page.goto('/onboarding');
+    const form = page.getByRole('region', { name: '매장 추가' });
+    await form.getByLabel('상호', { exact: true }).fill('성수점');
+    await form.getByLabel('주소', { exact: true }).fill('서울 성동구 성수동 1');
+    await form.getByRole('button', { name: '매장 추가' }).click();
+    const dialog = page.getByRole('alertdialog', { name: '이미 등록한 매장인가요?' });
+    await expect(dialog).toBeVisible();
+    return { form, dialog };
+  }
+
+  test('🔒 같은 매장이면 아무것도 보내지 않고, 같은 매장을 또 보내지 않도록 입력을 비운다', async ({ page }) => {
+    const bodies = await askBeforeCreate(page);
+    const { form, dialog } = await askOnBoard(page);
+
+    await dialog.getByRole('button', { name: '네, 같은 매장입니다' }).click();
+
+    await expect(dialog).toBeHidden();
+    await expect(form.getByLabel('상호', { exact: true })).toHaveValue('');
+    await expect(form.getByLabel('주소', { exact: true })).toHaveValue('');
+    expect(bodies).toHaveLength(1);
+  });
+
+  test('🔒 별도 매장이면 confirmedDistinct 로 한 번만 다시 보낸다', async ({ page }) => {
+    const bodies = await askBeforeCreate(page);
+    const { form, dialog } = await askOnBoard(page);
+
+    await dialog.getByRole('button', { name: '아니요, 별도 매장입니다' }).click();
+
+    await expect(dialog).toBeHidden();
+    await expect(form.getByLabel('상호', { exact: true })).toHaveValue('');
+    expect(bodies).toEqual([
+      { name: '성수점', address: '서울 성동구 성수동 1' },
+      { name: '성수점', address: '서울 성동구 성수동 1', confirmedDistinct: true },
+    ]);
+  });
 });

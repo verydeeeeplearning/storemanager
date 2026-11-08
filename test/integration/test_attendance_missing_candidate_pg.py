@@ -234,9 +234,12 @@ def test_a_shift_with_a_clock_session_is_not_a_candidate(
 ) -> None:
     """출근해서 아직 퇴근하지 않은 직원은 기록이 있는 것이다.
 
-    `attendance_records` 는 퇴근 때 생기므로 `work_sessions` 도 함께 본다.
+    `attendance_records` 는 퇴근 때 생기므로 `work_sessions` 도 함께 본다. 계획 퇴근 3시간 뒤인
+    21:00(한국 시간)이 지나면 같은 세션이 '퇴근 누락' 후보로 읽힌다. 그 경우는
+    `test_attendance_forgotten_clock_out_pg.py` 가 확인한다.
     """
-    client, _ = api
+    client, clock = api
+    clock.current = datetime(2026, 6, 24, 11, 59, tzinfo=UTC)
     _shift(pg_admin, staff_id=_STAFF)
     _shift(pg_admin, staff_id=_STAFF_2)
     pg_admin.execute(

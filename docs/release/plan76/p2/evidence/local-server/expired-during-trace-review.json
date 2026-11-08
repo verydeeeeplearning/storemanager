@@ -1,0 +1,19 @@
+{
+  "api_run_id": "01a1a084-6aea-76f2-ab2b-0bd9edd68702",
+  "span_ids": [
+    "01a1a084-6aea-76f2-ab2b-0bd9edd68702",
+    "01a1a084-6f23-7b51-a57b-1f745085f019",
+    "01a1a084-6f4e-7961-b150-0113628ed1e4",
+    "01a1a084-6f57-7223-a0fc-510c7b21831e",
+    "01a1a084-6f78-7db2-8857-cf1caffa506a",
+    "01a1a084-6f98-7831-9123-35eb4bce56c4",
+    "01a1a084-6fa2-7af2-800b-c36a4625fc7b",
+    "01a1a084-6fc5-7071-a5e5-317fee8bae06",
+    "01a1a084-6fe6-7631-93da-2f2834abd9d7",
+    "01a1a084-7021-7461-b709-0c85c3ae2e3c",
+    "01a1a084-702e-7421-8e0a-505cf442a1ee"
+  ],
+  "model_completed": true,
+  "next_tool_started": false,
+  "error": "storage source has expired"
+}

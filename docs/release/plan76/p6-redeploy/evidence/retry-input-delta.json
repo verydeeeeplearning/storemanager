@@ -1,0 +1,9 @@
+{
+  "source_changed_since_web_timeout": [
+    "web/lib/removed-dead-symbols.test.ts"
+  ],
+  "docs_changed_since_web_timeout": [
+    "docs/release/plan76/HANDOFF_next_agent_20261101.md",
+    "docs/release/plan76/p6-redeploy/REPORT_redeployment_20261105.md"
+  ]
+}

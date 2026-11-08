@@ -4,9 +4,7 @@ import { expect, test } from '../fixtures/seed-state';
 /**
  * P71-F050·F051 매출 파일 가져오기와 판매 원천 대사 (`/settings/sales-import`).
  *
- * ⚠️ 이 spec은 작성만 했고 실행하지 않았습니다(P71 l1import 배정 지침: 브라우저 시험 실행 금지).
- *    통합 단계에서 처음 실행하며, 아래 가정이 어긋나면 선택자나 시드 이름부터 확인합니다.
- *    - 시드 `phase2-ready`가 점주 신원과 매장 한 곳 이상을 돌려준다고 가정합니다.
+ *    - 실제 온보딩 fixture에 등록된 다매장 시드를 사용합니다.
  *    - 모든 `/api/finance/*` 호출은 `page.route`로 대체합니다. 백엔드와 DB는 쓰지 않습니다.
  *    - 파일은 메모리에서 만든 합성 CSV입니다. 실제 고객 데이터는 쓰지 않습니다.
  */
@@ -70,7 +68,7 @@ async function stubFinanceApi(page: import('@playwright/test').Page) {
 }
 
 test('파일을 올리면 미리보기가 보이고, 확인한 뒤에만 확정할 수 있다 [F050]', async ({ page, seedTo }) => {
-  await seedTo('phase2-ready');
+  await seedTo('onboarding:multi-store');
   await stubFinanceApi(page);
   await page.goto('/settings/sales-import');
 
@@ -91,7 +89,7 @@ test('파일을 올리면 미리보기가 보이고, 확인한 뒤에만 확정�
 });
 
 test('확정하면 가져오기 이력에 나타난다 [F050]', async ({ page, seedTo }) => {
-  await seedTo('phase2-ready');
+  await seedTo('onboarding:multi-store');
   await stubFinanceApi(page);
   await page.goto('/settings/sales-import');
 
@@ -110,7 +108,7 @@ test('확정하면 가져오기 이력에 나타난다 [F050]', async ({ page, s
 });
 
 test('원천별 대사 영역이 있다 [F051]', async ({ page, seedTo }) => {
-  await seedTo('phase2-ready');
+  await seedTo('onboarding:multi-store');
   await stubFinanceApi(page);
   await page.goto('/settings/sales-import');
 
@@ -119,7 +117,7 @@ test('원천별 대사 영역이 있다 [F051]', async ({ page, seedTo }) => {
 
 for (const width of [320, 375]) {
   test(`${width}px 에서 내용이 화면 밖으로 나가지 않는다 [F050]`, async ({ page, seedTo }) => {
-    await seedTo('phase2-ready');
+    await seedTo('onboarding:multi-store');
     await stubFinanceApi(page);
     await page.setViewportSize({ width, height: 812 });
     await page.goto('/settings/sales-import');

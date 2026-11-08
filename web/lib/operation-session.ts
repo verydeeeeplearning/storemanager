@@ -62,6 +62,15 @@ export type OperationItem = {
   readonly rule: EvidenceRule;
   /** 이미 낸 증빙 수 — `minimumCount` 와 견줘 "몇 개 더" 를 말한다. */
   readonly evidenceCount: number;
+  /** 낸 증빙의 종류와 참조. 사진은 서버가 보관한 `manual-check:<id>` 참조만 쓴다. */
+  readonly evidence: readonly ItemEvidence[];
+};
+
+export type ItemEvidence = {
+  readonly ref: string;
+  readonly kind: string;
+  /** 현재 담당자에게 낸 증빙인가. 인수인계 전 증빙은 판정 대상이 아니다. */
+  readonly activeAssignment: boolean;
 };
 
 export type OperationSession = {
@@ -85,6 +94,18 @@ function record(value: unknown): Record<string, unknown> | null {
 
 function text(value: unknown): string | null {
   return typeof value === 'string' && value.trim() !== '' ? value : null;
+}
+
+function parseItemEvidence(value: unknown): ItemEvidence[] {
+  const rows: ItemEvidence[] = [];
+  for (const raw of Array.isArray(value) ? value : []) {
+    const row = record(raw);
+    const ref = row ? text(row.evidenceRef) : null;
+    const kind = row ? text(row.kind) : null;
+    // 🔒 못 읽은 행은 버린다. 참조를 지어내면 없는 사진을 판정 대상으로 보여 준다.
+    if (row && ref && kind) rows.push({ ref, kind, activeAssignment: row.activeAssignment === true });
+  }
+  return rows;
 }
 
 export function parseSession(payload: unknown): OperationSession | null {
@@ -133,6 +154,7 @@ export function parseSession(payload: unknown): OperationSession | null {
         acknowledgmentRequired: rule?.acknowledgmentRequired === true,
       },
       evidenceCount: Array.isArray(item.evidence) ? item.evidence.length : 0,
+      evidence: parseItemEvidence(item.evidence),
     });
   }
   return {
@@ -184,14 +206,35 @@ export function isSessionMutable(session: OperationSession): boolean {
 /**
  * 화면이 **지금 제출할 수 있는** 증빙 종류.
  *
- * 🔴 사진·문서는 올릴 곳이 없다. 저장소 어댑터(`SupabaseStorageAdapter`)는 있지만 그것을
- *    여는 **HTTP 라우트가 없어서**(실측 2026-08-23, `openapi.json` 전수) 브라우저가 파일을
- *    보낼 자리가 없다. 그래서 `evidenceRef` 로 가리킬 객체를 만들 수 없다.
- *
- * 🔒 그 사실을 화면이 말하게 한다. 버튼만 그려 두면 누른 사람이 실패하고, 숨기면 왜 못
- *    끝내는지 모른 채 헤맨다([[ui-capability-vs-backend-authority]]).
+ * 확인(`acknowledgment`)은 화면이 바로 보낸다. 사진(`photo`)은 직원이 먼저 점검 사진 제출 화면에서
+ * 올려 서버가 보관한 사진을 이 항목에 연결하는 방식이다. 화면은 사진 파일, 해시, 촬영 시각을 만들지
+ * 않고 서버 보관 참조만 보낸다. 그 밖의 종류는 아직 올릴 곳이 없다
+ * ([[ui-capability-vs-backend-authority]]).
  */
-export const SUBMITTABLE_KINDS: readonly string[] = ['acknowledgment'];
+export const SUBMITTABLE_KINDS: readonly string[] = ['acknowledgment', 'photo'];
+
+export const STORED_PHOTO_PREFIX = 'manual-check:';
+
+export function allowsKind(item: OperationItem, kind: string): boolean {
+  return item.rule.allowedKinds.includes(kind);
+}
+
+/**
+ * 이 항목에서 점주가 판정할 사진의 보관 ID.
+ *
+ * 사진 항목은 직원이 완료로 보낼 수 없고 점주 판정으로만 끝난다. 판정 대상은 현재 담당자에게 낸
+ * 가장 최근 사진이며, 항목이 판정 대기(`uncertain`)일 때만 있다. 완료·반려·면제된 항목과 인수인계
+ * 전 사진에는 판정 버튼을 주지 않는다.
+ */
+export function decidablePhotoCheckId(item: OperationItem): string | null {
+  if (item.status !== 'uncertain' || !allowsKind(item, 'photo')) return null;
+  const photos = item.evidence.filter(
+    (entry) =>
+      entry.kind === 'photo' && entry.activeAssignment && entry.ref.startsWith(STORED_PHOTO_PREFIX),
+  );
+  const latest = photos[photos.length - 1];
+  return latest ? latest.ref.slice(STORED_PHOTO_PREFIX.length) : null;
+}
 
 export function submittableKinds(item: OperationItem): readonly string[] {
   return item.rule.allowedKinds.filter((kind) => SUBMITTABLE_KINDS.includes(kind));
@@ -210,7 +253,7 @@ export function blockedReason(item: OperationItem): string | null {
   if (canCompleteHere(item)) return null;
   const missing = item.rule.allowedKinds.filter((kind) => !SUBMITTABLE_KINDS.includes(kind));
   if (missing.length === 0) return '이 항목에 낼 수 있는 증빙 종류가 없습니다.';
-  return `이 항목은 ${missing.join('·')} 증빙이 필요한데, 파일을 올리는 기능이 아직 없습니다.`;
+  return `이 항목은 ${missing.join('·')} 증빙이 필요한데, 그 증빙을 올리는 기능이 아직 없습니다.`;
 }
 
 /**

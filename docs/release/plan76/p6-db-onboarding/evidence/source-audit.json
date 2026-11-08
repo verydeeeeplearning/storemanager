@@ -1,0 +1,14 @@
+{
+  "old_migrations": 324,
+  "old_migrations_changed": [],
+  "root_lock_and_dependencies_unchanged": {
+    "uv.lock": true,
+    "pnpm-lock.yaml": true,
+    "pyproject.toml": true
+  },
+  "current_executable_digest": "sha256:61b15cb032870bea1178097361a10d33ad8eb127c3e542663c634c6eac3ba642",
+  "image_digest_matches": true,
+  "remaining_task_containers": [],
+  "model_calls": 0,
+  "cloud_actions": 0
+}

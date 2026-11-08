@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Callable
+from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
@@ -15,7 +16,9 @@ from src.domain.entities.manager_conversation import (
     MessageAcceptedReceipt,
     require_conversation_access,
 )
+from src.domain.entities.manager_interaction import validate_interaction_mode
 from src.domain.entities.redacted_summary import normalize_summary_body
+from src.domain.entities.store_workflow import validate_workflow_selection
 from src.domain.errors import AgentRuntimeUnavailable, InvalidValue, PermissionDenied
 from src.domain.interfaces.ports import (
     ManagerConversationAccessPort,
@@ -23,6 +26,7 @@ from src.domain.interfaces.ports import (
     ManagerMessageRunReadPort,
 )
 from src.domain.services.conversation_cursor import (
+    ConversationActivityCursor,
     ConversationCursorCodec,
     ConversationListCursor,
     MessagePageCursor,
@@ -152,6 +156,11 @@ class ManagerConversations:
         expected_version: int,
         idempotency_key: str,
         selected_store_id: str | None = None,
+        interaction_mode: str | None = None,
+        interaction_choice_required: bool = False,
+        target_case_id: str | None = None,
+        selected_workflow_id: str | None = None,
+        expected_workflow_revision: int | None = None,
     ) -> MessageAcceptedReceipt:
         if not self.processing_ready():
             raise AgentRuntimeUnavailable("manager message processor is not configured")
@@ -163,6 +172,25 @@ class ManagerConversations:
         if type(expected_version) is not int or expected_version < 1:
             raise InvalidValue("expected_version must be a positive integer")
         body = normalize_summary_body(message)
+        if interaction_mode is not None:
+            validate_interaction_mode(interaction_mode)
+        if type(interaction_choice_required) is not bool:
+            raise InvalidValue("interaction choice marker must be boolean")
+        if target_case_id is not None:
+            try:
+                target_case_id = str(UUID(target_case_id))
+            except (ValueError, TypeError, AttributeError) as exc:
+                raise InvalidValue("target_case_id must be a UUID") from exc
+            if interaction_mode is not None or interaction_choice_required:
+                raise InvalidValue("an existing Task message cannot declare a new Task choice")
+        validate_workflow_selection(
+            selected_workflow_id,
+            expected_workflow_revision,
+            selected_store_id=selected_store_id,
+            target_case_id=target_case_id,
+            interaction_mode=interaction_mode,
+            interaction_choice_required=interaction_choice_required,
+        )
         access, now = self._access.resolve(identity), self._now()
         if selected_store_id is not None:
             try:
@@ -181,8 +209,29 @@ class ManagerConversations:
                 "body_sha256": hashlib.sha256(body.encode()).hexdigest(),
                 "expected_version": expected_version,
                 **({"selected_store_id": selected_store_id} if selected_store_id else {}),
+                **({"interaction_mode": interaction_mode} if interaction_mode else {}),
+                **({"interaction_choice_required": True} if interaction_choice_required else {}),
+                **({"target_case_id": target_case_id} if target_case_id else {}),
+                **(
+                    {
+                        "selected_workflow_id": selected_workflow_id,
+                        "expected_workflow_revision": expected_workflow_revision,
+                    }
+                    if selected_workflow_id
+                    else {}
+                ),
             }
         )
+        options: dict[str, Any] = {}
+        if interaction_mode is not None:
+            options["interaction_mode"] = interaction_mode
+        if interaction_choice_required:
+            options["interaction_choice_required"] = True
+        if target_case_id is not None:
+            options["target_case_id"] = target_case_id
+        if selected_workflow_id is not None:
+            options["selected_workflow_id"] = selected_workflow_id
+            options["expected_workflow_revision"] = expected_workflow_revision
         return self._store.append_text(
             conversation_id,
             access,
@@ -193,19 +242,58 @@ class ManagerConversations:
             request_hash=digest,
             now=now,
             selected_store_id=selected_store_id,
+            **options,
         )
 
     def messages(
-        self, identity: ProductIdentity, conversation_id: str, *, cursor: str | None, limit: int
+        self,
+        identity: ProductIdentity,
+        conversation_id: str,
+        *,
+        cursor: str | None,
+        limit: int,
+        latest: bool = False,
+        before_sequence: int | None = None,
+        anchor_message_id: str | None = None,
     ) -> dict[str, Any]:
         _page_limit(limit, "message")
+        if type(latest) is not bool:
+            raise InvalidValue("latest history selector must be boolean")
         access, now = self._access.resolve(identity), self._now()
         conversation = self._store.load(conversation_id, access, now=now)
         require_conversation_access(conversation, access, now=now)
+        if cursor is not None and (
+            latest or before_sequence is not None or anchor_message_id is not None
+        ):
+            raise InvalidValue("a history cursor cannot change its window")
+        if sum((latest, before_sequence is not None, anchor_message_id is not None)) > 1:
+            raise InvalidValue("select one history window")
+        watermark, after = conversation.last_sequence, 0
+        if before_sequence is not None:
+            if (
+                type(before_sequence) is not int
+                or not 1 <= before_sequence <= conversation.last_sequence + 1
+            ):
+                raise InvalidValue("invalid history position")
+            watermark = before_sequence - 1
+        if anchor_message_id is not None:
+            try:
+                anchor_message_id = str(UUID(anchor_message_id))
+            except (ValueError, TypeError, AttributeError) as exc:
+                raise InvalidValue("invalid history anchor") from exc
+            sequence = self._store.message_sequence(
+                conversation_id, anchor_message_id, access, now=now
+            )
+            if sequence is None:
+                raise PermissionDenied("history anchor is outside this retained conversation")
+            after = max(0, sequence - (limit // 2) - 1)
+            watermark = min(conversation.last_sequence, after + limit)
+        elif latest or before_sequence is not None:
+            after = max(0, watermark - limit)
         page = (
             self._cursor.decode(cursor, conversation, access, now=now, limit=limit)
             if cursor is not None
-            else MessagePageCursor(0, conversation.last_sequence)
+            else MessagePageCursor(after, watermark)
         )
         rows = self._store.messages(
             conversation_id,
@@ -231,6 +319,11 @@ class ManagerConversations:
             items.append(
                 {
                     "message_id": row.message_id,
+                    "client_message_id": row.client_message_id,
+                    "target_case_id": row.target_case_id,
+                    "selected_workflow_id": row.selected_workflow_id,
+                    "expected_workflow_revision": row.expected_workflow_revision,
+                    "workflow_run_id": row.workflow_run_id,
                     "sequence": row.sequence,
                     "role": row.role,
                     "text": self._store.read_content(row.content.body_ref, access, now=now),
@@ -255,4 +348,39 @@ class ManagerConversations:
                 now=now,
                 limit=limit,
             )
-        return {"items": items, "next_cursor": next_cursor}
+        return {"items": items, "next_cursor": next_cursor, "has_previous": page.after_sequence > 0}
+
+    def activities(
+        self, identity: ProductIdentity, conversation_id: str, *, cursor: str | None, limit: int
+    ) -> dict[str, Any]:
+        _page_limit(limit, "conversation activity")
+        access, now = self._access.resolve(identity), self._now()
+        conversation = self._store.load(conversation_id, access, now=now)
+        before = (
+            self._cursor.decode_activity(cursor, conversation, access, limit=limit, now=now)
+            if cursor
+            else None
+        )
+        as_of = before.as_of if before else now
+        rows = self._store.activities(
+            conversation_id, access, as_of=as_of, before=before, limit=limit + 1, now=now
+        )
+        items = rows[:limit]
+        next_cursor = (
+            self._cursor.encode_activity(
+                conversation,
+                access,
+                before=ConversationActivityCursor(
+                    as_of, items[-1].created_at, items[-1].activity_id
+                ),
+                limit=limit,
+                now=now,
+            )
+            if len(rows) > limit
+            else None
+        )
+        return {
+            "items": [asdict(item) for item in items],
+            "next_cursor": next_cursor,
+            "as_of": as_of,
+        }

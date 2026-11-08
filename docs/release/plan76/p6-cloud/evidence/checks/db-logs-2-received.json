@@ -1,0 +1,15 @@
+[
+  {
+    "severity": "ERROR",
+    "timestamp": "2026-11-05T05:26:45.777747Z"
+  },
+  {
+    "severity": "WARNING",
+    "textPayload": "Container called exit(1).",
+    "timestamp": "2026-11-05T05:26:43.304178Z"
+  },
+  {
+    "textPayload": "STOREOS_DB_PROBE {\"executable_digest\": \"sha256:c53dc0245e40e466aaf6378c1017d1ec047de556b4f16877df8138f8ce9f0844\", \"production_migration_complete\": false, \"server_version\": \"16.15\", \"admin_role\": [\"postgres\", false, false], \"admin_catalog_read\": true, \"migration_error\": {\"type\": \"InsufficientPrivilege\", \"sqlstate\": \"42501\", \"message\": \"permission denied to alter role\"}, \"schema_migrations\": 0}",
+    "timestamp": "2026-11-05T05:26:43.216374Z"
+  }
+]

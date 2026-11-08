@@ -1,0 +1,23 @@
+[
+  {
+    "address": "google_service_networking_connection.sql[\"trial\"]",
+    "type": "google_service_networking_connection",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_sql_database.trial[\"trial\"]",
+    "type": "google_sql_database",
+    "actions": [
+      "create"
+    ]
+  },
+  {
+    "address": "google_sql_database_instance.trial[\"trial\"]",
+    "type": "google_sql_database_instance",
+    "actions": [
+      "create"
+    ]
+  }
+]

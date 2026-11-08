@@ -32,6 +32,7 @@ class MaintenanceSweepTotals:
     manager_output_expired: int = 0
     manager_note_expired: int = 0
     manager_attestation_expired: int = 0
+    manager_interaction_expired: int = 0
     hitl_expiry_errors: list[str] = field(default_factory=list)
     hitl_expiry_backlog_tenants: list[str] = field(default_factory=list)
     checkpoint_retention_errors: list[str] = field(default_factory=list)
@@ -41,6 +42,7 @@ class MaintenanceSweepTotals:
     manager_output_errors: list[str] = field(default_factory=list)
     manager_note_errors: list[str] = field(default_factory=list)
     manager_attestation_errors: list[str] = field(default_factory=list)
+    manager_interaction_errors: list[str] = field(default_factory=list)
 
 
 def run_maintenance_sweeps(
@@ -55,6 +57,7 @@ def run_maintenance_sweeps(
     manager_output_retention: Callable[[str], int] | None = None,
     manager_note_retention: Callable[[str], int] | None = None,
     manager_attestation_retention: Callable[[str], int] | None = None,
+    manager_interaction_retention: Callable[[str], int] | None = None,
 ) -> None:
     """한 테넌트의 유지보수 스윕을 돌리고 결과를 누산한다.
 
@@ -116,6 +119,13 @@ def run_maintenance_sweeps(
         manager_note_retention,
         name="note",
         errors=totals.manager_note_errors,
+        error_sink=error_sink,
+    )
+    totals.manager_interaction_expired += _purge_private_records(
+        tenant_id,
+        manager_interaction_retention,
+        name="interaction",
+        errors=totals.manager_interaction_errors,
         error_sink=error_sink,
     )
     totals.manager_attestation_expired += _purge_private_records(

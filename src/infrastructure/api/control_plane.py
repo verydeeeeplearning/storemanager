@@ -426,8 +426,22 @@ class PostgresControlPlaneService:
                 cur.execute(
                     "SELECT membership.id, membership.role, membership.status, "
                     "membership.store_id, membership.created_at, person.name AS name, "
-                    "store.name AS store_name, (membership.user_id=%s) AS is_self "
+                    "store.name AS store_name, (membership.user_id=%s) AS is_self, "
+                    "others.other_count, others.other_names "
                     "FROM tenant_memberships membership "
+                    # 같은 사람이 다른 매장에도 활성 멤버십을 갖는지(P71-F022). 초대 수락은
+                    # 이전 매장 멤버십을 끝내지 않으므로 명부가 알려야 사람이 정리한다.
+                    "LEFT JOIN LATERAL ("
+                    "SELECT count(DISTINCT other.store_id) AS other_count, "
+                    "array_agg(DISTINCT other_store.name) AS other_names "
+                    "FROM tenant_memberships other "
+                    "JOIN stores other_store ON other_store.tenant_id=other.tenant_id "
+                    "AND other_store.id=other.store_id "
+                    "WHERE other.tenant_id=membership.tenant_id "
+                    "AND other.user_id=membership.user_id AND other.status='active' "
+                    "AND other.store_id IS DISTINCT FROM membership.store_id "
+                    "AND membership.status='active'"
+                    ") others ON TRUE "
                     "LEFT JOIN staff person ON person.tenant_id=membership.tenant_id "
                     "AND person.staff_id=membership.user_id "
                     "LEFT JOIN stores store ON store.tenant_id=membership.tenant_id "
@@ -457,6 +471,12 @@ class PostgresControlPlaneService:
                         "store_name": row["store_name"],
                         "joined_at": row["created_at"],
                         "is_self": bool(row["is_self"]),
+                        "other_active_store_count": int(row["other_count"] or 0),
+                        # 🔒 다른 매장의 이름은 전 매장을 보는 역할에게만 준다. 매장 매니저에게는
+                        #    다른 매장이 있다는 사실만 알린다.
+                        "other_active_store_names": (
+                            [] if scoped else [str(name) for name in (row["other_names"] or [])]
+                        ),
                     }
                     for row in cur.fetchall()
                 ]

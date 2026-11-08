@@ -70,6 +70,14 @@ def _grant_repo() -> InMemoryStateRepository:
                 "confidence": 0.9,
                 "ttl_days": 30,
                 "extracted_at": "2026-07-01T00:00:00Z",
+                # Every requirement axis was read from the notice (the region is stated, the
+                # others are read as unrestricted), so the tool may judge the store against it.
+                "requirement_axes_extracted": [
+                    "biz_type",
+                    "region",
+                    "annual_revenue_krw",
+                    "employee_count",
+                ],
             },
         ]
     )
@@ -111,6 +119,60 @@ def test_mon03_retry_is_one_reversible_draft_with_immutable_hashes():
     assert len(rows[0]["input_hash"]) == len(rows[0]["preview_hash"]) == 64
     assert "submit" not in repr(rows[0]).lower()
     assert "qualified" not in repr(rows[0]).lower()
+
+
+def test_a_grant_whose_requirements_were_not_read_is_never_drafted_as_eligible():
+    """The driver rows carry no requirements, and an empty restriction is not 'no restriction'.
+    Drafting needs every requirement axis read from the notice, so the tool refuses until then."""
+    repo = _grant_repo()
+    unread = next(row for row in repo.rows if row.get("_entity") == "grants_catalog")
+    unread.pop("requirement_axes_extracted", None)
+    registry = ToolExecutionRegistry(repo, today=lambda: date(2026, 7, 13))
+    scope = FakeTenantScope("t1")
+
+    result = registry.execute(_grant_call(), scope, decision=make_sync_decision())
+
+    assert not result.success
+    assert repo.query("grant_applications", {}, scope) == []
+
+
+def test_a_grant_whose_notice_restricts_the_store_out_is_not_drafted():
+    repo = _grant_repo()
+    notice = next(row for row in repo.rows if row.get("_entity") == "grants_catalog")
+    notice["biz_type"] = "제조업"
+    registry = ToolExecutionRegistry(repo, today=lambda: date(2026, 7, 13))
+    scope = FakeTenantScope("t1")
+
+    result = registry.execute(_grant_call(), scope, decision=make_sync_decision())
+
+    assert not result.success
+    assert repo.query("grant_applications", {}, scope) == []
+
+
+def test_a_grant_with_only_some_requirement_axes_read_is_not_drafted():
+    repo = _grant_repo()
+    notice = next(row for row in repo.rows if row.get("_entity") == "grants_catalog")
+    notice["requirement_axes_extracted"] = ["region"]
+    registry = ToolExecutionRegistry(repo, today=lambda: date(2026, 7, 13))
+    scope = FakeTenantScope("t1")
+
+    result = registry.execute(_grant_call(), scope, decision=make_sync_decision())
+
+    assert not result.success
+    assert repo.query("grant_applications", {}, scope) == []
+
+
+def test_a_grant_that_needs_more_employees_than_the_store_has_is_not_drafted():
+    repo = _grant_repo()
+    notice = next(row for row in repo.rows if row.get("_entity") == "grants_catalog")
+    notice["min_employee_count"] = 10
+    registry = ToolExecutionRegistry(repo, today=lambda: date(2026, 7, 13))
+    scope = FakeTenantScope("t1")
+
+    result = registry.execute(_grant_call(), scope, decision=make_sync_decision())
+
+    assert not result.success
+    assert repo.query("grant_applications", {}, scope) == []
 
 
 def test_unknown_and_invalid_tool_calls_fail_closed_without_write():

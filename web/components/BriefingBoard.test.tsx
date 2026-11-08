@@ -10,7 +10,10 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { BriefingBoard } from './BriefingBoard';
+import { InboxItemCard } from './InboxItemCard';
+import { inboxItemView } from '@/lib/inbox-item';
 import { briefingFixture, briefingItem } from '@/test/briefing-fixture';
+import { isManagerBriefing } from '@/lib/manager-types';
 import type { ManagerBriefingItem } from '@/lib/manager-types';
 import { normalSummary } from '@/lib/normal-summary';
 
@@ -83,6 +86,25 @@ describe('BriefingBoard — 비가용', () => {
     render(<BriefingBoard briefing={null} />);
     expect(screen.getByText(/실시간 운영 브리핑 연결을 기다리고 있어요/)).toBeTruthy();
     expect(screen.queryByText(/모두 정상입니다/)).toBeNull();
+  });
+});
+
+describe('BriefingBoard — native 재알림', () => {
+  it('shows the same native suppression in the notification inbox', () => {
+    const item = briefingItem({ notification: { status: 'suppressed', delivery_stage: null,
+      reason: 'publication_failed', retry_at: null } });
+    render(<ul><InboxItemCard view={inboxItemView(item, '2026-10-19T00:00:00Z')} /></ul>);
+    expect(screen.getByText(/앱 알림을 게시하지 못했습니다/)).toBeTruthy();
+    expect(screen.getByText(/업무는 이 화면에서 계속 확인할 수 있습니다/)).toBeTruthy();
+  });
+  it('shows suppression and its alternative on the same Case', () => {
+    render(<BriefingBoard briefing={briefingFixture({ decision_items: [briefingItem({
+      id: 'case:held', case_id: 'held', title: '확인할 자료',
+      notification: { status: 'suppressed', delivery_stage: null, reason: 'repeat_limit', retry_at: null },
+    })] })} />);
+    expect(screen.getByText(/재알림 횟수에 도달해 추가 알림을 보류했습니다/)).toBeTruthy();
+    expect(screen.getByText(/업무는 이 화면에서 계속 확인할 수 있습니다/)).toBeTruthy();
+    expect(screen.getAllByRole('row', { name: /확인할 자료/ })).toHaveLength(1);
   });
 });
 
@@ -276,4 +298,21 @@ describe('BriefingBoard — 결정 목록', () => {
     expect(screen.queryByRole('columnheader', { name: /금액/ })).toBeNull();
     expect(screen.queryByRole('columnheader', { name: /기한/ })).toBeNull();
   });
+});
+
+
+it('keeps the owner opt-out reason and its Case visible', () => {
+  const raw: unknown = {
+    ...briefingFixture(),
+    decision_items: [{
+      ...briefingItem({ id: 'case:optout', case_id: 'optout', title: '확인 요청' }),
+      notification: { status: 'suppressed', delivery_stage: null, reason: 'opt_out', retry_at: null },
+    }],
+  };
+  expect(isManagerBriefing(raw)).toBe(true);
+  if (!isManagerBriefing(raw)) throw new Error('The owner preference was rejected at the API boundary');
+  render(<BriefingBoard briefing={raw} />);
+  expect(screen.getByText(/수신 설정에 따라 앱 알림을 보내지 않았습니다/)).toBeTruthy();
+  expect(screen.getByText(/업무는 이 화면에서 계속 확인할 수 있습니다/)).toBeTruthy();
+  expect(screen.getAllByRole('row', { name: /확인 요청/ })).toHaveLength(1);
 });

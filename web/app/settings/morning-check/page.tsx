@@ -3,7 +3,10 @@ import { AppShell } from '@/components/AppShell';
 import { BackLink } from '@/components/BackLink';
 import { GraceBanner } from '@/components/GraceBanner';
 import { MorningCheckSettings } from '@/components/MorningCheckSettings';
-import { loadOnboardingStatus } from '@/lib/onboarding-server';
+import { loadStoreContext } from '@/lib/store-context-server';
+import { getVerifiedIdentity } from '@/lib/auth';
+import { selectedStoreFirst } from '@/lib/store-context';
+import { StoreScopedForm } from '@/components/StoreScopedForm';
 import { loadShellIdentity } from '@/lib/shell-identity';
 
 /**
@@ -25,7 +28,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '아침 점검' };
 
 export default async function SettingsMorningCheckPage() {
-  const [identity, status] = await Promise.all([loadShellIdentity(), loadOnboardingStatus()]);
+  const [identity, { status, stores, selected }, verified] = await Promise.all([loadShellIdentity(), loadStoreContext(), getVerifiedIdentity()]);
 
   return (
     <AppShell
@@ -36,9 +39,9 @@ export default async function SettingsMorningCheckPage() {
       banner={<GraceBanner status={status} />}
     >
       <BackLink href="/settings" label="설정" />
-      <MorningCheckSettings
-        stores={(status?.stores ?? []).map((store) => ({ id: store.id, name: store.name }))}
-      />
+      <StoreScopedForm key={`${verified?.tenantId}:${verified?.actorId}:${verified?.role}:${selected?.id ?? 'none'}`}>
+        <MorningCheckSettings stores={selectedStoreFirst(stores, selected?.id ?? null).map((store) => ({ id: store.id, name: store.name }))} />
+      </StoreScopedForm>
     </AppShell>
   );
 }

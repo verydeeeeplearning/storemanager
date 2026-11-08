@@ -1,0 +1,45 @@
+{
+  "boundary": "synthetic API, actual browser, no model",
+  "results": [
+    {
+      "viewport": [
+        320,
+        740
+      ],
+      "violations": [],
+      "incomplete": [],
+      "passes": 30,
+      "overflow": false
+    },
+    {
+      "viewport": [
+        375,
+        812
+      ],
+      "violations": [],
+      "incomplete": [],
+      "passes": 30,
+      "overflow": false
+    },
+    {
+      "viewport": [
+        1024,
+        768
+      ],
+      "violations": [],
+      "incomplete": [],
+      "passes": 30,
+      "overflow": false
+    },
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "violations": [],
+      "incomplete": [],
+      "passes": 30,
+      "overflow": false
+    }
+  ]
+}

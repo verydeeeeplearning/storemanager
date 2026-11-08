@@ -1,0 +1,132 @@
+import json
+import os
+import secrets
+import subprocess
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+from urllib.parse import quote
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = Path(__file__).resolve().parent
+LABEL = 'plan76-cloud-trial-20261105'
+NETWORK = 'storeos-p76-db-probe-20261105'
+DB = 'storeos-p76-db-probe-20261105'
+API = 'sha256:18c6450dd4470289c049ea0b710e876acfd11610d02756a38f95d59540f232ac'
+PG = 'sha256:1a6ab3f5345eb6dbe04a1349529caabdb0ab09293a09590fad07b2246bfa4b54'
+passwords = {'admin': 'Aa9!' + secrets.token_urlsafe(32), 'app': 'Aa9!' + secrets.token_urlsafe(32)}
+
+def safe(text):
+    for value in passwords.values():
+        text = text.replace(value, '[local-credential]').replace(quote(value, safe=''), '[local-credential]')
+    return text
+
+def docker(*args, env=None, check=True, timeout=180):
+    proc = subprocess.run(['docker', *args], capture_output=True, text=True, encoding='utf-8',
+                          env=os.environ | (env or {}), timeout=timeout)
+    if check and proc.returncode:
+        raise RuntimeError(safe(proc.stdout + proc.stderr)[-4000:])
+    return proc
+
+def save_log(name, result):
+    (OUT / (name + '.log')).write_text(safe(result.stdout + result.stderr), 'utf-8')
+    (OUT / (name + '.exit')).write_text(str(result.returncode), 'utf-8')
+
+def image_python(script, *, env=None, name=None):
+    args = ['run', '--rm', '--network', NETWORK, '--read-only', '--cap-drop', 'ALL',
+            '--security-opt', 'no-new-privileges', '--label', 'codex.task=' + LABEL,
+            '--tmpfs', '/tmp:rw,nosuid,nodev,size=64m,uid=65532,gid=65532']
+    if name:
+        args += ['--name', name]
+    for key in (env or {}):
+        args += ['-e', key]
+    return docker(*args, '--entrypoint', 'python', API, '-c', script, env=env, check=False)
+
+def dsn(user):
+    return 'postgresql://' + user + ':' + quote(passwords['admin' if user == 'postgres' else user], safe='') + '@db:5432/storeos_trial?sslmode=require&connect_timeout=5'
+
+report = {'started_at': datetime.now(UTC).isoformat(), 'api_image': API, 'postgres_image': PG,
+          'boundary': 'Local synthetic PostgreSQL 16 and TLS; no GCP resource, real credentials, provider/model calls or Agent business run.'}
+created_network = False
+try:
+    docker('network', 'create', '--internal', '--label', 'codex.task=' + LABEL, NETWORK)
+    created_network = True
+    startup = ('openssl req -x509 -nodes -newkey rsa:2048 -keyout /tmp/db.key -out /tmp/db.crt '
+               '-subj /CN=db -days 1 >/dev/null 2>&1 && chown postgres:postgres /tmp/db.key /tmp/db.crt '
+               '&& chmod 600 /tmp/db.key && exec docker-entrypoint.sh postgres -c ssl=on '
+               '-c ssl_cert_file=/tmp/db.crt -c ssl_key_file=/tmp/db.key')
+    docker('run', '-d', '--name', DB, '--network', NETWORK, '--network-alias', 'db',
+           '--label', 'codex.task=' + LABEL, '--tmpfs', '/var/lib/postgresql/data:rw,size=1g',
+           '--tmpfs', '/tmp:rw,size=32m', '-e', 'POSTGRES_PASSWORD', '-e', 'POSTGRES_DB=storeos_trial',
+           PG, 'bash', '-c', startup, env={'POSTGRES_PASSWORD': passwords['admin']})
+    deadline = time.monotonic() + 75
+    while docker('exec', DB, 'pg_isready', '-U', 'postgres', '-d', 'storeos_trial', check=False).returncode:
+        if time.monotonic() > deadline:
+            raise RuntimeError(safe(docker('logs', DB, check=False).stderr)[-3000:])
+        time.sleep(1)
+    env = {'APP_ENV': 'prod', 'STOREOS_PRODUCTION_MIGRATIONS': '1',
+           'STOREOS_MIGRATION_DSN': dsn('postgres'), 'STOREOS_APP_DSN': dsn('app'),
+           'STOREOS_TRACE_SINK': 'none', 'LANGSMITH_TRACING': 'false',
+           'LANGCHAIN_TRACING': 'false', 'PYTHONUTF8': '1'}
+    result = image_python("from scripts.db.migrate_storeos import main; main()", env=env)
+    save_log('production-migration', result)
+    report['production_migration_exit'] = result.returncode
+    report['production_migration_error_tail'] = safe(result.stderr.strip().splitlines()[-1])
+    query = '''
+import json,os,uuid
+import psycopg
+from scripts.db.migrate_storeos import apply_migrations
+from src.infrastructure.runtime.executable_digest import compute_executable_digest
+admin=os.environ['STOREOS_MIGRATION_DSN']
+with psycopg.connect(admin,autocommit=True) as c:
+ count=c.execute('SELECT count(*) FROM storeos_meta.schema_migrations').fetchone()[0]
+ role=c.execute("SELECT rolsuper,rolbypassrls,rolcreatedb,rolcreaterole,rolreplication,rolpassword LIKE 'SCRAM-SHA-256$%' FROM pg_authid WHERE rolname='app'").fetchone()
+ assert role==(False,False,False,False,False,True), role
+ a,b=str(uuid.uuid4()),str(uuid.uuid4())
+ c.execute("INSERT INTO tenants(id,name) VALUES (%s,'synthetic-A'),(%s,'synthetic-B')",(a,b))
+ c.execute("INSERT INTO stores(id,tenant_id,name) VALUES (%s,%s,'synthetic-A'),(%s,%s,'synthetic-B')",(str(uuid.uuid4()),a,str(uuid.uuid4()),b))
+with psycopg.connect(os.environ['STOREOS_APP_DSN']) as c:
+ tls=c.execute('SELECT ssl,version,cipher FROM pg_stat_ssl WHERE pid=pg_backend_pid()').fetchone()
+ assert tls[0]
+ assert c.execute('SELECT count(*) FROM stores').fetchone()[0]==0
+ c.execute("SELECT set_config('app.tenant_id',%s,true)",(a,))
+ visible=c.execute('SELECT DISTINCT tenant_id::text FROM stores').fetchall()
+ assert visible==[(a,)]
+ assert c.execute('SELECT count(*) FROM stores WHERE tenant_id=%s',(b,)).fetchone()[0]==0
+ c.rollback()
+applied,skipped=apply_migrations(admin)
+assert not applied and len(skipped)==count
+print(json.dumps({'schema_migrations':count,'rerun_applied':len(applied),'rerun_skipped':len(skipped),'app_nonprivileged_scram':True,'tls':{'enabled':tls[0],'version':tls[1],'cipher':tls[2]},'two_tenant_store_rls':True,'unscoped_store_rows':0,'executable_digest':compute_executable_digest('/app')}))
+'''
+    result = image_python(query, env=env)
+    save_log('db-query-and-rls', result)
+    assert result.returncode == 0, safe(result.stderr)[-3000:]
+    report['db'] = json.loads(result.stdout)
+    approval = image_python("from src.infrastructure.persistence.lab01_rules import _load_approval, ROOT; _load_approval(ROOT,{})")
+    save_log('lab-review-file-check', approval)
+    report['lab_review_file_exit'] = approval.returncode
+    report['lab_review_file_error_tail'] = safe(approval.stderr.strip().splitlines()[-1])
+    api_env = {'APP_ENV':'prod', 'DATABASE_URL':dsn('app'), 'TICK_SHARED_SECRET':'SyntheticProbeOnly-' + secrets.token_hex(16),
+               'STOREOS_TRACE_SINK':'none','LANGSMITH_TRACING':'false','LANGCHAIN_TRACING':'false',
+               'AGENT_REMOTE_EXECUTION':'false','AGENT_REMOTE_PORTS':'false','AGENT_REMOTE_STORE':'false','AGENT_REMOTE_DISPATCH':'false'}
+    api = image_python('import src.infrastructure.api.main', env=api_env, name='storeos-p76-prod-db-probe-20261105')
+    save_log('prod-api-start-with-db', api)
+    report['prod_api_exit'] = api.returncode
+    report['prod_api_error_tail'] = safe(api.stderr.strip().splitlines()[-1])
+    assert report['db']['executable_digest']=='sha256:c53dc0245e40e466aaf6378c1017d1ec047de556b4f16877df8138f8ce9f0844'
+    report['network_internal'] = json.loads(docker('network','inspect',NETWORK).stdout)[0]['Internal']
+finally:
+    # Remove only owned probe containers and the separately labelled network.
+    ids = docker('ps','-a','--filter','label=codex.task=' + LABEL,'--format','{{.ID}}').stdout.splitlines()
+    for ident in ids:
+        owner = docker('inspect','--format','{{index .Config.Labels "codex.task"}}',ident).stdout.strip()
+        assert owner == LABEL
+        docker('rm','-f',ident)
+    if created_network:
+        owner = docker('network','inspect','--format','{{index .Labels "codex.task"}}',NETWORK).stdout.strip()
+        assert owner == LABEL
+        docker('network','rm',NETWORK)
+    report['cleanup_at'] = datetime.now(UTC).isoformat()
+    report['probe_resources_removed'] = True
+    (OUT/'local-db-probe.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),'utf-8')
+print(json.dumps(report,ensure_ascii=False))

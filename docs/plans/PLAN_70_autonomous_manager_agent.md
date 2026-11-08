@@ -1,6 +1,6 @@
 # Implementation Plan: 자율형 매니저 에이전트 전환과 쓸모없는 코드 제거
 
-**Status**: Complete (2026-10-12. Phase 1~8 완료. 최종 후보 m34에서 매니저 Playwright 25 passed, `verify:full`의 모든 단계 통과. 운영 배포 선행 조건은 [배포 인계 7절](../operations/HANDOFF_20260904_계정교체.md))
+**Status**: Complete (2026-10-12. Phase 1~8 완료. 최종 후보 m34에서 매니저 Playwright 25 passed, `verify:full`의 모든 단계 통과. 운영 배포 선행 조건은 [배포 인계 7절](../operations/GCP_ENVIRONMENT_STATUS.md))
 **Handoff**: [공통 인계 (2026-10-11)](../release/plan71/HANDOFF_next_agent_20261011.md). 이전 이력: [PLAN71 인계 (2026-10-10)](../release/plan71/HANDOFF_current.md), [미결 작업 인계 (2026-10-09)](../release/plan70/HANDOFF_next_agent_20261009_unresolved.md)
 **Started**: 2026-10-07
 **Last Updated**: 2026-10-11
@@ -493,7 +493,7 @@ Phase 4를 시작하기 전에 항목별 현재 상태, 수정 위치, RED 시�
 
 #### RED
 - [x] 8.1 DROP migration 시험: 공용 Case 트리거 4개와 `app.restrict_manager_case_update`를 정리한 뒤에도 근무·마진·지원사업 업무 갱신이 계속 성공합니다. 트리거 중 `manager_case_cancels_monitoring_wakeup`은 중지·인계가 약속을 닫는 유일한 DB 장치이므로, 지운 뒤에도 중지가 active 약속을 닫는다는 단언을 넣거나 8.3에서 이 트리거만 지우지 않습니다(D-05). 결과: `test/integration/test_legacy_stage_tables_dropped_pg.py`가 Case 갱신 3개 기능과 native 자율 초안·접수·기각 INSERT를 고정하고, D-05 트리거는 지우지 않았습니다. `restrict_manager_case_update`는 native 도구 영수증 검사를 포함해 본문을 바꾸지 않았습니다. 지운 표를 읽는 트리거는 `manager_case_reassign_hold`, `responsibility_round_case`, `manager_case_assignment_hold` 3개였습니다([p8d 보고서](../release/plan71/stream-reports/stream-p8d-20261011.md) 미완료·위험 4번)
-- [x] 8.7 질문 패널 흡수(M11): 화면 우하단 질문 패널의 조회 기능을 매니저 도구로 옮기고, 버튼이 매니저 대화를 열게 바꿉니다. 그다음 `/v1/assistant/*`, `web/components/assistant/`, `ASSISTANT_CONVERSATION` 플래그를 지웁니다. 결과(2026-10-12, [사용자 결정](../release/plan71/decisions/user-decisions-20261012-plan70-remaining.md)): 1단계 q87이 읽기 도구 `manager_store_query` 하나로 매장 목록, 매장 마진, 순위, 메뉴별 원인, 미해결 업무를 질문 패널과 같은 use case로 답하게 했습니다. 범위는 서버가 멤버십으로 호출마다 정하며(owner·hq_admin은 테넌트 전체, store_manager는 자기 매장), 범위 밖 매장 인자는 거절합니다. 2단계 q87b가 질문 패널의 웹·BFF·API·분류기·플래그를 지우고 '매니저에게 물어보기' 입구(`/manager`)를 넣었습니다. staff 조회는 사용자 결정으로 없앴습니다. 운영 배포 때 매니저 대화 개방과 GitHub 변수 정리가 함께 필요합니다([배포 인계 7절](../operations/HANDOFF_20260904_계정교체.md)). 자세한 내용은 [q87](../release/plan71/stream-reports/stream-q87-20261012.md), [q87b](../release/plan71/stream-reports/stream-q87b-20261012.md) 보고서에 있습니다
+- [x] 8.7 질문 패널 흡수(M11): 화면 우하단 질문 패널의 조회 기능을 매니저 도구로 옮기고, 버튼이 매니저 대화를 열게 바꿉니다. 그다음 `/v1/assistant/*`, `web/components/assistant/`, `ASSISTANT_CONVERSATION` 플래그를 지웁니다. 결과(2026-10-12, [사용자 결정](../release/plan71/decisions/user-decisions-20261012-plan70-remaining.md)): 1단계 q87이 읽기 도구 `manager_store_query` 하나로 매장 목록, 매장 마진, 순위, 메뉴별 원인, 미해결 업무를 질문 패널과 같은 use case로 답하게 했습니다. 범위는 서버가 멤버십으로 호출마다 정하며(owner·hq_admin은 테넌트 전체, store_manager는 자기 매장), 범위 밖 매장 인자는 거절합니다. 2단계 q87b가 질문 패널의 웹·BFF·API·분류기·플래그를 지우고 '매니저에게 물어보기' 입구(`/manager`)를 넣었습니다. staff 조회는 사용자 결정으로 없앴습니다. 운영 배포 때 매니저 대화 개방과 GitHub 변수 정리가 함께 필요합니다([배포 인계 7절](../operations/GCP_ENVIRONMENT_STATUS.md)). 자세한 내용은 [q87](../release/plan71/stream-reports/stream-q87-20261012.md), [q87b](../release/plan71/stream-reports/stream-q87b-20261012.md) 보고서에 있습니다
 - [x] 8.2 run 큐 claim SQL이 제거된 테이블을 참조하지 않습니다. 결과: 같은 PG 시험이 claim SQL을 고정합니다
 
 #### GREEN
@@ -771,7 +771,7 @@ Phase 3 게이트는 HEAD `9fad3194`에서 다음과 같이 실행했습니다. 
 **사람이 할 일**
 
 - D-38: 카카오 콘솔 설정 → GitHub `production` 변수 `NEXT_PUBLIC_OAUTH_PROVIDERS` 등록 → web 배포 뒤 `/login` 버튼 확인 순서로 합니다. 이 변경을 합친 뒤에는 변수를 등록하기 전까지 web 배포가 첫 검증에서 멈춥니다.
-- D-40: 배포 워크플로가 요구하는 GitHub 변수 37개(D-38로 1개 늘어남)가 `production` 환경에 없습니다. `GCP_PROJECT_ID`가 계정 교체 전 값(`store-os-prod`)인지 먼저 확인하고, Terraform 적용 뒤 `scripts/ops/emit_github_variables.py`로 파생 가능한 변수를 등록합니다.
+- D-40: 배포 워크플로가 요구하는 GitHub 변수 37개(D-38로 1개 늘어남)가 `production` 환경에 없습니다. `GCP_PROJECT_ID`가 계정 교체 전 값(`retired-project`)인지 먼저 확인하고, Terraform 적용 뒤 `scripts/ops/emit_github_variables.py`로 파생 가능한 변수를 등록합니다.
 - D-37: `PLAN40_ENABLED_FEATURE_FLAGS`에 `ASSISTANT_CONVERSATION`을 포함한 값을 등록하기 전에 모델 비용 상한과 질문 문장의 개인정보 처리를 확인합니다.
 - D-21: 소스 감시 Cloud Run Job과 Scheduler를 만듭니다. 만들기 전까지 운영의 모든 소스가 '수집 멈춤'으로 판정됩니다.
 - D-56: `pnpm run e2e:live`를 1번 실행해 08 spec의 tick 호출과 검토함 단언을 확인합니다.

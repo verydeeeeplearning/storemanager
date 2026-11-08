@@ -1,0 +1,72 @@
+{
+  "receipt": {
+    "receipt_id": "cdbbbb61-7cf3-5ba7-b7ff-60c7512eda6f",
+    "run_id": "3bac4c6c-d03b-5ca8-aaf6-e290d1b748e8",
+    "before_version": 6,
+    "after_version": 7,
+    "action": "complete_case",
+    "result_ref": "manager-agent-completion:cdbbbb61-7cf3-5ba7-b7ff-60c7512eda6f",
+    "terminal": true,
+    "result_case": {
+      "kind": "task",
+      "title": "맡긴 업무",
+      "due_at": null,
+      "case_id": "e3c8a911-5048-56a1-a96c-8d43fabe997c",
+      "version": 7,
+      "goal_ref": "manager-goal:2799c6ac-ab4c-5756-9642-4e8b793b6ce9",
+      "run_refs": [
+        "manager-run:641d765f-2bc2-51cd-8b71-9ca67a0acb64",
+        "manager-run:c78568a6-5226-5b0d-9c52-4651b1d1ae1a",
+        "manager-run:3bac4c6c-d03b-5ca8-aaf6-e290d1b748e8"
+      ],
+      "severity": "info",
+      "store_id": "22222222-2222-4222-8222-222222222222",
+      "freshness": {
+        "observed_at": "2026-10-23T04:37:42.940831+00:00",
+        "stale_after": "2026-10-30T04:37:42.940831+00:00",
+        "stale_reason": null,
+        "source_watermark": "accepted-intent:17d88124-9a59-581a-b649-692ac48bc44f"
+      },
+      "lifecycle": "resolved",
+      "opened_at": "2026-10-23T04:37:42.940831+00:00",
+      "owner_ref": "manager",
+      "tenant_id": "11111111-1111-1111-1111-111111111111",
+      "confidence": 1.0,
+      "feature_id": "F05",
+      "owner_kind": "agent",
+      "source_ref": "accepted-intent:17d88124-9a59-581a-b649-692ac48bc44f",
+      "updated_at": "2026-10-23T05:18:50.518139+00:00",
+      "outbox_refs": [],
+      "resolved_at": "2026-10-23T05:18:50.518139+00:00",
+      "source_type": "manager_intent",
+      "receipt_refs": [],
+      "approval_refs": [],
+      "evidence_refs": [
+        "accepted-intent:17d88124-9a59-581a-b649-692ac48bc44f",
+        "intent-command:ac7bc717-c70a-5557-aefc-c07c5320f3e3",
+        "manager-agent-case-result:54638581-3317-5019-9b47-be206dc8500c",
+        "manager-agent-due-attention:9a9c0a53-62c5-587b-8169-b06e52510b3c",
+        "request-sha256:2928f1f9597bc6ca3e651444fe45663ad01e1525e0b7c1b216a8956cfe5a09f5",
+        "monitoring:case:e3c8a911-5048-56a1-a96c-8d43fabe997c",
+        "manager-agent-case-result:81048419-d263-51c3-b115-b58acee24705",
+        "manager-agent-observation:c99021cab91b483adb27289ebdfa125ae198da4d7e9f28649a2fc3e72f54fe5b",
+        "manager-completion-attestation:e70359be-8b44-599b-bb73-8070ee8fc631"
+      ],
+      "next_check_at": "2026-10-23T05:30:00+00:00",
+      "canonical_refs": [
+        "accepted-intent:17d88124-9a59-581a-b649-692ac48bc44f"
+      ],
+      "user_attention": "none",
+      "confidence_basis": "standing_delegation_declaration",
+      "data_source_mode": "USER_INPUT",
+      "next_user_action": null,
+      "effect_capability": "PROPOSAL_ONLY",
+      "source_fingerprint": "9426a9b51a51e8ca6697d3e15d6103e3f8efdec9b6de065cf613744d01e52172",
+      "primary_capability_id": "mon02",
+      "delivery_evidence_level": "LOCAL_INTEGRATED",
+      "contributing_capability_refs": []
+    }
+  },
+  "tool_result_reconstructed_from_receipt": "{\"case_version\": 7, \"lifecycle\": \"resolved\"}",
+  "received_completion_receipt_matched": true
+}

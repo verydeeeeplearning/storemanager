@@ -1,0 +1,22 @@
+{
+  "scope": "minimal control router, no workflow routes, original DB writer; scheduling-only forced cold-router interleaving",
+  "responses": [
+    {
+      "status": 201,
+      "body": "{\"status\":\"created\",\"item\":{\"id\":\"f4863b3e-8651-4746-a256-671d6e35237a\",\"subject_id\":\"consent-subject\",\"purpose\":\"service_terms\",\"channel\":\"web\",\"version\":\"test-v1\",\"status\":\"granted\",\"recorded_at\":\"2026-10-24T17:21:31.915226Z\",\"event_id\":\"f4863b3e-8651-4746-a256-671d6e35237a\",\"content_digest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"source_ref\":\"https://terms.test/service-v1\",\"approval_ref\":\"test-only-approval\",\"event_sequence\":1}}"
+    },
+    {
+      "status": 404,
+      "body": "{\"detail\":\"Not Found\"}"
+    }
+  ],
+  "installed_fastapi": "0.138.0",
+  "installed_starlette": "1.3.1",
+  "owning_source": ".venv/Lib/site-packages/fastapi/routing.py:_IncludedRouter.effective_candidates lines1530-1549",
+  "forced_schedule": [
+    "A builds through the consent route and waits before final candidate",
+    "B enters the same cold router and reassigns _effective_candidates=[]; B waits before first append",
+    "A appends only its final candidate to the reassigned shared list, sets version and matches without consent",
+    "A returns Match.NONE; B resumes full build; responses are routing404 and writer201"
+  ]
+}

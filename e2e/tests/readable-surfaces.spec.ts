@@ -42,7 +42,7 @@ const SURFACES = [
    *    `/reports`)를 뺐다. 키가 레지스트리에서 사라져 404 이므로 남기면 `checked > 5` 양성 대조에서
    *    빨개진다. 같은 일을 하는 제품 화면은 아래에 이미 있다.
    */
-  '/store', '/store/margin', '/store/inventory', '/store/grants',
+  '/store', '/store/workflows', '/store/margin', '/store/inventory', '/store/grants',
   '/notifications/approvals', '/settings/members', '/settings/policy', '/settings/stores',
   /*
    * 🔴 **다섯 화면이 도달 가능해지면서 목록에 들어왔다** (PLAN_60 P6.1 · A8).

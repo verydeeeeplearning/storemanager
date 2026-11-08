@@ -1,0 +1,57 @@
+import hashlib
+import json
+import re
+import shutil
+import socket
+import sqlite3
+import subprocess
+from contextlib import closing
+from datetime import UTC, datetime
+from importlib.metadata import version
+from pathlib import Path
+
+root=Path(__file__).resolve().parents[2]
+scratch=Path(__file__).parent
+out=root/'docs/release/plan76/p4/evidence'
+gate=json.loads((out/'full-gate.json').read_text(encoding='utf-8'))
+assert gate['exit']==0 and gate['source_unchanged']
+drift=[p for p,digest in gate['source_after'].items() if hashlib.sha256((root/p).read_bytes()).hexdigest()!=digest]
+assert not drift, drift
+changes=json.loads((out/'source-changes.json').read_text(encoding='utf-8'))
+assert changes['source_count']==len(gate['source_after'])
+assert not changes['deleted']
+for p,digests in changes['files'].items():
+    assert digests['after']==gate['source_after'][p]
+baseline=json.loads((root/'docs/release/plan76/p3/evidence/full-gate.json').read_text(encoding='utf-8'))['source_after']
+for name in ('uv.lock','pyproject.toml','pnpm-lock.yaml','agents/langgraph.json'):
+    assert baseline[name]==gate['source_after'][name]
+ports={}
+for port in (20288,20389):
+    with socket.socket() as client:
+        client.settimeout(1)
+        ports[str(port)]=client.connect_ex(('127.0.0.1',port))==0
+assert not any(ports.values())
+for name in ('business.sqlite','calls.sqlite','receipts.sqlite'):
+    with closing(sqlite3.connect(scratch/name)) as source, closing(sqlite3.connect(out/'local-server'/name)) as target:
+        source.backup(target)
+broken=[]
+folder=root/'docs/release/plan76/p4'
+for path in folder.glob('*.md'):
+    for match in re.finditer(r'\]\(([^)]+)\)',path.read_text(encoding='utf-8')):
+        link=match[1].strip('<>').split('#')[0]
+        if link and '://' not in link and not (path.parent/link).exists():
+            broken.append((str(path),link))
+assert not broken, broken
+for path in scratch.glob('*.py'):
+    shutil.copyfile(path,out/'reproduce'/(path.name+'.txt'))
+result={'at':datetime.now(UTC).isoformat(),'head':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),
+    'branch':subprocess.check_output(['git','branch','--show-current'],cwd=root,text=True).strip(),
+    'full_exit':gate['exit'],'full_source_count':len(gate['source_after']),
+    'full_source_unchanged':gate['source_unchanged'],'source_drift_after_doc_updates':drift,
+    'p4_changed_source_files':len(changes['files']),'dependencies_unchanged_from_p3':True,
+    'eval_ports_listening':ports,'broken_p4_document_links':broken,
+    'versions':{name:version(name) for name in ('langchain','langchain-core','deepagents','langgraph','langgraph-api','langgraph-sdk','langgraph-cli')},
+    'models':'synthetic; paid provider calls=0','pg':'unavailable, migrations not applied',
+    'deployment':'no deployment/commit/push/GCP/Engine performed; flags default OFF'}
+(out/'final-readback.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
+print(json.dumps(result,ensure_ascii=False,indent=2))

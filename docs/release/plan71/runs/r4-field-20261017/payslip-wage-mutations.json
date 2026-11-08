@@ -1,0 +1,46 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 2,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "wage_check_removed",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 2,
+      "failed_tests": [
+        "test_a_request_wage_that_differs_from_the_confirmed_wage_is_refused"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "wage_check_requires_unconfirmed",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 2,
+      "failed_tests": [
+        "test_a_staff_member_without_a_confirmed_wage_still_uses_the_request_wage"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "wage_check_inverted",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 2,
+      "failed_tests": [
+        "test_a_request_wage_that_differs_from_the_confirmed_wage_is_refused"
+      ],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/infrastructure/api/operations.py": "620db7c3e8d2e083476f4f1d5fbeebb5a1b46f3eb77f089598640c5635fedee2",
+    "test/integration/test_payslip_wage_pg.py": "0033e30a4db4433f49ab4d5b1991d18126897716881400bf6461ce97f775aadc"
+  }
+}

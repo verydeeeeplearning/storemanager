@@ -1,0 +1,32 @@
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+root=Path(__file__).resolve().parents[2]
+out=Path(__file__).resolve().parent
+path=out/'approved-trial.json'
+trial=json.loads(path.read_text('utf-8'))
+assert datetime.fromisoformat(trial['expires_at'])-datetime.now(UTC)>timedelta(minutes=65)
+baseline=json.loads((root/'docs/release/plan76/p6-image/evidence/full-gate.json').read_text('utf-8'))
+for name,expected in baseline['source_after'].items():
+    assert hashlib.sha256((root/name).read_bytes()).hexdigest()==expected,name
+gc=shutil.which('gcloud.cmd')
+actual=json.loads(subprocess.check_output([gc,'projects','describe',trial['project_id'],'--format=json','--quiet'],text=True,encoding='utf-8'))
+assert actual['projectNumber']==trial['project_number'] and actual['labels']['trial']==trial['trial_id']
+token=subprocess.check_output([gc,'auth','print-access-token','--quiet'],text=True,encoding='utf-8').strip()
+env=os.environ|{'GOOGLE_OAUTH_ACCESS_TOKEN':token,'TF_DATA_DIR':str(out/'terraform-data'),'TF_IN_AUTOMATION':'1','TF_INPUT':'0'}
+env.pop('TF_LOG',None)
+trial['base_apply_started_at']=datetime.now(UTC).isoformat()
+path.write_text(json.dumps(trial,indent=2),'utf-8')
+with (out/'terraform-apply.log').open('w',encoding='utf-8') as stream:
+    result=subprocess.run([shutil.which('terraform'),'-chdir='+str(root/'infra/terraform/envs/staging'),
+        'apply','-input=false',str(out/'base.tfplan')],cwd=root,env=env,stdout=stream,stderr=subprocess.STDOUT,timeout=1800)
+trial['base_apply_exit']=result.returncode
+trial['base_apply_finished_at']=datetime.now(UTC).isoformat()
+path.write_text(json.dumps(trial,indent=2),'utf-8')
+print(json.dumps({'base_apply_exit':result.returncode,'finished_at':trial['base_apply_finished_at']}),flush=True)
+raise SystemExit(result.returncode)

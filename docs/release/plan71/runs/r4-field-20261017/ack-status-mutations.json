@@ -1,0 +1,57 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 5,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "older_version_receipts_counted",
+      "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+      "detected": true,
+      "tests": 5,
+      "failed_tests": [
+        "test_a_receipt_of_an_older_version_does_not_count_for_the_new_publication"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "staff_may_read_status",
+      "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+      "detected": true,
+      "tests": 5,
+      "failed_tests": [
+        "test_a_staff_member_cannot_read_the_status"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "store_scope_not_checked",
+      "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+      "detected": true,
+      "tests": 5,
+      "failed_tests": [
+        "test_a_manager_of_another_tenant_cannot_read_it"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "everyone_reads_pending",
+      "file": "src/infrastructure/persistence/schedule_acknowledgements.py",
+      "detected": true,
+      "tests": 5,
+      "failed_tests": [
+        "test_the_manager_sees_pending_recipients_then_the_acknowledged_one",
+        "test_a_receipt_of_an_older_version_does_not_count_for_the_new_publication"
+      ],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/infrastructure/persistence/schedule_acknowledgements.py": "cac26c74975a009ef4c78825717b06a54ea31bdd611251919d178da109425c84",
+    "test/integration/test_schedule_acknowledgement_status_pg.py": "f76d17c4a9bfa8a2c9fd936a931078fb41365ce42026fb0ba51e9b86169fb5a2"
+  }
+}

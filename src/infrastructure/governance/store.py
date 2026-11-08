@@ -38,6 +38,8 @@ from src.domain.services.governance import (
 from src.infrastructure.api.authz import active_membership_store_ids, require_store_in_scope
 from src.infrastructure.governance.manager_data import (
     MANAGER_PURGE_KINDS,
+    WORKSPACE_OWNER_SCOPE_SQL,
+    agent_workspace_scope_sql,
     bind_manager_reader_for,
     enumerate_refs,
     is_absent,
@@ -55,6 +57,10 @@ class GovernanceNotFound(LookupError):
 
 class GovernanceExecutionUnavailable(RuntimeError):
     """A separate privileged purge worker connection is not configured."""
+
+
+class GovernanceReturnReplacementUnavailable(RuntimeError):
+    """The return replacement schema is not available in this database."""
 
 
 def _canonical_uuid(value: str, field: str) -> str:
@@ -179,6 +185,11 @@ def _require_purge_scope(cur: Any, identity: ProductIdentity, request: Mapping[s
 # of zero rows for that source, while an external source is marked unavailable
 # rather than silently represented as an empty successful export.
 _MANIFEST_QUERIES: dict[str, tuple[str, str, str]] = {
+    "notification_reminder_attempts": (
+        "SELECT count(*) AS count FROM notification_reminder_attempts WHERE tenant_id=%s AND store_id=%s",
+        "notification_reminder_attempts",
+        "immutable notification admission and receipt references",
+    ),
     "grant_application_sources": (
         "SELECT count(*) AS count FROM grant_application_sources WHERE tenant_id=%s AND store_id=%s",
         "grant_application_sources",
@@ -214,6 +225,26 @@ _MANIFEST_QUERIES: dict[str, tuple[str, str, str]] = {
         "SELECT count(*) AS count FROM settlement_ledger_entries WHERE tenant_id=%s AND store_id=%s",
         "settlement_ledger_entries",
         "owner-entered settlement statements and bank deposits",
+    ),
+    "schedule_participant_objections": (
+        "SELECT count(*) AS count FROM schedule_participant_objections WHERE tenant_id=%s AND store_id=%s",
+        "schedule_participant_objections",
+        "owner and staff schedule objections",
+    ),
+    "schedule_objection_responses": (
+        "SELECT count(*) AS count FROM schedule_objection_responses WHERE tenant_id=%s AND store_id=%s",
+        "schedule_objection_responses",
+        "owner answers to schedule objections",
+    ),
+    "store_staffing_demand_versions": (
+        "SELECT count(*) AS count FROM store_staffing_demand_versions WHERE tenant_id=%s AND store_id=%s",
+        "store_staffing_demand_versions",
+        "owner-entered required headcount history",
+    ),
+    "attendance_manual_entries": (
+        "SELECT count(*) AS count FROM attendance_manual_entries WHERE tenant_id=%s AND store_id=%s",
+        "attendance_manual_entries",
+        "owner-entered attendance records with the entry reason",
     ),
     "inventory": (
         "SELECT (SELECT count(*) FROM inventory_items WHERE tenant_id=%s AND store_id=%s) "
@@ -329,8 +360,8 @@ _MANIFEST_QUERIES: dict[str, tuple[str, str, str]] = {
     "manager_intents": (
         "SELECT count(*) AS count FROM agent_accepted_intent_snapshots "
         "WHERE tenant_id=%s AND store_id=%s",
-        "agent_intent_drafts+revisions+accepted snapshots+responsibilities+manager_goals",
-        "manager proposals, accepted work, recurring responsibilities and goals",
+        "manager_intents+workflows/revisions/layouts/commands/activations/runs/steps/trials",
+        "manager proposals, accepted work, recurring responsibilities, goals, store workflows and trials",
     ),
     "manager_cases": (
         "SELECT count(*) AS count FROM manager_cases WHERE tenant_id=%s AND store_id=%s",
@@ -345,14 +376,22 @@ _MANIFEST_QUERIES: dict[str, tuple[str, str, str]] = {
     ),
     "agent_workspace": (
         "SELECT count(*) AS count FROM agent_store WHERE tenant_id=%s "
-        "AND namespace[1]='store' AND namespace[2]=%s",
-        "agent_store(store)",
-        "agent working documents (store profile, observations, handled-item ledger)",
+        "AND EXISTS (SELECT 1 FROM (SELECT %s::text AS store_id) requested WHERE "
+        + agent_workspace_scope_sql("requested.store_id")
+        + ") AND "
+        + WORKSPACE_OWNER_SCOPE_SQL,
+        "agent_store(store+Task interaction)",
+        "agent working documents and the store's Task interaction settings",
     ),
 }
 
 
 _PURGE_QUERY_BY_KIND: dict[str, tuple[str, str, str | None]] = {
+    "notification_reminder_attempts": (
+        "SELECT attempt_ref::text AS resource_ref FROM notification_reminder_attempts WHERE tenant_id=%s AND store_id=%s",
+        "notification_reminder_attempts",
+        "store_id",
+    ),
     "grant_application_sources": (
         "SELECT id::text AS resource_ref FROM grant_application_sources WHERE tenant_id=%s AND store_id=%s",
         "grant_application_sources",
@@ -394,6 +433,30 @@ _PURGE_QUERY_BY_KIND: dict[str, tuple[str, str, str | None]] = {
         "SELECT id::text AS resource_ref FROM settlement_ledger_entries "
         "WHERE tenant_id=%s AND store_id=%s",
         "settlement_ledger_entries",
+        "store_id",
+    ),
+    "schedule_participant_objections": (
+        "SELECT objection_id::text AS resource_ref FROM schedule_participant_objections "
+        "WHERE tenant_id=%s AND store_id=%s",
+        "schedule_participant_objections",
+        "store_id",
+    ),
+    "schedule_objection_responses": (
+        "SELECT response_id::text AS resource_ref FROM schedule_objection_responses "
+        "WHERE tenant_id=%s AND store_id=%s",
+        "schedule_objection_responses",
+        "store_id",
+    ),
+    "store_staffing_demand_versions": (
+        "SELECT version::text AS resource_ref FROM store_staffing_demand_versions "
+        "WHERE tenant_id=%s AND store_id=%s",
+        "store_staffing_demand_versions",
+        "store_id",
+    ),
+    "attendance_manual_entries": (
+        "SELECT attendance_id::text AS resource_ref FROM attendance_manual_entries "
+        "WHERE tenant_id=%s AND store_id=%s",
+        "attendance_manual_entries",
         "store_id",
     ),
     "inventory": (
@@ -486,6 +549,32 @@ _LOCAL_PURGE_TABLES = {
     "redacted_summary": "redacted_summaries",
 }
 _KNOWLEDGE_KINDS = frozenset({"knowledge_original", "knowledge_derived", "knowledge_index"})
+
+# 파기는 별도 보존 결정과 객체 삭제 영수증이 갖춰질 때까지 기본 보존 검토로 남긴다.
+_TAX_RECORD_IDENTITIES = {
+    "tax_handoff_originals": "original_ref",
+    "tax_handoff_original_storage_attempts": "attempt_ref",
+    "tax_handoff_document_sources": "document_ref",
+    "tax_handoff_recipients": "recipient_ref",
+    "tax_handoff_recipient_revocations": "recipient_ref",
+    "tax_handoff_evidence_policies": "policy_ref",
+    "tax_handoff_evidence_links": "link_ref",
+    "tax_handoff_evidence_link_changes": "change_ref",
+    "tax_handoff_packets": "packet_ref",
+    "tax_handoff_packet_approvals": "approval_ref",
+    "tax_handoff_owner_reports": "report_ref",
+}
+for _tax_table, _tax_identity in _TAX_RECORD_IDENTITIES.items():
+    _MANIFEST_QUERIES[_tax_table] = (
+        f"SELECT count(*) AS count FROM {_tax_table} WHERE tenant_id=%s AND store_id=%s",
+        _tax_table,
+        "immutable tax handoff records; packet returns include the verified original ZIP bytes",
+    )
+    _PURGE_QUERY_BY_KIND[_tax_table] = (
+        f"SELECT {_tax_identity}::text AS resource_ref FROM {_tax_table} WHERE tenant_id=%s AND store_id=%s",
+        _tax_table,
+        "store_id",
+    )
 
 
 class PostgresGovernanceService:
@@ -718,107 +807,177 @@ class PostgresGovernanceService:
             with conn.cursor(row_factory=dict_row) as cur:
                 _require_admin(cur, identity)
                 _require_store_scope(cur, identity, store_id, store_lock="update")
-                bind_manager_reader_for(cur, identity, store_id, kinds)
-                request_id = str(uuid4())
-                rows: list[dict[str, Any]] = []
-                from src.infrastructure.governance.return_artifact import (
-                    RETURN_SOURCES,
-                    capture_resource,
-                    selection_digest,
+                return self._create_offboarding_request(
+                    cur,
+                    identity,
+                    request_id=str(uuid4()),
+                    store_id=store_id,
+                    effective_at=effective_at,
+                    return_cutoff_at=return_cutoff_at,
+                    kinds=kinds,
+                    authority_ref=authority_ref,
                 )
 
-                for kind in sorted(ALLOWED_MANIFEST_KINDS):
-                    query, source_table, explanation = _MANIFEST_QUERIES[kind]
-                    # 모든 건수 질의의 자리표시자는 tenant, store 순서로 번갈아 놓인다.
-                    params: tuple[Any, ...] = (identity.tenant_id, store_id) * (
-                        query.count("%s") // 2
-                    )
-                    cur.execute(query, params)
-                    count_row = cur.fetchone()
-                    row_count = int((count_row or {}).get("count", 0))
-                    included = kind in kinds
-                    selected_digest = None
-                    if included and kind in RETURN_SOURCES:
-                        resource = capture_resource(
-                            cur, identity.tenant_id, store_id, return_cutoff_at, kind
-                        )
-                        row_count = len(resource["rows"])
-                        selected_digest = selection_digest(kind, resource["rows"])
-                        explanation += "; source-time cutoff; current values at observation"
-                    elif included and kind == "knowledge_original":
-                        cur.execute(
-                            'SELECT track_id::text AS "trackId" FROM okf_ingest_jobs WHERE tenant_id=%s '
-                            "AND store_id=%s AND created_at<=%s ORDER BY track_id LIMIT 10001",
-                            (identity.tenant_id, store_id, return_cutoff_at),
-                        )
-                        selected_rows = [
-                            {"sourceTable": "okf_ingest_jobs", **row} for row in cur.fetchall()
-                        ]
-                        if len(selected_rows) > 10000:
-                            raise InvalidValue("original return exceeds the bounded row limit")
-                        row_count = len(selected_rows)
-                        selected_digest = selection_digest(kind, selected_rows)
-                    reason = (
-                        explanation if included else "not in the explicitly approved return scope"
-                    )
-                    rows.append(
-                        {
-                            "resourceKind": kind,
-                            "resourceTable": source_table,
-                            "rowCount": row_count,
-                            "included": included,
-                            "reason": reason,
-                            "selectionDigest": selected_digest,
-                        }
-                    )
-                manifest_digest = _digest_json(
-                    {
-                        "tenantId": identity.tenant_id,
-                        "storeId": store_id,
-                        "effectiveAt": effective_at.isoformat(),
-                        "returnCutoffAt": return_cutoff_at.isoformat(),
-                        "items": rows,
-                    }
+    def _create_offboarding_request(
+        self,
+        cur: Any,
+        identity: ProductIdentity,
+        *,
+        request_id: str,
+        store_id: str,
+        effective_at: datetime,
+        return_cutoff_at: datetime,
+        kinds: Sequence[str],
+        authority_ref: str,
+    ) -> dict[str, Any]:
+        bind_manager_reader_for(cur, identity, store_id, kinds)
+        rows: list[dict[str, Any]] = []
+        from src.infrastructure.governance.return_artifact import (
+            RETURN_SOURCES,
+            capture_resource,
+            selection_digest,
+        )
+
+        for kind in sorted(ALLOWED_MANIFEST_KINDS):
+            query, source_table, explanation = _MANIFEST_QUERIES[kind]
+            # 모든 건수 질의의 자리표시자는 tenant, store 순서로 번갈아 놓인다.
+            params: tuple[Any, ...] = (identity.tenant_id, store_id) * (query.count("%s") // 2)
+            cur.execute(query, params)
+            count_row = cur.fetchone()
+            row_count = int((count_row or {}).get("count", 0))
+            included = kind in kinds
+            selected_digest = None
+            if included and kind in RETURN_SOURCES:
+                resource = capture_resource(
+                    cur, identity.tenant_id, store_id, return_cutoff_at, kind
                 )
+                row_count = len(resource["rows"])
+                selected_digest = selection_digest(kind, resource["rows"])
+                explanation += "; source-time cutoff; current values at observation"
+            elif included and kind == "knowledge_original":
                 cur.execute(
-                    "INSERT INTO store_offboarding_requests("
-                    "request_id,tenant_id,store_id,requested_by,authority_ref,effective_at,return_cutoff_at,"
-                    "return_scope,excluded_scope,manifest_digest,status) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'requested')",
-                    (
-                        request_id,
-                        identity.tenant_id,
-                        store_id,
-                        identity.actor_id,
-                        authority_ref,
-                        effective_at,
-                        return_cutoff_at,
-                        Jsonb(list(kinds)),
-                        Jsonb([item for item in rows if not item["included"]]),
-                        manifest_digest,
-                    ),
+                    'SELECT track_id::text AS "trackId" FROM okf_ingest_jobs WHERE tenant_id=%s '
+                    "AND store_id=%s AND created_at<=%s ORDER BY track_id LIMIT 10001",
+                    (identity.tenant_id, store_id, return_cutoff_at),
                 )
-                for item in rows:
-                    cur.execute(
-                        "INSERT INTO store_offboarding_manifest_items("
-                        "item_id,request_id,tenant_id,store_id,resource_kind,resource_table,row_count,included,reason,selection_digest) "
-                        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                        (
-                            str(uuid4()),
-                            request_id,
-                            identity.tenant_id,
-                            store_id,
-                            item["resourceKind"],
-                            item["resourceTable"],
-                            item["rowCount"],
-                            item["included"],
-                            item["reason"],
-                            item["selectionDigest"],
-                        ),
+                selected_rows = [
+                    {"sourceTable": "okf_ingest_jobs", **row} for row in cur.fetchall()
+                ]
+                if len(selected_rows) > 10000:
+                    raise InvalidValue("original return exceeds the bounded row limit")
+                row_count = len(selected_rows)
+                selected_digest = selection_digest(kind, selected_rows)
+            reason = explanation if included else "not in the explicitly approved return scope"
+            rows.append(
+                {
+                    "resourceKind": kind,
+                    "resourceTable": source_table,
+                    "rowCount": row_count,
+                    "included": included,
+                    "reason": reason,
+                    "selectionDigest": selected_digest,
+                }
+            )
+        manifest_digest = _digest_json(
+            {
+                "tenantId": identity.tenant_id,
+                "storeId": store_id,
+                "effectiveAt": effective_at.isoformat(),
+                "returnCutoffAt": return_cutoff_at.isoformat(),
+                "items": rows,
+            }
+        )
+        cur.execute(
+            "INSERT INTO store_offboarding_requests("
+            "request_id,tenant_id,store_id,requested_by,authority_ref,effective_at,return_cutoff_at,"
+            "return_scope,excluded_scope,manifest_digest,status) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'requested')",
+            (
+                request_id,
+                identity.tenant_id,
+                store_id,
+                identity.actor_id,
+                authority_ref,
+                effective_at,
+                return_cutoff_at,
+                Jsonb(list(kinds)),
+                Jsonb([item for item in rows if not item["included"]]),
+                manifest_digest,
+            ),
+        )
+        for item in rows:
+            cur.execute(
+                "INSERT INTO store_offboarding_manifest_items("
+                "item_id,request_id,tenant_id,store_id,resource_kind,resource_table,row_count,included,reason,selection_digest) "
+                "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                (
+                    str(uuid4()),
+                    request_id,
+                    identity.tenant_id,
+                    store_id,
+                    item["resourceKind"],
+                    item["resourceTable"],
+                    item["rowCount"],
+                    item["included"],
+                    item["reason"],
+                    item["selectionDigest"],
+                ),
+            )
+        self._append_offboarding_event(
+            cur, identity, request_id, store_id, "requested", f"{request_id}:requested"
+        )
+        return self._read_offboarding(cur, request_id)
+
+    def replace_store_return_scope(
+        self, identity: ProductIdentity, request_id: str
+    ) -> dict[str, Any]:
+        request_id = _canonical_uuid(request_id, "request_id")
+        with self._connect() as conn, conn.transaction():
+            _scope(identity).apply(conn)
+            with conn.cursor(row_factory=dict_row) as cur:
+                _require_admin(cur, identity)
+                cur.execute(
+                    "SELECT * FROM store_offboarding_requests WHERE tenant_id=%s "
+                    "AND request_id=%s FOR UPDATE",
+                    (identity.tenant_id, request_id),
+                )
+                prior = cur.fetchone()
+                if prior is None:
+                    raise GovernanceNotFound("offboarding request not found")
+                store_id = str(prior["store_id"])
+                _require_store_scope(cur, identity, store_id, store_lock="update")
+                if "replaced_by_request_id" not in prior:
+                    raise GovernanceReturnReplacementUnavailable(
+                        "return replacement schema is unavailable"
                     )
-                self._append_offboarding_event(
-                    cur, identity, request_id, store_id, "requested", f"{request_id}:requested"
+                if prior["replaced_by_request_id"] is not None:
+                    return self._read_offboarding(cur, str(prior["replaced_by_request_id"]))
+                require_transition(str(prior["status"]), {"effective", "exported"}, "replacement")
+                replacement_id = str(uuid4())
+                cur.execute(
+                    "UPDATE store_offboarding_requests SET replaced_by_request_id=%s,"
+                    "updated_at=now() WHERE tenant_id=%s AND request_id=%s",
+                    (replacement_id, identity.tenant_id, request_id),
                 )
-                return self._read_offboarding(cur, request_id)
+                item = self._create_offboarding_request(
+                    cur,
+                    identity,
+                    request_id=replacement_id,
+                    store_id=store_id,
+                    effective_at=prior["effective_at"],
+                    return_cutoff_at=prior["return_cutoff_at"],
+                    kinds=normalize_kinds(prior["return_scope"], allowed=ALLOWED_MANIFEST_KINDS),
+                    authority_ref=prior["authority_ref"],
+                )
+                self._append_offboarding_event(
+                    cur,
+                    identity,
+                    request_id,
+                    store_id,
+                    "return_scope_replaced",
+                    f"{request_id}:return_scope_replaced",
+                    {"replacementRequestId": replacement_id},
+                )
+                return item
 
     @staticmethod
     def _append_offboarding_event(
@@ -887,6 +1046,11 @@ class PostgresGovernanceService:
             "excludedScope": request["excluded_scope"],
             "manifestDigest": request["manifest_digest"],
             "returnArtifactRef": request["return_artifact_ref"],
+            "replacedByRequestId": (
+                str(request["replaced_by_request_id"])
+                if request.get("replaced_by_request_id")
+                else None
+            ),
             "items": items,
             "latestArtifact": artifact_metadata(artifact) if artifact else None,
         }
@@ -916,6 +1080,8 @@ class PostgresGovernanceService:
                 if request is None:
                     raise GovernanceNotFound("offboarding request not found")
                 _require_store_scope(cur, identity, str(request["store_id"]), store_lock="update")
+                if request.get("replaced_by_request_id") is not None:
+                    raise GovernanceConflict("offboarding return request was replaced")
                 require_transition(str(request["status"]), expected, target)
                 if target == "effective" and _now() < request["effective_at"]:
                     raise IllegalTransition("offboarding effective_at has not arrived")
@@ -953,6 +1119,29 @@ class PostgresGovernanceService:
                     f"{request_id}:{event_type}:{return_artifact_ref or ''}",
                     detail,
                 )
+                if target == "approved" and "replaced_by_request_id" in request:
+                    cur.execute(
+                        "SELECT request_id FROM store_offboarding_requests "
+                        "WHERE tenant_id=%s AND store_id=%s AND replaced_by_request_id=%s "
+                        "AND status IN ('effective','exported')",
+                        (identity.tenant_id, request["store_id"], request_id),
+                    )
+                    prior = cur.fetchone()
+                    if prior is not None:
+                        cur.execute(
+                            "UPDATE store_offboarding_requests SET status='effective',updated_at=now() "
+                            "WHERE tenant_id=%s AND request_id=%s",
+                            (identity.tenant_id, request_id),
+                        )
+                        self._append_offboarding_event(
+                            cur,
+                            identity,
+                            request_id,
+                            str(request["store_id"]),
+                            "effective",
+                            f"{request_id}:effective",
+                            {"retainedOffboardingRequestId": str(prior["request_id"])},
+                        )
                 return self._read_offboarding(cur, request_id)
 
     def approve_store_offboarding(
@@ -1015,6 +1204,8 @@ class PostgresGovernanceService:
                 if request is None:
                     raise GovernanceNotFound("offboarding request not found")
                 _require_store_scope(cur, identity, str(request["store_id"]))
+                if request.get("replaced_by_request_id") is not None:
+                    raise GovernanceConflict("offboarding return request was replaced")
                 if request["status"] not in {"effective", "exported"}:
                     raise GovernanceConflict("return preparation requires effective offboarding")
                 bind_manager_reader_for(
@@ -1045,6 +1236,8 @@ class PostgresGovernanceService:
                 if request is None:
                     raise GovernanceNotFound("offboarding request not found")
                 _require_store_scope(cur, identity, str(request["store_id"]))
+                if request.get("replaced_by_request_id") is not None:
+                    raise GovernanceConflict("offboarding return request was replaced")
                 if request["status"] not in {"effective", "exported"}:
                     raise GovernanceConflict("return download requires effective offboarding")
                 bind_manager_reader_for(
@@ -1251,6 +1444,8 @@ class PostgresGovernanceService:
 
     @staticmethod
     def _tenant_query_for_kind(kind: str) -> str:
+        if kind in _TAX_RECORD_IDENTITIES:
+            return f"SELECT {_TAX_RECORD_IDENTITIES[kind]}::text AS resource_ref FROM {kind} WHERE tenant_id=%s"
         table_queries = {
             "grant_application_sources": "SELECT id::text AS resource_ref FROM grant_application_sources WHERE tenant_id=%s",
             "standard_source_withdrawals": "SELECT id::text AS resource_ref FROM standard_source_withdrawals WHERE tenant_id=%s",
@@ -1260,6 +1455,10 @@ class PostgresGovernanceService:
             "sales": "SELECT id::text AS resource_ref FROM sales WHERE tenant_id=%s",
             "sales_file_import_batches": "SELECT id::text AS resource_ref FROM sales_file_import_batches WHERE tenant_id=%s",
             "settlement_ledger_entries": "SELECT id::text AS resource_ref FROM settlement_ledger_entries WHERE tenant_id=%s",
+            "schedule_participant_objections": "SELECT objection_id::text AS resource_ref FROM schedule_participant_objections WHERE tenant_id=%s",
+            "schedule_objection_responses": "SELECT response_id::text AS resource_ref FROM schedule_objection_responses WHERE tenant_id=%s",
+            "store_staffing_demand_versions": "SELECT version::text AS resource_ref FROM store_staffing_demand_versions WHERE tenant_id=%s",
+            "attendance_manual_entries": "SELECT attendance_id::text AS resource_ref FROM attendance_manual_entries WHERE tenant_id=%s",
             "inventory": "SELECT id::text AS resource_ref FROM inventory_items WHERE tenant_id=%s UNION ALL SELECT id::text FROM inventory_snapshots WHERE tenant_id=%s",
             "orders": "SELECT id::text AS resource_ref FROM orders WHERE tenant_id=%s",
             "forecasts": "SELECT id::text AS resource_ref FROM forecasts WHERE tenant_id=%s",

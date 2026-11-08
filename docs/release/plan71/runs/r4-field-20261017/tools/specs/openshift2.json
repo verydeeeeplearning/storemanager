@@ -1,0 +1,10 @@
+{
+ "out": "docs/release/plan71/runs/r4-field-20261017/open-from-shift-mutations-b.json",
+ "tests": ["test/integration/test_attendance_open_from_shift_pg.py"],
+ "mutations": [
+  {"name": "existing_record_not_checked", "file": "src/infrastructure/api/operations.py",
+   "old": "if taken is None or taken[\"taken\"]:", "new": "if taken is None:"},
+  {"name": "work_date_taken_from_utc", "file": "src/infrastructure/api/operations.py",
+   "old": "work_date = shift[\"start_at\"].astimezone(KST).date()", "new": "work_date = shift[\"start_at\"].date()"}
+ ]
+}

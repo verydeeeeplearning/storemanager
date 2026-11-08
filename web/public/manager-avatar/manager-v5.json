@@ -1,0 +1,83 @@
+{
+  "version": 5,
+  "character": "MyPAISO cow manager",
+  "source": "web/scripts/build-manager-avatar.mjs",
+  "geometry": "microsoft/TRELLIS-image-large generated locally on RTX 4070 Laptop 8GB; simplified and bound to joints",
+  "appearance": "Approved Imagegen design; front/back material painting; separate 3D eyes and glasses",
+  "license": "TRELLIS model/code MIT; project-generated character art and authored rig",
+  "source_sha256": "9174e77f024b405e2a26ede5554ce0fbe6be58e3a20d60c054efaba3fe340f33",
+  "bytes": 1611272,
+  "triangles": 29454,
+  "sha256": "7d410e020d3ad1be96df1809895cdcc04682fa9d6842645edffc8b2a54a4dbed",
+  "texture": {
+    "width": 1024,
+    "height": 1024,
+    "format": "JPEG"
+  },
+  "weighted_vertices": {
+    "Manager": 5991,
+    "Head": 6060,
+    "Smile": 41,
+    "Tail": 513,
+    "LeftArm": 1141,
+    "LeftElbow": 785,
+    "LeftWrist": 53,
+    "LeftFoot": 1458,
+    "LeftKnee": 1108,
+    "LeftEar": 85,
+    "LeftBrow": 85,
+    "RightArm": 1130,
+    "RightElbow": 753,
+    "RightWrist": 60,
+    "RightFoot": 1469,
+    "RightKnee": 1098,
+    "RightEar": 78,
+    "RightBrow": 123
+  },
+  "clips": [
+    {
+      "name": "idle",
+      "duration": 1.2,
+      "loop": false
+    },
+    {
+      "name": "acknowledge",
+      "duration": 0.8,
+      "loop": false
+    },
+    {
+      "name": "working",
+      "duration": 2.4,
+      "loop": false
+    },
+    {
+      "name": "attention",
+      "duration": 1.1,
+      "loop": false
+    },
+    {
+      "name": "completed",
+      "duration": 1,
+      "loop": false
+    },
+    {
+      "name": "interrupted",
+      "duration": 0.85,
+      "loop": false
+    }
+  ],
+  "camera": {
+    "position": [
+      0,
+      0.35,
+      6
+    ],
+    "target": [
+      0,
+      0.25,
+      0
+    ],
+    "orthographicHeight": 3.3
+  },
+  "posters": "Rendered from the shipped GLB and renderer with render-manager-avatar.mjs"
+}

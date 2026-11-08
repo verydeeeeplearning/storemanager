@@ -79,6 +79,10 @@ function stubFetch(route: Route) {
     const url = String(input);
     const routed = await route(url, init);
     if (routed) return routed;
+    if (url.endsWith('/draft')) return json({ draft: null });
+    if (url.includes('/questions?') || url.includes('/feedback?')) return json({ items: [] });
+    if (url.includes('/interaction-default?')) return json({ interaction: null });
+    if (url.includes('/activity?')) return json({ items: [], next_cursor: null, as_of: '2026-10-04T02:00:00Z' });
     if (url.endsWith(`/conversations/${CONVERSATION.conversation_id}`)) return json(CONVERSATION);
     if (url.includes('/messages')) return json({ items: [USER, ANSWER], next_cursor: null });
     throw new Error(`unexpected ${url}`);
@@ -110,6 +114,23 @@ async function openReview() {
 }
 
 describe('ManagerConversationSurface dismiss', () => {
+  it('keeps the intent open when its replacement draft cannot be loaded safely', async () => {
+    const commands: string[] = [];
+    stubFetch((url, init) => {
+      if (init?.method === 'POST') commands.push(url);
+      if (url.endsWith('/draft')) return json({}, 503);
+      if (url.startsWith('/api/manager/intents/dismiss')) return dismissed(JSON.parse(String(init?.body)));
+      if (url.startsWith('/api/manager/intents')) return json({ items: DRAFTS });
+      return undefined;
+    });
+    await openReview();
+    await screen.findByRole('button', { name: '초안 다시 확인' });
+    const first = card(DRAFTS[0].work_summary);
+    fireEvent.click(within(first).getByRole('button', { name: '이 항목 빼고 고쳐서 다시 말하기' }));
+    await screen.findByText('저장된 초안을 먼저 확인한 뒤 요청을 수정해 주세요.');
+    expect(commands).toHaveLength(0);
+    expect(within(first).getByRole('button', { name: '이 업무 맡기기' })).toBeTruthy();
+  });
   it('marks only the dismissed item and keeps the other items confirmable', async () => {
     const bodies: Array<Record<string, unknown>> = [];
     stubFetch((url, init) => {

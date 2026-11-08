@@ -102,7 +102,13 @@ class PostgresManagerAgentCaseWakeups:
         )
         row = cur.fetchone()
         if row is None:
-            row = PostgresManagerAgentCaseWakeups._derived_metadata(cur, tenant_id, case_id)
+            row = cur.execute(
+                "SELECT * FROM app.manager_native_round_target(%s,%s)", (tenant_id, case_id)
+            ).fetchone()
+        if row is None:
+            row = cur.execute(
+                "SELECT * FROM app.manager_derived_task_target(%s,%s)", (tenant_id, case_id)
+            ).fetchone()
         if row is None:
             raise PermissionDenied("Case has no current retained operational target")
         return row
@@ -114,7 +120,6 @@ class PostgresManagerAgentCaseWakeups:
             "acting_for_role,business_date,expires_at,retention_policy_ref,"
             "NULL::uuid AS snapshot_id,NULL::text AS review_hash "
             "FROM agent_manager_derived_tasks WHERE tenant_id=%s AND child_case_id=%s "
-            "AND feature_id='F07' AND inventory_demand_id IS NOT NULL "
             "AND expires_at>clock_timestamp()",
             (tenant_id, case_id),
         ).fetchone()
@@ -129,6 +134,13 @@ class PostgresManagerAgentCaseWakeups:
             metadata = self._metadata(cur, commitment.tenant_id, commitment.subject_id)
         access = self._access(metadata, commitment.tenant_id)
         with self._sources.session(access, commitment.store_id) as cur:
+            if metadata.get("responsibility_id") is not None:
+                # Match round admission/stop lock order: parent before child Case.
+                cur.execute(
+                    "SELECT responsibility_id FROM agent_manager_native_responsibilities "
+                    "WHERE tenant_id=%s AND responsibility_id=%s FOR SHARE",
+                    (access.tenant_id, metadata["responsibility_id"]),
+                )
             case = self._locked_case(cur, access, commitment.subject_id, commitment.store_id)
             current = self._ledger.get_in_transaction(
                 cur, commitment.tenant_id, commitment.commitment_id, lock=True
@@ -154,6 +166,7 @@ class PostgresManagerAgentCaseWakeups:
                 raise PermissionDenied("due promise, Case projection or claim CAS changed")
             metadata = self._accepted(cur, access, case.case_id)
             derived_id = metadata.get("derived_task_id")
+            round_id = metadata.get("round_id")
             source_hash = (
                 derived_origin_hash(
                     task_id=str(derived_id),
@@ -171,16 +184,25 @@ class PostgresManagerAgentCaseWakeups:
                     }
                 )
             )
+            if round_id is not None:
+                source_hash = self._sources._round_origin(
+                    self._sources._round_source(
+                        cur, {"tenant_id": access.tenant_id, "round_id": round_id}, case.case_id
+                    )
+                )
+            source_id = round_id or derived_id
             value = self._allocate(
                 cur,
                 access,
                 case,
                 metadata,
-                kind=ManagerAgentWakeupKind.DERIVED_TASK
+                kind=ManagerAgentWakeupKind.RESPONSIBILITY_ROUND
+                if round_id
+                else ManagerAgentWakeupKind.DERIVED_TASK
                 if derived_id
                 else ManagerAgentWakeupKind.SCHEDULED,
-                source_id=str(derived_id) if derived_id else commitment.commitment_id,
-                occurrence_key=f"followup:{commitment.commitment_id}" if derived_id else "once",
+                source_id=str(source_id) if source_id else commitment.commitment_id,
+                occurrence_key=f"followup:{commitment.commitment_id}" if source_id else "once",
                 source_hash=source_hash,
                 business_date=metadata["business_date"],
                 salt_version=salt_version,
@@ -238,6 +260,21 @@ class PostgresManagerAgentCaseWakeups:
         )
         row = cur.fetchone()
         if row is None:
+            row = cur.execute(
+                "SELECT o.round_id,n.accepted_by,n.acting_for_role,o.business_date,"
+                "s.snapshot_id,s.review_hash,s.retention_policy_ref,"
+                "LEAST(s.expires_at,n.expires_at,o.expires_at) AS expires_at "
+                "FROM agent_manager_native_rounds o JOIN agent_manager_native_responsibilities n "
+                "ON n.tenant_id=o.tenant_id AND n.responsibility_id=o.responsibility_id "
+                "JOIN agent_accepted_intent_snapshots s ON s.tenant_id=o.tenant_id "
+                "AND s.snapshot_id=o.snapshot_id WHERE o.tenant_id=%s AND o.child_case_id=%s "
+                "AND n.state='active' AND n.stop_epoch=o.stop_epoch AND n.accepted_by=%s "
+                "AND n.acting_for_role=%s "
+                "AND LEAST(s.expires_at,n.expires_at,o.expires_at)>clock_timestamp()",
+                (access.tenant_id, case_id, access.actor_id, access.role),
+            ).fetchone()
+            if row is not None:
+                return row
             row = PostgresManagerAgentCaseWakeups._derived_metadata(cur, access.tenant_id, case_id)
             if (
                 row is None
@@ -350,13 +387,13 @@ class PostgresManagerAgentCaseWakeups:
             "INSERT INTO agent_manager_case_run_bindings(tenant_id,run_id,case_id,store_id,"
             "accepted_snapshot_id,grant_alert_id,frozen_case_version,business_date,"
             "source_payload_sha256,retention_policy_ref,expires_at,derived_task_id,"
-            "derived_occurrence_key) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            "derived_occurrence_key,round_id) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
             (
                 access.tenant_id,
                 wake.run_id,
                 case.case_id,
                 case.store_id,
-                metadata["snapshot_id"],
+                None if metadata.get("round_id") else metadata["snapshot_id"],
                 grant_alert_id,
                 case.version,
                 business_date,
@@ -365,6 +402,7 @@ class PostgresManagerAgentCaseWakeups:
                 wake.expires_at,
                 metadata.get("derived_task_id"),
                 occurrence_key if metadata.get("derived_task_id") else None,
+                metadata.get("round_id"),
             ),
         )
         if db_now(cur) >= wake.expires_at:

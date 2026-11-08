@@ -1,0 +1,16 @@
+{
+  "id": "30397c7a-433a-4300-be7a-6627f2859672",
+  "name": "storeos-plan76-p0-probe",
+  "tenant_id": "9685d878-dcaf-4455-807d-bd09de628e66",
+  "status": "AWAITING_DATABASE",
+  "url": null,
+  "deployment_tier": "SERVERLESS_S",
+  "compute_tier": "SERVERLESS_S",
+  "database_tier": "SERVERLESS_S",
+  "latest_revision_id": null,
+  "active_revision_id": null,
+  "tracer_session_id": "01a19f75-3801-7abd-90b1-2d75971e2fb1",
+  "created_at": "2026-11-03T03:30:21.748599Z",
+  "updated_at": "2026-11-03T03:30:21.748599Z",
+  "deployment_type": "dev_free_zero"
+}

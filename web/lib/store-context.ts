@@ -1,4 +1,5 @@
 import { isMapConfirmed } from '@/lib/onboarding-status';
+import { mapStage, onboardingStage } from '@/lib/store-detail';
 
 /**
  * 매장 컨텍스트 `E0` — 어느 매장을 보고 있는가 (`SPEC_화면_배선` §7.5 · 스토리보드 `E0`).
@@ -39,6 +40,12 @@ export function selectStore<T extends { readonly id: string }>(
   return stores.find((store) => store.id === selectedId) ?? stores[0];
 }
 
+/** Keep every explicit task target, with the workspace selection as the initial target. */
+export function selectedStoreFirst<T extends { readonly id: string }>(stores: readonly T[], selectedId: string | null): readonly T[] {
+  const selected = stores.find((store) => store.id === selectedId);
+  return selected ? [selected, ...stores.filter((store) => store.id !== selectedId)] : stores;
+}
+
 export type StoreBadge = {
   /** 배지 문구. 설계의 `CLAIM_ACTIVE`·`LOCKED_PENDING` 자리다. */
   readonly label: string;
@@ -64,14 +71,23 @@ export function storeBadge(store: SwitchableStore): StoreBadge {
   if (store.onboardingState === 'STORE_ACTIVE') {
     return { label: '사용 중', tone: 'done', hint: '모든 기능을 쓸 수 있습니다.', unlocked: true };
   }
+  // 🔒 이름은 등록 진행 행·업장 상세의 배지(`store-detail.ts` onboardingStage·mapStage)에서 가져온다 —
+  //    같은 화면에서 한 상태를 두 이름으로 부르면 점주가 다른 일로 읽는다(webapp-upgrade R12·R18, 2026-10-31).
   if (store.onboardingState === 'STORE_FAILED_RETRYABLE') {
-    return { label: '등록 실패', tone: 'err', hint: '등록을 마치지 못했습니다. 다시 시도해 주세요.', unlocked: false };
+    const { label } = onboardingStage(store.onboardingState);
+    return { label, tone: 'err', hint: '등록 확정에 실패했습니다. 다시 확정해 주세요.', unlocked: false };
   }
-  if (store.onboardingState === 'REVIEW_REQUIRED' || store.mapState === 'MATCH_MANUAL_REVIEW') {
-    return { label: '확인 중', tone: 'wait', hint: '등록 내용을 확인하고 있습니다.', unlocked: false };
+  if (store.onboardingState === 'REVIEW_REQUIRED') {
+    const { label } = onboardingStage(store.onboardingState);
+    return { label, tone: 'wait', hint: '자동으로 확정할 수 없어 사람이 확인하고 있습니다.', unlocked: false };
+  }
+  // 위치 검토는 등록 검토와 다른 일이다 — 지도 상태의 이름과 안내를 쓴다.
+  if (store.mapState === 'MATCH_MANUAL_REVIEW') {
+    const { label, what } = mapStage(store.mapState);
+    return { label, tone: 'wait', hint: what, unlocked: false };
   }
   if (isMapConfirmed(store)) {
-    return { label: '등록 진행 중', tone: 'wait', hint: '지도 확인은 끝났습니다. 등록 완료만 남았습니다.', unlocked: false };
+    return { label: '등록 진행 중', tone: 'wait', hint: '위치 확정은 끝났습니다. 결제 등록 뒤 등록 확정이 남았습니다.', unlocked: false };
   }
   return {
     label: '등록 진행 중',

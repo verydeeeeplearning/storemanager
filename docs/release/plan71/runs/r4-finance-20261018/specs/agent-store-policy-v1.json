@@ -1,0 +1,41 @@
+{
+  "out": "docs/release/plan71/runs/r4-finance-20261018/mutation-agent-store-policy-v1.json",
+  "tests": [
+    "test/integration/test_agent_store_pg.py::test_agent_store_isolation_is_enforced_by_rls_not_by_the_adapter"
+  ],
+  "guard": [
+    "src/infrastructure/persistence/settlement_ledger_repository.py",
+    "src/infrastructure/persistence/migrations/0353_p71_settlement_corrections.sql",
+    "src/application/use_cases/settlement_ledger.py",
+    "src/domain/interfaces/ports/settlement_ledger.py",
+    "src/domain/value_objects/settlement.py",
+    "src/domain/services/settlement_reconciliation.py",
+    "src/infrastructure/api/settlement_ledger.py",
+    "src/infrastructure/governance/return_artifact.py",
+    "web/lib/settlement.ts",
+    "web/lib/settlement-bff.ts",
+    "web/components/SettlementWorkspace.tsx",
+    "web/components/SettlementCorrectionForm.tsx",
+    "test/integration/test_settlement_corrections_pg.py",
+    "web/lib/api/generated.ts",
+    "web/app/api/finance/settlement-corrections/route.ts",
+    "e2e/tests/plan71-settlement-withdrawals.spec.ts",
+    "test/integration/test_settlement_ledger_governance_pg.py",
+    "test/unit/api/test_settlement_ledger_contract.py",
+    "web/components/SettlementWorkspace.test.tsx",
+    "web/lib/settlement.test.ts",
+    "web/lib/settlement-bff.test.ts",
+    "test/integration/test_settlement_read_limit_pg.py",
+    "test/integration/test_agent_store_pg.py",
+    "test/unit/domain/test_runtime_contracts.py",
+    "TESTING.md"
+  ],
+  "mutations": [
+    {
+      "name": "make_purge_policy_permissive",
+      "file": "test/integration/test_agent_store_pg.py",
+      "old": "    policies = pg_admin.execute(",
+      "new": "    pg_admin.execute(\"DROP POLICY verified_purge_read_fence ON agent_store\")\n    pg_admin.execute(\n        \"CREATE POLICY verified_purge_read_fence ON agent_store AS PERMISSIVE \"\n        \"FOR SELECT TO app USING (true)\"\n    )\n    policies = pg_admin.execute("
+    }
+  ]
+}

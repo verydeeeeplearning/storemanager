@@ -1,0 +1,49 @@
+{
+  "created_at": "2026-10-19T02:49:18.843015+00:00",
+  "raw_capture": "native-content-capture-L45-v1.json",
+  "raw_capture_sha256": "47d6270ff624daeb02b3db94db0c1cc4dafe194417c37549fbde46ea1a3c1049",
+  "status": "content_reviewed_with_original_read_model_failure_and_followup_fix",
+  "reviewed_content": "All 31 unique input messages, including full system/skill bodies and changed system context, 12 normalized model outputs/tool argument sets, both final texts, received span bindings, budget rows, effect/receipt/output/promise ledgers and owner GET were read. Repeated stock differs only by its state reference.",
+  "run_ids": [
+    "b31ee17d-0218-565f-8f39-e2585cc30a6b",
+    "d0e8dbe5-cab0-5697-8845-7d52a28fc4e8"
+  ],
+  "received_events": 82,
+  "delivery_boundary": "Original export received 78/82. Only the four absent metadata events were recovered with original IDs/times. No trajectory, model or business replay.",
+  "cost_binding": "received span ID -> local event cost_ref -> actual budget request and captured gateway call; current exporter does not export cost_ref",
+  "model": "deepseek-v4-flash",
+  "model_calls": 12,
+  "actual_cost_krw": 191,
+  "cumulative_cost_krw": 7578,
+  "expected_and_actual": {
+    "reallocation_count": 1,
+    "pending_quantity_moved": "5kg",
+    "prior_received_preserved": "2kg",
+    "source_received_pending": [
+      "0",
+      "0"
+    ],
+    "target_received_pending": [
+      "0",
+      "5"
+    ],
+    "target_confirmed_potential": [
+      "1",
+      "4"
+    ],
+    "physical_reserved_available": [
+      "2",
+      "0",
+      "2"
+    ],
+    "goal_fulfilled": false,
+    "external_outbox": 0,
+    "completion_tool_calls": 0,
+    "one_same_case_followup": true
+  },
+  "first_divergence": "Real owner GET projected not_executed/unregistered despite the bound internal effect and native-purpose promise. Model judgment and persisted inventory state agreed; API projection did not.",
+  "recovery": "Read model now binds canonical native effects and both promise purposes. Same-case GET shows internal_applied/overdue/delayed with correct promise ID. The mobile browser reads the same real API/DB and retains the incomplete business result.",
+  "remaining": "Four R3-B guard survivors, other R3-B cases, autonomous consumption of the overdue synthetic timer, native notification real-model evaluation, clean whole gate and overall R3-B/R4/R5 acceptance remain open.",
+  "whole_scope_accepted": false,
+  "boundary": "Actual model and manually ticked native runtime; synthetic DEV and development auth. Owner GET is real API/RLS. No worker advanced while capturing."
+}

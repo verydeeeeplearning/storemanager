@@ -1,0 +1,20 @@
+{
+  "provider_requests": 6,
+  "received_http200": true,
+  "scheduled_tools": [
+    "retrieve_store_profile",
+    "retrieve_criteria",
+    "retrieve_external_notice",
+    "retrieve_case_history"
+  ],
+  "scheduled_final_reply": "## 확인 결과: **판정 불가 — \"공고 없음\"이 아니라 \"확인 불가\"**\n\n### 조회 내역\n\n| 항목 | 상태 | 내용 |\n|---|---|---|\n| 매장 정합정보 | `absent` | 업종·면적·인허가·영업시간 정보 없음 |\n| 적용 기준집합 | `absent` | 법정·계약·사용자 명시·벤치마크 기준 없음 |\n| 수집 공고 | `stale` | **bizinfo 수집 중단** |\n| 처분 이력 | `absent` | 기존 케이스 없음 |\n\n### 핵심 사유\n\n공고 검색 결과에 수집 상태 경고가 있습니다:\n\n> `[수집 상태] bizinfo: 신선한 수집 결과가 없습니다(미수집이거나 SLO 경과). 이 목록이 비어 있어도 '해당 공고 없음'을 뜻하지 않습니다 — 수집이 멈춘 동안의 공고는 애초에 들어오지 않았습니다.`\n> — source: `storeos://watch/collection-stall`, anchor: `bizinfo`\n\n즉 오늘 지원금·정책 공고의 **부재를 확인한 것이 아니라, 그 공고가 애초에 수집되지 않았습니다.** 이 상태에서 \"오늘 해당 공고 없음\"이라고 말하면 사실과 다른 안심을 드리게 됩니다.\n\n### 알림을 보내지 않은 이유\n\n`emit_signal`을 호출하지 않았습니다. 두 가지가 겹칩니다:\n\n1. **근거 부족** — 실제 공고 문서가 하나도 수집되지 않아 인용할 앵커(공고명·기관·신청기간)가 없습니다. 근거를 지어낼 수는 없습니다.\n2. **해당 여부 판정 불가** — 매장 정합정보와 적용 기준집합이 모두 `absent`라, 설령 공고가 있었다 해도 이 매장이 해당하는지 대조할 대상 자체가 없습니다. 불확실한 상태의 알림은 오적격으로 이어집니다.\n\n### 권고 사항\n\n- **bizinfo 수집 파이프라인 복구가 선행 과제입니다.** 이게 멈춰 있는 한 어떤 지원금 공고도 포착되지 않습니다.\n- 매장 정합정보(업종/면적/영업시간)와 적용 기준을 먼저 등록해 주시면, 수집이 재개되는 시점에 해당 여부를 실제로 대조해 드릴 수 있습니다.\n- 그때까지는 이 건에 대해 \"확인 불가\"로 남겨두는 것이 정확한 상태입니다.\n\n수집이 복구된 뒤 다시 조회를 요청해 주시면 그 시점 기준으로 실제 대조를 진행하겠습니다.",
+  "scheduled_business_goal_achieved": false,
+  "scheduled_residual": "Missing/stale source facts; reply asks the human to restore/register and request again. No autonomous collection recovery acceptance.",
+  "dossier_previews_read_back": true,
+  "stop_unclosed_model_spans": 1,
+  "pricing_snapshot_sha256": {
+    "plan76-cloudrun-seoul-20261104.md": "9447e41f2f87e1635e866e5a35361991135bf6afb6153fa78bf5805847adbe86",
+    "plan76-cloudsql-seoul-20261104.md": "d5cb690453b2b11389fbe9f0b1a7c4d85548ded916bc15ca0905f9b844ee8a33"
+  },
+  "boundary": "Offline readback of original synthetic evidence, no inference or business reexecution."
+}

@@ -51,8 +51,8 @@ pytestmark = pytest.mark.integration
 
 STAFFING = "다음 주 근무 공백 점검"
 MARGIN = "아메리카노 마진 원인 확인"
-UNSUPPORTED = "재고 발주 대행"
-GUIDANCE = "재고 발주는 이 매니저가 지원하지 않는 업무여서 초안을 만들지 않았습니다."
+UNSUPPORTED = "고객 불만 회복 업무"
+GUIDANCE = "고객 불만 회복은 이 매니저가 지원하지 않는 업무여서 초안을 만들지 않았습니다."
 
 #: 접수 전후로 늘거나 줄면 안 되는 저장 표. 모두 시험이 소유한 상수 식별자다.
 INTAKE_TABLES = (
@@ -98,7 +98,6 @@ def mixed_transcript():
         ("", (ModelToolCall("manager_grant_context", {}, "grant-read"),)),
         ("", (proposal(task("F03", STAFFING), task("F05", MARGIN)),)),
         ("", (ModelToolCall("manager_answer", {"text": GUIDANCE}, "answer-one"),)),
-        ("두 건은 검토 초안으로 만들었습니다.", ()),
     ]
 
 
@@ -164,8 +163,13 @@ def test_mixed_request_drafts_only_supported_work_and_answers_the_rest_in_text(p
     assert {k: work[k] for k in ACCEPTANCE_TABLES} == dict.fromkeys(ACCEPTANCE_TABLES, 0)
     assert counts(env, EFFECT_TABLES) == {"outbox": 0, "approval_requests": 0}
     assert count(env, "agent_manager_message_publications") == 1
-    assert "지원하지 않는 업무" in published_text(production, context)
-    assert len(calls) == 4
+    assert published_text(production, context) == GUIDANCE
+    assert sorted(succeeded_tools(env)) == [
+        "manager_answer",
+        "manager_grant_context",
+        "manager_propose_intents",
+    ]
+    assert len(calls) == 3
 
 
 def test_same_message_key_and_confirmation_key_never_double_accept_mixed_work(production):
@@ -202,7 +206,7 @@ def test_same_message_key_and_confirmation_key_never_double_accept_mixed_work(pr
     # 일꾼이 같은 메시지 run을 다시 받아도 모델 호출, 초안, Case가 늘지 않는다.
     before_calls = len(calls)
     assert drive(production, gateway).termination_reason == "completed"
-    assert len(calls) == before_calls == 4
+    assert len(calls) == before_calls == 3
     assert counts(env, WORK_TABLES) == accepted
     assert counts(env, EFFECT_TABLES) == {"outbox": 0, "approval_requests": 0}
 
@@ -214,9 +218,8 @@ def test_unsupported_work_in_a_proposal_is_rejected_before_any_draft_is_stored(p
         [
             ("", (ModelToolCall("manager_grant_context", {}, "grant-read"),)),
             # 모델이 지원하지 않는 업무를 같은 호출에 섞어도 전체가 저장 전에 거절된다.
-            ("", (proposal(task("F03", STAFFING), task("F07", UNSUPPORTED)),)),
+            ("", (proposal(task("F03", STAFFING), task("F08", UNSUPPORTED)),)),
             ("", (ModelToolCall("manager_answer", {"text": GUIDANCE}, "answer-one"),)),
-            ("안내만 드렸습니다.", ()),
         ],
     )
 
@@ -229,7 +232,7 @@ def test_unsupported_work_in_a_proposal_is_rejected_before_any_draft_is_stored(p
     assert "지원하지 않는 업무" in published_text(production, context)
     succeeded = succeeded_tools(env)
     assert "manager_propose_intents" not in succeeded and "manager_answer" in succeeded
-    assert len(calls) == 4
+    assert len(calls) == 3
 
 
 def test_supported_retry_after_a_rejected_mixed_proposal_stores_only_supported_work(production):
@@ -238,7 +241,7 @@ def test_supported_retry_after_a_rejected_mixed_proposal_stores_only_supported_w
         production,
         [
             ("", (ModelToolCall("manager_grant_context", {}, "grant-read"),)),
-            ("", (proposal(task("F03", STAFFING), task("F07", UNSUPPORTED)),)),
+            ("", (proposal(task("F03", STAFFING), task("F08", UNSUPPORTED)),)),
             (
                 "",
                 (
@@ -248,7 +251,6 @@ def test_supported_retry_after_a_rejected_mixed_proposal_stores_only_supported_w
                 ),
             ),
             ("", (ModelToolCall("manager_answer", {"text": GUIDANCE}, "answer-one"),)),
-            ("한 건만 초안으로 만들었습니다.", ()),
         ],
     )
 
@@ -261,7 +263,34 @@ def test_supported_retry_after_a_rejected_mixed_proposal_stores_only_supported_w
     work = counts(env, WORK_TABLES)
     assert (work["agent_intent_drafts"], work["manager_cases"]) == (1, 0)
     assert succeeded_tools(env).count("manager_propose_intents") == 1
-    assert len(calls) == 5
+    assert len(calls) == 4
+
+
+def test_inventory_is_supported_without_accepting_or_dispatching_it(production):
+    services, _, _, _, _, context, env = production
+    gateway, calls = gateway_for(
+        production,
+        [
+            ("", (proposal(task("F07", "현재 입고 상태 점검")),)),
+            (
+                "",
+                (ModelToolCall("manager_answer", {"text": "입고 점검 초안입니다."}, "answer-one"),),
+            ),
+        ],
+    )
+
+    assert drive(production, gateway).termination_reason == "completed"
+    items = services.intents.review_drafts(owner(env), env["message"].message_id)
+    assert [(item.draft.payload.feature_id, item.draft.payload.work_summary) for item in items] == [
+        ("F07", "현재 입고 상태 점검")
+    ]
+    assert counts(env, ACCEPTANCE_TABLES) == dict.fromkeys(ACCEPTANCE_TABLES, 0)
+    assert counts(env, EFFECT_TABLES) == {"outbox": 0, "approval_requests": 0}
+    assert count(env, "agent_manager_intent_proposals") == 1
+    assert count(env, "agent_manager_message_publications") == 1
+    assert published_text(production, context) == "입고 점검 초안입니다."
+    assert sorted(succeeded_tools(env)) == ["manager_answer", "manager_propose_intents"]
+    assert len(calls) == 2
 
 
 CONFIRM_KEY = "accept-mixed-1"

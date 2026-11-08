@@ -137,6 +137,10 @@ def test_agent_store_isolation_is_enforced_by_rls_not_by_the_adapter(pg_admin):
     assert (row["relrowsecurity"], row["relforcerowsecurity"]) == (True, True)
 
     policies = pg_admin.execute(
-        "SELECT policyname FROM pg_policies WHERE schemaname='public' AND tablename='agent_store'",
+        "SELECT policyname, permissive, cmd, roles FROM pg_policies "
+        "WHERE schemaname='public' AND tablename='agent_store' ORDER BY policyname",
     ).fetchall()
-    assert [p["policyname"] for p in policies] == ["tenant_isolation"]
+    assert [(p["policyname"], p["permissive"], p["cmd"], p["roles"]) for p in policies] == [
+        ("tenant_isolation", "PERMISSIVE", "ALL", ["app"]),
+        ("verified_purge_read_fence", "RESTRICTIVE", "SELECT", ["app"]),
+    ]

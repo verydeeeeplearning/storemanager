@@ -1,0 +1,65 @@
+{
+  "record": {
+    "run_id": "1206d775-5c09-486b-adfa-580f7f3ba8cd",
+    "tenant_id": "11111111-1111-4111-8111-111111111111",
+    "store_id": "44444444-4444-4444-8444-444444444444",
+    "actor_id": "22222222-2222-4222-8222-222222222222",
+    "graph": "manager",
+    "run_version": 1,
+    "source_ref": "synthetic:work:1206d775-5c09-486b-adfa-580f7f3ba8cd",
+    "input_expires_at": "2026-11-03T15:33:56.907575+00:00",
+    "input_sha256": "1d4da4402797196851a479eaa90b9a9c62885b35944ff34378e779f47dc2a72a",
+    "stopped": false,
+    "authority_sha256": ""
+  },
+  "final": {
+    "run_id": "1206d775-5c09-486b-adfa-580f7f3ba8cd",
+    "delivery": "submitted",
+    "thread_id": "e1678615-3c64-560b-8ebc-f2383c34c381",
+    "stopped": false,
+    "native_run_id": "01a1a1d7-c78f-7713-abf4-d38472e49271",
+    "native_status": "error",
+    "next": [
+      "model"
+    ],
+    "tasks": [
+      {
+        "id": "e914aeb2-3a09-e393-4cd0-f2adef80e1ce",
+        "name": "model",
+        "path": [
+          "__pregel_pull",
+          "model"
+        ],
+        "error": "PermissionDenied('runtime call rejected')",
+        "interrupts": [],
+        "checkpoint": null,
+        "state": null,
+        "result": null
+      }
+    ],
+    "messages": [
+      {
+        "content": "synthetic grant draft",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "human",
+        "name": null,
+        "id": "b320ebe4-c31b-4b0d-87e8-8cf88147ae1e"
+      }
+    ],
+    "structured_response": null
+  },
+  "business": {
+    "run_id": "1206d775-5c09-486b-adfa-580f7f3ba8cd",
+    "mode": "stop_after_model",
+    "kind": "manager",
+    "receipt": "synthetic-result:fddd9470-0a6e-595c-9b7d-b945fdeb5c9b",
+    "status": "cancelled",
+    "last_seen": "2026-11-03T23:37:49.763456",
+    "ack_lost": 0,
+    "answers": [],
+    "provider_calls": 1,
+    "dossier_results": [],
+    "artifacts": []
+  }
+}

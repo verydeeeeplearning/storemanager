@@ -28,6 +28,8 @@ function member(overrides: Partial<Member> = {}): Member {
     storeName: '성수점',
     joinedAt: '2026-03-02T00:00:00+09:00',
     isSelf: false,
+    otherActiveStoreCount: 0,
+    otherActiveStoreNames: [],
     ...overrides,
   };
 }
@@ -60,8 +62,23 @@ describe('구성원 명부 파싱', () => {
         storeName: '성수점',
         joinedAt: '2026-03-02T00:00:00+09:00',
         isSelf: false,
+        otherActiveStoreCount: 0,
+        otherActiveStoreNames: [],
       },
     ]);
+  });
+
+  it('다른 매장 소속 알림을 읽고 이상한 값은 0건으로 접는다', () => {
+    const [withNames, malformed] = parseRoster({
+      items: [
+        { id: 'a', role: 'staff', other_active_store_count: 2, other_active_store_names: ['2호점', 3, '3호점'] },
+        { id: 'b', role: 'staff', other_active_store_count: -4, other_active_store_names: 'x' },
+      ],
+    })!;
+    expect(withNames.otherActiveStoreCount).toBe(2);
+    expect(withNames.otherActiveStoreNames).toEqual(['2호점', '3호점']);
+    expect(malformed.otherActiveStoreCount).toBe(0);
+    expect(malformed.otherActiveStoreNames).toEqual([]);
   });
 
   it('파싱 실패와 빈 명부를 구별한다', () => {

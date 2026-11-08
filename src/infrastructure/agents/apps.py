@@ -186,14 +186,16 @@ def build_concierge_agent(
     *,
     model: str | BaseChatModel,
     executor: ExecutorPort,
-    checkpointer: BaseCheckpointSaver[Any],
+    checkpointer: BaseCheckpointSaver[Any] | None,
     subagents: Sequence[SubAgent] | None = None,
     max_model_calls: int = DEFAULT_MAX_MODEL_CALLS,
 ) -> CompiledStateGraph[Any, Any, Any]:
     """대화형 에이전트(concierge). 집행 툴을 **HITL로 감싼다.**
 
     execute는 사람 승인(승인/편집/거부)을 거친다. HITL은 상태 보존이 필요하므로
-    checkpointer가 필수다. emit_signal은 HITL 대상이 아니다 — ReviewGate가 이미 게이트한다.
+    checkpointer 인자는 필수다. Agent Server가 실행 시 saver를 주입할 때만 명시적으로
+    None을 넘깁니다. 직접 실행은 saver를 제공해야 승인 대기와 재개를 보존합니다.
+    emit_signal은 HITL 대상이 아니다 — ReviewGate가 이미 게이트한다.
     """
     middleware: list[AgentMiddleware[Any, Any]] = [
         *online_middleware(container, max_model_calls=max_model_calls),

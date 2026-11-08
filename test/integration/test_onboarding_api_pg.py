@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -113,10 +114,38 @@ class TestSimilarStoresAreAnswerNotError:
             headers=_auth("owner"),
             json={"name": "성수 2호점", "address": "서울성동구 성수동1"},
         )
-        # 같은 주소인데도 **만들어졌고**, 후보만 알려준다.
+        # 🔒 같은 주소면 **만들지 않고 묻는다** (PLAN_75). 오류가 아니라 200 + 후보다.
+        #    만들고 알리면 '같은 매장' 답에도 초안이 남는데, 그 초안을 지울 경로가 없다.
         assert second.status_code == 200
-        assert second.json()["store"]["id"] != first.json()["store"]["id"]
+        assert second.json()["store"] is None
         assert [item["name"] for item in second.json()["similar"]] == ["성수점"]
+        listed = client.get("/v1/onboarding/stores", headers=_auth("owner")).json()["items"]
+        # 픽스처가 심은 매장(A1)은 빼고, 이 시험이 만든 성수 매장만 센다.
+        assert [store["name"] for store in listed if "성수" in store["name"]] == ["성수점"]
+
+    def test_answering_distinct_creates_exactly_one_store(self, client: TestClient) -> None:
+        """🔒 '별도 매장' 답은 **그때 1개만** 만든다 — 분점·양수도는 정상 경로다 [D3]."""
+        client.post(
+            "/v1/onboarding/stores",
+            headers=_auth("owner"),
+            json={"name": "성수점", "address": "서울 성동구 성수동 1"},
+        )
+        twin = {"name": "성수 2호점", "address": "서울 성동구 성수동 1"}
+        asked = client.post("/v1/onboarding/stores", headers=_auth("owner"), json=twin)
+        assert asked.json()["store"] is None
+
+        created = client.post(
+            "/v1/onboarding/stores",
+            headers=_auth("owner"),
+            json={**twin, "confirmedDistinct": True},
+        )
+        assert created.status_code == 200
+        assert created.json()["store"]["name"] == "성수 2호점"
+        listed = client.get("/v1/onboarding/stores", headers=_auth("owner")).json()["items"]
+        assert sorted(store["name"] for store in listed if "성수" in store["name"]) == [
+            "성수 2호점",
+            "성수점",
+        ]
 
     def test_confirming_distinct_stops_repeating_the_question(self, client: TestClient) -> None:
         body = {"name": "성수점", "address": "서울 성동구 성수동 1"}
@@ -136,6 +165,78 @@ class TestSimilarStoresAreAnswerNotError:
         other = client.post("/v1/onboarding/stores", headers=_auth("owner-b"), json=body)
         assert other.status_code == 200
         assert other.json()["similar"] == []
+
+
+def _registration_audits(pg_admin) -> list[dict]:
+    rows = pg_admin.execute(
+        "SELECT actor_id, target, diff_ref FROM audit_log "
+        "WHERE tenant_id=%s AND action='onboarding.store.registered' ORDER BY ts",
+        (DB_TENANT_A,),
+    ).fetchall()
+    return [{**row, "diff": json.loads(row["diff_ref"])} for row in rows]
+
+
+class TestStoreRegistrationIsAudited:
+    """🔒 `32` §7 — 매장 등록은 등록자, 상호·주소·업종, 유사 후보 제시 여부와 응답을 남긴다.
+
+    '별도 매장' 답이 남아야 중복 청구 분쟁에서 고객이 무엇을 보고 무엇을 골랐는지
+    재구성할 수 있다. 차단하지 않는 대신 남긴다.
+    """
+
+    def test_a_store_without_candidates_is_audited_once(self, client: TestClient, pg_admin) -> None:
+        created = client.post(
+            "/v1/onboarding/stores",
+            headers=_auth("owner"),
+            json={"name": "성수점", "address": "서울 성동구 성수동 1", "bizType": "cafe"},
+        ).json()["store"]
+
+        [audit] = _registration_audits(pg_admin)
+        assert audit["target"] == f"store:{created['id']}"
+        # 테스트 신원은 UUID 가 아니다 — 열은 비고, 본문이 등록자를 남긴다.
+        assert audit["actor_id"] is None
+        assert audit["diff"] == {
+            "actor_id": _OWNER,
+            "actor_role": "owner",
+            "name": "성수점",
+            "address": "서울 성동구 성수동 1",
+            "biz_type": "cafe",
+            "similar_presented": False,
+            "confirmed_distinct": False,
+            "similar_candidates": [],
+        }
+
+    def test_asking_leaves_no_audit_and_distinct_records_what_was_shown(
+        self, client: TestClient, pg_admin
+    ) -> None:
+        first = client.post(
+            "/v1/onboarding/stores",
+            headers=_auth("owner"),
+            json={"name": "성수점", "address": "서울 성동구 성수동 1"},
+        ).json()["store"]
+        twin = {"name": "성수 2호점", "address": "서울 성동구 성수동 1"}
+        client.post("/v1/onboarding/stores", headers=_auth("owner"), json=twin)
+        # 묻기만 한 응답은 매장을 만들지 않았으므로 남길 등록도 없다.
+        assert len(_registration_audits(pg_admin)) == 1
+
+        created = client.post(
+            "/v1/onboarding/stores",
+            headers=_auth("owner"),
+            json={**twin, "confirmedDistinct": True},
+        ).json()["store"]
+
+        audits = _registration_audits(pg_admin)
+        assert len(audits) == 2
+        assert audits[1]["target"] == f"store:{created['id']}"
+        assert audits[1]["diff"]["similar_presented"] is True
+        assert audits[1]["diff"]["confirmed_distinct"] is True
+        assert audits[1]["diff"]["similar_candidates"] == [
+            {
+                "id": first["id"],
+                "name": "성수점",
+                "address": "서울 성동구 성수동 1",
+                "reason": "same_address",
+            }
+        ]
 
 
 class TestPaymentIsTheGate:

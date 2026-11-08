@@ -1,0 +1,112 @@
+[
+  {
+    "source_run_id": "10782038-60df-5404-a1b5-4bdb91baec6f",
+    "errors": [
+      {
+        "at": "2026-11-04T05:07:10.891824+00:00",
+        "event": "chain_error",
+        "source_run_id": "10782038-60df-5404-a1b5-4bdb91baec6f",
+        "thread_id": "63248092-feaa-55cb-8083-dd518ebcbfd5",
+        "run_id": "01a1a4f4-1501-73b1-9c50-8a1629cfb2b8",
+        "parent_run_id": "01a1a4f3-f4a2-7561-b720-67863db40cee",
+        "error": "User interrupted the run"
+      },
+      {
+        "at": "2026-11-04T05:07:10.893283+00:00",
+        "event": "chain_error",
+        "source_run_id": "10782038-60df-5404-a1b5-4bdb91baec6f",
+        "thread_id": "63248092-feaa-55cb-8083-dd518ebcbfd5",
+        "run_id": "01a1a4f3-f4a2-7561-b720-67863db40cee",
+        "parent_run_id": null,
+        "error": "User interrupted the run"
+      }
+    ]
+  },
+  {
+    "source_run_id": "87dc9f3d-6a55-5a98-85bd-5b3e3b630d5d",
+    "errors": [
+      {
+        "at": "2026-11-04T04:48:34.217985+00:00",
+        "event": "chain_error",
+        "source_run_id": "87dc9f3d-6a55-5a98-85bd-5b3e3b630d5d",
+        "thread_id": "a3f3c8a6-5ff3-5ac1-82e8-c88b5d037877",
+        "run_id": "01a1a4e3-2da8-7491-899a-697678ef0d0e",
+        "parent_run_id": "01a1a4e3-146c-7161-9e02-bda5e0bdfaed",
+        "error": "Blocking call to socket.socket.send\n\nHeads up! LangGraph dev identified a synchronous blocking call in your code. When running in an ASGI web server, blocking calls can degrade performance for everyone since they tie up the event loop.\n\nHere are your options to fix this:\n\n1. Best approach: Use an async driver so the call is non-blocking\n   For example, use 'await aiohttp.get()' instead of 'requests.get()', or asyncpg instead of psycopg2.\n\n2. If an async driver isn't available: wrap the blocking call in a thread\n   Example: 'await asyncio.to_thread(your_blocking_function)'\n\n3. Dev-only override: run 'langgraph dev --allow-blocking'\n\nThese blocking operations can prevent health checks and slow down other runs in your deployment. Following these recommendations will help keep your LangGraph application running smoothly!"
+      },
+      {
+        "at": "2026-11-04T04:48:34.219238+00:00",
+        "event": "chain_error",
+        "source_run_id": "87dc9f3d-6a55-5a98-85bd-5b3e3b630d5d",
+        "thread_id": "a3f3c8a6-5ff3-5ac1-82e8-c88b5d037877",
+        "run_id": "01a1a4e3-146c-7161-9e02-bda5e0bdfaed",
+        "parent_run_id": null,
+        "error": "Blocking call to socket.socket.send\n\nHeads up! LangGraph dev identified a synchronous blocking call in your code. When running in an ASGI web server, blocking calls can degrade performance for everyone since they tie up the event loop.\n\nHere are your options to fix this:\n\n1. Best approach: Use an async driver so the call is non-blocking\n   For example, use 'await aiohttp.get()' instead of 'requests.get()', or asyncpg instead of psycopg2.\n\n2. If an async driver isn't available: wrap the blocking call in a thread\n   Example: 'await asyncio.to_thread(your_blocking_function)'\n\n3. Dev-only override: run 'langgraph dev --allow-blocking'\n\nThese blocking operations can prevent health checks and slow down other runs in your deployment. Following these recommendations will help keep your LangGraph application running smoothly!"
+      }
+    ]
+  },
+  {
+    "source_run_id": "b617a899-dff8-574d-9c2f-e03379b56a1d",
+    "errors": [
+      {
+        "at": "2026-11-04T04:56:19.851672+00:00",
+        "event": "model_error",
+        "source_run_id": "b617a899-dff8-574d-9c2f-e03379b56a1d",
+        "thread_id": "0b9b1178-d480-5c37-a0c6-8e68866a5919",
+        "run_id": "01a1a4ea-3b3c-7fa3-854f-43a120289957",
+        "parent_run_id": "01a1a4ea-3b3b-7001-81e5-a76c5267527f",
+        "error": "모델 호출이 게이트웨이에서 차단됐습니다: delegated parent is not model-callable"
+      },
+      {
+        "at": "2026-11-04T04:56:19.853051+00:00",
+        "event": "chain_error",
+        "source_run_id": "b617a899-dff8-574d-9c2f-e03379b56a1d",
+        "thread_id": "0b9b1178-d480-5c37-a0c6-8e68866a5919",
+        "run_id": "01a1a4ea-3b3b-7001-81e5-a76c5267527f",
+        "parent_run_id": "01a1a4ea-1888-71f2-b163-6f2ff78d5251",
+        "error": "모델 호출이 게이트웨이에서 차단됐습니다: delegated parent is not model-callable"
+      },
+      {
+        "at": "2026-11-04T04:56:19.854818+00:00",
+        "event": "chain_error",
+        "source_run_id": "b617a899-dff8-574d-9c2f-e03379b56a1d",
+        "thread_id": "0b9b1178-d480-5c37-a0c6-8e68866a5919",
+        "run_id": "01a1a4ea-1888-71f2-b163-6f2ff78d5251",
+        "parent_run_id": null,
+        "error": "모델 호출이 게이트웨이에서 차단됐습니다: delegated parent is not model-callable"
+      }
+    ]
+  },
+  {
+    "source_run_id": "c9e29939-d21e-5745-ad7f-6c65f7039677",
+    "errors": [
+      {
+        "at": "2026-11-04T04:42:05.796740+00:00",
+        "event": "tool_error",
+        "source_run_id": "c9e29939-d21e-5745-ad7f-6c65f7039677",
+        "thread_id": "40ef62ea-013d-5d4b-b8be-21eeaf724e66",
+        "run_id": "01a1a4dd-3948-7173-8275-3a38d7f56990",
+        "parent_run_id": "01a1a4dd-3555-7041-8e97-94eb311703c0",
+        "error": "runtime call outcome not confirmed"
+      },
+      {
+        "at": "2026-11-04T04:42:05.799518+00:00",
+        "event": "chain_error",
+        "source_run_id": "c9e29939-d21e-5745-ad7f-6c65f7039677",
+        "thread_id": "40ef62ea-013d-5d4b-b8be-21eeaf724e66",
+        "run_id": "01a1a4dd-3555-7041-8e97-94eb311703c0",
+        "parent_run_id": "01a1a4dd-095e-7172-b977-69b0b58f3ec0",
+        "error": "runtime call outcome not confirmed"
+      },
+      {
+        "at": "2026-11-04T04:42:05.800967+00:00",
+        "event": "chain_error",
+        "source_run_id": "c9e29939-d21e-5745-ad7f-6c65f7039677",
+        "thread_id": "40ef62ea-013d-5d4b-b8be-21eeaf724e66",
+        "run_id": "01a1a4dd-095e-7172-b977-69b0b58f3ec0",
+        "parent_run_id": null,
+        "error": "runtime call outcome not confirmed"
+      }
+    ]
+  }
+]

@@ -1,0 +1,36 @@
+{
+  "status": "local_checks_passed",
+  "web": {
+    "passed": 4423,
+    "skipped": 6,
+    "mock_contracts": 6,
+    "mobile_regressions": 61,
+    "exit_code": 0,
+    "log": "checks/companion-text-verify-web-final.log"
+  },
+  "browser": {
+    "critical_flows_passed": 15,
+    "pointer_keyboard_recheck_passed": 2,
+    "recheck_includes_setup": true,
+    "exit_code": 0,
+    "logs": [
+      "checks/companion-text-e2e.log",
+      "checks/companion-text-e2e-final.log"
+    ]
+  },
+  "kernel_harness": {
+    "passed": 1032,
+    "skipped": 2,
+    "exit_code": 0,
+    "log": "checks/companion-text-harness.log",
+    "note": "Before the CSS outline-style longhand adjustment; no backend or API changes."
+  },
+  "build": {
+    "exit_code": 0,
+    "log": "checks/companion-text-build-final.log"
+  },
+  "final_source_files_unchanged": 5,
+  "actual_app": "manual-browser.json",
+  "new_agent_run": false,
+  "physical_device_test": false
+}

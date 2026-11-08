@@ -51,14 +51,116 @@ const BASE = {
   ],
 };
 
+/**
+ * 최악 데이터 갈래의 매장들 (2026-10-29 break-ui).
+ *
+ * 🔒 실제로 생길 수 있는 값만 쓴다. 백엔드 상한(`StoreCreateBody` 이름 200자·주소 500자) 안의
+ *    긴 상호와 건물명·호수까지 적은 도로명 주소, 띄어쓰기 없는 상호, 한 글자 상호, 주소가
+ *    없는 매장과 후보, 영문·발음 구별 기호·이모지·기호가 든 상호를 매장마다 나눠 담는다.
+ *    시연 데이터('성수점')는 모든 값이 한 줄에 들어가서 이런 경우를 한 번도 지나지 않았다.
+ */
+const WORST_ADDRESS = '서울특별시 성동구 왕십리로 83-21 아크로서울포레스트 디타워 지하1층 B105호 (성수동1가)';
+const WORST_STORES = [
+  {
+    id: 'b0000000-0000-4000-8000-000000000001',
+    name: '원조할머니손칼국수보리밥전문점 성수역2번출구본점',
+    address: WORST_ADDRESS,
+    mapState: 'MATCH_SUGGESTED',
+    onboardingState: 'STORE_DRAFT',
+    mapPlaceRef: null,
+    candidates: [
+      { placeRef: 'worst-place-0', name: '원조할머니손칼국수보리밥전문점 성수역2번출구본점', address: WORST_ADDRESS, origin: 'AUTO_NAME' },
+      { placeRef: 'worst-place-1', name: '원조할머니손칼국수 성수본점', address: null, origin: 'AUTO_ADDRESS' },
+      { placeRef: 'worst-place-2', name: '숲', address: '서울 성동구 성수이로7길 12', origin: 'AUTO_ADDRESS' },
+      { placeRef: 'worst-place-3', name: '할머니손칼국수 & 보리밥 (구 성수원조집) 🍜', address: '서울 성동구 아차산로 17 1층', origin: 'AUTO_NAME' },
+      { placeRef: 'worst-place-4', name: 'GRANDMA KALGUKSU SEONGSU STATION EXIT 2', address: 'Seoul Seongdong-gu Wangsimni-ro 83-21', origin: 'USER_SEARCH' },
+    ],
+  },
+  {
+    id: 'b0000000-0000-4000-8000-000000000002',
+    name: '숲',
+    address: null,
+    mapState: 'MATCH_PENDING',
+    onboardingState: 'STORE_DRAFT',
+    mapPlaceRef: null,
+    candidates: [],
+  },
+  {
+    id: 'b0000000-0000-4000-8000-000000000003',
+    name: 'Aleksandra Wiśniewska-Kowalczyk Bakery & Café 성수',
+    address: '서울 마포구 연남동 239-49',
+    mapState: 'MATCH_CONFIRMED',
+    onboardingState: 'STORE_FAILED_RETRYABLE',
+    mapPlaceRef: 'worst-place-w3',
+    candidates: [
+      { placeRef: 'worst-place-w3', name: 'Aleksandra Wiśniewska-Kowalczyk Bakery & Café 성수', address: '서울 마포구 연남동 239-49', origin: 'AUTO_NAME' },
+    ],
+  },
+  {
+    id: 'b0000000-0000-4000-8000-000000000004',
+    name: 'sungsu_bread_lab_official',
+    address: '경기도 성남시 분당구 판교역로 235 에이치스퀘어 엔동 1층 101-1호',
+    mapState: 'MATCH_MANUAL_REVIEW',
+    onboardingState: 'STORE_DRAFT',
+    mapPlaceRef: null,
+    candidates: [],
+  },
+  { ...BASE.stores[0], id: 'b0000000-0000-4000-8000-000000000005', mapState: 'MATCH_CONFIRMED', onboardingState: 'STORE_ACTIVE', mapPlaceRef: CANDIDATES[0].placeRef },
+];
+
+/** 다점포 점주의 현실적인 상한 — 지점 30곳. 목록이 나뉘지 않으므로 길이 자체가 시험값이다. */
+const AREAS = ['성수', '연남', '망원', '합정', '홍대', '신촌', '이대', '서촌', '북촌', '삼청', '을지로', '익선', '한남', '이태원', '해방촌',
+  '용산', '여의도', '영등포', '문래', '목동', '잠실', '송파', '강동', '천호', '건대', '왕십리', '노원', '수유', '은평', '마곡'];
+const MANY_STORES = AREAS.map((area, index) => ({
+  ...BASE.stores[0],
+  id: `c0000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
+  name: `빵굽는언니 ${area}점`,
+  address: `서울 ${area} ${index + 1}`,
+  ...(index % 3 === 0
+    ? { mapState: 'MATCH_CONFIRMED', onboardingState: 'STORE_ACTIVE', mapPlaceRef: CANDIDATES[0].placeRef }
+    : {}),
+}));
+
 /** 갈래 → 원시 응답. 실제 백엔드가 내려주는 모양 그대로여야 한다. */
 const FIXTURES: Record<string, unknown> = {
+  // 최악 데이터 — 긴 상호·주소, 한 글자 상호, 주소 없음, 상태 5가지, 체험 마지막 날(D-1).
+  'onboarding:worst': {
+    ...BASE,
+    workspaceState: 'WORKSPACE_TRIAL',
+    daysRemaining: 1,
+    billing: { state: 'PAYMENT_PENDING', billableStores: WORST_STORES.length },
+    stores: WORST_STORES,
+  },
+  // 최악 데이터 — 위치는 확정했지만 등록 확정에 실패한 긴 영문 상호 하나(안내의 마지막 단계).
+  'onboarding:worst-unlock': {
+    ...BASE,
+    workspaceState: 'WORKSPACE_TRIAL',
+    daysRemaining: 1,
+    billing: { state: 'PAYMENT_PENDING', billableStores: 1 },
+    stores: [WORST_STORES[2]],
+  },
+  // 최악 데이터 — 지점 30곳.
+  'onboarding:worst-many': {
+    ...BASE,
+    workspaceState: 'ONBOARDING_ACTIVE',
+    daysRemaining: 0,
+    billing: { state: 'PAYMENT_ACTIVE', billableStores: MANY_STORES.length },
+    stores: MANY_STORES,
+  },
   // 가입 직후 — 체험 중. Benefit 톤 배너가 떠야 한다 [C3-c].
   'onboarding:trial': {
     ...BASE,
     workspaceState: 'WORKSPACE_TRIAL',
     daysRemaining: 14,
     billing: { state: 'PAYMENT_PENDING', billableStores: 1 },
+  },
+  // 가입 직후 — 체험 중이고 매장이 아직 없다. 첫 진입 단계형 안내의 1단계 갈래다(PLAN_74).
+  'onboarding:fresh': {
+    ...BASE,
+    stores: [],
+    workspaceState: 'WORKSPACE_TRIAL',
+    daysRemaining: 14,
+    billing: { state: 'PAYMENT_PENDING', billableStores: 0 },
   },
   // D-day 도달 — 결제 전까지 기능 5+ 잠금 [D1]. 🔒 삭제가 아니라 잠금이다 [P3].
   'onboarding:payment-required': {

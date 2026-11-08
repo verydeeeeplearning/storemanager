@@ -41,6 +41,8 @@ _BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.S)
 #:
 #: 🔒 여기에 이름을 넣는 것은 *"이 화면은 목록에서 도달하지 않는다"* 는 선언이다.
 _REACHED_OTHERWISE: dict[str, str] = {
+    "/dev/manager-motion": "개발용 제작 검사이며 운영 build에서는 notFound로 차단한다",
+    "/manager/context": "기존 북마크 호환 경로이며 메뉴의 /store와 같은 StorePage를 내보낸다",
     # 외부에서 받은 링크로 들어온다 — 앱 안에 링크가 있으면 오히려 이상하다.
     "/invite/[token]": "초대 링크(외부 전달)로만 들어온다",
     # 표면 프로토타입 라우트. 네비가 아니라 레지스트리가 데려간다.
@@ -60,6 +62,12 @@ _REACHED_OTHERWISE: dict[str, str] = {
     #    우연히 이 센서를 통과시키고 있었다.)
     "/work/inspections/[sessionId]": "직원 점검 목록 행에서 계산된 링크로 들어온다",
 }
+
+
+def test_old_manager_context_keeps_the_canonical_store_page() -> None:
+    source = (_APP / "manager/context/page.tsx").read_text(encoding="utf-8")
+    assert "import StorePage from '../../store/page'" in source
+    assert "export default StorePage" in source
 
 
 def _code(path: Path) -> str:

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { DataTable } from '@/components/ui/primitives';
+import { ClockSessionCloseForm } from '@/components/ClockSessionCloseForm';
 
 import { gateFlagOf, gatedFeatureNotice } from '@/lib/feature-flags';
 import {
@@ -30,6 +31,7 @@ const TYPE_LABEL: Record<string, string> = {
   confirmed_absence: '확인된 결근',
   sick_leave: '병가',
   unmatched: '예정 외 기록',
+  clock_out_missing: '퇴근 누락 · 입력 필요',
 };
 
 function monthRange(month: string): { from: string; to: string } {
@@ -53,6 +55,7 @@ export function LaborCorrectionSection({ storeId, month }: Props) {
    *    ([[sync-list-cannot-count-itself]]).
    */
   const [members, setMembers] = useState<readonly AssignableMember[]>([]);
+  const [closing, setClosing] = useState<{ sessionId: string; staffId: string; workDate: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [correction, setCorrection] = useState<CorrectionView | null>(null);
@@ -60,6 +63,7 @@ export function LaborCorrectionSection({ storeId, month }: Props) {
   const [decision, setDecision] = useState<DecisionResult | null>(null);
   const [decisionReason, setDecisionReason] = useState('');
   const [deciding, setDeciding] = useState(false);
+  const [openingShift, setOpeningShift] = useState<string | null>(null);
 
   /**
    * 이름만 따로 읽는다.
@@ -132,6 +136,24 @@ export function LaborCorrectionSection({ storeId, month }: Props) {
       setError('정정 요청 상세를 불러오지 못했습니다. 결정 상태를 추정하지 않습니다.');
     } finally {
       setCorrectionLoading(false);
+    }
+  }
+
+  /** '기록 없음' 후보에서 기록 행을 연다. 결근을 확정하지 않고, 다시 읽어 행을 갱신한다. */
+  async function openRecord(shiftId: string) {
+    setOpeningShift(shiftId); setError('');
+    try {
+      const response = await fetch('/api/attendance/records/open-from-shift', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ storeId, shiftId }),
+      });
+      if (!response.ok) throw new Error('record not opened');
+      await load();
+    } catch {
+      setError('기록을 열지 못했습니다. 이미 열렸거나 근무가 아직 끝나지 않았을 수 있습니다.');
+    } finally {
+      setOpeningShift(null);
     }
   }
 
@@ -214,6 +236,13 @@ export function LaborCorrectionSection({ storeId, month }: Props) {
                     <>
                       {TYPE_LABEL[item.type] ?? item.type}
                       <small className="tbl-sub">{item.factLine}</small>
+                      {item.provenance ? (
+                        <small className="tbl-sub" data-testid="entry-provenance">
+                          {item.provenance.kind === 'forgotten_clock_out' ? '점주가 퇴근 시각을 입력해 닫은 기록' : '점주가 직접 입력한 기록'}
+                          {' · '}{staffName(item.provenance.enteredBy)}
+                          {item.provenance.reason ? ` · ${item.provenance.reason}` : ''}
+                        </small>
+                      ) : null}
                     </>
                   ),
                   /*
@@ -236,12 +265,40 @@ export function LaborCorrectionSection({ storeId, month }: Props) {
                     >
                       정정 검토 ({item.correction.state})
                     </button>
+                  ) : item.sessionId ? (
+                    <button
+                      className="button secondary"
+                      onClick={() => setClosing({ sessionId: item.sessionId!, staffId: item.staffId, workDate: item.workDate })}
+                    >
+                      퇴근 시각 입력
+                    </button>
+                  ) : item.shiftId ? (
+                    <button
+                      className="button secondary"
+                      disabled={openingShift === item.shiftId}
+                      onClick={() => void openRecord(item.shiftId!)}
+                    >
+                      {openingShift === item.shiftId ? '여는 중…' : '기록 열기'}
+                    </button>
                   ) : null,
                 },
               }))}
             />
           )}
           <p className="live-state">정상 기록 {view.normalHiddenCount}건은 접었습니다. 예외만 표시합니다.</p>
+          {view.managerEnteredCount ? (
+            <p className="live-state">이 기간에 점주가 직접 입력하거나 닫은 기록이 {view.managerEnteredCount}건 있습니다.</p>
+          ) : null}
+          {closing ? (
+            <ClockSessionCloseForm
+              storeId={storeId}
+              sessionId={closing.sessionId}
+              staffLabel={staffName(closing.staffId)}
+              workDate={closing.workDate}
+              onCancel={() => setClosing(null)}
+              onClosed={() => { setClosing(null); void load(); }}
+            />
+          ) : null}
         </>
       ) : null}
       {correction ? (

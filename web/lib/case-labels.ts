@@ -35,9 +35,12 @@ export const LIFECYCLE_LABEL: Record<string, string> = {
   needs_takeover: '사람이 처리해야 함',
 };
 
-/** `ExecutionStatus` — 계약 enum 15종. */
+/** 실행 상태의 화면 문구. */
 export const EXECUTION_LABEL: Record<string, string> = {
   not_executed: '아직 실행 안 함',
+  internal_applied: '가게 기록에 반영됨',
+  waiting_for_facts: '점주 답변 기다림',
+  waiting_for_feedback: '산출물 의견 기다림',
   approval_required: '승인 필요',
   approved_queued: '승인됨 · 대기',
   ready_for_dispatch: '발송 준비',

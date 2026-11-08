@@ -12,7 +12,7 @@ from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from types import SimpleNamespace
 from typing import Any
-from uuid import NAMESPACE_URL, uuid5
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
@@ -37,7 +37,7 @@ from src.infrastructure.persistence.tenant_scope import GucTenantScope
 
 _log = logging.getLogger(__name__)
 
-ACTIVE_TRACE_BASELINE_REF = "trace-baseline:runtime-v3"
+ACTIVE_TRACE_BASELINE_REF = "trace-baseline:runtime-v4"
 ACTIVE_TRACE_BASELINE: dict[str, tuple[str, ...]] = {
     "no_action": ("agent.run", "agent.step", "trace.persist"),
     "model_no_action": (
@@ -94,6 +94,16 @@ ACTIVE_TRACE_BASELINE: dict[str, tuple[str, ...]] = {
         "privacy.policy_decision",
         "redaction.apply",
         "guardrail.block",
+        "trace.persist",
+    ),
+    "case_terminal": (
+        "agent.run",
+        "privacy.policy_decision",
+        "redaction.apply",
+        "model.turn",
+        "output.sanitize",
+        "eval.sample_decision",
+        "tool.call",
         "trace.persist",
     ),
     "tool_failure": (
@@ -180,6 +190,7 @@ TERMINAL_TRACE_PATHS = frozenset(
         "sync_failure",
         "model_failure",
         "tool_failure",
+        "case_terminal",
         "interrupt",
         "resume_approve",
         "resume_reject",
@@ -193,12 +204,25 @@ _TRACE_FAILURE_STATUSES = frozenset(
 )
 
 
+def _committed_case_terminal_ref(value: str | None) -> bool:
+    if not isinstance(value, str):
+        return False
+    namespace, _, identifier = value.partition(":")
+    if namespace not in {"manager-agent-case-question", "manager-agent-handover"}:
+        return False
+    try:
+        return str(UUID(identifier)) == identifier
+    except ValueError:
+        return False
+
+
 def trajectory_coverage(
     event_names: tuple[str, ...],
     required_events_by_path: dict[str, tuple[str, ...]] | dict[str, list[str]],
     *,
     terminal_path: str | None = None,
     terminal_status: str | None = None,
+    terminal_payload_ref: str | None = None,
 ) -> TrajectoryCoverage:
     """Evaluate the ordered frozen baseline for the path the run actually took."""
     if terminal_path is None:
@@ -210,7 +234,13 @@ def trajectory_coverage(
             if "outbox.dispatch" in names:
                 terminal_path = "outbox_failure" if "guardrail.block" in names else "outbox_success"
             elif terminal_status in _TRACE_FAILURE_STATUSES:
-                if "tool.call" in names or "driver.call" in names:
+                if (
+                    terminal_status == "cancelled"
+                    and "guardrail.block" not in names
+                    and _committed_case_terminal_ref(terminal_payload_ref)
+                ):
+                    terminal_path = "case_terminal"
+                elif "tool.call" in names or "driver.call" in names:
                     terminal_path = "tool_failure"
                 elif names.intersection(
                     {
@@ -785,7 +815,9 @@ class PostgresTrajectoryStore:
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
                     "SELECT capability,baseline_ref,"
-                    "array_agg(event_name ORDER BY event_seq) AS events "
+                    "array_agg(event_name ORDER BY event_seq) AS events,"
+                    "(array_agg(payload_ref ORDER BY event_seq DESC) "
+                    "FILTER (WHERE event_name='trace.persist'))[1] AS terminal_payload_ref "
                     "FROM agent_trajectory_events WHERE tenant_id=%s AND run_id=%s "
                     "GROUP BY capability,baseline_ref",
                     (tenant_id, run_id),
@@ -809,6 +841,7 @@ class PostgresTrajectoryStore:
             baseline["required_events_by_path"],
             terminal_path=terminal_path,
             terminal_status=terminal_status,
+            terminal_payload_ref=trajectory["terminal_payload_ref"],
         )
 
 
@@ -1354,7 +1387,7 @@ class ActiveRuntimeTracer:
                 tenant_id=identity.tenant_id,
                 capability=capability,
                 baseline_ref=ACTIVE_TRACE_BASELINE_REF,
-                revision=3,
+                revision=4,
                 required_events_by_path=ACTIVE_TRACE_BASELINE,
             )
             self._registered.add(key)

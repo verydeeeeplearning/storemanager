@@ -22,7 +22,10 @@ QA project 는 CI 에서 돌지 않으므로(결정 2026-08-24) 어긋남이 **�
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from pathlib import Path
+
+import pytest
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _APP_DIR = _REPO_ROOT / "web" / "app"
@@ -43,20 +46,76 @@ def _disk_routes() -> dict[str, Path]:
 
 def _declared_title(page: Path) -> str | None:
     source = page.read_text(encoding="utf-8")
-    match = re.search(r"metadata\s*:\s*Metadata\s*=\s*\{\s*title:\s*'([^']+)'", source)
+    match = re.search(
+        r"export\s+const\s+metadata(?:\s*:\s*Metadata)?\s*=\s*\{\s*title:\s*'([^']+)'",
+        source,
+    )
     return match.group(1) if match else None
 
 
-def _manifest_entries() -> dict[str, str | None]:
-    """`{route: title}`. `title: null` 은 리다이렉트 기대다."""
+@dataclass(frozen=True)
+class ManifestEntry:
+    title: str | None
+    inherited_title: bool
+    development: bool
+    heading: str | None
+    redirect: bool
+
+
+def _manifest_entries() -> dict[str, ManifestEntry]:
+    """Declared route identities; only explicit `title: null` means redirect."""
     source = _MANIFEST.read_text(encoding="utf-8")
     body = source[source.index("export const QA_SCREENS") :]
-    entries: dict[str, str | None] = {}
+    entries: dict[str, ManifestEntry] = {}
     for block in re.finditer(r"route:\s*'([^']+)'((?:.|\n)*?)(?=route:\s*'|\Z)", body):
         route, rest = block.group(1), block.group(2)
         title = re.search(r"title:\s*(?:'([^']*)'|(null))", rest)
-        entries[route] = None if (title and title.group(2)) else (title.group(1) if title else "")
+        heading = re.search(r"heading:\s*'([^']+)'", rest)
+        entries[route] = ManifestEntry(
+            title=None if (title and title.group(2)) else (title.group(1) if title else ""),
+            inherited_title=bool(re.search(r"titleSource:\s*'layout'", rest)),
+            development=bool(re.search(r"surface:\s*'development'", rest)),
+            heading=heading.group(1) if heading else None,
+            redirect="redirectTo:" in rest,
+        )
     return entries
+
+
+def _layout_default_title() -> str:
+    source = (_APP_DIR / "layout.tsx").read_text(encoding="utf-8")
+    match = re.search(
+        r"export\s+const\s+metadata\s*:\s*Metadata\s*=\s*\{\s*"
+        r"title:\s*\{\s*default:\s*'([^']+)'",
+        source,
+    )
+    assert match, "루트 레이아웃의 기본 제목 선언을 찾지 못했습니다"
+    return match.group(1)
+
+
+@pytest.mark.parametrize("annotation", ["", ": Metadata"])
+def test_declared_title_reads_both_real_metadata_declaration_forms(tmp_path, annotation):
+    page = tmp_path / "page.tsx"
+    page.write_text(
+        f"export const metadata{annotation} = {{ title: '우리 가게' }};", encoding="utf-8"
+    )
+    assert _declared_title(page) == "우리 가게"
+
+
+def test_development_lab_explicitly_inherits_title_without_claiming_a_redirect():
+    entry = _manifest_entries()["/dev/manager-motion"]
+    page = _APP_DIR / "dev" / "manager-motion" / "page.tsx"
+    assert entry.development and entry.inherited_title and not entry.redirect
+    assert entry.title == _layout_default_title() and _declared_title(page) is None
+    assert re.search(
+        r"if\s*\(\s*process\.env\.NODE_ENV\s*===\s*['\"]production['\"]\s*\)\s*notFound\s*\(\s*\)",
+        page.read_text(encoding="utf-8"),
+    )
+    component = (_REPO_ROOT / "web" / "components" / "ManagerMotionLab.tsx").read_text(
+        encoding="utf-8"
+    )
+    assert entry.heading and re.search(
+        rf"<h1\b[^>]*>\s*{re.escape(entry.heading)}\s*</h1>", component
+    )
 
 
 def test_manifest_covers_every_real_screen() -> None:
@@ -87,12 +146,18 @@ def test_manifest_titles_match_what_each_page_declares() -> None:
     manifest = _manifest_entries()
 
     mismatched: list[str] = []
-    for route, expected_title in sorted(manifest.items()):
+    for route, entry in sorted(manifest.items()):
+        expected_title = entry.title
         page = disk.get(route)
         if page is None:
             continue  # 위 테스트가 이미 실패로 보고한다
         declared = _declared_title(page)
+        if entry.inherited_title:
+            assert declared is None and expected_title == _layout_default_title(), route
+            assert not entry.redirect and entry.heading, route
+            continue
         if expected_title is None:
+            assert entry.redirect, f"{route}: 제목 없는 화면을 리다이렉트로 잘못 분류했습니다"
             # 리다이렉트를 기대하는 화면은 제목을 선언하지 않아야 자연스럽다.
             if declared is not None:
                 mismatched.append(f"{route}: manifest=redirect 인데 페이지는 '{declared}' 를 선언")

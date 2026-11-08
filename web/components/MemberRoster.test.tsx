@@ -477,3 +477,53 @@ describe('MemberRoster — 같은 범위의 역할 변경', () => {
     expect(screen.getByRole('alertdialog')).toBeTruthy();
   });
 });
+
+describe('MemberRoster — 다른 매장 소속 알림 (P71-F022)', () => {
+  const staff = (overrides: Record<string, unknown> = {}) =>
+    member({
+      id: '33333333-3333-4333-8333-333333333333',
+      name: '김직원',
+      role: 'staff',
+      store_id: '44444444-4444-4444-8444-444444444444',
+      store_name: '성수점',
+      is_self: false,
+      ...overrides,
+    });
+
+  it('이전 소속이 자동으로 끝나지 않는다고 알리고 이름은 서버가 준 만큼만 쓴다', async () => {
+    stub([
+      member(),
+      staff({ other_active_store_count: 1, other_active_store_names: ['2호점'] }),
+    ]);
+    render(<MemberRoster />);
+
+    const notice = await screen.findByTestId('other-store-notice');
+    expect(notice.textContent).toContain('2호점에도 소속돼 있습니다');
+    expect(notice.textContent).toContain('이전 소속은 자동으로 끝나지 않습니다');
+  });
+
+  it('매장 이름을 받지 못하면 이름을 지어내지 않는다', async () => {
+    stub([member(), staff({ other_active_store_count: 1, other_active_store_names: [] })]);
+    render(<MemberRoster />);
+
+    const notice = await screen.findByTestId('other-store-notice');
+    expect(notice.textContent).toContain('다른 매장에도 소속돼 있습니다');
+  });
+
+  it('다른 소속이 없거나 이미 종료된 행에는 알림이 없다', async () => {
+    stub([
+      member(),
+      staff({ other_active_store_count: 0 }),
+      staff({
+        id: '55555555-5555-4555-8555-555555555555',
+        status: 'inactive',
+        other_active_store_count: 1,
+        other_active_store_names: ['2호점'],
+      }),
+    ]);
+    render(<MemberRoster />);
+
+    await waitFor(() => expect(screen.getByRole('table')).toBeTruthy());
+    expect(screen.queryByTestId('other-store-notice')).toBeNull();
+  });
+});

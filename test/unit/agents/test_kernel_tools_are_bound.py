@@ -193,6 +193,7 @@ def test_a_denied_call_never_reaches_the_registry() -> None:
 
     assert registry.calls == [], "거절된 호출이 레지스트리에 닿았다"
     assert "not in allowlist" in str(result.content)
+    assert result.status == "error"
 
 
 @pytest.mark.parametrize("kind", ["STAGE_AND_INTERRUPT", "ENQUEUE_OUTBOX_AFTER_APPROVAL"])
@@ -214,6 +215,7 @@ def test_an_approval_bound_call_says_it_was_not_executed_and_promises_no_approva
     content = str(result.content)
     assert "실행되지 않" in content, f"실행되지 않았다고 말하지 않는다: {content}"
     assert "검토함" not in content, f"만들지 않은 승인 요청을 약속한다: {content}"
+    assert result.status == "error"
 
 
 def test_tools_this_middleware_does_not_own_pass_through() -> None:
@@ -285,6 +287,38 @@ def _composition_tree() -> Any:
     return merged
 
 
+def _refuses_every_call(tree: Any, name: str) -> bool:
+    """같은 파일의 함수 `name` 이 문서 문자열 외에 `raise` 한 문장뿐인가(fail-closed 공급자)."""
+    import ast
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.FunctionDef) and node.name == name:
+            body = [
+                statement
+                for statement in node.body
+                if not (
+                    isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Constant)
+                )
+            ]
+            return len(body) == 1 and isinstance(body[0], ast.Raise)
+    return False
+
+
+def test_the_fail_closed_exemption_only_accepts_a_supplier_that_always_raises() -> None:
+    """센서 자기 검증 — 예외 규칙이 빈 도구 공급자를 통과시키면 A5 를 다시 숨긴다."""
+    import ast
+
+    raising = ast.parse("def refuse(*a):\n    'only scoped runs'\n    raise RuntimeError('no')\n")
+    empty = ast.parse("def empty(*a):\n    return ((), None)\n")
+    guarded = ast.parse(
+        "def maybe(*a):\n    if a:\n        raise RuntimeError('no')\n    return ((), None)\n"
+    )
+    assert _refuses_every_call(raising, "refuse") is True
+    assert _refuses_every_call(empty, "empty") is False
+    assert _refuses_every_call(guarded, "maybe") is False
+    assert _refuses_every_call(raising, "missing") is False
+
+
 def test_production_binds_a_real_kernel_tool_supplier_not_the_empty_lambda() -> None:
     """🚨 **조립 센서** — 테스트는 전부 *"도구 없음"* 을 넘긴다. production 도 그러면 안 된다.
 
@@ -296,9 +330,11 @@ def test_production_binds_a_real_kernel_tool_supplier_not_the_empty_lambda() -> 
     """
     import ast
 
-    tree = _composition_tree()
+    from test.support.composition_source import composition_trees
+
     calls = [
-        node
+        (tree, node)
+        for _path, _source, tree in composition_trees()
         for node in ast.walk(tree)
         if isinstance(node, ast.Call)
         and isinstance(node.func, ast.Name)
@@ -306,13 +342,17 @@ def test_production_binds_a_real_kernel_tool_supplier_not_the_empty_lambda() -> 
     ]
     assert calls, "센서가 조립 지점을 못 찾았다 — 배선이 바뀌었으면 센서를 먼저 고쳐라"
 
-    for call in calls:
+    for tree, call in calls:
         passed = {kw.arg: kw.value for kw in call.keywords}
         supplier = passed.get("kernel_tools_for")
         assert supplier is not None, (
             "production 조립이 `kernel_tools_for` 를 넘기지 않는다 — driver 가 "
             "fail-closed 하므로 `/tick` 이 통째로 죽는다"
         )
+        if isinstance(supplier, ast.Name) and _refuses_every_call(tree, supplier.id):
+            # 🔒 Workflow-only worker(PLAN_72): 커널 도구를 쓰는 run 을 받지 않고 예외로 거절한다.
+            #    빈 도구 목록을 조용히 돌려주는 것이 아니므로 A5 의 침묵이 아니다.
+            continue
         assert isinstance(supplier, ast.Call) and getattr(supplier.func, "id", "") == (
             "build_agent_kernel_tools"
         ), (

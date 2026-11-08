@@ -1,0 +1,7 @@
+{
+  "started_at": "2026-10-24T16:05:11.801015+00:00",
+  "finished_at": "2026-10-24T16:08:26.916713+00:00",
+  "exit_code": 1,
+  "command": "pnpm run verify:web",
+  "log": "tmp/workflow-web-gate.log"
+}

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
+from datetime import datetime
 from pathlib import Path
 from typing import Any, cast
 
@@ -15,7 +16,7 @@ from langchain_core.tools import BaseTool
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph.state import CompiledStateGraph
 
-from src.domain.errors import SubagentPolicyError
+from src.domain.errors import InvalidValue, SubagentPolicyError
 from src.domain.interfaces.ports import ExternalEffect
 from src.infrastructure.agents.apps import (
     DEFAULT_MAX_MODEL_CALLS,
@@ -68,13 +69,21 @@ _RESEARCH = {
 }
 
 
-def manager_agent_initial_input(initial: Mapping[str, Any]) -> dict[str, Any]:
+def manager_agent_initial_input(
+    initial: Mapping[str, Any], *, prepared_at: datetime | None = None
+) -> dict[str, Any]:
     """배포된 skill을 코드가 읽어 초기 StateBackend 파일로 제공합니다."""
+    if prepared_at is not None and prepared_at.utcoffset() is None:
+        raise InvalidValue("manager input requires its source owner's aware preparation time")
+    pinned = prepared_at.isoformat() if prepared_at is not None else None
     skill_dir = Path(__file__).parent / "skills" / "manager"
     files = dict(initial.get("files") or {})
     for name in MANAGER_SKILLS:
         content = (skill_dir / name / "SKILL.md").read_text(encoding="utf-8")
-        files[f"{MANAGER_SKILL_ROOT}{name}/SKILL.md"] = create_file_data(content)
+        file = create_file_data(content, created_at=pinned)
+        if pinned is not None:
+            file["modified_at"] = pinned
+        files[f"{MANAGER_SKILL_ROOT}{name}/SKILL.md"] = file
     return {**initial, "files": files}
 
 

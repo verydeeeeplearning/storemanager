@@ -1,0 +1,67 @@
+{
+  "status": "local_candidate_partial_acceptance",
+  "model": "manager-v7",
+  "asset_sha256": "40f8d9502523b8a0eac24c5ae07aac01dc5af36fe7e0964ce589b8d8611cb835",
+  "web": {
+    "command": "pnpm run verify:web",
+    "passed": 4418,
+    "skipped": 6,
+    "mock_contract_tests": 6,
+    "frozen_mobile_regressions": 61,
+    "lint_errors": 0,
+    "lint_warnings": 35,
+    "typecheck": "passed",
+    "openapi": "current",
+    "exit_code": 0,
+    "log": "checks/motion-verify-web-v21.log"
+  },
+  "browser": {
+    "suite": [
+      "manager-avatar.spec.ts",
+      "manager-companion.spec.ts",
+      "manager-workspace.spec.ts"
+    ],
+    "passed": 12,
+    "widths": [
+      375,
+      582,
+      900,
+      1280
+    ],
+    "source": "E2E_MOCK fixtures, no live model",
+    "exit_code": 0,
+    "log": "checks/motion-e2e-v21.log"
+  },
+  "kernel_harness": {
+    "command": "uv run --frozen --no-sync pytest test/harness -q",
+    "passed": 1032,
+    "skipped": 2,
+    "exit_code": 0,
+    "source": "local evaluation DB; live models disabled; sink none",
+    "log": "checks/motion-harness-final.log",
+    "note": "Executed before final camera/duration/zoom repairs in six web files. No API, backend or asset change followed; web, browser and build gates rerun on final source."
+  },
+  "build": {
+    "status": "passed",
+    "exit_code": 0,
+    "log": "checks/motion-build-v21.log"
+  },
+  "visual": {
+    "poses": 48,
+    "views": 2,
+    "evidence": "gallery/index.html",
+    "complete_motion_review": false
+  },
+  "live_agent": {
+    "new_execution": false,
+    "new_trace": null,
+    "model_cost_added_krw": 0,
+    "read_only_case": "e3c8a911-5048-56a1-a96c-8d43fabe997c"
+  },
+  "remaining": [
+    "verified read-stage producer for RV01-RV04",
+    "new live Agent trace acceptance",
+    "physical phones and sustained performance",
+    "complete multi-frame contact, foot-slip and rest-position acceptance"
+  ]
+}

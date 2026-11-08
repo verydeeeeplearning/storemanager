@@ -280,6 +280,10 @@ class PostgresRuntimeCanaryMonitor:
                     "FROM agent_trajectory_events AS e "
                     "WHERE e.tenant_id=a.tenant_id AND e.run_id=a.run_id "
                     "),ARRAY[]::text[]) AS trace_events,"
+                    "(SELECT e.payload_ref FROM agent_trajectory_events AS e "
+                    "WHERE e.tenant_id=a.tenant_id AND e.run_id=a.run_id "
+                    "AND e.event_name='trace.persist' "
+                    "ORDER BY e.event_seq DESC LIMIT 1) AS terminal_payload_ref,"
                     "(SELECT b.required_events_by_path "
                     "FROM agent_trajectory_events AS e "
                     "JOIN agent_trace_baselines AS b ON b.tenant_id=e.tenant_id "
@@ -315,6 +319,7 @@ class PostgresRuntimeCanaryMonitor:
                 for result in cur.fetchall():
                     row = dict(result)
                     event_names = tuple(row.pop("trace_events") or ())
+                    terminal_payload_ref = row.pop("terminal_payload_ref")
                     baseline = row.pop("trace_baseline") or {}
                     baseline_count = int(row.pop("trace_baseline_count") or 0)
                     try:
@@ -324,6 +329,7 @@ class PostgresRuntimeCanaryMonitor:
                             event_names,
                             baseline,
                             terminal_status=str(row["status"]),
+                            terminal_payload_ref=terminal_payload_ref,
                         )
                         row["terminal_path"] = coverage.terminal_path
                         row["trace_complete"] = coverage.complete
@@ -337,7 +343,12 @@ class PostgresRuntimeCanaryMonitor:
                     for row in runs
                 )
                 errors = sum(
-                    not row["trace_complete"] or row["status"] in self._ERROR_STATES for row in runs
+                    not row["trace_complete"]
+                    or (
+                        row["status"] in self._ERROR_STATES
+                        and row["terminal_path"] != "case_terminal"
+                    )
+                    for row in runs
                 )
                 average_cost = (
                     sum(int(row["cost_krw"]) for row in runs) // samples if samples else 0

@@ -1,0 +1,450 @@
+{
+  "published": {
+    "case": {
+      "case_id": "19e0b74a-aaee-5d51-9029-fb570972ec75",
+      "store_id": "aaaaaaaa-1111-1111-1111-111111111111",
+      "feature_id": "F06",
+      "primary_capability_id": "mon03",
+      "kind": "task",
+      "title": "맡긴 업무",
+      "lifecycle": "needs_takeover",
+      "severity": "info",
+      "user_attention": "decision",
+      "confidence": 1.0,
+      "freshness": {
+        "source_mode": "USER_INPUT",
+        "observed_at": "2026-10-18T21:41:15.599727Z",
+        "watermark": "accepted-intent:6283f5d7-a5b2-5d17-a809-2d7f4a2c3228",
+        "stale_after": "2026-11-01T21:41:15.599727Z",
+        "is_stale": false,
+        "missing_fields": [],
+        "completeness_ratio": 1.0
+      },
+      "delivery_evidence_level": "LOCAL_INTEGRATED",
+      "data_source_mode": "USER_INPUT",
+      "effect_capability": "PROPOSAL_ONLY",
+      "execution_status": "failed_takeover",
+      "status_basis": "INTERNAL_STATE",
+      "retry_state": "MANUAL_REQUIRED",
+      "cancel_outcome": "NONE",
+      "available_actions": [
+        "assign",
+        "revise-plan",
+        "resume-monitoring"
+      ],
+      "evidence_count": 3,
+      "version": 3,
+      "updated_at": "2026-10-18T21:41:18.778917Z"
+    },
+    "summary": "맡긴 업무",
+    "goal": "accepted-intent:6283f5d7-a5b2-5d17-a809-2d7f4a2c3228",
+    "reviewed_goal": "지원사업 확인",
+    "operational_result": null,
+    "notification": {
+      "status": "app_published",
+      "delivery_stage": "app_published",
+      "reason": null,
+      "retry_at": null
+    },
+    "state": "needs_takeover",
+    "state_reason": "",
+    "plan_steps": [
+      {
+        "run_ref": "manager-run:761ccff5-8dde-5ce9-aad9-4b2cc5b4f367",
+        "status": "linked_not_inferred"
+      }
+    ],
+    "canonical_facts": [
+      {
+        "ref": "accepted-intent:6283f5d7-a5b2-5d17-a809-2d7f4a2c3228"
+      }
+    ],
+    "evidence": [
+      {
+        "ref": "accepted-intent:6283f5d7-a5b2-5d17-a809-2d7f4a2c3228"
+      },
+      {
+        "ref": "intent-command:8ffc6acb-02e2-58fa-8c7d-6f0914060a4e"
+      },
+      {
+        "ref": "manager-agent-case-question:12499302-b132-59f0-9fdb-ad49761c6a78"
+      }
+    ],
+    "policy_snapshot_summary": {
+      "refs": []
+    },
+    "approvals": [],
+    "execution_receipts": [],
+    "execution_status": "failed_takeover",
+    "retry_state": "MANUAL_REQUIRED",
+    "execution_next_check_at": "2026-10-18T21:41:18.460155Z",
+    "next_check_state": "unregistered",
+    "next_check_commitment_id": null,
+    "next_check_display": "unregistered",
+    "stop_progress": {
+      "state": "requested",
+      "delivery": "none"
+    },
+    "due_at": "2026-10-18T21:41:18.460155Z",
+    "waiting_for": {
+      "kind": "PROVIDE_FACTS",
+      "label": "매니저 질문 확인",
+      "required_role": "store_mgr",
+      "expires_at": null,
+      "is_expired": false
+    },
+    "reassessment_pending": false,
+    "cancel_outcome": "NONE",
+    "status_basis": "INTERNAL_STATE",
+    "last_receipt_at": null,
+    "timeline_cursor": "005bca59-c152-514e-9371-1d852df9e405",
+    "available_actions": [
+      "assign",
+      "revise-plan",
+      "resume-monitoring"
+    ],
+    "privacy_notice": null,
+    "completion_status": "not_satisfied",
+    "forbidden_claims": [
+      "provider_delivery_without_normalized_receipt",
+      "business_completion_without_completion_predicate"
+    ],
+    "limitations": []
+  },
+  "cooldown": {
+    "case": {
+      "case_id": "83f026a2-efd1-5fad-860d-a58d7a0ff084",
+      "store_id": "aaaaaaaa-1111-1111-1111-111111111111",
+      "feature_id": "F06",
+      "primary_capability_id": "mon03",
+      "kind": "task",
+      "title": "맡긴 업무",
+      "lifecycle": "needs_takeover",
+      "severity": "info",
+      "user_attention": "decision",
+      "confidence": 1.0,
+      "freshness": {
+        "source_mode": "USER_INPUT",
+        "observed_at": "2026-10-18T21:41:25.448531Z",
+        "watermark": "accepted-intent:dbc0bc13-a964-55c6-ad37-4c359c00fa93",
+        "stale_after": "2026-11-01T21:41:25.448531Z",
+        "is_stale": false,
+        "missing_fields": [],
+        "completeness_ratio": 1.0
+      },
+      "delivery_evidence_level": "LOCAL_INTEGRATED",
+      "data_source_mode": "USER_INPUT",
+      "effect_capability": "PROPOSAL_ONLY",
+      "execution_status": "failed_takeover",
+      "status_basis": "INTERNAL_STATE",
+      "retry_state": "MANUAL_REQUIRED",
+      "cancel_outcome": "NONE",
+      "available_actions": [
+        "assign",
+        "revise-plan",
+        "resume-monitoring"
+      ],
+      "evidence_count": 3,
+      "version": 3,
+      "updated_at": "2026-10-18T21:41:28.683977Z"
+    },
+    "summary": "맡긴 업무",
+    "goal": "accepted-intent:dbc0bc13-a964-55c6-ad37-4c359c00fa93",
+    "reviewed_goal": "지원사업 확인",
+    "operational_result": null,
+    "notification": {
+      "status": "suppressed",
+      "delivery_stage": null,
+      "reason": "cooldown",
+      "retry_at": "2026-10-19T03:41:28.622276Z"
+    },
+    "state": "needs_takeover",
+    "state_reason": "",
+    "plan_steps": [
+      {
+        "run_ref": "manager-run:cc140082-cadd-5f52-a67e-c9b6d10bf8a1",
+        "status": "linked_not_inferred"
+      }
+    ],
+    "canonical_facts": [
+      {
+        "ref": "accepted-intent:dbc0bc13-a964-55c6-ad37-4c359c00fa93"
+      }
+    ],
+    "evidence": [
+      {
+        "ref": "accepted-intent:dbc0bc13-a964-55c6-ad37-4c359c00fa93"
+      },
+      {
+        "ref": "intent-command:f01b99c5-b50c-5ceb-b860-e2b524f9faa1"
+      },
+      {
+        "ref": "manager-agent-case-question:57b36a53-dabb-505c-9b1a-c089f001e73e"
+      }
+    ],
+    "policy_snapshot_summary": {
+      "refs": []
+    },
+    "approvals": [],
+    "execution_receipts": [],
+    "execution_status": "failed_takeover",
+    "retry_state": "MANUAL_REQUIRED",
+    "execution_next_check_at": "2026-10-18T21:41:28.286273Z",
+    "next_check_state": "unregistered",
+    "next_check_commitment_id": null,
+    "next_check_display": "unregistered",
+    "stop_progress": {
+      "state": "requested",
+      "delivery": "none"
+    },
+    "due_at": "2026-10-18T21:41:28.286273Z",
+    "waiting_for": {
+      "kind": "PROVIDE_FACTS",
+      "label": "매니저 질문 확인",
+      "required_role": "store_mgr",
+      "expires_at": null,
+      "is_expired": false
+    },
+    "reassessment_pending": false,
+    "cancel_outcome": "NONE",
+    "status_basis": "INTERNAL_STATE",
+    "last_receipt_at": null,
+    "timeline_cursor": "036d5f84-168e-5a1a-91cd-12d2a9ac8ea5",
+    "available_actions": [
+      "assign",
+      "revise-plan",
+      "resume-monitoring"
+    ],
+    "privacy_notice": null,
+    "completion_status": "not_satisfied",
+    "forbidden_claims": [
+      "provider_delivery_without_normalized_receipt",
+      "business_completion_without_completion_predicate"
+    ],
+    "limitations": []
+  },
+  "failed": {
+    "case": {
+      "case_id": "8dfbabb6-5435-5f23-bacc-11b3665c1451",
+      "store_id": "aaaaaaaa-1111-1111-1111-111111111111",
+      "feature_id": "F06",
+      "primary_capability_id": "mon03",
+      "kind": "task",
+      "title": "맡긴 업무",
+      "lifecycle": "needs_takeover",
+      "severity": "info",
+      "user_attention": "decision",
+      "confidence": 1.0,
+      "freshness": {
+        "source_mode": "USER_INPUT",
+        "observed_at": "2026-10-18T21:41:42.341961Z",
+        "watermark": "accepted-intent:66114d97-0050-5cfb-987e-17190279b71c",
+        "stale_after": "2026-11-01T21:41:42.341961Z",
+        "is_stale": false,
+        "missing_fields": [],
+        "completeness_ratio": 1.0
+      },
+      "delivery_evidence_level": "LOCAL_INTEGRATED",
+      "data_source_mode": "USER_INPUT",
+      "effect_capability": "PROPOSAL_ONLY",
+      "execution_status": "failed_takeover",
+      "status_basis": "INTERNAL_STATE",
+      "retry_state": "MANUAL_REQUIRED",
+      "cancel_outcome": "NONE",
+      "available_actions": [
+        "assign",
+        "revise-plan",
+        "resume-monitoring"
+      ],
+      "evidence_count": 3,
+      "version": 3,
+      "updated_at": "2026-10-18T21:41:45.552939Z"
+    },
+    "summary": "맡긴 업무",
+    "goal": "accepted-intent:66114d97-0050-5cfb-987e-17190279b71c",
+    "reviewed_goal": "지원사업 확인",
+    "operational_result": null,
+    "notification": {
+      "status": "suppressed",
+      "delivery_stage": null,
+      "reason": "publication_failed",
+      "retry_at": null
+    },
+    "state": "needs_takeover",
+    "state_reason": "",
+    "plan_steps": [
+      {
+        "run_ref": "manager-run:04d81647-033a-51b2-9cef-34e8eb85738a",
+        "status": "linked_not_inferred"
+      }
+    ],
+    "canonical_facts": [
+      {
+        "ref": "accepted-intent:66114d97-0050-5cfb-987e-17190279b71c"
+      }
+    ],
+    "evidence": [
+      {
+        "ref": "accepted-intent:66114d97-0050-5cfb-987e-17190279b71c"
+      },
+      {
+        "ref": "intent-command:c007f148-7153-5bf1-b623-468381c43f26"
+      },
+      {
+        "ref": "manager-agent-case-question:8e905ead-3548-56b5-b1a4-0842de8655ed"
+      }
+    ],
+    "policy_snapshot_summary": {
+      "refs": []
+    },
+    "approvals": [],
+    "execution_receipts": [],
+    "execution_status": "failed_takeover",
+    "retry_state": "MANUAL_REQUIRED",
+    "execution_next_check_at": "2026-10-18T21:41:45.218292Z",
+    "next_check_state": "unregistered",
+    "next_check_commitment_id": null,
+    "next_check_display": "unregistered",
+    "stop_progress": {
+      "state": "requested",
+      "delivery": "none"
+    },
+    "due_at": "2026-10-18T21:41:45.218292Z",
+    "waiting_for": {
+      "kind": "PROVIDE_FACTS",
+      "label": "매니저 질문 확인",
+      "required_role": "store_mgr",
+      "expires_at": null,
+      "is_expired": false
+    },
+    "reassessment_pending": false,
+    "cancel_outcome": "NONE",
+    "status_basis": "INTERNAL_STATE",
+    "last_receipt_at": null,
+    "timeline_cursor": "ca8d271b-c981-5a46-afb4-b561a81d6e97",
+    "available_actions": [
+      "assign",
+      "revise-plan",
+      "resume-monitoring"
+    ],
+    "privacy_notice": null,
+    "completion_status": "not_satisfied",
+    "forbidden_claims": [
+      "provider_delivery_without_normalized_receipt",
+      "business_completion_without_completion_predicate"
+    ],
+    "limitations": []
+  },
+  "opt-out": {
+    "case": {
+      "case_id": "24ab1570-f5fc-5e1e-875e-bb71d8eb8420",
+      "store_id": "aaaaaaaa-1111-1111-1111-111111111111",
+      "feature_id": "F06",
+      "primary_capability_id": "mon03",
+      "kind": "task",
+      "title": "맡긴 업무",
+      "lifecycle": "needs_takeover",
+      "severity": "info",
+      "user_attention": "decision",
+      "confidence": 1.0,
+      "freshness": {
+        "source_mode": "USER_INPUT",
+        "observed_at": "2026-10-19T03:49:23.106236Z",
+        "watermark": "accepted-intent:cfc08886-b875-52e5-ad15-a1f62d5a93ef",
+        "stale_after": "2026-11-02T03:49:23.106236Z",
+        "is_stale": false,
+        "missing_fields": [],
+        "completeness_ratio": 1.0
+      },
+      "delivery_evidence_level": "LOCAL_INTEGRATED",
+      "data_source_mode": "USER_INPUT",
+      "effect_capability": "PROPOSAL_ONLY",
+      "execution_status": "failed_takeover",
+      "status_basis": "INTERNAL_STATE",
+      "retry_state": "MANUAL_REQUIRED",
+      "cancel_outcome": "NONE",
+      "available_actions": [
+        "assign",
+        "revise-plan",
+        "resume-monitoring"
+      ],
+      "evidence_count": 3,
+      "version": 3,
+      "updated_at": "2026-10-19T03:49:26.234842Z"
+    },
+    "summary": "맡긴 업무",
+    "goal": "accepted-intent:cfc08886-b875-52e5-ad15-a1f62d5a93ef",
+    "reviewed_goal": "지원사업 확인",
+    "operational_result": null,
+    "notification": {
+      "status": "suppressed",
+      "delivery_stage": null,
+      "reason": "opt_out",
+      "retry_at": null
+    },
+    "state": "needs_takeover",
+    "state_reason": "",
+    "plan_steps": [
+      {
+        "run_ref": "manager-run:dbdaee9a-dadd-5bc6-bf8d-8b7ef78b3660",
+        "status": "linked_not_inferred"
+      }
+    ],
+    "canonical_facts": [
+      {
+        "ref": "accepted-intent:cfc08886-b875-52e5-ad15-a1f62d5a93ef"
+      }
+    ],
+    "evidence": [
+      {
+        "ref": "accepted-intent:cfc08886-b875-52e5-ad15-a1f62d5a93ef"
+      },
+      {
+        "ref": "intent-command:cff66cac-6e19-5f7d-8223-4ddbd1f4df73"
+      },
+      {
+        "ref": "manager-agent-case-question:18c76fd6-d2cb-5d43-82b3-674c9620c62e"
+      }
+    ],
+    "policy_snapshot_summary": {
+      "refs": []
+    },
+    "approvals": [],
+    "execution_receipts": [],
+    "execution_status": "failed_takeover",
+    "retry_state": "MANUAL_REQUIRED",
+    "execution_next_check_at": "2026-10-19T03:49:25.951068Z",
+    "next_check_state": "unregistered",
+    "next_check_commitment_id": null,
+    "next_check_display": "unregistered",
+    "stop_progress": {
+      "state": "requested",
+      "delivery": "none"
+    },
+    "due_at": "2026-10-19T03:49:25.951068Z",
+    "waiting_for": {
+      "kind": "PROVIDE_FACTS",
+      "label": "매니저 질문 확인",
+      "required_role": "store_mgr",
+      "expires_at": null,
+      "is_expired": false
+    },
+    "reassessment_pending": false,
+    "cancel_outcome": "NONE",
+    "status_basis": "INTERNAL_STATE",
+    "last_receipt_at": null,
+    "timeline_cursor": "0323478b-56fd-56a6-9c34-76b9c70b4506",
+    "available_actions": [
+      "assign",
+      "revise-plan",
+      "resume-monitoring"
+    ],
+    "privacy_notice": null,
+    "completion_status": "not_satisfied",
+    "forbidden_claims": [
+      "provider_delivery_without_normalized_receipt",
+      "business_completion_without_completion_predicate"
+    ],
+    "limitations": []
+  }
+}

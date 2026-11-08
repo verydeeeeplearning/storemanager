@@ -1,3 +1,5 @@
+> 2026-10-29 정리: 종료 고객과 폐쇄 환경의 식별정보를 제거했습니다. 아래 내용은 작성 당시의 기록입니다.
+
 # PLAN70·PLAN71 공통 인수인계 (2026-10-11)
 
 이 문서는 2026-10-10~11 세션의 병렬 구현 결과를 정리한 최신 인계입니다. 모든 Agent가 이 문서를 먼저 읽습니다. [중지 인계 (2026-10-10 06:30)](HANDOFF_next_agent_20261010_stopped.md)와 [이전 공통 인계](HANDOFF_current.md)는 이력으로 남깁니다. 처음 작성은 문서 정리 흐름 p8f(PLAN70 8.6)가 했고, 이후 통합 담당이 후보 m30·m31 결과와 중지 상태를 반영했습니다.
@@ -23,7 +25,7 @@
 | Phase 8 8.4 | 완료 (코드·시험·플래그, 보류 표에 얽힌 SQL 함수·트리거·시드 포함) | p8a, p8c, p8c2, p8c3, p8h 보고서 |
 | Phase 8 8.5 | 완료 (OpenAPI 재생성, BFF·웹 정리) | p8a, p8e, p8e2 보고서 |
 | Phase 8 8.6 | 완료 (이 문서를 포함한 문서·센서 정리) | 흐름 p8f의 보고서 |
-| Phase 8 8.7 질문 패널 흡수 | 완료 (2026-10-12) | 매니저 읽기 도구 `manager_store_query`(q87)와 질문 패널 제거, '매니저에게 물어보기' 입구(q87b). 운영 배포 선행 조건 3건은 [배포 인계 7절](../../operations/HANDOFF_20260904_계정교체.md)에 있습니다 |
+| Phase 8 8.7 질문 패널 흡수 | 완료 (2026-10-12) | 매니저 읽기 도구 `manager_store_query`(q87)와 질문 패널 제거, '매니저에게 물어보기' 입구(q87b). 운영 배포 선행 조건 3건은 [배포 인계 7절](../../operations/GCP_ENVIRONMENT_STATUS.md)에 있습니다 |
 | Phase 8 품질 게이트 | 완료 (m34) | 매니저 Playwright 전체 25 passed(migration 0275~0293을 적용한 새 개발 DB). `verify:full`의 모든 단계 통과(5.2절 m34 행). PLAN70은 완료 상태입니다 |
 
 사용자 결정에 따라 완료 조건의 '중간 산출물 표 19개 제거'는 '지금 지울 수 있는 17개를 먼저 제거하고, 보류 5개 표는 대체 경로가 생긴 뒤 제거'로 바뀌었고, 보류 5개 표는 2026-10-12 결정으로 모두 지웠습니다. `agent_wakeup_claims`는 native 공유 표로 인정해 제거 목록에서 뺐습니다.
@@ -206,7 +208,7 @@ Decisions API 사용 메모는 [decisions/decisions-api-notes.md](decisions/deci
 
 우선순위 순서입니다.
 
-1. **PLAN70 완료 (2026-10-12)**: 최종 후보 m34에서 매니저 Playwright와 `verify:full`의 모든 단계가 통과했습니다(5.2절). commit과 push는 사용자가 요청할 때만 합니다. 6절의 결정 대기 3번(출처 철회 기록 파기 범위)과 4번(run 없는 Decision 추적)은 아직 결정되지 않았습니다. 운영 배포 선행 조건 3건은 [배포 인계 7절](../../operations/HANDOFF_20260904_계정교체.md)에 있습니다.
+1. **PLAN70 완료 (2026-10-12)**: 최종 후보 m34에서 매니저 Playwright와 `verify:full`의 모든 단계가 통과했습니다(5.2절). commit과 push는 사용자가 요청할 때만 합니다. 6절의 결정 대기 3번(출처 철회 기록 파기 범위)과 4번(run 없는 Decision 추적)은 아직 결정되지 않았습니다. 운영 배포 선행 조건 3건은 [배포 인계 7절](../../operations/GCP_ENVIRONMENT_STATUS.md)에 있습니다.
 2. **문서 반영 (통합 담당, W)**: m30·m31 결과를 실행 대장(`implementation-status.json`), `TESTING.md`, PLAN_70 진척 절, `scripts/README.md`에 반영합니다. 반영할 내용은 각 흐름 보고서의 '실행 대장 갱신 제안'과 '통합 시 주의' 절에 있습니다. 예를 들어 `TESTING.md`에는 dshadow·f001의 새 시험 파일을, `scripts/README.md`에는 `scripts/ops/decision_shadow_report.py`를 더합니다. C07은 `implementing`으로, F024는 A단계에서 B단계(부분)로 올립니다. 이 문서의 7절 5번에 있던 하트비트 항목은 hb가 해결했습니다.
 3. **m31 흐름의 후속**: f024 정산 화면과 매장 단위 영업일 마감 시각 설정, f053 `GET /v1/operations/standard-revisions/withdrawn-sources`의 BFF와 목록 화면, 기존 테넌트 `tenant_policies.allowed_tools`에 `manager_document_search` 보강, c07 요청 표 사용 이력의 PG 구현(현재 메모리 구현만 있음)이 남았습니다. 0287은 배포된 적이 없지만, 0287 이전 본문이 이미 적용된 개발 DB는 checksum 불일치로 migration이 멈춥니다. 그런 DB는 초기화하거나 0287 기록을 지운 뒤 다시 적용합니다. 또한 0287은 migration 실행 역할이 `document_source_witness`를 GRANT할 수 있어야 하므로, 배포 환경에서 이 권한을 확인해야 합니다.
 4. **준비해 둔 다음 묶음**: m31 기준 작업 트리 8개와 전용 DB를 만들어 두었고, 하위 에이전트는 실행하지 않았습니다. 공통 추가 규칙은 scratchpad의 `stream-preamble-m31.md`에 있습니다(scratchpad는 세션 임시 폴더라 사라질 수 있습니다). 작업 트리를 다시 만들 때는 W의 그때 후보에서 만듭니다.

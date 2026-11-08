@@ -1,0 +1,282 @@
+{
+  "at": "2026-10-25 01:05:48.767120+00:00",
+  "financial": {
+    "cap": 1400,
+    "reserved": 1321,
+    "actual": 313
+  },
+  "workflow_runs": [
+    {
+      "tenant_id": "11111111-1111-1111-1111-111111111111",
+      "store_id": "22222222-2222-4222-8222-222222222222",
+      "run_id": "cb888d34-d049-4f7f-b8f5-76b4dd8dbc38",
+      "workflow_id": "d7cdee0d-2c2a-43f7-8843-0509c01436a4",
+      "revision": 3,
+      "semantic_digest": "b7a63c69b1558b33d14532eac83e614305d57a469d04efd930bdbaf79f6ad425",
+      "requested_by": "00000000-0000-4000-8000-0000000000a1",
+      "command_id": "cffe69fa-f108-59f0-b32f-de29d7fdbfba",
+      "business_date": "2026-10-24",
+      "status": "completed",
+      "conversation_id": "ec1a8f33-eb63-425f-97cb-a8b496e33e17",
+      "message_id": "19a92d59-a5ce-4e21-9fe2-6c1dcdeac856",
+      "agent_run_id": "388a83dc-cacb-5798-ad3b-47715eabf7f0",
+      "result": {
+        "margin": {
+          "total_sales_krw": 100000,
+          "direct_cost_margin_rate": 0.7,
+          "total_direct_cost_margin_krw": 70000,
+          "total_direct_ingredient_cost_krw": 30000
+        },
+        "status": "completed",
+        "message": "2026-10-24 직접 원재료비 기준 마진을 원천 자료와 대조했습니다.",
+        "delivery": "stored_in_app",
+        "verified": true,
+        "answer_text": "상품 직접원가 마진은 70000원입니다. 상품 직접원가 마진율은 0.7입니다.",
+        "source_refs": [
+          "sales:user_input:22222222-2222-4222-8222-222222222222:2026-10-24",
+          "menu_costs:user_input:22222222-2222-4222-8222-222222222222:2026-10-24"
+        ],
+        "reason_codes": [],
+        "answer_claims": [
+          {
+            "value": 70000,
+            "claim_key": "direct_cost_margin_krw",
+            "evidence_ref": "margin-day:2026-10-24"
+          },
+          {
+            "value": 0.7,
+            "claim_key": "direct_cost_margin_rate",
+            "evidence_ref": "margin-day:2026-10-24"
+          }
+        ],
+        "business_date": "2026-10-24",
+        "margin_projection": {
+          "data": {
+            "source_refs": [
+              "sales:user_input:22222222-2222-4222-8222-222222222222:2026-10-24",
+              "menu_costs:user_input:22222222-2222-4222-8222-222222222222:2026-10-24"
+            ],
+            "business_date": "2026-10-24",
+            "total_sales_krw": 100000,
+            "direct_cost_margin_rate": 0.7,
+            "total_direct_cost_margin_krw": 70000,
+            "total_direct_ingredient_cost_krw": 30000
+          },
+          "coverage": "complete",
+          "feature_id": "F05",
+          "missing_inputs": [],
+          "schema_version": "manager-work-context.v1"
+        },
+        "external_effect_count": 0
+      },
+      "error_code": null,
+      "created_at": "2026-10-25 01:05:00.504755+00:00",
+      "updated_at": "2026-10-25 01:05:08.595183+00:00",
+      "trigger_kind": "schedule",
+      "activation_command_id": "3e5f57f2-b115-5beb-912f-8a9474d1263f",
+      "scheduled_for_at": "2026-10-25 01:05:00+00:00",
+      "cancellation_epoch": 0,
+      "coalesced_from_at": null
+    }
+  ],
+  "agent": [
+    {
+      "run_id": "388a83dc-cacb-5798-ad3b-47715eabf7f0",
+      "tenant_id": "11111111-1111-1111-1111-111111111111",
+      "run_version": 2,
+      "status": "completed",
+      "lease_owner": null,
+      "lease_expires_at": null,
+      "termination_reason": "completed",
+      "created_at": "2026-10-25 01:05:00.618635+00:00",
+      "updated_at": "2026-10-25 01:05:11.905220+00:00",
+      "capability": "mgr01",
+      "store_id": "22222222-2222-4222-8222-222222222222",
+      "runtime_identity": {
+        "run_id": "388a83dc-cacb-5798-ad3b-47715eabf7f0",
+        "actor_id": "3cbe63e7-d268-5839-ba76-e1336ac3d41e",
+        "event_id": "manager-message:19a92d59-a5ce-4e21-9fe2-6c1dcdeac856",
+        "store_id": "22222222-2222-4222-8222-222222222222",
+        "trace_id": "trace:388a83dc-cacb-5798-ad3b-47715eabf7f0",
+        "auth_type": "platform_service_account",
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "thread_id": "thread:11111111-1111-1111-1111-111111111111:22222222-2222-4222-8222-222222222222:manager-agent:19a92d59-a5ce-4e21-9fe2-6c1dcdeac856",
+        "actor_role": "platform_service_account",
+        "model_name": "deepseek-v4-flash",
+        "session_id": "manager-agent:19a92d59-a5ce-4e21-9fe2-6c1dcdeac856",
+        "agent_version": "agent-v1",
+        "graph_version": "graph-v1",
+        "okf_commit_sha": "okf-v1",
+        "policy_version": "policy-v1",
+        "prompt_version": "prompt-v1",
+        "caller_actor_id": "00000000-0000-4000-8000-0000000000a1",
+        "idempotency_key": "manager-agent:message:19a92d59-a5ce-4e21-9fe2-6c1dcdeac856",
+        "ruleset_version": "rules-v1",
+        "authority_context": {
+          "manager_stage": "agent",
+          "acting_for_role": "owner",
+          "manager_message_id": "19a92d59-a5ce-4e21-9fe2-6c1dcdeac856",
+          "acting_for_actor_id": "00000000-0000-4000-8000-0000000000a1",
+          "manager_wakeup_kind": "message",
+          "manager_input_sha256": "d14ec50022f1e05602d9184178b31a111261476bec5808ca13d0eb88866d63d0",
+          "manager_conversation_id": "ec1a8f33-eb63-425f-97cb-a8b496e33e17",
+          "manager_instruction_ref": "manager.agent.v1",
+          "manager_input_expires_at": "2026-10-26T01:05:00.512404+00:00",
+          "service_revocation_epoch": 0,
+          "manager_input_prepared_at": "2026-10-25T01:05:00.643948+00:00",
+          "service_credential_version": "r1-eval-synthetic-v1"
+        },
+        "executable_digest": "sha256:52d854a059cdaa895148fe621747251769d792e5defc9b75a18760bc54a37d07",
+        "model_policy_version": "model-policy-v1",
+        "tool_registry_version": "tools-v1"
+      },
+      "policy_snapshot": {
+        "tenant_id": "11111111-1111-1111-1111-111111111111",
+        "budget_caps": {
+          "max_turns": 8,
+          "step_budget": 1000,
+          "max_cost_krw": 100,
+          "max_input_tokens": 1000000,
+          "max_output_tokens": 16384,
+          "max_no_progress_turns": 20,
+          "max_repeated_tool_calls": 30,
+          "max_output_tokens_per_call": 2048
+        },
+        "review_model": null,
+        "allowed_tools": {
+          "handover": "R1",
+          "ask_owner": "R1",
+          "memory_edit": "R1",
+          "memory_query": "R0",
+          "memory_write": "R1",
+          "complete_case": "R1",
+          "memory_forget": "R1",
+          "record_result": "R1",
+          "manager_answer": "R1",
+          "schedule_check": "R1",
+          "manager_workflow": "R1",
+          "manager_open_task": "R1",
+          "manager_read_plan": "R1",
+          "manager_revise_plan": "R1",
+          "manager_store_query": "R1",
+          "manager_grant_context": "R0",
+          "manager_margin_compute": "R2",
+          "manager_document_search": "R1",
+          "manager_margin_evidence": "R0",
+          "manager_propose_intents": "R1",
+          "manager_schedule_context": "R0",
+          "manager_set_goal_outcome": "R1",
+          "manager_evaluate_decision": "R1",
+          "manager_inventory_context": "R0",
+          "manager_record_delegation": "R1",
+          "manager_refine_goal_outcome": "R1",
+          "manager_prepare_staff_contact": "R1",
+          "manager_change_task_interaction": "R1",
+          "manager_apportion_received_stock": "R1",
+          "manager_reallocate_pending_stock": "R1"
+        },
+        "snapshot_hash": "sha256:b0a0be07962fa25b3c001179d807eae2d73e287582f1afe28b97c99b4370adfb",
+        "allowed_models": [
+          "deepseek-v4-flash"
+        ],
+        "policy_version": "policy-v1",
+        "autonomy_limits": {
+          "max_subagents": 3,
+          "max_tool_calls": 8,
+          "max_tool_calls_per_day": 1000,
+          "max_notification_reminders": 2,
+          "notification_reminder_interval_seconds": 21600
+        },
+        "embedding_model": null,
+        "review_provider": null,
+        "revocation_epoch": 0,
+        "trace_policy_ref": "metrics-only-v1",
+        "forbidden_actions": [],
+        "allowed_a0_actions": [
+          "ask_owner",
+          "complete_case",
+          "handover",
+          "manager_answer",
+          "manager_apportion_received_stock",
+          "manager_change_task_interaction",
+          "manager_document_search",
+          "manager_evaluate_decision",
+          "manager_grant_context",
+          "manager_inventory_context",
+          "manager_margin_compute",
+          "manager_margin_evidence",
+          "manager_open_task",
+          "manager_prepare_staff_contact",
+          "manager_propose_intents",
+          "manager_read_plan",
+          "manager_reallocate_pending_stock",
+          "manager_record_delegation",
+          "manager_refine_goal_outcome",
+          "manager_revise_plan",
+          "manager_schedule_context",
+          "manager_set_goal_outcome",
+          "manager_store_query",
+          "manager_workflow",
+          "memory_edit",
+          "memory_forget",
+          "memory_query",
+          "memory_write",
+          "record_result",
+          "schedule_check"
+        ],
+        "embedding_provider": null,
+        "provider_allowlist": [
+          "deepseek"
+        ],
+        "approval_thresholds": {
+          "R3": "store_mgr",
+          "R4": "tenant",
+          "hitl_approval_timeout_ms": "259200000"
+        },
+        "tool_policy_version": "tool-policy:policy-v1",
+        "model_policy_version": "model-policy-v1",
+        "redaction_policy_ref": "redact-contact-v1",
+        "budget_policy_version": "budget-policy:policy-v1",
+        "delegation_policy_ref": "manager-internal-v1",
+        "tool_registry_version": "tools-v1",
+        "delegation_policy_hash": "e9c71a6ab21db38058b1824fb92743afd01a4356e76dca416fa70ce6b71d53a3",
+        "trace_retention_policy": {
+          "runtime": "trace_standard"
+        },
+        "approval_policy_version": "approval-policy:policy-v1",
+        "delegation_policy_version": 1,
+        "compiled_authorization_digest": "sha256:e9c71a6ab21db38058b1824fb92743afd01a4356e76dca416fa70ce6b71d53a3",
+        "data_classification_policy_ref": "manager-dc-v1"
+      },
+      "snapshot_schema_version": 4,
+      "execution_mode": "live",
+      "stop_requested_at": null,
+      "stop_reason": null,
+      "stop_requested_by": null,
+      "stop_requested_run_version": null,
+      "stop_consumed_at": null,
+      "workflow_pattern_id": null,
+      "workflow_declaration_ref": null,
+      "workflow_subject_ref": null,
+      "workflow_standard_refs": [],
+      "outer_failure_count": 0,
+      "outer_retry_policy": {
+        "retry_on": [
+          "provider_error",
+          "storage_error",
+          "timeout"
+        ],
+        "backoff_ms": 30000,
+        "max_retries": 3,
+        "backoff_multiplier": 2.0
+      },
+      "retry_not_before": null,
+      "last_failure": null,
+      "last_failure_at": null
+    }
+  ],
+  "app_ports_closed": {
+    "33381": true,
+    "33384": true
+  }
+}

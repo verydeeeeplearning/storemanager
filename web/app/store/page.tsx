@@ -7,12 +7,16 @@ import { GraceBanner } from '@/components/GraceBanner';
 import { Icon } from '@/components/Icon';
 import { NoStoreYet } from '@/components/NoStoreYet';
 import { Stat, StatGrid } from '@/components/ui/primitives';
-import { featureIcon, featureLabel, isUnlocked, unlockHint } from '@/lib/entitlements';
+import { featureIcon, featureLabel, featureSummary, isUnlocked, unlockHint } from '@/lib/entitlements';
 import { featureDestination } from '@/lib/feature-destinations';
 import { loadEntitlements } from '@/lib/onboarding-server';
 import { loadShellIdentity } from '@/lib/shell-identity';
 import { loadStoreContext } from '@/lib/store-context-server';
 import { SurfaceState } from '@/components/SurfaceState';
+import { ManagerMemoryPanel } from '@/components/ManagerMemoryPanel';
+import { ManagerInteractionDefault } from '@/components/ManagerTaskInteraction';
+import { getVerifiedIdentity } from '@/lib/auth';
+import { STORE_WORKFLOWS_PATH } from '@/lib/store-workflow';
 
 /**
  * 매장 — 기능 5+ 게이트 허브 (PLAN_49 M2 · 데모 `W-STORE` · `42` §1.1 탭3).
@@ -25,26 +29,66 @@ import { SurfaceState } from '@/components/SurfaceState';
  */
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: '매장' };
+export const metadata: Metadata = { title: '우리 가게' };
 
 export default async function StorePage() {
   // 🔒 **선택된 매장**이다. `stores[0]` 를 쓰면 다점포 점주가 2호점을 영원히 못 본다(`E0`).
-  const [identity, { status, selected: store }] = await Promise.all([
+  const [identity, { status, selected: store }, session] = await Promise.all([
     loadShellIdentity(),
     loadStoreContext(),
+    getVerifiedIdentity(),
   ]);
   const entitlements = store ? await loadEntitlements(store.id) : null;
   // 🔒 잠긴 것을 **한 번만** 센다. 요약과 카드가 각자 세면 둘이 갈릴 수 있다.
   const locked = (entitlements ?? []).filter((item) => !isUnlocked(item.state));
 
+  const groups = [
+    { label: '일상 운영', accepts: (code: string) => ['F01', 'F02', 'F03', 'F04'].includes(code) },
+    { label: '재고·수익·고객', accepts: (code: string) => ['F05', 'F07', 'F08', 'F09'].includes(code) },
+    { label: '지원·성장과 기타 기능', accepts: (code: string) => !['F01', 'F02', 'F03', 'F04', 'F05', 'F07', 'F08', 'F09'].includes(code) },
+  ];
+
   return (
     <AppShell
       active="store"
-      title="매장"
+      title="우리 가게"
       subtitle={store ? `${store.name} · 기능별 사용 범위` : '기능별 사용 범위'}
       identity={identity}
       banner={<GraceBanner status={status} />}
     >
+      {store && <nav className="store-section-links" aria-label="우리 가게 화면 안 이동">
+        <a href="#store-memory">매니저 설정</a>
+        {entitlements !== null && <a href="#store-features">기능 목록</a>}
+      </nav>}
+      {store && entitlements !== null && (
+          <section className="hub-summary" aria-label="기능 사용 범위 요약">
+            <StatGrid>
+              <Stat label="전체 기능" value={`${entitlements.length}개`} />
+              <Stat
+                label="사용 가능"
+                value={`${entitlements.length - locked.length}개`}
+              />
+              {/* 🔒 **0건에 안내를 달지 않는다.** "자물쇠를 누르면 해제 조건이 보입니다" 를
+                  잠김 0개 옆에 두면, 없는 자물쇠를 찾게 만든다. 색도 마찬가지다 —
+                  0을 빨갛게 칠하면 아무 일 없는 화면이 경고처럼 보인다. */}
+              <Stat
+                label="잠김"
+                value={`${locked.length}개`}
+                detail={locked.length > 0 ? '카드에 해제 조건이 적혀 있습니다' : undefined}
+                tone={locked.length > 0 ? 'urgent' : 'default'}
+              />
+            </StatGrid>
+          </section>
+      )}
+      {store && <section id="store-memory" className="workspace-store-context" aria-label="매니저의 매장 설정">
+        <h2>매니저와 운영하기</h2>
+        <p>이 매장의 진행 방식과 매니저가 기억한 내용을 확인합니다.</p>
+        <Link className="button secondary" href={STORE_WORKFLOWS_PATH}>업무 방식 만들기·수정</Link>
+        <Link className="button secondary" href="/settings/policy">자동 처리 권한</Link>
+        <ManagerInteractionDefault key={`default:${session?.tenantId}:${session?.actorId}:${store.id}`} storeId={store.id} />
+        {session?.role === 'owner' || session?.role === 'hq_admin' ? <ManagerMemoryPanel
+          key={`memory:${session.tenantId}:${session.actorId}:${store.id}`} store={{ id: store.id, name: store.name }} /> : null}
+      </section>}
       {!store ? (
         <NoStoreYet>
           등록 진행에서 매장을 먼저 등록해 주세요.
@@ -66,27 +110,16 @@ export default async function StorePage() {
           {/* 🔴 목록을 읽기 전에 **전체 그림**을 준다. 열 줄을 세어야 "몇 개가 잠겼나"를
               알 수 있던 것이 이 화면의 단조로움이었다. 여기 숫자는 지어내지 않는다 —
               서버가 준 `entitlements` 를 셀 뿐이다. */}
-          <section className="hub-summary" aria-label="기능 사용 범위 요약">
-            <StatGrid>
-              <Stat label="전체 기능" value={`${entitlements.length}개`} />
-              <Stat
-                label="사용 가능"
-                value={`${entitlements.length - locked.length}개`}
-              />
-              {/* 🔒 **0건에 안내를 달지 않는다.** "자물쇠를 누르면 해제 조건이 보입니다" 를
-                  잠김 0개 옆에 두면, 없는 자물쇠를 찾게 만든다. 색도 마찬가지다 —
-                  0을 빨갛게 칠하면 아무 일 없는 화면이 경고처럼 보인다. */}
-              <Stat
-                label="잠김"
-                value={`${locked.length}개`}
-                detail={locked.length > 0 ? '카드에 해제 조건이 적혀 있습니다' : undefined}
-                tone={locked.length > 0 ? 'urgent' : 'default'}
-              />
-            </StatGrid>
-          </section>
-          <ul className="hub-grid">
-            {entitlements.map((item) => {
+          <h2 id="store-features">기능 목록</h2>
+          {groups.map((group) => {
+            const items = entitlements.filter((item) => group.accepts(item.feature));
+            if (!items.length) return null;
+            return <section className="hub-group" key={group.label} aria-label={group.label}>
+            <h2>{group.label}</h2>
+            <ul className="hub-grid">
+            {items.map((item) => {
               const hint = unlockHint(item.state);
+              const summary = featureSummary(item.feature);
               const unlocked = isUnlocked(item.state);
               // 🔒 **열렸을 때만 링크한다.** 잠긴 기능에 링크를 달면 눌러서 들어간 뒤
               //    다시 잠금 문구를 보게 된다 — 해제 조건은 여기서 이미 말했다.
@@ -111,17 +144,20 @@ export default async function StorePage() {
                   <span className={`state-badge state-badge--${unlocked ? 'done' : 'wait'}`}>
                     {unlocked ? '사용 가능' : '잠김'}
                   </span>
-                  {destination && <p className="hub-card-desc">{destination.where}</p>}
+                  {summary && <p className="hub-card-desc">{summary}</p>}
                   {/* 🔒 해제 조건을 **숨기지 않는다**. 자물쇠만 그리면 왜 잠겼는지 모른다. */}
                   {hint && <p className="hub-card-lock">{BLOCKED} {hint}</p>}
                 </li>
               );
             })}
           </ul>
+          </section>;
+          })}
         </>
       )}
       {/* 🔴 A8 — 성장 계열 심화 화면(`/api/growth/*`)으로 들어가는 문. */}
       <DeepSurfaceLinks hub="store" />
+
     </AppShell>
   );
 }

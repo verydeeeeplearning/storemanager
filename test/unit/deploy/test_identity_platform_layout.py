@@ -15,7 +15,7 @@
 `issuer` 만 소유한다.
 
 ⚠️ `client_id` 는 다르다. 카카오 REST API 키와 네이버 Client ID 는 인가 요청 URL 에 그대로
-실려 나가는 **식별자**이지 비밀이 아니다. 그래서 `terraform.tfvars` 에 두고 추적한다.
+실려 나가는 **식별자**이지 비밀이 아니다. 그래서 `terraform.tfvars.example` 에 두고 추적한다.
 
 ## 이 파일이 검증하지 **못하는** 것
 

@@ -1,0 +1,237 @@
+[
+  {
+    "name": "concierge-paused",
+    "run_id": "01a19fba-331b-78e2-8a4c-caf78655d168",
+    "status": "success",
+    "events": 14,
+    "spans": 7,
+    "model_calls": 1,
+    "tools": [],
+    "errors": [
+      "(Interrupt(value={'action_requests': [{'name': 'agent_execute', 'args': {'action': 'synthetic', 'detail': 'local fake only', 'store_id': 'forged'}, 'description': \"Tool execution requires approval\\n\\nTool: agent_execute\\nArgs: {'action': 'synthetic', 'detail': 'local fake only', 'store_id': 'forged'}\"}], 'review_configs': [{'action_name': 'agent_execute', 'allowed_decisions': ['approve', 'edit', 'reject']}]}, id='943426ea2fedfaac19d778b619bbbafb'),)"
+    ],
+    "root_end": 1,
+    "checkpoint": {
+      "checkpoint_id": "1f1d7416-d88a-6aad-8004-25af1a928eff",
+      "thread_id": "01a19fba-3319-7371-a1aa-bdf2fe155b8a",
+      "checkpoint_ns": ""
+    }
+  },
+  {
+    "name": "concierge-resumed",
+    "run_id": "01a19fba-3745-7331-a26c-4e2607d48eab",
+    "status": "success",
+    "events": 22,
+    "spans": 11,
+    "model_calls": 1,
+    "tools": [
+      {
+        "name": "agent_execute",
+        "arguments": {
+          "action": "synthetic",
+          "detail": "local fake only",
+          "store_id": "44444444-4444-4444-8444-444444444444"
+        }
+      }
+    ],
+    "errors": [],
+    "root_end": 1,
+    "checkpoint": {
+      "checkpoint_id": "1f1d7416-e369-6bd9-800c-d2d871b8ebef",
+      "thread_id": "01a19fba-3319-7371-a1aa-bdf2fe155b8a",
+      "checkpoint_ns": ""
+    }
+  },
+  {
+    "name": "concierge-second-resume",
+    "run_id": "01a19fba-3bbd-73a3-a257-3376a98e849b",
+    "status": "success",
+    "events": 2,
+    "spans": 1,
+    "model_calls": 0,
+    "tools": [],
+    "errors": [],
+    "root_end": 1,
+    "checkpoint": {
+      "checkpoint_id": "1f1d7416-e369-6bd9-800c-d2d871b8ebef",
+      "thread_id": "01a19fba-3319-7371-a1aa-bdf2fe155b8a",
+      "checkpoint_ns": ""
+    }
+  },
+  {
+    "name": "dossier-forged-input",
+    "run_id": "01a19fba-43e0-7eb3-ac22-bf3402161ccc",
+    "status": "error",
+    "events": 4,
+    "spans": 2,
+    "model_calls": 0,
+    "tools": [],
+    "errors": [
+      "dossier input disagrees with its frozen context projection"
+    ],
+    "root_end": 0,
+    "checkpoint": {
+      "checkpoint_id": "1f1d7417-016e-6c4d-8000-80fb5e3977e7",
+      "thread_id": "01a19fba-43d6-70d3-8f77-3db2981917d4",
+      "checkpoint_ns": ""
+    }
+  },
+  {
+    "name": "dossier",
+    "run_id": "01a19fba-3fde-7d42-9315-f599dfae1b4f",
+    "status": "success",
+    "events": 12,
+    "spans": 6,
+    "model_calls": 1,
+    "tools": [],
+    "errors": [],
+    "root_end": 1,
+    "checkpoint": {
+      "checkpoint_id": "1f1d7416-f77d-66fc-8004-ce9309617bf6",
+      "thread_id": "01a19fba-3fd3-7b61-b7d4-fe968a7858f7",
+      "checkpoint_ns": ""
+    }
+  },
+  {
+    "name": "failure",
+    "run_id": "01a19fba-50e8-7cb2-853b-86c9b11745d2",
+    "status": "error",
+    "events": 18,
+    "spans": 9,
+    "model_calls": 1,
+    "tools": [],
+    "errors": [
+      "synthetic model failure"
+    ],
+    "root_end": 0,
+    "checkpoint": {
+      "checkpoint_id": "1f1d7417-2140-6585-8006-b7d315e64f7a",
+      "thread_id": "01a19fba-50e6-73b2-aac4-08e0f7017d85",
+      "checkpoint_ns": ""
+    }
+  },
+  {
+    "name": "manager",
+    "run_id": "01a19fba-2a47-72b3-8723-87f6a6d6245c",
+    "status": "success",
+    "events": 34,
+    "spans": 17,
+    "model_calls": 2,
+    "tools": [
+      {
+        "name": "retrieve_criteria",
+        "arguments": {
+          "store_id": "44444444-4444-4444-8444-444444444444"
+        }
+      }
+    ],
+    "errors": [],
+    "root_end": 1,
+    "checkpoint": {
+      "checkpoint_id": "1f1d7416-c3d8-6b46-800d-45916bed0547",
+      "thread_id": "01a19fba-2a43-7371-87c3-e68c7fd3691a",
+      "checkpoint_ns": ""
+    }
+  },
+  {
+    "name": "patrol",
+    "run_id": "01a19fba-2f5b-73d2-8cc7-f07d878ff366",
+    "status": "success",
+    "events": 28,
+    "spans": 14,
+    "model_calls": 2,
+    "tools": [
+      {
+        "name": "retrieve_criteria",
+        "arguments": {
+          "store_id": "44444444-4444-4444-8444-444444444444"
+        }
+      }
+    ],
+    "errors": [],
+    "root_end": 1,
+    "checkpoint": {
+      "checkpoint_id": "1f1d7416-ce42-65db-800a-7d14aba3d979",
+      "thread_id": "01a19fba-2f5a-7222-a8a7-c7aed3c2df49",
+      "checkpoint_ns": ""
+    }
+  },
+  {
+    "name": "recovery",
+    "run_id": "01a19fba-5543-7fe3-8995-6efd32cb071b",
+    "status": "success",
+    "events": 34,
+    "spans": 17,
+    "model_calls": 2,
+    "tools": [
+      {
+        "name": "retrieve_criteria",
+        "arguments": {
+          "store_id": "44444444-4444-4444-8444-444444444444"
+        }
+      }
+    ],
+    "errors": [],
+    "root_end": 1,
+    "checkpoint": {
+      "checkpoint_id": "1f1d7417-2c8e-6205-8015-ef3e1b69ff08",
+      "thread_id": "01a19fba-50e6-73b2-aac4-08e0f7017d85",
+      "checkpoint_ns": ""
+    }
+  },
+  {
+    "name": "replay-reused-grant",
+    "run_id": "01a19fba-4cbf-7910-b275-9e46b32a4958",
+    "status": "error",
+    "events": 0,
+    "spans": 1,
+    "model_calls": 0,
+    "tools": [],
+    "errors": [],
+    "root_end": 0,
+    "checkpoint": {
+      "checkpoint_id": "1f1d7417-0cb0-66b6-800d-35f8ba7705a4",
+      "thread_id": "01a19fba-47f7-7982-bf73-0bc5f151636e",
+      "checkpoint_ns": ""
+    }
+  },
+  {
+    "name": "replay",
+    "run_id": "01a19fba-47fa-7393-b0e4-a6e8682ba038",
+    "status": "success",
+    "events": 34,
+    "spans": 17,
+    "model_calls": 2,
+    "tools": [
+      {
+        "name": "manager_margin_evidence",
+        "arguments": "{}"
+      }
+    ],
+    "errors": [],
+    "root_end": 1,
+    "checkpoint": {
+      "checkpoint_id": "1f1d7417-0cb0-66b6-800d-35f8ba7705a4",
+      "thread_id": "01a19fba-47f7-7982-bf73-0bc5f151636e",
+      "checkpoint_ns": ""
+    }
+  },
+  {
+    "name": "stop",
+    "run_id": "01a19fba-59c7-7741-b28d-623929672cb2",
+    "status": "error",
+    "events": 22,
+    "spans": 11,
+    "model_calls": 1,
+    "tools": [],
+    "errors": [
+      "synthetic authority stopped"
+    ],
+    "root_end": 0,
+    "checkpoint": {
+      "checkpoint_id": "1f1d7417-378b-6382-8008-d6caf31f9305",
+      "thread_id": "01a19fba-59c5-7891-b778-648f27f06f0a",
+      "checkpoint_ns": ""
+    }
+  }
+]

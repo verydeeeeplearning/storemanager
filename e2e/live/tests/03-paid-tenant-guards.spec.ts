@@ -45,7 +45,7 @@ test('결제를 마친 뒤 새 매장은 지도 미확정으로 거절된다 —
   await page.goto('/onboarding');
   await page.getByLabel('상호').fill(STORE);
   await page.getByLabel('주소').fill(ADDRESS);
-  await page.getByRole('button', { name: '매장 등록' }).click();
+  await page.getByRole('button', { name: '매장 추가' }).click();
   await expect(page.getByRole('link', { name: STORE })).toBeVisible({ timeout: 15_000 });
 
   const card = page.locator('.reg-row').filter({ hasText: STORE });
@@ -55,7 +55,7 @@ test('결제를 마친 뒤 새 매장은 지도 미확정으로 거절된다 —
   // 결제는 이미 됐으므로 화면이 대는 사유는 지도뿐이다.
   await expect(card.getByRole('button', { name: '등록 확정' })).toBeDisabled();
   await expect(card).toContainText('지도에서 위치를 먼저 확정해 주세요');
-  await expect(card).not.toContainText('결제를 등록하면 확정됩니다');
+  await expect(card).not.toContainText('결제를 등록한 뒤 확정할 수 있습니다');
 
   /**
    * 🔒 **이제 백엔드의 지도 검사가 처음으로 발화한다.** 여기가 열려 있으면 결제만 마친

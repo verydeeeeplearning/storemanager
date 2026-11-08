@@ -1,0 +1,9 @@
+import json
+import sys
+from pathlib import Path
+from langgraph_api.cli import run_server
+
+config = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
+run_server(host='127.0.0.1', port=20288, graphs=config['graphs'], env=config['env'],
+           auth=config['auth'], http=config['http'], checkpointer=config['checkpointer'],
+           disable_persistence=True, open_browser=False, reload=False)

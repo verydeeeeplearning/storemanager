@@ -1,0 +1,48 @@
+{
+  "created_at": "2026-10-18T18:05:06.092517+00:00",
+  "boundary": "static current W source/contract inspection only; full gate59951 continues; no source change, PG test, Case, Agent, model or provider execution",
+  "observations": [
+    {
+      "source": "src/infrastructure/agents/tools/manager_propose_intents.py",
+      "fact": "Model declaration currently exposes only F03/F05/F06/F07 plus optional inventory demand, business date and text completion conditions; tax objective is absent."
+    },
+    {
+      "source": "src/domain/entities/manager_intent.py",
+      "fact": "Accepted payload validates capability catalog ownership, a bounded immutable completion contract and structured tool arguments."
+    },
+    {
+      "source": "src/infrastructure/persistence/autonomous_manager_intents.py",
+      "fact": "Draft creation reads and freezes current source projection before constructing the payload; its capability and result fact currently follow the feature-only route."
+    },
+    {
+      "source": "src/infrastructure/persistence/autonomous_manager_intents.py",
+      "fact": "Nonempty text completion conditions on a non-recurring task set human_attestation_required; a tax receipt condition cannot be implemented merely by adding another text condition."
+    },
+    {
+      "source": "src/infrastructure/runtime/manager_work_sources.py",
+      "fact": "Current manager source requires current on-behalf authority and a supported feature; the frozen source projection and its privacy must be adapted together with tax intake."
+    },
+    {
+      "source": "src/infrastructure/persistence/manager_agent_followups.py",
+      "fact": "Completion evidence currently selects MANAGER_RESULT_FACTS by feature; a prepared or received tax packet needs its own verified evidence path."
+    },
+    {
+      "source": "docs/release/plan71/feature-work-packages.md",
+      "fact": "P71-F027 is declared new_contract with MON-01/P69-W02/SMB/PLUS source ids; F05 billing access is not by itself a native tax workload registration."
+    }
+  ],
+  "next_required_scope": "extend the existing capability binding/catalog, typed intake/objective, purpose-safe source, transaction-bound delegated tools and result verifier together; preserve old routes and do not add a registration-only support claim or per-task owner confirmation for machine-verifiable receipts",
+  "source_sha256": {
+    "src/infrastructure/agents/tools/manager_propose_intents.py": "05f4b9280a0adf04647757ef0ebf1ac3bd64f14c4073f92867bce118ef705ddc",
+    "src/domain/entities/autonomous_manager_intents.py": "ecbb1f30419710866f9fe3eb10128c1d33a1057492ba10dce39406cfb8b0a4e4",
+    "src/domain/entities/manager_intent.py": "9a60c4e8cf9cf54d831cfd3a9b926d1be04e33622cb2512eb8b44cceca82ffaf",
+    "src/domain/services/manager_capability_bindings.py": "eb66e1799c6fa7c0c52fcff9dc69c562d4227f935751e6e2383fc6000923f511",
+    "src/domain/services/capability_catalog.py": "9aa2f5c95e6c13ac940d18b964db628f1fa2894956aac9b48d705abbf0b8f227",
+    "src/infrastructure/persistence/autonomous_manager_intents.py": "01178702143177f1b84c3fff0dff6be3642d5eeae906de8db8972f864e626a73",
+    "src/infrastructure/runtime/manager_work_sources.py": "10810e4878a24c3e3dec9835af8bb8a024fc44ad8bb0f866feb9fdf05d73c4f4",
+    "src/infrastructure/runtime/manager_instructions.py": "2faf7739196d649ee3bd0a8c468601acd77cc979ae6c55e3ee0621ebfa0e0ef1",
+    "src/infrastructure/persistence/manager_agent_followups.py": "868fa6d5906f1b89bbd70ad43dafd9ea5fb2a31ec640d96ac074bd09af9e1943",
+    "docs/release/plan71/feature-work-packages.md": "bf954bbdb5d10ff85f2cd931f96fab0ef2fb558f6f5209e264d3258dc24042b3",
+    "docs/design/adlc-engine-feature-inventory-20261010.json": "4b4b2a7b1397f1734b2e8e339d1bee230478c8f3e40d8109301b96705ecc88c2"
+  }
+}

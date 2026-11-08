@@ -1,0 +1,96 @@
+{
+  "paused": {
+    "run_id": "b18e4682-d5fc-4316-a467-f10f25524068",
+    "delivery": "submitted",
+    "thread_id": "1188d732-d124-5f6d-9cfc-27362a88257b",
+    "stopped": false,
+    "native_run_id": "01a1a129-8e03-7ec2-a79b-c7a7a542c174",
+    "native_status": "success",
+    "next": [
+      "HumanInTheLoopMiddleware.after_model"
+    ],
+    "tasks": [
+      {
+        "id": "b2ab0f62-0526-fcbe-f998-a9baf4884d6a",
+        "name": "HumanInTheLoopMiddleware.after_model",
+        "path": [
+          "__pregel_pull",
+          "HumanInTheLoopMiddleware.after_model"
+        ],
+        "error": null,
+        "interrupts": [
+          {
+            "id": "3b4594fb6bed37c4761c233ff0b3da58",
+            "value": {
+              "action_requests": [
+                {
+                  "name": "agent_execute",
+                  "args": {
+                    "action": "synthetic",
+                    "detail": "fake only"
+                  },
+                  "description": "Tool execution requires approval\n\nTool: agent_execute\nArgs: {'action': 'synthetic', 'detail': 'fake only'}"
+                }
+              ],
+              "review_configs": [
+                {
+                  "action_name": "agent_execute",
+                  "allowed_decisions": [
+                    "approve",
+                    "edit",
+                    "reject"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "checkpoint": null,
+        "state": null,
+        "result": null
+      }
+    ],
+    "messages": [
+      {
+        "content": "synthetic",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "human",
+        "name": null,
+        "id": "e872fb2b-79eb-4b97-9c43-b07390f93a31"
+      },
+      {
+        "content": "",
+        "additional_kwargs": {
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        },
+        "response_metadata": {},
+        "type": "ai",
+        "name": null,
+        "id": "lc_run--01a1a129-9274-78f2-a836-2b47f504401c-0",
+        "tool_calls": [
+          {
+            "name": "agent_execute",
+            "args": {
+              "action": "synthetic",
+              "detail": "fake only"
+            },
+            "id": "call-1",
+            "type": "tool_call"
+          }
+        ],
+        "invalid_tool_calls": [],
+        "usage_metadata": null
+      }
+    ],
+    "structured_response": null
+  },
+  "receipt": {
+    "run_id": "b18e4682-d5fc-4316-a467-f10f25524068",
+    "stop_requested": true,
+    "effects_rolled_back": false
+  },
+  "cancel_consumed": true,
+  "resume_status": 404
+}

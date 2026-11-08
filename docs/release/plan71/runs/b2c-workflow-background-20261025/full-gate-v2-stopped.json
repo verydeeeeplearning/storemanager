@@ -1,0 +1,19 @@
+{
+  "reason": "Actual mobile result navigation reveals empty restored workflow draft blocking result area and operational UUID source text; stop before narrowly fixing result presentation. No test failure observed in v2.",
+  "process_ids": [
+    52360,
+    35232,
+    45716,
+    79340,
+    46880,
+    49772,
+    53676,
+    7516,
+    46836,
+    81536,
+    21056,
+    76092,
+    27132
+  ],
+  "stopped_at": "2026-10-25T01:17:39.0208260Z"
+}

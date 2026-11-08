@@ -1,0 +1,57 @@
+{
+  "created_at": "2026-10-18T17:27:35.174534+00:00",
+  "packages": {
+    "langchain": "1.3.15",
+    "langchain-core": "1.5.4",
+    "langgraph": "1.2.11",
+    "deepagents": "0.7.5"
+  },
+  "tool_runtime_fields": [
+    "state",
+    "context",
+    "config",
+    "stream_writer",
+    "tool_call_id",
+    "store",
+    "tools",
+    "execution_info",
+    "server_info"
+  ],
+  "graph_runtime_fields": [
+    "context",
+    "store",
+    "stream_writer",
+    "heartbeat",
+    "previous",
+    "execution_info",
+    "server_info",
+    "control"
+  ],
+  "model_visible_schema": {
+    "description": "Return a synthetic reference; this probe is never invoked.",
+    "properties": {
+      "reference": {
+        "title": "Reference",
+        "type": "string"
+      }
+    },
+    "required": [
+      "reference"
+    ],
+    "title": "probe",
+    "type": "object"
+  },
+  "source_sha256": {
+    "docs/specs/data-classification.md": "b8399ada5d5b321a4fec95dc1326a3d005b3d0ab8fb4e4611da9c4f2d8490074",
+    "src/domain/services/manager_workload_catalog.py": "13bbb9209a8e0af8b7260db7265d83ab03380e46d07a503f2e0c4ca7b72f1330",
+    "src/domain/interfaces/ports/tax_handoff.py": "c0d73bac14692dba274e9b98b5ff91186e46e642518f11d4b4e588ed6fb9c42b",
+    "src/domain/interfaces/ports/sense.py": "50890a171cbfe8665a8e1a1e816f307a21f8222e24631346d64260bca7ba2d4d",
+    "src/infrastructure/agents/context.py": "7d19b884bffd9d739a55f9763dcbf5e1ec888fe46e24dea3a48268453ac05a57",
+    "src/infrastructure/agents/tools/manager_inventory.py": "c3b0f7fd68a4d0651269dab8d21e61bca4185f4e87a12d91fe91fb2143194230",
+    "src/infrastructure/persistence/manager_derived_tasks.py": "6324b26fef622f4f97ba5401af1734a35f6909b82d5da65809386601b86ed674",
+    "src/infrastructure/persistence/tax_handoff_packets.py": "dfab3d9f5f0a5874d9c9913d38d4d90f194467b1a25937cf7c87a3c5dd1ca082",
+    "src/infrastructure/composition/manager_agent.py": "634f6a47d0a57928bfbfb201b51adeaf44687657c3dba87c442776afc6a1b860"
+  },
+  "official_reference": "https://docs.langchain.com/oss/python/langchain/tools",
+  "boundary": "API construction only; no tool invocation, ToolNode injection, Agent, model, PG, exporter or provider execution; not actual Agent acceptance"
+}

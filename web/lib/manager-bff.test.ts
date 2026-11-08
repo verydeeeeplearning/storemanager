@@ -357,6 +357,104 @@ describe('manager BFF boundary', () => {
       .toBeNull();
   });
 
+  it('🔒 session evidence never carries a judgment or a confidence from the browser', () => {
+    const photo = {
+      expectedVersion: 3,
+      evidenceRef: 'manual-check:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      kind: 'photo',
+      targetStatus: 'uncertain',
+      deterministicCheckRefs: [],
+      purpose: 'operation_evidence',
+    };
+    // 사진은 서버가 보관한 해시·시각을 쓰므로 둘 없이 통과한다.
+    expect(featureMutation('operation-evidence', photo)).toEqual(photo);
+    expect(featureMutation('operation-evidence', { ...photo, visionConfidence: 0.95 })).toBeNull();
+    expect(featureMutation('operation-evidence', { ...photo, visionJudgmentRef: 'vision:made-up' })).toBeNull();
+    expect(
+      featureMutation('operation-evidence', {
+        ...photo,
+        kind: 'acknowledgment',
+        observedAt: '2026-07-14T09:00:00+09:00',
+        contentSha256: 'b'.repeat(64),
+      }),
+    ).not.toBeNull();
+  });
+
+  it('🔒 a photo decision carries only the manager verdict, a note and a key', () => {
+    const decision = {
+      expectedVersion: 4,
+      evidenceRef: 'manual-check:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      decision: 'pass',
+      idempotencyKey: 'decision-0001',
+    };
+    expect(featureMutation('operation-evidence-decision', decision)).toEqual(decision);
+    expect(featureMutation('operation-evidence-decision', { ...decision, note: '온도계가 읽힙니다.' }))
+      .not.toBeNull();
+    expect(featureMutation('operation-evidence-decision', { ...decision, decision: 'approved' })).toBeNull();
+    expect(featureMutation('operation-evidence-decision', { ...decision, visionConfidence: 1 })).toBeNull();
+    expect(featureMutation('operation-evidence-decision', { ...decision, judgedBy: 'owner' })).toBeNull();
+  });
+
+  it('🔒 opening a missing attendance record names only the shift, never the staff or the date', () => {
+    const body = {
+      storeId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      shiftId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    };
+    expect(featureMutation('attendance-open-record', body)).toEqual(body);
+    expect(featureMutation('attendance-open-record', { ...body, staffId: 'someone' })).toBeNull();
+    expect(featureMutation('attendance-open-record', { ...body, workDate: '2026-06-01' })).toBeNull();
+    expect(featureMutation('attendance-open-record', { ...body, status: 'late' })).toBeNull();
+    expect(featureMutation('attendance-open-record', { storeId: body.storeId })).toBeNull();
+  });
+
+  it('accepts a clock-session close with only the time, break and reason', () => {
+    const body = {
+      storeId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      actualOut: '2026-06-24T16:00:00+09:00',
+      breakMinutes: 30,
+      reason: '퇴근을 누르지 못했다고 직원이 알려 왔습니다',
+    };
+    expect(featureMutation('attendance-close-session', body)).toEqual(body);
+    expect(featureMutation('attendance-close-session', { ...body, earlyLeaveReason: '몸이 안 좋았습니다' })).not.toBeNull();
+    expect(featureMutation('attendance-close-session', { ...body, staffId: 'someone' })).toBeNull();
+    expect(featureMutation('attendance-close-session', { ...body, workDate: '2026-06-01' })).toBeNull();
+    expect(featureMutation('attendance-close-session', { ...body, actualOut: '2026-06-24T16:00:00' })).toBeNull();
+    expect(featureMutation('attendance-close-session', { ...body, reason: '' })).toBeNull();
+    expect(featureMutation('attendance-close-session', { storeId: body.storeId })).toBeNull();
+  });
+
+  it('accepts a vacancy selection and revision draft with only their ids', () => {
+    expect(featureMutation('vacancy-selection', { candidate_id: 'staff-b', idempotency_key: 'select:1' })).not.toBeNull();
+    expect(featureMutation('vacancy-selection', { candidate_id: 'staff-b', idempotency_key: 'k', tenant_id: 't' })).toBeNull();
+    expect(featureMutation('vacancy-selection', { candidate_id: '', idempotency_key: 'k' })).toBeNull();
+    const id = '22222222-2222-4222-8222-222222222222';
+    expect(featureMutation('vacancy-revision-draft', { selection_proposal_id: id })).toEqual({ selection_proposal_id: id });
+    expect(featureMutation('vacancy-revision-draft', { selection_proposal_id: id, staff_id: 'x' })).toBeNull();
+    expect(featureMutation('vacancy-revision-draft', { selection_proposal_id: 'not-a-uuid' })).toBeNull();
+    expect(featureMutation('vacancy-revision-draft', { assignments: [] })).toBeNull();
+  });
+
+  it('accepts a staffing demand only with valid slots and no browser authority', () => {
+    const body = {
+      store_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      expected_version: 0,
+      idempotency_key: 'demand:1',
+      slots: [{ weekday: 1, start_minute: 600, end_minute: 840, required: 2 }],
+    };
+    expect(featureMutation('staffing-demand', body)).toEqual(body);
+    expect(featureMutation('staffing-demand', { ...body, slots: [] })).toBeNull();
+    expect(featureMutation('staffing-demand', { ...body, tenant_id: 'tenant-b' })).toBeNull();
+    for (const bad of [
+      { weekday: 0 }, { weekday: 8 }, { start_minute: -1 }, { end_minute: 1441 },
+      { end_minute: 0 }, { required: 0 }, { required: 101 }, { required: 1.5 },
+    ]) {
+      expect(featureMutation('staffing-demand', { ...body, slots: [{ ...body.slots[0], ...bad }] })).toBeNull();
+    }
+    expect(featureMutation('staffing-demand', {
+      ...body, slots: [{ ...body.slots[0], note: 'x' }],
+    })).toBeNull();
+  });
+
   it('accepts only exact feature mutation bodies and rejects browser authority', () => {
     const version = { expectedVersion: 2, reasonRef: 'reason:manager-review' };
     expect(featureMutation('operation-waive', version)).toEqual(version);

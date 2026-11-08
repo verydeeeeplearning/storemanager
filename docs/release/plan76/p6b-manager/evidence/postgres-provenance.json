@@ -1,0 +1,7 @@
+{
+  "url": "https://get.enterprisedb.com/postgresql/postgresql-16.15-1-windows-x64-binaries.zip",
+  "sha256": "25e6fcdfb8caec38691bf461125e7564508760666f7b8e5dc6a5f0818f58f81e",
+  "data_directory": "C:\\Users\\aquap\\.codex\\worktrees\\plan70-phase6\\\ub0b4 \uac00\uac8c \ub9e4\ub2c8\uc800\\tmp\\plan76-p6b-manager-20261104\\pgdata",
+  "port": 20489,
+  "database": "storeos_plan76_manager_eval"
+}

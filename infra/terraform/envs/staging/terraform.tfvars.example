@@ -1,0 +1,19 @@
+# Definition/example only. Use newly approved targets; do not copy a retired project.
+provision      = false
+project_id     = ""
+project_number = ""
+approval = {
+  gcp_contact     = false
+  resource_create = false
+  budget_ref      = ""
+  trial_ref       = ""
+  expires_at      = ""
+}
+allow_cleanup = false
+runtime = {
+  enabled           = false
+  migration_enabled = false
+  execution_enabled = false
+  # Fill immutable image, review references and numeric secret versions after qualification.
+  # Secret VALUES never belong in Terraform input/state.
+}

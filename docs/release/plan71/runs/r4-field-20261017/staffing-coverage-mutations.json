@@ -1,0 +1,108 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 20,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "equal_cover_counted_as_missing",
+      "file": "src/domain/services/staffing_coverage.py",
+      "detected": true,
+      "tests": 20,
+      "failed_tests": [
+        "test_a_fully_covered_slot_has_no_shortfall",
+        "test_partial_cover_splits_the_slot_into_the_missing_parts",
+        "test_an_assignment_across_midnight_covers_both_days",
+        "test_each_weekday_slot_is_judged_on_its_own_date",
+        "test_instants_are_compared_in_absolute_time_not_by_offset"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "different_shortfalls_merged",
+      "file": "src/domain/services/staffing_coverage.py",
+      "detected": false,
+      "tests": 20,
+      "failed_tests": [],
+      "setup_errors": []
+    },
+    {
+      "mutation": "adjacent_equal_not_merged",
+      "file": "src/domain/services/staffing_coverage.py",
+      "detected": true,
+      "tests": 20,
+      "failed_tests": [
+        "test_adjacent_segments_with_the_same_shortfall_are_merged"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "spans_not_clipped_to_slot",
+      "file": "src/domain/services/staffing_coverage.py",
+      "detected": true,
+      "tests": 20,
+      "failed_tests": [
+        "test_a_fully_covered_slot_has_no_shortfall",
+        "test_one_person_for_two_required_leaves_one_missing_for_the_whole_slot"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "partial_overlap_ignored",
+      "file": "src/domain/services/staffing_coverage.py",
+      "detected": true,
+      "tests": 20,
+      "failed_tests": [
+        "test_partial_cover_splits_the_slot_into_the_missing_parts",
+        "test_adjacent_segments_with_the_same_shortfall_are_merged"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "coverage_needs_full_segment_off",
+      "file": "src/domain/services/staffing_coverage.py",
+      "detected": false,
+      "tests": 20,
+      "failed_tests": [],
+      "setup_errors": []
+    },
+    {
+      "mutation": "adjacent_slots_called_overlap",
+      "file": "src/domain/services/staffing_coverage.py",
+      "detected": true,
+      "tests": 20,
+      "failed_tests": [
+        "test_accepts_non_overlapping_slots"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "overlap_not_detected",
+      "file": "src/domain/services/staffing_coverage.py",
+      "detected": true,
+      "tests": 20,
+      "failed_tests": [
+        "test_rejects_overlapping_slots_on_the_same_weekday"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "headcount_upper_bound_off",
+      "file": "src/domain/services/staffing_coverage.py",
+      "detected": true,
+      "tests": 20,
+      "failed_tests": [
+        "test_rejects_out_of_range_slots[slot7]"
+      ],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/domain/services/staffing_coverage.py": "449b601196e789a9bc15b033ded02e4faf4d1d684ae2c89ab9b17463c02f131e",
+    "test/unit/domain/test_staffing_coverage.py": "a7a34a5fdc80da9946c6de77ae5c4a4cb817513eec62b4b230f9dc00d503ce91"
+  }
+}

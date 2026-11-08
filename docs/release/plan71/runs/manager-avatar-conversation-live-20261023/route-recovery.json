@@ -1,0 +1,100 @@
+{
+  "updated_routes": 6,
+  "before": {
+    "at": "2026-10-23T08:55:58.621272+00:00",
+    "runs": [
+      {
+        "run_id": "f2f0f5ff-060d-5996-b72f-df8602c086da",
+        "status": "completed",
+        "capability": "mgr01"
+      },
+      {
+        "run_id": "641d765f-2bc2-51cd-8b71-9ca67a0acb64",
+        "status": "failed",
+        "capability": "mgr01"
+      },
+      {
+        "run_id": "c78568a6-5226-5b0d-9c52-4651b1d1ae1a",
+        "status": "policy_denied",
+        "capability": "mgr01"
+      },
+      {
+        "run_id": "3bac4c6c-d03b-5ca8-aaf6-e290d1b748e8",
+        "status": "completed",
+        "capability": "mgr01"
+      }
+    ],
+    "cases": [
+      {
+        "case_id": "e3c8a911-5048-56a1-a96c-8d43fabe997c",
+        "title": "맡긴 업무",
+        "lifecycle": "resolved",
+        "version": 7
+      }
+    ],
+    "messages": {
+      "n": 3
+    },
+    "budget": {
+      "monthly_model_budget_krw": 1000
+    },
+    "costs": [
+      {
+        "status": "settled",
+        "n": 19,
+        "reserved": "858",
+        "actual": "185"
+      }
+    ],
+    "outbox_count": 0
+  },
+  "after": {
+    "at": "2026-10-23T08:55:59.708053+00:00",
+    "runs": [
+      {
+        "run_id": "f2f0f5ff-060d-5996-b72f-df8602c086da",
+        "status": "completed",
+        "capability": "mgr01"
+      },
+      {
+        "run_id": "641d765f-2bc2-51cd-8b71-9ca67a0acb64",
+        "status": "failed",
+        "capability": "mgr01"
+      },
+      {
+        "run_id": "c78568a6-5226-5b0d-9c52-4651b1d1ae1a",
+        "status": "policy_denied",
+        "capability": "mgr01"
+      },
+      {
+        "run_id": "3bac4c6c-d03b-5ca8-aaf6-e290d1b748e8",
+        "status": "completed",
+        "capability": "mgr01"
+      }
+    ],
+    "cases": [
+      {
+        "case_id": "e3c8a911-5048-56a1-a96c-8d43fabe997c",
+        "title": "맡긴 업무",
+        "lifecycle": "resolved",
+        "version": 7
+      }
+    ],
+    "messages": {
+      "n": 3
+    },
+    "budget": {
+      "monthly_model_budget_krw": 1000
+    },
+    "costs": [
+      {
+        "status": "settled",
+        "n": 19,
+        "reserved": "858",
+        "actual": "185"
+      }
+    ],
+    "outbox_count": 0
+  },
+  "reason": "Existing dev route synchronizer binds the route to the current executable; frozen historical runs and budgets unchanged."
+}

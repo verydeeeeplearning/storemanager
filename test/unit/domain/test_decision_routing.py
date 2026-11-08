@@ -43,6 +43,9 @@ def test_defaults_are_conservative_and_valid() -> None:
         {"intent_accept_min": float("nan")},
         {"grounding_timeout_s": 0.0},
         {"intent_timeout_s": -1.0},
+        {"workflow_yes_min": 0.5, "workflow_no_max": 0.5},
+        {"workflow_yes_min": 1.1},
+        {"workflow_timeout_s": 0.0},
     ],
 )
 def test_invalid_thresholds_are_rejected(overrides: dict[str, float]) -> None:

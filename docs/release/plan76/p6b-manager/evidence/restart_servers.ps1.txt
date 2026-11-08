@@ -1,0 +1,30 @@
+param([string]$Iteration)
+$taskScratch=$PSScriptRoot
+$serverRecord=Get-Content -LiteralPath (Join-Path $taskScratch 'server-pids.json') -Raw | ConvertFrom-Json
+$snapshot=Get-CimInstance Win32_Process
+$ownedPids=[System.Collections.Generic.HashSet[int]]::new()
+foreach ($rootPid in @($serverRecord.seoul,$serverRecord.native)) {
+    $rootProcess=$snapshot | Where-Object ProcessId -EQ $rootPid
+    if ($rootProcess) {
+        if ($rootProcess.CommandLine -notmatch 'plan76.p6b') { throw 'PID no longer belongs to this evaluation' }
+        [void]$ownedPids.Add([int]$rootPid)
+    }
+}
+do {
+    $foundChild=$false
+    foreach ($entry in $snapshot) {
+        if ($ownedPids.Contains([int]$entry.ParentProcessId) -and -not $ownedPids.Contains([int]$entry.ProcessId)) {
+            [void]$ownedPids.Add([int]$entry.ProcessId);$foundChild=$true
+        }
+    }
+} while ($foundChild)
+foreach ($entry in $snapshot) {
+    if ($ownedPids.Contains([int]$entry.ProcessId)) { Stop-Process -Id $entry.ProcessId -ErrorAction SilentlyContinue }
+}
+$archive=Join-Path $taskScratch ('iterations/'+$Iteration)
+New-Item -ItemType Directory -Force -Path $archive | Out-Null
+foreach ($name in @('seoul-server.log','native-server.log','trace.jsonl','rpc-trace.jsonl')) {
+    $from=Join-Path $taskScratch $name
+    if (Test-Path -LiteralPath $from) { Copy-Item -LiteralPath $from -Destination (Join-Path $archive $name) }
+}
+uv run --frozen --no-sync python (Join-Path $taskScratch 'launch_servers.py')

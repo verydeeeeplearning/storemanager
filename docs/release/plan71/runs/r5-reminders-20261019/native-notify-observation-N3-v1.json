@@ -1,0 +1,16 @@
+{
+  "observed_at": "2026-10-19T05:21:45.874353+00:00",
+  "model_advanced": false,
+  "runs": [
+    {
+      "run_id": "bda26fa0-d0bf-5f32-89a4-47177d23e45d",
+      "http": 200,
+      "received_observations": 40
+    },
+    {
+      "run_id": "792eb13f-2361-59c4-ad3f-77ef9034d1b3",
+      "http": 200,
+      "received_observations": 22
+    }
+  ]
+}

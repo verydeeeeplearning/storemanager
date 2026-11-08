@@ -32,6 +32,7 @@ function item(overrides: Partial<OperationItem> = {}): OperationItem {
     assigneeId: 'staff-1',
     rule: { allowedKinds: ['acknowledgment'], minimumCount: 1, acknowledgmentRequired: true },
     evidenceCount: 0,
+    evidence: [],
     ...overrides,
   };
 }
@@ -161,16 +162,23 @@ describe('무엇을 할 수 있는가', () => {
 });
 
 describe('여기서 낼 수 있는 증빙 (PLAN_54 C5 Phase 4)', () => {
-  it('🔴 사진이 필요한 항목은 여기서 끝낼 수 없다고 말한다', () => {
-    // 저장소 어댑터는 있는데 그것을 여는 **HTTP 라우트가 없다**(실측). 그래서 브라우저가
-    // 파일을 보낼 자리가 없고, `evidenceRef` 로 가리킬 객체를 만들 수 없다.
+  it('사진과 확인이 필요한 항목은 서버가 보관한 사진을 연결해 제출할 수 있다', () => {
     const photo = item({
       rule: { allowedKinds: ['photo', 'acknowledgment'], minimumCount: 2, acknowledgmentRequired: true },
     });
 
-    expect(canCompleteHere(photo)).toBe(false);
-    expect(blockedReason(photo)).toContain('photo');
-    expect(blockedReason(photo)).toContain('올리는 기능이 아직 없습니다');
+    expect(canCompleteHere(photo)).toBe(true);
+    expect(submittableKinds(photo)).toEqual(['photo', 'acknowledgment']);
+  });
+
+  it('🔴 올릴 곳이 없는 증빙 종류가 섞인 항목은 여기서 끝낼 수 없다고 말한다', () => {
+    const document = item({
+      rule: { allowedKinds: ['document', 'acknowledgment'], minimumCount: 2, acknowledgmentRequired: true },
+    });
+
+    expect(canCompleteHere(document)).toBe(false);
+    expect(blockedReason(document)).toContain('document');
+    expect(blockedReason(document)).toContain('올리는 기능이 아직 없습니다');
   });
 
   it('확인만으로 끝나는 항목은 끝낼 수 있다', () => {

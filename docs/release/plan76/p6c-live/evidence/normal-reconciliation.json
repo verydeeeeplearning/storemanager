@@ -1,0 +1,139 @@
+{
+  "source_run_id": "5bb43b79-07f6-5035-ac15-a4a1878c6c2c",
+  "native_run_id": "01a1a573-3105-70d1-9b8c-eafe8f4b04b7",
+  "pg_status": "completed",
+  "result_ref": "6c1c7c2a-fad0-5344-b8b8-1f146aa49e38",
+  "visible": {
+    "data": {
+      "case_id": "d5d16077-484d-405e-ab1a-09aa00a97e59",
+      "store_id": "aaaaaaaa-1111-1111-1111-111111111111",
+      "opportunity_id": "62000000-0000-0000-0000-0000000000f1",
+      "source_ref": "https://official.example/dossier-currency",
+      "source_version": "ec0b9a5230999a7bf5d22836a190f5aeb096aef8a6a4332b1cc4a2af3e253666",
+      "current_source_version": "ec0b9a5230999a7bf5d22836a190f5aeb096aef8a6a4332b1cc4a2af3e253666",
+      "source_changed": false,
+      "goal_ref": "goal:grant-preparation:web-entry",
+      "purpose": "grant_application_preparation",
+      "consent_ref": "consent:72000000-0000-0000-0000-0000000000f1",
+      "retention_until": "2026-12-04T16:25:14.184000+09:00",
+      "retention_expired": false,
+      "deadline": "2027-01-03T23:59:59.999999+09:00",
+      "deadline_passed": false,
+      "state": "draft_ready",
+      "questions": [
+        {
+          "field": "employee_count",
+          "reason_ref": "reason:grant-eligibility:employee_count",
+          "expected_schema_ref": "safe-fact-schema:employee_count.v1",
+          "answer_ref": "safe-fact:dossier-answer:d5d16077-484d-405e-ab1a-09aa00a97e59:employee_count:sha256:b6a28085cd35a470d14c18101cd526716b7595c3ed5d58b5920a75c59ad75acc",
+          "answered": true
+        }
+      ],
+      "document_candidates": [],
+      "deep_agent_job_ref": "deep-agent-job:5bb43b79-07f6-5035-ac15-a4a1878c6c2c",
+      "deep_agent_job_status": "completed",
+      "artifacts": [
+        {
+          "version": 1,
+          "content_ref": "artifact:dossier:5bb43b79-07f6-5035-ac15-a4a1878c6c2c:5d941a0957137dc3d43d47d98fcc1929caa6bd30be396395194ee5a680531e86",
+          "schema_version": "schema:mon03-dossier-draft.v1",
+          "field_evidence_map": {
+            "region": "safe-fact:store-profile:aaaaaaaa-1111-1111-1111-111111111111:region:sha256:3b26a0e5825c7398d312d771dfab1f16ab2684baed5afa06478f4f0975d0aec0",
+            "biz_type": "safe-fact:store-profile:aaaaaaaa-1111-1111-1111-111111111111:biz_type:sha256:8c16992cd97b5ff67b68b744d13c7ffec7e09f5d6ac21f75dbba3ec38ab60e69",
+            "employee_count": "safe-fact:dossier-answer:d5d16077-484d-405e-ab1a-09aa00a97e59:employee_count:sha256:b6a28085cd35a470d14c18101cd526716b7595c3ed5d58b5920a75c59ad75acc",
+            "annual_revenue_krw": "safe-fact:store-profile:aaaaaaaa-1111-1111-1111-111111111111:annual_revenue_krw:sha256:03e46b660ed6d688f8b5951626e238e95b195a47bb957e06955ad73ce1e2fc80"
+          },
+          "citations": [
+            "https://official.example/dossier-currency"
+          ],
+          "conflict_refs": [],
+          "policy_snapshot_ref": "policy-snapshot:sha256:feba5bb80cf2afbe577533a72a248bfa1a6a01069d102564f176932cfb703d0e",
+          "deep_agent_job_ref": "deep-agent-job:5bb43b79-07f6-5035-ac15-a4a1878c6c2c",
+          "deep_agent_result_ref": "storage:11111111-1111-1111-1111-111111111111/dossier-drafts/5bb43b79-07f6-5035-ac15-a4a1878c6c2c/5d941a0957137dc3d43d47d98fcc1929caa6bd30be396395194ee5a680531e86.json",
+          "generated_at": "2026-07-14T21:00:00+09:00",
+          "field_previews": [
+            {
+              "field": "region",
+              "evidence_ref": "safe-fact:store-profile:aaaaaaaa-1111-1111-1111-111111111111:region:sha256:3b26a0e5825c7398d312d771dfab1f16ab2684baed5afa06478f4f0975d0aec0",
+              "value": "서울",
+              "source_kind": "store_profile",
+              "citation_ref": null,
+              "page_number": null,
+              "status": "available"
+            },
+            {
+              "field": "biz_type",
+              "evidence_ref": "safe-fact:store-profile:aaaaaaaa-1111-1111-1111-111111111111:biz_type:sha256:8c16992cd97b5ff67b68b744d13c7ffec7e09f5d6ac21f75dbba3ec38ab60e69",
+              "value": "음식점",
+              "source_kind": "store_profile",
+              "citation_ref": null,
+              "page_number": null,
+              "status": "available"
+            },
+            {
+              "field": "employee_count",
+              "evidence_ref": "safe-fact:dossier-answer:d5d16077-484d-405e-ab1a-09aa00a97e59:employee_count:sha256:b6a28085cd35a470d14c18101cd526716b7595c3ed5d58b5920a75c59ad75acc",
+              "value": "4",
+              "source_kind": "answer",
+              "citation_ref": null,
+              "page_number": null,
+              "status": "available"
+            },
+            {
+              "field": "annual_revenue_krw",
+              "evidence_ref": "safe-fact:store-profile:aaaaaaaa-1111-1111-1111-111111111111:annual_revenue_krw:sha256:03e46b660ed6d688f8b5951626e238e95b195a47bb957e06955ad73ce1e2fc80",
+              "value": "50000000",
+              "source_kind": "store_profile",
+              "citation_ref": null,
+              "page_number": null,
+              "status": "available"
+            }
+          ]
+        }
+      ],
+      "manual_submission": null,
+      "supplements": [],
+      "result": null,
+      "version": 4,
+      "created_at": "2026-07-14T21:00:00+09:00",
+      "updated_at": "2026-07-14T21:00:00+09:00",
+      "submission_capability": "USER_MANUAL_ONLY",
+      "external_effect_count": 0,
+      "parent_preparation": null,
+      "fact_eligibility_status": "pass",
+      "rejected_result": null,
+      "next_preparations": [],
+      "preparation_context": null
+    },
+    "primary_capability_id": "mon03",
+    "contributing_capability_refs": [],
+    "delivery_evidence_level": "LOCAL_INTEGRATED",
+    "data_source_mode": "LIVE",
+    "source_evidence": [
+      {
+        "source_ref": "grants_catalog:bizinfo",
+        "source_mode": "LIVE",
+        "observed_at": "2026-07-14T21:00:00+09:00",
+        "watermark": "grants_catalog:62000000-0000-0000-0000-0000000000f1:ec0b9a5230999a7bf5d22836a190f5aeb096aef8a6a4332b1cc4a2af3e253666",
+        "freshness": {
+          "source_mode": "LIVE",
+          "observed_at": "2026-07-14T21:00:00+09:00",
+          "watermark": "grants_catalog:62000000-0000-0000-0000-0000000000f1:ec0b9a5230999a7bf5d22836a190f5aeb096aef8a6a4332b1cc4a2af3e253666",
+          "stale_after": "2026-08-13T21:00:00+09:00",
+          "is_stale": false,
+          "missing_fields": [],
+          "completeness_ratio": 1.0
+        }
+      }
+    ],
+    "effect_capability": "PROPOSAL_ONLY",
+    "available_actions": [
+      "review_for_manual_submission",
+      "cancel"
+    ],
+    "projection_as_of": "2026-07-14T21:00:00+09:00"
+  },
+  "provider_requests_before": 6,
+  "provider_requests_after": 6,
+  "boundary": "DTO preview value is a string. Reconciled original result; no model re-execution."
+}

@@ -1,0 +1,12 @@
+{
+  "browser_session": "workflow-background",
+  "stopped_ports": [
+    33381,
+    33384
+  ],
+  "stopped_processes": [
+    73536,
+    11772
+  ],
+  "closed_at": "2026-10-25T01:03:48.2737306Z"
+}

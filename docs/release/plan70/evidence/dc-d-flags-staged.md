@@ -1,3 +1,5 @@
+> 2026-10-29 정리: 종료 고객과 폐쇄 환경의 식별정보를 제거했습니다. 아래 내용은 작성 당시의 기록입니다.
+
 # 기능 플래그 뒤의 꺼진 코드와 미연결 표시 코드 조사
 
 > 상태: 1~4절 작성과 근거 줄 번호 검증을 마쳤다.
@@ -17,7 +19,7 @@
 | 표시는 없으나 production 도달 불가인 `src` 모듈 | 76 / 706 | 3절 두 번째 표. 시험만 부른다 |
 | 호출 0건인 최상위 함수·클래스(연쇄 분석) | 350 / 3,945 | 함수 수준 분석이다. 호출하는 함수가 모두 호출 0이면 함께 호출 0으로 센다. 3절 U-14, U-18 에 대표 항목만 적었다 |
 
-- 중요한 전제 두 가지가 있다. 첫째, 운영 환경은 아직 한 번도 부팅하지 않았다(`docs/operations/HANDOFF_20260904_계정교체.md:33`이 '프로덕션은 한 번도 부팅에 성공한 적이 없다'고 적는다). 따라서 'KEEP-OPS' 는 '운영 배포 정의가 켠다'는 뜻이며 실제 가동을 확인했다는 뜻이 아니다.
+- 중요한 전제 두 가지가 있다. 첫째, 운영 환경은 아직 한 번도 부팅하지 않았다(`docs/operations/GCP_ENVIRONMENT_STATUS.md:33`이 '프로덕션은 한 번도 부팅에 성공한 적이 없다'고 적는다). 따라서 'KEEP-OPS' 는 '운영 배포 정의가 켠다'는 뜻이며 실제 가동을 확인했다는 뜻이 아니다.
 - 둘째, GitHub `production` 환경 변수는 2개뿐이다(`gh variable list --env production` 실행 결과 `GCP_PROJECT_ID`, `GCP_REGION`, 저장소 수준 변수는 0개). `.github/workflows/backend-deploy.yml:176` 이 `PLAN40_ENABLED_FEATURE_FLAGS` 등을 필수로 요구하므로 지금 상태에서는 배포가 첫 검증에서 멈춘다. 따라서 PLAN40 제품 플래그 17개는 `deploy/gcp/production.env.example:25` 라는 예시에서만 켜져 있다.
 - 분류 기호는 요청대로 DEL-W, KEEP-P, KEEP-OPS, REDESIGN 이다. 시험 표면 전용 플래그는 삭제 대상이 아니므로 'KEEP-TEST'(요청 목록 밖의 보조 기호)를 한 번 더 썼다.
 
@@ -70,7 +72,7 @@
 |---|---|---|---|---|---|
 | W-01 `E2E_MOCK`, `E2E_TEST_SECRET` | `web/lib/e2e-mock.ts:3`, `web/app/api/test/session/route.ts:36-37`, `web/lib/auth.ts:12` | `.github/workflows/e2e.yml:92-94`, `web/.env.example:50-55`, playwright 설정들. 운영은 `NODE_ENV=production` 으로 닫힌다(`e2e-mock.ts:3`) | `/api/test/*` 시험 표면과 fixture 분기 | KEEP-TEST | 확실 |
 | W-02 `NEXT_PUBLIC_MOCK_BILLING` | `web/components/BillingPanel.tsx:102` | `playwright.live.config.ts:130`, `playwright.qa.config.ts:178` 뿐. `web-deploy.yml` 에 없다 | 모의 결제 UI 분기 | KEEP-TEST | 확실. 부재가 곧 올바른 운영 동작이라고 `docs/operations/REMAINING_WORK_20260906.md:550` 이 적는다 |
-| W-03 `NEXT_PUBLIC_OAUTH_PROVIDERS` | `web/components/OAuthButtons.tsx:27`, `web/lib/oauth-providers.ts:57-58` | `.env.example:151`, `web/.env.example:36`(=kakao) 뿐. 배포 빌드 인자는 3개뿐이라 이 키가 없다(`deploy/web/Dockerfile:41-44`, `.github/workflows/web-deploy.yml:198-200`) | OAuth 로그인 버튼. 비면 빈 배열(`oauth-providers.ts:57-58`)이라 운영 로그인 화면에 버튼이 0개다 | KEEP-P | 확실. 근거 `docs/operations/REMAINING_WORK_20260906.md:546`(web-wire-4), `docs/operations/HANDOFF_20260904_계정교체.md:35` |
+| W-03 `NEXT_PUBLIC_OAUTH_PROVIDERS` | `web/components/OAuthButtons.tsx:27`, `web/lib/oauth-providers.ts:57-58` | `.env.example:151`, `web/.env.example:36`(=kakao) 뿐. 배포 빌드 인자는 3개뿐이라 이 키가 없다(`deploy/web/Dockerfile:41-44`, `.github/workflows/web-deploy.yml:198-200`) | OAuth 로그인 버튼. 비면 빈 배열(`oauth-providers.ts:57-58`)이라 운영 로그인 화면에 버튼이 0개다 | KEEP-P | 확실. 근거 `docs/operations/REMAINING_WORK_20260906.md:546`(web-wire-4), `docs/operations/GCP_ENVIRONMENT_STATUS.md:35` |
 | W-04 `NEXT_PUBLIC_TOSS_CLIENT_KEY` | `web/components/BillingPanel.tsx:39` | `.github/workflows/web-deploy.yml:55`, `deploy/web/Dockerfile:44` | 토스 결제창 분기 | KEEP-OPS | 확실(정의) |
 | W-05 `STOREOS_HIDE_DEV_INDICATOR` | `web/next.config.ts:31` | `playwright.demo.config.ts:185` | 개발 표시기 숨김(외형) | KEEP-TEST | 확실 |
 

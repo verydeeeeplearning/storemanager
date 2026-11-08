@@ -13,6 +13,8 @@ from src.domain.agents.entities.evidence import Evidence
 from src.domain.agents.entities.judgment import JudgmentCandidate
 from src.domain.agents.value_objects.enums import CriterionSource, DeliveryStatus, JudgmentType
 from src.domain.agents.value_objects.ids import CaseId, StoreId
+from src.domain.value_objects.delivery_stage import DeliveryEvidence
+from src.domain.value_objects.driver_data import DeliveryResult
 
 NOW = datetime(2026, 8, 9, 12, 0, tzinfo=UTC)
 STORE = StoreId("store-001")
@@ -47,8 +49,17 @@ class RecordingNotifier:
     def __init__(self) -> None:
         self.sent: list[tuple[StoreId, CaseId, JudgmentCandidate]] = []
 
-    def send(self, store_id: StoreId, case_id: CaseId, candidate: JudgmentCandidate) -> None:
+    def send(
+        self, store_id: StoreId, case_id: CaseId, candidate: JudgmentCandidate
+    ) -> DeliveryResult:
         self.sent.append((store_id, case_id, candidate))
+        return DeliveryResult(
+            status="delivered",
+            channel="app",
+            target_id="synthetic-recipient",
+            receipt_ref="synthetic:confirmed-reach",
+            evidence=DeliveryEvidence(published_at=NOW, reached_at=NOW),
+        )
 
 
 class ExplodingNotifier:
@@ -91,7 +102,7 @@ class TestSuccessfulDelivery:
         use_case.execute(STORE, CASE, CANDIDATE)
         record = ledger.deliveries[0]
         assert record.attempted_at == NOW
-        assert record.channel == "console"
+        assert record.channel == "app"
 
 
 class TestFailedDelivery:

@@ -1,0 +1,77 @@
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+root=Path.cwd(); folder=root/'docs/release/plan71/runs/r4-finance-20261018'
+proof=folder/'tax-packet-ui-mutations-v1.json';assert not proof.exists()
+candidate=json.loads((folder/'tax-packet-w-candidate-v1.json').read_text(encoding='utf8'))
+originals={name:(root/name).read_bytes() for name in candidate['source_sha256']}
+hashes={name:hashlib.sha256(data).hexdigest() for name,data in originals.items()}
+assert hashes==candidate['source_sha256']
+pnpm=shutil.which('pnpm.cmd') or shutil.which('pnpm');assert pnpm
+os.environ['NO_COLOR']='1'
+files=['components/TaxHandoffWorkspace.packets.test.tsx','lib/tax-handoff-workspace.test.ts',
+       'lib/tax-handoff-packet-bff.test.ts','lib/data-return.test.ts']
+changes=[
+ ('reuse_pending_reference','web/components/TaxHandoffPacketsPanel.tsx',
+  "const reference = saved?.packet_ref ?? nonce('prepare');","const reference = crypto.randomUUID();",
+  '준비 응답 유실 뒤 저장 기록을 읽고 같은 준비본 참조로 재시도한다'),
+ ('block_incomplete_approval','web/components/TaxHandoffPacketsPanel.tsx',
+  'busy || !allowed || missing || activeApproval','busy || !allowed || activeApproval',
+  '불완전한 준비본은 누락을 보이고 승인하지 않는다'),
+ ('clear_denied_snapshot','web/components/TaxHandoffPacketsPanel.tsx',
+  "setState(null); setIssue({ target: 'load', message });","setIssue({ target: 'load', message });",
+  '조회 권한이 회수되면 이전 준비본과 원본 문서를 지운다'),
+ ('reject_expert_claim','web/lib/tax-handoff.ts',
+  '&& v.recipient_acknowledged === false && v.professional_review_done === false && v.external_effect_count === 0',
+  '&& v.recipient_acknowledged === false && v.external_effect_count === 0',
+  '점주 보고를 수신 확인·전문가 검토·공급자 영수증으로 읽지 않는다'),
+ ('reject_authority_fields','web/lib/tax-handoff-bff.ts',
+  'Object.keys(v).some((key) => !BODY_FIELDS[operation].includes(key))','false',
+  '작성자·테넌트·기한·검토 완료 위조와 모르는 필드는 업스트림 전에 거절한다'),
+ ('allow_bounded_korean_policy','web/lib/tax-handoff-bff.ts',
+  "input.operation === 'upload' ? 14 * 1024 * 1024 : 64 * 1024",
+  "input.operation === 'upload' ? 14 * 1024 * 1024 : 16 * 1024",
+  'API가 허용한 한글 증빙 종류 128개를 바이트로 잘라 거절하지 않는다'),
+]
+for tag,name,old,new,expected in changes:
+    assert originals[name].decode('utf8').replace('\r\n','\n').count(old)==1,tag
+
+def restored():return all((root/name).read_bytes()==data for name,data in originals.items())
+def run(tag):
+    output=root/f'tmp/tax-packet-ui-mut-{tag}-v1.json';assert not output.exists()
+    with output.with_suffix('.log').open('w',encoding='utf8') as stream:
+        code=subprocess.run([pnpm,'--dir','web','exec','vitest','run',*files,
+                             '--reporter=json','--outputFile='+str(output)],stdout=stream,stderr=subprocess.STDOUT,check=False).returncode
+    body=json.loads(output.read_text(encoding='utf8'))
+    failed=[t['title'] for suite in body['testResults'] for t in suite['assertionResults'] if t['status']=='failed']
+    return {'exit':code,'passed':body['numPassedTests'],'failed':body['numFailedTests'],
+            'pending':body['numPendingTests'],'runtime_error_suites':body.get('numRuntimeErrorTestSuites',0),
+            'failed_tests':failed,'json':str(output.relative_to(root))}
+report={'source_sha256':hashes,'mutations':[]}
+try:
+    report['baseline']=run('baseline')
+    assert report['baseline']['exit']==0 and report['baseline']['passed']==22,report['baseline']
+    for tag,name,old,new,expected in changes:
+        data=originals[name];source=data.decode('utf8').replace('\r\n','\n').replace(old,new)
+        (root/name).write_bytes(source.replace('\n','\r\n').encode('utf8') if b'\r\n' in data else source.encode('utf8'))
+        try:result=run(tag)
+        finally:(root/name).write_bytes(data)
+        result.update(name=tag,file=name,old=old,new=new,all_files_restored=restored())
+        result['detected']=(result['exit']!=0 and result['failed_tests']==[expected]
+                            and result['failed']==1 and result['passed']==21 and result['pending']==0
+                            and result['runtime_error_suites']==0)
+        report['mutations'].append(result)
+        print(tag,result['detected'],flush=True)
+        assert result['detected'] and result['all_files_restored'],result
+    report['restored']=run('restored')
+    assert report['restored']['exit']==0 and report['restored']['passed']==22
+finally:
+    for name,data in originals.items():
+        if (root/name).read_bytes()!=data:(root/name).write_bytes(data)
+    report['all_files_restored']=restored()
+    proof.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+    assert report['all_files_restored']

@@ -1,0 +1,55 @@
+import json
+import shutil
+import subprocess
+import time
+import urllib.request
+from pathlib import Path
+
+out=Path(__file__).resolve().parent
+trial=json.loads((out/'approved-trial.json').read_text('utf-8'))
+name='projects/'+trial['project_id']+'/locations/asia-northeast3/jobs/storeos-stg-db-qualification'
+body=json.loads((out/'db-job-definition-role-fix.json').read_text('utf-8'))
+code='''
+import json,os
+import psycopg
+from src.infrastructure.runtime.executable_digest import compute_executable_digest
+out={'purpose':'readonly_connection_checks','production_migration_complete':False,'executable_digest':compute_executable_digest('/app')}
+with psycopg.connect(os.environ['STOREOS_MIGRATION_DSN'],options='-c default_transaction_read_only=on') as c:
+ out['server_version']=c.execute('SHOW server_version').fetchone()[0]
+ out['schema_migrations']=c.execute('SELECT count(*) FROM storeos_meta.schema_migrations').fetchone()[0]
+ out['scram_verified']=c.execute("SELECT rolpassword LIKE 'SCRAM-SHA-256$%' FROM pg_authid WHERE rolname='app'").fetchone()[0]
+ out['admin_role']=c.execute('SELECT current_user,rolsuper,rolbypassrls FROM pg_roles WHERE rolname=current_user').fetchone()
+ out['pending_owner_create_privilege']=c.execute("SELECT has_schema_privilege('manager_decision_writer','app','CREATE')").fetchone()[0]
+with psycopg.connect(os.environ['STOREOS_APP_DSN'],options='-c default_transaction_read_only=on') as c:
+ out['app_privileges']=c.execute('SELECT rolsuper,rolbypassrls,rolcreatedb,rolcreaterole,rolreplication FROM pg_roles WHERE rolname=current_user').fetchone()
+ out['app_catalog_read']=c.execute("SELECT has_table_privilege(current_user,'pg_catalog.pg_authid','SELECT')").fetchone()[0]
+ ssl=c.execute('SELECT ssl,version,cipher FROM pg_stat_ssl WHERE pid=pg_backend_pid()').fetchone()
+ out['tls']={'enabled':ssl[0],'version':ssl[1],'cipher':ssl[2]}
+ out['unscoped_store_rows']=c.execute('SELECT count(*) FROM stores').fetchone()[0]
+ out['store_rls_flags']=c.execute("SELECT relrowsecurity,relforcerowsecurity FROM pg_class WHERE oid='public.stores'::regclass").fetchone()
+ assert not any(out['app_privileges']) and out['app_catalog_read'] is False
+ assert out['scram_verified'] and ssl[0] and out['store_rls_flags']==(True,True)
+ assert out['schema_migrations']==155 and out['unscoped_store_rows']==0
+print('STOREOS_DB_PROBE '+json.dumps(out),flush=True)
+'''
+body['template']['template']['containers'][0]['args']=['-c',code]
+
+def api(url,body=None):
+    token=subprocess.check_output([shutil.which('gcloud.cmd'),'auth','print-access-token','--quiet'],text=True,encoding='utf-8').strip()
+    req=urllib.request.Request(url,data=None if body is None else json.dumps(body).encode(),method=None if body is None else 'PATCH',
+        headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'})
+    with urllib.request.urlopen(req,timeout=60) as response:return json.load(response)
+
+current=api('https://run.googleapis.com/v2/'+name)
+assert current['labels']['trial']==trial['trial_id'] and current['template']['template']['containers'][0]['image']==trial['registry_image']
+body['etag']=current['etag']
+(out/'db-job-definition-readonly.json').write_text(json.dumps(body,indent=2),'utf-8')
+op=api('https://run.googleapis.com/v2/'+name,body)
+deadline=time.monotonic()+240
+while not op.get('done'):
+    assert time.monotonic()<deadline
+    time.sleep(3)
+    op=api('https://run.googleapis.com/v2/'+op['name'])
+(out/'db-job-readonly-update.json').write_text(json.dumps(op,indent=2),'utf-8')
+assert 'error' not in op,op.get('error')
+print('Prepared read-only connection checks; no schema, role or tenant writes.',flush=True)

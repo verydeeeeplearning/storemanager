@@ -1,0 +1,48 @@
+{
+  "baseline": {
+    "exit": 0,
+    "tests": 5,
+    "skipped": 0,
+    "failed": [],
+    "errors": []
+  },
+  "mutations": [
+    {
+      "mutation": "other_staff_corrections_listed",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 5,
+      "failed_tests": [
+        "test_a_staff_member_reads_only_their_own_corrections_with_the_current_state",
+        "test_a_manager_reading_mine_sees_only_corrections_about_themselves"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "version_always_one",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 5,
+      "failed_tests": [
+        "test_the_list_follows_the_decision"
+      ],
+      "setup_errors": []
+    },
+    {
+      "mutation": "state_never_follows_decision",
+      "file": "src/infrastructure/api/operations.py",
+      "detected": true,
+      "tests": 5,
+      "failed_tests": [
+        "test_a_staff_member_reads_only_their_own_corrections_with_the_current_state",
+        "test_the_list_follows_the_decision"
+      ],
+      "setup_errors": []
+    }
+  ],
+  "all_files_restored": true,
+  "source_sha256": {
+    "src/infrastructure/api/operations.py": "b93f3da55bbfd069ef744f6a15d18b2ebae0b8e8f28ecdef1f22a66b80e19849",
+    "test/integration/test_attendance_my_corrections_pg.py": "a7552e1a0351f60ed672da11932be025bbb055ee0bef19011b5859148de2b24a"
+  }
+}

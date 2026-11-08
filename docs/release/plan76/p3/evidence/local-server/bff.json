@@ -1,0 +1,72 @@
+{
+  "run_id": "5b7eec76-ee12-4b7f-86d1-0693563581aa",
+  "final": {
+    "run_id": "5b7eec76-ee12-4b7f-86d1-0693563581aa",
+    "delivery": "submitted",
+    "thread_id": "3aac9890-9a51-5aa9-a9a7-bbdf735178d2",
+    "stopped": false,
+    "native_run_id": "01a1a129-386e-7ef2-aa09-1e3f78610fdb",
+    "native_status": "success",
+    "next": [],
+    "tasks": [],
+    "messages": [
+      {
+        "content": "synthetic",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "human",
+        "name": null,
+        "id": "de6c9a04-2bb8-4e29-a9a3-706854d00751"
+      },
+      {
+        "content": "",
+        "additional_kwargs": {
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        },
+        "response_metadata": {},
+        "type": "ai",
+        "name": null,
+        "id": "lc_run--01a1a129-3f27-7dd2-b4e3-f4e92afda5dd-0",
+        "tool_calls": [
+          {
+            "name": "retrieve_criteria",
+            "args": {},
+            "id": "call-1",
+            "type": "tool_call"
+          }
+        ],
+        "invalid_tool_calls": [],
+        "usage_metadata": null
+      },
+      {
+        "content": "{\"status\": \"absent\", \"triggers_search\": false, \"items\": []}",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "tool",
+        "name": "retrieve_criteria",
+        "id": "072325b0-c967-48ba-afa0-47c4de589303",
+        "tool_call_id": "call-1",
+        "artifact": null,
+        "status": "success"
+      },
+      {
+        "content": "synthetic complete",
+        "additional_kwargs": {
+          "invalid_tool_calls": [],
+          "usage_metadata": null
+        },
+        "response_metadata": {},
+        "type": "ai",
+        "name": null,
+        "id": "lc_run--01a1a129-3feb-7891-9a39-fa7c22d18b57-0",
+        "tool_calls": [],
+        "invalid_tool_calls": [],
+        "usage_metadata": null
+      }
+    ],
+    "structured_response": null
+  },
+  "read_status": 200,
+  "stream_status": 200
+}
