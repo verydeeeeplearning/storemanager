@@ -6,37 +6,37 @@ mock_provider "google" {
 run "nonlabor_component_trial_has_no_business_execution_or_model_credentials" {
   command = plan
   override_resource {
-    target = google_service_account.runtime["api"]
+    target          = google_service_account.runtime["api"]
     override_during = plan
     values = {
       email = "synthetic-api@storeos-synthetic-0001.iam.gserviceaccount.com"
-      name = "projects/storeos-synthetic-0001/serviceAccounts/synthetic-api@storeos-synthetic-0001.iam.gserviceaccount.com"
+      name  = "projects/storeos-synthetic-0001/serviceAccounts/synthetic-api@storeos-synthetic-0001.iam.gserviceaccount.com"
     }
   }
   variables {
     provision = true
     runtime = {
-      enabled = true, migration_enabled = true,
-      image = "asia-northeast3-docker.pkg.dev/storeos-synthetic-0001/storeos-stg/api@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-      service_version = "synthetic-version", auth_review_ref = "synthetic-auth",
+      enabled              = true, migration_enabled = true,
+      image                = "asia-northeast3-docker.pkg.dev/storeos-synthetic-0001/storeos-stg/api@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      service_version      = "synthetic-version", auth_review_ref = "synthetic-auth",
       migration_review_ref = "synthetic-migration", adapters_review_ref = "synthetic-component-ports"
       env = {
         STOREOS_DEPLOYMENT_SCOPE = "nonlabor-cloud-trial"
         STOREOS_TRIAL_EXPIRES_AT = var.approval.expires_at
       }
       secret_versions = {
-        DATABASE_URL = "1", STOREOS_WORKSPACE_PROVISIONING_DSN = "1",
+        DATABASE_URL                 = "1", STOREOS_WORKSPACE_PROVISIONING_DSN = "1",
         STOREOS_AGENT_INTERNAL_TOKEN = "1", STOREOS_PHONE_HASH_PEPPER = "1",
-        STOREOS_MIGRATION_DSN = "1", STOREOS_APP_DSN = "1"
+        STOREOS_MIGRATION_DSN        = "1", STOREOS_APP_DSN = "1"
       }
     }
   }
   assert {
-    condition = !contains(keys(google_cloud_run_v2_job.trial), "dispatcher") && !output.trial_contract.execution_enabled && !contains(output.trial_contract.api_secret_names, "DEEPSEEK_API_KEY") && !contains(output.trial_contract.api_secret_names, "RUNTIME_ARTIFACT_MANIFEST_JSON") && contains(output.trial_contract.api_secret_names, "STOREOS_PHONE_HASH_PEPPER")
+    condition     = !contains(keys(google_cloud_run_v2_job.trial), "dispatcher") && !output.trial_contract.execution_enabled && !contains(output.trial_contract.api_secret_names, "DEEPSEEK_API_KEY") && !contains(output.trial_contract.api_secret_names, "RUNTIME_ARTIFACT_MANIFEST_JSON") && contains(output.trial_contract.api_secret_names, "STOREOS_PHONE_HASH_PEPPER")
     error_message = "Component trial cannot create a dispatcher, open execution or masquerade as an Agent/model deployment."
   }
   assert {
-    condition = length(google_cloud_run_v2_service.api[0].template[0].volumes) == 0 && [for e in google_cloud_run_v2_job.trial["migrate"].template[0].template[0].containers[0].env : e.value if e.name == "STOREOS_DEPLOYMENT_SCOPE"] == ["nonlabor-cloud-trial"]
+    condition     = length(google_cloud_run_v2_service.api[0].template[0].volumes) == 0 && [for e in google_cloud_run_v2_job.trial["migrate"].template[0].template[0].containers[0].env : e.value if e.name == "STOREOS_DEPLOYMENT_SCOPE"] == ["nonlabor-cloud-trial"]
     error_message = "The API/migration scope must agree; missing model configuration is not replaced by a fake manifest."
   }
 }
