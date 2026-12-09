@@ -146,12 +146,10 @@ class PostgresRunQueue:
         effective_lease = _validate_lease_seconds(
             self._lease_seconds if lease_seconds is None else lease_seconds
         )
+        # A locking subquery under IN can be rescanned by a nested-loop plan.
+        # Materialize the selected IDs so LIMIT applies to the whole claim, not each scan.
         stmt = (
-            "UPDATE graph_runs SET lease_owner = %(worker)s, "
-            "lease_expires_at = now() + make_interval(secs => %(lease)s), "
-            "outer_retry_policy = COALESCE(outer_retry_policy, %(retry_policy)s), "
-            "run_version = run_version + 1, updated_at = now() "
-            "WHERE run_id IN ("
+            "WITH due AS MATERIALIZED ("
             "  SELECT candidate.run_id FROM graph_runs candidate"
             "  WHERE candidate.status = ANY(%(states)s)"
             "    AND candidate.execution_mode = 'live'"
@@ -165,9 +163,14 @@ class PostgresRunQueue:
             "      WHERE link.tenant_id=candidate.tenant_id "
             "      AND link.run_id=candidate.run_id))"
             "  ORDER BY candidate.created_at"
-            "  FOR UPDATE SKIP LOCKED"
+            "  FOR UPDATE OF candidate SKIP LOCKED"
             "  LIMIT %(limit)s"
-            ") RETURNING run_id, run_version, status"
+            ") UPDATE graph_runs AS claimed SET lease_owner = %(worker)s, "
+            "lease_expires_at = now() + make_interval(secs => %(lease)s), "
+            "outer_retry_policy = COALESCE(claimed.outer_retry_policy, %(retry_policy)s), "
+            "run_version = claimed.run_version + 1, updated_at = now() "
+            "FROM due WHERE claimed.run_id = due.run_id "
+            "RETURNING claimed.run_id, claimed.run_version, claimed.status"
         )
         params = {
             "worker": worker_id,
