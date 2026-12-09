@@ -55,6 +55,47 @@ def test_concurrent_claims_are_disjoint(_seed, pg_admin, app_conn_factory, scope
     assert set(flat) <= seeded
 
 
+@pytest.mark.parametrize("prefer_nested_loop", [False, True], ids=["default", "nested-loop"])
+def test_claim_limit_is_global_and_skips_locked_candidates(
+    _seed, pg_admin, app_conn_factory, scope_a, prefer_nested_loop
+):
+    seeded = _seed_runs(pg_admin, 6)
+    ordered = sorted(seeded)
+    for index, run_id in enumerate(ordered):
+        pg_admin.execute(
+            "UPDATE graph_runs SET created_at = now() + make_interval(secs => %s) "
+            "WHERE run_id = %s",
+            (index, run_id),
+        )
+
+    def connect():
+        conn = app_conn_factory()
+        if prefer_nested_loop:
+            conn.execute("SET enable_hashjoin = off; SET enable_mergejoin = off")
+            conn.commit()
+        return conn
+
+    queue = PostgresRunQueue(connect)
+    with pg_admin.transaction():
+        pg_admin.execute(
+            "SELECT run_id FROM graph_runs WHERE run_id = %s FOR UPDATE", (ordered[0],)
+        )
+        claimed = queue.claim_due("bounded-w1", scope_a, limit=1)
+        assert [run.run_id for run in claimed] == ordered[1:2]
+        batch = queue.claim_due("bounded-w2", scope_a, limit=2)
+        assert {run.run_id for run in batch} == set(ordered[2:4])
+        leases = pg_admin.execute(
+            "SELECT lease_owner, count(*) AS count FROM graph_runs "
+            "WHERE lease_owner IS NOT NULL GROUP BY lease_owner"
+        ).fetchall()
+        assert {row["lease_owner"]: row["count"] for row in leases} == {
+            "bounded-w1": 1,
+            "bounded-w2": 2,
+        }
+
+    assert queue.claim_due("lock-released", scope_a, limit=1)[0].run_id == ordered[0]
+
+
 def test_expired_lease_is_reclaimed(_seed, pg_admin, app_conn_factory, scope_a):
     [rid] = _seed_runs(pg_admin, 1)
     queue = PostgresRunQueue(app_conn_factory)
